@@ -1,0 +1,463 @@
+{
+  "c": {
+    "cancel": "İptal etmek",
+    "cc": "Panoya kopyala",
+    "conn": "Bağlı",
+    "csp": "Bağlantı hızı",
+    "cst": "Bağlantı durumu",
+    "drm": "Hatırlatma",
+    "enable": "Olanak vermek",
+    "ercn": "Hata. \nAğınızı kontrol edin",
+    "erss": "Ayarlar kaydedilirken hata oluştu. \nAğınızı kontrol edin",
+    "host": "Ana makine adı",
+    "init": "Başlatıldı",
+    "inst": "Düzenlemek",
+    "ltr": "Daha sonra",
+    "mac": "Mac Adresi",
+    "mode": "Mod",
+    "now": "Şimdi kur",
+    "pass": "Şifre",
+    "proj": "❤️ ile tarafından oluşturuldu",
+    "save": "Kaydetmek",
+    "sure": "Eminim",
+    "user": "Kullanıcı adı",
+    "ok": "TAMAM",
+    "connecting": "Bağlanıyor",
+    "dis": "Engelli",
+    "disconn": "Bağlantı kesildi",
+    "en": "Etkinleştirilmiş",
+    "err": "Hata",
+    "nc": "Bağlantı yok",
+    "cl": "Kapalı",
+    "t": {
+      "e": "Bitiş zamanı",
+      "s": "Başlangıç ​​saati"
+    },
+    "cerp": "Etkinliklerin yeniden bağlanması için maksimum yeniden deneme sayısına ulaşıldı. \nDevam etmek için sayfayı yenileyin.",
+    "more": "Daha fazla bilgi"
+  },
+  "md": {
+    "esp": {
+      "fr": {
+        "msg": "Bu, TÜM ayarları siler.",
+        "tt": "FABRİKA AYARLARINA DÖNÜŞ UYARISI"
+      },
+      "fu": {
+        "fri": "Ürün yazılımı bilgileri alınıyor...",
+        "glm": "En son GitHub sürümüne güncelleniyor.",
+        "gvm": "{{ver}} GitHub sürümüne güncelleniyor.",
+        "gvt": "GitHub sürümleri",
+        "lfm": "Yerel dosyadan güncelleniyor.",
+        "lgds": "En son GitHub sürümü indiriliyor...",
+        "prgs": "Güncelleme: %{{per}}",
+        "tt": "XZG YAZILIM GÜNCELLEMESİ",
+        "ucr": "Güncelleme tamamlandı! \nYeniden başlatılıyor!",
+        "vgds": "GitHub'dan {{ver}} sürümü indiriliyor...",
+        "wdm": "Cihaz için bekliyor...",
+        "wm": "TÜM soket bağlantılarını kesecek"
+      },
+      "rst": {
+        "msg": "Yeniden başlatmak için bekliyor. \nOtomatik olarak kapanacaktır.",
+        "nrps": "Cevap yok; \nIP veya USB modunun değişip değişmediğini kontrol edin.",
+        "tt": "CİHAZI YENİDEN BAŞLAT"
+      },
+      "ws": {
+        "btn": "Git",
+        "err": "Bağlantı hatası, SSID'yi, ŞİFRE'yi kontrol edin ve tekrar deneyin",
+        "msg": "Ağa bağlanma işlemi sürüyor... Sonucu bekleyin.",
+        "nip": "Yeni IP adresi: {{ip}} Yeni ayarların etkili olması için cihaz şimdi yeniden başlatılacak.",
+        "tt": "Wi-Fi ağ bağlantısı"
+      },
+      "mc": {
+        "mi": "Tam olarak sizin yapılandırmanıza sahip birden fazla cihaz desteklenir. \nCihazınızı seçmeniz gerekiyor.",
+        "tt": "Cihazınızın modelini seçin"
+      }
+    },
+    "zb": {
+      "fu": {},
+      "dtc": "Koordinatör",
+      "dtr": "Yönlendirici",
+      "efr": "Ürün yazılımı bilgileri alınırken hata oluştu<br>Ağınızı kontrol edin!",
+      "ncf": "Koordinatör yazılımı mevcut değil.",
+      "nrf": "Yönlendirici ürün yazılımı mevcut değil.",
+      "ot": "Zigbee OTA güncellemesi",
+      "rfm": "Ürün yazılımı bilgileri alınıyor...",
+      "dtt": "OpenThread",
+      "ntf": "Thread ürün yazılımı eksik.",
+      "cte": "Bilgileri genişletmek için tıklayın"
+    },
+    "kw": {
+      "msg": "Bu fonksiyon iletişim kanallarından birini aktif bırakıp web arayüzüne erişmenizi sağlar. \nCihazın kendisi önceliğe göre uygun bir kanal seçecektir: WIFI, ETHERNET, WIFI AP"
+    },
+    "ss": {
+      "msg": "Yeni parametreler kaydedildi.",
+      "rl": "Daha sonra manuel olarak yeniden başlat",
+      "rn": "Şimdi yeniden başlat",
+      "rr": "Bazı ayarlar yeniden başlatma gerektirir.",
+      "tt": "AYARLAR KAYDEDİLDİ"
+    },
+    "zgb": {
+      "fu": {}
+    },
+    "zg": {
+      "fu": {
+        "f": "Flash'a gidiyor: {{file}}",
+        "fn": "Başarıyla yanıp söndü!",
+        "nv": "Yeni sürüm: {{ver}}",
+        "st": "CC2652 flaş başlangıç...",
+        "er": "Silme tamamlandı"
+      }
+    }
+  },
+  "l": {
+    "ab": "Hakkında",
+    "ge": "Genel",
+    "lo": "Çıkış Yap",
+    "mq": "MQTT",
+    "ne": "Ağ",
+    "se": "Güvenlik",
+    "st": "Durum",
+    "to": "Aletler",
+    "vp": "VPN",
+    "zi": "Zigbee"
+  },
+  "p": {
+    "ge": {
+      "desc": "Genel Ayarlar",
+      "host": {
+        "n": "Ana makine adı",
+        "ph": "Bu adı kullanarak ağ üzerinden cihaza erişin.yerel",
+        "tt": "Latin harfleri ve rakamları, boşluk yok"
+      },
+      "kw": "Ağı koru",
+      "led": {
+        "desc": "LED yapılandırması",
+        "dis": "Tam devre dışı bırakma",
+        "mode": "Çalışma modu LED'i",
+        "night": "Gece modu - zamana dayalı LED kontrolü",
+        "pwr": "Güç LED'i"
+      },
+      "ntp": {
+        "desc": "NTP yapılandırması",
+        "server": {
+          "n": "NTP sunucusu",
+          "ph": "havuz.ntp.org",
+          "tt": "Geçerli alan adını girin"
+        },
+        "zone": "Saat dilimi"
+      },
+      "refresh": {
+        "n": "Web yenileme aralığı",
+        "ph": "saniyeler içinde",
+        "tt": "?"
+      },
+      "work": {
+        "mode": {
+          "desc": "Cihazın çalışma modunu seçin",
+          "net": "AĞ modu",
+          "usb": "USB modu"
+        }
+      },
+      "u": {
+        "ai": "Otomatik yükleme güncellemeleri (ESP32 ve Zigbee)",
+        "d": {
+          "ev": "Her gün",
+          "fr": "Cuma",
+          "mn": "Pazartesi",
+          "sa": "Cumartesi",
+          "su": "Pazar",
+          "th": "Perşembe",
+          "tt": "Haftanın günü",
+          "tu": "Salı",
+          "wd": "Çarşamba",
+          "du": "Devre dışı bırakmak"
+        },
+        "h": "Yeni ürün yazılımı kontrol zamanı"
+      }
+    },
+    "lo": {
+      "btn": "Şarkı söyle",
+      "lbl": "Lütfen giriş yapın",
+      "pt": "Giriş - XZG",
+      "mlo": "Başarıyla çıkış yapıldı",
+      "mnl": "Giriş yapmanız gerekiyor",
+      "mwc": "Yanlış kimlik bilgileri"
+    },
+    "mq": {
+      "broker": {
+        "n": "Komisyoncu",
+        "ph": "Alan adı veya IP adresi",
+        "tt": "Geçerli etki alanını veya IP'yi girin"
+      },
+      "desc": "MQTT yapılandırması",
+      "disc": {
+        "n": "Ev Asistanı - Otomatik Keşif",
+        "ph": "Devreye al veya devre dışı bırak",
+        "tt": "💡 Ev Asistanının MQTT keşif özelliği için bunu etkinleştirin"
+      },
+      "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
+      "interval": {
+        "n": "Aralık",
+        "ph": "Saniye cinsinden güncelleme aralığı",
+        "tt": "Güncellemelerin ne sıklıkta gönderileceğini girin (saniye cinsinden)"
+      },
+      "pass": {
+        "ph": "MQTT şifresi",
+        "tt": "Brokerınızın şifresini girin"
+      },
+      "port": {
+        "n": "Liman",
+        "ph": "MQTT bağlantı noktası numarası",
+        "tt": "Bağlantı noktası numarasını girin (genellikle 1883)"
+      },
+      "topic": {
+        "n": "Başlık",
+        "ph": "MQTT konusu",
+        "tt": "X/Y/Z veya X/Y veya X cihazının MQTT konusunu girin. Boşluk yok."
+      },
+      "user": {
+        "ph": "MQTT kullanıcı adı",
+        "tt": "Brokerınızın kullanıcı adını girin"
+      },
+      "reconnect": {
+        "n": "Yeniden bağlan",
+        "ph": "Saniye cinsinden yeniden bağlanma aralığı",
+        "tt": "Hızlı bir şekilde girin ve komisyoncuya yeniden bağlanmayı deneyin (saniyeler içinde)"
+      }
+    },
+    "ne": {
+      "descEth": "Ethernet yapılandırması",
+      "descWifi": "Wi-Fi yapılandırması",
+      "dhcp": "DHCP",
+      "dns": "Dns sunucusu",
+      "gw": "Geçit",
+      "ip": "IP",
+      "mask": "Maske",
+      "wifi": {
+        "btn": {
+          "man": "Manuel olarak giriniz",
+          "scan": "Wi-Fi ağlarını tarayın"
+        },
+        "ch": "Kanal",
+        "rssi": "RSSI",
+        "sc": "Güvenlik",
+        "ssid": "SSID",
+        "nnf": "WiFi ağları bulunamadı",
+        "mode": "Mod",
+        "power": "Teksas Gücü"
+      },
+      "ipv6": "IPv6"
+    },
+    "st": {
+      "dic": {
+        "cs": "çekirdekler",
+        "dm": "Cihaz modeli",
+        "ef": "İşlemci",
+        "efs": "Hafıza",
+        "ehs": "Yığın",
+        "et": "Sıcaklık",
+        "kb": "KiB",
+        "mb": "MB",
+        "mhz": "MHz",
+        "tt": "Cihaz bilgisi",
+        "efte": "harici",
+        "efti": "dahili",
+        "efss": "Dosya sistemi",
+        "ens": "NV depolama",
+        "ent": "girdileri",
+        "du": "Cihaz Çalışma Süresi",
+        "lt": "Yerel zaman",
+        "et1": "1W Sıcaklık"
+      },
+      "te": "ethernet",
+      "tm": "MQTT",
+      "tvh": "Husarnet",
+      "tw": "Wifi",
+      "wgc": {
+        "ed": "Uç nokta adresi",
+        "lip": "Yerel IP adresi",
+        "pip": "Eş IP adresi",
+        "tt": "Tel Koruma"
+      },
+      "wc": {
+        "map": "Erişim noktası",
+        "mcl": "Müşteri"
+      },
+      "zbc": {
+        "op": "Operasyonel mod",
+        "opn": "Zigbee Ağı",
+        "opu": "Zigbee-USB",
+        "scc": "Soket istemcisi bağlandı",
+        "sccn": "Bağlantı yok",
+        "su": "bağlantı zamanı",
+        "sccy": "Evet, {{count}} müşteri",
+        "zfs": "Flaş boyutu",
+        "zie": "IEEE"
+      },
+      "c": {
+        "fv": "Firmware revizyonu",
+        "hv": "Donanım sürümü",
+        "r": "Rol"
+      },
+      "zr": {
+        "c": "Koordinatör",
+        "r": "Yönlendirici",
+        "t": "Açık Sırt"
+      }
+    },
+    "se": {
+      "desc": "Güvenlik yapılandırması",
+      "fw": {
+        "desc": "Soket için IP beyaz listesi",
+        "ip": "İzin verilen IP",
+        "mask": "İzin Verilen Maske"
+      },
+      "web": {
+        "auth": "Web sunucusu kimlik doğrulamasını etkinleştir",
+        "dis": "Soket bağlandığında web sunucusunu devre dışı bırak"
+      }
+    },
+    "to": {
+      "cc": "Konsolu Temizle",
+      "cf": "Dosya seçin...",
+      "csc": "Çevre birimleri kontrolü",
+      "czc": "Zigbee bağlantısını kontrol edin",
+      "czv": "Zigbee sürümünü kontrol edin",
+      "dc": "Hata ayıklama konsolu",
+      "dt": "Hata ayıklama araçları",
+      "efu": "Dosya ESP32 güncellemesi",
+      "egu": "Git ESP32 güncellemesi",
+      "esp": "ESP32",
+      "fb": "Dosya tarayıcısı",
+      "fm": "Flaş Modu",
+      "fn": "Dosya adı",
+      "fr": "Fabrika ayarları",
+      "fu": "Yazılım güncellemesi",
+      "ilfg": "En son sürümü yükle",
+      "lb": "yanıp sönüyor...",
+      "ls": "Başlangıç...",
+      "lt": "LED'ler geçiş yapar",
+      "mc": "Modül kontrolü",
+      "mode": "Mod",
+      "ms": "Mod seçimi",
+      "ntw": "Ağ",
+      "pwr": "Güç",
+      "rd": "İşlenmemiş veri",
+      "rr": "Yönlendiriciyi Yeniden Bağlama",
+      "rst": "Tekrar başlat",
+      "s": "Boyut",
+      "sc": "Sistem kontrolü",
+      "usb": "USB",
+      "zb": "Zigbee",
+      "zu": "Zigbee güncellemesi (geliştirilme aşamasında)",
+      "saf": "Mevcut ürün yazılımlarını göster",
+      "zgu": "Git CC2652 güncellemesi",
+      "eznr": "NVRAM'ı sil"
+    },
+    "vp": {
+      "hn": {
+        "du": "Kontrol Paneli URL'si ('varsayılan'ı bırakın)",
+        "hn": "Cihazınız için ana bilgisayar adı",
+        "jc": "Ağınız için Code'a katılın",
+        "tt": "Husarnet yapılandırması (geliştirilme aşamasında)"
+      },
+      "wg": {
+        "ea": "Uç nokta eşinin adresi",
+        "ep": "Uç nokta eşinin bağlantı noktası",
+        "epk": "Uç nokta eşinin ortak anahtarı",
+        "lip": "Yerel arayüzün IP adresi",
+        "lpk": "Yerel arayüzün özel anahtarı",
+        "tt": "WireGuard yapılandırması",
+        "aip": "İzin verilen IP'ler",
+        "am": "İzin Verilen Maske",
+        "lgw": "Yerel Ağ Geçidi",
+        "lsn": "Yerel Alt Ağ",
+        "md": "Varsayılan yap",
+        "psk": "Ön Paylaşımlı Anahtar",
+        "lp": "Yerel liman"
+      }
+    },
+    "zi": {
+      "cfg": {
+        "alarm": "Görünüşe göre XZG erişim noktası modunda çalışıyor (IP 192.168.1.1). \nEthernet veya Wi-Fi'ye bağlandıktan sonra IP adresi değişecektir, bundan sonra yapılandırmanın yeniden oluşturulması gerekir.",
+        "dp": "INSERT_DEVICE_PATCH_HERE",
+        "dzl": "Zigbee LED'i devre dışı bırakılsın mı?",
+        "ha": "Ev Asistanı için: \"Ayarlar\" → \"Sistem\" → \"Donanım\" seçeneğine gidin → Sağ üst köşedeki 3 noktalı menüyü seçin → \"Tüm Donanım\" → ttyUSB'ye gidin ve adaptörünüzü bulun → \"/dev/ gibi Cihaz yolunu kopyalayın \nttyUSB0\"",
+        "lin": "Linux'ta USB cihazlarını listeleyin: ls /dev/ttyUSB*",
+        "lxzg": "XZG'nin konumu",
+        "sel": "Şunun için yapılandırma oluştur",
+        "sopm": "Çıkış gücünü maksimum 20'ye ayarlayın",
+        "ss": "Seri yapılandırma",
+        "tt": "Yapılandırma oluşturucu"
+      },
+      "so": "Seri yapılandırma",
+      "sp": "Soket Bağlantı Noktası",
+      "ss": "Soket Hızı",
+      "fws": {
+        "alarm": "Çalışan bir ağda ürün yazılımını değiştirmek ağın bozulmasına neden olur!",
+        "tt": "Rol"
+      }
+    },
+    "ab": {
+      "c": {
+        "l": "Proje Havuzu",
+        "m": "Çeviriyi iyileştirmede, belgeleri geliştirmede veya yeni özellikleri kodlamada bize katılın. \n💻",
+        "t": "Katkı yapmak"
+      },
+      "cm": {
+        "l": "Telegram grubuna katılın",
+        "m": "Görüşleriniz, geri bildirimleriniz ve işbirliğiniz bizim için çok değerli 🤝",
+        "t": "Toplum",
+        "d": "Discord topluluğuna katılın"
+      },
+      "f": {
+        "l": "Yazarla iletişime geçin",
+        "m": "Herhangi bir fikriniz, öneriniz varsa veya başka şekillerde yardım etmek istiyorsanız lütfen çekinmeyin: 📬",
+        "t": "Geri bildirim"
+      },
+      "l1": "XZG Firmware, en iyi yenilikleri bir araya getiriyor",
+      "l2": "önceki Zigbee ağ geçidi projelerini tek ve kapsamlı bir çözüme dönüştürüyor.",
+      "l3": "XZG, topluluğun çabalarını tek bir ürünü geliştirmeye odaklayarak geliştirmeyi kolaylaştırmayı ve böylece Zigbee Ağ Geçitlerinizin yeteneklerini ve verimliliğini artırmayı amaçlamaktadır. \n🌍",
+      "r": {
+        "l": "Bir Sorun Aç",
+        "m": "Bir hatayı bildirmek veya bir özellik istemek için lütfen: 🐞",
+        "t": "Rapor"
+      },
+      "s": {
+        "m": "Bu projeyi aşağıdaki yollardan biriyle destekleyin: 💖",
+        "t": "Destek"
+      },
+      "w": {
+        "l": "Resmi Wiki",
+        "m": "XZG ürün yazılımı projesi hakkında daha fazla bilgi edinmek için şu adresimizi ziyaret edin: 📘",
+        "t": "Viki"
+      }
+    }
+  },
+  "ts": {
+    "esp": {
+      "ane": {
+        "msg": "Hiçbir ağ arayüzü etkin değil. \nDevam etmek için lütfen en az bir arayüzü etkinleştirin.",
+        "tt": "Ağ Yapılandırma Hatası"
+      },
+      "beta": {
+        "cnt": "İletişim 🧧",
+        "msg": "Yeni sürümü test ettiğiniz için teşekkür ederiz! 🎢\nGeri bildirimde bulunmayı unutmayın 💌",
+        "tt": "Yazılım Yazılımı beta geri bildirimi"
+      },
+      "upd": {
+        "msg": "XZG ürün yazılımının daha yeni bir sürümü bulundu",
+        "tt": "ESP32 güncellemesi mevcut 🚀"
+      }
+    },
+    "zb": {
+      "nzfa": {
+        "tt": "Firmware bulunamadı"
+      },
+      "upd": {
+        "tt": "Yeni Zigbee ürün yazılımı bulundu 🌟",
+        "msg": "RCP modülü için daha yeni bir ürün yazılımı sürümü bulundu"
+      }
+    }
+  }
+}

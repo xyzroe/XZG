@@ -1,0 +1,460 @@
+{
+  "l": {
+    "st": "Stav",
+    "ge": "Obecné",
+    "ne": "Síť",
+    "zi": "Zigbee",
+    "mq": "MQTT",
+    "vp": "VPN",
+    "se": "Zabezpečení",
+    "to": "Nástroje",
+    "ab": "O XZG",
+    "lo": "Odhlásit se"
+  },
+  "p": {
+    "st": {
+      "dic": {
+        "tt": "Informace o zařízení",
+        "dm": "Model zařízení",
+        "et": "Teplota",
+        "ef": "Procesor",
+        "cs": "jádra",
+        "mhz": "MHz",
+        "efs": "Paměť",
+        "mb": "Mb",
+        "ehs": "Heap",
+        "kb": "KiB",
+        "efti": "vnitřní",
+        "efte": "externí",
+        "ens": "NV úložiště",
+        "ent": "záznamů",
+        "efss": "Souborový systém",
+        "du": "Doba běhu zařízení",
+        "lt": "Místní čas",
+        "et1": "1W Temperature"
+      },
+      "te": "Ethernet",
+      "tw": "WiFi",
+      "tm": "MQTT",
+      "wgc": {
+        "tt": "WireGuard",
+        "lip": "Místní IP adresa",
+        "ed": "Adresa koncového bodu",
+        "pip": "Peer IP adresa"
+      },
+      "tvh": "Husarnet",
+      "wc": {
+        "mcl": "Klient",
+        "map": "AP"
+      },
+      "zbc": {
+        "op": "Režim",
+        "opn": "Zigbee-síť",
+        "opu": "Zigbee-USB",
+        "scc": "Socket",
+        "sccn": "Žádné připojení",
+        "sccy": "Ano, klienti: {{count}}",
+        "su": "Doba připojení",
+        "zfs": "Velikost flash",
+        "zie": "IEEE"
+      },
+      "c": {
+        "fv": "Firmware",
+        "hv": "Hardware",
+        "r": "Role"
+      },
+      "zr": {
+        "c": "Koordinátor",
+        "r": "Router",
+        "t": "OpenTread"
+      }
+    },
+    "ge": {
+      "desc": "Nastavení",
+      "host": {
+        "n": "Název hostitele",
+        "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",
+        "tt": "Písmena latinky a číslice, bez mezer"
+      },
+      "refresh": {
+        "n": "Interval obnovování webu",
+        "ph": "v sekundách",
+        "tt": "?"
+      },
+      "work": {
+        "mode": {
+          "desc": "Provozní režim zařízení",
+          "net": "Režim sítě",
+          "usb": "Režim USB"
+        }
+      },
+      "kw": "Udržovat síť a webový server",
+      "led": {
+        "desc": "Konfigurace LED",
+        "dis": "Úplné zakázání",
+        "pwr": "LED napájení",
+        "mode": "LED pracovní režim",
+        "night": "Noční režim"
+      },
+      "ntp": {
+        "desc": "NTP",
+        "zone": "Časové pásmo",
+        "server": {
+          "n": "NTP server",
+          "ph": "pool.ntp.org",
+          "tt": "Zadejte platný název domény"
+        }
+      },
+      "u": {
+        "ai": "Automatická instalace aktualizací (ESP32 a Zigbee)",
+        "d": {
+          "ev": "Každý den",
+          "fr": "Pátek",
+          "mn": "Pondělí",
+          "sa": "Sobota",
+          "su": "Neděle",
+          "th": "Čtvrtek",
+          "tt": "Den v týdnu",
+          "tu": "Čtvrtek",
+          "wd": "Středa",
+          "du": "Disable"
+        },
+        "h": "Čas kontroly nového firmwaru"
+      }
+    },
+    "ne": {
+      "descEth": "Ethernet",
+      "dhcp": "DHCP",
+      "ip": "IP",
+      "mask": "Maska",
+      "gw": "Brána",
+      "dns": "DNS",
+      "descWifi": "Wi-Fi",
+      "wifi": {
+        "btn": {
+          "scan": "Vyhledat sítě Wi-Fi",
+          "man": "Zadat ručně"
+        },
+        "rssi": "RSSI",
+        "ssid": "SSID",
+        "sc": "Zabezpečení",
+        "ch": "Kanál",
+        "nnf": "Sítě Wi-Fi nebyly nalezeny",
+        "mode": "Režim",
+        "power": "Tx výkon"
+      },
+      "ipv6": "IPv6"
+    },
+    "zi": {
+      "so": "Sériová linka",
+      "ss": "Rychlost",
+      "sp": "Port",
+      "cfg": {
+        "tt": "Generátor konfigurace",
+        "sel": "Vygenerovat pro",
+        "alarm": "Zdá se, že XZG je v režimu přístupového bodu (IP 192.168.1.1). IP adresa se změní po připojení k ethernetu nebo Wi-Fi, poté je třeba znovu vygenerovat konfiguraci.",
+        "ss": "Sériová linka",
+        "lxzg": "Umístění XZG",
+        "dzl": "Zakázat Zigbee led?",
+        "sopm": "Nastavit výstupní výkon na max 20",
+        "ha": "Pro Home Assistant: Přejděte na \"Nastavení\"→\"Systém\"→\"Hardware\"→V pravém horním rohu vyberte nabídku se třemi tečkami→\"Veškerý hardware\"→Přejděte na ttyUSB a najděte svůj adaptér→Kopírovat cestu zařízení jako \"/dev/ttyUSB0\"",
+        "lin": "Seznam zařízení USB v systému Linux: ls /dev/ttyUSB*",
+        "dp": "INSERT_DEVICE_PATCH_HERE"
+      },
+      "fws": {
+        "tt": "Role zařízení",
+        "alarm": "Změna firmwaru v běžící síti způsobí rozpad sítě!"
+      }
+    },
+    "mq": {
+      "enb": "Povolením aktivujete MQTT",
+      "desc": "Nastavení",
+      "broker": {
+        "n": "Server",
+        "ph": "Název domény nebo IP adresa",
+        "tt": "Zadejte platnou doménu nebo IP"
+      },
+      "port": {
+        "n": "Port",
+        "ph": "MQTT port",
+        "tt": "Zadejte číslo portu (obvykle 1883)"
+      },
+      "topic": {
+        "n": "Téma",
+        "ph": "MQTT téma",
+        "tt": "Zadejte téma MQTT zařízení X/Y/Z nebo X/Y nebo X. Bez mezer."
+      },
+      "interval": {
+        "n": "Interval",
+        "ph": "Interval aktualizace v sekundách",
+        "tt": "Zadejte jak často se mají odesílat aktualizace (v sekundách)"
+      },
+      "disc": {
+        "n": "Home Assistant (MQTT zjišťování)",
+        "ph": "Povolit nebo zakázat",
+        "tt": "💡 Povolte to pro funkci zjišťování MQTT Home Assistentem"
+      },
+      "user": {
+        "ph": "Uživatelské jméno",
+        "tt": "Zadejte uživatelské jméno od vašeho brokera"
+      },
+      "pass": {
+        "ph": "Heslo",
+        "tt": "Zadejte heslo od svého brokera"
+      },
+      "reconnect": {
+        "n": "Opětovné připojení",
+        "ph": "Interval opětovného připojení v sekundách",
+        "tt": "Zadejte rychlý pokus o opětovné připojení serveru MQTT (v sekundách)"
+      }
+    },
+    "vp": {
+      "wg": {
+        "tt": "Nastavení rozhraní WireGuard",
+        "lip": "IP adresa lokálního rozhraní",
+        "lpk": "Soukromý klíč lokálního rozhraní",
+        "ea": "Adresa peer koncového bodu",
+        "epk": "Veřejný klíč peeru koncového bodu",
+        "ep": "Port peeru koncového bodu",
+        "lsn": "Místní podsíť",
+        "lgw": "Místní brána",
+        "aip": "Povolené IP adresy",
+        "am": "Povolená maska",
+        "md": "Nastavit jako výchozí",
+        "psk": "Předsdílený klíč",
+        "lp": "Místní port"
+      },
+      "hn": {
+        "tt": "Konfigurace Husarnet (ve vývoji)",
+        "jc": "Připojit kód pro vaši síť",
+        "hn": "Název hostitele pro vaše zařízení",
+        "du": "Adresa URL hlavního panelu (nechat „výchozí“)"
+      }
+    },
+    "se": {
+      "desc": "Nastavení",
+      "web": {
+        "dis": "Zakázat webový server při navazování připojení k Zigbee socketu",
+        "auth": "Povolit ověřování webového serveru"
+      },
+      "fw": {
+        "desc": "Seznam povolených IP pro socket",
+        "ip": "Povolená IP",
+        "mask": "Povolená maska"
+      }
+    },
+    "to": {
+      "sc": "Systém",
+      "fu": "Firmware",
+      "dt": "Nástroje pro ladění",
+      "mc": "Ovládání modulů",
+      "zb": "Zigbee",
+      "rst": "Restart",
+      "fm": "Režim flashování",
+      "rr": "Znovu připojit router",
+      "esp": "ESP32",
+      "fr": "Obnovit tovární nastavení",
+      "csc": "Ovládání periferií",
+      "ms": "Výběr režimu",
+      "ntw": "Síť",
+      "usb": "USB",
+      "lt": "Přepínání LED diod",
+      "ls": "začíná..",
+      "lb": "flashování...",
+      "pwr": "Napájení",
+      "mode": "Režim",
+      "dc": "Debug konzole",
+      "rd": "Nezpracovaná data",
+      "cc": "Vymazat konzoli",
+      "czc": "Zkontrolovat připojení Zigbee",
+      "czv": "Zkontrolovat verzi Zigbee",
+      "fb": "Prohlížeč souborů",
+      "fn": "Název souboru",
+      "s": "Velikost",
+      "egu": "ESP32",
+      "efu": "Manuální flashování ESP32",
+      "cf": "Vybrat soubor s firmwarem...",
+      "ilfg": "Nainstalovat nejnovější",
+      "zu": "Aktualizace Zigbee (ve vývoji)",
+      "saf": "Zobrazit dostupné",
+      "zgu": "Zigbee",
+      "eznr": "Vymazat NVRAM"
+    },
+    "lo": {
+      "pt": "Přihlášení - XZG",
+      "lbl": "Prosím přihlaste se",
+      "btn": "Přihlásit se",
+      "mnl": "Je potřeba se přihlásit",
+      "mwc": "Nesprávné přihlašovací údaje",
+      "mlo": "Úspěšné odhlášení"
+    },
+    "ab": {
+      "l1": "Firmware XZG sjednocuje nejlepší inovace z oblasti",
+      "l2": "předchozích projektů bran Zigbee do jediného komplexního řešení.",
+      "l3": "Zaměřením úsilí komunity na vylepšení jednoho produktu se XZG snaží zefektivnit vývoj a tím zlepšit schopnosti a efektivitu vašich bran Zigbee. 🌍",
+      "w": {
+        "t": "Wiki",
+        "m": "Chcete-li se dozvědět více o projektu firmwaru XZG, navštivte naše: 📘",
+        "l": "Oficiální Wiki"
+      },
+      "f": {
+        "t": "Zpětná vazba",
+        "m": "Pokud máte nějaké nápady, návrhy, nebo chcete pomoci jiným způsobem, neváhejte: 📬",
+        "l": "Kontaktovat autora"
+      },
+      "s": {
+        "m": "Podpořte tento projekt jedním z následujících způsobů: 💖",
+        "t": "Podpora"
+      },
+      "c": {
+        "t": "Přispět",
+        "m": "Přidejte se k nám při zlepšování překladů, vylepšování dokumentace, nebo kódování nových funkcí. 💻",
+        "l": "Repozitář projektu"
+      },
+      "r": {
+        "t": "Zpráva",
+        "m": "Chcete-li nahlásit chybu, nebo požádat o funkci, použijte prosím: 🐞",
+        "l": "Otevřít problém"
+      },
+      "cm": {
+        "m": "Vaše postřehy, zpětná vazba a spolupráce jsou pro nás neocenitelné 🤝",
+        "t": "Komunita",
+        "l": "Připojit se ke skupině Telegram",
+        "d": "Připojit se ke komunitě Discord"
+      }
+    }
+  },
+  "c": {
+    "user": "Uživatelské jméno",
+    "pass": "Heslo",
+    "save": "Uložit",
+    "enable": "Povolit",
+    "en": "Povoleno",
+    "dis": "Zakázáno",
+    "cancel": "Zrušit",
+    "sure": "Jsem si jistý",
+    "ltr": "Později",
+    "drm": "Nepřipomínat",
+    "err": "Chyba",
+    "ok": "OK",
+    "now": "Nainstalovat",
+    "mode": "Režim",
+    "cst": "Stav",
+    "csp": "Rychlost",
+    "mac": "MAC adresa",
+    "conn": "Připojeno",
+    "connecting": "Připojování",
+    "disconn": "Odpojeno",
+    "init": "Inicializováno",
+    "host": "Název hostitele",
+    "inst": "Nainstalovat",
+    "cc": "Zkopírovat do schránky",
+    "erss": "Při ukládání nastavení došlo k chybě. Zkontrolujte svou síť",
+    "ercn": "Chyba. Zkontrolujte svou síť",
+    "proj": "Vytvořeno s ❤️ od",
+    "nc": "Žádné připojení",
+    "cl": "Zavřít",
+    "t": {
+      "e": "Čas ukončení",
+      "s": "Čas spuštění"
+    },
+    "cerp": "Bylo dosaženo maximálního počtu pokusů o opětovné připojení událostí. Chcete-li pokračovat, obnovte stránku",
+    "more": "Více informací"
+  },
+  "md": {
+    "esp": {
+      "rst": {
+        "tt": "RESTARTOVAT ZAŘÍZENÍ",
+        "msg": "Čekání na restart. Zavře se automaticky",
+        "nrps": "Žádná odpověď; zkontrolujte, zda se změnil režim IP nebo USB."
+      },
+      "fr": {
+        "tt": "VAROVÁNÍ TOVÁRNÍ RESET",
+        "msg": "Tímto se vymažou VŠECHNA nastavení."
+      },
+      "fu": {
+        "tt": "AKTUALIZACE FIRMWARU XZG",
+        "lfm": "Aktualizace z místního souboru.",
+        "gvm": "Aktualizace na {{ver}} vydání z GitHubu.",
+        "glm": "Aktualizovat na nejnovější verzi z GitHubu.",
+        "wm": "Odpojí VŠECHNA socket připojení",
+        "wdm": "Čekání na zařízení...",
+        "fri": "Načítání informací o firmwaru...",
+        "lgds": "Stahování nejnovější verze z GitHubu...",
+        "vgds": "Stahování vydání {{ver}} z GitHubu...",
+        "ucr": "Aktualizace dokončena! ",
+        "prgs": "Aktualizace: {{per}}%",
+        "gvt": "Vydání na GitHubu"
+      },
+      "ws": {
+        "tt": "Připojení k síti Wi-Fi",
+        "msg": "Probíhá připojení k síti... Počkejte na výsledek.",
+        "nip": "Nová IP adresa je {{ip}} Zařízení se nyní restartuje, aby se nové nastavení projevilo.",
+        "btn": "Jít do",
+        "err": "Chyba připojení, zkontrolujte SSID, HESLO a zkuste to znovu"
+      },
+      "mc": {
+        "tt": "Vybrat model zařízení",
+        "mi": "Je podporováno více než jedno zařízení s přesně vaší konfigurací. Musíte si vybrat své zařízení."
+      }
+    },
+    "zb": {
+      "fu": {},
+      "dtc": "Koordinátor",
+      "dtr": "Router",
+      "efr": "Chyba při načítání informací o firmwaru<br>Zkontrolujte síť!",
+      "ncf": "Chybí firmware koordinátora.",
+      "nrf": "Chybí firmware routeru.",
+      "ot": "Aktualizace Zigbee OTA",
+      "rfm": "Získávání informací o firmwaru...",
+      "ntf": "Thread firmware chybí.",
+      "dtt": "OpenThread",
+      "cte": "Kliknutím rozbalit informace"
+    },
+    "ss": {
+      "tt": "NASTAVENÍ ULOŽENO",
+      "rr": "Některá nastavení vyžadují restart.",
+      "msg": "Nové parametry uloženy.",
+      "rn": "Restartovat nyní",
+      "rl": "Restartovat později ručně"
+    },
+    "kw": {
+      "msg": "Tato funkce umožňuje ponechat jeden z komunikačních kanálů aktivní a mít přístup k webovému rozhraní. Zařízení samo vybere dostupný kanál podle priority: WIFI, ETHERNET, WIFI AP"
+    },
+    "zg": {
+      "fu": {
+        "f": "Chystám se flashovat: {{file}}",
+        "fn": "Firmware byl úspěšně nainstalován!",
+        "nv": "Nová verze: {{ver}}",
+        "st": "Flash CC2652 se spouští...",
+        "er": "Mazání dokončeno"
+      }
+    }
+  },
+  "ts": {
+    "esp": {
+      "upd": {
+        "tt": "K dispozici aktualizace ESP32 🚀",
+        "msg": "Byla nalezena novější verze firmwaru XZG"
+      },
+      "beta": {
+        "tt": "Zpětná vazba FW beta",
+        "msg": "Děkujeme za testování nové verze! 🎢\nNezapomeňte poskytnout zpětnou vazbu 💌",
+        "cnt": "Kontakt 🧧"
+      },
+      "ane": {
+        "tt": "Chyba konfigurace sítě",
+        "msg": "Nejsou povolena žádná síťová rozhraní. Chcete-li pokračovat, aktivujte alespoň jedno rozhraní."
+      }
+    },
+    "zb": {
+      "nzfa": {
+        "tt": "Nebyl nalezen žádný firmware"
+      },
+      "upd": {
+        "tt": "Byl nalezen nový firmware Zigbee 🌟",
+        "msg": "Byla nalezena novější verze firmwaru pro RCP"
+      }
+    }
+  }
+}
