@@ -1,0 +1,149 @@
+{
+ "version": 1,
+ "comment": "Board table for autodetect. Same entry shape is stored in NVS as hw-config. Pins: -1/absent = not used. *Plr: active level for LEDs/uartSel, idle (not pressed) level for btn. clk: <gpio>_IN|_OUT. logo/css: file in LittleFS (e.g. /img/vendor/x.svg) or URL, empty = default.",
+ "boards": [
+  {
+   "name": "SLS-classic",
+   "vendor": "",
+   "logo": "",
+   "css": "",
+   "uart1": {"tx": 23, "rx": 22, "rst": 18, "bsl": 19},
+   "misc": {"btn": 33, "btnPlr": 1}
+  },
+  {
+   "name": "UZG-01",
+   "vendor": "Zig-Star",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 5, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 4, "rx": 36, "rst": 16, "bsl": 32},
+   "misc": {"btn": 35, "btnPlr": 1, "uartSel": 33, "uartSelPlr": 1, "ledMode": 12, "ledModePlr": 1, "ledPwr": 14, "ledPwrPlr": 1}
+  },
+  {
+   "name": "SLZB-06",
+   "vendor": "SMLIGHT",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 1, "pwr": 16, "mdc": 23, "mdio": 18, "clk": "0_IN"},
+   "uart1": {"tx": 17, "rx": 5, "rst": 33, "bsl": 32},
+   "misc": {"btn": 35, "btnPlr": 1, "uartSel": 4, "uartSelPlr": 1, "ledMode": 12, "ledModePlr": 1, "ledPwr": 14, "ledPwrPlr": 1}
+  },
+  {
+   "name": "ZigStar LAN",
+   "vendor": "Zig-Star",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 1, "pwr": 16, "mdc": 23, "mdio": 18, "clk": "0_IN"},
+   "uart1": {"tx": 17, "rx": 5, "rst": 33, "bsl": 32}
+  },
+  {
+   "name": "LilyZig",
+   "vendor": "Zig-Star",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 5, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 4, "rx": 36, "rst": 16, "bsl": 32},
+   "misc": {"btn": 14, "btnPlr": 1}
+  },
+  {
+   "name": "Olizig",
+   "vendor": "Zig-Star",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 12, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 4, "rx": 36, "rst": 16, "bsl": 32}
+  },
+  {
+   "name": "China-GW",
+   "vendor": "",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 12, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 33, "rx": 32, "rst": 12, "bsl": 14}
+  },
+  {
+   "name": "TubesZB-eth",
+   "vendor": "TubesZB",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 1, "pwr": 16, "mdc": 23, "mdio": 18, "clk": "0_IN"},
+   "uart1": {"tx": 17, "rx": 5, "rst": 33, "bsl": 32}
+  },
+  {
+   "name": "TubesZB-eth_usb",
+   "vendor": "TubesZB",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 1, "pwr": 16, "mdc": 23, "mdio": 18, "clk": "0_IN"},
+   "uart1": {"tx": 5, "rx": 17, "rst": 33, "bsl": 32}
+  },
+  {
+   "name": "TubesZB-poe",
+   "vendor": "TubesZB",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 12, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 16, "rx": 5, "rst": 33, "bsl": 32}
+  },
+  {
+   "name": "TubesZB-poe-2022",
+   "vendor": "TubesZB",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 12, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 16, "rx": 5, "rst": 13, "bsl": 4}
+  },
+  {
+   "name": "TubesZB-poe-2023",
+   "vendor": "TubesZB",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 12, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 4, "rx": 36, "rst": 5, "bsl": 16}
+  },
+  {
+   "name": "CZC-1.0",
+   "vendor": "cod.m",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 5, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 4, "rx": 36, "rst": 16, "bsl": 32},
+   "misc": {"btn": 35, "btnPlr": 1, "uartSel": 33, "uartSelPlr": 1, "ledMode": 12, "ledModePlr": 1, "ledPwr": 14, "ledPwrPlr": 1}
+  },
+  {
+   "name": "HG POE Plus",
+   "vendor": "HamGeek",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 5, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 4, "rx": 36, "rst": 16, "bsl": 32},
+   "misc": {"btn": 35, "btnPlr": 1, "uartSel": 33, "uartSelPlr": 1, "ledMode": 12, "ledModePlr": 1, "ledPwr": 14, "ledPwrPlr": 1}
+  },
+  {
+   "name": "WGNETZG",
+   "vendor": "",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 5, "mdc": 23, "mdio": 18, "clk": "17_OUT"},
+   "uart1": {"tx": 4, "rx": 36, "rst": 16, "bsl": 32},
+   "misc": {"btn": 35, "btnPlr": 1, "uartSel": 33, "uartSelPlr": 1, "ledMode": 12, "ledModePlr": 1, "ledPwr": 14, "ledPwrPlr": 1}
+  },
+  {
+   "name": "SmartAll ZgwMix",
+   "vendor": "SmartAll",
+   "logo": "",
+   "css": "",
+   "eth": {"phy": "LAN8720", "addr": 0, "pwr": 2, "mdc": 23, "mdio": 18, "clk": "0_IN"},
+   "uart1": {"tx": 33, "rx": 32, "rst": 15, "bsl": 5},
+   "misc": {"ledPwr": 13, "ledPwrPlr": 0}
+  },
+  {
+   "name": "ZG-806Z",
+   "vendor": "",
+   "logo": "",
+   "css": "",
+   "uart1": {"tx": 19, "rx": 23, "rst": 15, "bsl": 22},
+   "misc": {"btn": 27, "btnPlr": 1, "ledMode": 21, "ledModePlr": 0, "ledPwr": 2, "ledPwrPlr": 0}
+  }
+ ]
+}

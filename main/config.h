@@ -3,12 +3,11 @@
 
 #include "utils/common.h"
 #include "utils/json.h"
-#include "const/hw.h"
 
 #define DEBOUNCE_TIME 70
 #define MAX_DEV_ID_LONG 50
 
-#define HOST_NAME "XZG"
+#define HOST_NAME "" // empty = deviceId
 #define ZB_TCP_PORT 6638 // any port ever. later setup from config file
 #define ZB_SERIAL_SPEED 115200
 #define NTP_TIME_ZONE "Europe/Berlin"
@@ -63,13 +62,26 @@ typedef enum
 
 typedef enum
 {
+  ETH_PHY_NONE = -1,
   ETH_PHY_LAN8720,
-  ETH_PHY_TLK110,
+  ETH_PHY_TLK110, // no IDF driver, handled as generic 802.3 PHY
   ETH_PHY_DP83848,
   ETH_PHY_IP101,
   ETH_PHY_RTL8201,
+  ETH_PHY_KSZ80XX,
+  ETH_PHY_GENERIC,
   ETH_PHY_MAX
 } eth_type_t;
+
+// Board detection / hardware config state
+typedef enum
+{
+  HW_UNKNOWN = 0, // never detected (fresh NVS) -> run autodetect
+  HW_AUTO,        // exactly one board matched, applied
+  HW_CONFIRM,     // several boards matched, first applied, user must confirm
+  HW_MANUAL,      // nothing matched, user must set pins
+  HW_USER         // set or confirmed by the user
+} hw_status_t;
 
 typedef enum
 {
@@ -137,7 +149,7 @@ typedef enum
 // Ethernet settings structure
 typedef struct
 {
-  uint8_t addr;
+  int8_t addr; // -1 = auto
   gpio_num_t pwrPin;
   gpio_num_t mdcPin;
   gpio_num_t mdiPin;
@@ -178,11 +190,16 @@ typedef struct
   uint8_t ledModePlr;
   gpio_num_t ledPwrPin;
   uint8_t ledPwrPlr;
+  gpio_num_t oneWirePin;
 } MistConfig;
 
 typedef struct
 {
   char board[50];
+  char vendor[32];
+  char logo[96]; // file in LittleFS or URL, empty = default
+  char css[96];  // file in LittleFS or URL, empty = default
+  hw_status_t status;
   uint8_t tempOffset;
   EthConfig eth;
   UartConfig uart1;
@@ -383,12 +400,10 @@ void loadMqttConfig(MqttConfigStruct *config);
 void saveSystemConfig(const SystemConfigStruct *config);
 void loadSystemConfig(SystemConfigStruct *config);
 
-void serializeHwConfigToJson(const ThisConfigStruct *config, cJSON *obj, const char *suffix);
 void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj);
 void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj);
 void serializeMqttConfigToJson(const MqttConfigStruct *config, cJSON *obj, const char *suffix);
 void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const char *suffix);
-void deserializeHwConfigFromJson(ThisConfigStruct *config, const cJSON *obj);
 void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *obj);
 void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *obj);
 void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj);
@@ -405,10 +420,10 @@ void printNVSFreeSpace();
 void eraseNVS();
 
 void saveHwConfig(const ThisConfigStruct *config);
+void saveJsonToNvs(const char *key, const cJSON *json);
+cJSON *loadJsonFromNvs(const char *key);
 void loadHwConfig(ThisConfigStruct *config);
 
-void testNVSwrite();
-void print_configurations();
 
 /* ----- Define functions | START -----*/
 #ifdef __cplusplus

@@ -9,6 +9,65 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.7.19~2
+  espressif/dp83848:
+    component_hash: 9a2ee6548ade0954e86c0e8230eac39564fcd8804b0e0756d162eea57637fdde
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=6.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32
+    - esp32p4
+    - esp32s31
+    version: 1.1.0
+  espressif/ds18b20:
+    component_hash: 38022d0c39c08b1df3e77f95a3f9544251549a1fd9b6263357bf714026f4bb6b
+    dependencies:
+    - name: espressif/onewire_bus
+      registry_url: https://components.espressif.com
+      require: private
+      version: ^1.1.0
+    - matches:
+      - if: $CONFIG{DS18B20_SENSOR_HUB} == True
+      name: espressif/sensor_hub
+      registry_url: https://components.espressif.com
+      require: public
+      version: ^0.1.4
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 0.4.0
+  espressif/ip101:
+    component_hash: ca74de570dda7c2e79ce501b935638b2957fd9ac42424ed30d854f1962970471
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=6.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32
+    - esp32p4
+    - esp32s31
+    version: 1.1.0
+  espressif/ksz80xx:
+    component_hash: 9cb3e17bc816419965aa6345108242ef6a412cba148620e645d6401aedd2336f
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=6.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32
+    - esp32p4
+    - esp32s31
+    version: 1.1.0
   espressif/lan87xx:
     component_hash: 085305ca93c456f6731f38459f56b585c41c8c752a09a11f3cb55ea1a27c71e9
     dependencies:
@@ -23,6 +82,16 @@ dependencies:
     - esp32p4
     - esp32s31
     version: 1.1.0
+  espressif/mdns:
+    component_hash: 2fa43caa78cc170842255bc7bf71f306bc815cae12e9496bfb12372423019ac7
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.15.1
   espressif/mqtt:
     component_hash: fb18bc3b65aa8c94693a9811ffc322cca8a65d92d5ec84983d3e385080e3969c
     dependencies:
@@ -32,6 +101,30 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
+    version: 1.1.0
+  espressif/onewire_bus:
+    component_hash: dcce4fb1c2fc43c3d02de1cc9abdf062127468a785578723696de3817c526f99
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.1.2
+  espressif/rtl8201:
+    component_hash: 5722159625a63f3fa005cc8796a9db8844586a3764f3bfb74ffc976e1277eb75
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=6.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32
+    - esp32p4
+    - esp32s31
     version: 1.1.0
   espressif/zlib:
     component_hash: 93685dbbacd6fd620b2b7bcbfac628c4f1289e64f7a68fc7604e43dec517595e
@@ -59,11 +152,18 @@ dependencies:
     version: 1.23.1
 direct_dependencies:
 - espressif/cjson
+- espressif/dp83848
+- espressif/ds18b20
+- espressif/ip101
+- espressif/ksz80xx
 - espressif/lan87xx
+- espressif/mdns
 - espressif/mqtt
+- espressif/onewire_bus
+- espressif/rtl8201
 - espressif/zlib
 - idf
 - joltwallet/littlefs
-manifest_hash: 2cfacb5b6dcbff6f33212bfd538e52406e2700c9d8f1a78535fdf6f1f235ff69
+manifest_hash: 6d6e027cc22e9cb3df3d758d0d254889ed7518a11ea3453c5c7296d96b24b0d2
 target: esp32
 version: 3.0.0

@@ -151,6 +151,12 @@ def build_html():
         npm_install()
         run_gulp()
 
+        # macOS Finder metadata must not end up in the LittleFS image
+        for root, _, files in os.walk("../../fs_data"):
+            for f in files:
+                if f == ".DS_Store":
+                    os.remove(os.path.join(root, f))
+
         print("")
         print("Finish building WEB files")
 

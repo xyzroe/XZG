@@ -102,6 +102,30 @@ extern VpnConfigStruct vpnCfg;
 extern MqttConfigStruct mqttCfg;
 extern ThisConfigStruct hwConfig;
 
+// In-place decode of application/x-www-form-urlencoded strings
+static void url_decode(char *s)
+{
+    char *o = s;
+    for (; *s; s++, o++)
+    {
+        if (*s == '+')
+        {
+            *o = ' ';
+        }
+        else if (*s == '%' && isxdigit((unsigned char)s[1]) && isxdigit((unsigned char)s[2]))
+        {
+            char hex[3] = {s[1], s[2], 0};
+            *o = (char)strtol(hex, NULL, 16);
+            s += 2;
+        }
+        else
+        {
+            *o = *s;
+        }
+    }
+    *o = '\0';
+}
+
 // Function to get the mapped filepath for a given URI
 static const char *get_mapped_filepath(const char *uri)
 {
@@ -140,7 +164,7 @@ static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filena
         {".svg", "image/svg+xml"},
     };
 
-    ESP_LOGE(TAG_web, "filename: %s", filename);
+    ESP_LOGD(TAG_web, "filename: %s", filename);
 
     bool is_gz = IS_FILE_EXT(filename, ".gz");
     char *base_filename = NULL;
@@ -287,7 +311,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
 static esp_err_t download_get_handler(httpd_req_t *req)
 {
 
-    ESP_LOGW(TAG_web, "File GET %s", req->uri);
+    ESP_LOGD(TAG_web, "File GET %s", req->uri);
 
     // cors_handler(req);
     char filepath[FILE_PATH_MAX];
@@ -442,20 +466,16 @@ cJSON *getRootData(bool update_only)
 
         cJSON_AddNumberToObject(json, wifiEnblKey, networkCfg.wifiEnable);
         cJSON_AddStringToObject(json, "wifiMac", vars.wifiMac);
-        cJSON_AddNumberToObject(json, "wifiConn", vars.connectedWifi ? 1 : 0); // to-do remove
-        cJSON_AddNumberToObject(json, "wifiSpd", vars.wifiSpeed);
-
-        // cJSON_AddStringToObject(json, "wifiMac", "66:77:88:99:AA:BB");
+        cJSON_AddNumberToObject(json, "wifiConn", vars.connectedWifi ? 1 : 0);
         cJSON_AddNumberToObject(json, wifiModeKey, 1);
 
         cJSON_AddNumberToObject(json, "wifiDhcp", networkCfg.wifiDhcp ? 1 : 0);
-        cJSON_AddNumberToObject(json, "wifiConn", 1);
 
         cJSON_AddStringToObject(json, wifiSsidKey, networkCfg.wifiSsid);
 
-        if (true) // WiFi.status() == WL_CONNECTED
+        if (vars.connectedWifi)
         {
-            cJSON_AddNumberToObject(json, "wifiRssi", -50);
+            cJSON_AddNumberToObject(json, "wifiRssi", wifi_get_rssi());
 
             cJSON_AddStringToObject(json, wifiIpKey, getWifiIpAddress());
             cJSON_AddStringToObject(json, wifiMaskKey, getWifiSubnetMask());
@@ -505,192 +525,544 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "espNvsSize", total);
     cJSON_AddNumberToObject(json, "espNvsUsed", used);
 
-    // to do change fo real values
-    cJSON_AddNumberToObject(json, "u1cln", 1);
-    cJSON_AddNumberToObject(json, "u1time", 9565468);
-    cJSON_AddNumberToObject(json, "u1rx", 56412);
-    cJSON_AddNumberToObject(json, "u1tx", 45654);
-
-    cJSON_AddNumberToObject(json, "u2cln", 0);
-    cJSON_AddNumberToObject(json, "u2time", 654841);
-    cJSON_AddNumberToObject(json, "u2rx", 116);
-    cJSON_AddNumberToObject(json, "u2tx", 14);
+    cJSON_AddStringToObject(json, "VERSION", VERSION);
+    cJSON_AddStringToObject(json, "deviceId", vars.deviceId);
+    cJSON_AddNumberToObject(json, "hwStatus", hwConfig.status);
+    if (vars.oneWireIs)
+    {
+        snprintf(temp_str, sizeof(temp_str), "%.1f", vars.temp1w);
+        cJSON_AddStringToObject(json, "1wTemp", temp_str);
+    }
 
     return json;
 }
 
-void handleRoot(httpd_req_t *req)
+static esp_err_t send_json(httpd_req_t *req, cJSON *json)
 {
-
-    cJSON *json = getRootData(false);
-
-    char *json_str = cJSON_PrintUnformatted(json);
+    char *str = cJSON_PrintUnformatted(json);
     cJSON_Delete(json);
-
-    ESP_LOGW("handleRoot", "JSON: %s", json_str);
-
-    httpd_resp_set_hdr(req, "Content-Type", "application/json");
-
-    httpd_resp_send(req, json_str, strlen(json_str));
-
-    free(json_str);
+    if (!str)
+    {
+        return httpd_resp_send_500(req);
+    }
+    httpd_resp_set_type(req, "application/json");
+    esp_err_t err = httpd_resp_sendstr(req, str);
+    free(str);
+    return err;
 }
 
-void handleGeneral(httpd_req_t *req)
+static void restart_cb(void *arg)
 {
-    cJSON *json = cJSON_CreateObject();
-    serializeSystemConfigToJson(&systemCfg, json);
-
-    // to do to remove
-    cJSON_AddNumberToObject(json, hwLedUsbIsKey, 1);
-    cJSON_AddNumberToObject(json, hwLedPwrIsKey, 1);
-    // to do to remove
-
-    char *json_str = cJSON_PrintUnformatted(json);
-    cJSON_Delete(json);
-
-    ESP_LOGW("handleGeneral", "JSON: %s", json_str);
-
-    httpd_resp_set_hdr(req, "Content-Type", "application/json");
-    httpd_resp_send(req, json_str, strlen(json_str));
-    free(json_str);
+    esp_restart();
 }
 
-void handleNetwork(httpd_req_t *req)
+// Restart shortly after the HTTP response has been sent
+static void schedule_restart(void)
 {
-    cJSON *json = cJSON_CreateObject();
-    serializeNetworkConfigToJson(&networkCfg, json);
-
-    char *json_str = cJSON_PrintUnformatted(json);
-    cJSON_Delete(json);
-
-    ESP_LOGW("handleNetwork", "JSON: %s", json_str);
-
-    httpd_resp_set_hdr(req, "Content-Type", "application/json");
-    httpd_resp_send(req, json_str, strlen(json_str));
-    free(json_str);
+    static esp_timer_handle_t t = NULL;
+    const esp_timer_create_args_t args = {.callback = restart_cb, .name = "api_restart"};
+    if (t || esp_timer_create(&args, &t) == ESP_OK)
+    {
+        esp_timer_start_once(t, 1000 * 1000);
+    }
 }
 
-void handleUarts(httpd_req_t *req)
+// ---------- Hardware (flat keys = element ids of hardware.html) ----------
+
+static cJSON *hw_to_flat(const ThisConfigStruct *c)
 {
-    cJSON *json = cJSON_CreateObject();
-
-    // cJSON_AddNumberToObject(json, uart1BaudKey, systemCfg.uart1Baud);
-    // cJSON_AddNumberToObject(json, uart2BaudKey, systemCfg.uart2Baud);
-    // cJSON_AddNumberToObject(json, uart3BaudKey, systemCfg.uart3Baud);
-    serializeHwConfigToJson(&hwConfig, json, NULL);
-
-    char *json_str = cJSON_PrintUnformatted(json);
-    cJSON_Delete(json);
-
-    ESP_LOGW("handleUarts", "JSON: %s", json_str);
-
-    httpd_resp_set_hdr(req, "Content-Type", "application/json");
-    httpd_resp_send(req, json_str, strlen(json_str));
-    free(json_str);
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "boardName", c->board);
+    cJSON_AddStringToObject(o, "boardVendor", c->vendor);
+    cJSON_AddStringToObject(o, "boardLogo", c->logo);
+    cJSON_AddStringToObject(o, "boardCss", c->css);
+    cJSON_AddNumberToObject(o, "hwStatus", c->status);
+    cJSON_AddStringToObject(o, "ethPhy", board_phy_name(c->eth.phyType));
+    cJSON_AddNumberToObject(o, "ethAddr", c->eth.addr);
+    cJSON_AddStringToObject(o, "ethClk", board_clk_name(c->eth.clkMode));
+    cJSON_AddNumberToObject(o, "ethMdc", c->eth.mdcPin);
+    cJSON_AddNumberToObject(o, "ethMdio", c->eth.mdiPin);
+    cJSON_AddNumberToObject(o, "ethPwr", c->eth.pwrPin);
+    cJSON_AddNumberToObject(o, "mistBtn", c->mist.btnPin);
+    cJSON_AddNumberToObject(o, "mistBtnPlr", c->mist.btnPlr);
+    cJSON_AddNumberToObject(o, "mistLedPwr", c->mist.ledPwrPin);
+    cJSON_AddNumberToObject(o, "mistLedPwrPlr", c->mist.ledPwrPlr);
+    cJSON_AddNumberToObject(o, "mistLedMode", c->mist.ledModePin);
+    cJSON_AddNumberToObject(o, "mistLedModePlr", c->mist.ledModePlr);
+    cJSON_AddNumberToObject(o, "mistUartSel", c->mist.uartSelPin);
+    cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
+    cJSON_AddNumberToObject(o, "oneWire", c->mist.oneWirePin);
+    const UartConfig *u[2] = {&c->uart1, &c->uart2};
+    char key[16];
+    for (int i = 0; i < 2; i++)
+    {
+        snprintf(key, sizeof(key), "%duartRx", i + 1);
+        cJSON_AddNumberToObject(o, key, u[i]->rxPin);
+        snprintf(key, sizeof(key), "%duartTx", i + 1);
+        cJSON_AddNumberToObject(o, key, u[i]->txPin);
+        snprintf(key, sizeof(key), "%duartRts", i + 1);
+        cJSON_AddNumberToObject(o, key, u[i]->rtsPin);
+        snprintf(key, sizeof(key), "%duartCts", i + 1);
+        cJSON_AddNumberToObject(o, key, u[i]->ctsPin);
+        snprintf(key, sizeof(key), "%duartRst", i + 1);
+        cJSON_AddNumberToObject(o, key, u[i]->rstPin);
+        snprintf(key, sizeof(key), "%duartBsl", i + 1);
+        cJSON_AddNumberToObject(o, key, u[i]->bslPin);
+    }
+    cJSON_AddItemToObject(o, "hwCand", board_candidates());
+    return o;
 }
 
-void handleMqtt(httpd_req_t *req)
+static bool form_int(const cJSON *f, const char *key, int *out)
 {
-    cJSON *json = cJSON_CreateObject();
-    serializeMqttConfigToJson(&mqttCfg, json, mqttSuffixKey);
-    char *json_str = cJSON_PrintUnformatted(json);
-    cJSON_Delete(json);
-
-    ESP_LOGW("handleMqtt", "JSON: %s", json_str);
-
-    httpd_resp_set_hdr(req, "Content-Type", "application/json");
-    httpd_resp_send(req, json_str, strlen(json_str));
-    free(json_str);
+    const cJSON *it = cJSON_GetObjectItem(f, key);
+    if (!cJSON_IsString(it) || it->valuestring[0] == '\0')
+    {
+        return false;
+    }
+    *out = atoi(it->valuestring);
+    return true;
 }
 
-void handleVpn(httpd_req_t *req)
+#define FORM_SET(key, field)     \
+    if (form_int(f, key, &v))    \
+    {                            \
+        field = v;               \
+    }
+
+static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
 {
-    cJSON *json = cJSON_CreateObject();
-    serializeVpnConfigToJson(&vpnCfg, json, NULL);
-    char *json_str = cJSON_PrintUnformatted(json);
-    cJSON_Delete(json);
-
-    ESP_LOGW("handleVpn", "JSON: %s", json_str);
-
-    httpd_resp_set_hdr(req, "Content-Type", "application/json");
-    httpd_resp_send(req, json_str, strlen(json_str));
-    free(json_str);
+    int v;
+    const cJSON *it;
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardName")) && it->valuestring[0])
+        strlcpy(c->board, it->valuestring, sizeof(c->board));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardVendor")))
+        strlcpy(c->vendor, it->valuestring, sizeof(c->vendor));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardLogo")))
+        strlcpy(c->logo, it->valuestring, sizeof(c->logo));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardCss")))
+        strlcpy(c->css, it->valuestring, sizeof(c->css));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethPhy")))
+        c->eth.phyType = board_phy_from_name(it->valuestring);
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethClk")))
+        c->eth.clkMode = board_clk_from_name(it->valuestring);
+    FORM_SET("ethAddr", c->eth.addr);
+    FORM_SET("ethMdc", c->eth.mdcPin);
+    FORM_SET("ethMdio", c->eth.mdiPin);
+    FORM_SET("ethPwr", c->eth.pwrPin);
+    FORM_SET("mistBtn", c->mist.btnPin);
+    FORM_SET("mistBtnPlr", c->mist.btnPlr);
+    FORM_SET("mistLedPwr", c->mist.ledPwrPin);
+    FORM_SET("mistLedPwrPlr", c->mist.ledPwrPlr);
+    FORM_SET("mistLedMode", c->mist.ledModePin);
+    FORM_SET("mistLedModePlr", c->mist.ledModePlr);
+    FORM_SET("mistUartSel", c->mist.uartSelPin);
+    FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
+    FORM_SET("oneWire", c->mist.oneWirePin);
+    UartConfig *u[2] = {&c->uart1, &c->uart2};
+    char key[16];
+    for (int i = 0; i < 2; i++)
+    {
+        snprintf(key, sizeof(key), "%duartRx", i + 1);
+        FORM_SET(key, u[i]->rxPin);
+        snprintf(key, sizeof(key), "%duartTx", i + 1);
+        FORM_SET(key, u[i]->txPin);
+        snprintf(key, sizeof(key), "%duartRts", i + 1);
+        FORM_SET(key, u[i]->rtsPin);
+        snprintf(key, sizeof(key), "%duartCts", i + 1);
+        FORM_SET(key, u[i]->ctsPin);
+        snprintf(key, sizeof(key), "%duartRst", i + 1);
+        FORM_SET(key, u[i]->rstPin);
+        snprintf(key, sizeof(key), "%duartBsl", i + 1);
+        FORM_SET(key, u[i]->bslPin);
+    }
+    c->status = HW_USER;
 }
 
-void handleTools(httpd_req_t *req)
+static cJSON *hw_state(void)
 {
-    cJSON *json = cJSON_CreateObject();
-    serializeHwConfigToJson(&hwConfig, json, NULL);
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddNumberToObject(o, "status", hwConfig.status);
+    cJSON_AddBoolToObject(o, "attention", board_needs_attention(&hwConfig));
+    cJSON_AddStringToObject(o, "board", hwConfig.board);
+    cJSON_AddStringToObject(o, "vendor", hwConfig.vendor);
+    cJSON_AddStringToObject(o, "logo", hwConfig.logo);
+    cJSON_AddStringToObject(o, "css", hwConfig.css);
+    return o;
+}
 
-    char *json_str = cJSON_PrintUnformatted(json);
-    cJSON_Delete(json);
+// ---------- Pages ----------
 
-    ESP_LOGW("handleTools", "JSON: %s", json_str);
+static esp_err_t api_page(httpd_req_t *req, int page)
+{
+    cJSON *json = NULL;
+    switch (page)
+    {
+    case API_PAGE_ROOT:
+        json = getRootData(false);
+        break;
+    case API_PAGE_GENERAL:
+        json = cJSON_CreateObject();
+        serializeSystemConfigToJson(&systemCfg, json);
+        cJSON_AddStringToObject(json, hostnameKey, networkCfg.hostname);
+        break;
+    case API_PAGE_NETWORK:
+        json = cJSON_CreateObject();
+        serializeNetworkConfigToJson(&networkCfg, json);
+        break;
+    case API_PAGE_MQTT:
+        json = cJSON_CreateObject();
+        serializeMqttConfigToJson(&mqttCfg, json, mqttSuffixKey);
+        break;
+    case API_PAGE_VPN:
+        json = cJSON_CreateObject();
+        serializeVpnConfigToJson(&vpnCfg, json, NULL);
+        break;
+    case API_PAGE_HARDWARE:
+        json = hw_to_flat(&hwConfig);
+        break;
+    case API_PAGE_UARTS:
+    case API_PAGE_TOOLS:
+    case API_PAGE_ABOUT:
+    case API_PAGE_SECURITY:
+        json = cJSON_CreateObject();
+        break;
+    default:
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid page");
+    }
+    return send_json(req, json);
+}
 
-    httpd_resp_set_hdr(req, "Content-Type", "application/json");
-    httpd_resp_send(req, json_str, strlen(json_str));
-    free(json_str);
+// ---------- Files ----------
+
+static void list_dir(const char *dir, const char *rel, cJSON *arr)
+{
+    DIR *d = opendir(dir);
+    if (!d)
+    {
+        return;
+    }
+    struct dirent *e;
+    char path[320], relPath[320];
+    while ((e = readdir(d)) != NULL)
+    {
+        snprintf(path, sizeof(path), "%.60s/%.255s", dir, e->d_name);
+        snprintf(relPath, sizeof(relPath), "%.60s/%.255s", rel, e->d_name);
+        if (e->d_type == DT_DIR)
+        {
+            list_dir(path, relPath, arr);
+            continue;
+        }
+        struct stat st;
+        cJSON *f = cJSON_CreateObject();
+        cJSON_AddStringToObject(f, "filename", relPath);
+        cJSON_AddNumberToObject(f, "size", stat(path, &st) == 0 ? st.st_size : 0);
+        cJSON_AddItemToArray(arr, f);
+    }
+    closedir(d);
+}
+
+static bool safe_fs_path(const char *name, char *out, size_t size)
+{
+    if (name[0] != '/' || strstr(name, ".."))
+    {
+        return false;
+    }
+    snprintf(out, size, "/fs_data%s", name);
+    return true;
+}
+
+// ---------- Commands ----------
+
+static esp_err_t api_cmd(httpd_req_t *req, const char *query)
+{
+    char val[64];
+    if (httpd_query_key_value(query, "cmd", val, sizeof(val)) != ESP_OK)
+    {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing cmd");
+    }
+    switch (atoi(val))
+    {
+    case CMD_ESP_RES:
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    case CMD_ESP_FAC_RES:
+        ESP_LOGW(TAG_web, "Factory reset");
+        nvs_flash_erase();
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    case CMD_BRD_NAME:
+    {
+        // Apply a board from boards.json as a user choice
+        char name[64];
+        if (httpd_query_key_value(query, "board", name, sizeof(name)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing board");
+        }
+        url_decode(name);
+        cJSON *root = boards_load();
+        const cJSON *b = root ? boards_find(root, name) : NULL;
+        if (!b)
+        {
+            cJSON_Delete(root);
+            return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Board not found");
+        }
+        uint8_t tempOffset = hwConfig.tempOffset;
+        board_cfg_defaults(&hwConfig);
+        board_cfg_from_json(&hwConfig, b);
+        hwConfig.tempOffset = tempOffset;
+        hwConfig.status = HW_USER;
+        cJSON_Delete(root);
+        saveHwConfig(&hwConfig);
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    }
+    case CMD_HW_DETECT:
+        hwConfig.status = HW_UNKNOWN;
+        saveHwConfig(&hwConfig);
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    default:
+        return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Command not implemented");
+    }
 }
 
 static esp_err_t api_get_handler(httpd_req_t *req)
 {
     cors_handler(req);
-
-    ESP_LOGW(TAG_web, "API GET %s", req->uri);
-    char page[32];
-    if (httpd_req_get_url_query_str(req, page, sizeof(page)) == ESP_OK)
+    char query[256];
+    char val[96];
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
+        httpd_query_key_value(query, "action", val, sizeof(val)) != ESP_OK)
     {
-        char param[32];
-        if (httpd_query_key_value(page, "page", param, sizeof(param)) == ESP_OK)
-        {
-            int page_num = atoi(param);
-            const char *filepath = NULL;
-            switch (page_num)
-            {
-            case API_PAGE_ROOT:
-                handleRoot(req);
-                break;
-            case API_PAGE_GENERAL:
-                handleGeneral(req);
-                break;
-            case API_PAGE_NETWORK:
-                handleNetwork(req);
-                break;
-            case API_PAGE_UARTS:
-                // handleSerial();
-                handleUarts(req);
-                break;
-            case API_PAGE_SECURITY:
-                // handleSecurity();
-                break;
-            case API_PAGE_TOOLS:
-                // handleGeneral(req);
-                handleTools(req);
-                break;
-            case API_PAGE_ABOUT:
-                break;
-            case API_PAGE_MQTT:
-                handleMqtt(req);
-                break;
-            case API_PAGE_VPN:
-                handleVpn(req);
-                break;
-            default:
-                httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid page");
-                return ESP_FAIL;
-            }
-            return true; // send_file(req, filepath);
-        }
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing action");
     }
-    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing page parameter");
-    return ESP_FAIL;
+    ESP_LOGD(TAG_web, "API %s", query);
+    const int action = atoi(val);
+
+    switch (action)
+    {
+    case API_GET_PAGE:
+        if (httpd_query_key_value(query, "page", val, sizeof(val)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing page");
+        }
+        return api_page(req, atoi(val));
+    case API_GET_PARAM:
+        if (httpd_query_key_value(query, "param", val, sizeof(val)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing param");
+        }
+        if (strcmp(val, "root") == 0)
+            return send_json(req, getRootData(false));
+        if (strcmp(val, "hw") == 0)
+            return send_json(req, hw_to_flat(&hwConfig));
+        if (strcmp(val, "hwState") == 0)
+            return send_json(req, hw_state());
+        if (strcmp(val, "refreshLogs") == 0)
+        {
+            snprintf(val, sizeof(val), "%d", systemCfg.refreshLogs);
+            return httpd_resp_sendstr(req, val);
+        }
+        return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Unknown param");
+    case API_STARTWIFISCAN:
+        return httpd_resp_sendstr(req, wifi_scan_start() == ESP_OK ? "ok" : "error");
+    case API_WIFISCANSTATUS:
+    {
+        cJSON *res = cJSON_CreateObject();
+        cJSON *list = wifi_scan_results();
+        cJSON_AddBoolToObject(res, "scanDone", list != NULL);
+        if (list)
+        {
+            cJSON_AddItemToObject(res, "wifi", list);
+        }
+        return send_json(req, res);
+    }
+    case API_GET_FILELIST:
+    {
+        cJSON *res = cJSON_CreateObject();
+        list_dir("/fs_data", "", cJSON_AddArrayToObject(res, "files"));
+        return send_json(req, res);
+    }
+    case API_GET_FILE:
+    case API_DEL_FILE:
+    {
+        char path[FILE_PATH_MAX];
+        if (httpd_query_key_value(query, "filename", val, sizeof(val)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing filename");
+        }
+        url_decode(val);
+        if (!safe_fs_path(val, path, sizeof(path)))
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad filename");
+        }
+        if (action == API_DEL_FILE)
+        {
+            return httpd_resp_sendstr(req, unlink(path) == 0 ? "ok" : "error");
+        }
+        return send_file(req, path);
+    }
+    case API_CMD:
+        return api_cmd(req, query);
+    default:
+        return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Action not implemented");
+    }
 }
 
 static httpd_uri_t api_get_uri = {
     .uri = "/api",
     .method = HTTP_GET,
     .handler = api_get_handler,
+    .user_ctx = NULL};
+
+// ---------- POST /saveParams (urlencoded form) ----------
+
+// Lays form string values over a serialized config, keeping each item's JSON type.
+static void overlay_form(cJSON *cfg, const cJSON *form)
+{
+    const cJSON *f;
+    cJSON_ArrayForEach(f, form)
+    {
+        cJSON *cur = cJSON_GetObjectItem(cfg, f->string);
+        if (!cur || !cJSON_IsString(f))
+        {
+            continue;
+        }
+        const char *v = f->valuestring;
+        cJSON *nv = NULL;
+        if (cJSON_IsBool(cur))
+        {
+            nv = cJSON_CreateBool(strcmp(v, "on") == 0 || strcmp(v, "true") == 0 || strcmp(v, "1") == 0);
+        }
+        else if (cJSON_IsNumber(cur))
+        {
+            nv = cJSON_CreateNumber(atof(v));
+        }
+        else if (cJSON_IsString(cur))
+        {
+            nv = cJSON_CreateString(v);
+        }
+        if (nv)
+        {
+            cJSON_ReplaceItemInObject(cfg, f->string, nv);
+        }
+    }
+}
+
+static cJSON *parse_form(char *body)
+{
+    cJSON *form = cJSON_CreateObject();
+    char *save = NULL;
+    for (char *pair = strtok_r(body, "&", &save); pair; pair = strtok_r(NULL, "&", &save))
+    {
+        char *eq = strchr(pair, '=');
+        if (!eq)
+        {
+            continue;
+        }
+        *eq = '\0';
+        url_decode(pair);
+        url_decode(eq + 1);
+        cJSON_DeleteItemFromObject(form, pair);
+        cJSON_AddStringToObject(form, pair, eq + 1);
+    }
+    return form;
+}
+
+static esp_err_t save_params_handler(httpd_req_t *req)
+{
+    if (req->content_len <= 0 || req->content_len > MAX_POST_SIZE)
+    {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad body size");
+    }
+    char *body = calloc(1, req->content_len + 1);
+    if (!body)
+    {
+        return httpd_resp_send_500(req);
+    }
+    int got = 0;
+    while (got < req->content_len)
+    {
+        int n = httpd_req_recv(req, body + got, req->content_len - got);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT)
+        {
+            continue;
+        }
+        if (n <= 0)
+        {
+            free(body);
+            return httpd_resp_send_500(req);
+        }
+        got += n;
+    }
+    cJSON *form = parse_form(body);
+    free(body);
+
+    int page = getIntFromJson(form, "pageId", -1);
+    const cJSON *pid = cJSON_GetObjectItem(form, "pageId");
+    if (cJSON_IsString(pid))
+    {
+        page = atoi(pid->valuestring);
+    }
+
+    bool restart = false;
+    esp_err_t err = ESP_OK;
+    switch (page)
+    {
+    case API_PAGE_GENERAL:
+    {
+        // only the hostname is applied by this firmware so far
+        const cJSON *h = cJSON_GetObjectItem(form, hostnameKey);
+        if (cJSON_IsString(h) && h->valuestring[0])
+        {
+            strlcpy(networkCfg.hostname, h->valuestring, sizeof(networkCfg.hostname));
+            saveNetworkConfig(&networkCfg);
+            restart = true;
+        }
+        break;
+    }
+    case API_PAGE_NETWORK:
+    {
+        cJSON *cfg = cJSON_CreateObject();
+        serializeNetworkConfigToJson(&networkCfg, cfg);
+        overlay_form(cfg, form);
+        deserializeNetworkConfigFromJson(&networkCfg, cfg);
+        cJSON_Delete(cfg);
+        saveNetworkConfig(&networkCfg);
+        restart = true;
+        break;
+    }
+    case API_PAGE_HARDWARE:
+        hw_from_form(&hwConfig, form);
+        saveHwConfig(&hwConfig);
+        restart = true;
+        break;
+    default:
+        err = ESP_ERR_NOT_SUPPORTED;
+    }
+    cJSON_Delete(form);
+
+    if (err != ESP_OK)
+    {
+        return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Saving this page is not implemented");
+    }
+    httpd_resp_sendstr(req, "ok");
+    if (restart)
+    {
+        schedule_restart();
+    }
+    return ESP_OK;
+}
+
+static httpd_uri_t save_params_uri = {
+    .uri = "/saveParams",
+    .method = HTTP_POST,
+    .handler = save_params_handler,
     .user_ctx = NULL};
 
 /*
@@ -933,6 +1305,8 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(httpd_register_uri_handler(server, &cors_options_uri));
     // CHECK(httpd_register_uri_handler(server, &events_uri));
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
+    CHECK(httpd_register_uri_handler(server, &save_params_uri));
+    CHECK(ota_register(server));
     CHECK(httpd_register_uri_handler(server, &file_download));
 
     // CHECK(httpd_register_uri_handler(server, &save_element));

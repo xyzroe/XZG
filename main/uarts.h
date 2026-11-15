@@ -2,7 +2,7 @@
 #define UARTS_H
 
 #include "utils/common.h"
-#include "const/hw.h"
+#include "config.h"
 
 void uarts_start(void);
 

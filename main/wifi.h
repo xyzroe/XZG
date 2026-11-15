@@ -1,6 +1,9 @@
 #ifndef WIFI_H
 #define WIFI_H
 
+#include "config.h"
+#include "cJSON.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_netif.h"
@@ -11,14 +14,16 @@
 #include "mqtt.h"
 #include "webserver.h"
 #include "uarts.h"
-#include "const/hw.h"
 #include "const/keys.h"
 #include "const/version.h"
 
-// Function declarations
-static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
-static void ip_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
-bool start_wifi(bool with_restart);
+bool start_wifi(void);
+void wifi_start_ap(void);
+// Starts AP if neither Ethernet nor Wi-Fi STA is connected after a delay.
+void wifi_schedule_ap_fallback(void);
+esp_err_t wifi_scan_start(void);
+cJSON *wifi_scan_results(void);
+int wifi_get_rssi(void);
 
 const char *getWifiMacAddress();
 const char *getWifiIpAddress();

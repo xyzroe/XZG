@@ -18,23 +18,30 @@ void createKeyWithSuffix(char *dest, const char *baseKey, int suffix)
 const char *getStringFromJson(const cJSON *obj, const char *key, const char *defaultValue)
 {
     const cJSON *item = cJSON_GetObjectItem(obj, key);
-    return item ? item->valuestring : defaultValue;
+    return cJSON_IsString(item) ? item->valuestring : defaultValue;
 }
 
 int getIntFromJson(const cJSON *obj, const char *key, int defaultValue)
 {
     const cJSON *item = cJSON_GetObjectItem(obj, key);
-    return item ? item->valueint : defaultValue;
+    return cJSON_IsNumber(item) ? item->valueint : defaultValue;
 }
 
 bool getBoolFromJson(const cJSON *obj, const char *key, bool defaultValue)
 {
     const cJSON *item = cJSON_GetObjectItem(obj, key);
-    return item ? item->valueint : defaultValue;
+    if (cJSON_IsBool(item))
+    {
+        return cJSON_IsTrue(item);
+    }
+    return cJSON_IsNumber(item) ? item->valueint != 0 : defaultValue;
 }
 
 void getIpFromJson(const cJSON *obj, const char *key, ip4_addr_t *ip, const char *defaultValue)
 {
     const cJSON *item = cJSON_GetObjectItem(obj, key);
-    ip4addr_aton(item ? item->valuestring : defaultValue, ip);
+    if (!cJSON_IsString(item) || !ip4addr_aton(item->valuestring, ip))
+    {
+        ip4addr_aton(defaultValue, ip);
+    }
 }

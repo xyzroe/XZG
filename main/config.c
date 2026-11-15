@@ -1,11 +1,7 @@
 
 #include "config.h"
+#include "board.h"
 #include "const/keys.h"
-
-// extern BrdConfigStruct brdConfigs[BOARD_CFG_CNT];
-extern EthConfig ethConfigs[ETH_CFG_CNT + 1];
-// extern UartConfig uartConfigs[UART_CFG_CNT];
-// extern MistConfig mistConfigs[MIST_CFG_CNT];
 
 nvs_handle_t preferences;
 
@@ -89,63 +85,6 @@ static const char *formatKey(const char *key, const char *suffix, char *buffer, 
     }
 
     return buffer;
-}
-
-void serializeHwConfigToJson(const ThisConfigStruct *config, cJSON *obj, const char *suffix)
-{
-    cJSON_AddStringToObject(obj, boardKey, config->board);
-    cJSON_AddNumberToObject(obj, tempOffsetKey, config->tempOffset);
-
-    cJSON_AddNumberToObject(obj, addrKey, config->eth.addr);
-    cJSON_AddNumberToObject(obj, pwrPinKey, config->eth.pwrPin);
-    cJSON_AddNumberToObject(obj, mdcPinKey, config->eth.mdcPin);
-    cJSON_AddNumberToObject(obj, mdiPinKey, config->eth.mdiPin);
-    cJSON_AddNumberToObject(obj, phyTypeKey, config->eth.phyType);
-    cJSON_AddNumberToObject(obj, clkModeKey, config->eth.clkMode);
-    // cJSON_AddNumberToObject(obj, pwrAltPinKey, config->eth.pwrAltPin);
-
-    cJSON_AddNumberToObject(obj, btnPinKey, config->mist.btnPin);
-    cJSON_AddNumberToObject(obj, btnPlrKey, config->mist.btnPlr);
-    cJSON_AddNumberToObject(obj, uartSelPinKey, config->mist.uartSelPin);
-    cJSON_AddNumberToObject(obj, uartSelPlrKey, config->mist.uartSelPlr);
-    cJSON_AddNumberToObject(obj, ledModePinKey, config->mist.ledModePin);
-    cJSON_AddNumberToObject(obj, ledModePlrKey, config->mist.ledModePlr);
-    cJSON_AddNumberToObject(obj, ledPwrPinKey, config->mist.ledPwrPin);
-    cJSON_AddNumberToObject(obj, ledPwrPlrKey, config->mist.ledPwrPlr);
-
-    char key[50];
-
-    suffix = "uart1%s";
-    cJSON_AddNumberToObject(obj, formatKey(TxPinKey, suffix, key, sizeof(key)), config->uart1.txPin);
-    cJSON_AddNumberToObject(obj, formatKey(RxPinKey, suffix, key, sizeof(key)), config->uart1.rxPin);
-    cJSON_AddNumberToObject(obj, formatKey(RstPinKey, suffix, key, sizeof(key)), config->uart1.rstPin);
-    cJSON_AddNumberToObject(obj, formatKey(BslPinKey, suffix, key, sizeof(key)), config->uart1.bslPin);
-    cJSON_AddNumberToObject(obj, formatKey(BaudKey, suffix, key, sizeof(key)), config->uart1.baudRate);
-    cJSON_AddNumberToObject(obj, formatKey(DataBitsKey, suffix, key, sizeof(key)), config->uart1.dataBits);
-    cJSON_AddNumberToObject(obj, formatKey(ParityKey, suffix, key, sizeof(key)), config->uart1.parity);
-    cJSON_AddNumberToObject(obj, formatKey(StopBitsKey, suffix, key, sizeof(key)), config->uart1.stopBits);
-    cJSON_AddNumberToObject(obj, formatKey(FlowCtrlKey, suffix, key, sizeof(key)), config->uart1.flowCtrl);
-    cJSON_AddNumberToObject(obj, formatKey(RtsPinKey, suffix, key, sizeof(key)), config->uart1.rtsPin);
-    cJSON_AddNumberToObject(obj, formatKey(CtsPinKey, suffix, key, sizeof(key)), config->uart1.ctsPin);
-    cJSON_AddNumberToObject(obj, formatKey(TcpPortKey, suffix, key, sizeof(key)), config->uart1.tcpPort);
-    cJSON_AddNumberToObject(obj, formatKey(LinkKey, suffix, key, sizeof(key)), config->uart1.uartLink);
-    cJSON_AddNumberToObject(obj, formatKey(RoleKey, suffix, key, sizeof(key)), config->uart1.uartRole);
-
-    suffix = "uart2%s";
-    cJSON_AddNumberToObject(obj, formatKey(TxPinKey, suffix, key, sizeof(key)), config->uart2.txPin);
-    cJSON_AddNumberToObject(obj, formatKey(RxPinKey, suffix, key, sizeof(key)), config->uart2.rxPin);
-    cJSON_AddNumberToObject(obj, formatKey(RstPinKey, suffix, key, sizeof(key)), config->uart2.rstPin);
-    cJSON_AddNumberToObject(obj, formatKey(BslPinKey, suffix, key, sizeof(key)), config->uart2.bslPin);
-    cJSON_AddNumberToObject(obj, formatKey(BaudKey, suffix, key, sizeof(key)), config->uart2.baudRate);
-    cJSON_AddNumberToObject(obj, formatKey(DataBitsKey, suffix, key, sizeof(key)), config->uart2.dataBits);
-    cJSON_AddNumberToObject(obj, formatKey(ParityKey, suffix, key, sizeof(key)), config->uart2.parity);
-    cJSON_AddNumberToObject(obj, formatKey(StopBitsKey, suffix, key, sizeof(key)), config->uart2.stopBits);
-    cJSON_AddNumberToObject(obj, formatKey(FlowCtrlKey, suffix, key, sizeof(key)), config->uart2.flowCtrl);
-    cJSON_AddNumberToObject(obj, formatKey(RtsPinKey, suffix, key, sizeof(key)), config->uart2.rtsPin);
-    cJSON_AddNumberToObject(obj, formatKey(CtsPinKey, suffix, key, sizeof(key)), config->uart2.ctsPin);
-    cJSON_AddNumberToObject(obj, formatKey(TcpPortKey, suffix, key, sizeof(key)), config->uart2.tcpPort);
-    cJSON_AddNumberToObject(obj, formatKey(LinkKey, suffix, key, sizeof(key)), config->uart2.uartLink);
-    cJSON_AddNumberToObject(obj, formatKey(RoleKey, suffix, key, sizeof(key)), config->uart2.uartRole);
 }
 
 void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
@@ -263,98 +202,11 @@ void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const c
     cJSON_AddStringToObject(obj, formatKey(hnDashUrlKey, suffix, keyBuffer, sizeof(keyBuffer)), config->hnDashUrl);
 }
 
-void deserializeHwConfigFromJson(ThisConfigStruct *config, const cJSON *obj)
-{
-    strcpy(config->board, getStringFromJson(obj, boardKey, ""));
-    config->tempOffset = getIntFromJson(obj, tempOffsetKey, 0);
-
-    config->eth.addr = getIntFromJson(obj, addrKey, 0);
-    config->eth.pwrPin = getIntFromJson(obj, pwrPinKey, 255);
-    config->eth.mdcPin = getIntFromJson(obj, mdcPinKey, 255);
-    config->eth.mdiPin = getIntFromJson(obj, mdiPinKey, 255);
-    config->eth.phyType = (eth_type_t)getIntFromJson(obj, phyTypeKey, 0);
-    config->eth.clkMode = (eth_clock_mode_t)getIntFromJson(obj, clkModeKey, 0);
-    // config->eth.pwrAltPin = getIntFromJson(obj, pwrAltPinKey, 0);
-
-    config->mist.btnPin = getIntFromJson(obj, btnPinKey, 255);
-    config->mist.btnPlr = getIntFromJson(obj, btnPlrKey, 0);
-    config->mist.uartSelPin = getIntFromJson(obj, uartSelPinKey, 255);
-    config->mist.uartSelPlr = getIntFromJson(obj, uartSelPlrKey, 0);
-    config->mist.ledModePin = getIntFromJson(obj, ledModePinKey, 255);
-    config->mist.ledModePlr = getIntFromJson(obj, ledModePlrKey, 0);
-    config->mist.ledPwrPin = getIntFromJson(obj, ledPwrPinKey, 255);
-    config->mist.ledPwrPlr = getIntFromJson(obj, ledPwrPlrKey, 0);
-
-    char key[50];
-
-    for (int i = 1; i <= 2; i++)
-    {
-        UartConfig *uartConfig = (i == 1) ? &config->uart1 : &config->uart2;
-
-        snprintf(key, sizeof(key), "%s%d", TxPinKey, i);
-        uartConfig->txPin = getIntFromJson(obj, key, 255);
-
-        snprintf(key, sizeof(key), "%s%d", RxPinKey, i);
-        uartConfig->rxPin = getIntFromJson(obj, key, 255);
-
-        snprintf(key, sizeof(key), "%s%d", RstPinKey, i);
-        uartConfig->rstPin = getIntFromJson(obj, key, 255);
-
-        snprintf(key, sizeof(key), "%s%d", BslPinKey, i);
-        uartConfig->bslPin = getIntFromJson(obj, key, 255);
-
-        snprintf(key, sizeof(key), "%s%d", BaudKey, i);
-        uartConfig->baudRate = getIntFromJson(obj, key, 5);
-
-        snprintf(key, sizeof(key), "%s%d", DataBitsKey, i);
-        uartConfig->dataBits = getIntFromJson(obj, key, 1);
-
-        snprintf(key, sizeof(key), "%s%d", ParityKey, i);
-        uartConfig->parity = getIntFromJson(obj, key, 0);
-
-        snprintf(key, sizeof(key), "%s%d", StopBitsKey, i);
-        uartConfig->stopBits = getIntFromJson(obj, key, 1);
-
-        snprintf(key, sizeof(key), "%s%d", FlowCtrlKey, i);
-        uartConfig->flowCtrl = getIntFromJson(obj, key, 0);
-
-        snprintf(key, sizeof(key), "%s%d", RtsPinKey, i);
-        uartConfig->rtsPin = getIntFromJson(obj, key, 255);
-
-        snprintf(key, sizeof(key), "%s%d", CtsPinKey, i);
-        uartConfig->ctsPin = getIntFromJson(obj, key, 255);
-
-        snprintf(key, sizeof(key), "%s%d", TcpPortKey, i);
-        uartConfig->tcpPort = getIntFromJson(obj, key, 6636 + (i * 2)); // 6638, 6640
-
-        snprintf(key, sizeof(key), "%s%d", LinkKey, i);
-        if (i == 1)
-        {
-            uartConfig->uartLink = getIntFromJson(obj, key, LAN);
-        }
-        else
-        {
-            uartConfig->uartLink = getIntFromJson(obj, key, USB);
-        }
-
-        snprintf(key, sizeof(key), "%s%d", RoleKey, i);
-        // uartConfig->uartRole = getIntFromJson(obj, key, GENERIC);
-        if (i == 1)
-        {
-            uartConfig->uartRole = getIntFromJson(obj, key, 1); // ti cc2652
-        }
-        else
-        {
-            uartConfig->uartRole = getIntFromJson(obj, key, 0); // normal
-        }
-    }
-}
-
 void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *obj)
 {
-    config->wifiEnable = getBoolFromJson(obj, wifiEnblKey, true);
-    strcpy(config->wifiSsid, getStringFromJson(obj, wifiSsidKey, "Magic_IOT"));
-    strcpy(config->wifiPass, getStringFromJson(obj, wifiPassKey, "homeles1234"));
+    config->wifiEnable = getBoolFromJson(obj, wifiEnblKey, false);
+    strlcpy(config->wifiSsid, getStringFromJson(obj, wifiSsidKey, ""), sizeof(config->wifiSsid));
+    strlcpy(config->wifiPass, getStringFromJson(obj, wifiPassKey, ""), sizeof(config->wifiPass));
     config->wifiDhcp = getBoolFromJson(obj, wifiDhcpKey, true);
     getIpFromJson(obj, wifiIpKey, &config->wifiIp, NETWORK_ZERO);
     getIpFromJson(obj, wifiMaskKey, &config->wifiMask, NETWORK_MASK);
@@ -371,14 +223,14 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
     getIpFromJson(obj, ethDns1Key, &config->ethDns1, DNS_SERV_1);
     getIpFromJson(obj, ethDns2Key, &config->ethDns2, DNS_SERV_2);
 
-    strcpy(config->hostname, getStringFromJson(obj, hostnameKey, HOST_NAME));
-    strcpy(config->ntpServ1, getStringFromJson(obj, ntpServ1Key, NTP_SERV_1));
-    strcpy(config->ntpServ2, getStringFromJson(obj, ntpServ2Key, NTP_SERV_2));
+    strlcpy(config->hostname, getStringFromJson(obj, hostnameKey, HOST_NAME), sizeof(config->hostname));
+    strlcpy(config->ntpServ1, getStringFromJson(obj, ntpServ1Key, NTP_SERV_1), sizeof(config->ntpServ1));
+    strlcpy(config->ntpServ2, getStringFromJson(obj, ntpServ2Key, NTP_SERV_2), sizeof(config->ntpServ2));
 
     config->disableWeb = getBoolFromJson(obj, disableWebKey, false);
     config->webAuth = getBoolFromJson(obj, webAuthKey, false);
-    strcpy(config->webUser, getStringFromJson(obj, webUserKey, ""));
-    strcpy(config->webPass, getStringFromJson(obj, webPassKey, ""));
+    strlcpy(config->webUser, getStringFromJson(obj, webUserKey, ""), sizeof(config->webUser));
+    strlcpy(config->webPass, getStringFromJson(obj, webPassKey, ""), sizeof(config->webPass));
     config->fwEnabled = getBoolFromJson(obj, fwEnabledKey, false);
     getIpFromJson(obj, fwIpKey, &config->fwIp, NETWORK_ZERO);
     getIpFromJson(obj, fwMaskKey, &config->fwMask, NETWORK_MASK);
@@ -394,27 +246,27 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     config->disableLedPwr = getBoolFromJson(obj, disableLedPwrKey, false);
     config->refreshLogs = getIntFromJson(obj, refreshLogsKey, 0);
 
-    strcpy(config->timeZone, getStringFromJson(obj, timeZoneKey, NTP_TIME_ZONE));
+    strlcpy(config->timeZone, getStringFromJson(obj, timeZoneKey, NTP_TIME_ZONE), sizeof(config->timeZone));
 
     config->nmEnable = getBoolFromJson(obj, nmEnableKey, false);
-    strcpy(config->nmStart, getStringFromJson(obj, nmStartHourKey, NM_START_TIME));
-    strcpy(config->nmEnd, getStringFromJson(obj, nmEndHourKey, NM_END_TIME));
+    strlcpy(config->nmStart, getStringFromJson(obj, nmStartHourKey, NM_START_TIME), sizeof(config->nmStart));
+    strlcpy(config->nmEnd, getStringFromJson(obj, nmEndHourKey, NM_END_TIME), sizeof(config->nmEnd));
     // config->workMode = (WORK_MODE_t)(getIntFromJson(obj, workModeKey, WORK_MODE_NETWORK));
     // config->zbRole = (ZB_ROLE_t)(getIntFromJson(obj, zbRoleKey, UNDEFINED));
-    // strcpy(config->zbFw, getStringFromJson(obj, zbFwKey, ""));
-    strcpy(config->updCheckTime, getStringFromJson(obj, updCheckTimeKey, UPD_CHK_TIME));
-    strcpy(config->updCheckDay, getStringFromJson(obj, updCheckDayKey, UPD_CHK_DAY));
+    // strlcpy(config->zbFw, getStringFromJson(obj, zbFwKey, ""), sizeof(config->zbFw));
+    strlcpy(config->updCheckTime, getStringFromJson(obj, updCheckTimeKey, UPD_CHK_TIME), sizeof(config->updCheckTime));
+    strlcpy(config->updCheckDay, getStringFromJson(obj, updCheckDayKey, UPD_CHK_DAY), sizeof(config->updCheckDay));
     config->updAutoInst = getBoolFromJson(obj, updAutoInstKey, false);
 }
 
 void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj)
 {
     config->enable = getBoolFromJson(obj, enableKey, false);
-    strcpy(config->server, getStringFromJson(obj, serverKey, ""));
+    strlcpy(config->server, getStringFromJson(obj, serverKey, ""), sizeof(config->server));
     config->port = getIntFromJson(obj, portKey, 1883);
-    strcpy(config->user, getStringFromJson(obj, userKey, ""));
-    strcpy(config->pass, getStringFromJson(obj, passKey, ""));
-    strcpy(config->topic, getStringFromJson(obj, topicKey, "XZG"));
+    strlcpy(config->user, getStringFromJson(obj, userKey, ""), sizeof(config->user));
+    strlcpy(config->pass, getStringFromJson(obj, passKey, ""), sizeof(config->pass));
+    strlcpy(config->topic, getStringFromJson(obj, topicKey, "XZG"), sizeof(config->topic));
     config->updateInt = getIntFromJson(obj, updateKey, 60);
     config->discovery = getBoolFromJson(obj, discoveryKey, true);
     config->reconnectInt = getIntFromJson(obj, reconnectKey, 15);
@@ -427,89 +279,91 @@ void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj)
     getIpFromJson(obj, wgLocalSubnetKey, &config->wgLocalSubnet, NETWORK_MASK);
     config->wgLocalPort = getIntFromJson(obj, wgLocalPortKey, 0);
     getIpFromJson(obj, wgLocalGatewayKey, &config->wgLocalGateway, NETWORK_ZERO);
-    strcpy(config->wgLocalPrivKey, getStringFromJson(obj, wgLocalPrivKeyKey, ""));
-    strcpy(config->wgEndAddr, getStringFromJson(obj, wgEndAddrKey, ""));
-    strcpy(config->wgEndPubKey, getStringFromJson(obj, wgEndPubKeyKey, ""));
+    strlcpy(config->wgLocalPrivKey, getStringFromJson(obj, wgLocalPrivKeyKey, ""), sizeof(config->wgLocalPrivKey));
+    strlcpy(config->wgEndAddr, getStringFromJson(obj, wgEndAddrKey, ""), sizeof(config->wgEndAddr));
+    strlcpy(config->wgEndPubKey, getStringFromJson(obj, wgEndPubKeyKey, ""), sizeof(config->wgEndPubKey));
     config->wgEndPort = getIntFromJson(obj, wgEndPortKey, 0);
     getIpFromJson(obj, wgAllowedIPKey, &config->wgAllowedIP, NETWORK_ZERO);
     getIpFromJson(obj, wgAllowedMaskKey, &config->wgAllowedMask, NETWORK_MASK);
     config->wgMakeDefault = getBoolFromJson(obj, wgMakeDefaultKey, false);
-    strcpy(config->wgPreSharedKey, getStringFromJson(obj, wgPreSharedKeyKey, ""));
+    strlcpy(config->wgPreSharedKey, getStringFromJson(obj, wgPreSharedKeyKey, ""), sizeof(config->wgPreSharedKey));
     config->hnEnable = getBoolFromJson(obj, hnEnableKey, false);
-    strcpy(config->hnJoinCode, getStringFromJson(obj, hnJoinCodeKey, ""));
-    strcpy(config->hnHostName, getStringFromJson(obj, hnHostNameKey, ""));
-    strcpy(config->hnDashUrl, getStringFromJson(obj, hnDashUrlKey, ""));
+    strlcpy(config->hnJoinCode, getStringFromJson(obj, hnJoinCodeKey, ""), sizeof(config->hnJoinCode));
+    strlcpy(config->hnHostName, getStringFromJson(obj, hnHostNameKey, ""), sizeof(config->hnHostName));
+    strlcpy(config->hnDashUrl, getStringFromJson(obj, hnDashUrlKey, ""), sizeof(config->hnDashUrl));
 }
 
 void saveJsonToNvs(const char *key, const cJSON *json)
 {
-    ESP_LOGI(__func__, "Try to save NVS key: %s, JSON: %s", key, cJSON_Print(json));
-
-    nvs_open("storage", NVS_READWRITE, &preferences);
-
-    char *jsonString = cJSON_Print(json);
-    size_t required_size = strlen(jsonString) + 1; // +1 for null terminator
-
-    esp_err_t err = nvs_set_blob(preferences, key, jsonString, required_size);
-    if (err != ESP_OK)
+    char *jsonString = cJSON_PrintUnformatted(json);
+    if (jsonString == NULL)
     {
-        ESP_LOGE(__func__, "Failed to save JSON to NVS, error: %d", err);
+        return;
     }
-    else
-    {
-        nvs_commit(preferences);
-    }
+    ESP_LOGI(__func__, "Save NVS key: %s, JSON: %s", key, jsonString);
 
+    if (nvs_open("storage", NVS_READWRITE, &preferences) == ESP_OK)
+    {
+        esp_err_t err = nvs_set_blob(preferences, key, jsonString, strlen(jsonString) + 1);
+        if (err != ESP_OK)
+        {
+            ESP_LOGE(__func__, "Failed to save JSON to NVS, error: %d", err);
+        }
+        else
+        {
+            nvs_commit(preferences);
+        }
+        nvs_close(preferences);
+    }
     free(jsonString);
-    nvs_close(preferences);
 }
 
 cJSON *loadJsonFromNvs(const char *key)
 {
-    nvs_open("storage", NVS_READWRITE, &preferences);
+    if (nvs_open("storage", NVS_READWRITE, &preferences) != ESP_OK)
+    {
+        return NULL;
+    }
 
-    size_t required_size;
+    cJSON *json = NULL;
+    size_t required_size = 0;
     esp_err_t err = nvs_get_blob(preferences, key, NULL, &required_size);
-    if (err != ESP_OK)
+    if (err == ESP_OK && required_size > 0)
     {
-        ESP_LOGE(__func__, "Failed to get JSON size from NVS, error: %d", err);
-        return NULL;
-    }
-
-    char *jsonString = (char *)malloc(required_size);
-    err = nvs_get_blob(preferences, key, jsonString, &required_size);
-    if (err != ESP_OK)
-    {
-        ESP_LOGE(__func__, "Failed to get JSON from NVS, error: %d", err);
+        char *jsonString = (char *)malloc(required_size);
+        if (jsonString && nvs_get_blob(preferences, key, jsonString, &required_size) == ESP_OK)
+        {
+            json = cJSON_Parse(jsonString);
+            ESP_LOGI(__func__, "Loaded NVS key: %s, JSON: %s", key, jsonString);
+        }
         free(jsonString);
-        return NULL;
     }
-
-    cJSON *json = cJSON_Parse(jsonString);
-    free(jsonString);
+    else
+    {
+        ESP_LOGW(__func__, "NVS key %s not found (%s)", key, esp_err_to_name(err));
+    }
     nvs_close(preferences);
-    ESP_LOGI(__func__, "Loaded from NVS key: %s, JSON: %s", key, cJSON_Print(json));
     return json;
 }
 
 void saveHwConfig(const ThisConfigStruct *config)
 {
     cJSON *json = cJSON_CreateObject();
-    serializeHwConfigToJson(config, json, NULL);
+    board_cfg_to_json(config, json);
     saveJsonToNvs(hwConfigKey, json);
     cJSON_Delete(json);
 }
 
 void loadHwConfig(ThisConfigStruct *config)
 {
+    board_cfg_defaults(config);
     cJSON *json = loadJsonFromNvs(hwConfigKey);
     if (json == NULL)
     {
-        ESP_LOGW(__func__, "No valid JSON found in NVS, creating default configuration");
-        json = cJSON_CreateObject(); // Создаем новый объект только если JSON не найден
+        ESP_LOGW(__func__, "No hw config in NVS");
+        return;
     }
-    ESP_LOGI(__func__, "Before deserialization: %s", cJSON_Print(json));
-    deserializeHwConfigFromJson(config, json);
+    board_cfg_from_json(config, json);
     cJSON_Delete(json);
 }
 
@@ -524,7 +378,7 @@ void saveSystemConfig(const SystemConfigStruct *config)
 void loadSystemConfig(SystemConfigStruct *config)
 {
     cJSON *json = loadJsonFromNvs(systemConfigKey);
-    if (json != NULL)
+    if (json == NULL)
     {
         json = cJSON_CreateObject();
     }
@@ -543,7 +397,7 @@ void saveNetworkConfig(const NetworkConfigStruct *config)
 void loadNetworkConfig(NetworkConfigStruct *config)
 {
     cJSON *json = loadJsonFromNvs(networkConfigKey);
-    if (json != NULL)
+    if (json == NULL)
     {
         json = cJSON_CreateObject();
     }
@@ -562,7 +416,7 @@ void saveMqttConfig(const MqttConfigStruct *config)
 void loadMqttConfig(MqttConfigStruct *config)
 {
     cJSON *json = loadJsonFromNvs(mqttConfigKey);
-    if (json != NULL)
+    if (json == NULL)
     {
         json = cJSON_CreateObject();
     }
@@ -581,90 +435,10 @@ void saveVpnConfig(const VpnConfigStruct *config)
 void loadVpnConfig(VpnConfigStruct *config)
 {
     cJSON *json = loadJsonFromNvs(vpnConfigKey);
-    if (json != NULL)
+    if (json == NULL)
     {
         json = cJSON_CreateObject();
     }
     deserializeVpnConfigFromJson(config, json);
     cJSON_Delete(json);
-}
-
-void testNVSwrite()
-{
-
-    nvs_open("storage", NVS_READWRITE, &preferences);
-
-    const char *testString = "{\"test\": \"test\"}";
-    size_t testStringSize = strlen(testString) + 1; // +1 for null terminator
-
-    esp_err_t err = nvs_set_blob(preferences, "test", testString, testStringSize);
-    if (err != ESP_OK)
-    {
-        ESP_LOGE(__func__, "Failed to save JSON to NVS, error: %d", err);
-    }
-    else
-    {
-        nvs_commit(preferences);
-    }
-
-    err = nvs_set_u16(preferences, "test_u16", 123);
-
-    if (err != ESP_OK)
-    {
-        ESP_LOGE(__func__, "Failed to save JSON to NVS, error: %d", err);
-    }
-    else
-    {
-        nvs_commit(preferences);
-    }
-
-    nvs_close(preferences);
-}
-
-// Function to print the contents of the configurations
-void print_configurations()
-{
-    const char *LOG_TAG = "CONFIG";
-    /*
-    // Print BrdConfigStruct array
-    for (int i = 1; i <= BOARD_CFG_CNT; i++)
-    {
-        ESP_LOGW(LOG_TAG, "BrdConfigStruct[%d]:", i);
-
-        ESP_LOGI(LOG_TAG, "  board: %s; ethConfigIndex: %d; uart1configIndex: %d; uart2configIndex: %d; mistConfigIndex: %d",
-                 brdConfigs[i].board, brdConfigs[i].ethConfigIndex, brdConfigs[i].uart1configIndex, brdConfigs[i].uart2configIndex, brdConfigs[i].mistConfigIndex);
-    }
-                 */
-
-    // Print EthConfig array
-    for (int i = 1; i <= ETH_CFG_CNT; i++)
-    {
-        ESP_LOGW(LOG_TAG, "EthConfig[%d]:", i);
-
-        ESP_LOGI(LOG_TAG, "  addr: %d; pwrPin: %d; mdcPin: %d; mdiPin: %d; phyType: %d; clkMode: %d",
-                 ethConfigs[i].addr, ethConfigs[i].pwrPin, ethConfigs[i].mdcPin, ethConfigs[i].mdiPin, ethConfigs[i].phyType, ethConfigs[i].clkMode);
-    }
-
-    /*
-    // Print ZbConfig array
-    for (int i = 1; i <= UART_CFG_CNT; i++)
-    {
-        ESP_LOGW(LOG_TAG, "uartConfigs[%d]:", i);
-
-        ESP_LOGI(LOG_TAG, "  txPin: %d; rxPin: %d; rstPin: %d; bslPin: %d",
-                 uartConfigs[i].txPin, uartConfigs[i].rxPin, uartConfigs[i].rstPin, uartConfigs[i].bslPin);
-    }
-                 */
-
-    /*
-// Print MistConfig array
-for (int i = 1; i <= MIST_CFG_CNT; i++)
-{
-ESP_LOGW(LOG_TAG, "MistConfig[%d]:", i);
-
-ESP_LOGI(LOG_TAG, "  btnPin: %d; btnPlr: %d; uartSelPin: %d; uartSelPlr: %d; ledModePin: %d; ledModePlr: %d; ledPwrPin: %d; ledPwrPlr: %d",
-    mistConfigs[i].btnPin, mistConfigs[i].btnPlr, mistConfigs[i].uartSelPin, mistConfigs[i].uartSelPlr,
-    mistConfigs[i].ledModePin, mistConfigs[i].ledModePlr, mistConfigs[i].ledPwrPin, mistConfigs[i].ledPwrPlr);
-}
-    */
 }

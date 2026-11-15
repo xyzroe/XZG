@@ -1,178 +1,86 @@
-#include "utils/common.h"
 #include <stdio.h>
+#include <string.h>
 #include "esp_log.h"
-#include "nvs_flash.h"
 #include "esp_event.h"
-#include "esp_eth.h"
 #include "esp_netif.h"
-#include "driver/gpio.h"
-#include "esp_timer.h"
-#include "esp_system.h"
-#include "esp_err.h"
 #include "esp_mac.h"
+#include "esp_system.h"
 
-#include "esp_eth_mac.h"
-#include "esp_eth_phy.h"
-
-#include "mqtt.h"
-#include "webserver.h"
-#include "uarts.h"
-#include "esp_littlefs.h"
-#include "utils/fs.h"
-#include "utils/common.h"
 #include "config.h"
-
+#include "board.h"
 #include "eth.h"
 #include "wifi.h"
+#include "webserver.h"
+#include "net_mdns.h"
+#include "temp1w.h"
+#include "utils/fs.h"
+#include "utils/common.h"
 
-// #include "utils/nvs.h"
-// #include "utils/utils.h"
-#include "config.h"
+static const char *TAG = "main";
 
-#include "const/hw.h"
-
-extern EthConfig ethConfigs[ETH_CFG_CNT + 1];
-
-const char *TAG = "main";
-
-// extern BrdConfigStruct brdConfigs[BOARD_CFG_CNT];
 ThisConfigStruct hwConfig;
-
 SysVarsStruct vars;
 SystemConfigStruct systemCfg;
 NetworkConfigStruct networkCfg;
 VpnConfigStruct vpnCfg;
 MqttConfigStruct mqttCfg;
 
+// XZG-XXXX from the last two bytes of the Ethernet MAC (same scheme as XZG)
+static void make_device_id(void)
+{
+    uint8_t mac[6] = {0};
+    esp_read_mac(mac, ESP_MAC_ETH);
+    snprintf(vars.deviceId, sizeof(vars.deviceId), "XZG-%02X%02X", mac[4], mac[5]);
+    if (networkCfg.hostname[0] == '\0')
+    {
+        strlcpy(networkCfg.hostname, vars.deviceId, sizeof(networkCfg.hostname));
+    }
+}
+
+static void hardware_init(void)
+{
+    loadHwConfig(&hwConfig);
+    if (hwConfig.status == HW_UNKNOWN)
+    {
+        ESP_LOGW(TAG, "No hardware config, running board autodetect");
+        board_detect(&hwConfig);
+        saveHwConfig(&hwConfig);
+    }
+    ESP_LOGW(TAG, "Board: %s (%s), status %d", hwConfig.board, hwConfig.vendor, hwConfig.status);
+}
+
 void app_main(void)
 {
     initNVS();
-
-    esp_log_level_set("*", ESP_LOG_INFO);
-    // esp_log_level_set("*", ESP_LOG_INFO);
-
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
-
-    // print_configurations();
-
-    /* Initialize file storage */
-    const char *base_path = "/fs_data";
-    ESP_ERROR_CHECK(mount_storage(base_path));
-
-    // test nvs read, seriallise and write
-
-    // testNVSwrite();
-
-    // start task cpu_temp
+    ESP_ERROR_CHECK(mount_storage("/fs_data"));
 
     init_temp_sensor();
-
-    // Пример вызова функций для чтения температуры
-    float temperature1 = readTemp1(true);
-    float temperature2 = readTemp2(true);
-    ESP_LOGI("Temperature", "Results: ~ %.1f °C -- ~ %.1f °C", temperature1, temperature2);
-
     printNVSFreeSpace();
 
-    loadHwConfig(&hwConfig);
-    ESP_LOGI(TAG, "Loaded board name: %s", hwConfig.board);
     loadNetworkConfig(&networkCfg);
     loadSystemConfig(&systemCfg);
     loadMqttConfig(&mqttCfg);
     loadVpnConfig(&vpnCfg);
+    make_device_id();
 
-    vTaskDelay(pdMS_TO_TICKS(1000));
+    hardware_init();
 
-    printNVSFreeSpace();
-
-    // saveHwConfig(&hwConfig);
-    // saveNetworkConfig(&networkCfg);
-    // saveSystemConfig(&systemCfg);
-    // saveMqttConfig(&mqttCfg);
-    // saveVpnConfig(&vpnCfg);
-
-    start_wifi(false);
-
-    // extern esp_eth_handle_t eth_handle;
-    // extern esp_netif_t *eth_netif;
-
-    // check if board string include "S_"
-    ESP_LOGW(TAG, "Board name: %s", hwConfig.board);
-
-    if (strstr(hwConfig.board, "S_") != NULL)
+    if (networkCfg.ethEnable && hwConfig.eth.phyType != ETH_PHY_NONE)
     {
-        ESP_LOGI(TAG, "Board is S_");
-        // read value from S_ to end of string and convert to int
-        char *endptr;
-        int boardIndex = strtol(hwConfig.board + 2, &endptr, 10);
-        if (*endptr != '\0')
+        if (!eth_start(&hwConfig.eth))
         {
-            ESP_LOGE(TAG, "Invalid board index: %s", hwConfig.board + 2);
-            return;
-        }
-        ESP_LOGI(TAG, "Board index: %d", boardIndex);
-
-        if (boardIndex < 0 || boardIndex >= BOARD_CFG_CNT)
-        {
-            ESP_LOGE(TAG, "Invalid board index: %d", boardIndex);
-            return;
-        }
-
-        if (!start_ethernet(ethConfigs[boardIndex + 1], true)) //, &eth_handle, &eth_netif))
-        {
-            ESP_LOGE(TAG, "Failed to start Ethernet with configuration %d", boardIndex + 1);
-            // set board name to S_boardIndex;
-            ESP_LOGI(TAG, "Before snprintf: %s", hwConfig.board);
-            snprintf(hwConfig.board, sizeof(hwConfig.board), "S_%d", boardIndex + 1);
-            ESP_LOGI(TAG, "After snprintf: %s", hwConfig.board);
-            // snprintf(hwConfig.board, sizeof(hwConfig.board), "S_%d", boardIndex+1);
-            saveHwConfig(&hwConfig);
-            ESP_LOGI(TAG, "Saved board name: %s", hwConfig.board);
-            vTaskDelay(pdMS_TO_TICKS(1000));
-            esp_restart();
-            // return;
-        }
-        else
-        {
-            ESP_LOGI(TAG, "Ethernet started with configuration %d", boardIndex + 1);
-            snprintf(hwConfig.board, sizeof(hwConfig.board), "F_%d", boardIndex + 1);
-            // copy brdConfigs[boardIndex+1] to hwConfig
-            hwConfig.eth = ethConfigs[boardIndex + 1];
-            saveHwConfig(&hwConfig);
-            ESP_LOGI(TAG, "Saved board name: %s", hwConfig.board);
-            vTaskDelay(pdMS_TO_TICKS(1000));
-            esp_restart();
+            ESP_LOGE(TAG, "Ethernet start failed with the saved config");
         }
     }
-    else
-    {
-        if (!start_ethernet(hwConfig.eth, false)) //, &eth_handle, &eth_netif))
-        {
-            ESP_LOGE(TAG, "Failed to start Ethernet with saved configuration");
 
-            // set board name to S_0;
-            snprintf(hwConfig.board, sizeof(hwConfig.board), "S_%d", 0);
-            saveHwConfig(&hwConfig);
-            ESP_LOGI(TAG, "Saved board name: %s", hwConfig.board);
+    start_wifi();
+    wifi_schedule_ap_fallback();
 
-            // reboot
+    webserver_start();
+    net_mdns_start();
+    temp1w_start(hwConfig.mist.oneWirePin);
 
-            vTaskDelay(pdMS_TO_TICKS(1000));
-            esp_restart();
-            // make hwConfig.board = brdConfigs[0].board
-
-            /*
-            for (int i = 1; i <= ETH_CFG_CNT; i++)
-            {
-                ESP_LOGI(TAG, "Trying Ethernet configuration %d", i);
-                if (start_ethernet(ethConfigs[i], true, &eth_handle, &eth_netif))
-                {
-                    ESP_LOGI(TAG, "Ethernet started with configuration %d", i);
-                    break;
-                }
-            }
-            */
-        }
-    }
+    ESP_LOGW(TAG, "%s started", vars.deviceId);
 }

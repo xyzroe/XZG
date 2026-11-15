@@ -9,12 +9,19 @@ idf_component_register(
         uarts.c 
         eth.c
         wifi.c
+        board.c
+        net_mdns.c
+        temp1w.c
+        ota.c
         utils/fs.c
         utils/common.c
         utils/json.c
         utils/network.c
-        const/hw.c
         const/keys.c
 )
 
 littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
+
+# Firmware version = build date (YYYYMMDD), overrides const/version.h
+string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
+target_compile_definitions(${COMPONENT_LIB} PRIVATE VERSION="${XZG_BUILD_DATE}")

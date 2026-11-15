@@ -1,207 +1,221 @@
-
 #include "eth.h"
+#include "board.h"
 #include "utils/network.h"
+#include "esp_eth_phy_lan87xx.h"
+#include "esp_eth_phy_ip101.h"
+#include "esp_eth_phy_rtl8201.h"
+#include "esp_eth_phy_dp83848.h"
+#include "esp_eth_phy_ksz80xx.h"
 
 extern SysVarsStruct vars;
+extern NetworkConfigStruct networkCfg;
 
 esp_eth_handle_t eth_handle = NULL;
-// esp_netif_t *eth_netif = NULL;
+static esp_netif_t *eth_netif = NULL;
 
-static void eth_event_handler(void *arg, esp_event_base_t event_base,
-                              int32_t event_id, void *event_data)
+static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
-    ESP_LOGI(LOG_TAG(), "Ethernet Event: %li", event_id);
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
-    vars.ethSpeed = getEthSpeed();
-    if (event_id == ETHERNET_EVENT_CONNECTED)
+    switch (event_id)
     {
-        ESP_LOGI(LOG_TAG(), "Ethernet Link Up");
+    case ETHERNET_EVENT_CONNECTED:
         vars.connectedEther = true;
-    }
-    else if (event_id == ETHERNET_EVENT_DISCONNECTED)
-    {
-        ESP_LOGI(LOG_TAG(), "Ethernet Link Down");
+        vars.ethSpeed = getEthSpeed();
+        esp_netif_create_ip6_linklocal(eth_netif);
+        ESP_LOGI(__func__, "Ethernet link up, %d Mbps", vars.ethSpeed);
+        break;
+    case ETHERNET_EVENT_DISCONNECTED:
         vars.connectedEther = false;
+        ESP_LOGI(__func__, "Ethernet link down");
+        break;
+    default:
+        break;
     }
 }
 
-static void got_ip_event_handler(void *arg, esp_event_base_t event_base,
-                                 int32_t event_id, void *event_data)
+static void got_ip_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
-    char ip_str[IP4ADDR_STRLEN_MAX];
-    esp_ip4_addr_t *ip4 = &event->ip_info.ip;
-
-    char gw_str[IP4ADDR_STRLEN_MAX];
-    esp_ip4_addr_t *gw4 = &event->ip_info.gw;
-
-    ESP_LOGI(LOG_TAG(), "Got IP Address: %s", esp_ip4addr_ntoa(ip4, ip_str, sizeof(ip_str)));
-    ESP_LOGI(LOG_TAG(), "Got Gateway Address: %s", esp_ip4addr_ntoa(gw4, gw_str, sizeof(gw_str)));
-
+    ESP_LOGI(__func__, "ETH IP " IPSTR ", gw " IPSTR, IP2STR(&event->ip_info.ip), IP2STR(&event->ip_info.gw));
     print_routing_table();
-
-    webserver_start();
-
-    mqtt_start();
-
-    // uarts_start();
 }
 
-bool start_ethernet(EthConfig config, bool with_restart) //, esp_eth_handle_t *eth_handle, esp_netif_t **eth_netif)
+static esp_eth_phy_t *create_phy(const EthConfig *cfg)
 {
-    // Освобождение предыдущих ресурсов, если они существуют
-    if (eth_handle != NULL)
+    eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
+    phy_config.phy_addr = cfg->addr < 0 ? ESP_ETH_PHY_ADDR_AUTO : cfg->addr;
+    phy_config.reset_gpio_num = cfg->pwrPin;
+
+    switch (cfg->phyType)
     {
-        ESP_LOGW(__func__, "Releasing previous Ethernet handle");
-        esp_err_t ret = esp_eth_stop(eth_handle);
-        if (ret != ESP_OK)
-        {
-            ESP_LOGW(__func__, "Ethernet driver not started, skipping stop: %s", esp_err_to_name(ret));
-        }
-
-        ret = esp_eth_driver_uninstall(eth_handle);
-        if (ret != ESP_OK)
-        {
-            ESP_LOGW(__func__, "Ethernet driver not installed, skipping uninstall: %s", esp_err_to_name(ret));
-        }
-        else
-        {
-            eth_handle = NULL;
-        }
-        vTaskDelay(pdMS_TO_TICKS(1000));
-        ESP_LOGW(__func__, "Ethernet driver uninstalled");
+    case ETH_PHY_LAN8720:
+        return esp_eth_phy_new_lan87xx(&phy_config);
+    case ETH_PHY_IP101:
+        return esp_eth_phy_new_ip101(&phy_config);
+    case ETH_PHY_RTL8201:
+        return esp_eth_phy_new_rtl8201(&phy_config);
+    case ETH_PHY_DP83848:
+        return esp_eth_phy_new_dp83848(&phy_config);
+    case ETH_PHY_KSZ80XX:
+        return esp_eth_phy_new_ksz80xx(&phy_config);
+    case ETH_PHY_TLK110:
+    case ETH_PHY_GENERIC:
+        return esp_eth_phy_new_generic(&phy_config);
+    default:
+        return NULL;
     }
+}
 
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
-    if (eth_netif != NULL)
-    {
-        ESP_LOGW(__func__, "Destroying previous network interface");
-        esp_netif_destroy(eth_netif);
-        eth_netif = NULL;
-    }
-
-    // Настройка Ethernet MAC и PHY
-    eth_esp32_emac_config_t esp32_emac_config = ETH_ESP32_EMAC_DEFAULT_CONFIG();
-    esp32_emac_config.smi_gpio.mdc_num = config.mdcPin;  // GPIO для MDC
-    esp32_emac_config.smi_gpio.mdio_num = config.mdiPin; // GPIO для MDIO
-    eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
-
-    switch (config.clkMode)
+static esp_eth_mac_t *create_mac(const EthConfig *cfg)
+{
+    eth_esp32_emac_config_t emac = ETH_ESP32_EMAC_DEFAULT_CONFIG();
+    emac.smi_gpio.mdc_num = cfg->mdcPin;
+    emac.smi_gpio.mdio_num = cfg->mdiPin;
+    switch (cfg->clkMode)
     {
     case ETH_CLOCK_GPIO0_IN:
-        esp32_emac_config.clock_config.rmii.clock_mode = EMAC_CLK_EXT_IN;
-        esp32_emac_config.clock_config.rmii.clock_gpio = 0;
+        emac.clock_config.rmii.clock_mode = EMAC_CLK_EXT_IN;
+        emac.clock_config.rmii.clock_gpio = 0;
         break;
     case ETH_CLOCK_GPIO0_OUT:
-        esp32_emac_config.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
-        esp32_emac_config.clock_config.rmii.clock_gpio = 0;
+        emac.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
+        emac.clock_config.rmii.clock_gpio = 0;
         break;
     case ETH_CLOCK_GPIO16_OUT:
-        esp32_emac_config.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
-        esp32_emac_config.clock_config.rmii.clock_gpio = 16;
+        emac.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
+        emac.clock_config.rmii.clock_gpio = 16;
         break;
     case ETH_CLOCK_GPIO17_OUT:
-        esp32_emac_config.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
-        esp32_emac_config.clock_config.rmii.clock_gpio = 17;
+        emac.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
+        emac.clock_config.rmii.clock_gpio = 17;
         break;
     }
+    eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
+    return esp_eth_mac_new_esp32(&emac, &mac_config);
+}
 
-    eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
-    phy_config.phy_addr = config.addr;         // Адрес PHY
-    phy_config.reset_gpio_num = config.pwrPin; // GPIO для сброса PHY
-
-    esp_netif_config_t cfg = ESP_NETIF_DEFAULT_ETH();
-    eth_netif = esp_netif_new(&cfg);
-    if (eth_netif == NULL)
+// Installs the driver (which reads the PHY ID over MDIO) and returns ESP_OK if the PHY answered.
+static esp_err_t eth_install(const EthConfig *cfg, esp_eth_handle_t *handle)
+{
+    if (cfg->phyType == ETH_PHY_NONE || cfg->mdcPin < 0 || cfg->mdiPin < 0)
     {
-        ESP_LOGE(__func__, "Failed to create new network interface");
-        return false;
+        return ESP_ERR_INVALID_ARG;
     }
-
-    esp_eth_mac_t *mac = esp_eth_mac_new_esp32(&esp32_emac_config, &mac_config);
-    if (!mac)
+    esp_eth_mac_t *mac = create_mac(cfg);
+    esp_eth_phy_t *phy = create_phy(cfg);
+    if (!mac || !phy)
     {
-        ESP_LOGE(__func__, "Failed to initialize MAC with MDC GPIO: %d, MDIO GPIO: %d", esp32_emac_config.smi_gpio.mdc_num, esp32_emac_config.smi_gpio.mdio_num);
-        // return false;
+        if (mac)
+            mac->del(mac);
+        if (phy)
+            phy->del(phy);
+        return ESP_FAIL;
     }
-
-    esp_eth_phy_t *phy = esp_eth_phy_new_lan87xx(&phy_config);
-    if (!phy)
+    esp_eth_config_t config = ETH_DEFAULT_CONFIG(mac, phy);
+    esp_err_t err = esp_eth_driver_install(&config, handle);
+    if (err != ESP_OK)
     {
-        ESP_LOGE(__func__, "Failed to initialize PHY with address: %lu, reset GPIO: %d", phy_config.phy_addr, phy_config.reset_gpio_num);
-        return false;
+        mac->del(mac);
+        phy->del(phy);
+        *handle = NULL;
     }
+    return err;
+}
 
-    esp_eth_config_t full_config = ETH_DEFAULT_CONFIG(mac, phy);
-
-    esp_err_t ret = esp_eth_driver_install(&full_config, &eth_handle);
-    if (ret != ESP_OK)
+static void eth_uninstall(esp_eth_handle_t handle)
+{
+    esp_eth_mac_t *mac = NULL;
+    esp_eth_phy_t *phy = NULL;
+    esp_eth_get_mac_instance(handle, &mac);
+    esp_eth_get_phy_instance(handle, &phy);
+    if (esp_eth_driver_uninstall(handle) == ESP_OK)
     {
-        // release resources
-        // Отключение прерываний на пинах MDC и MDIO
-        if (config.mdcPin >= 0 && config.mdcPin < GPIO_NUM_MAX)
+        if (mac)
+            mac->del(mac);
+        if (phy)
+            phy->del(phy);
+    }
+}
+
+static void eth_release_pins(const EthConfig *cfg)
+{
+    const gpio_num_t pins[] = {cfg->pwrPin, cfg->mdcPin, cfg->mdiPin};
+    for (int i = 0; i < 3; i++)
+    {
+        if (pins[i] >= 0 && pins[i] < GPIO_NUM_MAX)
         {
-            gpio_intr_disable(config.mdcPin);
-            ESP_LOGI(__func__, "Interrupts disabled for MDC GPIO%d", config.mdcPin);
+            gpio_reset_pin(pins[i]);
         }
+    }
+}
 
-        if (config.mdiPin >= 0 && config.mdiPin < GPIO_NUM_MAX)
-        {
-            gpio_intr_disable(config.mdiPin);
-            ESP_LOGI(__func__, "Interrupts disabled for MDIO GPIO%d", config.mdiPin);
-        }
-        esp_eth_driver_uninstall(eth_handle);
-        esp_netif_destroy(eth_netif);
-        eth_handle = NULL;
-        eth_netif = NULL;
-        ESP_LOGE(__func__, "Failed to install Ethernet driver: %s", esp_err_to_name(ret));
+esp_err_t eth_probe(const EthConfig *cfg)
+{
+    esp_eth_handle_t handle = NULL;
+    esp_err_t err = eth_install(cfg, &handle);
+    if (err == ESP_OK)
+    {
+        eth_uninstall(handle);
+    }
+    eth_release_pins(cfg);
+    vTaskDelay(pdMS_TO_TICKS(50));
+    return err;
+}
+
+static void eth_apply_static_ip(void)
+{
+    if (networkCfg.ethDhcp)
+    {
+        return;
+    }
+    esp_netif_dhcpc_stop(eth_netif);
+    esp_netif_ip_info_t ip = {0};
+    ip.ip.addr = networkCfg.ethIp.addr;
+    ip.netmask.addr = networkCfg.ethMask.addr;
+    ip.gw.addr = networkCfg.ethGate.addr;
+    esp_netif_set_ip_info(eth_netif, &ip);
+    esp_netif_dns_info_t dns = {0};
+    dns.ip.type = ESP_IPADDR_TYPE_V4;
+    dns.ip.u_addr.ip4.addr = networkCfg.ethDns1.addr;
+    esp_netif_set_dns_info(eth_netif, ESP_NETIF_DNS_MAIN, &dns);
+    dns.ip.u_addr.ip4.addr = networkCfg.ethDns2.addr;
+    esp_netif_set_dns_info(eth_netif, ESP_NETIF_DNS_BACKUP, &dns);
+}
+
+bool eth_start(const EthConfig *cfg)
+{
+    if (eth_handle != NULL)
+    {
+        ESP_LOGW(__func__, "Ethernet already started");
+        return true;
+    }
+    esp_err_t err = eth_install(cfg, &eth_handle);
+    if (err != ESP_OK)
+    {
+        ESP_LOGE(__func__, "Ethernet init failed (%s): %s addr %d mdc %d mdio %d pwr %d clk %s", esp_err_to_name(err),
+                 board_phy_name(cfg->phyType), cfg->addr, cfg->mdcPin, cfg->mdiPin, cfg->pwrPin, board_clk_name(cfg->clkMode));
+        eth_release_pins(cfg);
         return false;
     }
 
+    esp_netif_config_t netif_cfg = ESP_NETIF_DEFAULT_ETH();
+    eth_netif = esp_netif_new(&netif_cfg);
     ESP_ERROR_CHECK(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(eth_handle)));
+    if (networkCfg.hostname[0])
+    {
+        esp_netif_set_hostname(eth_netif, networkCfg.hostname);
+    }
+    eth_apply_static_ip();
 
     ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &eth_event_handler, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, &got_ip_event_handler, NULL));
-
     ESP_ERROR_CHECK(esp_eth_start(eth_handle));
 
-    if (with_restart)
+    const char *mac_str = getEthMacAddress();
+    if (mac_str)
     {
-
-        ret = esp_eth_stop(eth_handle);
-        if (ret != ESP_OK)
-        {
-            ESP_LOGE(__func__, "Failed to stop Ethernet driver: %s", esp_err_to_name(ret));
-            return false;
-        }
-
-        ret = esp_eth_start(eth_handle);
-        if (ret != ESP_OK)
-        {
-            ESP_LOGE(__func__, "Failed to start Ethernet driver: %s", esp_err_to_name(ret));
-            return false;
-        }
-        ESP_LOGI(__func__, "Ethernet connection tested successfully");
+        strlcpy(vars.ethMac, mac_str, sizeof(vars.ethMac));
     }
-    else
-    {
-        ESP_LOGI(__func__, "Ethernet connection started successfully");
-    }
-
-    // Получаем MAC-адрес используя функцию getEthMacAddress
-    const char *mac_str = getEthMacAddress(); // eth_handle);
-    if (mac_str == NULL)
-    {
-        ESP_LOGE(__func__, "Failed to get MAC address");
-        vTaskDelay(pdMS_TO_TICKS(100000));
-        return false;
-    }
-    // Копируем MAC-адрес в глобальную переменную vars.ethMac
-    strncpy(vars.ethMac, mac_str, sizeof(vars.ethMac) - 1);
-    vars.ethMac[sizeof(vars.ethMac) - 1] = '\0'; // Гарантируем завершение строки
-
-    ESP_LOGI(__func__, "MAC address saved to vars.ethMac: %s", vars.ethMac);
-
+    ESP_LOGI(__func__, "Ethernet started, MAC %s", vars.ethMac);
     return true;
 }
 

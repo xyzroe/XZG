@@ -41,6 +41,12 @@
 #include "webserver.h"
 #include "wifi.h"
 #include "eth.h"
+#include "board.h"
+#include "ota.h"
+#include "nvs_flash.h"
+#include "esp_timer.h"
+#include <dirent.h>
+#include <ctype.h>
 
 esp_err_t
 api_init(httpd_handle_t server);
@@ -57,7 +63,31 @@ enum API_PAGE_t
     API_PAGE_ABOUT,
     API_PAGE_MQTT,
     API_PAGE_VPN,
+    API_PAGE_HARDWARE,
+};
 
+enum API_ACTION_t
+{
+    API_GET_PAGE,
+    API_GET_PARAM,
+    API_STARTWIFISCAN,
+    API_WIFISCANSTATUS,
+    API_GET_FILELIST,
+    API_GET_FILE,
+    API_SEND_HEX,
+    API_WIFICONNECTSTAT,
+    API_CMD,
+    API_GET_LOG,
+    API_DEL_FILE,
+};
+
+// Must match `commands` in websrc/js/functions.js
+enum API_CMD_t
+{
+    CMD_ESP_RES = 3,
+    CMD_ESP_FAC_RES = 13,
+    CMD_BRD_NAME = 16,
+    CMD_HW_DETECT = 17,
 };
 
 // void send_sse_message(const char *event, const char *message);

@@ -10,7 +10,7 @@ of Zigbee, no Security page).
 
 Status and remaining work: **[docs/PORT_SCOPE.md](docs/PORT_SCOPE.md)** (module table, components, critical path).
 Hardware for tests: **[docs/TESTBENCH.md](docs/TESTBENCH.md)** (devices, ports, flash + health-check procedure).
-Nothing from this repo has been flashed yet; do not flash unless asked.
+Flashing test devices is allowed whenever needed (user said so); keep TESTBENCH.md state log current.
 
 ## Environment (macOS, Apple Silicon) — read first
 - Everything must be **native arm64**. `/usr/local/bin` is Intel Homebrew (x86_64 bash/cmake/ninja/python3.12/git):
@@ -40,16 +40,21 @@ Nothing from this repo has been flashed yet; do not flash unless asked.
 - `-Werror` is on for warnings like deprecated macros / type-limits — fix, don't silence.
 
 ## Layout
-- `main/main.c` — app_main: NVS → LittleFS mount (`/fs_data`) → load configs → Wi-Fi → Ethernet with board probing
-  (`hwConfig.board`: `S_n` = probing eth config n, `F_n` = found; reboots between attempts).
+- `main/main.c` — app_main: NVS → LittleFS (`/fs_data`) → configs → deviceId/hostname → hw config (autodetect if
+  `status == HW_UNKNOWN`) → Ethernet → Wi-Fi STA + AP fallback → web server → mDNS → 1-Wire.
+- `main/board.c` — board table `websrc/boards/boards.json` (copied minified to `fs_data/boards.json`), hw config ⇄ JSON
+  (same shape in NVS key `hw-config`), autodetect. Status: 0 unknown, 1 auto, 2 confirm (several matches, candidates in
+  NVS `hw-cand`), 3 manual, 4 user. Status 2/3 → web UI redirects to `/hardware` until the user saves.
+- `main/ota.c` — `POST /update` raw body, app or LittleFS image detected by content. `main/net_mdns.c`, `main/temp1w.c`.
 - `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
-- `main/eth.c`, `main/wifi.c` — interfaces + info getters. `main/const/hw.c` — board tables (`ethConfigs[]` is 1-based, index 0 empty).
+- `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
+  RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP fallback, scan.
 - `main/webserver.c`, `main/api.c` — esp_http_server; static gz files, `/api?action=…`, SSE `/events` (WIP).
 - `main/uarts.c` — UART ↔ TCP bridge tasks. `main/mqtt.c` — example skeleton only.
 - `main/utils/` — fs, json helpers, network, common (macros, chip model, RTC-based CPU temp).
 - `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp (+ `npx gulp serve` dev server on :3000).
 - `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.
-- `dev_list.json` — new board description format.
+- Add a board: append to `websrc/boards/boards.json` (pins -1/absent = unused, `logo`/`css` = LittleFS path or URL).
 
 ## Conventions
 - C, ESP-IDF APIs only (no Arduino). Log with `ESP_LOGx`; `LOG_TAG()` macro gives `task | func`.

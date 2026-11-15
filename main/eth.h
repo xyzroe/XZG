@@ -1,12 +1,12 @@
 #ifndef ETH_H
 #define ETH_H
 
+#include "config.h"
 #include "esp_eth_mac.h"
 #include "esp_eth_phy.h"
 #include "esp_eth_com.h"
 #include "esp_eth_netif_glue.h"
 #include "esp_eth.h"
-#include "esp_eth_phy_lan87xx.h"
 #include "esp_netif.h"
 #include "esp_mac.h"
 #include "esp_event.h"
@@ -21,23 +21,14 @@
 #include "webserver.h"
 #include "uarts.h"
 #include "eth.h"
-#include "const/hw.h"
 #include "const/keys.h"
 #include "const/version.h"
 // #include "const/zones.h"
 
-typedef struct
-{
-    eth_esp32_emac_config_t esp32_emac_config;
-    eth_phy_config_t phy_config;
-} EthernetConfig;
-
-// esp_eth_handle_t eth_handle = NULL;
-
-// Function declarations
-static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
-static void got_ip_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
-bool start_ethernet(EthConfig config, bool with_restart); //, esp_eth_handle_t *eth_handle, esp_netif_t **eth_netif);
+// Probe a config: install driver (PHY ID read over MDIO), then uninstall. ESP_OK = PHY answered.
+esp_err_t eth_probe(const EthConfig *cfg);
+// Start Ethernet with netif, DHCP or static IP from networkCfg.
+bool eth_start(const EthConfig *cfg);
 
 const char *getEthMacAddress(); // esp_eth_handle_t *eth_handle);
 uint8_t getEthSpeed();

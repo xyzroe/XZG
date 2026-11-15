@@ -1,7 +1,8 @@
 const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden";
-const deviceIp = "http://192.168.200.13";
+// Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
+const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
 const clearApiLink = "/api?action=";
 const apiLink = deviceIp + clearApiLink;
 const spiner = $("<span>", {
@@ -41,6 +42,7 @@ const pages = {
   API_PAGE_ABOUT: { num: 6, str: "/about", file: "about.html.gz" },
   API_PAGE_MQTT: { num: 7, str: "/mqtt", file: "mqtt.html.gz" },
   API_PAGE_VPN: { num: 8, str: "/vpn", file: "vpn.html.gz" },
+  API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
 };
 
 const commands = {
@@ -61,6 +63,7 @@ const commands = {
   CMD_ZB_ERASE_NVRAM: 14,
   CMD_DNS_CHECK: 15,
   CMD_BRD_NAME: 16,
+  CMD_HW_DETECT: 17,
 };
 
 const api = {
@@ -184,6 +187,7 @@ function updateOptions() {
 }
 
 function toggleUartVisibility() {
+  if (!document.getElementById("1uartBox")) return;
   // Получаем значения для UART1
   const uart1Rx = document.getElementById("1uartRx").value;
   const uart1Tx = document.getElementById("1uartTx").value;
@@ -256,10 +260,11 @@ function makeGPIOs() {
     updateOptions();
 
     const ethPhy = document.getElementById("ethPhy");
-
-    ethPhy.addEventListener("change", function () {
-      disableEthPhy();
-    });
+    if (ethPhy) {
+      ethPhy.addEventListener("change", function () {
+        disableEthPhy();
+      });
+    }
   }, 50);
 }
 
@@ -277,6 +282,7 @@ document.addEventListener("DOMContentLoaded", function () {
 function disableEthPhy() {
   //console.log("disableEthPhy");
   const ethPhy = document.getElementById("ethPhy");
+  if (!ethPhy) return;
   const relatedFields = [
     document.getElementById("ethAddr"),
     document.getElementById("ethClk"),
@@ -672,6 +678,9 @@ function loadPage(url) {
       });
       //makeGPIOs();
       break;
+    case api.pages.API_PAGE_HARDWARE.str:
+      apiGetPage(api.pages.API_PAGE_HARDWARE, hardwarePageInit);
+      break;
     case api.pages.API_PAGE_ABOUT.str:
       apiGetPage(api.pages.API_PAGE_ABOUT);
       break;
@@ -720,6 +729,9 @@ function localizeTitle(url) {
       break;
     case api.pages.API_PAGE_ABOUT.str:
       page_title = i18next.t("l.ab");
+      break;
+    case api.pages.API_PAGE_HARDWARE.str:
+      page_title = i18next.t("l.hw");
       break;
   }
   $("[id='pageName']").text(page_title); //update page name
@@ -770,13 +782,23 @@ function apiGetPage(page, doneCall, loader = true) {
           spiner.appendTo(btn);
           spiner2.appendTo(btn);
           btn.prop("disabled", true);
-          const data = $(this).serialize() + "&pageId=" + page.num; //add page num
+          let data = $(this).serialize() + "&pageId=" + page.num; //add page num
+          $(this)
+            .find("input[type=checkbox]:not(:checked)")
+            .each(function () {
+              if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
+            });
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
             data: data,
             success: function () {
-              modalConstructor("saveOk");
+              if (restartPages.includes(page.num)) {
+                setTimeout(() => modalConstructor("restartWait"), 2000);
+              } else {
+                modalConstructor("saveOk");
+              }
             },
             error: function () {
               alert(i18next.t("c.erss"));
@@ -2142,8 +2164,8 @@ function modalConstructor(type, params) {
             $.ajax({
               url: "/update",
               type: "POST",
-              data: params,
-              contentType: false,
+              data: params.get("update"),
+              contentType: "application/octet-stream",
               processData: false,
               xhr: function () {
                 return new window.XMLHttpRequest();
@@ -3254,3 +3276,106 @@ function handleMsg() {
     document.getElementById("messageTxt").setAttribute("data-i18n", msg_txt);
   }
 }
+
+// ---------- Hardware page / board state ----------
+
+async function fetchBoards() {
+  const r = await fetch("/boards.json");
+  if (!r.ok) throw new Error("boards.json: " + r.statusText);
+  return (await r.json()).boards || [];
+}
+
+function boardToForm(b) {
+  const e = b.eth || {};
+  const m = b.misc || {};
+  const u1 = b.uart1 || {};
+  const u2 = b.uart2 || {};
+  const v = (x) => (x === undefined ? -1 : x);
+  return {
+    boardName: b.name,
+    boardVendor: b.vendor || "",
+    boardLogo: b.logo || "",
+    boardCss: b.css || "",
+    ethPhy: e.phy || "None",
+    ethAddr: v(e.addr),
+    ethClk: e.clk || -1,
+    ethMdc: v(e.mdc),
+    ethMdio: v(e.mdio),
+    ethPwr: v(e.pwr),
+    mistBtn: v(m.btn),
+    mistBtnPlr: m.btnPlr ?? 1,
+    mistLedPwr: v(m.ledPwr),
+    mistLedPwrPlr: m.ledPwrPlr ?? 1,
+    mistLedMode: v(m.ledMode),
+    mistLedModePlr: m.ledModePlr ?? 1,
+    mistUartSel: v(m.uartSel),
+    mistUartSelPlr: m.uartSelPlr ?? 1,
+    oneWire: v(m.oneWire),
+    "1uartRx": v(u1.rx),
+    "1uartTx": v(u1.tx),
+    "1uartRts": v(u1.rts),
+    "1uartCts": v(u1.cts),
+    "1uartRst": v(u1.rst),
+    "1uartBsl": v(u1.bsl),
+    "2uartRx": v(u2.rx),
+    "2uartTx": v(u2.tx),
+    "2uartRts": v(u2.rts),
+    "2uartCts": v(u2.cts),
+    "2uartRst": v(u2.rst),
+    "2uartBsl": v(u2.bsl),
+  };
+}
+
+function setFormValues(values) {
+  for (const id in values) {
+    const el = document.getElementById(id);
+    if (el) el.value = values[id];
+  }
+  if (typeof updateOptions === "function") updateOptions();
+}
+
+function hardwarePageInit() {
+  $.get(apiLink + api.actions.API_GET_PARAM + "&param=hw", function (hw) {
+    // gpio selects are filled asynchronously by makeGPIOs()
+    setTimeout(() => setFormValues(hw), 150);
+    const cand = hw.hwCand || [];
+    if (hw.hwStatus == 2 || hw.hwStatus == 3) {
+      let text = i18next.t(hw.hwStatus == 2 ? "p.hw.confirm" : "p.hw.manual");
+      if (cand.length) text += "<br>" + i18next.t("p.hw.cand", { list: cand.join(", ") });
+      $("#hwAlertText").html(text);
+      $("#hwAlert").removeClass("d-none");
+    }
+    fetchBoards()
+      .then((boards) => {
+        const $sel = $("#boardSelect").empty();
+        boards
+          .slice()
+          .sort((a, b) => (cand.includes(b.name) ? 1 : 0) - (cand.includes(a.name) ? 1 : 0))
+          .forEach((b) => {
+            const label = (cand.includes(b.name) ? "★ " : "") + b.name + (b.vendor ? " (" + b.vendor + ")" : "");
+            $sel.append(new Option(label, b.name, false, b.name === hw.boardName));
+          });
+        $("#boardApply").on("click", function () {
+          const b = boards.find((x) => x.name === $sel.val());
+          if (b) setFormValues(boardToForm(b));
+        });
+      })
+      .catch((e) => console.error(e));
+  });
+}
+
+// Vendor logo/css and redirect to the hardware page while the board is not confirmed
+function applyHwState() {
+  $.get(apiLink + api.actions.API_GET_PARAM + "&param=hwState", function (st) {
+    if (st.css) $("#vendorCss").attr("href", st.css).prop("disabled", false);
+    if (st.logo) {
+      $("#logo").attr("src", st.logo);
+      $("link[rel='icon']").attr("href", st.logo);
+    }
+    if (st.attention && window.location.pathname !== api.pages.API_PAGE_HARDWARE.str) {
+      loadPage(api.pages.API_PAGE_HARDWARE.str);
+    }
+  });
+}
+
+$(document).ready(applyHwState);

@@ -10,7 +10,8 @@
     "to": "Tools",
     "ab": "About",
     "lo": "Logout",
-    "ua": "UARTs"
+    "ua": "UARTs",
+    "hw": "Hardware"
   },
   "p": {
     "st": {
@@ -337,6 +338,28 @@
         "l": "Join Telegram group",
         "d": "Join Discord community"
       }
+    },
+    "hw": {
+      "brd": "Board",
+      "sel": "Board from list",
+      "apply": "Apply",
+      "name": "Name",
+      "vendor": "Vendor",
+      "logo": "Logo (file or URL)",
+      "css": "Custom CSS (file or URL)",
+      "det": "Re-run autodetect",
+      "eth": "Ethernet",
+      "misc": "Buttons, LEDs, sensors",
+      "uart": "UART pins",
+      "plr": "Active level",
+      "btn": "Button",
+      "ledp": "Power LED",
+      "ledm": "Mode LED",
+      "usel": "UART select",
+      "confirm": "Several boards match this hardware. The first one is applied — check the list and confirm or choose another.",
+      "manual": "The board was not recognised. Select it from the list or set the pins manually and save.",
+      "cand": "Matching boards: {{list}}",
+      "restart": "The device will restart to apply the hardware settings."
     }
   },
   "c": {

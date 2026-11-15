@@ -4,115 +4,227 @@
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
 
-static esp_netif_t *iface = NULL;
+#define AP_FALLBACK_DELAY_MS 30000
 
-static void wifi_event_handler(void *arg, esp_event_base_t event_base,
-                               int32_t event_id, void *event_data)
+static esp_netif_t *sta_netif = NULL;
+static esp_netif_t *ap_netif = NULL;
+static bool wifi_started = false;
+static bool sta_enabled = false;
+static bool scan_running = false;
+static esp_timer_handle_t ap_timer = NULL;
+
+static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
-    if (event_id == WIFI_EVENT_STA_START)
+    switch (event_id)
     {
-        ESP_LOGI(LOG_TAG(), "Wi-Fi Station Started");
-        esp_wifi_connect();
-    }
-    else if (event_id == WIFI_EVENT_STA_DISCONNECTED)
-    {
-        ESP_LOGI(LOG_TAG(), "Wi-Fi Disconnected");
+    case WIFI_EVENT_STA_START:
+        if (sta_enabled)
+        {
+            esp_wifi_connect();
+        }
+        break;
+    case WIFI_EVENT_STA_CONNECTED:
+        esp_netif_create_ip6_linklocal(sta_netif);
+        break;
+    case WIFI_EVENT_STA_DISCONNECTED:
         vars.connectedWifi = false;
-        esp_wifi_connect();
+        if (sta_enabled && !scan_running)
+        {
+            esp_wifi_connect();
+        }
+        break;
+    case WIFI_EVENT_SCAN_DONE:
+        scan_running = false;
+        if (sta_enabled && !vars.connectedWifi)
+        {
+            esp_wifi_connect();
+        }
+        break;
+    case WIFI_EVENT_AP_STACONNECTED:
+        ESP_LOGI(__func__, "AP: client connected");
+        break;
+    default:
+        break;
     }
 }
 
-static void ip_event_handler(void *arg, esp_event_base_t event_base,
-                             int32_t event_id, void *event_data)
+static void ip_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     if (event_id == IP_EVENT_STA_GOT_IP)
     {
         ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
-        char ip_str[IP4ADDR_STRLEN_MAX];
-        esp_ip4_addr_t *ip4 = &event->ip_info.ip;
-
-        ESP_LOGI(LOG_TAG(), "Got IP Address: %s", esp_ip4addr_ntoa(ip4, ip_str, sizeof(ip_str)));
-
+        ESP_LOGI(__func__, "Wi-Fi IP " IPSTR, IP2STR(&event->ip_info.ip));
         vars.connectedWifi = true;
-
         print_routing_table();
-
-        // webserver_start();
-
-        // mqtt_start();
-
-        // uarts_start();
     }
 }
 
-bool start_wifi(bool with_restart)
+static void wifi_apply_static_ip(void)
 {
-    if (!networkCfg.wifiEnable)
+    if (networkCfg.wifiDhcp)
     {
-        ESP_LOGW(LOG_TAG(), "Wi-Fi is disabled in configuration");
+        return;
+    }
+    esp_netif_dhcpc_stop(sta_netif);
+    esp_netif_ip_info_t ip = {0};
+    ip.ip.addr = networkCfg.wifiIp.addr;
+    ip.netmask.addr = networkCfg.wifiMask.addr;
+    ip.gw.addr = networkCfg.wifiGate.addr;
+    esp_netif_set_ip_info(sta_netif, &ip);
+    esp_netif_dns_info_t dns = {0};
+    dns.ip.type = ESP_IPADDR_TYPE_V4;
+    dns.ip.u_addr.ip4.addr = networkCfg.wifiDns1.addr;
+    esp_netif_set_dns_info(sta_netif, ESP_NETIF_DNS_MAIN, &dns);
+    dns.ip.u_addr.ip4.addr = networkCfg.wifiDns2.addr;
+    esp_netif_set_dns_info(sta_netif, ESP_NETIF_DNS_BACKUP, &dns);
+}
+
+// Wi-Fi driver is always initialised so scanning and AP fallback work on ETH-only setups.
+static void wifi_init_once(void)
+{
+    if (sta_netif)
+    {
+        return;
+    }
+    sta_netif = esp_netif_create_default_wifi_sta();
+    if (networkCfg.hostname[0])
+    {
+        esp_netif_set_hostname(sta_netif, networkCfg.hostname);
+    }
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &ip_event_handler, NULL));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+}
+
+static void wifi_ensure_started(void)
+{
+    if (!wifi_started)
+    {
+        ESP_ERROR_CHECK(esp_wifi_start());
+        wifi_started = true;
+    }
+}
+
+bool start_wifi(void)
+{
+    wifi_init_once();
+    strlcpy(vars.wifiMac, getWifiMacAddress(), sizeof(vars.wifiMac));
+
+    sta_enabled = networkCfg.wifiEnable && networkCfg.wifiSsid[0];
+    if (!sta_enabled)
+    {
+        ESP_LOGI(__func__, "Wi-Fi STA disabled");
         return false;
     }
 
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
-
-    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL));
-    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &ip_event_handler, NULL));
-
-    wifi_config_t wifi_config = {
-        .sta = {
-            .ssid = "",
-            .password = "",
-            .threshold.authmode = WIFI_AUTH_WPA_WPA2_PSK,
-        },
-    };
-
-    strncpy((char *)wifi_config.sta.ssid, networkCfg.wifiSsid, sizeof(wifi_config.sta.ssid) - 1);
-    strncpy((char *)wifi_config.sta.password, networkCfg.wifiPass, sizeof(wifi_config.sta.password) - 1);
-
-    iface = esp_netif_create_default_wifi_sta();
-    /*
-    if (!networkCfg.wifiDhcp)
-    {
-        esp_netif_t *netif = esp_netif_create_default_wifi_sta();
-        esp_netif_dhcpc_stop(netif);
-
-        esp_netif_ip_info_t ip_info;
-        ip4addr_aton(networkCfg.wifiIp, &ip_info.ip);
-        ip4addr_aton(networkCfg.wifiMask, &ip_info.netmask);
-        ip4addr_aton(networkCfg.wifiGate, &ip_info.gw);
-
-        ESP_ERROR_CHECK(esp_netif_set_ip_info(netif, &ip_info));
-
-        esp_netif_dns_info_t dns1, dns2;
-        ip4addr_aton(networkCfg.wifiDns1, &dns1.ip.u_addr.ip4);
-        ip4addr_aton(networkCfg.wifiDns2, &dns2.ip.u_addr.ip4);
-
-        ESP_ERROR_CHECK(esp_netif_set_dns_info(netif, ESP_NETIF_DNS_MAIN, &dns1));
-        ESP_ERROR_CHECK(esp_netif_set_dns_info(netif, ESP_NETIF_DNS_BACKUP, &dns2));
-    }
-    */
-
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    wifi_config_t wifi_config = {0};
+    strlcpy((char *)wifi_config.sta.ssid, networkCfg.wifiSsid, sizeof(wifi_config.sta.ssid));
+    strlcpy((char *)wifi_config.sta.password, networkCfg.wifiPass, sizeof(wifi_config.sta.password));
+    wifi_config.sta.threshold.authmode = networkCfg.wifiPass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
-    ESP_ERROR_CHECK(esp_wifi_start());
-
-    if (with_restart)
-    {
-        ESP_ERROR_CHECK(esp_wifi_stop());
-        ESP_ERROR_CHECK(esp_wifi_start());
-        ESP_LOGI(__func__, "Wi-Fi connection tested successfully");
-    }
-    else
-    {
-        ESP_LOGI(__func__, "Wi-Fi connection started successfully");
-    }
-    // ESP_ERROR_CHECK(esp_netif_set_default_wifi(NULL));
-
-    strncpy(vars.wifiMac, getWifiMacAddress(), sizeof(vars.wifiMac) - 1);
-    vars.wifiMac[sizeof(vars.wifiMac) - 1] = '\0';
-
+    wifi_apply_static_ip();
+    wifi_ensure_started();
+    ESP_LOGI(__func__, "Wi-Fi STA connecting to '%s'", networkCfg.wifiSsid);
     return true;
+}
+
+void wifi_start_ap(void)
+{
+    if (vars.apStarted)
+    {
+        return;
+    }
+    wifi_init_once();
+    if (!ap_netif)
+    {
+        ap_netif = esp_netif_create_default_wifi_ap();
+    }
+    wifi_config_t ap = {0};
+    strlcpy((char *)ap.ap.ssid, vars.deviceId[0] ? vars.deviceId : "XZG", sizeof(ap.ap.ssid));
+    ap.ap.ssid_len = strlen((char *)ap.ap.ssid);
+    ap.ap.channel = 1;
+    ap.ap.max_connection = 4;
+    ap.ap.authmode = WIFI_AUTH_OPEN;
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
+    wifi_ensure_started();
+    vars.apStarted = true;
+    ESP_LOGW(__func__, "Access point '%s' started, http://192.168.4.1", (char *)ap.ap.ssid);
+}
+
+static void ap_fallback_cb(void *arg)
+{
+    if (!vars.connectedEther && !vars.connectedWifi)
+    {
+        ESP_LOGW(__func__, "No network after %d s", AP_FALLBACK_DELAY_MS / 1000);
+        wifi_start_ap();
+    }
+}
+
+void wifi_schedule_ap_fallback(void)
+{
+    const esp_timer_create_args_t args = {.callback = ap_fallback_cb, .name = "ap_fallback"};
+    if (!ap_timer && esp_timer_create(&args, &ap_timer) != ESP_OK)
+    {
+        return;
+    }
+    esp_timer_start_once(ap_timer, (uint64_t)AP_FALLBACK_DELAY_MS * 1000);
+}
+
+esp_err_t wifi_scan_start(void)
+{
+    wifi_init_once();
+    wifi_ensure_started();
+    if (scan_running)
+    {
+        return ESP_OK;
+    }
+    if (sta_enabled && !vars.connectedWifi)
+    {
+        esp_wifi_disconnect(); // a pending connect blocks the scan
+    }
+    esp_err_t err = esp_wifi_scan_start(NULL, false);
+    scan_running = err == ESP_OK;
+    return err;
+}
+
+// Returns NULL while a scan is running, otherwise an array of {ssid, rssi, channel, secure(authmode)}.
+cJSON *wifi_scan_results(void)
+{
+    if (scan_running)
+    {
+        return NULL;
+    }
+    uint16_t num = 20;
+    wifi_ap_record_t *recs = calloc(num, sizeof(wifi_ap_record_t));
+    cJSON *arr = cJSON_CreateArray();
+    if (recs && esp_wifi_scan_get_ap_records(&num, recs) == ESP_OK)
+    {
+        for (int i = 0; i < num; i++)
+        {
+            cJSON *o = cJSON_CreateObject();
+            cJSON_AddStringToObject(o, "ssid", (char *)recs[i].ssid);
+            cJSON_AddNumberToObject(o, "rssi", recs[i].rssi);
+            cJSON_AddNumberToObject(o, "channel", recs[i].primary);
+            cJSON_AddNumberToObject(o, "secure", recs[i].authmode); // wifi_auth_mode_t, decoded by the web UI
+            cJSON_AddItemToArray(arr, o);
+        }
+    }
+    free(recs);
+    return arr;
+}
+
+int wifi_get_rssi(void)
+{
+    int rssi = 0;
+    if (vars.connectedWifi && esp_wifi_sta_get_rssi(&rssi) == ESP_OK)
+    {
+        return rssi;
+    }
+    return 0;
 }
 
 // Функция для получения MAC-адреса Wi-Fi

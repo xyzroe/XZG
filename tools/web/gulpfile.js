@@ -71,6 +71,11 @@ function jsongz() {
     .pipe(gulp.dest("../../fs_data/json/"));
 }
 
+// Board table is read by the firmware, so it is minified but not gzipped
+function boards() {
+  return gulp.src("../../websrc/boards/boards.json").pipe(jsonminify()).pipe(gulp.dest("../../fs_data/"));
+}
+
 // Задача для запуска веб-сервера
 function serve(done) {
   const app = express();
@@ -133,6 +138,7 @@ function watch() {
   gulp.watch(["../../websrc/img/*.*"], imggz);
   gulp.watch(["../../websrc/html/*.html"], htmlgz);
   gulp.watch(["../../websrc/json/*.json"], jsongz);
+  gulp.watch(["../../websrc/boards/*.json"], boards);
 }
 
 const styleTasks = gulp.series(stylesConcat);
@@ -141,5 +147,5 @@ const imgTasks = gulp.series(imggz);
 const htmlTasks = gulp.series(htmlgz);
 const jsonTasks = gulp.series(jsongz);
 
-exports.xzg = gulp.parallel(styleTasks, scriptTasks, imgTasks, htmlTasks, jsonTasks);
-exports.serve = gulp.series(gulp.parallel(styleTasks, scriptTasks, imgTasks, htmlTasks, jsonTasks), serve, watch);
+exports.xzg = gulp.parallel(styleTasks, scriptTasks, imgTasks, htmlTasks, jsonTasks, boards);
+exports.serve = gulp.series(gulp.parallel(styleTasks, scriptTasks, imgTasks, htmlTasks, jsonTasks, boards), serve, watch);
