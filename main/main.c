@@ -6,8 +6,6 @@
 #include "esp_eth.h"
 #include "esp_netif.h"
 #include "driver/gpio.h"
-#include "driver/periph_ctrl.h"
-#include "driver/timer.h"
 #include "esp_timer.h"
 #include "esp_system.h"
 #include "esp_err.h"
@@ -33,7 +31,7 @@
 
 #include "const/hw.h"
 
-extern EthConfig ethConfigs[ETH_CFG_CNT];
+extern EthConfig ethConfigs[ETH_CFG_CNT + 1];
 
 const char *TAG = "main";
 

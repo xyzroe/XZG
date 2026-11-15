@@ -1,32 +1,69 @@
 dependencies:
-  espressif/zlib:
-    component_hash: d02694c45427179ad06fde9c5e2bd3661f5f2c0bae34ac9dbbe8a481365ed8f3
+  espressif/cjson:
+    component_hash: e788323270d90738662d66fffa910bfe1fba019bba087f01557e70c40485b469
     dependencies:
     - name: idf
       require: private
-      version: '>=4.4'
+      version: '>=5.0'
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 1.2.13~1
+    version: 1.7.19~2
+  espressif/lan87xx:
+    component_hash: 085305ca93c456f6731f38459f56b585c41c8c752a09a11f3cb55ea1a27c71e9
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=6.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32
+    - esp32p4
+    - esp32s31
+    version: 1.1.0
+  espressif/mqtt:
+    component_hash: fb18bc3b65aa8c94693a9811ffc322cca8a65d92d5ec84983d3e385080e3969c
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.3'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.1.0
+  espressif/zlib:
+    component_hash: 93685dbbacd6fd620b2b7bcbfac628c4f1289e64f7a68fc7604e43dec517595e
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.1'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.4.0
   idf:
     source:
       type: idf
-    version: 5.4.0
+    version: 6.1.0
   joltwallet/littlefs:
-    component_hash: 362f1f5beb5087b0c60169aff82676d2d0ffc991ead975212b0cba95959181c5
+    component_hash: e1a0f4a6adf821759cb34703a91107bbdce5d7ff6f4728f40ab012bb87842974
     dependencies:
     - name: idf
       require: private
-      version: '>=4.3'
+      version: '>=5.0'
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 1.14.8
+    version: 1.23.1
 direct_dependencies:
+- espressif/cjson
+- espressif/lan87xx
+- espressif/mqtt
 - espressif/zlib
 - idf
 - joltwallet/littlefs
-manifest_hash: 66e47e5de5c00a20bfd1de0296f94576437a71f9f0c456190c5f45480c569516
+manifest_hash: 2cfacb5b6dcbff6f33212bfd538e52406e2700c9d8f1a78535fdf6f1f235ff69
 target: esp32
-version: 2.0.0
+version: 3.0.0

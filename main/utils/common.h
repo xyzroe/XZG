@@ -49,7 +49,7 @@
 
 #include "esp_efuse.h"
 #include "esp_efuse_table.h"
-#include "esp_spi_flash.h"
+#include "esp_flash.h"
 #include "esp_chip_info.h"
 #include "esp_heap_caps.h"
 
@@ -79,15 +79,19 @@
         }                                      \
     } while (0)
 
+#ifndef MAX
 #define MAX(a, b) \
     ({ __typeof__(a) _a = (a); \
       __typeof__(b) _b = (b); \
       _a > _b ? _a : _b; })
+#endif
 
+#ifndef MIN
 #define MIN(a, b) \
     ({ __typeof__(a) _a = (a); \
       __typeof__(b) _b = (b); \
       _a < _b ? _a : _b; })
+#endif
 
 #define LOG_TAG() ({ static char tag[64]; snprintf(tag, sizeof(tag), "%s | %s", pcTaskGetName(NULL), __func__); tag; })
 

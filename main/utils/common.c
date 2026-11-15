@@ -39,7 +39,7 @@ float readTemp1(bool printRaw)
 
     for (int i = 1; i <= rounds; i++)
     {
-        value += rtc_clk_cal_ratio(RTC_CAL_RTC_MUX, 100);
+        value += rtc_clk_cal_ratio(CLK_CAL_RTC_SLOW, 100);
         vTaskDelay(pdMS_TO_TICKS(10)); // Замените yield() на vTaskDelay для ESP-IDF
     }
     value /= (uint64_t)rounds;

@@ -1,0 +1,56 @@
+# AGENTS.md — XZG_esp-idf
+
+Guide for AI agents and humans working on this repo. Keep it current when you change build, env or structure.
+
+## What this is
+Rewrite of the XZG Zigbee/serial gateway firmware (sibling repo `../XZG`, Arduino + PlatformIO, upstream
+`github.com/xyzroe/XZG`) in plain C on **ESP-IDF v6.1**, target `esp32`. Not a git fork: separate local-only repo
+(no remote — never push anywhere). Web UI originates from XZG `src/websrc`, but has diverged (UARTs page instead
+of Zigbee, no Security page).
+
+Status and remaining work: **[docs/PORT_SCOPE.md](docs/PORT_SCOPE.md)** (module table, components, critical path).
+Hardware for tests: **[docs/TESTBENCH.md](docs/TESTBENCH.md)** (devices, ports, flash + health-check procedure).
+Nothing from this repo has been flashed yet; do not flash unless asked.
+
+## Environment (macOS, Apple Silicon) — read first
+- Everything must be **native arm64**. `/usr/local/bin` is Intel Homebrew (x86_64 bash/cmake/ninja/python3.12/git):
+  if it is on PATH, IDF tools and the Python venv get installed/run under Rosetta and break (`incompatible architecture`).
+- Always enter the env via:
+  ```bash
+  arch -arm64 /bin/bash -c '. tools/idf_env.sh && idf.py build'
+  ```
+  `tools/idf_env.sh` sets a clean PATH (Python 3.13.3 framework, Node 20.18.3 arm64 from nvm) and sources
+  `~/esp/v6.1/esp-idf/export.sh`.
+- ESP-IDF 6.1: `~/esp/v6.1/esp-idf`, tools in `~/.espressif` (venv `python_env/idf6.1_py3.13_env`).
+  Reinstall (only if broken):
+  `cd ~/esp/v6.1/esp-idf && env -i HOME=$HOME PIP_NO_CACHE_DIR=1 PATH=/Library/Frameworks/Python.framework/Versions/3.13/bin:/usr/bin:/bin:/usr/sbin:/sbin arch -arm64 /bin/bash ./install.sh esp32`
+  then `python $IDF_PATH/tools/idf_tools.py install cmake ninja`. Verify with `lipo -archs`.
+  Never run `./install.sh` directly (its `#!/usr/bin/env bash` picks the x86 bash).
+- Node for the web build: nvm `v20.18.3` or `v18.17.0` are arm64; other nvm versions are x86_64.
+- Older IDFs (`~/esp/v5.4.1`, `~/esp/v5.5.1`) still exist with py3.13 venvs; not used by this project.
+
+## Build
+- `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
+  → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
+- Outputs: `build/XZG_esp-idf.bin` (app, ~1.04 MB of 1.25 MB slot), `build/littlefs.bin`.
+- Config: `sdkconfig.defaults` is the source of truth (flash 4 MB DIO 40 MHz, custom `partitions.csv`, ETH, IPv6,
+  httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure`.
+- Managed components (`main/idf_component.yml`, lock in `dependencies.lock`): littlefs 1.23.x, zlib 1.4.x,
+  mqtt 1.1.x, cjson 1.7.x, lan87xx 1.1.x (IDF 6 moved MQTT, cJSON and PHY drivers out of core).
+- `-Werror` is on for warnings like deprecated macros / type-limits — fix, don't silence.
+
+## Layout
+- `main/main.c` — app_main: NVS → LittleFS mount (`/fs_data`) → load configs → Wi-Fi → Ethernet with board probing
+  (`hwConfig.board`: `S_n` = probing eth config n, `F_n` = found; reboots between attempts).
+- `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
+- `main/eth.c`, `main/wifi.c` — interfaces + info getters. `main/const/hw.c` — board tables (`ethConfigs[]` is 1-based, index 0 empty).
+- `main/webserver.c`, `main/api.c` — esp_http_server; static gz files, `/api?action=…`, SSE `/events` (WIP).
+- `main/uarts.c` — UART ↔ TCP bridge tasks. `main/mqtt.c` — example skeleton only.
+- `main/utils/` — fs, json helpers, network, common (macros, chip model, RTC-based CPU temp).
+- `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp (+ `npx gulp serve` dev server on :3000).
+- `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.
+- `dev_list.json` — new board description format.
+
+## Conventions
+- C, ESP-IDF APIs only (no Arduino). Log with `ESP_LOGx`; `LOG_TAG()` macro gives `task | func`.
+- Commit locally with clear messages; this repo has no remote.

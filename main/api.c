@@ -105,7 +105,8 @@ extern ThisConfigStruct hwConfig;
 // Function to get the mapped filepath for a given URI
 static const char *get_mapped_filepath(const char *uri)
 {
-    for (size_t i = 0; i < sizeof(uri_filepath_map) / sizeof(uri_filepath_map[0]); ++i)
+    const size_t map_len = sizeof(uri_filepath_map) / sizeof(uri_filepath_map[0]);
+    for (size_t i = 0; i < map_len; ++i)
     {
         if (strcmp(uri, uri_filepath_map[i].uri) == 0)
         {

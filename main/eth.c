@@ -12,7 +12,7 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base,
 {
     ESP_LOGI(LOG_TAG(), "Ethernet Event: %li", event_id);
     esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
-    vars.ethSpeed = getEthSpeed(eth_netif);
+    vars.ethSpeed = getEthSpeed();
     if (event_id == ETHERNET_EVENT_CONNECTED)
     {
         ESP_LOGI(LOG_TAG(), "Ethernet Link Up");
@@ -82,8 +82,8 @@ bool start_ethernet(EthConfig config, bool with_restart) //, esp_eth_handle_t *e
 
     // Настройка Ethernet MAC и PHY
     eth_esp32_emac_config_t esp32_emac_config = ETH_ESP32_EMAC_DEFAULT_CONFIG();
-    esp32_emac_config.smi_mdc_gpio_num = config.mdcPin;  // GPIO для MDC
-    esp32_emac_config.smi_mdio_gpio_num = config.mdiPin; // GPIO для MDIO
+    esp32_emac_config.smi_gpio.mdc_num = config.mdcPin;  // GPIO для MDC
+    esp32_emac_config.smi_gpio.mdio_num = config.mdiPin; // GPIO для MDIO
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
 
     switch (config.clkMode)
@@ -121,7 +121,7 @@ bool start_ethernet(EthConfig config, bool with_restart) //, esp_eth_handle_t *e
     esp_eth_mac_t *mac = esp_eth_mac_new_esp32(&esp32_emac_config, &mac_config);
     if (!mac)
     {
-        ESP_LOGE(__func__, "Failed to initialize MAC with MDC GPIO: %d, MDIO GPIO: %d", esp32_emac_config.smi_mdc_gpio_num, esp32_emac_config.smi_mdio_gpio_num);
+        ESP_LOGE(__func__, "Failed to initialize MAC with MDC GPIO: %d, MDIO GPIO: %d", esp32_emac_config.smi_gpio.mdc_num, esp32_emac_config.smi_gpio.mdio_num);
         // return false;
     }
 
@@ -234,8 +234,11 @@ const char *getEthMacAddress() // esp_eth_handle_t *eth_handle)
 uint8_t getEthSpeed()
 {
     eth_speed_t speed;
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
-    esp_err_t ret = esp_eth_ioctl(eth_netif, ETH_CMD_G_SPEED, &speed);
+    if (eth_handle == NULL)
+    {
+        return 0;
+    }
+    esp_err_t ret = esp_eth_ioctl(eth_handle, ETH_CMD_G_SPEED, &speed);
     if (ret != ESP_OK)
     {
         return 0; // Нет подключения или ошибка

@@ -2,8 +2,11 @@
 dependencies:
   ## Required IDF version
   idf:
-    version: ">=5.4.0"
+    version: ">=6.1.0"
   ## Required components
-  joltwallet/littlefs: ">=1.14.8"
-  espressif/zlib: "~1.2.13"
+  joltwallet/littlefs: "^1.23.1"
+  espressif/zlib: "^1.4.0"
 
+  espressif/mqtt: "^1.1.0"
+  espressif/cjson: "^1.7.19"
+  espressif/lan87xx: "^1.1.0"

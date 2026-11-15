@@ -1,15 +1,17 @@
 {
   "C_Cpp.intelliSenseEngine": "default",
   "idf.adapterTargetName": "esp32",
-  "idf.customExtraPaths": "/Users/lost/.espressif/tools/xtensa-esp-elf-gdb/14.2_20240403/xtensa-esp-elf-gdb/bin:/Users/lost/.espressif/tools/riscv32-esp-elf-gdb/14.2_20240403/riscv32-esp-elf-gdb/bin:/Users/lost/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin:/Users/lost/.espressif/tools/riscv32-esp-elf/esp-13.2.0_20240530/riscv32-esp-elf/bin:/Users/lost/.espressif/tools/esp32ulp-elf/2.38_20240113/esp32ulp-elf/bin:/Users/lost/.espressif/tools/cmake/3.24.0/CMake.app/Contents/bin:/Users/lost/.espressif/tools/openocd-esp32/v0.12.0-esp32-20240318/openocd-esp32/bin:/Users/lost/.espressif/tools/ninja/1.11.1:/Users/lost/.espressif/tools/esp-rom-elfs/20240305",
+  "idf.customExtraPaths": "/Users/lost/.espressif/tools/xtensa-esp-elf-gdb/17.1_20260402/xtensa-esp-elf-gdb/bin:/Users/lost/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin:/Users/lost/.espressif/tools/esp32ulp-elf/2.38_20240113/esp32ulp-elf/bin:/Users/lost/.espressif/tools/cmake/4.0.3/CMake.app/Contents/bin:/Users/lost/.espressif/tools/openocd-esp32/v0.12.0-esp32-20260703/openocd-esp32/bin:/Users/lost/.espressif/tools/ninja/1.12.1:/Users/lost/.espressif/tools/esp-rom-elfs/20241011",
   "idf.customExtraVars": {
-    "OPENOCD_SCRIPTS": "/Users/lost/.espressif/tools/openocd-esp32/v0.12.0-esp32-20240318/openocd-esp32/share/openocd/scripts",
-    "ESP_ROM_ELF_DIR": "/Users/lost/.espressif/tools/esp-rom-elfs/20240305/"
+    "OPENOCD_SCRIPTS": "/Users/lost/.espressif/tools/openocd-esp32/v0.12.0-esp32-20260703/openocd-esp32/share/openocd/scripts",
+    "ESP_ROM_ELF_DIR": "/Users/lost/.espressif/tools/esp-rom-elfs/20241011/"
   },
-  "idf.espIdfPath": "/Users/lost/esp/v5.4/esp-idf",
-  "idf.openOcdConfigs": ["board/esp32-wrover-kit-3.3v.cfg"],
+  "idf.espIdfPath": "/Users/lost/esp/v6.1/esp-idf",
+  "idf.openOcdConfigs": [
+    "board/esp32-wrover-kit-3.3v.cfg"
+  ],
   "idf.port": "/dev/tty.usbserial-1140",
-  "idf.pythonBinPath": "/Users/lost/.espressif/python_env/idf5.3_py3.9_env/bin/python",
+  "idf.pythonBinPath": "/Users/lost/.espressif/python_env/idf6.1_py3.13_env/bin/python",
   "idf.toolsPath": "/Users/lost/.espressif",
   "idf.flashType": "UART",
   "idf.gitPath": "git",
@@ -84,12 +86,14 @@
     "semphr.h": "c"
   },
   "editor.formatOnSave": true,
-  "i18n-ally.localesPaths": ["websrc/json"],
+  "i18n-ally.localesPaths": [
+    "websrc/json"
+  ],
   "i18n-ally.keystyle": "nested",
-  "idf.pythonInstallPath": "/usr/local/bin/python",
+  "idf.pythonInstallPath": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
   "cSpell.words": [
     "cccs",
     "tled"
   ],
-  "idf.currentSetup": "/Users/lost/esp/v5.5.1/esp-idf"
+  "idf.currentSetup": "/Users/lost/esp/v6.1/esp-idf"
 }

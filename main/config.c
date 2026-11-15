@@ -3,7 +3,7 @@
 #include "const/keys.h"
 
 // extern BrdConfigStruct brdConfigs[BOARD_CFG_CNT];
-extern EthConfig ethConfigs[ETH_CFG_CNT];
+extern EthConfig ethConfigs[ETH_CFG_CNT + 1];
 // extern UartConfig uartConfigs[UART_CFG_CNT];
 // extern MistConfig mistConfigs[MIST_CFG_CNT];
 
@@ -34,9 +34,9 @@ void printNVSFreeSpace()
 
 void eraseNVS()
 {
-#define TIMEOUT_FACTORY_RESET 10000
+#define TIMEOUT_FACTORY_RESET 10
     ESP_LOGD(__func__, "Going to erase NVS");
-    for (uint8_t i = 0; i < TIMEOUT_FACTORY_RESET; i++)
+    for (int i = 0; i < TIMEOUT_FACTORY_RESET; i++)
     {
         ESP_LOGD(__func__, "%d seconds left..", (TIMEOUT_FACTORY_RESET - i));
         vTaskDelay(1000 / portTICK_PERIOD_MS);
