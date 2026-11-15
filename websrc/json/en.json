@@ -9,7 +9,8 @@
     "se": "Security",
     "to": "Tools",
     "ab": "About",
-    "lo": "Logout"
+    "lo": "Logout",
+    "ua": "UARTs"
   },
   "p": {
     "st": {
@@ -83,7 +84,7 @@
       },
       "work": {
         "mode": {
-          "desc": "Device operating mode",
+          "desc": "Link mode",
           "net": "NETWORK mode",
           "usb": "USB mode"
         }
@@ -225,7 +226,7 @@
         "lp": "Local port"
       },
       "hn": {
-        "tt": "Husarnet config (in develope)",
+        "tt": "Husarnet config",
         "jc": "Join Code for your network",
         "hn": "Host name for your device",
         "du": "Dashboard URL (leave 'default')"
@@ -278,7 +279,21 @@
       "zu": "Zigbee update (in develop)",
       "saf": "Show available...",
       "zgu": "Zigbee",
-      "eznr": "Erase NVRAM"
+      "eznr": "Erase NVRAM",
+      "cs": "Select device config",
+      "egc": "Customization",
+      "fw": "Firmware",
+      "cfc": "Select CSS file...",
+      "bn": "Board name",
+      "curl": "Custom update URL",
+      "cccs": "Custom CSS file",
+      "tled": "Toggle LED",
+      "gencfg": "Generate config",
+      "gpio": "GPIO",
+      "hw": {
+        "m": "Main",
+        "u": "UARTs"
+      }
     },
     "lo": {
       "pt": "Login - XZG",
@@ -359,7 +374,8 @@
       "s": "Start time"
     },
     "cerp": "Events reconnection max retries reached. Refresh page to continue.",
-    "more": "More info"
+    "more": "More info",
+    "apply": "Apply"
   },
   "md": {
     "esp": {
@@ -429,6 +445,13 @@
         "st": "CC2652 flash is starting...",
         "er": "Erase finished"
       }
+    },
+    "dev": {
+      "by": "by ",
+      "sel": "Select"
+    },
+    "devices": {
+      "gallery": "Select your device"
     }
   },
   "ts": {

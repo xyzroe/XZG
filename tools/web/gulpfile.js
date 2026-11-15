@@ -6,6 +6,12 @@ var uglify = require("gulp-uglify");
 var cssnano = require("gulp-cssnano");
 const jsonminify = require("gulp-jsonminify");
 
+const browsersync = require("browser-sync").create();
+const compression = require("compression");
+const express = require("express");
+const path = require("path");
+const fs = require("fs");
+
 function stylesConcat() {
   return gulp
     .src(["../../websrc/css/custom.css", "../../websrc/css/bootstrap.min.css"])
@@ -65,6 +71,70 @@ function jsongz() {
     .pipe(gulp.dest("../../fs_data/json/"));
 }
 
+// Задача для запуска веб-сервера
+function serve(done) {
+  const app = express();
+
+  // Middleware для Gzip сжатия
+  app.use(compression());
+
+  // Middleware для обработки запросов к сжатым файлам
+  app.use((req, res, next) => {
+    let gzippedFilePath;
+
+    if (req.url.endsWith(".gz")) {
+      gzippedFilePath = path.join(__dirname, "../../fs_data", req.url);
+    } else {
+      gzippedFilePath = path.join(__dirname, "../../fs_data", req.url + ".gz");
+    }
+
+    if (fs.existsSync(gzippedFilePath)) {
+      if (!req.url.endsWith(".gz")) {
+        req.url = req.url + ".gz";
+      }
+      res.set("Content-Encoding", "gzip");
+      if (req.url.endsWith(".js.gz")) {
+        res.set("Content-Type", "application/javascript");
+      } else if (req.url.endsWith(".html.gz")) {
+        res.set("Content-Type", "text/html");
+      } else if (req.url.endsWith(".css.gz")) {
+        res.set("Content-Type", "text/css");
+      } else if (req.url.endsWith(".svg.gz")) {
+        res.set("Content-Type", "image/svg+xml");
+      }
+    }
+    next();
+  });
+
+  // Middleware для обработки запросов к статическим файлам
+  app.use(express.static(path.join(__dirname, "../../fs_data")));
+
+  // Middleware для обработки всех остальных запросов
+  app.get("*", (req, res) => {
+    res.set("Content-Encoding", "gzip");
+    res.set("Content-Type", "text/html");
+    res.sendFile(path.resolve(__dirname, "../../fs_data/html/loader.html.gz"));
+  });
+
+  browsersync.init({
+    server: {
+      baseDir: "../../fs_data",
+      middleware: [app],
+    },
+    port: 3000,
+  });
+  done();
+}
+
+// Задача для отслеживания изменений в файлах
+function watch() {
+  gulp.watch(["../../websrc/css/*.css"], stylesConcat);
+  gulp.watch(["../../websrc/js/*.js"], scriptsgz);
+  gulp.watch(["../../websrc/img/*.*"], imggz);
+  gulp.watch(["../../websrc/html/*.html"], htmlgz);
+  gulp.watch(["../../websrc/json/*.json"], jsongz);
+}
+
 const styleTasks = gulp.series(stylesConcat);
 const scriptTasks = gulp.series(scriptsgz);
 const imgTasks = gulp.series(imggz);
@@ -72,3 +142,4 @@ const htmlTasks = gulp.series(htmlgz);
 const jsonTasks = gulp.series(jsongz);
 
 exports.xzg = gulp.parallel(styleTasks, scriptTasks, imgTasks, htmlTasks, jsonTasks);
+exports.serve = gulp.series(gulp.parallel(styleTasks, scriptTasks, imgTasks, htmlTasks, jsonTasks), serve, watch);

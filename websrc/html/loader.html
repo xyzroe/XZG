@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link href="css/style.css" rel="stylesheet" type="text/css">
     <link rel="icon" type="image/svg+xml" href="/img/logo.svg">
-    <title data-r2v="pageName"></title>
+    <title id="pageName"></title>
     <script type="text/javascript" src="/js/i18next.min.js"></script>
     <script type="text/javascript" src="/js/i18nextHttp.min.js"></script>
     <script type="text/javascript" src="/js/jquery-min.js"></script>
@@ -52,11 +52,11 @@
             <div class="d-flex align-items-center"><img src="/img/logo.svg" width="32" height="32"
                     class="d-inline-block align-text-middle" alt="XZG logo" id="logo"> <span
                     class="fs-3 px-2 fw-bold d-none d-sm-inline">XZG</span></div>
-            <h2 data-r2v="pageName" id="pageName" class="position-absolute top-50 start-50 translate-middle"></h2>
+            <h2 id="pageName" class="position-absolute top-50 start-50 translate-middle"></h2>
             <div class="icon-container d-flex align-items-center">
-                <div><button id="clock" class="btn btn-sm mx-3" data-r2v="clock" data-bs-toggle="tooltip"
-                        data-bs-html="true"></button></div><svg id="ethIcon" class="status_icon visually-hidden"
-                    viewBox="0 0 16 16" data-bs-toggle="tooltip" data-bs-html="true">
+                <div><button id="clock" class="btn btn-sm mx-3" data-bs-toggle="tooltip" data-bs-html="true"></button>
+                </div><svg id="ethIcon" class="status_icon visually-hidden" viewBox="0 0 16 16" data-bs-toggle="tooltip"
+                    data-bs-html="true">
                     <use xlink:href="/img/icons.svg#ethernet"></use>
                 </svg> <svg id="wifiIcon" class="status_icon visually-hidden" viewBox="0 0 16 16"
                     data-bs-toggle="tooltip" data-bs-html="true">
@@ -84,6 +84,10 @@
                                     height="25" fill="currentColor" viewBox="0 0 16 16">
                                     <use xlink:href="/img/icons.svg#house"></use>
                                 </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.st"></span></a></li>
+                        <li class="nav-item"><a href="/uarts" class="nav-link align-middle"><svg width="25" height="25"
+                                    fill="currentColor" viewBox="0 0 16 16">
+                                    <use xlink:href="/img/icons.svg#activity" />
+                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ua"></span></a></li>
                         <li class="nav-item"><a href="/general" class="nav-link align-middle"><svg width="25"
                                     height="25" fill="currentColor" viewBox="0 0 16 16">
                                     <use xlink:href="/img/icons.svg#hdd-stack" />
@@ -92,10 +96,7 @@
                                     height="25" fill="currentColor" viewBox="0 0 16 16">
                                     <use xlink:href="/img/icons.svg#ethernet" />
                                 </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ne"></span></a></li>
-                        <li class="nav-item"><a href="/zigbee" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#activity" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.zi"></span></a></li>
+
                         <li class="nav-item"><a href="/mqtt" class="nav-link align-middle"><svg width="25" height="25"
                                     fill="currentColor" viewBox="0 0 16 16">
                                     <use xlink:href="/img/icons.svg#mqtt" />
@@ -104,10 +105,7 @@
                                     fill="currentColor" viewBox="0 0 16 16">
                                     <use xlink:href="/img/icons.svg#vpn" />
                                 </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.vp"></span></a></li>
-                        <li class="nav-item"><a href="/security" class="nav-link align-middle"><svg width="25"
-                                    height="25" fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#lock" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.se"></span></a></li>
+
                         <li class="nav-item"><a href="/tools" class="nav-link align-middle"><svg width="25" height="25"
                                     fill="currentColor" viewBox="0 0 16 16">
                                     <use xlink:href="/img/icons.svg#cpu" />
@@ -140,7 +138,7 @@
             <div class="col py-4">
                 <div id="pageContent" class="container"></div>
                 <h6 class="fixed-bottom" id="credits"><span data-i18n="c.proj"></span> <a href="https://xyzroe.cc/"
-                        target="_blank">xyzroe</a> © 2024</h6>
+                        target="_blank">xyzroe</a> © 2024-2025</h6>
             </div>
         </div>
     </div>

@@ -1,0 +1,7 @@
+build/*
+sdkconfig
+sdkconfig.old
+fs_data/*
+bin/*
+managed_components/*
+managed_components

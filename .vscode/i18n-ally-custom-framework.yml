@@ -1,0 +1,15 @@
+# .vscode/i18n-ally-custom-framework.yml
+
+languageIds:
+  - javascript
+  - html
+
+usageMatchRegex:
+  - "[^\\w\\d]t\\(['\"`]({key})['\"`]"
+  - "['\";]({key})\\[placeholder\\]"
+  - "['\";]({key})\\[title\\]"
+  - "data-i18n=['\"]([^'\"]*?)['\"\\[]"
+
+#scopeRangeRegex: "useTranslation\\(\\s*\\[?\\s*['\"`](.*?)['\"`]"
+
+monopoly: true

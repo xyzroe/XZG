@@ -1,0 +1,238 @@
+{
+  "devices": [
+    {
+      "name": "UZG-01",
+      "manufacturer": "Zig-Star",
+      "website": "https://uzg.zig-star.com/product/",
+      "image": "https://uzg.zig-star.com/assets/images/uzg01-02.png",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 0,
+          "pwrPin": 5,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "17_OUT"
+        },
+        "uart1": {
+          "txPin": 4,
+          "rxPin": 36,
+          "rstPin": 16,
+          "bslPin": 32
+        },
+        "misc": {
+          "btnPin": 35,
+          "ledModePin": 12,
+          "ledPwrPin": 14
+        }
+      }
+    },
+    {
+      "name": "CZC-1.0",
+      "manufacturer": "cod.m",
+      "website": "https://shop.codm.de/en/automation/zigbee/40/zigbee-coordinator-cc2652p7-PoE",
+      "image": "https://shop.codm.de/thumbnail/0d/da/7c/1714029473/codm-zigbee-coordinator_1920x1920.jpg?ts=1714030118",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 0,
+          "pwrPin": 5,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "17_OUT"
+        },
+        "uart1": {
+          "txPin": 4,
+          "rxPin": 36,
+          "rstPin": 16,
+          "bslPin": 32
+        },
+        "misc": {
+          "btnPin": 35,
+          "ledModePin": 12,
+          "ledPwrPin": 14
+        }
+      }
+    },
+    {
+      "name": "SLZB-06",
+      "manufacturer": "",
+      "website": "",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/6/63/Icon_Bird_512x512.png",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 1,
+          "pwrPin": 16,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "0_IN"
+        },
+        "uart1": {
+          "txPin": 17,
+          "rxPin": 5,
+          "rstPin": 33,
+          "bslPin": 32
+        },
+        "misc": {
+          "btnPin": 35,
+          "ledModePin": 12,
+          "ledPwrPin": 14
+        }
+      }
+    },
+    {
+      "name": "ZigStar LAN",
+      "manufacturer": "Zig-Star",
+      "website": "https://zig-star.com/projects/zigbee-gw-lan/",
+      "image": "https://zig-star.com/assets/images/zigbee-gw-lan/ZSL%20-%20Main.png",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 0,
+          "pwrPin": 12,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "17_OUT"
+        },
+        "uart1": {
+          "txPin": 17,
+          "rxPin": 5,
+          "rstPin": 33,
+          "bslPin": 32
+        }
+      }
+    },
+    {
+      "name": "LilyZig",
+      "manufacturer": "Zig-Star",
+      "website": "https://zig-star.com/projects/zigstar-lilyzig/",
+      "image": "https://zig-star.com/assets/images/zigbee-lilyzig/Photo%201.jpg",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 0,
+          "pwrPin": 5,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "17_OUT"
+        },
+        "uart1": {
+          "txPin": 4,
+          "rxPin": 36,
+          "rstPin": 16,
+          "bslPin": 32
+        }
+      }
+    },
+    {
+      "name": "Olizig",
+      "manufacturer": "Zig-Star",
+      "website": "https://zig-star.com/projects/zigstar-olizig/",
+      "image": "https://zig-star.com/assets/images/zigbee-olizig/Olimex%20POE%20-%204.png",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 1,
+          "pwrPin": 16,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "0_IN"
+        },
+        "uart1": {
+          "txPin": 4,
+          "rxPin": 36,
+          "rstPin": 16,
+          "bslPin": 32
+        }
+      }
+    },
+    {
+      "name": "TubesZB-eth",
+      "manufacturer": "",
+      "website": "",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/6/63/Icon_Bird_512x512.png",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 1,
+          "pwrPin": 16,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "0_IN"
+        },
+        "uart1": {
+          "txPin": 17,
+          "rxPin": 5,
+          "rstPin": 33,
+          "bslPin": 32
+        }
+      }
+    },
+    {
+      "name": "TubesZB-eth_usb",
+      "manufacturer": "",
+      "website": "",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/6/63/Icon_Bird_512x512.png",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 2,
+          "pwrPin": 12,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "17_OUT"
+        },
+        "uart1": {
+          "txPin": 5,
+          "rxPin": 17,
+          "rstPin": 33,
+          "bslPin": 32
+        }
+      }
+    },
+    {
+      "name": "TubesZB-poe",
+      "manufacturer": "",
+      "website": "",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/6/63/Icon_Bird_512x512.png",
+      "cfg": {
+        "eth": {
+          "type": "LAN8720",
+          "addr": 1,
+          "pwrPin": 16,
+          "mdcPin": 23,
+          "mdioPin": 18,
+          "clkMode": "0_IN"
+        },
+        "uart1": {
+          "txPin": 16,
+          "rxPin": 5,
+          "rstPin": 33,
+          "bslPin": 32
+        }
+      }
+    },
+    {
+      "name": "SLS-classic",
+      "manufacturer": "",
+      "website": "",
+      "image": "https://img.radiokot.ru/files/86058/medium/2ik4tq1mnr.jpg",
+      "cfg": {
+        "eth": {
+          "type": "None",
+          "addr": 0
+        },
+        "uart1": {
+          "txPin": 23,
+          "rxPin": 22,
+          "rstPin": 18,
+          "bslPin": 19
+        },
+        "misc": {
+          "btnPin": 33
+        }
+      }
+    }
+  ]
+}

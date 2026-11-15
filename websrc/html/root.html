@@ -4,47 +4,56 @@
             <div class="card">
                 <div class="card-header fw-bold"><svg viewBox="0 0 16 16" class="card_icon">
                         <use xlink:href="/img/icons.svg#activity"></use>
-                    </svg><span data-i18n="l.zi"></span></div>
+                    </svg><span data-i18n="l.uarts"></span></div>
                 <div class="card-body">
                     <table class="table">
                         <tbody>
-                            <tr>
-                                <td data-i18n="p.st.zbc.op"></td>
-                                <td data-r2v="operationalMode"></td>
-                            </tr>
+
                             <tr>
                                 <td data-i18n="p.st.zbc.scc"></td>
-                                <td data-r2v="connectedSocketStatus"></td>
+                                <td id="u1cln"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.zbc.su"></td>
-                                <td data-r2v="connectedSocket"></td>
+                                <td id="u1time"></td>
+                            </tr>
+
+                            <tr>
+                                <td data-i18n="">Statistics</td>
+                                <td>
+                                    🈯 <span id="u1tx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span> /
+                                    🈵 <span id="u1rx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span>
+                                </td>
+                            </tr>
+
+                            <tr class="large-height">
+
                             </tr>
                             <tr>
-                                <td data-i18n="p.st.c.r"></td>
-                                <td data-r2v="zbRole"></td>
+                                <td data-i18n="p.st.zbc.scc"></td>
+                                <td id="u2cln"></td>
                             </tr>
                             <tr>
-                                <td data-i18n="p.st.c.fv"></td>
-                                <td data-r2v="zigbeeFwRev"></td>
+                                <td data-i18n="p.st.zbc.su"></td>
+                                <td id="u2time"></td>
                             </tr>
                             <tr>
-                                <td data-i18n="p.st.c.hv"></td>
-                                <td data-r2v="zigbeeHwRev"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.st.zbc.zie"></td>
-                                <td data-r2v="zigbeeIeee"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.st.zbc.zfs"></td>
-                                <td><span data-r2v="zigbeeFlSize"></span> <span data-i18n="p.st.dic.kb"></span></td>
+                                <td data-i18n="">Statistics</td>
+                                <td>
+                                    🈯 <span id="u2tx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span> /
+                                    🈵 <span id="u2rx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </div>
+
         <div class="col-sm-12 col-md-6 mb-4">
             <div class="card">
                 <div class="card-header fw-bold"><svg viewBox="0 0 16 16" class="card_icon">
@@ -55,15 +64,18 @@
                         <tbody>
                             <tr>
                                 <td data-i18n="p.st.dic.dm"></td>
-                                <td data-r2v="hwRev"></td>
+                                <td id="hwRev"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.c.fv"></td>
-                                <td data-r2v="VERSION"></td>
+                                <td id="VERSION"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.c.hv"></td>
-                                <td data-r2v="espModel"></td>
+                                <td id="espModel"></td>
+                            </tr>
+                            <tr class="large-height">
+
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.dic.et"></td>
@@ -72,14 +84,14 @@
                                         <div id="prgTemp"
                                             class="progress-bar progress-bar-striped progress-bar-animated"
                                             role="progressbar"></div>
-                                        <div class="progress-text"><span data-r2v="deviceTemp"></span> °C</div>
+                                        <div class="progress-text"><span id="deviceTemp"></span> °C</div>
                                     </div>
                                 </td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.dic.ef"></td>
-                                <td><span data-r2v="espCores"></span> <span data-i18n="p.st.dic.cs"></span> @ <span
-                                        data-r2v="espFreq"></span> <span data-i18n="p.st.dic.mhz"></span></td>
+                                <td><span id="espCores"></span> <span data-i18n="p.st.dic.cs"></span> @ <span
+                                        id="espFreq"></span> <span data-i18n="p.st.dic.mhz"></span></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.dic.ehs"></td>
@@ -88,16 +100,16 @@
                                         <div id="prgHeap"
                                             class="progress-bar progress-bar-striped progress-bar-animated"
                                             role="progressbar"></div>
-                                        <div class="progress-text"><span data-r2v="espHeapUsed"></span> / <span
-                                                data-r2v="espHeapSize"></span> <span data-i18n="p.st.dic.kb"></span>
+                                        <div class="progress-text"><span id="espHeapUsed"></span> / <span
+                                                id="espHeapSize"></span> <span data-i18n="p.st.dic.kb"></span>
                                         </div>
                                     </div>
                                 </td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.dic.efs"></td>
-                                <td><span data-r2v="espFlashSize"></span> <span data-i18n="p.st.dic.mb"></span>, <span
-                                        data-r2v="espFlashType"></span></td>
+                                <td><span id="espFlashSize"></span> <span data-i18n="p.st.dic.mb"></span>, <span
+                                        id="espFlashType"></span></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.dic.ens"></td>
@@ -105,8 +117,8 @@
                                     <div class="progress progress-div">
                                         <div id="prgNvs" class="progress-bar progress-bar-striped progress-bar-animated"
                                             role="progressbar"></div>
-                                        <div class="progress-text"><span data-r2v="espNvsUsed"></span> / <span
-                                                data-r2v="espNvsSize"></span> <span data-i18n="p.st.dic.ent"></span>
+                                        <div class="progress-text"><span id="espNvsUsed"></span> / <span
+                                                id="espNvsSize"></span> <span data-i18n="p.st.dic.ent"></span>
                                         </div>
                                     </div>
                                 </td>
@@ -117,18 +129,21 @@
                                     <div class="progress progress-div">
                                         <div id="prgFs" class="progress-bar progress-bar-striped progress-bar-animated"
                                             role="progressbar"></div>
-                                        <div class="progress-text"><span data-r2v="espFsUsed"></span> / <span
-                                                data-r2v="espFsSize"></span> <span data-i18n="p.st.dic.kb"></span></div>
+                                        <div class="progress-text"><span id="espFsUsed"></span> / <span
+                                                id="espFsSize"></span> <span data-i18n="p.st.dic.kb"></span></div>
                                     </div>
                                 </td>
                             </tr>
+                            <tr class="large-height">
+
+                            </tr>
                             <tr>
                                 <td data-i18n="p.st.dic.du"></td>
-                                <td data-r2v="uptime"></td>
+                                <td id="uptime"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.dic.lt"></td>
-                                <td data-r2v="localTime"></td>
+                                <td id="localTime"></td>
                             </tr>
                             <tr id="1wBar" hidden>
                                 <td data-i18n="p.st.dic.et1"></td>
@@ -137,7 +152,7 @@
                                         <div id="prgTemp1w"
                                             class="progress-bar progress-bar-striped progress-bar-animated"
                                             role="progressbar"></div>
-                                        <div class="progress-text"><span data-r2v="1wTemp"></span> °C</div>
+                                        <div class="progress-text"><span id="1wTemp"></span> °C</div>
                                     </div>
                                 </td>
                             </tr>
@@ -156,39 +171,40 @@
                         <tbody>
                             <tr>
                                 <td data-i18n="c.cst"></td>
-                                <td data-r2v="ethConn"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.ne.dhcp"></td>
-                                <td data-r2v="ethDhcp"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.ne.ip"></td>
-                                <td data-r2v="ethIp"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.ne.mask"></td>
-                                <td data-r2v="ethMask"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.ne.gw"></td>
-                                <td data-r2v="ethGate"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.ne.dns"></td>
-                                <td data-r2v="ethDns"></td>
+                                <td id="ethConn"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="c.csp"></td>
-                                <td data-r2v="ethSpd"></td>
+                                <td id="ethSpd"></td>
                             </tr>
                             <tr>
+                                <td data-i18n="p.ne.dhcp"></td>
+                                <td id="ethDhcp"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.ne.ip"></td>
+                                <td id="ethIp"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.ne.mask"></td>
+                                <td id="ethMask"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.ne.gw"></td>
+                                <td id="ethGate"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.ne.dns"></td>
+                                <td id="ethDns1"></td>
+                            </tr>
+
+                            <tr>
                                 <td data-i18n="c.mac"></td>
-                                <td data-r2v="ethMac"></td>
+                                <td id="ethMac"></td>
                             </tr>
                             <tr id="ethIPv6" hidden>
                                 <td data-i18n="p.ne.ipv6"></td>
-                                <td data-r2v="ethIPv6"></td>
+                                <td id="ethIPv6"></td>
                             </tr>
                         </tbody>
                     </table>
@@ -205,31 +221,31 @@
                         <tbody>
                             <tr>
                                 <td data-i18n="c.mode"></td>
-                                <td data-r2v="wifiMode"></td>
+                                <td id="wifiMode"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.ne.wifi.ssid"></td>
-                                <td data-r2v="wifiSsid"></td>
+                                <td id="wifiSsid"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.ne.dhcp"></td>
-                                <td data-r2v="wifiDhcp"></td>
+                                <td id="wifiDhcp"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.ne.ip"></td>
-                                <td data-r2v="wifiIp"></td>
+                                <td id="wifiIp"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.ne.mask"></td>
-                                <td data-r2v="wifiMask"></td>
+                                <td id="wifiMask"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.ne.gw"></td>
-                                <td data-r2v="wifiGate"></td>
+                                <td id="wifiGate"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.ne.dns"></td>
-                                <td data-r2v="wifiDns"></td>
+                                <td id="wifiDns1"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.ne.wifi.rssi"></td>
@@ -238,18 +254,18 @@
                                         <div id="prgRssi"
                                             class="progress-bar progress-bar-striped progress-bar-animated"
                                             role="progressbar"></div>
-                                        <div class="progress-text"><span data-r2v="wifiRssi"></span></div>
+                                        <div class="progress-text"><span id="wifiRssi"></span></div>
                                     </div>
                                 </td>
                             </tr>
                             <tr>
                                 <td data-i18n="c.mac"></td>
-                                <td data-r2v="wifiMac"></td>
+                                <td id="wifiMac"></td>
                             </tr>
                             <!--
                             <tr>
                                 <td data-i18n="p.ne.ipv6"></td>
-                                <td data-r2v="wifiIPv6"></td>
+                                <td id="wifiIPv6"></td>
                             </tr>
                             -->
                         </tbody>
@@ -267,11 +283,11 @@
                         <tbody>
                             <tr>
                                 <td data-i18n="c.cst"></td>
-                                <td data-r2v="mqConnect"></td>
+                                <td id="mqConnect"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.mq.broker.n"></td>
-                                <td data-r2v="mqBroker"></td>
+                                <td id="mqBroker"></td>
                             </tr>
                         </tbody>
                     </table>
@@ -288,23 +304,23 @@
                         <tbody>
                             <tr>
                                 <td data-i18n="c.init"></td>
-                                <td data-r2v="wgInit"></td>
+                                <td id="wgInit"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="c.cst"></td>
-                                <td data-r2v="wgConnect"></td>
+                                <td id="wgConnect"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.wgc.lip"></td>
-                                <td data-r2v="wgDeviceAddr"></td>
+                                <td id="wgDeviceAddr"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.wgc.ed"></td>
-                                <td data-r2v="wgRemoteAddr"></td>
+                                <td id="wgRemoteAddr"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="p.st.wgc.pip"></td>
-                                <td data-r2v="wgRemoteIp"></td>
+                                <td id="wgRemoteIp"></td>
                             </tr>
                         </tbody>
                     </table>
@@ -321,11 +337,11 @@
                         <tbody>
                             <tr>
                                 <td data-i18n="c.init"></td>
-                                <td data-r2v="hnInit"></td>
+                                <td id="hnInit"></td>
                             </tr>
                             <tr>
                                 <td data-i18n="c.host"></td>
-                                <td data-r2v="hnHostName"></td>
+                                <td id="hnHostName"></td>
                             </tr>
                         </tbody>
                     </table>

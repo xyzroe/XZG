@@ -189,6 +189,27 @@ label.swFx {
   background-color: var(--background-color) !important;
 }
 
+
+.file-input-css {
+  padding: 0;
+  border: 1px solid #ddd;
+  line-height: 2.5em;
+  /* text-align: center; */
+  display: block;
+  cursor: pointer;
+  height: 2.5em;
+   border-radius: 0.4em; 
+   padding-left: 0.8em;
+  /* margin: 1em; */
+  font-size: 15px;
+  background-color: var(--background-color) !important;
+}
+
+.selected-device {
+  border: 2px solid #007bff !important;
+  background-color: #e9f5ff !important;
+}
+
 .prgbarFW {
   background-color: var(--card-background-color) !important;
   border-radius: 10px
@@ -623,6 +644,23 @@ body {
 
 .selectable-card.selected, .selectable-card:hover {
   border: 3px solid var(--text-color) !important;
+}
+
+.cfgTable {
+  vertical-align: middle !important;
+}
+
+.cfgTable td {
+  white-space: nowrap !important; 
+}
+
+.cfgTable td:first-child {
+  width: 25% !important; 
+}
+
+
+.large-height {
+  height: 2em; 
 }
 
 .zfs_thread {

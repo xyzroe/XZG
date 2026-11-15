@@ -1,0 +1,9 @@
+## IDF Component Manager Manifest File
+dependencies:
+  ## Required IDF version
+  idf:
+    version: ">=5.4.0"
+  ## Required components
+  joltwallet/littlefs: ">=1.14.8"
+  espressif/zlib: "~1.2.13"
+

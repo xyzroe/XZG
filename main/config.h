@@ -1,0 +1,429 @@
+#ifndef CONFIG_H
+#define CONFIG_H
+
+#include "utils/common.h"
+#include "utils/json.h"
+#include "const/hw.h"
+
+#define DEBOUNCE_TIME 70
+#define MAX_DEV_ID_LONG 50
+
+#define HOST_NAME "XZG"
+#define ZB_TCP_PORT 6638 // any port ever. later setup from config file
+#define ZB_SERIAL_SPEED 115200
+#define NTP_TIME_ZONE "Europe/Berlin"
+#define NTP_SERV_1 "pool.ntp.org"
+#define NTP_SERV_2 "time.google.com"
+#define DNS_SERV_1 "1.1.1.1"
+#define DNS_SERV_2 "8.8.8.8"
+#define NETWORK_MASK "255.255.255.0"
+#define NETWORK_ZERO "0.0.0.0"
+#define NM_START_TIME "23:00"
+#define NM_END_TIME "07:00"
+#define UPD_CHK_TIME "01:00"
+#define UPD_CHK_DAY "*"
+
+#define MAX_SOCKET_CLIENTS 5
+
+#define FORMAT_LITTLEFS_IF_FAILED true
+
+#define BUFFER_SIZE 256
+
+// CC2652 settings (FOR BSL VALIDATION!)
+#define NEED_BSL_PIN 15  // CC2652 pin number (FOR BSL VALIDATION!)
+#define NEED_BSL_LEVEL 1 // 0-ERROR 1-LOW 2-HIGH
+
+// const int16_t overseerInterval = 5; // check lan or wifi connection every 5sec
+// const uint8_t overseerMaxRetry = 3; // 5x12 = 60sec delay for AP start
+
+/*
+typedef enum
+{
+  WORK_MODE_NETWORK,
+  WORK_MODE_USB
+} WORK_MODE_t;
+*/
+
+typedef enum
+{
+  OFF,
+  LAN,
+  USB,
+  UART1,
+  UART2
+} uart_link_t;
+
+typedef enum
+{
+  GENERIC,
+  CC_ZB_COORDINATOR,
+  CC_ZB_ROUTER,
+  CC_OPEN_THREAD
+} uart_role_t;
+
+typedef enum
+{
+  ETH_PHY_LAN8720,
+  ETH_PHY_TLK110,
+  ETH_PHY_DP83848,
+  ETH_PHY_IP101,
+  ETH_PHY_RTL8201,
+  ETH_PHY_MAX
+} eth_type_t;
+
+typedef enum
+{
+  ETH_CLOCK_GPIO0_IN,
+  ETH_CLOCK_GPIO0_OUT,
+  ETH_CLOCK_GPIO16_OUT,
+  ETH_CLOCK_GPIO17_OUT
+} eth_clock_mode_t;
+
+typedef enum
+{
+  POWER_LED,
+  MODE_LED,
+  ZB_LED
+} LED_t;
+
+typedef enum
+{
+  UNDEFINED,
+  COORDINATOR,
+  ROUTER,
+  OPENTHREAD
+} ZB_ROLE_t;
+
+typedef enum
+{
+  LED_OFF,
+  LED_ON,
+  LED_TOGGLE,
+  LED_BLINK_5T,
+  LED_BLINK_1T,
+  LED_BLINK_1Hz,
+  LED_BLINK_3Hz,
+  LED_FLASH_1Hz,
+  LED_FLASH_3Hz
+} LEDMode;
+
+typedef struct
+{
+  char name[15]; // = "";
+  uint8_t pin;   // = -1;
+  LEDMode mode;
+  bool active;
+} LEDSettings;
+
+typedef struct
+{
+  LEDSettings modeLED;
+  LEDSettings powerLED;
+} LEDControl;
+
+/*
+typedef enum
+{
+  XZG,
+  ZIGBEE
+} usbMode;
+*/
+typedef enum
+{
+  UPD_ESP,
+  UPD_ZB
+} updInfoType;
+
+// Ethernet settings structure
+typedef struct
+{
+  uint8_t addr;
+  gpio_num_t pwrPin;
+  gpio_num_t mdcPin;
+  gpio_num_t mdiPin;
+  eth_type_t phyType;
+  eth_clock_mode_t clkMode;
+  // int pwrAltPin;
+} EthConfig;
+
+// UART settings structure
+typedef struct
+{
+  gpio_num_t txPin;
+  gpio_num_t rxPin;
+  gpio_num_t rstPin;
+  gpio_num_t bslPin;
+
+  uint8_t baudRate; // 9600 * baudRate
+  uint8_t dataBits;
+  uint8_t parity;
+  uint8_t stopBits;
+  uint8_t flowCtrl;
+  gpio_num_t rtsPin;
+  gpio_num_t ctsPin;
+  uint16_t tcpPort;
+  uart_link_t uartLink;
+  uart_role_t uartRole;
+
+} UartConfig;
+
+// Miscellaneous settings structure
+typedef struct
+{
+  gpio_num_t btnPin;
+  uint8_t btnPlr;
+  gpio_num_t uartSelPin;
+  uint8_t uartSelPlr;
+  gpio_num_t ledModePin;
+  uint8_t ledModePlr;
+  gpio_num_t ledPwrPin;
+  uint8_t ledPwrPlr;
+} MistConfig;
+
+typedef struct
+{
+  char board[50];
+  uint8_t tempOffset;
+  EthConfig eth;
+  UartConfig uart1;
+  UartConfig uart2;
+  MistConfig mist;
+} ThisConfigStruct;
+
+typedef struct
+{
+  bool hwBtnIs;    // = false;
+  bool hwLedUsbIs; // = false;
+  bool hwLedPwrIs; // = false;
+  // bool hwUartSelIs = false;
+  bool hwZigbeeIs; // = false;
+  bool oneWireIs;  // = false;
+
+  bool connectedSocket[MAX_SOCKET_CLIENTS]; //[10]
+  uint8_t connectedClients;
+  unsigned long socketTime;
+
+  bool connectedEther; // = false;
+  bool ethIPv6;        // = false;
+
+  bool connectedWifi; // = false;
+  bool wifiIPv6;      // = false;
+
+  bool apStarted;              // = false;
+  bool wifiWebSetupInProgress; // = false;
+
+  bool vpnWgInit;    // = false;
+  bool vpnWgConnect; // = false;
+  ip4_addr_t vpnWgPeerIp;
+  unsigned long vpnWgCheckTime;
+
+  bool vpnHnInit; // = false;
+  bool mqttConn;  // = false;
+  unsigned long mqttReconnectTime;
+  unsigned long mqttHeartbeatTime;
+
+  bool disableLeds;
+  // bool zbLedState;
+  bool zbFlashing;
+
+  char deviceId[MAX_DEV_ID_LONG];
+
+  bool updateEspAvail;
+  bool updateZbAvail;
+
+  char lastESPVer[20];
+  char lastZBVer[20];
+  // ip4_addr_t savedWifiDNS;
+  // ip4_addr_t savedEthDNS;
+
+  bool firstUpdCheck; // = false;
+
+  uint32_t last1wAsk; // = 0;
+  float temp1w;       // = 0;
+
+  bool needFsDownload; // = false;
+
+  char ethMac[20];
+  uint8_t ethSpeed;
+
+  char wifiMac[20];
+  uint8_t wifiSpeed;
+
+} SysVarsStruct;
+
+// Network configuration structure
+typedef struct
+{
+  // Wi-Fi
+  bool wifiEnable;
+  // int wifiPower;
+  // wifi_power_t wifiPower;
+  // wifi_mode_t wifiMode;
+  // uint8_t wifiMode;
+  char wifiSsid[50];
+  char wifiPass[80];
+  bool wifiDhcp;
+  ip4_addr_t wifiIp;
+  ip4_addr_t wifiMask;
+  ip4_addr_t wifiGate;
+  ip4_addr_t wifiDns1;
+  ip4_addr_t wifiDns2;
+  // LAN
+  bool ethEnable;
+  bool ethDhcp;
+  ip4_addr_t ethIp;
+  ip4_addr_t ethMask;
+  ip4_addr_t ethGate;
+  ip4_addr_t ethDns1;
+  ip4_addr_t ethDns2;
+
+  char hostname[50];
+
+  char ntpServ1[50];
+  char ntpServ2[50];
+
+  bool disableWeb; // when socket connected
+  bool webAuth;
+  char webUser[50];
+  char webPass[50];
+
+  bool fwEnabled;    // firewall for socket connection
+  ip4_addr_t fwIp;   // allowed IP base
+  ip4_addr_t fwMask; // allowed mask
+
+} NetworkConfigStruct;
+
+// VPN configuration structure
+typedef struct
+{
+  // Wireguard
+  bool wgEnable;
+  ip4_addr_t wgLocalIP;
+  ip4_addr_t wgLocalSubnet;
+  uint16_t wgLocalPort;
+  ip4_addr_t wgLocalGateway;
+  char wgLocalPrivKey[50];
+  char wgEndAddr[50];
+  char wgEndPubKey[50];
+  uint16_t wgEndPort;
+  ip4_addr_t wgAllowedIP;
+  ip4_addr_t wgAllowedMask;
+  bool wgMakeDefault;
+  char wgPreSharedKey[50];
+
+  // Husarnet
+  bool hnEnable;
+  char hnJoinCode[80];
+  char hnHostName[30];
+  char hnDashUrl[60];
+} VpnConfigStruct;
+
+// MQTT configuration structure
+typedef struct
+{
+  bool enable;
+  char server[60];
+  uint16_t port;
+  char user[30];
+  char pass[50];
+  char topic[50];
+  // bool retain; // commented as per the structure definition
+  uint16_t updateInt;
+  bool discovery;
+  uint16_t reconnectInt;
+  // unsigned long heartbeatTime;
+} MqttConfigStruct;
+
+// System configuration structure
+typedef struct
+{
+  // bool keepWeb; // when usb mode active
+
+  // uint32_t serialSpeed;
+  // uint16_t socketPort;
+
+  bool disableLedUSB;
+  bool disableLedPwr;
+
+  uint16_t refreshLogs;
+  // char hostname[50];
+
+  char timeZone[50];
+  // char ntpServ1[50];
+  // char ntpServ2[50];
+
+  bool nmEnable;
+  char nmStart[6];
+  char nmEnd[6];
+
+  // WORK_MODE_t prevWorkMode; // for button // WORK_MODE_t
+  // WORK_MODE_t workMode;
+
+  // ZB_ROLE_t zbRole;
+  // char zbFw[30];
+
+  char updCheckTime[6];
+  char updCheckDay[3];
+  bool updAutoInst;
+} SystemConfigStruct;
+
+// Function prototypes for NetworkConfigStruct
+void saveNetworkConfig(const NetworkConfigStruct *config);
+void loadNetworkConfig(NetworkConfigStruct *config);
+
+// Function prototypes for VpnConfigStruct
+void saveVpnConfig(const VpnConfigStruct *config);
+void loadVpnConfig(VpnConfigStruct *config);
+
+// Function prototypes for MqttConfigStruct
+void saveMqttConfig(const MqttConfigStruct *config);
+void loadMqttConfig(MqttConfigStruct *config);
+
+// Function prototypes for SystemConfigStruct
+void saveSystemConfig(const SystemConfigStruct *config);
+void loadSystemConfig(SystemConfigStruct *config);
+
+void serializeHwConfigToJson(const ThisConfigStruct *config, cJSON *obj, const char *suffix);
+void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj);
+void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj);
+void serializeMqttConfigToJson(const MqttConfigStruct *config, cJSON *obj, const char *suffix);
+void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const char *suffix);
+void deserializeHwConfigFromJson(ThisConfigStruct *config, const cJSON *obj);
+void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *obj);
+void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *obj);
+void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj);
+void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj);
+
+/*
+// void updateConfiguration(WebServer &server, SystemConfigStruct &configSys, NetworkConfigStruct &configNet, VpnConfigStruct &configVpn, MqttConfigStruct &configMqtt);
+
+// typedef CircularBuffer<char, 8024> LogConsoleType;
+*/
+void initNVS();
+void getNvsStats(int *total, int *used);
+void printNVSFreeSpace();
+void eraseNVS();
+
+void saveHwConfig(const ThisConfigStruct *config);
+void loadHwConfig(ThisConfigStruct *config);
+
+void testNVSwrite();
+void print_configurations();
+
+/* ----- Define functions | START -----*/
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+  uint8_t temprature_sens_read();
+#ifdef __cplusplus
+}
+#endif
+uint8_t temprature_sens_read();
+
+#define STRINGIFY(s) STRINGIFY1(s) // Don’t ask why. It has to do with the inner workings of the preprocessor.
+#define STRINGIFY1(s) #s           // https://community.platformio.org/t/how-to-put-a-string-in-a-define-in-build-flag-into-a-libary-json-file/13480/6
+
+// #define min(a, b) ((a) < (b) ? (a) : (b))
+
+#endif // CONFIG_H

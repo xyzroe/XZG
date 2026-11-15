@@ -1,7 +1,9 @@
 const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden";
-const apiLink = "/api?action=";
+const deviceIp = "http://192.168.200.13";
+const clearApiLink = "/api?action=";
+const apiLink = deviceIp + clearApiLink;
 const spiner = $("<span>", {
   role: "status",
   class: "spinner spinner-border spinner-color spinner-border-sm",
@@ -30,16 +32,15 @@ const modalBody = ".modal-body";
 const modalBtns = ".modal-footer";
 
 const pages = {
-  API_PAGE_ROOT: { num: 0, str: "/" },
-  API_PAGE_GENERAL: { num: 1, str: "/general" },
-  //	API_PAGE_ETHERNET: { num: 2, str: "/ethernet" },
-  API_PAGE_NETWORK: { num: 2, str: "/network" },
-  API_PAGE_ZIGBEE: { num: 3, str: "/zigbee" },
-  API_PAGE_SECURITY: { num: 4, str: "/security" },
-  API_PAGE_TOOLS: { num: 5, str: "/tools" },
-  API_PAGE_ABOUT: { num: 6, str: "/about" },
-  API_PAGE_MQTT: { num: 7, str: "/mqtt" },
-  API_PAGE_VPN: { num: 8, str: "/vpn" },
+  API_PAGE_ROOT: { num: 0, str: "/", file: "root.html.gz" },
+  API_PAGE_GENERAL: { num: 1, str: "/general", file: "general.html.gz" },
+  API_PAGE_NETWORK: { num: 2, str: "/network", file: "network.html.gz" },
+  API_PAGE_UARTS: { num: 3, str: "/uarts", file: "uarts.html.gz" },
+  API_PAGE_SECURITY: { num: 4, str: "/security", file: "security.html.gz" },
+  API_PAGE_TOOLS: { num: 5, str: "/tools", file: "tools.html.gz" },
+  API_PAGE_ABOUT: { num: 6, str: "/about", file: "about.html.gz" },
+  API_PAGE_MQTT: { num: 7, str: "/mqtt", file: "mqtt.html.gz" },
+  API_PAGE_VPN: { num: 8, str: "/vpn", file: "vpn.html.gz" },
 };
 
 const commands = {
@@ -132,14 +133,177 @@ document.addEventListener("scroll", function () {
   }
 });
 
+function updateOptions() {
+  const selects = document.querySelectorAll(".gpio-select");
+
+  const selectedPins = new Set();
+
+  console.log("Updating options...");
+  // Собираем все выбранные значения (учитываем только часть до `_` для ethernet-clk)
+  selects.forEach((select) => {
+    if (select.value != "-1") {
+      if (select.id === "ethClk") {
+        if (select.value) {
+          selectedPins.add(select.value.split("_")[0]); // Учитываем только часть до `_`
+        }
+      } else if (select.value) {
+        selectedPins.add(select.value);
+      }
+    }
+  });
+
+  // Обновляем опции в каждом списке
+  selects.forEach((select) => {
+    const currentValue = select.value;
+
+    // Удаляем все опции
+    Array.from(select.options).forEach((option) => {
+      if (select.id === "ethClk") {
+        // Для ethernet-clk проверяем только часть до `_`
+        const optionBaseValue = option.value.split("_")[0];
+        if (option.value && selectedPins.has(optionBaseValue) && option.value !== currentValue) {
+          option.disabled = true;
+        } else {
+          option.disabled = false;
+        }
+      } else {
+        // Для остальных списков проверяем полное значение
+        if (option.value && selectedPins.has(option.value) && option.value !== currentValue) {
+          option.disabled = true;
+        } else {
+          option.disabled = false;
+        }
+      }
+    });
+  });
+
+  disableEthPhy();
+  toggleUartVisibility();
+
+  $(".masonry").masonry();
+}
+
+function toggleUartVisibility() {
+  // Получаем значения для UART1
+  const uart1Rx = document.getElementById("1uartRx").value;
+  const uart1Tx = document.getElementById("1uartTx").value;
+
+  // Получаем значения для UART2
+  const uart2Rx = document.getElementById("2uartRx").value;
+  const uart2Tx = document.getElementById("2uartTx").value;
+
+  // Логика для UART1
+  const uartSet1 = document.getElementById("1uartBox");
+  if (uart1Rx !== "-1" && uart1Tx !== "-1") {
+    uartSet1.removeAttribute("hidden");
+  } else {
+    uartSet1.setAttribute("hidden", true);
+  }
+
+  // Логика для UART2
+  const uartSet2 = document.getElementById("2uartBox");
+  if (uart2Rx !== "-1" && uart2Tx !== "-1") {
+    uartSet2.removeAttribute("hidden");
+  } else {
+    uartSet2.setAttribute("hidden", true);
+  }
+}
+
+function makeGPIOs() {
+  // Массив допустимых GPIO пинов для ESP32
+  const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39];
+
+  // Список режимов для ethernet-clk
+  const ethernetClkModes = ["0_IN", "0_OUT", "16_OUT", "17_OUT"];
+
+  setTimeout(() => {
+    const selects = document.querySelectorAll(".gpio-select");
+
+    // Заполняем выпадающие списки
+    selects.forEach((select) => {
+      // Очищаем текущие опции
+      select.innerHTML = "";
+
+      // Добавляем пустую опцию
+      const emptyOption = document.createElement("option");
+      emptyOption.value = -1;
+      emptyOption.textContent = "None";
+      select.appendChild(emptyOption);
+
+      if (select.id === "ethClk") {
+        // Заполняем ethernet-clk режимами
+        ethernetClkModes.forEach((mode) => {
+          const option = document.createElement("option");
+          option.value = mode;
+          option.textContent = mode;
+          select.appendChild(option);
+        });
+      } else {
+        // Заполняем остальные списки допустимыми пинами
+        validPins.forEach((pin) => {
+          const option = document.createElement("option");
+          option.value = pin;
+          option.textContent = `${pin}`;
+          select.appendChild(option);
+        });
+      }
+
+      //console.log(`Adding event listener to select: ${select.id}`);
+      select.addEventListener("change", updateOptions);
+    });
+
+    // Инициализируем обновление опций
+    updateOptions();
+
+    const ethPhy = document.getElementById("ethPhy");
+
+    ethPhy.addEventListener("change", function () {
+      disableEthPhy();
+    });
+  }, 50);
+}
+
 document.addEventListener("DOMContentLoaded", function () {
-  setTimeout(connectEvents(), 300);
+  //setTimeout(connectEvents(), 300);
   const savedLang = localStorage.getItem("selected-lang");
   const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
   let preferredLang = savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"); // 'en' как fallback
 
   changeLanguage(preferredLang);
+
+  //  setTimeout(makeGPIOs(), 200000);
 });
+
+function disableEthPhy() {
+  //console.log("disableEthPhy");
+  const ethPhy = document.getElementById("ethPhy");
+  const relatedFields = [
+    document.getElementById("ethAddr"),
+    document.getElementById("ethClk"),
+    document.getElementById("ethMdc"),
+    document.getElementById("ethMdio"),
+    document.getElementById("ethPwr"),
+  ];
+
+  if (ethPhy.value === "None") {
+    console.log("disableEthPhy: None");
+    // Скрываем строки таблицы, содержащие связанные поля
+    relatedFields.forEach((field) => {
+      const parentRow = field.closest("tr");
+      if (parentRow) {
+        parentRow.style.display = "none"; // Скрываем строку
+      }
+    });
+  } else {
+    // Показываем строки таблицы, если выбран другой PHY Type
+    relatedFields.forEach((field) => {
+      const parentRow = field.closest("tr");
+      if (parentRow) {
+        parentRow.style.display = ""; // Показываем строку
+      }
+    });
+  }
+}
 
 function identifyLed(event, element, led) {
   event.preventDefault();
@@ -271,6 +435,10 @@ function copyCode() {
     );
   }
   $("#clipIco").attr("xlink:href", "/img/icons.svg#clipboard2-check");
+
+  setTimeout(function () {
+    $("#clipIco").attr("xlink:href", "/img/icons.svg#clipboard2");
+  }, 3000);
 }
 
 function generateConfig(params) {
@@ -415,17 +583,23 @@ function loadPage(url) {
       break;
     case api.pages.API_PAGE_MQTT.str:
       apiGetPage(api.pages.API_PAGE_MQTT, () => {
-        if ($("#MqttEnable").prop(chck) == false) {
-          MqttInputDsbl(true);
+        if ($("#mqttEnable").prop(chck)) {
+          mqttInputDsbl(false);
+        } else {
+          mqttInputDsbl(true);
         }
       });
       break;
     case api.pages.API_PAGE_VPN.str:
       apiGetPage(api.pages.API_PAGE_VPN, () => {
-        if ($("#wgEnable").prop(chck) == false) {
+        if ($("#wgEnable").prop(chck)) {
+          WgInputDsbl(false);
+        } else {
           WgInputDsbl(true);
         }
-        if ($("#hnEnable").prop(chck) == false) {
+        if ($("#hnEnable").prop(chck)) {
+          HnInputDsbl(false);
+        } else {
           HnInputDsbl(true);
         }
       });
@@ -433,15 +607,15 @@ function loadPage(url) {
     case api.pages.API_PAGE_NETWORK.str:
       apiGetPage(api.pages.API_PAGE_NETWORK, () => {
         if ($("#ethEnbl").prop(chck)) {
-          EthEnbl(true);
-        } else {
           EthEnbl(false);
+        } else {
+          EthEnbl(true);
         }
 
         if ($("#ethDhcp").prop(chck)) {
-          EthDhcpDsbl(true);
-        } else {
           EthDhcpDsbl(false);
+        } else {
+          EthDhcpDsbl(true);
         }
 
         if ($("#wifiSsid").val().length > 1) {
@@ -457,20 +631,20 @@ function loadPage(url) {
 				});*/
 
         if ($("#wifiEnbl").prop(chck)) {
-          WifiEnbl(true);
-        } else {
           WifiEnbl(false);
+        } else {
+          WifiEnbl(true);
         }
         if ($("#wifiDhcp").prop(chck)) {
-          WifiDhcpDsbl(true);
-        } else {
           WifiDhcpDsbl(false);
+        } else {
+          WifiDhcpDsbl(true);
         }
       });
       break;
-    case api.pages.API_PAGE_ZIGBEE.str:
-      apiGetPage(api.pages.API_PAGE_ZIGBEE, () => {
-        generateConfig("z2m");
+    case api.pages.API_PAGE_UARTS.str:
+      apiGetPage(api.pages.API_PAGE_UARTS, () => {
+        //generateConfig("z2m");
       });
       break;
     case api.pages.API_PAGE_SECURITY.str:
@@ -485,7 +659,7 @@ function loadPage(url) {
       break;
     case api.pages.API_PAGE_TOOLS.str:
       apiGetPage(api.pages.API_PAGE_TOOLS, () => {
-        $.get(apiLink + api.actions.API_GET_FILELIST, function (data) {
+        /*$.get(apiLink + api.actions.API_GET_FILELIST, function (data) {
           fillFileTable(data.files);
         });
         $.get(apiLink + api.actions.API_GET_PARAM + "&param=refreshLogs", function (data) {
@@ -494,8 +668,9 @@ function loadPage(url) {
           } else {
             logRefresh(1000);
           }
-        });
+        });*/
       });
+      //makeGPIOs();
       break;
     case api.pages.API_PAGE_ABOUT.str:
       apiGetPage(api.pages.API_PAGE_ABOUT);
@@ -528,8 +703,8 @@ function localizeTitle(url) {
     case api.pages.API_PAGE_NETWORK.str:
       page_title = i18next.t("l.ne");
       break;
-    case api.pages.API_PAGE_ZIGBEE.str:
-      page_title = i18next.t("l.zi");
+    case api.pages.API_PAGE_UARTS.str:
+      page_title = i18next.t("l.ua");
       break;
     case api.pages.API_PAGE_MQTT.str:
       page_title = i18next.t("l.mq");
@@ -547,8 +722,8 @@ function localizeTitle(url) {
       page_title = i18next.t("l.ab");
       break;
   }
-  $("[data-r2v='pageName']").text(page_title); //update page name
-  $("title[data-r2v='pageName']").text(page_title + " - XZG"); //update page title
+  $("[id='pageName']").text(page_title); //update page name
+  $("title[id='pageName']").text(page_title + " - XZG"); //update page title
 }
 
 function apiGetPage(page, doneCall, loader = true) {
@@ -560,7 +735,8 @@ function apiGetPage(page, doneCall, loader = true) {
   }
   $("#pageContent")
     .fadeOut(animDuration)
-    .load(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num, function (response, status, xhr) {
+    .load("/html/" + page.file, function (response, status, xhr) {
+      // .load(clearApiLink + api.actions.API_GET_PAGE + "&page=" + page.num, function (response, status, xhr) {
       if (status == "error") {
         const msg = "Page load error: ";
         console.log(msg + xhr.status + " " + xhr.statusText);
@@ -652,38 +828,51 @@ function apiGetPage(page, doneCall, loader = true) {
           }
         });
 
-        let selectedTimeZone = null;
-        //if (xhr.getResponseHeader("respValuesArr") === null) return;
-        if (xhr.getResponseHeader("respValuesArr") !== null) {
-          //console.log("[apiGetPage] starting parse values");
-          const values = JSON.parse(xhr.getResponseHeader("respValuesArr"));
+        makeGPIOs();
 
-          for (const property in values) {
-            if (property === "timeZoneName") {
-              selectedTimeZone = values[property];
-              continue;
+        let selectedTimeZone = null;
+
+        fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error("Network response was not ok " + response.statusText);
             }
-            if (property === "hwBtnIs") {
-              //hwBtnIs
-              continue;
-            }
-            if (property === "hwLedUsbIs") {
-              if (values[property]) {
-                showDivById("ledsCard");
-                showDivById("modeLedBtn");
+            return response.json(); // Предполагается, что данные в формате JSON
+          })
+          .then((data) => {
+            console.log("Data loaded successfully:", data);
+            const values = data;
+
+            for (const property in values) {
+              if (property === "timeZoneName") {
+                selectedTimeZone = values[property];
+                continue;
               }
-              continue;
-            }
-            if (property === "hwLedPwrIs") {
-              if (values[property]) {
-                showDivById("ledsCard");
-                showDivById("pwrLedBtn");
+              if (property === "hwBtnIs") {
+                //hwBtnIs
+                continue;
               }
-              continue;
+              if (property === "hwLedUsbIs") {
+                if (values[property]) {
+                  showDivById("ledsCard");
+                  showDivById("modeLedBtn");
+                }
+                continue;
+              }
+              if (property === "hwLedPwrIs") {
+                if (values[property]) {
+                  showDivById("ledsCard");
+                  showDivById("pwrLedBtn");
+                }
+                continue;
+              }
             }
-          }
-          dataReplace(values);
-        }
+            dataReplace(values);
+          })
+          .catch((error) => {
+            console.error("There has been a problem with your fetch operation:", error);
+          });
+
         updateLocalizedContent();
 
         $("[title]").each(function () {
@@ -945,9 +1134,9 @@ function dataReplace(values, navOnly = false) {
   var baseSelector;
 
   if (navOnly) {
-    baseSelector = "nav.navbar [data-r2v='";
+    baseSelector = "nav.navbar [id='";
   } else {
-    baseSelector = "[data-r2v='";
+    baseSelector = "[id='";
   }
 
   for (const property in values) {
@@ -972,7 +1161,7 @@ function dataReplace(values, navOnly = false) {
       toastConstructor("rcpUpdAvail");
     }
     if (property == "zbFwSaved" && values[property] == 1) {
-      $('td[data-r2v="zigbeeFwRev"]').addClass("fst-italic");
+      $('td[id="zigbeeFwRev"]').addClass("fst-italic");
     }
     if (property == "boardArray") {
       // && values[property].startsWith("Multi")) {
@@ -1011,7 +1200,7 @@ function dataReplace(values, navOnly = false) {
           updateProgressBar("prgFs", values.espFsUsed, 0, valueToSet);
           break;
         case "deviceTemp":
-          updateProgressBar("prgTemp", valueToSet, 15, 85);
+          updateProgressBar("prgTemp", valueToSet, 15, 100);
           break;
         case "1wTemp":
           $("#1wBar").removeAttr("hidden");
@@ -1030,6 +1219,46 @@ function dataReplace(values, navOnly = false) {
         case "ethSpd":
           if (valueToSet != "noConn") {
             valueToSet = valueToSet + " " + "Mbps";
+          }
+          break;
+
+        case "phyType":
+          switch (valueToSet) {
+            case 0:
+              valueToSet = "LAN8720";
+              break;
+            case 1:
+              valueToSet = "TLK110";
+              break;
+            case 2:
+              vvalueToSet = "DP83848";
+              break;
+            case 3:
+              valueToSet = "IP101";
+              break;
+            case 3:
+              valueToSet = "RTL8201";
+              break;
+            default:
+              break;
+          }
+          break;
+        case "clkMode":
+          switch (valueToSet) {
+            case 0:
+              valueToSet = "0_IN";
+              break;
+            case 1:
+              valueToSet = "0_OUT";
+              break;
+            case 2:
+              valueToSet = "16_OUT";
+              break;
+            case 3:
+              valueToSet = "17_OUT";
+              break;
+            default:
+              break;
           }
           break;
         case "espFlashType":
@@ -1135,14 +1364,26 @@ function dataReplace(values, navOnly = false) {
 
       switch (elemType) {
         case "input":
-        case "select":
+        //case "select":
         case "textarea":
           const type = $(this).prop("type").toLowerCase();
           if (elemType == "input" && (type == "checkbox" || type == "radio")) {
             $(this).prop(chck, values[property]);
           } else {
+            console.log("set " + property + " to " + valueToSet);
             $(this).val(values[property]);
           }
+          break;
+        case "select":
+          const selectElement = $(this);
+          const options = selectElement.find("option");
+          options.each(function () {
+            if ($(this).val() == valueToSet) {
+              $(this).prop("selected", true);
+            } else {
+              $(this).prop("selected", false);
+            }
+          });
           break;
         case "option":
           $(this).prop("selected", true);
@@ -1340,6 +1581,7 @@ function espFlashGitWait(params) {
   }, 500);
 }
 
+/*
 let retryCount = 0;
 const maxRetries = 30;
 var sourceEvents;
@@ -1355,13 +1597,16 @@ function connectEvents() {
     return;
   }
 
-  sourceEvents = new EventSource("/events", { withCredentials: false, timeout: 200 });
+  
+  sourceEvents = new EventSource(deviceIp + "/events", { withCredentials: false, timeout: 200 });
   console.log("Events try to open");
 
   sourceEvents.addEventListener(
     "open",
     function (e) {
       console.log("Events Connected");
+      console.log("Retry count: " + retryCount);
+      console.log("open msg: " + e.data);
       //callback(true);
       retryCount = 0;
     },
@@ -1377,7 +1622,7 @@ function connectEvents() {
         setTimeout(function () {
           sourceEvents.close();
           connectEvents(); //callback);
-        }, 100);
+        }, 250);
       }
     },
     false
@@ -1500,6 +1745,7 @@ function connectEvents() {
     false
   );
 }
+  */
 
 function fileFromUrl(url) {
   const urlParts = url.split("/");
@@ -1519,6 +1765,7 @@ function modalAddSpiner() {
   }).appendTo(modalBtns);
 }
 
+/*
 function reconnectEvents() {
   if (sourceEvents) {
     sourceEvents.close();
@@ -1530,11 +1777,11 @@ function reconnectEvents() {
     console.log("NO connection, reconnecting...");
     connectEvents();
   }
-}
+}*/
 
 function startZbFlash(link) {
   $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_DNS_CHECK, function (data) {
-    reconnectEvents();
+    //reconnectEvents();
 
     $(modalBtns).html("");
     $(modalBody).html("");
@@ -1781,10 +2028,26 @@ function modalConstructor(type, params) {
   //$(".modal").css("display", "");
   $(headerText).text("").css("color", "");
   //$(modalBody).text("").css("color", "");
-  $(modalBody).empty().css({ color: "", maxHeight: "400px", overflowY: "auto" });
+  $(modalBody).empty().css({ color: "", maxHeight: "500px", overflowY: "auto" });
 
   $(modalBtns).html("");
   switch (type) {
+    case "deviceSelect":
+      $(headerText).text(i18next.t("md.esp.fu.tt"));
+      $(modalBody).html(i18next.t("md.esp.fu.fri"));
+      modalAddSpiner();
+
+      fetchDevicesList()
+        .then((t) => {
+          console.log(t);
+          modalConstructor("deviceGallery", {
+            t,
+          });
+        })
+        .catch((t) => {
+          console.error("Failed to fetch release data:", t);
+        });
+      break;
     case "multiCfg":
       $(headerText).text(i18next.t("md.esp.mc.tt")).css("color", "yellow");
       $(modalBody).html(i18next.t("md.esp.mc.mi"));
@@ -1976,6 +2239,146 @@ function modalConstructor(type, params) {
           modalConstructor("restartWait");
         },
       }).appendTo(modalBtns);
+      break;
+
+    case "deviceGallery":
+      $(headerText).text(i18next.t("md.devices.gallery")); // Заголовок модального окна
+      $(modalBody).empty(); // Очищаем тело модального окна
+      $(modalBtns).empty(); // Очищаем кнопки модального окна
+
+      // Создаем контейнер для галереи
+      const galleryContainer = $("<div>", {
+        class: "row g-3", // Bootstrap классы для сетки
+      }).appendTo(modalBody);
+
+      let selectedDevice = null; // Хранит выбранное устройство
+
+      // Обрабатываем массив устройств
+      params.t.devices.forEach((device, index) => {
+        const col = $("<div>", {
+          class: "col-12 col-md-4", // 3 устройства в строке
+        }).appendTo(galleryContainer);
+
+        const card = $("<div>", {
+          class: "card h-100 shadow-sm device-card",
+          style: "text-align: center; background-color: var(--card-bg); cursor: pointer;",
+          click: function () {
+            // Логика выбора устройства
+            if (selectedDevice === index) {
+              // Если устройство уже выбрано, снимаем выбор
+              selectedDevice = null;
+              $(this).removeClass("selected-device");
+              $(".apply-btn").prop("disabled", true); // Деактивируем кнопку "Применить"
+            } else {
+              // Выбираем новое устройство
+              selectedDevice = index;
+              $(".device-card").removeClass("selected-device"); // Снимаем выделение с других
+              $(this).addClass("selected-device");
+              $(".apply-btn").prop("disabled", false); // Активируем кнопку "Применить"
+            }
+          },
+        }).appendTo(col);
+
+        // Добавляем изображение устройства
+        $("<img>", {
+          class: "card-img-top",
+          src: device.image,
+          alt: device.name,
+          style: "object-fit: cover; height: 10em;",
+        }).appendTo(card);
+
+        const cardBody = $("<div>", {
+          class: "card-body",
+        }).appendTo(card);
+
+        // Название устройства
+        $("<h5>", {
+          class: "card-title",
+          text: device.name,
+        }).appendTo(cardBody);
+
+        // Производитель
+        $("<p>", {
+          class: "card-text",
+          text: i18next.t("md.dev.by") + device.manufacturer,
+        }).appendTo(cardBody);
+      });
+
+      // Добавляем кнопку "Закрыть"
+      $("<button>", {
+        type: "button",
+        class: "btn btn-primary",
+        text: i18next.t("c.cl"),
+        click: function () {
+          closeModal();
+        },
+      }).appendTo(modalBtns);
+
+      // Добавляем кнопку "Применить"
+      $("<button>", {
+        type: "button",
+        class: "btn btn-warning apply-btn",
+        text: i18next.t("c.apply"),
+        disabled: true, // Кнопка неактивна по умолчанию
+        click: function () {
+          if (selectedDevice !== null) {
+            const device = params.t.devices[selectedDevice];
+            applyDeviceCfg(device); // Применяем пины выбранного устройства
+            closeModal();
+          }
+        },
+      }).appendTo(modalBtns);
+
+      break;
+
+    case "genConfig":
+      $(headerText).text(i18next.t("p.zi.cfg.tt")); // Заголовок модального окна
+      $(modalBody).empty(); // Очищаем тело модального окна
+      $(modalBtns).empty(); // Очищаем кнопки модального окна
+
+      // Добавляем HTML конфигуратора в модальное окно
+      const configCard = `
+              <div class="card">
+                  
+                  <div class="card-body">
+                      <div class="row">
+                          <div class="col-sm-12">
+                              <div class="form-group">
+                                  <div class="alert alert-warning visually-hidden" role="alert" id="apAlert" data-i18n="p.zi.cfg.alarm"></div>
+                                  <label for="generatedFile" data-i18n="p.zi.cfg.sel"></label>
+                                  <label>
+                                      <div class="ms-1 form-check form-check-inline">
+                                          <input class="form-check-input" type="radio" name="generatorType" id="z2m" checked="checked" onclick="generateConfig(this.id)">
+                                          <label class="form-check-label" for="z2m">Zigbee2MQTT</label>
+                                      </div>
+                                      <div class="form-check form-check-inline">
+                                          <input class="form-check-input" type="radio" name="generatorType" id="zha" onclick="generateConfig(this.id)">
+                                          <label class="form-check-label" for="zha">ZHA</label>
+                                      </div>
+                                      <div class="form-check form-check-inline">
+                                          <input class="form-check-input" type="radio" name="generatorType" id="usb" onclick="generateConfig(this.id)">
+                                          <label class="form-check-label" for="usb">USB</label>
+                                      </div>
+                                  </label>
+                                  <textarea class="form-control mb-2" id="generatedFile" name="file" rows="12"></textarea>
+                                  <div class="col-12 d-flex justify-content-center">
+                                      <button type="button" class="btn btn-outline-primary col-sm-12 col-md-4" onclick="copyCode();closeModal()">
+                                          <svg class="card_icon" viewBox="0 0 16 16">
+                                              <use id="clipIco" xlink:href="/img/icons.svg#clipboard2" />
+                                          </svg>
+                                          <span data-i18n="c.cc"></span>
+                                      </button>
+                                  </div>
+                              </div>
+                          </div>
+                      </div>
+                    </div>
+              </div>
+          `;
+
+      $(modalBody).html(configCard);
+      generateConfig("z2m");
+
       break;
     case "espGitVersions":
       $(headerText).text(i18next.t("md.esp.fu.gvt"));
@@ -2203,6 +2606,42 @@ function modalConstructor(type, params) {
 function showWifiCreds() {
   $("#collapseWifiPass").collapse("show");
 }
+
+function applyDeviceCfg(d) {
+  // Устанавливаем пины Ethernet
+  $("#ethPhy").val(d.cfg.eth?.type ?? -1);
+  $("#ethAddr").val(d.cfg.eth?.addr ?? -1);
+  $("#ethMdc").val(d.cfg.eth?.mdcPin ?? -1);
+  $("#ethMdio").val(d.cfg.eth?.mdioPin ?? -1);
+  $("#ethPwr").val(d.cfg.eth?.pwrPin ?? -1);
+  $("#ethClk").val(d.cfg.eth?.clkMode ?? -1);
+
+  // Устанавливаем пины Misc
+  $("#mistBtn").val(d.cfg.misc?.btnPin ?? -1);
+  $("#mistLedPwr").val(d.cfg.misc?.ledPwrPin ?? -1);
+  $("#mistLedMode").val(d.cfg.misc?.ledModePin ?? -1);
+  $("#mistLedWs").val(d.cfg.misc?.ledWsPin ?? -1);
+
+  // Устанавливаем пины UART1
+  $("#1uartTx").val(d.cfg.uart1?.txPin ?? -1);
+  $("#1uartRx").val(d.cfg.uart1?.rxPin ?? -1);
+  $("#1uartRst").val(d.cfg.uart1?.rstPin ?? -1);
+  $("#1uartBsl").val(d.cfg.uart1?.bslPin ?? -1);
+
+  // Устанавливаем пины UART2
+  $("#2uartTx").val(d.cfg.uart2?.txPin ?? -1);
+  $("#2uartRx").val(d.cfg.uart2?.rxPin ?? -1);
+  $("#2uartBst").val(d.cfg.uart2?.rstPin ?? -1);
+  $("#2uartBsl").val(d.cfg.uart2?.bslPin ?? -1);
+
+  // Setup board name
+  $("#boardName").val(d.name ?? "Unknown");
+
+  updateOptions();
+
+  console.log("Device cfg applied:", d);
+}
+
 function getWifiList() {
   $("#collapseWifiPass").collapse("hide");
   $("#wifiScanPreloader").removeClass(classHide);
@@ -2372,14 +2811,14 @@ function EthDhcpDsbl(state) {
   $("#ethDns2").prop(disbl, state);
 }
 
-function MqttInputDsbl(state) {
-  $("#MqttServer").prop(disbl, state);
-  $("#MqttPort").prop(disbl, state);
-  $("#MqttUser").prop(disbl, state);
-  $("#MqttPass").prop(disbl, state);
-  $("#MqttTopic").prop(disbl, state);
-  $("#MqttInterval").prop(disbl, state);
-  $("#MqttDiscovery").prop(disbl, state);
+function mqttInputDsbl(state) {
+  $("#mqttServer").prop(disbl, state);
+  $("#mqttPort").prop(disbl, state);
+  $("#mqttUser").prop(disbl, state);
+  $("#mqttPass").prop(disbl, state);
+  $("#mqttTopic").prop(disbl, state);
+  $("#mqttInterval").prop(disbl, state);
+  $("#mqttDiscovery").prop(disbl, state);
   $("#mqttReconnect").prop(disbl, state);
 }
 
@@ -2577,6 +3016,7 @@ let languages = [
   { value: "it", text: "🇮🇹 Italiano" },
   { value: "pl", text: "🇵🇱 Polski" },
   { value: "cz", text: "🇨🇿 Čeština" },
+  { value: "hu", text: "🇭🇺 Magyar" },
 ];
 
 $(document).ready(() => {
@@ -2681,6 +3121,12 @@ async function fetchReleaseData() {
   var t = await fetch("https://api.github.com/repos/xyzroe/XZG/releases");
   if (t.ok) return await t.json();
   throw new Error("GitHub API request failed: " + t.statusText);
+}
+
+async function fetchDevicesList() {
+  var t = await fetch("https://mindy.cc/dev_list.json");
+  if (t.ok) return await t.json();
+  throw new Error("Devices list request failed: " + t.statusText);
 }
 
 function handleClicks() {
