@@ -29,6 +29,16 @@ Flashing test devices is allowed whenever needed (user said so); keep TESTBENCH.
 - Node for the web build: nvm `v20.18.3` or `v18.17.0` are arm64; other nvm versions are x86_64.
 - Older IDFs (`~/esp/v5.4.1`, `~/esp/v5.5.1`) still exist with py3.13 venvs; not used by this project.
 
+### Intel Mac (x86_64) variant
+The notes above assume Apple Silicon. On an Intel Mac there is no Rosetta issue, but the tools differ:
+- ESP-IDF v6.1.1 in `~/esp/v6.1.1`; Python 3.14 from MacPorts through a private `~/esp/pybin/python3` symlink; cmake/ninja via
+  `python $IDF_PATH/tools/idf_tools.py install cmake ninja` (the plain install does not fetch them).
+- Env helper (not in the repo): `env -i HOME=$HOME /bin/bash -c '. ~/esp/idf_env_x64.sh && idf.py build'`; Node 26 runs the gulp web build fine.
+- Long builds must run as a background process of the calling tool (nohup children get killed).
+- A build touches `dependencies.lock` and `tools/web/yarn.lock`; do not commit those changes.
+- Host unit test for the pure logic: `cc -I main -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test`.
+- Bridge check on a TI gateway: `python3 tools/test/bridge_test.py <ip> [--bsl]`.
+
 ## Build
 - `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
   → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
@@ -50,7 +60,8 @@ Flashing test devices is allowed whenever needed (user said so); keep TESTBENCH.
 - `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
   RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP fallback, scan.
 - `main/webserver.c`, `main/api.c` — esp_http_server; static gz files, `/api?action=…`, SSE `/events` (WIP).
-- `main/uarts.c` — UART ↔ TCP bridge tasks. `main/mqtt.c` — example skeleton only.
+- `main/uarts.c` — UART ↔ TCP bridge (select() server, stats, USB mode); `main/zb_ctl.c` — radio reset/BSL pins; `main/per.c` — button, LEDs, night mode; `main/timesync.c` — SNTP, time zone, night scheduler; `main/events.c` — SSE `/events`; `main/utils/logic.h` — pure helpers with a host test. Plan for other radios: `docs/RADIO_SUPPORT_PLAN.md`.
+- `main/mqtt.c` — example skeleton only.
 - `main/utils/` — fs, json helpers, network, common (macros, chip model, RTC-based CPU temp).
 - `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp (+ `npx gulp serve` dev server on :3000).
 - `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.
