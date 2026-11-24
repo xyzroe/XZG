@@ -1,0 +1,83 @@
+#ifndef LOGIC_H
+#define LOGIC_H
+
+// Pure logic without ESP-IDF dependencies (button/LED timing, night window); unit-tested on the host:
+//   cc -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+
+typedef enum
+{
+  LED_OFF,
+  LED_ON,
+  LED_TOGGLE,
+  LED_BLINK_5T,
+  LED_BLINK_1T,
+  LED_BLINK_1Hz,
+  LED_BLINK_3Hz,
+  LED_FLASH_1Hz,
+  LED_FLASH_3Hz
+} LEDMode;
+
+typedef enum
+{
+  BTN_NONE,
+  BTN_CLICK,
+  BTN_HOLD3,
+  BTN_HOLD5
+} btn_event_t;
+
+// What a button release means after being held held_ms.
+static inline btn_event_t btn_classify_release(uint32_t held_ms)
+{
+  if (held_ms >= 5000)
+    return BTN_HOLD5;
+  if (held_ms >= 3000)
+    return BTN_HOLD3;
+  if (held_ms >= 50)
+    return BTN_CLICK;
+  return BTN_NONE;
+}
+
+// Logical LED state t ms after the mode started (periodic modes; BLINK = mostly on, FLASH = mostly off).
+static inline bool led_level(LEDMode mode, uint32_t t)
+{
+  switch (mode)
+  {
+  case LED_ON:
+    return true;
+  case LED_BLINK_1Hz:
+    return (t % 1000) < 800;
+  case LED_FLASH_1Hz:
+    return (t % 1000) >= 800;
+  case LED_BLINK_3Hz: // three 267 ms on + 100 ms off pulses, then a gap-less repeat (1100 ms cycle)
+    return ((t % 1100) % 367) < 267;
+  case LED_FLASH_3Hz:
+    return !(((t % 1100) % 367) < 267);
+  default:
+    return false;
+  }
+}
+
+// "HH:MM" -> minutes since midnight
+static inline bool tz_parse_hhmm(const char *s, int *minutes)
+{
+  int h, m;
+  if (!s || sscanf(s, "%d:%d", &h, &m) != 2 || h < 0 || h > 23 || m < 0 || m > 59)
+    return false;
+  *minutes = h * 60 + m;
+  return true;
+}
+
+// Night window [start, end) in minutes; may wrap midnight; start == end -> never.
+static inline bool tz_in_window(int now, int start, int end)
+{
+  if (start == end)
+    return false;
+  if (start < end)
+    return now >= start && now < end;
+  return now >= start || now < end;
+}
+
+#endif // LOGIC_H

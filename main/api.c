@@ -32,18 +32,6 @@ typedef struct
 } uri_filepath_map_t;
 
 // Обновляем структуру клиента
-typedef struct sse_client
-{
-    int fd;
-    httpd_handle_t hd;
-    httpd_req_t *req;
-    struct sse_client *next;
-    TaskHandle_t task_handle;
-    bool active; // Добавляем флаг активности
-} sse_client_t;
-
-static sse_client_t *clients = NULL;
-static SemaphoreHandle_t clients_mutex;
 
 // Initialize the mapping
 
@@ -525,6 +513,37 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "espNvsSize", total);
     cJSON_AddNumberToObject(json, "espNvsUsed", used);
 
+    char lt[32];
+    timesync_local_str(lt, sizeof(lt));
+    cJSON_AddStringToObject(json, "localTime", lt);
+    if (vars.hwLedPwrIs)
+        cJSON_AddNumberToObject(json, "ledPwrOn", per_led_on(POWER_LED));
+    if (vars.hwLedUsbIs)
+        cJSON_AddNumberToObject(json, "ledModeOn", per_led_on(MODE_LED));
+    cJSON_AddNumberToObject(json, "nightActive", per_night_active());
+    {
+        uart_stats_t st;
+        char kb[16];
+        cJSON_AddNumberToObject(json, "connectedSocketStatus", uarts_clients());
+        for (int i = 0; i < 2; i++)
+        {
+            if (!uarts_stats(i, &st))
+                continue;
+            char key[12];
+            snprintf(key, sizeof(key), "u%dcln", i + 1);
+            cJSON_AddNumberToObject(json, key, st.clients);
+            snprintf(key, sizeof(key), "u%dtime", i + 1);
+            cJSON_AddNumberToObject(json, key, st.connect_ms);
+            snprintf(key, sizeof(key), "u%dtx", i + 1);
+            snprintf(kb, sizeof(kb), "%.1f", st.tx_bytes / 1024.0);
+            cJSON_AddStringToObject(json, key, kb);
+            snprintf(key, sizeof(key), "u%drx", i + 1);
+            snprintf(kb, sizeof(kb), "%.1f", st.rx_bytes / 1024.0);
+            cJSON_AddStringToObject(json, key, kb);
+            if (i == 0)
+                cJSON_AddNumberToObject(json, "connectedSocket", st.connect_ms);
+        }
+    }
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     cJSON_AddStringToObject(json, "deviceId", vars.deviceId);
     cJSON_AddNumberToObject(json, "hwStatus", hwConfig.status);
@@ -705,6 +724,10 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         json = cJSON_CreateObject();
         serializeSystemConfigToJson(&systemCfg, json);
         cJSON_AddStringToObject(json, hostnameKey, networkCfg.hostname);
+        cJSON_AddStringToObject(json, timeZoneNameKey, systemCfg.timeZone);
+        cJSON_AddBoolToObject(json, "hwBtnIs", vars.hwBtnIs);
+        cJSON_AddBoolToObject(json, "hwLedUsbIs", vars.hwLedUsbIs);
+        cJSON_AddBoolToObject(json, "hwLedPwrIs", vars.hwLedPwrIs);
         break;
     case API_PAGE_NETWORK:
         json = cJSON_CreateObject();
@@ -787,6 +810,37 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
+    case CMD_ZB_RST:
+        httpd_resp_sendstr(req, "ok");
+        zb_reset();
+        return ESP_OK;
+    case CMD_ZB_BSL:
+        httpd_resp_sendstr(req, "ok");
+        zb_enter_bsl();
+        return ESP_OK;
+    case CMD_ZB_ROUTER_RECON:
+        httpd_resp_sendstr(req, "ok");
+        zb_router_rejoin();
+        return ESP_OK;
+    case CMD_ADAP_LAN:
+    case CMD_ADAP_USB:
+        systemCfg.workMode = atoi(val) == CMD_ADAP_USB ? 1 : 0;
+        saveSystemConfig(&systemCfg);
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    case CMD_LED_ACT:
+    {
+        char led[8], act[8];
+        if (httpd_query_key_value(query, "led", led, sizeof(led)) != ESP_OK ||
+            httpd_query_key_value(query, "act", act, sizeof(act)) != ESP_OK ||
+            atoi(led) < 0 || atoi(led) > 1 || atoi(act) < 0 || atoi(act) > LED_FLASH_3Hz)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad led/act");
+        }
+        per_led_set((LED_t)atoi(led), (LEDMode)atoi(act));
+        return httpd_resp_sendstr(req, "ok");
+    }
     case CMD_ESP_FAC_RES:
         ESP_LOGW(TAG_web, "Factory reset");
         nvs_flash_erase();
@@ -863,6 +917,13 @@ static esp_err_t api_get_handler(httpd_req_t *req)
             return send_json(req, hw_to_flat(&hwConfig));
         if (strcmp(val, "hwState") == 0)
             return send_json(req, hw_state());
+        if (strcmp(val, "timeZones") == 0)
+        {
+            cJSON *arr = cJSON_CreateArray();
+            for (size_t i = 0; i < tz_count(); i++)
+                cJSON_AddItemToArray(arr, cJSON_CreateString(tz_name(i)));
+            return send_json(req, arr);
+        }
         if (strcmp(val, "refreshLogs") == 0)
         {
             snprintf(val, sizeof(val), "%d", systemCfg.refreshLogs);
@@ -1016,14 +1077,35 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
     case API_PAGE_GENERAL:
     {
-        // only the hostname is applied by this firmware so far
         const cJSON *h = cJSON_GetObjectItem(form, hostnameKey);
-        if (cJSON_IsString(h) && h->valuestring[0])
+        if (cJSON_IsString(h) && h->valuestring[0] && strcmp(h->valuestring, networkCfg.hostname) != 0)
         {
             strlcpy(networkCfg.hostname, h->valuestring, sizeof(networkCfg.hostname));
             saveNetworkConfig(&networkCfg);
             restart = true;
         }
+        cJSON *cfg = cJSON_CreateObject();
+        serializeSystemConfigToJson(&systemCfg, cfg);
+        // the page names the zone field timeZoneName; unchecked checkboxes are absent from the form
+        const cJSON *tz = cJSON_GetObjectItem(form, timeZoneNameKey);
+        if (cJSON_IsString(tz))
+        {
+            cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
+        }
+        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns"};
+        for (size_t i = 0; i < sizeof(checks) / sizeof(checks[0]); i++)
+        {
+            if (!cJSON_GetObjectItem(form, checks[i]))
+            {
+                cJSON_AddStringToObject(form, checks[i], "0");
+            }
+        }
+        overlay_form(cfg, form);
+        deserializeSystemConfigFromJson(&systemCfg, cfg);
+        cJSON_Delete(cfg);
+        saveSystemConfig(&systemCfg);
+        per_apply_config();
+        timesync_apply();
         break;
     }
     case API_PAGE_NETWORK:
@@ -1065,212 +1147,6 @@ static httpd_uri_t save_params_uri = {
     .handler = save_params_handler,
     .user_ctx = NULL};
 
-/*
-static void remove_client(sse_client_t *client)
-{
-    if (!client)
-        return;
-
-    xSemaphoreTake(clients_mutex, portMAX_DELAY);
-
-    // Удаляем клиента из списка
-    if (clients == client)
-    {
-        clients = client->next;
-    }
-    else
-    {
-        sse_client_t *prev = clients;
-        while (prev && prev->next != client)
-        {
-            prev = prev->next;
-        }
-        if (prev)
-        {
-            prev->next = client->next;
-        }
-    }
-
-    // Завершаем задачу клиента, если она существует
-    if (client->task_handle)
-    {
-        vTaskDelete(client->task_handle);
-    }
-
-    free(client);
-
-    xSemaphoreGive(clients_mutex);
-}
-
-static void client_task(void *pvParameters)
-{
-    sse_client_t *client = (sse_client_t *)pvParameters;
-
-    while (true)
-    {
-        // Задержка между отправками сообщений
-        vTaskDelay(pdMS_TO_TICKS(3000));
-
-        // Проверяем, активен ли клиент
-        xSemaphoreTake(clients_mutex, portMAX_DELAY);
-        if (!client->active || !client->req)
-        {
-            ESP_LOGW(TAG_web, "Client %d disconnected or invalid", client->fd);
-            xSemaphoreGive(clients_mutex);
-            break; // Выходим из цикла, если клиент отключился
-        }
-        xSemaphoreGive(clients_mutex);
-
-        // Формируем сообщение
-        char event[] = "data";
-        char message[] = "test";
-        char buffer[1024];
-        snprintf(buffer, sizeof(buffer), "event: %s\ndata: %s\n\n", event, message);
-
-        // Попытка отправить сообщение клиенту
-        esp_err_t err = httpd_resp_send_chunk(client->req, buffer, strlen(buffer));
-        if (err != ESP_OK)
-        {
-            ESP_LOGE(TAG_web, "Failed to send event to client %d, error: %d", client->fd, err);
-
-            xSemaphoreTake(clients_mutex, portMAX_DELAY);
-            client->active = false; // Помечаем клиента как неактивного
-            xSemaphoreGive(clients_mutex);
-
-            break; // Выходим из цикла при ошибке
-        }
-    }
-
-    // Удаляем клиента, если задача завершена
-    remove_client(client);
-    vTaskDelete(NULL);
-}
-
-// Обновляем events_handler
-static esp_err_t events_handler(httpd_req_t *req)
-{
-    ESP_LOGW(TAG_web, "events_handler url %s", req->uri);
-
-    httpd_resp_set_type(req, "text/event-stream");
-    httpd_resp_set_hdr(req, "Connection", "keep-alive");
-    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
-
-    sse_client_t *client = malloc(sizeof(sse_client_t));
-    if (!client)
-    {
-        return ESP_FAIL;
-    }
-
-    client->fd = httpd_req_to_sockfd(req);
-    client->hd = req->handle;
-    client->req = req;
-    client->next = NULL;
-    client->task_handle = NULL;
-    client->active = true; // Устанавливаем флаг активности
-
-    xSemaphoreTake(clients_mutex, portMAX_DELAY);
-    client->next = clients;
-    clients = client;
-    xSemaphoreGive(clients_mutex);
-
-    // Отправляем начальное сообщение
-    send_sse_message("open", "A new client has connected");
-
-    // send 10 msg with delay 1 sec
-    for (int i = 0; i < 10; i++)
-    {
-        char data[64];
-        snprintf(data, sizeof(data), "number of clients: %d", i);
-        send_sse_message("data", data);
-        vTaskDelay(pdMS_TO_TICKS(1000)); // Delay for 1 second
-    }
-
-    xTaskCreate(client_task, "client_task", 4096, client, 5, &client->task_handle);
-    if (client->task_handle == NULL)
-    {
-        ESP_LOGE(TAG_web, "Failed to create client task");
-        remove_client(client);
-        return ESP_FAIL;
-    }
-
-    return ESP_OK;
-}
-
-// Обновляем send_sse_message
-void send_sse_message(const char *event, const char *message)
-{
-    if (!clients)
-    {
-        return; // Если нет клиентов, выходим
-    }
-
-    xSemaphoreTake(clients_mutex, portMAX_DELAY);
-
-    char buffer[1024];
-    snprintf(buffer, sizeof(buffer), "event: %s\ndata: %s\n\n", event, message);
-
-    sse_client_t *current = clients;
-    sse_client_t *prev = NULL;
-
-    while (current)
-    {
-        // Проверяем, активен ли клиент и валиден ли его запрос
-        if (!current->active || !current->req)
-        {
-            // Клиент неактивен или req недействителен - удаляем его
-            sse_client_t *to_remove = current;
-            current = current->next;
-
-            if (prev)
-                prev->next = current;
-            else
-                clients = current;
-
-            remove_client(to_remove);
-            continue;
-        }
-
-        // Попытка отправить данные клиенту
-        esp_err_t err = httpd_resp_send_chunk(current->req, buffer, strlen(buffer));
-        if (err != ESP_OK)
-        {
-            // Ошибка отправки - помечаем клиента как неактивного
-            current->active = false;
-            ESP_LOGE(TAG_web, "Failed to send event to client %d, error: %d", current->fd, err);
-        }
-
-        prev = current;
-        current = current->next;
-    }
-
-    xSemaphoreGive(clients_mutex);
-}
-
-void sendEvents(void *pvParameters)
-{
-    int i = 0;
-    while (true)
-    {
-        ESP_LOGW(TAG_web, "sendEvents enter");
-        // Make string with data
-        char data[64];
-        snprintf(data, sizeof(data), "number of clients: %d", i);
-
-        send_sse_message("open", data);
-
-        i++;
-        ESP_LOGW(TAG_web, "sendEvents exit");
-        vTaskDelay(pdMS_TO_TICKS(3000)); // Delay for 10 seconds
-    }
-}
-
-static httpd_uri_t events_uri = {
-    .uri = "/events",
-    .method = HTTP_GET,
-    .handler = events_handler,
-    .user_ctx = NULL};
-*/
 
 esp_err_t api_init(httpd_handle_t server)
 {
@@ -1297,13 +1173,9 @@ esp_err_t api_init(httpd_handle_t server)
 
     file_download.user_ctx = server_data;
     api_get_uri.user_ctx = server_data;
-    // events_uri.user_ctx = server_data;
-
-    // Initialize the clients mutex
-    clients_mutex = xSemaphoreCreateMutex();
 
     CHECK(httpd_register_uri_handler(server, &cors_options_uri));
-    // CHECK(httpd_register_uri_handler(server, &events_uri));
+    CHECK(events_register(server));
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
     CHECK(httpd_register_uri_handler(server, &save_params_uri));
     CHECK(ota_register(server));
@@ -1312,8 +1184,6 @@ esp_err_t api_init(httpd_handle_t server)
     // CHECK(httpd_register_uri_handler(server, &save_element));
     // CHECK(httpd_register_uri_handler(server, &ota_firmware_update));
     // CHECK(httpd_register_uri_handler(server, &save_config));
-
-    // xTaskCreate(sendEvents, "sendEvents", 4096, NULL, 5, NULL);
 
     return ESP_OK;
 }

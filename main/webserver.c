@@ -29,6 +29,9 @@ esp_err_t webserver_start()
     config.max_uri_handlers = 100;
     config.stack_size = HTTPD_STACK_SIZE;
     config.lru_purge_enable = true;
+    config.max_open_sockets = 10;
+    config.send_wait_timeout = 3;
+    config.recv_wait_timeout = 5;
 
     CHECK(httpd_start(&server, &config));
     CHECK(init());
@@ -53,6 +56,9 @@ httpd_handle_t start_webserver(void)
     config.max_uri_handlers = 100;
     config.stack_size = 32768;
     config.lru_purge_enable = true;
+    config.max_open_sockets = 10;
+    config.send_wait_timeout = 3;
+    config.recv_wait_timeout = 5;
 
     if (httpd_start(&server, &config) == ESP_OK)
     {

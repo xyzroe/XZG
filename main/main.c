@@ -13,6 +13,9 @@
 #include "webserver.h"
 #include "net_mdns.h"
 #include "temp1w.h"
+#include "per.h"
+#include "uarts.h"
+#include "timesync.h"
 #include "utils/fs.h"
 #include "utils/common.h"
 
@@ -49,6 +52,19 @@ static void hardware_init(void)
     ESP_LOGW(TAG, "Board: %s (%s), status %d", hwConfig.board, hwConfig.vendor, hwConfig.status);
 }
 
+// UART mux between the ESP and the USB bridge chip (boards with uartSel pin)
+static void uart_select(void)
+{
+    const MistConfig *m = &hwConfig.mist;
+    if (m->uartSelPin == GPIO_NUM_NC)
+    {
+        return;
+    }
+    gpio_reset_pin(m->uartSelPin);
+    gpio_set_direction(m->uartSelPin, GPIO_MODE_OUTPUT);
+    gpio_set_level(m->uartSelPin, systemCfg.workMode ? m->uartSelPlr : !m->uartSelPlr);
+}
+
 void app_main(void)
 {
     initNVS();
@@ -66,6 +82,8 @@ void app_main(void)
     make_device_id();
 
     hardware_init();
+    uart_select();
+    per_start(&hwConfig.mist);
 
     if (networkCfg.ethEnable && hwConfig.eth.phyType != ETH_PHY_NONE)
     {
@@ -81,6 +99,8 @@ void app_main(void)
     webserver_start();
     net_mdns_start();
     temp1w_start(hwConfig.mist.oneWirePin);
+    timesync_start();
+    uarts_start(&hwConfig, systemCfg.workMode);
 
     ESP_LOGW(TAG, "%s started", vars.deviceId);
 }

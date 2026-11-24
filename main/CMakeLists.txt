@@ -7,6 +7,10 @@ idf_component_register(
         webserver.c 
         config.c
         uarts.c 
+        zb_ctl.c
+        per.c
+        timesync.c
+        events.c
         eth.c
         wifi.c
         board.c

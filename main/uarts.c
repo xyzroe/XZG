@@ -1,493 +1,303 @@
-
 #include "uarts.h"
+#include "per.h"
+#include "zb_ctl.h"
 
-#define KEEPALIVE_IDLE 10000
-#define KEEPALIVE_INTERVAL 30000
-#define KEEPALIVE_COUNT 10
-#define BUF_SIZE (1024)
-#define MAX_CONNECTIONS 5
-
-static int client_1_socks[MAX_CONNECTIONS] = {-1, -1, -1, -1, -1};
-static int client_2_socks[MAX_CONNECTIONS] = {-1, -1, -1, -1, -1};
-
-static QueueHandle_t uart_0_queue;
-static QueueHandle_t uart_1_queue;
-static QueueHandle_t uart_2_queue;
-
-// Helper function for printing UART logs in HEX
-static void log_hex(const char *prefix, const uint8_t *data, int len, const char *client_ip)
-{
-    char hex_str[3 * 128 + 1]; // 3 characters per byte + null terminator
-    for (int i = 0; i < len; i++)
-    {
-        sprintf(hex_str + 3 * i, "%02X ", data[i]);
-    }
-    hex_str[3 * len] = '\0'; // Null-terminate the string
-    if (client_ip && strlen(client_ip) > 0)
-    {
-        const char *last_segment = strrchr(client_ip, '.');
-        if (last_segment)
-        {
-            last_segment++; // Move past the dot
-        }
-        else
-        {
-            last_segment = client_ip; // If no dot found, use the whole IP
-        }
-        ESP_LOGI(LOG_TAG(), "%s:%s -> %s", prefix, last_segment, hex_str);
-    }
-    else
-    {
-        ESP_LOGI(LOG_TAG(), "%s -> %s", prefix, hex_str);
-    }
-}
-
-static void do_retransmit(const int sock, const char *client_ip, const int uart_num)
-{
-    int len;
-    char rx_buffer[128];
-
-    do
-    {
-        len = recv(sock, rx_buffer, sizeof(rx_buffer) - 1, 0);
-        if (len < 0)
-        {
-            ESP_LOGE(LOG_TAG(), "Error occurred during receiving: errno %d", errno);
-        }
-        else if (len == 0)
-        {
-            ESP_LOGW(LOG_TAG(), "Connection closed");
-        }
-        else
-        {
-            rx_buffer[len] = 0; // Null-terminate whatever is received and treat it like a string
-            log_hex("S", (uint8_t *)rx_buffer, len, client_ip);
-
-            // Send data to corresponding UART
-            uart_write_bytes(uart_num, rx_buffer, len);
-        }
-    } while (len > 0);
-}
+#define BUF_SIZE 1024
+#define MAX_CONN MAX_SOCKET_CLIENTS
 
 typedef struct
 {
-    int uart_num;
+    int uart;
     int port;
-    int link;
-} uart_task_params_t;
+    uart_link_t link;
+    int clients[MAX_CONN];
+    SemaphoreHandle_t lock;
+    uint32_t connect_ms;
+    uint32_t rx_bytes, tx_bytes;
+} bridge_t;
 
-typedef struct
-{
-    int addr_family;
-    uart_task_params_t uart_params;
-} tcp_server_params_t;
+static bridge_t s_br[2];
+static int s_nbr;
 
-typedef struct
-{
-    int sock;
-    int uart_num;
-} client_handler_params_t;
+extern SysVarsStruct vars;
 
-static void uart_event_task(void *pvParameters)
+int uarts_clients(void)
 {
-    uart_task_params_t *params = (uart_task_params_t *)pvParameters;
-    int uart_num = params->uart_num;
-    uart_event_t event;
-    uint8_t *dtmp = (uint8_t *)malloc(BUF_SIZE);
-    if (dtmp == NULL)
+    int n = 0;
+    for (int b = 0; b < s_nbr; b++)
     {
-        ESP_LOGE(LOG_TAG(), "Failed to allocate memory for UART buffer");
+        for (int i = 0; i < MAX_CONN; i++)
+        {
+            n += s_br[b].clients[i] >= 0;
+        }
+    }
+    return n;
+}
+
+static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
+
+bool uarts_stats(int idx, uart_stats_t *out)
+{
+    if (idx < 0 || idx >= s_nbr)
+        return false;
+    bridge_t *b = &s_br[idx];
+    out->clients = 0;
+    for (int i = 0; i < MAX_CONN; i++)
+        out->clients += b->clients[i] >= 0;
+    out->connect_ms = out->clients ? b->connect_ms : 0;
+    out->rx_bytes = b->rx_bytes;
+    out->tx_bytes = b->tx_bytes;
+    return true;
+}
+
+static void clients_changed(void)
+{
+    int n = uarts_clients();
+    vars.connectedClients = n;
+    per_socket_clients(n);
+}
+
+static void hexlog(const char *dir, const uint8_t *d, int len)
+{
+    if (!esp_log_level_get("bridge") || esp_log_level_get("bridge") < ESP_LOG_DEBUG)
+    {
+        return;
+    }
+    char s[3 * 32 + 4];
+    int n = len > 32 ? 32 : len;
+    for (int i = 0; i < n; i++)
+    {
+        sprintf(s + 3 * i, "%02X ", d[i]);
+    }
+    s[3 * n] = 0;
+    ESP_LOGD("bridge", "%s %d: %s%s", dir, len, s, len > n ? "..." : "");
+}
+
+static void drop_client(bridge_t *b, int i)
+{
+    close(b->clients[i]);
+    b->clients[i] = -1;
+    clients_changed();
+}
+
+// UART RX -> every TCP client (or UART0 in USB mode)
+static void uart_rx_task(void *arg)
+{
+    bridge_t *b = arg;
+    uint8_t *buf = malloc(BUF_SIZE);
+    for (;;)
+    {
+        int n = uart_read_bytes(b->uart, buf, BUF_SIZE, pdMS_TO_TICKS(20));
+        if (n <= 0)
+        {
+            continue;
+        }
+        hexlog("uart->net", buf, n);
+        b->rx_bytes += n;
+        if (b->link == USB)
+        {
+            uart_write_bytes(UART_NUM_0, buf, n);
+            continue;
+        }
+        xSemaphoreTake(b->lock, portMAX_DELAY);
+        for (int i = 0; i < MAX_CONN; i++)
+        {
+            if (b->clients[i] < 0)
+            {
+                continue;
+            }
+            int off = 0;
+            while (off < n)
+            {
+                int w = send(b->clients[i], buf + off, n - off, 0);
+                if (w <= 0)
+                {
+                    ESP_LOGW("bridge", "send error, errno %d, dropping client", errno);
+                    drop_client(b, i);
+                    break;
+                }
+                off += w;
+            }
+        }
+        xSemaphoreGive(b->lock);
+    }
+}
+
+// USB (UART0) -> bridged UART
+static void usb_rx_task(void *arg)
+{
+    bridge_t *b = arg;
+    uint8_t *buf = malloc(BUF_SIZE);
+    for (;;)
+    {
+        int n = uart_read_bytes(UART_NUM_0, buf, BUF_SIZE, pdMS_TO_TICKS(20));
+        if (n > 0)
+        {
+            uart_write_bytes(b->uart, buf, n);
+        }
+    }
+}
+
+// TCP server: accept + read from all clients with select()
+static void tcp_task(void *arg)
+{
+    bridge_t *b = arg;
+    int ls = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+    if (ls < 0)
+    {
+        ESP_LOGE("bridge", "socket failed: errno %d", errno);
         vTaskDelete(NULL);
         return;
     }
-
-    QueueHandle_t *uart_queue;
-    switch (uart_num)
+    int one = 1;
+    setsockopt(ls, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(b->port), .sin_addr.s_addr = htonl(INADDR_ANY)};
+    if (bind(ls, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(ls, MAX_CONN) != 0)
     {
-    case UART_NUM_0:
-        uart_queue = &uart_0_queue;
-        break;
-    case UART_NUM_1:
-        uart_queue = &uart_1_queue;
-        break;
-    case UART_NUM_2:
-        uart_queue = &uart_2_queue;
-        break;
-    default:
-        ESP_LOGE(LOG_TAG(), "Invalid UART number: %d", uart_num);
+        ESP_LOGE("bridge", "bind/listen on %d failed: errno %d", b->port, errno);
+        close(ls);
+        vTaskDelete(NULL);
         return;
     }
+    ESP_LOGI("bridge", "TCP server on port %d -> UART%d", b->port, b->uart);
+    uint8_t *buf = malloc(BUF_SIZE);
 
     for (;;)
     {
-        if (xQueueReceive(*uart_queue, (void *)&event, (TickType_t)portMAX_DELAY))
+        fd_set rs;
+        FD_ZERO(&rs);
+        FD_SET(ls, &rs);
+        int maxfd = ls;
+        for (int i = 0; i < MAX_CONN; i++)
         {
-            bzero(dtmp, BUF_SIZE);
-            switch (event.type)
+            int fd = b->clients[i];
+            if (fd >= 0)
             {
-            case UART_DATA:
-                uart_read_bytes(uart_num, dtmp, event.size, portMAX_DELAY);
-                log_hex("U", dtmp, event.size, NULL);
+                FD_SET(fd, &rs);
+                maxfd = fd > maxfd ? fd : maxfd;
+            }
+        }
+        struct timeval tv = {.tv_sec = 1};
+        if (select(maxfd + 1, &rs, NULL, NULL, &tv) <= 0)
+        {
+            continue;
+        }
 
-                if (params->link == LAN)
+        if (FD_ISSET(ls, &rs))
+        {
+            struct sockaddr_in ca;
+            socklen_t cl = sizeof(ca);
+            int s = accept(ls, (struct sockaddr *)&ca, &cl);
+            if (s >= 0)
+            {
+                int slot = -1;
+                xSemaphoreTake(b->lock, portMAX_DELAY);
+                for (int i = 0; i < MAX_CONN && slot < 0; i++)
                 {
-                    // Отправить данные в сокет
-                    for (int i = 0; i < MAX_CONNECTIONS; i++)
-                    {
-                        if (uart_num == UART_NUM_1)
-                        {
-                            if (client_1_socks[i] != -1)
-                            {
-                                int to_write = event.size;
-                                while (to_write > 0)
-                                {
-                                    int written = send(client_1_socks[i], dtmp + (event.size - to_write), to_write, 0);
-                                    if (written < 0)
-                                    {
-                                        ESP_LOGE(LOG_TAG(), "Error occurred during sending: errno %d", errno);
-                                        break;
-                                    }
-                                    to_write -= written;
-                                }
-                            }
-                        }
-                        else if (uart_num == UART_NUM_2)
-                        {
-                            if (client_2_socks[i] != -1)
-                            {
-                                int to_write = event.size;
-                                while (to_write > 0)
-                                {
-                                    int written = send(client_2_socks[i], dtmp + (event.size - to_write), to_write, 0);
-                                    if (written < 0)
-                                    {
-                                        ESP_LOGE(LOG_TAG(), "Error occurred during sending: errno %d", errno);
-                                        break;
-                                    }
-                                    to_write -= written;
-                                }
-                            }
-                        }
-                    }
+                    slot = b->clients[i] < 0 ? i : -1;
                 }
-                else if (params->link == USB)
+                if (slot >= 0)
                 {
-                    uart_write_bytes(UART_NUM_0, dtmp, event.size);
+                    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+                    setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
+                    struct timeval st = {.tv_sec = 2};
+                    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &st, sizeof(st));
+                    if (uarts_clients() == 0)
+                        b->connect_ms = now_ms();
+                    b->clients[slot] = s;
+                    char ip[16];
+                    inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
+                    ESP_LOGI("bridge", "client %s on port %d (slot %d)", ip, b->port, slot);
+                    clients_changed();
                 }
-                else if (params->link == UART1)
+                else
                 {
-                    uart_write_bytes(UART_NUM_1, dtmp, event.size);
+                    ESP_LOGW("bridge", "no free slot on port %d", b->port);
+                    close(s);
                 }
-                else if (params->link == UART2)
-                {
-                    uart_write_bytes(UART_NUM_2, dtmp, event.size);
-                }
-                break;
-            case UART_FIFO_OVF:
-                ESP_LOGI(LOG_TAG(), "hw fifo overflow");
-                uart_flush_input(uart_num);
-                xQueueReset(*uart_queue);
-                break;
-            case UART_BUFFER_FULL:
-                ESP_LOGI(LOG_TAG(), "ring buffer full");
-                uart_flush_input(uart_num);
-                xQueueReset(*uart_queue);
-                break;
-            case UART_PARITY_ERR:
-                ESP_LOGI(LOG_TAG(), "uart parity error");
-                break;
-            case UART_FRAME_ERR:
-                ESP_LOGI(LOG_TAG(), "uart frame error");
-                break;
-            default:
-                ESP_LOGI(LOG_TAG(), "uart event type: %d", event.type);
-                break;
+                xSemaphoreGive(b->lock);
+            }
+        }
+
+        for (int i = 0; i < MAX_CONN; i++)
+        {
+            int fd = b->clients[i];
+            if (fd < 0 || !FD_ISSET(fd, &rs))
+            {
+                continue;
+            }
+            int n = recv(fd, buf, BUF_SIZE, 0);
+            if (n <= 0)
+            {
+                ESP_LOGI("bridge", "client closed (slot %d, port %d)", i, b->port);
+                xSemaphoreTake(b->lock, portMAX_DELAY);
+                drop_client(b, i);
+                xSemaphoreGive(b->lock);
+            }
+            else
+            {
+                hexlog("net->uart", buf, n);
+                b->tx_bytes += n;
+                uart_write_bytes(b->uart, buf, n);
             }
         }
     }
-    free(dtmp);
-    vTaskDelete(NULL);
 }
 
-static void client_handler_task(void *pvParameters)
+static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
 {
-    client_handler_params_t *params = (client_handler_params_t *)pvParameters;
-    int sock = params->sock;
-    int uart_num = params->uart_num;
-
-    struct sockaddr_in client_addr;
-    socklen_t addr_len = sizeof(client_addr);
-    getpeername(sock, (struct sockaddr *)&client_addr, &addr_len);
-    char client_ip[INET_ADDRSTRLEN];
-    inet_ntoa_r(client_addr.sin_addr, client_ip, sizeof(client_ip));
-
-    do_retransmit(sock, client_ip, uart_num);
-    shutdown(sock, 0);
-    close(sock);
-
-    // int **client_socks = (uart_num == UART_1_NUM) ? &client_1_socks : &client_2_socks;
-
-    if (uart_num == UART_NUM_1)
+    if (c->txPin == GPIO_NUM_NC || c->rxPin == GPIO_NUM_NC || c->uartLink == OFF)
     {
-        for (int i = 0; i < MAX_CONNECTIONS; i++)
-        {
-            if (client_1_socks[i] == sock)
-            {
-                client_1_socks[i] = -1;
-                break;
-            }
-        }
+        return false;
+    }
+    bridge_t *b = &s_br[s_nbr++];
+    b->uart = uart_num;
+    b->port = c->tcpPort ? c->tcpPort : 6638;
+    b->link = (usb_mode && uart_num == UART_NUM_1) ? USB : LAN;
+    b->lock = xSemaphoreCreateMutex();
+    for (int i = 0; i < MAX_CONN; i++)
+    {
+        b->clients[i] = -1;
+    }
+
+    const uart_config_t cfg = {
+        .baud_rate = 9600 * (c->baudRate ? c->baudRate : 12),
+        .data_bits = c->dataBits == 7 ? UART_DATA_7_BITS : UART_DATA_8_BITS,
+        .parity = c->parity == 1 ? UART_PARITY_ODD : (c->parity == 2 ? UART_PARITY_EVEN : UART_PARITY_DISABLE),
+        .stop_bits = c->stopBits == 2 ? UART_STOP_BITS_2 : UART_STOP_BITS_1,
+        .flow_ctrl = c->flowCtrl ? UART_HW_FLOWCTRL_CTS_RTS : UART_HW_FLOWCTRL_DISABLE,
+        .rx_flow_ctrl_thresh = 122,
+        .source_clk = UART_SCLK_DEFAULT,
+    };
+    ESP_ERROR_CHECK(uart_driver_install(uart_num, BUF_SIZE * 4, BUF_SIZE * 2, 0, NULL, 0));
+    ESP_ERROR_CHECK(uart_param_config(uart_num, &cfg));
+    ESP_ERROR_CHECK(uart_set_pin(uart_num, c->txPin, c->rxPin,
+                                 c->flowCtrl ? c->rtsPin : UART_PIN_NO_CHANGE,
+                                 c->flowCtrl ? c->ctsPin : UART_PIN_NO_CHANGE));
+    ESP_LOGI("bridge", "UART%d tx %d rx %d baud %d, %s", uart_num, c->txPin, c->rxPin, cfg.baud_rate,
+             b->link == USB ? "USB" : "TCP");
+
+    xTaskCreate(uart_rx_task, "uart_rx", 4096, b, 6, NULL);
+    if (b->link == USB)
+    {
+        const uart_config_t usb_cfg = {.baud_rate = cfg.baud_rate, .data_bits = UART_DATA_8_BITS,
+                                       .parity = UART_PARITY_DISABLE, .stop_bits = UART_STOP_BITS_1,
+                                       .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT};
+        ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, BUF_SIZE * 2, BUF_SIZE * 2, 0, NULL, 0));
+        ESP_ERROR_CHECK(uart_param_config(UART_NUM_0, &usb_cfg));
+        esp_log_level_set("*", ESP_LOG_NONE); // logs would corrupt the USB bridge
+        xTaskCreate(usb_rx_task, "usb_rx", 4096, b, 6, NULL);
     }
     else
     {
-        for (int i = 0; i < MAX_CONNECTIONS; i++)
-        {
-            if (client_2_socks[i] == sock)
-            {
-                client_2_socks[i] = -1;
-                break;
-            }
-        }
+        xTaskCreate(tcp_task, "tcp_srv", 4096, b, 5, NULL);
     }
-
-    free(params);
-    vTaskDelete(NULL);
+    return true;
 }
 
-static void tcp_server_task(void *pvParameters)
+void uarts_start(const ThisConfigStruct *hw, bool usb_mode)
 {
-    tcp_server_params_t *params = (tcp_server_params_t *)pvParameters;
-    int addr_family = params->addr_family;
-    int port = params->uart_params.port;
-    int uart_num = params->uart_params.uart_num;
-
-    char addr_str[128];
-    // int addr_family = AF_INET;
-    int ip_protocol = 0;
-    int keepAlive = 1;
-    int keepIdle = KEEPALIVE_IDLE;
-    int keepInterval = KEEPALIVE_INTERVAL;
-    int keepCount = KEEPALIVE_COUNT;
-    struct sockaddr_in dest_addr; // Используем sockaddr_in для IPv4
-
-    dest_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    dest_addr.sin_family = addr_family; // AF_INET;
-    dest_addr.sin_port = htons(port);
-    ip_protocol = IPPROTO_IP;
-
-    ESP_LOGW(LOG_TAG(), "Starting TCP server on: %d", port);
-
-    int listen_sock = socket(addr_family, SOCK_STREAM, ip_protocol);
-    if (listen_sock < 0)
-    {
-        ESP_LOGE(LOG_TAG(), "Unable to create socket: errno %d", errno);
-        vTaskDelete(NULL);
-        return;
-    }
-    int opt = 1;
-    setsockopt(listen_sock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
-
-    ESP_LOGI(LOG_TAG(), "Socket created");
-
-    int err = bind(listen_sock, (struct sockaddr *)&dest_addr, sizeof(dest_addr));
-    if (err != 0)
-    {
-        ESP_LOGE(LOG_TAG(), "Socket unable to bind: errno %d", errno);
-        ESP_LOGE(LOG_TAG(), "IPPROTO: %d", addr_family);
-        goto CLEAN_UP;
-    }
-    ESP_LOGI(LOG_TAG(), "Socket bound, port %d", port);
-
-    err = listen(listen_sock, MAX_CONNECTIONS);
-    if (err != 0)
-    {
-        ESP_LOGE(LOG_TAG(), "Error occurred during listen: errno %d", errno);
-        goto CLEAN_UP;
-    }
-
-    while (1)
-    {
-
-        // ESP_LOGI(LOG_TAG(), "Socket listening");
-
-        struct sockaddr_storage source_addr; // Large enough for both IPv4 or IPv6
-        socklen_t addr_len = sizeof(source_addr);
-        int sock = accept(listen_sock, (struct sockaddr *)&source_addr, &addr_len);
-        if (sock < 0)
-        {
-            ESP_LOGE(LOG_TAG(), "Unable to accept connection: errno %d", errno);
-            break;
-        }
-
-        // Set tcp keepalive option
-        setsockopt(sock, SOL_SOCKET, SO_KEEPALIVE, &keepAlive, sizeof(int));
-        setsockopt(sock, IPPROTO_TCP, TCP_KEEPIDLE, &keepIdle, sizeof(int));
-        setsockopt(sock, IPPROTO_TCP, TCP_KEEPINTVL, &keepInterval, sizeof(int));
-        setsockopt(sock, IPPROTO_TCP, TCP_KEEPCNT, &keepCount, sizeof(int));
-        // Convert ip address to string
-        inet_ntoa_r(((struct sockaddr_in *)&source_addr)->sin_addr, addr_str, sizeof(addr_str) - 1);
-
-        ESP_LOGI(LOG_TAG(), "Socket accepted ip address: %s", addr_str);
-
-        // Find a slot for the new client
-        int slot_found = 0;
-        // int **client_socks = (uart_num == UART_1_NUM) ? &client_1_socks : &client_2_socks;
-
-        if (uart_num == UART_NUM_1)
-        {
-            for (int i = 0; i < MAX_CONNECTIONS; i++)
-            {
-                if (client_1_socks[i] == -1)
-                {
-                    client_1_socks[i] = sock;
-                    slot_found = 1;
-                    break;
-                }
-            }
-        }
-        else
-        {
-            for (int i = 0; i < MAX_CONNECTIONS; i++)
-            {
-                if (client_2_socks[i] == -1)
-                {
-                    client_2_socks[i] = sock;
-                    slot_found = 1;
-                    break;
-                }
-            }
-        }
-
-        if (!slot_found)
-        {
-            ESP_LOGW(LOG_TAG(), "Max connections reached, closing new connection");
-            shutdown(sock, 0);
-            close(sock);
-        }
-        else
-        {
-            client_handler_params_t *client_params = malloc(sizeof(client_handler_params_t));
-            client_params->sock = sock;
-            client_params->uart_num = uart_num;
-
-            char client_handler_task_name[15];
-            snprintf(client_handler_task_name, sizeof(client_handler_task_name), "clnt_%d", uart_num);
-
-            xTaskCreate(client_handler_task, client_handler_task_name, 4096, client_params, 5, NULL);
-        }
-    }
-
-CLEAN_UP:
-    close(listen_sock);
-    vTaskDelete(NULL);
-}
-
-typedef struct
-{
-    int uart_num;
-    gpio_num_t tx_pin;
-    gpio_num_t rx_pin;
-    int baud_rate;
-    int data_bits; // UART_DATA_8_BITS;
-    int parity;    // UART_PARITY_DISABLE;
-    int stop_bits; // UART_STOP_BITS_1;
-    int flow_ctrl; // UART_HW_FLOWCTRL_DISABLE;
-    gpio_num_t rts_pin;
-    gpio_num_t cts_pin;
-    int tcp_port;
-    uart_link_t uart_link;
-} start_uart_proxy_params_t;
-
-void start_uart_proxy(start_uart_proxy_params_t *params)
-{
-    const uart_config_t uart_config = {
-        .baud_rate = params->baud_rate,
-        .data_bits = params->data_bits,
-        .parity = params->parity,
-        .stop_bits = params->stop_bits,
-        .flow_ctrl = params->flow_ctrl,
-    };
-
-    uart_param_config(params->uart_num, &uart_config);
-    uart_set_pin(params->uart_num, params->tx_pin, params->rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    uart_driver_install(params->uart_num, BUF_SIZE * 2, BUF_SIZE * 2, 20, (params->uart_num == UART_NUM_1) ? &uart_1_queue : &uart_2_queue, 0);
-
-    uart_task_params_t *uart_params = malloc(sizeof(uart_task_params_t));
-    uart_params->uart_num = params->uart_num;
-    uart_params->port = params->tcp_port;
-    uart_params->link = params->uart_link;
-
-    if (params->uart_link != OFF)
-    {
-        char uart_task_name[15];
-        snprintf(uart_task_name, sizeof(uart_task_name), "uart_%d", params->uart_num);
-        xTaskCreate(uart_event_task, uart_task_name, 4096, uart_params, 5, NULL);
-    }
-
-    if (params->uart_link == USB)
-    {
-        uart_task_params_t *usb_params = malloc(sizeof(uart_task_params_t));
-        usb_params->uart_num = UART_NUM_0;
-        usb_params->port = params->tcp_port;
-        if (params->uart_num == UART_NUM_1)
-        {
-            usb_params->link = UART1;
-        }
-        else if (params->uart_num == UART_NUM_2)
-        {
-            usb_params->link = UART2;
-        }
-
-        uart_param_config(UART_NUM_0, &uart_config);
-        uart_driver_install(UART_NUM_0, BUF_SIZE * 2, BUF_SIZE * 2, 20, &uart_0_queue, 0);
-        esp_log_level_set("*", ESP_LOG_NONE);
-
-        xTaskCreate(uart_event_task, "uart_0", 4096, usb_params, 5, NULL);
-    }
-
-    if (params->uart_link == LAN)
-    {
-        tcp_server_params_t *tcp_params = malloc(sizeof(tcp_server_params_t));
-        tcp_params->addr_family = AF_INET;
-        tcp_params->uart_params = *uart_params;
-
-        char tcp_task_name[15];
-        snprintf(tcp_task_name, sizeof(tcp_task_name), "tcp_server_%d", params->uart_num);
-        xTaskCreate(tcp_server_task, tcp_task_name, 8192, tcp_params, 5, NULL); // need more stack for tcp server ?
-    }
-}
-
-void uarts_start(void)
-{
-    start_uart_proxy_params_t uart_1_params = {
-        .uart_num = UART_NUM_1,
-        .tx_pin = 17,
-        .rx_pin = 5,
-        .baud_rate = 115200,
-        .data_bits = UART_DATA_8_BITS,
-        .parity = UART_PARITY_DISABLE,
-        .stop_bits = UART_STOP_BITS_1,
-        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
-        .rts_pin = UART_PIN_NO_CHANGE,
-        .cts_pin = UART_PIN_NO_CHANGE,
-        .tcp_port = 6638,
-        .uart_link = LAN};
-
-    start_uart_proxy(&uart_1_params);
-
-    start_uart_proxy_params_t uart_2_params = {
-        .uart_num = UART_NUM_2,
-        .tx_pin = 14,
-        .rx_pin = 35,
-        .baud_rate = 115200,
-        .data_bits = UART_DATA_8_BITS,
-        .parity = UART_PARITY_DISABLE,
-        .stop_bits = UART_STOP_BITS_1,
-        .flow_ctrl = UART_HW_FLOWCTRL_CTS_RTS,
-        .rts_pin = 36,
-        .cts_pin = 12,
-        .tcp_port = 6639,
-        .uart_link = LAN};
-
-    start_uart_proxy(&uart_2_params);
+    zb_ctl_init(&hw->uart1);
+    start_one(&hw->uart1, UART_NUM_1, usb_mode);
+    start_one(&hw->uart2, UART_NUM_2, false);
 }

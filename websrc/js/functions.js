@@ -269,7 +269,7 @@ function makeGPIOs() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  //setTimeout(connectEvents(), 300);
+  setTimeout(connectEvents, 300);
   const savedLang = localStorage.getItem("selected-lang");
   const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
   let preferredLang = savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"); // 'en' как fallback
@@ -868,6 +868,9 @@ function apiGetPage(page, doneCall, loader = true) {
             for (const property in values) {
               if (property === "timeZoneName") {
                 selectedTimeZone = values[property];
+                if ($("#timeZoneId option").length) {
+                  $("#timeZoneId").val(selectedTimeZone);
+                }
                 continue;
               }
               if (property === "hwBtnIs") {
@@ -902,22 +905,20 @@ function apiGetPage(page, doneCall, loader = true) {
           setTitleAndActivateTooltip(this, title);
         });
 
-        if (xhr.getResponseHeader("respTimeZones") !== null) {
-          const zones = JSON.parse(xhr.getResponseHeader("respTimeZones"));
-          const $dropdown = $("#timeZoneId");
-          $dropdown.empty();
-
-          if (Array.isArray(zones)) {
-            zones.forEach((item) => {
-              let option = new Option(item, item);
-              if (item === selectedTimeZone) {
-                option.selected = true;
+        if ($("#timeZoneId").length) {
+          fetch(apiLink + api.actions.API_GET_PARAM + "&param=timeZones")
+            .then((response) => response.json())
+            .then((zones) => {
+              const $dropdown = $("#timeZoneId");
+              $dropdown.empty();
+              zones.forEach((item) => {
+                $dropdown.append(new Option(item, item));
+              });
+              if (selectedTimeZone) {
+                $dropdown.val(selectedTimeZone);
               }
-              $dropdown.append(option);
-            });
-          } else {
-            console.error("zones is not an array");
-          }
+            })
+            .catch((error) => console.error("zones load failed:", error));
         }
 
         if (typeof locCall == "function") locCall(); //callback
@@ -1234,6 +1235,10 @@ function dataReplace(values, navOnly = false) {
           break;
         case "connectedSocket": // socket time
           valueToSet = getReadableTime(values.uptime - valueToSet);
+          break;
+        case "u1time":
+        case "u2time": // uptime (ms) at which the first client connected, 0 = nobody
+          valueToSet = valueToSet > 0 ? getReadableTime(values.uptime - valueToSet) : "-";
           break;
         case "uptime": // device uptime
           valueToSet = getReadableTime(valueToSet);

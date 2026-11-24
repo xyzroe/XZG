@@ -3,6 +3,7 @@
 
 #include "utils/common.h"
 #include "utils/json.h"
+#include "utils/logic.h"
 
 #define DEBOUNCE_TIME 70
 #define MAX_DEV_ID_LONG 50
@@ -106,18 +107,6 @@ typedef enum
   OPENTHREAD
 } ZB_ROLE_t;
 
-typedef enum
-{
-  LED_OFF,
-  LED_ON,
-  LED_TOGGLE,
-  LED_BLINK_5T,
-  LED_BLINK_1T,
-  LED_BLINK_1Hz,
-  LED_BLINK_3Hz,
-  LED_FLASH_1Hz,
-  LED_FLASH_3Hz
-} LEDMode;
 
 typedef struct
 {
@@ -374,7 +363,7 @@ typedef struct
   char nmEnd[6];
 
   // WORK_MODE_t prevWorkMode; // for button // WORK_MODE_t
-  // WORK_MODE_t workMode;
+  uint8_t workMode; // 0 = network (TCP bridge), 1 = USB bridge
 
   // ZB_ROLE_t zbRole;
   // char zbFw[30];

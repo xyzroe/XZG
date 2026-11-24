@@ -43,6 +43,11 @@
 #include "eth.h"
 #include "board.h"
 #include "ota.h"
+#include "events.h"
+#include "per.h"
+#include "zb_ctl.h"
+#include "timesync.h"
+#include "uarts.h"
 #include "nvs_flash.h"
 #include "esp_timer.h"
 #include <dirent.h>
@@ -84,7 +89,13 @@ enum API_ACTION_t
 // Must match `commands` in websrc/js/functions.js
 enum API_CMD_t
 {
+    CMD_ZB_ROUTER_RECON = 0,
+    CMD_ZB_RST = 1,
+    CMD_ZB_BSL = 2,
     CMD_ESP_RES = 3,
+    CMD_ADAP_LAN = 4,
+    CMD_ADAP_USB = 5,
+    CMD_LED_ACT = 6,
     CMD_ESP_FAC_RES = 13,
     CMD_BRD_NAME = 16,
     CMD_HW_DETECT = 17,

@@ -136,7 +136,7 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     cJSON_AddBoolToObject(obj, nmEnableKey, config->nmEnable);
     cJSON_AddStringToObject(obj, nmStartHourKey, config->nmStart);
     cJSON_AddStringToObject(obj, nmEndHourKey, config->nmEnd);
-    // cJSON_AddNumberToObject(obj, workModeKey, config->workMode);
+    cJSON_AddNumberToObject(obj, "workMode", config->workMode);
     // cJSON_AddNumberToObject(obj, zbRoleKey, config->zbRole);
     // cJSON_AddStringToObject(obj, zbFwKey, config->zbFw);
     cJSON_AddStringToObject(obj, updCheckTimeKey, config->updCheckTime);
@@ -251,7 +251,7 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     config->nmEnable = getBoolFromJson(obj, nmEnableKey, false);
     strlcpy(config->nmStart, getStringFromJson(obj, nmStartHourKey, NM_START_TIME), sizeof(config->nmStart));
     strlcpy(config->nmEnd, getStringFromJson(obj, nmEndHourKey, NM_END_TIME), sizeof(config->nmEnd));
-    // config->workMode = (WORK_MODE_t)(getIntFromJson(obj, workModeKey, WORK_MODE_NETWORK));
+    config->workMode = getIntFromJson(obj, "workMode", 0) ? 1 : 0;
     // config->zbRole = (ZB_ROLE_t)(getIntFromJson(obj, zbRoleKey, UNDEFINED));
     // strlcpy(config->zbFw, getStringFromJson(obj, zbFwKey, ""), sizeof(config->zbFw));
     strlcpy(config->updCheckTime, getStringFromJson(obj, updCheckTimeKey, UPD_CHK_TIME), sizeof(config->updCheckTime));

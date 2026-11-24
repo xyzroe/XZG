@@ -2,14 +2,14 @@
 #define ZONES_H
 
 // Structure for key-value pairs
-struct TimeZone
+typedef struct
 {
     const char *zone;
     const char *gmtOffset;
-};
+} TimeZone;
 
 // Data array stored directly in RAM
-const TimeZone timeZones[] = {
+static const TimeZone timeZones[] = {
     {"Africa/Abidjan", "GMT0"},
     {"Africa/Accra", "GMT0"},
     {"Africa/Addis_Ababa", "EAT-3"},
@@ -474,6 +474,6 @@ const TimeZone timeZones[] = {
 };
 
 // Number of elements in the array
-const int timeZoneCount = sizeof(timeZones) / sizeof(timeZones[0]);
+static const int timeZoneCount = sizeof(timeZones) / sizeof(timeZones[0]);
 
 #endif // ZONES_H
