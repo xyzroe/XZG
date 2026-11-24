@@ -1175,7 +1175,10 @@ function dataReplace(values, navOnly = false) {
       }
     }
     if (property == "ethIPv6") {
-      showDivById("ethIPv6");
+      showDivById("ethIPv6Row");
+    }
+    if (property == "u2cln") {
+      showDivById("u2box"); // second UART bridge exists
     }
     if (property == "espUpdAvail" && values[property] == 1) {
       toastConstructor("espUpdAvail");
@@ -1608,10 +1611,28 @@ function espFlashGitWait(params) {
   }, 500);
 }
 
-/*
+// SSE client (enabled)
 let retryCount = 0;
 const maxRetries = 30;
 var sourceEvents;
+
+// Cards change height when values arrive; re-run masonry only when a card height changed
+let masonrySig = "";
+function relayoutMasonry() {
+  const $m = $(".masonry");
+  if (!$m.length || typeof $m.masonry !== "function") return;
+  const sig = $m
+    .children()
+    .map(function () {
+      return this.offsetHeight;
+    })
+    .get()
+    .join(",");
+  if (sig !== masonrySig) {
+    masonrySig = sig;
+    $m.masonry();
+  }
+}
 
 function connectEvents() {
   if (window.location.pathname.startsWith("/login")) {
@@ -1662,6 +1683,7 @@ function connectEvents() {
       var navOnly = window.location.pathname != "/";
       dataReplace(updateValues, navOnly);
       updateTooltips();
+      relayoutMasonry();
     }
   });
 
@@ -1772,7 +1794,7 @@ function connectEvents() {
     false
   );
 }
-  */
+// (end of SSE client)
 
 function fileFromUrl(url) {
   const urlParts = url.split("/");

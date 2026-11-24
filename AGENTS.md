@@ -36,6 +36,8 @@ The notes above assume Apple Silicon. On an Intel Mac there is no Rosetta issue,
 - Env helper (not in the repo): `env -i HOME=$HOME /bin/bash -c '. ~/esp/idf_env_x64.sh && idf.py build'`; Node 26 runs the gulp web build fine.
 - Long builds must run as a background process of the calling tool (nohup children get killed).
 - A build touches `dependencies.lock` and `tools/web/yarn.lock`; do not commit those changes.
+- Web sources are built into `fs_data/` only at CMake configure time: after editing `websrc/` run `idf.py reconfigure build`, a plain `build` ships the old UI.
+- Visual check of a page (headless Chrome via DevTools, real time, works with SSE; prints JS errors): `node tools/test/shot.mjs http://<ip>/ /tmp/x.png 8`.
 - Host unit test for the pure logic: `cc -I main -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test`.
 - Bridge check on a TI gateway: `python3 tools/test/bridge_test.py <ip> [--bsl]`.
 
