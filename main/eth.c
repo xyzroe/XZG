@@ -200,6 +200,8 @@ bool eth_start(const EthConfig *cfg)
     esp_netif_config_t netif_cfg = ESP_NETIF_DEFAULT_ETH();
     eth_netif = esp_netif_new(&netif_cfg);
     ESP_ERROR_CHECK(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(eth_handle)));
+    // LAN wins the default route while the cable is up; Wi-Fi STA takes over on a link loss
+    esp_netif_set_route_prio(eth_netif, 30);
     if (networkCfg.hostname[0])
     {
         esp_netif_set_hostname(eth_netif, networkCfg.hostname);

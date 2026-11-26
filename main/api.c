@@ -551,6 +551,11 @@ cJSON *getRootData(bool update_only)
     cJSON_AddStringToObject(json, hostnameKey, networkCfg.hostname); // page title suffix
     cJSON_AddBoolToObject(json, "mqConnect", vars.mqttConn);
     cJSON_AddStringToObject(json, "mqBroker", mqttCfg.enable ? mqttCfg.server : "-");
+    mqtt_stats_t mq;
+    mqtt_stats(&mq);
+    cJSON_AddNumberToObject(json, "mqConnectTime", mq.connected_ms); // uptime ms of the connect, 0 = offline
+    cJSON_AddNumberToObject(json, "mqPublished", mq.published);
+    cJSON_AddNumberToObject(json, "mqReceived", mq.received);
     cJSON_AddNumberToObject(json, "hwStatus", hwConfig.status);
     if (vars.oneWireIs)
     {

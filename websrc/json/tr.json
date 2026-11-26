@@ -196,7 +196,6 @@
         "tt": "💡 Ev Asistanının MQTT keşif özelliği için bunu etkinleştirin"
       },
       "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
-      "homed": {"n": "HOMEd"},
       "interval": {
         "n": "Aralık",
         "ph": "Saniye cinsinden güncelleme aralığı",

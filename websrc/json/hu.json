@@ -167,7 +167,6 @@
     },
     "mq": {
       "enb": "Ezt be kell kapcsolni az MQTT beállítások aktiválásához",
-      "homed": {"n": "HOMEd"},
       "desc": "Beállítások",
       "broker": {
         "n": "Szerver",

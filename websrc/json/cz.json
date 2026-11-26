@@ -167,7 +167,6 @@
     },
     "mq": {
       "enb": "Povolením aktivujete MQTT",
-      "homed": {"n": "HOMEd"},
       "desc": "Nastavení",
       "broker": {
         "n": "Server",

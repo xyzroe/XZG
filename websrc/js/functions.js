@@ -1268,6 +1268,9 @@ function dataReplace(values, navOnly = false) {
         case "connectedSocket": // socket time
           valueToSet = getReadableTime(values.uptime - valueToSet);
           break;
+        case "mqConnectTime": // uptime (ms) of the MQTT connect, 0 = offline
+          valueToSet = valueToSet > 0 ? getReadableTime(values.uptime - valueToSet) : "-";
+          break;
         case "u1time":
         case "u2time": // uptime (ms) at which the first client connected, 0 = nobody
           valueToSet = valueToSet > 0 ? getReadableTime(values.uptime - valueToSet) : "-";

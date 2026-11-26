@@ -196,7 +196,6 @@
         "tt": "💡 为 Home Assistant 的 MQTT 发现功能启用此功能"
       },
       "enb": "启用此选项以激活 MQTT",
-      "homed": {"n": "HOMEd"},
       "interval": {
         "n": "间隔",
         "ph": "更新间隔（秒）",

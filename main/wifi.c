@@ -4,7 +4,7 @@
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
 
-#define AP_FALLBACK_DELAY_MS 30000
+#define AP_FALLBACK_DELAY_MS 60000 // STA gets a full minute before the fallback AP comes up
 
 static esp_netif_t *sta_netif = NULL;
 static esp_netif_t *ap_netif = NULL;
@@ -87,6 +87,7 @@ static void wifi_init_once(void)
         return;
     }
     sta_netif = esp_netif_create_default_wifi_sta();
+    esp_netif_set_route_prio(sta_netif, 20); // below Ethernet, above the fallback AP
     if (networkCfg.hostname[0])
     {
         esp_netif_set_hostname(sta_netif, networkCfg.hostname);

@@ -38,6 +38,7 @@
       "te": "Ethernet",
       "tw": "WiFi",
       "tm": "MQTT",
+      "mq": {"since": "Connected for", "traffic": "Messages sent / received"},
       "wgc": {
         "tt": "WireGuard",
         "lip": "Local IP address",
@@ -169,7 +170,6 @@
     },
     "mq": {
       "enb": "Enable this to activate MQTT settings",
-      "homed": {"n": "HOMEd"},
       "desc": "Settings",
       "broker": {
         "n": "Server",
@@ -196,6 +196,7 @@
         "ph": "Enable or disable",
         "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
       },
+      "homed": {"n": "HOMEd Custom"},
       "user": {
         "ph": "Username",
         "tt": "Enter username from your MQTT server"
