@@ -1,6 +1,7 @@
 const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden";
+var hostName = "XZG"; // page title suffix, replaced by the device hostname once known
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
 const clearApiLink = "/api?action=";
@@ -783,7 +784,7 @@ function apiGetPage(page, doneCall, loader = true) {
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
-          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num];
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
@@ -848,7 +849,6 @@ function apiGetPage(page, doneCall, loader = true) {
         makeGPIOs();
 
         let selectedTimeZone = null;
-  let hostName = "XZG"; // page title suffix, replaced by the device hostname once known
 
         fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
@@ -1210,6 +1210,7 @@ function dataReplace(values, navOnly = false) {
 
       const isIpValue = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(valueToSet);
       const isMaskInPropertyName = property.toLowerCase().includes("mask");
+      let asHtml = isIpValue && !isMaskInPropertyName;
 
       if (isIpValue && !isMaskInPropertyName) {
         valueToSet = '<a href="http://' + valueToSet + '">' + valueToSet + "</a>";
@@ -1396,10 +1397,16 @@ function dataReplace(values, navOnly = false) {
         case "ethIPv6":
         case "wifiIPv6":
           {
-            // RFC 5952 compressed form, linked like IPv4 (full address in the title)
+            // RFC 5952 compressed form; link like IPv4 only when globally routable
+            // (link-local fe80::/ULA fc00::/7 cannot be opened from a browser)
             const compressed = compressIPv6(valueToSet);
             $(this).attr("title", compressed);
-            valueToSet = '<a href="http://[' + compressed + ']">' + compressed + "</a>";
+            if (/^2/i.test(compressed) || /^3/i.test(compressed)) {
+              valueToSet = '<a href="http://[' + compressed + ']">' + compressed + "</a>";
+              asHtml = true;
+            } else {
+              valueToSet = compressed;
+            }
           }
           break;
       }
@@ -1435,7 +1442,7 @@ function dataReplace(values, navOnly = false) {
           $(this).prop("selected", true);
           break;
         default:
-          if (isIpValue && !isMaskInPropertyName) {
+          if (asHtml) {
             $(this).html(valueToSet);
           } else {
             $(this).text(valueToSet);
