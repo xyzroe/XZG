@@ -27,6 +27,64 @@ static int s_nbr;
 static volatile bool s_exclusive;
 static uint32_t s_last_rx_ms;
 
+// Probe mode: while set, uart_rx_task drops bytes (short, bounded probe window).
+static volatile bool s_probe_active;
+
+static volatile bool s_rx_hold;
+
+bool uarts_hold_begin(int idx)
+{
+    if (idx < 0 || idx >= s_nbr || uarts_clients() > 0)
+    {
+        return false;
+    }
+    s_rx_hold = true;
+    return true;
+}
+
+void uarts_hold_end(int idx)
+{
+    s_rx_hold = false;
+}
+
+bool uarts_probe_begin(int idx)
+{
+    if (idx < 0 || idx >= s_nbr || uarts_clients() > 0)
+    {
+        return false;
+    }
+    s_probe_active = true;
+    uart_flush_input(s_br[idx].uart);
+    return true;
+}
+
+void uarts_probe_end(int idx)
+{
+    s_probe_active = false;
+    if (idx >= 0 && idx < s_nbr)
+    {
+        uart_flush_input(s_br[idx].uart);
+    }
+}
+
+int uarts_probe_write(int idx, const uint8_t *data, size_t len)
+{
+    if (idx < 0 || idx >= s_nbr)
+    {
+        return -1;
+    }
+    return uart_write_bytes(s_br[idx].uart, data, len) < 0 ? -1 : (int)len;
+}
+
+int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms)
+{
+    if (idx < 0 || idx >= s_nbr)
+    {
+        return -1;
+    }
+    return uart_read_bytes(s_br[idx].uart, buf, len, pdMS_TO_TICKS(timeout_ms));
+}
+
 extern SysVarsStruct vars;
 
 int uarts_clients(void)
@@ -95,6 +153,16 @@ static void uart_rx_task(void *arg)
     uint8_t *buf = malloc(BUF_SIZE);
     for (;;)
     {
+        if (s_rx_hold)
+        {
+            vTaskDelay(pdMS_TO_TICKS(10)); // bytes stay in the driver ring for the WS owner
+            continue;
+        }
+        if (s_probe_active)
+        {
+            vTaskDelay(pdMS_TO_TICKS(10)); // the probe owns the radio right now
+            continue;
+        }
         int n = uart_read_bytes(b->uart, buf, BUF_SIZE, pdMS_TO_TICKS(20));
         if (n <= 0)
         {

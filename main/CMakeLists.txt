@@ -9,6 +9,9 @@ idf_component_register(
         uarts.c 
         zb_ctl.c
         chip.c
+        zbprobe.c
+        mtproxy.c
+        wsbridge.c
         per.c
         timesync.c
         events.c
@@ -26,6 +29,8 @@ idf_component_register(
 )
 
 littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
+
+
 
 # Firmware version = build date (YYYYMMDD), overrides const/version.h
 string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")

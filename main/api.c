@@ -970,6 +970,17 @@ static esp_err_t api_get_handler(httpd_req_t *req)
             return send_json(req, hw_state());
         if (strcmp(val, "chip") == 0)
             return send_json(req, chip_info_json());
+        if (strcmp(val, "zbPing") == 0 || strcmp(val, "zbVersion") == 0)
+        {
+            cJSON *r = zb_probe(strcmp(val, "zbPing") == 0 ? 0 : 1);
+            if (!r)
+            {
+                httpd_resp_set_status(req, "409 Conflict");
+                httpd_resp_set_type(req, HTTPD_TYPE_TEXT);
+                return httpd_resp_sendstr(req, "bridge busy");
+            }
+            return send_json(req, r); // send_json deletes r
+        }
         if (strcmp(val, "timeZones") == 0)
         {
             cJSON *arr = cJSON_CreateArray();
@@ -1278,6 +1289,8 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
     CHECK(httpd_register_uri_handler(server, &save_params_uri));
     CHECK(ota_register(server));
+    CHECK(mtproxy_register(server));
+    CHECK(wsbridge_register(server));
     CHECK(httpd_register_uri_handler(server, &file_download));
 
     // CHECK(httpd_register_uri_handler(server, &save_element));
