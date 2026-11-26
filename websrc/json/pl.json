@@ -271,7 +271,6 @@
       },
       "te": "Ethernet",
       "tm": "MQTT",
-      "tvh": "Husarnet",
       "tw": "WiFi",
       "wgc": {
         "ed": "Adres punktu końcowego",
@@ -355,12 +354,6 @@
       "eznr": "Wymaż NVRAM"
     },
     "vp": {
-      "hn": {
-        "du": "Adres URL panelu kontrolnego (pozostaw „domyślny”)",
-        "hn": "Nazwa hosta dla Twojego urządzenia",
-        "jc": "Dołącz do kodu dla swojej sieci",
-        "tt": "Konfiguracja Husarnet (w fazie rozwoju)"
-      },
       "wg": {
         "ea": "Adres równorzędnego punktu końcowego",
         "ep": "Port równorzędnego punktu końcowego",

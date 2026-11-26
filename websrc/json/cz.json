@@ -42,7 +42,6 @@
         "ed": "Adresa koncového bodu",
         "pip": "Peer IP adresa"
       },
-      "tvh": "Husarnet",
       "wc": {
         "mcl": "Klient",
         "map": "AP"
@@ -223,12 +222,6 @@
         "md": "Nastavit jako výchozí",
         "psk": "Předsdílený klíč",
         "lp": "Místní port"
-      },
-      "hn": {
-        "tt": "Konfigurace Husarnet (ve vývoji)",
-        "jc": "Připojit kód pro vaši síť",
-        "hn": "Název hostitele pro vaše zařízení",
-        "du": "Adresa URL hlavního panelu (nechat „výchozí“)"
       }
     },
     "se": {

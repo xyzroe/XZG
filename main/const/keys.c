@@ -37,10 +37,6 @@ const char *wgAllowedMaskKey = "wgAllowedMask";
 const char *wgMakeDefaultKey = "wgMakeDefault";
 const char *wgPreSharedKeyKey = "wgPreSharedKey";
 
-const char *hnEnableKey = "hnEnable";
-const char *hnJoinCodeKey = "hnJoinCode";
-const char *hnHostNameKey = "hnHostName";
-const char *hnDashUrlKey = "hnDashUrl";
 
 const char *mqttConfigKey = "mqtt-config";
 const char *mqttSuffixKey = "mqtt%s";

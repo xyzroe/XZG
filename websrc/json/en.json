@@ -44,7 +44,6 @@
         "ed": "Endpoint address",
         "pip": "Peer IP address"
       },
-      "tvh": "Husarnet",
       "wc": {
         "mcl": "Client",
         "map": "AP"
@@ -225,12 +224,6 @@
         "md": "Make default",
         "psk": "Pre-shared key",
         "lp": "Local port"
-      },
-      "hn": {
-        "tt": "Husarnet config",
-        "jc": "Join Code for your network",
-        "hn": "Host name for your device",
-        "du": "Dashboard URL (leave 'default')"
       }
     },
     "se": {

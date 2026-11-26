@@ -317,11 +317,6 @@ typedef struct
   bool wgMakeDefault;
   char wgPreSharedKey[50];
 
-  // Husarnet
-  bool hnEnable;
-  char hnJoinCode[80];
-  char hnHostName[30];
-  char hnDashUrl[60];
 } VpnConfigStruct;
 
 // MQTT configuration structure

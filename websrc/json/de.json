@@ -271,7 +271,6 @@
       },
       "te": "Ethernet",
       "tm": "MQTT",
-      "tvh": "Husarnet",
       "tw": "W-lan",
       "wgc": {
         "ed": "Endpunktadresse",
@@ -355,27 +354,6 @@
       "eznr": "NVRAM löschen"
     },
     "vp": {
-      "hn": {
-        "du": "Dashboard-URL (Standardeinstellung belassen)",
-        "hn": "Hostname für Ihr Gerät",
-        "jc": "Join Code für Ihr Netzwerk",
-        "tt": "Husarnet-Konfiguration (in Entwicklung)"
-      },
-      "wg": {
-        "ea": "Adresse des Endpunkt-Peers",
-        "ep": "Port des Endpunkt-Peers",
-        "epk": "Öffentlicher Schlüssel des Endpunkt-Peers",
-        "lip": "IP-Adresse der lokalen Schnittstelle",
-        "lpk": "Privater Schlüssel der lokalen Schnittstelle",
-        "tt": "WireGuard-Konfiguration",
-        "aip": "Erlaubte IP-Adressen",
-        "am": "Erlaubte Maske",
-        "lgw": "Lokales Gateway",
-        "lsn": "Lokales Subnetz",
-        "md": "Zum Standard machen",
-        "psk": "Geteilter Schlüssel",
-        "lp": "Lokales Port"
-      }
     },
     "zi": {
       "cfg": {

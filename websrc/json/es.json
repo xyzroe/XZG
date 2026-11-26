@@ -268,7 +268,6 @@
       },
       "te": "Ethernet",
       "tm": "MQTT",
-      "tvh": "Husarnet",
       "tw": "Wifi",
       "wgc": {
         "ed": "Dirección del endpoint",
@@ -352,12 +351,6 @@
       "eznr": "Borrar NVRAM"
     },
     "vp": {
-      "hn": {
-        "du": "URL del panel (deje 'predeterminado')",
-        "hn": "Nombre de host para su dispositivo",
-        "jc": "Código de Únete a tu red",
-        "tt": "Configuración de Husarnet (en desarrollo)"
-      },
       "wg": {
         "ea": "Dirección del endpoint",
         "ep": "Puerto del endpoint",

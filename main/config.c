@@ -175,10 +175,6 @@ void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const c
     cJSON_AddStringToObject(obj, wgAllowedMaskKey, ip4addr_ntoa(&config->wgAllowedMask));
     cJSON_AddBoolToObject(obj, wgMakeDefaultKey, config->wgMakeDefault);
     cJSON_AddStringToObject(obj, wgPreSharedKeyKey, config->wgPreSharedKey);
-    cJSON_AddBoolToObject(obj, hnEnableKey, config->hnEnable);
-    cJSON_AddStringToObject(obj, hnJoinCodeKey, config->hnJoinCode);
-    cJSON_AddStringToObject(obj, hnHostNameKey, config->hnHostName);
-    cJSON_AddStringToObject(obj, hnDashUrlKey, config->hnDashUrl);
     */
 
     char keyBuffer[64]; // Buffer for key formatting
@@ -196,10 +192,6 @@ void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const c
     cJSON_AddStringToObject(obj, formatKey(wgAllowedMaskKey, suffix, keyBuffer, sizeof(keyBuffer)), ip4addr_ntoa(&config->wgAllowedMask));
     cJSON_AddBoolToObject(obj, formatKey(wgMakeDefaultKey, suffix, keyBuffer, sizeof(keyBuffer)), config->wgMakeDefault);
     cJSON_AddStringToObject(obj, formatKey(wgPreSharedKeyKey, suffix, keyBuffer, sizeof(keyBuffer)), config->wgPreSharedKey);
-    cJSON_AddBoolToObject(obj, formatKey(hnEnableKey, suffix, keyBuffer, sizeof(keyBuffer)), config->hnEnable);
-    cJSON_AddStringToObject(obj, formatKey(hnJoinCodeKey, suffix, keyBuffer, sizeof(keyBuffer)), config->hnJoinCode);
-    cJSON_AddStringToObject(obj, formatKey(hnHostNameKey, suffix, keyBuffer, sizeof(keyBuffer)), config->hnHostName);
-    cJSON_AddStringToObject(obj, formatKey(hnDashUrlKey, suffix, keyBuffer, sizeof(keyBuffer)), config->hnDashUrl);
 }
 
 void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *obj)
@@ -287,10 +279,6 @@ void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj)
     getIpFromJson(obj, wgAllowedMaskKey, &config->wgAllowedMask, NETWORK_MASK);
     config->wgMakeDefault = getBoolFromJson(obj, wgMakeDefaultKey, false);
     strlcpy(config->wgPreSharedKey, getStringFromJson(obj, wgPreSharedKeyKey, ""), sizeof(config->wgPreSharedKey));
-    config->hnEnable = getBoolFromJson(obj, hnEnableKey, false);
-    strlcpy(config->hnJoinCode, getStringFromJson(obj, hnJoinCodeKey, ""), sizeof(config->hnJoinCode));
-    strlcpy(config->hnHostName, getStringFromJson(obj, hnHostNameKey, ""), sizeof(config->hnHostName));
-    strlcpy(config->hnDashUrl, getStringFromJson(obj, hnDashUrlKey, ""), sizeof(config->hnDashUrl));
 }
 
 void saveJsonToNvs(const char *key, const cJSON *json)

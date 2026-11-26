@@ -271,7 +271,6 @@
       },
       "te": "Ethernet",
       "tm": "MQTT",
-      "tvh": "Husarnet",
       "tw": "Wifi",
       "wgc": {
         "ed": "Adresse du point de terminaison",
@@ -355,12 +354,6 @@
       "eznr": "Effacer la NVRAM"
     },
     "vp": {
-      "hn": {
-        "du": "URL du tableau de bord (laisser « par défaut »)",
-        "hn": "Nom d'hôte de votre appareil",
-        "jc": "Rejoignez Code pour votre réseau",
-        "tt": "Configuration Husarnet (en cours de développement)"
-      },
       "wg": {
         "ea": "Adresse du homologue du point de terminaison",
         "ep": "Port du homologue du point de terminaison",

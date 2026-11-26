@@ -271,7 +271,6 @@
       },
       "te": "Ethernet",
       "tm": "MQTT",
-      "tvh": "Husarnet",
       "tw": "Wifi",
       "wgc": {
         "ed": "Indirizzo dell'endpoint",
@@ -355,12 +354,6 @@
       "eznr": "Cancella NVRAM"
     },
     "vp": {
-      "hn": {
-        "du": "URL della dashboard (lasciare \"predefinito\")",
-        "hn": "Nome host per il tuo dispositivo",
-        "jc": "Unisciti al codice per la tua rete",
-        "tt": "Configurazione Husarnet (in fase di sviluppo)"
-      },
       "wg": {
         "ea": "Indirizzo del peer endpoint",
         "ep": "Porta del peer endpoint",

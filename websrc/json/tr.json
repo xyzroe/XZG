@@ -271,7 +271,6 @@
       },
       "te": "ethernet",
       "tm": "MQTT",
-      "tvh": "Husarnet",
       "tw": "Wifi",
       "wgc": {
         "ed": "Uç nokta adresi",
@@ -355,12 +354,6 @@
       "eznr": "NVRAM'ı sil"
     },
     "vp": {
-      "hn": {
-        "du": "Kontrol Paneli URL'si ('varsayılan'ı bırakın)",
-        "hn": "Cihazınız için ana bilgisayar adı",
-        "jc": "Ağınız için Code'a katılın",
-        "tt": "Husarnet yapılandırması (geliştirilme aşamasında)"
-      },
       "wg": {
         "ea": "Uç nokta eşinin adresi",
         "ep": "Uç nokta eşinin bağlantı noktası",

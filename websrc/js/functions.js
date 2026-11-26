@@ -603,11 +603,6 @@ function loadPage(url) {
         } else {
           WgInputDsbl(true);
         }
-        if ($("#hnEnable").prop(chck)) {
-          HnInputDsbl(false);
-        } else {
-          HnInputDsbl(true);
-        }
       });
       break;
     case api.pages.API_PAGE_NETWORK.str:
@@ -735,7 +730,7 @@ function localizeTitle(url) {
       break;
   }
   $("[id='pageName']").text(page_title); //update page name
-  $("title[id='pageName']").text(page_title + " - XZG"); //update page title
+  $("title[id='pageName']").text(page_title + " - " + hostName); //update page title
 }
 
 function apiGetPage(page, doneCall, loader = true) {
@@ -853,6 +848,7 @@ function apiGetPage(page, doneCall, loader = true) {
         makeGPIOs();
 
         let selectedTimeZone = null;
+  let hostName = "XZG"; // page title suffix, replaced by the device hostname once known
 
         fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
@@ -1053,17 +1049,6 @@ function showCardDrawIcon(property, values) {
     }
     setIconGlow("vpnIcon", status);
   }
-  if (property === "hnInit") {
-    showDivById("ttHn");
-    let status;
-
-    if (values[property] === 1) {
-      status = IconsStatusCodes.OK;
-    } else {
-      status = IconsStatusCodes.ERROR;
-    }
-    setIconGlow("vpnIcon", status);
-  }
 }
 
 function updateTooltips() {
@@ -1192,6 +1177,9 @@ function dataReplace(values, navOnly = false) {
       } else if (values[property] == 3) {
         document.querySelectorAll(".zfs_thread").forEach((card) => card.classList.add("selected"));
       }
+    }
+    if (property == "hostname" && values[property]) {
+      hostName = values[property];
     }
     if (property == "ethIPv6") {
       showDivById("ethIPv6Row");
@@ -1398,7 +1386,6 @@ function dataReplace(values, navOnly = false) {
           break;
 
         case "wgInit":
-        case "hnInit":
           if (valueToSet) {
             valueToSet = i18next.t("c.init");
           } else {
@@ -2913,12 +2900,6 @@ function WgInputDsbl(state) {
   $("#wgAllowedMask").prop(disbl, state);
   $("#wgMakeDefault").prop(disbl, state);
   $("#wgPreSharedKey").prop(disbl, state);
-}
-
-function HnInputDsbl(state) {
-  $("#hnJoinCode").prop(disbl, state);
-  $("#hnHostName").prop(disbl, state);
-  $("#hnDashUrl").prop(disbl, state);
 }
 
 function SeqInputDsbl(state) {

@@ -271,7 +271,6 @@
       },
       "te": "Ethernet",
       "tm": "MQTT",
-      "tvh": "Husarnet",
       "tw": "Wi-fi",
       "wgc": {
         "ed": "Endereço do terminal",
@@ -355,12 +354,6 @@
       "eznr": "Apagar NVRAM"
     },
     "vp": {
-      "hn": {
-        "du": "URL do painel (deixe 'padrão')",
-        "hn": "Nome do host do seu dispositivo",
-        "jc": "Código de adesão para sua rede",
-        "tt": "Configuração Husarnet (em desenvolvimento)"
-      },
       "wg": {
         "ea": "Endereço do ponto final",
         "ep": "Porta do ponto final",
