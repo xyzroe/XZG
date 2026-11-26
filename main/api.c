@@ -548,6 +548,7 @@ cJSON *getRootData(bool update_only)
     }
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     cJSON_AddStringToObject(json, "deviceId", vars.deviceId);
+    cJSON_AddStringToObject(json, hostnameKey, networkCfg.hostname); // page title suffix
     cJSON_AddNumberToObject(json, "hwStatus", hwConfig.status);
     if (vars.oneWireIs)
     {

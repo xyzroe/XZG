@@ -10,6 +10,7 @@
 #include "board.h"
 #include "eth.h"
 #include "wifi.h"
+#include "mqtt.h"
 #include "webserver.h"
 #include "net_mdns.h"
 #include "temp1w.h"
@@ -102,6 +103,7 @@ void app_main(void)
     temp1w_start(hwConfig.mist.oneWirePin);
     timesync_start();
     uarts_start(&hwConfig, systemCfg.workMode);
+    mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
 
     ESP_LOGW(TAG, "%s started", vars.deviceId);
 }
