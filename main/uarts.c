@@ -1,6 +1,7 @@
 #include "uarts.h"
 #include "per.h"
 #include "zb_ctl.h"
+#include "soc/soc_caps.h"
 
 #define BUF_SIZE 1024
 #define MAX_CONN MAX_SOCKET_CLIENTS
@@ -269,11 +270,18 @@ static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
         .rx_flow_ctrl_thresh = 122,
         .source_clk = UART_SCLK_DEFAULT,
     };
-    ESP_ERROR_CHECK(uart_driver_install(uart_num, BUF_SIZE * 4, BUF_SIZE * 2, 0, NULL, 0));
-    ESP_ERROR_CHECK(uart_param_config(uart_num, &cfg));
-    ESP_ERROR_CHECK(uart_set_pin(uart_num, c->txPin, c->rxPin,
-                                 c->flowCtrl ? c->rtsPin : UART_PIN_NO_CHANGE,
-                                 c->flowCtrl ? c->ctsPin : UART_PIN_NO_CHANGE));
+    // wrong pins from the web UI must not crash the device: log and skip this bridge
+    if (uart_driver_install(uart_num, BUF_SIZE * 4, BUF_SIZE * 2, 0, NULL, 0) != ESP_OK ||
+        uart_param_config(uart_num, &cfg) != ESP_OK ||
+        uart_set_pin(uart_num, c->txPin, c->rxPin,
+                     c->flowCtrl ? c->rtsPin : UART_PIN_NO_CHANGE,
+                     c->flowCtrl ? c->ctsPin : UART_PIN_NO_CHANGE) != ESP_OK)
+    {
+        ESP_LOGE("bridge", "UART%d: invalid pins tx %d rx %d, bridge not started", uart_num, c->txPin, c->rxPin);
+        uart_driver_delete(uart_num);
+        s_nbr--;
+        return false;
+    }
     ESP_LOGI("bridge", "UART%d tx %d rx %d baud %d, %s", uart_num, c->txPin, c->rxPin, cfg.baud_rate,
              b->link == USB ? "USB" : "TCP");
 
@@ -299,5 +307,7 @@ void uarts_start(const ThisConfigStruct *hw, bool usb_mode)
 {
     zb_ctl_init(&hw->uart1);
     start_one(&hw->uart1, UART_NUM_1, usb_mode);
+#if SOC_UART_HP_NUM > 2
     start_one(&hw->uart2, UART_NUM_2, false);
+#endif
 }
