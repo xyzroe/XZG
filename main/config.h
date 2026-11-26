@@ -390,7 +390,7 @@ void serializeMqttConfigToJson(const MqttConfigStruct *config, cJSON *obj, const
 void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const char *suffix);
 void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *obj);
 void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *obj);
-void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj);
+void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj, const char *suffix);
 void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj);
 
 /*

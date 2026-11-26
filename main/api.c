@@ -1080,6 +1080,48 @@ static cJSON *parse_form(char *body)
     return form;
 }
 
+// Generic save for plain config pages: serialize the current config, overlay the form
+// (unchecked checkboxes default to 0), deserialize back and persist.
+static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
+{
+    static const char *const mqtt_checks[] = {"mqttEnable", "mqttDiscovery", NULL};
+    static const char *const vpn_checks[] = {"wgEnable", "wgMakeDefault", NULL};
+    cJSON *cfg = cJSON_CreateObject();
+    const char *const *checks;
+
+    if (page == API_PAGE_MQTT)
+    {
+        serializeMqttConfigToJson(&mqttCfg, cfg, mqttSuffixKey);
+        checks = mqtt_checks;
+    }
+    else // API_PAGE_VPN
+    {
+        serializeVpnConfigToJson(&vpnCfg, cfg, NULL);
+        checks = vpn_checks;
+    }
+    for (size_t i = 0; checks[i]; i++)
+    {
+        if (!cJSON_GetObjectItem(form, checks[i]))
+        {
+            cJSON_AddStringToObject(form, checks[i], "0");
+        }
+    }
+    overlay_form(cfg, form);
+    if (page == API_PAGE_MQTT)
+    {
+        deserializeMqttConfigFromJson(&mqttCfg, cfg, mqttSuffixKey);
+        saveMqttConfig(&mqttCfg);
+        *restart = true; // the client starts at boot
+    }
+    else
+    {
+        deserializeVpnConfigFromJson(&vpnCfg, cfg);
+        saveVpnConfig(&vpnCfg);
+    }
+    cJSON_Delete(cfg);
+    return ESP_OK;
+}
+
 static esp_err_t save_params_handler(httpd_req_t *req)
 {
     if (req->content_len <= 0 || req->content_len > MAX_POST_SIZE)
@@ -1168,6 +1210,10 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         hw_from_form(&hwConfig, form);
         saveHwConfig(&hwConfig);
         restart = true;
+        break;
+    case API_PAGE_MQTT:
+    case API_PAGE_VPN:
+        err = save_cfg_page(page, form, &restart);
         break;
     default:
         err = ESP_ERR_NOT_SUPPORTED;

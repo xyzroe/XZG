@@ -251,17 +251,18 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     config->updAutoInst = getBoolFromJson(obj, updAutoInstKey, false);
 }
 
-void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj)
+void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj, const char *suffix)
 {
-    config->enable = getBoolFromJson(obj, enableKey, false);
-    strlcpy(config->server, getStringFromJson(obj, serverKey, ""), sizeof(config->server));
-    config->port = getIntFromJson(obj, portKey, 1883);
-    strlcpy(config->user, getStringFromJson(obj, userKey, ""), sizeof(config->user));
-    strlcpy(config->pass, getStringFromJson(obj, passKey, ""), sizeof(config->pass));
-    strlcpy(config->topic, getStringFromJson(obj, topicKey, "XZG"), sizeof(config->topic));
-    config->updateInt = getIntFromJson(obj, updateKey, 60);
-    config->discovery = getBoolFromJson(obj, discoveryKey, true);
-    config->reconnectInt = getIntFromJson(obj, reconnectKey, 15);
+    char keyBuffer[64];
+    config->enable = getBoolFromJson(obj, formatKey(enableKey, suffix, keyBuffer, sizeof(keyBuffer)), false);
+    strlcpy(config->server, getStringFromJson(obj, formatKey(serverKey, suffix, keyBuffer, sizeof(keyBuffer)), ""), sizeof(config->server));
+    config->port = getIntFromJson(obj, formatKey(portKey, suffix, keyBuffer, sizeof(keyBuffer)), 1883);
+    strlcpy(config->user, getStringFromJson(obj, formatKey(userKey, suffix, keyBuffer, sizeof(keyBuffer)), ""), sizeof(config->user));
+    strlcpy(config->pass, getStringFromJson(obj, formatKey(passKey, suffix, keyBuffer, sizeof(keyBuffer)), ""), sizeof(config->pass));
+    strlcpy(config->topic, getStringFromJson(obj, formatKey(topicKey, suffix, keyBuffer, sizeof(keyBuffer)), "XZG"), sizeof(config->topic));
+    config->updateInt = getIntFromJson(obj, formatKey(updateKey, suffix, keyBuffer, sizeof(keyBuffer)), 60);
+    config->discovery = getBoolFromJson(obj, formatKey(discoveryKey, suffix, keyBuffer, sizeof(keyBuffer)), true);
+    config->reconnectInt = getIntFromJson(obj, formatKey(reconnectKey, suffix, keyBuffer, sizeof(keyBuffer)), 15);
 }
 
 void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj)
@@ -408,7 +409,7 @@ void loadMqttConfig(MqttConfigStruct *config)
     {
         json = cJSON_CreateObject();
     }
-    deserializeMqttConfigFromJson(config, json);
+    deserializeMqttConfigFromJson(config, json, NULL);
     cJSON_Delete(json);
 }
 
