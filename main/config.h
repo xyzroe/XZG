@@ -331,7 +331,9 @@ typedef struct
   // bool retain; // commented as per the structure definition
   uint16_t updateInt;
   bool discovery; // Home Assistant MQTT discovery, published once per boot
-  bool homed;     // HOMEd Custom: register the device with bindings via command/custom
+  bool homed;
+  char haPrefix[24];
+  char homedPrefix[24];     // HOMEd Custom: register the device with bindings via command/custom
   uint16_t reconnectInt;
   // unsigned long heartbeatTime;
 } MqttConfigStruct;

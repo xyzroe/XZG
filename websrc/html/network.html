@@ -55,42 +55,6 @@
                                 pattern="^[a-zA-Z0-9]+([\-]?[a-zA-Z0-9]+)*$"
                                 data-i18n="p.ge.host.ph[placeholder];p.ge.host.tt[title]" required>
                         </div>
-                        <div class="mb-2">
-                            <label for="refreshLogs" data-i18n="p.ge.refresh.n"></label>
-                            <input class="form-control" id="refreshLogs" type="number" name="refreshLogs" min="1"
-                                max="30" step="1" data-i18n="p.ge.refresh.ph[placeholder];p.ge.refresh.ph[title]"
-                                required>
-                        </div>
-                        <div class="mb-2 form-check form-switch">
-                            <label class="form-check-label" for="disableWeb"
-                                data-i18n="p.se.web.dis;p.se.web.dis[title]"></label>
-                            <input id="disableWeb" class="form-check-input" type="checkbox" role="switch"
-                                name="disableWeb" onclick="">
-                        </div>
-                        <div class="mb-2 form-check form-switch">
-                            <label class="form-check-label" for="webAuth"
-                                data-i18n="p.se.web.auth;p.se.web.auth[title]"></label>
-                            <input id="webAuth" class="form-check-input" type="checkbox" role="switch" name="webAuth"
-                                onclick="SeqInputDsbl(!this.checked)">
-                        </div>
-                        <div id="div_show1">
-                            <div class="mb-2">
-                                <label for="webUser" data-i18n="c.user"></label>
-                                <input class="form-control" id="webUser" disabled="" name="webUser" required>
-                            </div>
-                            <div class="mb-2">
-                                <label for="webPass" data-i18n="c.pass"></label>
-                                <div class="input-group mb-3">
-                                    <input type="password" id="webPass" class="form-control" placeholder="Password"
-                                        aria-label="Password" aria-describedby="tglPassViewVisibility" name="webPass"
-                                        disabled="" required>
-                                    <button class="btn inline_btn" type="button" id="tglPassViewVisibility"
-                                        onclick="tglPassView(this)"><svg viewBox="0 0 16 16" class="inline_icon">
-                                            <use xlink:href="/img/icons.svg#eye-fill"></use>
-                                        </svg></button>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -99,12 +63,6 @@
                 <div class="card">
                     <div class="card-header fw-bold" data-i18n="p.se.desc"></div>
                     <div class="card-body">
-                        <div class="mb-2 form-check form-switch">
-                            <label class="form-check-label" for="fwEnabled"
-                                data-i18n="p.se.fw.desc;p.se.fw.desc[title]"></label>
-                            <input id="fwEnabled" class="form-check-input" type="checkbox" role="switch"
-                                name="fwEnabled" onclick="SeqInputDsblFw(!this.checked)">
-                        </div>
                         <div class="mb-2">
                             <label for="fwIp" data-i18n="p.se.fw.ip"></label>
                             <input class="form-control" id="fwIp" disabled="" name="fwIp" placeholder="192.168.x.x"
@@ -171,22 +129,6 @@
                                 <option  value="8">LR</option>
                                 </select></div>
                             -->
-                                <div class="mb-2">
-                                    <label for="wifiPwr" data-i18n="p.ne.wifi.power"></label>
-                                    <select class="form-select" id="wifiPwr" name="wifiPwr">
-                                        <option value="78">19.5 dBm</option>
-                                        <option value="76">19 dBm</option>
-                                        <option value="74">18.5 dBm</option>
-                                        <option value="68">17 dBm</option>
-                                        <option value="60">15 dBm</option>
-                                        <option value="52">13 dBm</option>
-                                        <option value="44">11 dBm</option>
-                                        <option value="34">8.5 dBm</option>
-                                        <option value="28">7 dBm</option>
-                                        <option value="20">5 dBm</option>
-                                        <option value="8">2 dBm</option>
-                                    </select>
-                                </div>
                                 <div class="mb-2">
                                     <label for="wifiIp" data-i18n="p.ne.ip"></label>
                                     <input class="form-control" id="wifiIp" name="wifiIp" placeholder="192.168.x.x">

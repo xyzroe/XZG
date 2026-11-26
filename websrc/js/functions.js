@@ -924,6 +924,7 @@ function apiGetPage(page, doneCall, loader = true) {
 
 function showDivById(divId) {
   $("#" + divId).removeAttr("hidden");
+  setTimeout(relayoutMasonry, 0);
 }
 
 function getReadableTime(beginTime) {
@@ -1668,17 +1669,8 @@ let masonrySig = "";
 function relayoutMasonry() {
   const $m = $(".masonry");
   if (!$m.length || typeof $m.masonry !== "function") return;
-  const sig = $m
-    .children()
-    .map(function () {
-      return this.offsetHeight;
-    })
-    .get()
-    .join(",");
-  if (sig !== masonrySig) {
-    masonrySig = sig;
-    $m.masonry();
-  }
+  $m.masonry("reloadItems");
+  $m.masonry("layout");
 }
 
 function connectEvents() {
@@ -2872,8 +2864,6 @@ function WifiEnbl(state) {
   var dhcpEnabled = $("#wifiDhcp").is(":checked");
   $("#wifiSsid").prop(disbl, state);
   $("#wifiPass").prop(disbl, state);
-  $("#wifiMode").prop(disbl, state);
-  $("#wifiPwr").prop(disbl, state);
   if (dhcpEnabled) {
     $("#wifiDhcp").prop(disbl, state);
     $("#wifiIp").prop(disbl, true);
@@ -2916,6 +2906,8 @@ function mqttInputDsbl(state) {
   $("#mqttUpdate").prop(disbl, state);
   $("#mqttDiscovery").prop(disbl, state);
   $("#mqttHomed").prop(disbl, state);
+  $("#mqttHaPrefix").prop(disbl, state);
+  $("#mqttHomedPrefix").prop(disbl, state);
   $("#mqttReconnect").prop(disbl, state);
 }
 

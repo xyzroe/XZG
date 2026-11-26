@@ -196,6 +196,7 @@
         "tt": "💡 Включите это для функции обнаружения MQTT в Home Assistant."
       },
       "homed": {"n": "HOMEd Custom"},
+      "hap": {"n": "Префикс Home Assistant"},
       "enb": "Включите это, чтобы активировать MQTT",
       "interval": {
         "n": "Интервал",
@@ -268,7 +269,8 @@
         "ent": "записи",
         "du": "Время работы устройства",
         "lt": "Местное время",
-        "et1": "1-Wire Температура"
+        "et1": "1-Wire Температура",
+        "idf": "ESP-IDF version"
       },
       "te": "Ethernet",
       "tm": "MQTT",

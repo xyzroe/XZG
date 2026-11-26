@@ -265,7 +265,8 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
     char *js = cJSON_PrintUnformatted(root);
     if (js)
     {
-        suspendable_publish(c, "homed/command/custom", js, 0, 0); // a command: not retained
+        snprintf(topic_cmd, sizeof(topic_cmd), "%s/command/custom", mqttCfg.homedPrefix);
+        suspendable_publish(c, topic_cmd, js, 0, 0); // a command: not retained
         free(js);
     }
     cJSON_Delete(root);
@@ -287,8 +288,14 @@ void mqtt_start(void)
     snprintf(s_cmd_rst, sizeof(s_cmd_rst), "%s/cmd/rst", mqttCfg.topic);
     snprintf(s_cmd_bsl, sizeof(s_cmd_bsl), "%s/cmd/bsl", mqttCfg.topic);
     snprintf(s_cmd_rejoin, sizeof(s_cmd_rejoin), "%s/cmd/rejoin", mqttCfg.topic);
-    snprintf(s_disc_temp, sizeof(s_disc_temp), "homeassistant/sensor/%s/temp/config", vars.deviceId);
-    snprintf(s_disc_heap, sizeof(s_disc_heap), "homeassistant/sensor/%s/heap/config", vars.deviceId);
+    strlcpy(s_disc_temp, mqttCfg.haPrefix, sizeof(s_disc_temp));
+    strlcat(s_disc_temp, "/sensor/", sizeof(s_disc_temp));
+    strlcat(s_disc_temp, vars.deviceId, sizeof(s_disc_temp));
+    strlcat(s_disc_temp, "/temp/config", sizeof(s_disc_temp));
+    strlcpy(s_disc_heap, mqttCfg.haPrefix, sizeof(s_disc_heap));
+    strlcat(s_disc_heap, "/sensor/", sizeof(s_disc_heap));
+    strlcat(s_disc_heap, vars.deviceId, sizeof(s_disc_heap));
+    strlcat(s_disc_heap, "/heap/config", sizeof(s_disc_heap));
     snprintf(s_uniq_temp, sizeof(s_uniq_temp), "%s-temp", vars.deviceId);
     snprintf(s_uniq_heap, sizeof(s_uniq_heap), "%s-heap", vars.deviceId);
 

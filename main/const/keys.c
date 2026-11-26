@@ -49,6 +49,8 @@ const char *topicKey = "topic";
 // const char *intervalKey = "interval";
 const char *updateKey = "update";
 const char *discoveryKey = "discovery";
+const char *haPrefixKey = "haPrefix";
+const char *homedPrefixKey = "homedPrefix";
 const char *homedKey = "homed";
 const char *reconnectKey = "reconnect";
 

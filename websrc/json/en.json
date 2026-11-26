@@ -33,7 +33,8 @@
         "efss": "File system",
         "du": "Operating time",
         "lt": "Local time",
-        "et1": "1W Temperature"
+        "et1": "1W Temperature",
+        "idf": "ESP-IDF version"
       },
       "te": "Ethernet",
       "tw": "WiFi",
@@ -197,6 +198,7 @@
         "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
       },
       "homed": {"n": "HOMEd Custom"},
+      "hap": {"n": "Home Assistant prefix"},
       "user": {
         "ph": "Username",
         "tt": "Enter username from your MQTT server"
