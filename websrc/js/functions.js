@@ -1147,12 +1147,23 @@ function extractTime(dateStr) {
   }
 }
 
-// Shortens a long IPv6 address to "head...tail" (full address stays in the title attribute).
-function shortenIPv6(addr) {
+// RFC 5952 compression: lowercase hex, longest run of zero groups replaced with "::".
+function compressIPv6(addr) {
   if (typeof addr !== "string" || !addr.includes(":")) return addr;
-  const groups = addr.split(":");
-  if (groups.length <= 4) return addr;
-  return groups.slice(0, 2).join(":") + "\u2026" + groups.slice(-2).join(":");
+  const parts = addr.split(":");
+  if (parts.length !== 8) return addr;
+  const groups = parts.map((g) => parseInt(g, 16));
+  if (groups.some((g) => Number.isNaN(g))) return addr;
+  let bestS = -1, bestL = 0, curS = -1, curL = 0;
+  for (let i = 0; i < 8; i++) {
+    if (groups[i] === 0) {
+      if (curS < 0) { curS = i; curL = 1; } else { curL++; }
+      if (curL > bestL) { bestL = curL; bestS = curS; }
+    } else { curS = -1; curL = 0; }
+  }
+  const hex = groups.map((g) => g.toString(16));
+  if (bestL < 2) return hex.join(":");
+  return hex.slice(0, bestS).join(":") + "::" + hex.slice(bestS + bestL).join(":");
 }
 
 function dataReplace(values, navOnly = false) {
@@ -1397,9 +1408,12 @@ function dataReplace(values, navOnly = false) {
 
         case "ethIPv6":
         case "wifiIPv6":
-          // long IPv6 addresses are shortened to head...tail, full value in the title
-          $(this).attr("title", valueToSet);
-          valueToSet = shortenIPv6(valueToSet);
+          {
+            // RFC 5952 compressed form, linked like IPv4 (full address in the title)
+            const compressed = compressIPv6(valueToSet);
+            $(this).attr("title", compressed);
+            valueToSet = '<a href="http://[' + compressed + ']">' + compressed + "</a>";
+          }
           break;
       }
 
