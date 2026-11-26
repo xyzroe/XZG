@@ -2,6 +2,7 @@
 #include "per.h"
 #include "zb_ctl.h"
 #include "soc/soc_caps.h"
+#include "mqtt.h"
 
 #define BUF_SIZE 1024
 #define MAX_CONN MAX_SOCKET_CLIENTS
@@ -19,6 +20,12 @@ typedef struct
 
 static bridge_t s_br[2];
 static int s_nbr;
+
+// Exclusive flash mode (upstream issue #70): while a client is flashing the radio,
+// new TCP clients are refused and MQTT publish is paused. Auto-leave after idle.
+#define FLASH_IDLE_MS 300000 // 5 min without network -> UART traffic
+static volatile bool s_exclusive;
+static uint32_t s_last_rx_ms;
 
 extern SysVarsStruct vars;
 
@@ -165,6 +172,11 @@ static void tcp_task(void *arg)
 
     for (;;)
     {
+        if (s_exclusive && (uint32_t)(now_ms() - s_last_rx_ms) > FLASH_IDLE_MS)
+        {
+            ESP_LOGW("bridge", "flash mode idle timeout, leaving");
+            uarts_exclusive(false);
+        }
         fd_set rs;
         FD_ZERO(&rs);
         FD_SET(ls, &rs);
@@ -191,6 +203,16 @@ static void tcp_task(void *arg)
             int s = accept(ls, (struct sockaddr *)&ca, &cl);
             if (s >= 0)
             {
+                if (s_exclusive && uarts_clients() > 0)
+                {
+                    // flash mode: the flashing client is already connected, refuse everyone else
+                    char ip[16];
+                    inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
+                    ESP_LOGW("bridge", "flash mode: refusing client %s on port %d", ip, b->port);
+                    close(s);
+                    xSemaphoreGive(b->lock); // released below, single path
+                    goto accepted;
+                }
                 int slot = -1;
                 xSemaphoreTake(b->lock, portMAX_DELAY);
                 for (int i = 0; i < MAX_CONN && slot < 0; i++)
@@ -216,6 +238,7 @@ static void tcp_task(void *arg)
                     ESP_LOGW("bridge", "no free slot on port %d", b->port);
                     close(s);
                 }
+accepted:;
                 xSemaphoreGive(b->lock);
             }
         }
@@ -239,6 +262,7 @@ static void tcp_task(void *arg)
             {
                 hexlog("net->uart", buf, n);
                 b->tx_bytes += n;
+                s_last_rx_ms = now_ms();
                 uart_write_bytes(b->uart, buf, n);
             }
         }
@@ -303,9 +327,37 @@ static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
     return true;
 }
 
+bool uarts_set_baud(int idx, int baud)
+{
+    if (idx < 0 || idx >= s_nbr || baud < 1200 || baud > 2000000)
+    {
+        return false;
+    }
+    if (uart_set_baudrate(s_br[idx].uart, baud) != ESP_OK)
+    {
+        return false;
+    }
+    ESP_LOGI("bridge", "UART%d baud -> %d", s_br[idx].uart, baud);
+    return true;
+}
+
+void uarts_exclusive(bool on)
+{
+    s_last_rx_ms = now_ms();
+    if (s_exclusive == on)
+    {
+        return;
+    }
+    s_exclusive = on;
+    mqtt_suspend(on); // no publishes while a client owns the radio
+    ESP_LOGW("bridge", "flash mode %s", on ? "ON: new clients refused, MQTT paused" : "off");
+}
+
+bool uarts_flash_mode(void) { return s_exclusive; }
+
 void uarts_start(const ThisConfigStruct *hw, bool usb_mode)
 {
-    zb_ctl_init(&hw->uart1);
+    zb_ctl_init(hw);
     start_one(&hw->uart1, UART_NUM_1, usb_mode);
 #if SOC_UART_HP_NUM > 2
     start_one(&hw->uart2, UART_NUM_2, false);

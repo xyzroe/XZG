@@ -101,6 +101,7 @@ enum API_CMD_t
     CMD_ESP_FAC_RES = 13,
     CMD_BRD_NAME = 16,
     CMD_HW_DETECT = 17,
+    CMD_UART_BAUD = 18, // &uart=1&baud=115200: runtime change, persisted when baud % 9600 == 0
 };
 
 // void send_sse_message(const char *event, const char *message);

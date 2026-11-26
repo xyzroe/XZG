@@ -17,4 +17,12 @@ typedef struct
 } uart_stats_t;
 bool uarts_stats(int idx, uart_stats_t *out); // idx 0 = UART1 bridge, 1 = UART2 bridge; false if not running
 
+// Runtime baud change of a running bridge (idx 0 = UART1, 1 = UART2). false if the bridge is not running.
+bool uarts_set_baud(int idx, int baud);
+
+// Exclusive flash mode (upstream #70): while a client owns the radio, additional TCP clients
+// are refused and MQTT publish is paused. Auto-leave after 5 min without network traffic.
+void uarts_exclusive(bool on);
+bool uarts_flash_mode(void);
+
 #endif // UARTS_H

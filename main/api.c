@@ -526,6 +526,7 @@ cJSON *getRootData(bool update_only)
         uart_stats_t st;
         char kb[16];
         cJSON_AddNumberToObject(json, "connectedSocketStatus", uarts_clients());
+        cJSON_AddNumberToObject(json, "flashMode", uarts_flash_mode() ? 1 : 0);
         for (int i = 0; i < 2; i++)
         {
             if (!uarts_stats(i, &st))
@@ -813,16 +814,56 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         return ESP_OK;
     case CMD_ZB_RST:
         httpd_resp_sendstr(req, "ok");
-        zb_reset();
+        zb_reset(); // also leaves flash mode
         return ESP_OK;
     case CMD_ZB_BSL:
         httpd_resp_sendstr(req, "ok");
+        uarts_exclusive(true); // flashing begins: no new clients, MQTT paused
         zb_enter_bsl();
         return ESP_OK;
     case CMD_ZB_ROUTER_RECON:
         httpd_resp_sendstr(req, "ok");
-        zb_router_rejoin();
+        zb_router_rejoin(); // also leaves flash mode
         return ESP_OK;
+    case CMD_UART_BAUD:
+    {
+        char ub[8], bb[16];
+        if (httpd_query_key_value(query, "baud", bb, sizeof(bb)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing baud");
+        }
+        int idx = 0; // default: UART1
+        if (httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK)
+        {
+            idx = atoi(ub) - 1;
+        }
+        int baud = atoi(bb);
+        if (baud < 1200 || baud > 2000000)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad baud");
+        }
+        if (!uarts_set_baud(idx, baud))
+        {
+            return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "No such uart");
+        }
+        if (baud % 9600 == 0 && baud / 9600 <= 255)
+        { // fits the 9600-multiplier config field: persist
+            if (idx == 0)
+            {
+                hwConfig.uart1.baudRate = baud / 9600;
+            }
+            else if (idx == 1)
+            {
+                hwConfig.uart2.baudRate = baud / 9600;
+            }
+            saveHwConfig(&hwConfig);
+        }
+        else
+        {
+            ESP_LOGW(TAG_web, "baud %d is not a 9600 multiple: runtime only, not persisted", baud);
+        }
+        return httpd_resp_sendstr(req, "ok");
+    }
     case CMD_ADAP_LAN:
     case CMD_ADAP_USB:
         systemCfg.workMode = atoi(val) == CMD_ADAP_USB ? 1 : 0;
