@@ -156,6 +156,7 @@ void serializeMqttConfigToJson(const MqttConfigStruct *config, cJSON *obj, const
     cJSON_AddStringToObject(obj, formatKey(topicKey, suffix, keyBuffer, sizeof(keyBuffer)), config->topic);
     cJSON_AddNumberToObject(obj, formatKey(updateKey, suffix, keyBuffer, sizeof(keyBuffer)), config->updateInt);
     cJSON_AddBoolToObject(obj, formatKey(discoveryKey, suffix, keyBuffer, sizeof(keyBuffer)), config->discovery);
+    cJSON_AddBoolToObject(obj, formatKey(homedKey, suffix, keyBuffer, sizeof(keyBuffer)), config->homed);
     cJSON_AddNumberToObject(obj, formatKey(reconnectKey, suffix, keyBuffer, sizeof(keyBuffer)), config->reconnectInt);
 }
 
@@ -262,6 +263,7 @@ void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj, c
     strlcpy(config->topic, getStringFromJson(obj, formatKey(topicKey, suffix, keyBuffer, sizeof(keyBuffer)), "XZG"), sizeof(config->topic));
     config->updateInt = getIntFromJson(obj, formatKey(updateKey, suffix, keyBuffer, sizeof(keyBuffer)), 60);
     config->discovery = getBoolFromJson(obj, formatKey(discoveryKey, suffix, keyBuffer, sizeof(keyBuffer)), true);
+    config->homed = getBoolFromJson(obj, formatKey(homedKey, suffix, keyBuffer, sizeof(keyBuffer)), false);
     config->reconnectInt = getIntFromJson(obj, formatKey(reconnectKey, suffix, keyBuffer, sizeof(keyBuffer)), 15);
 }
 

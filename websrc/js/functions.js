@@ -1033,6 +1033,18 @@ function showCardDrawIcon(property, values) {
     setIconGlow("mqttIcon", status);
   }
 
+  if (property === "mqConnect") {
+    showDivById("ttMq");
+    let status;
+
+    if (values[property]) {
+      status = IconsStatusCodes.OK;
+    } else {
+      status = IconsStatusCodes.WARN;
+    }
+    setIconGlow("mqttIcon", status);
+  }
+
   if (property === "wgInit") {
     showDivById("ttWg");
     let status;
@@ -1180,6 +1192,15 @@ function dataReplace(values, navOnly = false) {
     }
     if (property == "hostname" && values[property]) {
       hostName = values[property];
+    }
+    if (property === "mqttEnable") {
+      mqttInputDsbl(!values[property]);
+    }
+    if (property === "wgEnable") {
+      WgInputDsbl(!values[property]);
+    }
+    if (property === "mqConnect") {
+      showDivById("ttMq");
     }
     if (property == "ethIPv6") {
       showDivById("ethIPv6Row");
@@ -2889,8 +2910,9 @@ function mqttInputDsbl(state) {
   $("#mqttUser").prop(disbl, state);
   $("#mqttPass").prop(disbl, state);
   $("#mqttTopic").prop(disbl, state);
-  $("#mqttInterval").prop(disbl, state);
+  $("#mqttUpdate").prop(disbl, state);
   $("#mqttDiscovery").prop(disbl, state);
+  $("#mqttHomed").prop(disbl, state);
   $("#mqttReconnect").prop(disbl, state);
 }
 

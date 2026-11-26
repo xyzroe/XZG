@@ -196,6 +196,7 @@
         "tt": "💡 Włącz tę opcję dla funkcji wykrywania MQTT Home Assistant"
       },
       "enb": "Włącz tę opcję, aby aktywować MQTT",
+      "homed": {"n": "HOMEd"},
       "interval": {
         "n": "Interwał",
         "ph": "Interwał aktualizacji w sekundach",

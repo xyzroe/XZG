@@ -331,6 +331,7 @@ typedef struct
   // bool retain; // commented as per the structure definition
   uint16_t updateInt;
   bool discovery;
+  bool homed;
   uint16_t reconnectInt;
   // unsigned long heartbeatTime;
 } MqttConfigStruct;

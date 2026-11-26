@@ -49,6 +49,7 @@ const char *topicKey = "topic";
 // const char *intervalKey = "interval";
 const char *updateKey = "update";
 const char *discoveryKey = "discovery";
+const char *homedKey = "homed";
 const char *reconnectKey = "reconnect";
 
 const char *systemConfigKey = "system-config";

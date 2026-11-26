@@ -23,7 +23,8 @@ static char s_topic_state[64];                 // <topic>/state
 static char s_topic_cmd[64];                   // <topic>/cmd/+
 static char s_cmd_rst[64], s_cmd_bsl[64], s_cmd_rejoin[64];
 static char s_st_temp[64], s_st_heap[64], s_st_uptime[64], s_st_clients[64]; // <topic>/state/<prop>
-static bool s_discovery_sent; // HA discovery: retained, once per boot is enough
+static bool s_discovery_sent, s_homed_sent; // HA discovery: retained, once per boot is enough
+static char s_topic_expose[64];                // <topic>/expose (HOMEd, retained)
 static char s_disc_temp[MAX_DEV_ID_LONG + 40]; // homeassistant/sensor/<deviceId>/temp/config
 static char s_disc_heap[MAX_DEV_ID_LONG + 40]; // homeassistant/sensor/<deviceId>/heap/config
 static char s_uniq_temp[64], s_uniq_heap[64];
@@ -134,6 +135,31 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             publish_discovery(client); // retained, broker keeps it
             s_discovery_sent = true;
         }
+        if (mqttCfg.homed && !s_homed_sent)
+        {
+            // HOMEd custom: capabilities skeleton for the device database entry
+            char *js = NULL;
+            cJSON *e = cJSON_CreateObject();
+            if (e)
+            {
+                cJSON_AddStringToObject(e, "name", vars.deviceId);
+                cJSON_AddStringToObject(e, "model", "XZG");
+                cJSON_AddStringToObject(e, "status", "online");
+                cJSON *ex = cJSON_AddArrayToObject(e, "exposes");
+                cJSON_AddItemToArray(ex, cJSON_CreateString("temperature"));
+                cJSON_AddItemToArray(ex, cJSON_CreateString("heap"));
+                cJSON_AddItemToArray(ex, cJSON_CreateString("uptime"));
+                cJSON_AddItemToArray(ex, cJSON_CreateString("clients"));
+                js = cJSON_PrintUnformatted(e);
+                cJSON_Delete(e);
+            }
+            if (js)
+            {
+                suspendable_publish(client, s_topic_expose, js, 0, 1);
+                free(js);
+            }
+            s_homed_sent = true;
+        }
         break;
     case MQTT_EVENT_DISCONNECTED:
         vars.mqttConn = false;
@@ -219,6 +245,7 @@ void mqtt_start(void)
     snprintf(s_uri, sizeof(s_uri), "mqtt://%s:%d", mqttCfg.server, mqttCfg.port);
     snprintf(s_client_id, sizeof(s_client_id), "%s-mqtt", vars.deviceId);
     snprintf(s_topic_status, sizeof(s_topic_status), "%s/status", mqttCfg.topic);
+    snprintf(s_topic_expose, sizeof(s_topic_expose), "%s/expose", mqttCfg.topic);
     snprintf(s_topic_state, sizeof(s_topic_state), "%s/state", mqttCfg.topic);
     snprintf(s_st_temp, sizeof(s_st_temp), "%s/state/temp", mqttCfg.topic);
     snprintf(s_st_heap, sizeof(s_st_heap), "%s/state/heap", mqttCfg.topic);

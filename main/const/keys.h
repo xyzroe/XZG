@@ -48,6 +48,7 @@ extern const char *topicKey;
 // extern const char *intervalKey;
 extern const char *updateKey;
 extern const char *discoveryKey;
+extern const char *homedKey;
 extern const char *reconnectKey;
 extern const char *systemConfigKey;
 extern const char *keepWebKey;

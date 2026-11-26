@@ -193,6 +193,7 @@
         "tt": "💡 Habilite esto para la función de descubrimiento MQTT de Home Assistant"
       },
       "enb": "Habilite esto para activar MQTT",
+      "homed": {"n": "HOMEd"},
       "interval": {
         "n": "Intervalo",
         "ph": "Intervalo de actualización en segundos",

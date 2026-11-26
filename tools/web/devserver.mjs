@@ -47,7 +47,15 @@ http.createServer((req, res) => {
   const up = http.request({ host: device, port: 80, path: req.url, method: req.method, headers: { ...req.headers, host: device } }, (r) => {
     res.writeHead(r.statusCode, { ...r.headers, "Cache-Control": "no-store" }); r.pipe(res);
   });
-  up.on("error", (e) => { res.writeHead(502); res.end("device unreachable: " + e.message); });
+  up.on("error", (e) => {
+    if (res.headersSent) {
+      res.destroy(); // device dropped mid-stream (reboot, flash)
+    } else {
+      res.writeHead(502);
+      res.end("device unreachable: " + e.message);
+    }
+    up.destroy();
+  });
   res.on("close", () => up.destroy());
   req.pipe(up);
 }).listen(+portArg, () => console.log(`web UI dev server: http://localhost:${portArg}  (device ${device})`));

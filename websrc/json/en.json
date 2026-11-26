@@ -169,6 +169,7 @@
     },
     "mq": {
       "enb": "Enable this to activate MQTT settings",
+      "homed": {"n": "HOMEd"},
       "desc": "Settings",
       "broker": {
         "n": "Server",

@@ -549,6 +549,8 @@ cJSON *getRootData(bool update_only)
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     cJSON_AddStringToObject(json, "deviceId", vars.deviceId);
     cJSON_AddStringToObject(json, hostnameKey, networkCfg.hostname); // page title suffix
+    cJSON_AddBoolToObject(json, "mqConnect", vars.mqttConn);
+    cJSON_AddStringToObject(json, "mqBroker", mqttCfg.enable ? mqttCfg.server : "-");
     cJSON_AddNumberToObject(json, "hwStatus", hwConfig.status);
     if (vars.oneWireIs)
     {
@@ -1084,7 +1086,7 @@ static cJSON *parse_form(char *body)
 // (unchecked checkboxes default to 0), deserialize back and persist.
 static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
 {
-    static const char *const mqtt_checks[] = {"mqttEnable", "mqttDiscovery", NULL};
+    static const char *const mqtt_checks[] = {"mqttEnable", "mqttDiscovery", "mqttHomed", NULL};
     static const char *const vpn_checks[] = {"wgEnable", "wgMakeDefault", NULL};
     cJSON *cfg = cJSON_CreateObject();
     const char *const *checks;
