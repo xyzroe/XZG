@@ -1147,6 +1147,14 @@ function extractTime(dateStr) {
   }
 }
 
+// Shortens a long IPv6 address to "head...tail" (full address stays in the title attribute).
+function shortenIPv6(addr) {
+  if (typeof addr !== "string" || !addr.includes(":")) return addr;
+  const groups = addr.split(":");
+  if (groups.length <= 4) return addr;
+  return groups.slice(0, 2).join(":") + "\u2026" + groups.slice(-2).join(":");
+}
+
 function dataReplace(values, navOnly = false) {
   //Object.assign(values, new_values);
   var clockButton = document.getElementById("clock");
@@ -1385,6 +1393,13 @@ function dataReplace(values, navOnly = false) {
           } else {
             valueToSet = i18next.t("c.err");
           }
+          break;
+
+        case "ethIPv6":
+        case "wifiIPv6":
+          // long IPv6 addresses are shortened to head...tail, full value in the title
+          $(this).attr("title", valueToSet);
+          valueToSet = shortenIPv6(valueToSet);
           break;
       }
 
