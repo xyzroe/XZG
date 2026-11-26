@@ -1,0 +1,101 @@
+#include "chip.h"
+#include "soc/soc_caps.h"
+#include "sdkconfig.h"
+
+#if SOC_TEMP_SENSOR_SUPPORTED
+#include "driver/temperature_sensor.h"
+static temperature_sensor_handle_t s_tsens;
+#elif CONFIG_IDF_TARGET_ESP32
+// classic ESP32: coarse sensor in the SAR block, returns raw degrees F (128 = no data)
+extern uint8_t temprature_sens_read(void) __attribute__((weak));
+#endif
+
+static const char *TAG = "chip";
+
+void chip_init(void)
+{
+#if SOC_TEMP_SENSOR_SUPPORTED
+    temperature_sensor_config_t cfg = TEMPERATURE_SENSOR_CONFIG_DEFAULT(10, 80);
+    if (temperature_sensor_install(&cfg, &s_tsens) != ESP_OK || temperature_sensor_enable(s_tsens) != ESP_OK)
+    {
+        ESP_LOGW(TAG, "temperature sensor unavailable");
+        s_tsens = NULL;
+    }
+#endif
+}
+
+const char *chip_family(void)
+{
+    static char name[16];
+    if (!name[0])
+    {
+        // CONFIG_IDF_TARGET = "esp32s3" -> "ESP32-S3"
+        const char *t = CONFIG_IDF_TARGET;
+        size_t n = 0;
+        for (const char *p = t; *p && n < sizeof(name) - 2; p++)
+        {
+            if (n == 5 && *p >= 'a' && *p <= 'z')
+                name[n++] = '-';
+            name[n++] = (*p >= 'a' && *p <= 'z') ? *p - 32 : *p;
+        }
+        name[n] = 0;
+    }
+    return name;
+}
+
+bool chip_temperature(float *c)
+{
+#if SOC_TEMP_SENSOR_SUPPORTED
+    return s_tsens && temperature_sensor_get_celsius(s_tsens, c) == ESP_OK;
+#elif CONFIG_IDF_TARGET_ESP32
+    if (!temprature_sens_read)
+        return false;
+    uint8_t raw = temprature_sens_read();
+    if (raw == 128 || raw == 0)
+        return false;
+    *c = ((float)raw - 32.0f) / 1.8f;
+    return true;
+#else
+    return false;
+#endif
+}
+
+// GPIOs that are not usable for user peripherals (SPI flash / PSRAM)
+static bool gpio_reserved(int n)
+{
+#if CONFIG_IDF_TARGET_ESP32
+    return n >= 6 && n <= 11;
+#elif CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
+    return n >= 26 && n <= 32;
+#elif CONFIG_IDF_TARGET_ESP32C3
+    return n >= 12 && n <= 17;
+#elif CONFIG_IDF_TARGET_ESP32C6
+    return n >= 24 && n <= 30;
+#else
+    return false;
+#endif
+}
+
+cJSON *chip_info_json(void)
+{
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "family", chip_family());
+    cJSON_AddStringToObject(o, "model", get_chip_model());
+    cJSON_AddStringToObject(o, "target", CONFIG_IDF_TARGET);
+    cJSON_AddBoolToObject(o, "emac", SOC_EMAC_SUPPORTED);
+    cJSON_AddBoolToObject(o, "wifi", SOC_WIFI_SUPPORTED);
+    cJSON_AddNumberToObject(o, "uarts", SOC_UART_HP_NUM);
+    float t;
+    cJSON_AddBoolToObject(o, "temp", chip_temperature(&t));
+    cJSON *g = cJSON_AddArrayToObject(o, "gpios");
+    cJSON *in = cJSON_AddArrayToObject(o, "inputOnly");
+    for (int i = 0; i < GPIO_NUM_MAX; i++)
+    {
+        if (!GPIO_IS_VALID_GPIO(i) || gpio_reserved(i))
+            continue;
+        cJSON_AddItemToArray(g, cJSON_CreateNumber(i));
+        if (!GPIO_IS_VALID_OUTPUT_GPIO(i))
+            cJSON_AddItemToArray(in, cJSON_CreateNumber(i));
+    }
+    return o;
+}

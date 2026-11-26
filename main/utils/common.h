@@ -41,8 +41,6 @@
 #include "lwip/sys.h"
 #include <lwip/netdb.h>
 
-#include "driver/temperature_sensor.h"
-
 // #include <esp_http_client.h>
 // #include <esp_littlefs.h>
 #include <cJSON.h>
@@ -100,23 +98,8 @@ int map(int x, int in_min, int in_max, int out_min, int out_max);
 float mapf(float x, float in_min, float in_max, float out_min, float out_max);
 
 #include <stdio.h>
-#include <soc/rtc.h>
 #include "esp_log.h"
-#include <math.h> // Для roundf
-
-#define M1_CALPOINT1_CELSIUS 23.0f
-#define M1_CALPOINT1_RAW 128253742.0f
-#define M1_CALPOINT2_CELSIUS -20.0f
-#define M1_CALPOINT2_RAW 114261758.0f
-
-#define M2_CALPOINT1_CELSIUS 23.0f
-#define M2_CALPOINT1_RAW 163600.0f
-#define M2_CALPOINT2_CELSIUS -20.0f
-#define M2_CALPOINT2_RAW 183660.0f
-
-float readTemp1(bool printRaw);
-float readTemp2(bool printRaw);
-void init_temp_sensor();
+#include <math.h>
 
 const char *get_chip_model();
 

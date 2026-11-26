@@ -398,10 +398,7 @@ cJSON *getRootData(bool update_only)
 
         cJSON_AddNumberToObject(json, "espCores", chip_info.cores);
 
-        rtc_cpu_freq_config_t freq_config;
-        rtc_clk_cpu_freq_get_config(&freq_config);
-
-        cJSON_AddNumberToObject(json, "espFreq", freq_config.freq_mhz);
+        cJSON_AddNumberToObject(json, "espFreq", esp_clk_cpu_freq() / 1000000);
 
         // Получение информации о флеш-памяти
         uint32_t flash_size;
@@ -489,8 +486,12 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "uptime", esp_timer_get_time() / 1000);
 
     char temp_str[10];
-    snprintf(temp_str, sizeof(temp_str), "%.1f", readTemp2(false));
-    cJSON_AddStringToObject(json, "deviceTemp", temp_str);
+    float chip_c;
+    if (chip_temperature(&chip_c))
+    {
+        snprintf(temp_str, sizeof(temp_str), "%.1f", chip_c + (int8_t)hwConfig.tempOffset);
+        cJSON_AddStringToObject(json, "deviceTemp", temp_str);
+    }
 
     // Получение информации о heap
     int heapSize = heap_caps_get_total_size(MALLOC_CAP_DEFAULT) / 1024; // Преобразование в килобайты
@@ -917,6 +918,8 @@ static esp_err_t api_get_handler(httpd_req_t *req)
             return send_json(req, hw_to_flat(&hwConfig));
         if (strcmp(val, "hwState") == 0)
             return send_json(req, hw_state());
+        if (strcmp(val, "chip") == 0)
+            return send_json(req, chip_info_json());
         if (strcmp(val, "timeZones") == 0)
         {
             cJSON *arr = cJSON_CreateArray();

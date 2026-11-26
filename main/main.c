@@ -14,6 +14,7 @@
 #include "net_mdns.h"
 #include "temp1w.h"
 #include "per.h"
+#include "chip.h"
 #include "uarts.h"
 #include "timesync.h"
 #include "utils/fs.h"
@@ -72,7 +73,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(mount_storage("/fs_data"));
 
-    init_temp_sensor();
+    chip_init();
     printNVSFreeSpace();
 
     loadNetworkConfig(&networkCfg);

@@ -29,6 +29,7 @@
 #include <lwip/ip_addr.h>
 // #include "../settings.h"
 #include "esp_flash.h"
+#include "esp_private/esp_clk.h"
 #include "esp_flash.h"
 #include "esp_chip_info.h"
 #include "esp_heap_caps.h"
@@ -45,6 +46,7 @@
 #include "ota.h"
 #include "events.h"
 #include "per.h"
+#include "chip.h"
 #include "zb_ctl.h"
 #include "timesync.h"
 #include "uarts.h"

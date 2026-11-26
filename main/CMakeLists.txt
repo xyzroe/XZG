@@ -8,6 +8,7 @@ idf_component_register(
         config.c
         uarts.c 
         zb_ctl.c
+        chip.c
         per.c
         timesync.c
         events.c
