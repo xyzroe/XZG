@@ -19,9 +19,13 @@
 static esp_err_t mt_get_handler(httpd_req_t *req)
 {
     const char *uri = req->uri + 3; // skip "/mt"
-    if (uri[0] == 0)
+    if (uri[0] == 0 || (uri[0] == '/' && uri[1] == 0))
     {
-        uri = "/";
+        // keep the browser path at /mt/index.html so relative asset URLs (css/, js/)
+        // resolve under /mt/ and hit this proxy instead of the device filesystem
+        httpd_resp_set_status(req, "302 Found");
+        httpd_resp_set_hdr(req, "Location", "/mt/index.html");
+        return httpd_resp_sendstr(req, "");
     }
 
     esp_http_client_config_t cfg = {
