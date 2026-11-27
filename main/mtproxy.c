@@ -12,7 +12,7 @@
 // Must be a DNS name that serves the XZG-MT UI over PLAIN HTTP (no TLS redirect).
 // Example: mt-http.xyzroe.cc -> Cloudflare proxied CNAME to xyzroe.github.io,
 // SSL mode Full, no Always-Use-HTTPS rule for that hostname.
-#define MT_HOST "mt-http.xyzroe.cc"
+#define MT_HOST "mt.xyzroe.cc" // GitHub Pages with Enforce-HTTPS OFF (serves plain http)
 
 // GET /mt/<path> -> http://MT_HOST/<path> streamed back to the client.
 // Nothing is stored on the device; the browser stays on plain http.
@@ -26,6 +26,7 @@ static esp_err_t mt_get_handler(httpd_req_t *req)
 
     esp_http_client_config_t cfg = {
         .host = MT_HOST,
+        .port = 80,
         .path = uri,
         .method = HTTP_METHOD_GET,
         .transport_type = HTTP_TRANSPORT_OVER_TCP,
@@ -37,11 +38,11 @@ static esp_err_t mt_get_handler(httpd_req_t *req)
     {
         return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "proxy init failed");
     }
-    esp_err_t err = esp_http_client_perform(hc);
-    int status = esp_http_client_get_status_code(hc);
-    int64_t clen = esp_http_client_fetch_headers(hc);
+    esp_err_t err = esp_http_client_open(hc, 0);
+    int status = err == ESP_OK ? esp_http_client_fetch_headers(hc) : -1;
     if (err != ESP_OK || status <= 0)
     {
+        ESP_LOGE(TAG, "upstream failed: %s (status=%d)", esp_err_to_name(err), status);
         esp_http_client_cleanup(hc);
         httpd_resp_set_status(req, "502 Bad Gateway");
         httpd_resp_set_type(req, HTTPD_TYPE_TEXT);
@@ -57,12 +58,6 @@ static esp_err_t mt_get_handler(httpd_req_t *req)
     httpd_resp_set_status(req, (status == 404) ? "404 Not Found" : "200 OK");
     httpd_resp_set_type(req, ctype);
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-    if (clen > 0)
-    {
-        char cl[24];
-        snprintf(cl, sizeof(cl), "%lld", clen);
-        httpd_resp_set_hdr(req, "Content-Length", cl);
-    }
 
     char *buf = malloc(PROXY_BUF);
     if (!buf)
