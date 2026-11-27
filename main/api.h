@@ -50,6 +50,7 @@
 #include "zbprobe.h"
 #include "wsbridge.h"
 #include "mtproxy.h"
+#include "mtproxy.h" // keep single include; globals come from config.h/api.h
 #include "zb_ctl.h"
 #include "timesync.h"
 #include "uarts.h"
