@@ -430,9 +430,7 @@
         "ph": "1..65535",
         "tt": "TCP port of the UART bridge (1..65535)"
       },
-      "same": "UART TCP ports must differ",
-      "bad1": "UART 1: the configured pins cannot be used (TX/RTS/RST/BSL need an output-capable GPIO, 34-39 are input-only). Fix them on the Hardware page.",
-      "bad2": "UART 2: the configured pins cannot be used (TX/RTS/RST/BSL need an output-capable GPIO, 34-39 are input-only). Fix them on the Hardware page."
+      "same": "UART TCP ports must differ"
     },
     "hw": {
       "brd": "Board",

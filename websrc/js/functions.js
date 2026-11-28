@@ -139,6 +139,45 @@ document.addEventListener("scroll", function () {
   }
 });
 
+// ESP32 GPIO facts shown live in the pin lists
+const GPIO_INPUT_ONLY = [34, 35, 36, 39]; // no output driver
+const GPIO_NOTE = { 0: "strapping", 1: "console TX", 2: "strapping", 3: "console RX", 12: "strapping", 15: "strapping" };
+const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn)$/; // everything else drives the pin
+
+function gpioRoleName(id) {
+  const m = id.match(/^(\d)uart(\w+)$/);
+  if (m) return `UART${m[1]} ${m[2].toUpperCase()}`;
+  return id.replace(/^eth/, "ETH ").replace(/^mist/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+// Marks pins in every list: input-only / strapping / console / used elsewhere, and flags a selected pin that cannot do its role
+function gpioCapabilities(selects) {
+  const usedBy = {};
+  selects.forEach((sel) => {
+    if (sel.id !== "ethClk" && sel.value !== "-1" && sel.value !== "") usedBy[sel.value] = gpioRoleName(sel.id);
+  });
+  let invalid = false;
+  selects.forEach((sel) => {
+    if (sel.id === "ethClk") return;
+    const needsOut = !GPIO_IN_ROLES.test(sel.id);
+    Array.from(sel.options).forEach((o) => {
+      const pin = +o.value;
+      if (o.value === "-1" || isNaN(pin)) return;
+      const notes = [];
+      if (GPIO_INPUT_ONLY.includes(pin)) notes.push("input only");
+      if (GPIO_NOTE[pin]) notes.push(GPIO_NOTE[pin]);
+      if (usedBy[o.value] && o.value !== sel.value) notes.push("used: " + usedBy[o.value]);
+      o.textContent = notes.length ? `${pin} — ${notes.join(", ")}` : `${pin}`;
+      if (needsOut && GPIO_INPUT_ONLY.includes(pin)) o.disabled = true; // cannot drive this role
+    });
+    const bad = needsOut && GPIO_INPUT_ONLY.includes(+sel.value);
+    sel.classList.toggle("is-invalid", bad);
+    sel.title = bad ? "GPIO " + sel.value + " is input-only: it cannot be used for " + gpioRoleName(sel.id) : "";
+    invalid = invalid || bad;
+  });
+  $("form.saveParams button[type='submit']").prop(disbl, invalid);
+}
+
 function updateOptions() {
   const selects = document.querySelectorAll(".gpio-select");
 
@@ -183,6 +222,7 @@ function updateOptions() {
     });
   });
 
+  gpioCapabilities(selects);
   disableEthPhy();
   toggleUartVisibility();
 
@@ -246,10 +286,8 @@ function makeGPIOs() {
           select.appendChild(option);
         });
       } else {
-        // Заполняем остальные списки допустимыми пинами (выходы: без input-only GPIO 34-39)
-        const isOut = /uart(Tx|Rts|Rst|Bsl)$/.test(select.id);
+        // Заполняем остальные списки допустимыми пинами
         validPins.forEach((pin) => {
-          if (isOut && pin >= 34) return;
           const option = document.createElement("option");
           option.value = pin;
           option.textContent = `${pin}`;
@@ -1226,9 +1264,6 @@ function dataReplace(values, navOnly = false) {
     }
     if (property == "hostname" && values[property]) {
       hostName = values[property];
-    }
-    if (property === "uart1Bad" || property === "uart2Bad") {
-      $("#uartBad" + property[4]).toggleClass(classHide, !values[property]); // id differs from the key: generic fill would overwrite the text
     }
     if (property === "uart1On" || property === "uart2On") {
       $("#uart" + property[4] + "TcpPort").prop(disbl, !values[property]); // UART not configured -> no port
