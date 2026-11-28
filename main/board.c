@@ -135,6 +135,8 @@ static void uart_from_json(UartConfig *u, const cJSON *obj)
     u->tcpPort = jint(obj, "tcpPort", u->tcpPort);
     u->uartLink = jint(obj, "link", u->uartLink);
     u->uartRole = jint(obj, "role", u->uartRole);
+    if (u->uartLink == OFF && u->txPin != GPIO_NUM_NC && u->rxPin != GPIO_NUM_NC)
+        u->uartLink = LAN; // pins assigned = port exists (the web UI has no separate link switch)
 }
 
 // Applies only the keys present in obj, so a board entry can be laid over defaults.

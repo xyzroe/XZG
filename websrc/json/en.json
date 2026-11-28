@@ -12,7 +12,8 @@
     "lo": "Logout",
     "ua": "UARTs",
     "hw": "Hardware",
-    "lg": "Logs"
+    "lg": "Logs",
+    "mt": "Zigbee tools"
   },
   "p": {
     "st": {
@@ -40,7 +41,10 @@
       "te": "Ethernet",
       "tw": "WiFi",
       "tm": "MQTT",
-      "mq": {"since": "Connected for", "traffic": "Messages sent / received"},
+      "mq": {
+        "since": "Connected for",
+        "traffic": "Messages sent / received"
+      },
       "wgc": {
         "tt": "WireGuard",
         "lip": "Local IP address",
@@ -172,7 +176,7 @@
     },
     "mq": {
       "enb": "Enable this to activate MQTT settings",
-      "desc": "Settings",
+      "desc": "MQTT broker",
       "broker": {
         "n": "Server",
         "ph": "Domain name or IP address",
@@ -184,12 +188,12 @@
         "tt": "Enter the port number (usually 1883)"
       },
       "topic": {
-        "n": "Topic",
+        "n": "Base topic",
         "ph": "MQTT topic",
         "tt": "Enter the MQTT topic of device X/Y/Z or X/Y or X. No spaces."
       },
       "interval": {
-        "n": "Interval",
+        "n": "Publish interval",
         "ph": "Update interval in seconds",
         "tt": "Enter how often to send updates (in seconds)"
       },
@@ -198,20 +202,31 @@
         "ph": "Enable or disable",
         "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
       },
-      "homed": {"n": "HOMEd Custom"},
-      "hap": {"n": "Home Assistant prefix"},
+      "homed": {
+        "n": "HOMEd Custom"
+      },
+      "hap": {
+        "n": "Discovery prefix"
+      },
       "user": {
         "ph": "Username",
-        "tt": "Enter username from your MQTT server"
+        "tt": "Enter username from your MQTT server",
+        "n": "Username"
       },
       "pass": {
         "ph": "Password",
-        "tt": "Enter password from your MQTT server"
+        "tt": "Enter password from your MQTT server",
+        "n": "Password"
       },
       "reconnect": {
-        "n": "Reconnect",
+        "n": "Reconnect interval",
         "ph": "Reconnect interval in seconds",
         "tt": "Enter fast try to reconnect MQTT server (in seconds)"
+      },
+      "hat": "Home Assistant",
+      "hdt": "HOMEd Custom",
+      "hp": {
+        "n": "HOMEd topic prefix"
       }
     },
     "vp": {
@@ -339,36 +354,82 @@
     },
     "lg": {
       "desc": "System log",
-      "stdout": { "n": "UART0 console", "tt": "Keep ESP_LOG output on the UART0 console" },
-      "level": { "n": "Level", "tt": "Global esp_log_level level for all tags" },
+      "stdout": {
+        "n": "UART0 console",
+        "tt": "Keep ESP_LOG output on the UART0 console"
+      },
+      "level": {
+        "n": "Level",
+        "tt": "Global esp_log_level level for all tags"
+      },
       "l0": "None",
       "l1": "Error",
       "l2": "Warning",
       "l3": "Info",
       "l4": "Debug",
       "l5": "Verbose",
-      "udp": { "n": "UDP sink" },
-      "tcp": { "n": "TCP sink" },
-      "http": { "n": "HTTP sink" },
-      "mqtt": { "n": "MQTT sink", "tt": "Reuses the existing device MQTT connection" },
-      "sse": { "n": "SSE sink" },
-      "host": { "n": "Host", "ph": "IP address or hostname", "tt": "IPv4, broadcast, multicast or mDNS hostname" },
-      "port": { "n": "Port", "ph": "Port number", "tt": "TCP/UDP port number" },
-      "url": { "n": "URL", "ph": "http://host:8000", "tt": "HTTP POST endpoint URL" },
-      "topic": { "n": "Topic", "ph": "", "tt": "Empty = <base topic>/log" },
+      "udp": {
+        "n": "UDP"
+      },
+      "tcp": {
+        "n": "TCP (client)"
+      },
+      "http": {
+        "n": "HTTP POST"
+      },
+      "mqtt": {
+        "n": "MQTT",
+        "tt": "Reuses the existing device MQTT connection"
+      },
+      "sse": {
+        "n": "SSE (browser stream)"
+      },
+      "host": {
+        "n": "Host",
+        "ph": "IP address or hostname",
+        "tt": "IPv4, broadcast, multicast or mDNS hostname"
+      },
+      "port": {
+        "n": "Port",
+        "ph": "Port number",
+        "tt": "TCP/UDP port number"
+      },
+      "url": {
+        "n": "URL",
+        "ph": "http://host:8000",
+        "tt": "HTTP POST endpoint URL"
+      },
+      "topic": {
+        "n": "Topic",
+        "ph": "",
+        "tt": "Empty = <base topic>/log"
+      },
       "stat": "Status",
       "sent": "Sent",
       "drop": "Dropped",
       "heap": "Heap free",
       "viewer": "Live log viewer",
       "start": "Start",
-      "stop": "Stop"
+      "stop": "Stop",
+      "mqtthint": "Publishes log lines through the device MQTT connection (MQTT page must be enabled). Empty topic = <base topic>/log.",
+      "ssehint": "Streams the log to browsers: after Enable + Save it is available at http://<device-ip>/log-stream (curl -N or any SSE client). The Live log viewer above uses it.",
+      "viewerhint": "Needs the SSE sink enabled and saved below. Only new log lines appear; a quiet device may show nothing for a while.",
+      "sseconn": "Connecting...",
+      "sseidle": "Connected, waiting for log lines...",
+      "sseoff": "Cannot connect: enable the SSE sink below and press Save (max 2 viewers at a time).",
+      "stopped": "Stopped",
+      "live": "Live",
+      "clear": "Clear"
     },
     "uart": {
       "tcpt": "UART TCP ports",
-        "u1": "UART 1",
+      "u1": "UART 1",
       "u2": "UART 2",
-      "tcp": { "n": "TCP port", "ph": "1..65535", "tt": "TCP port of the UART bridge (1..65535)" },
+      "tcp": {
+        "n": "TCP port",
+        "ph": "1..65535",
+        "tt": "TCP port of the UART bridge (1..65535)"
+      },
       "same": "UART TCP ports must differ"
     },
     "hw": {

@@ -77,6 +77,7 @@ enum API_PAGE_t
     API_PAGE_VPN,
     API_PAGE_HARDWARE,
     API_PAGE_LOGS, // 10: network log sinks (netlog.c)
+    API_PAGE_MT,   // 11: XZG-MT tools in an iframe (/mt/ proxy), static page
 };
 
 enum API_ACTION_t

@@ -681,3 +681,17 @@ body {
 .zfs_coordinator.selected, .zfs_coordinator:hover {
   background-color: rgba(var(--coordinator-color), var(--selected-opacity)) !important; 
 }
+/* log viewer terminal */
+.lg-term { background: #0c0c0c; color: #cfcfcf; font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; height: 340px; overflow-y: auto; padding: 8px 10px; border-radius: 6px; border: 1px solid #333; white-space: pre-wrap; word-break: break-all; }
+.lg-term.lg-live { border-color: #198754; box-shadow: 0 0 0 1px #198754 inset; }
+.lg-term .lg-E { color: #ff6b6b; }
+.lg-term .lg-W { color: #ffd166; }
+.lg-term .lg-I { color: #7ee787; }
+.lg-term .lg-D { color: #79c0ff; }
+.lg-term .lg-V { color: #8b949e; }
+
+/* XZG-MT page: the iframe fills the whole content area, no card, no paddings */
+body.mt-full .col.py-4 { padding: 0 !important; }
+body.mt-full #pageContent { max-width: none; padding: 0; }
+body.mt-full #credits { display: none; }
+#mtFrame { display: block; width: 100%; height: calc(100vh - 56px); border: 0; }

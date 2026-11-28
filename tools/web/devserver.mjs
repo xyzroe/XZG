@@ -24,7 +24,7 @@ function local(url) {
   if (p === "/boards.json") return [rd("boards/boards.json"), ".json"];
   const m = p.match(/^\/(js|img|html|json)\/([\w.\-]+)$/);
   if (m) {
-    const f = m[1] === "json" ? `json/${m[2].replace(/\.gz$/, "")}` : `${m[1]}/${m[2]}`;
+    const f = `${m[1]}/${m[2].replace(/\.gz$/, "")}`; // device serves *.gz, sources are plain
     if (fs.existsSync(path.join(root, f))) return [rd(f), path.extname(f)];
   }
   // page routes of the firmware (/, /general, ...) all serve the loader

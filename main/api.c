@@ -1,4 +1,5 @@
 #include "api.h"
+#include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
 
@@ -661,6 +662,12 @@ static bool form_int(const cJSON *f, const char *key, int *out)
         field = v;               \
     }
 
+static bool uart_cfg_on(const UartConfig *u)
+{
+    return u->uartLink != OFF && u->rxPin != GPIO_NUM_NC && u->txPin != GPIO_NUM_NC && GPIO_IS_VALID_GPIO(u->rxPin) &&
+           GPIO_IS_VALID_OUTPUT_GPIO(u->txPin); // same test the bridge applies at start
+}
+
 static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
 {
     int v;
@@ -706,6 +713,12 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
         FORM_SET(key, u[i]->rstPin);
         snprintf(key, sizeof(key), "%duartBsl", i + 1);
         FORM_SET(key, u[i]->bslPin);
+        // pins decide whether the port exists: both RX/TX set -> bridge on, otherwise UART2 off
+        bool pins = u[i]->rxPin != GPIO_NUM_NC && u[i]->txPin != GPIO_NUM_NC;
+        if (pins && u[i]->uartLink == OFF)
+            u[i]->uartLink = LAN;
+        else if (!pins && i == 1)
+            u[i]->uartLink = OFF;
     }
     c->status = HW_USER;
 }
@@ -764,8 +777,11 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         json = cJSON_CreateObject();
         cJSON_AddNumberToObject(json, "uart1TcpPort", hwConfig.uart1.tcpPort);
         cJSON_AddNumberToObject(json, "uart2TcpPort", hwConfig.uart2.tcpPort);
+        cJSON_AddBoolToObject(json, "uart1On", uart_cfg_on(&hwConfig.uart1));
+        cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
         break;
     case API_PAGE_TOOLS:
+    case API_PAGE_MT:
     case API_PAGE_ABOUT:
     case API_PAGE_SECURITY:
         json = cJSON_CreateObject();
@@ -1276,10 +1292,28 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         break;
     }
     case API_PAGE_HARDWARE:
-        hw_from_form(&hwConfig, form);
+    {
+        ThisConfigStruct tmp = hwConfig;
+        hw_from_form(&tmp, form);
+        const UartConfig *uu[2] = {&tmp.uart1, &tmp.uart2};
+        static char pin_err[64];
+        for (int i = 0; i < 2; i++)
+        {
+            bool tx_bad = uu[i]->txPin != GPIO_NUM_NC && !GPIO_IS_VALID_OUTPUT_GPIO(uu[i]->txPin);
+            bool rx_bad = uu[i]->rxPin != GPIO_NUM_NC && !GPIO_IS_VALID_GPIO(uu[i]->rxPin);
+            if (tx_bad || rx_bad)
+            {
+                snprintf(pin_err, sizeof(pin_err), "UART%d: GPIO %d cannot be used as %s", i + 1,
+                         tx_bad ? uu[i]->txPin : uu[i]->rxPin, tx_bad ? "TX (input-only pin)" : "RX");
+                cJSON_Delete(form);
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, pin_err);
+            }
+        }
+        hwConfig = tmp;
         saveHwConfig(&hwConfig);
         restart = true;
         break;
+    }
     case API_PAGE_MQTT:
     case API_PAGE_VPN:
     case API_PAGE_LOGS:

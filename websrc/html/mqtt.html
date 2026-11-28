@@ -3,121 +3,83 @@
         <form class="saveParams" method="POST" action="saveParams">
             <div class="col-12 cardPadding">
                 <div class="card">
-                    <div class="card-header fw-bold">
-                        <svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                            <use xlink:href="/img/icons.svg#mqtt" />
-                        </svg><span data-i18n="p.mq.desc"></span>
-                    </div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.mq.desc"></span></div>
                     <div class="card-body">
                         <table class="table cfgTable">
                             <tbody>
-                                <tr>
-                                    <td><label for="mqttEnable" data-i18n="c.enable;p.mq.enb[title]"></label></td>
-                                    <td>
-                                        <div class="form-check form-switch">
-                                            <input id="mqttEnable" class="form-check-input" type="checkbox"
-                                                role="switch" name="mqttEnable" onclick="mqttInputDsbl(!this.checked)">
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttServer" data-i18n="p.mq.broker.n"></label></td>
-                                    <td>
-                                        <input class="form-control" id="mqttServer" name="mqttServer" minlength="1"
-                                            maxlength="60"
-                                            pattern="^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$"
-                                            data-i18n="p.mq.broker.ph[placeholder];p.mq.broker.tt[title]" required>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttPort" data-i18n="p.mq.port.n"></label></td>
-                                    <td>
-                                        <input class="form-control" id="mqttPort" type="number" name="mqttPort"
-                                            min="1025" max="65536"
-                                            data-i18n="p.mq.port.ph[placeholder];p.mq.port.tt[title]" required>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttUser" data-i18n="c.user"></label></td>
-                                    <td>
-                                        <input class="form-control" id="mqttUser" name="mqttUser" minlength="4"
-                                            maxlength="30" data-i18n="p.mq.user.ph[placeholder];p.mq.user.tt[title]">
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttPass" data-i18n="c.pass"></label></td>
-                                    <td>
-                                        <div class="input-group">
-                                            <input type="password" id="mqttPass" class="form-control"
-                                                aria-describedby="tglPassViewVisibility" name="mqttPass" minlength="4"
-                                                maxlength="50"
-                                                data-i18n="p.mq.pass.ph[placeholder];p.mq.pass.tt[title]">
-                                            <button class="btn inline_btn" type="button" id="tglPassViewVisibility"
-                                                onclick="tglPassView(this)">
-                                                <svg viewBox="0 0 16 16" class="inline_icon">
-                                                    <use xlink:href="/img/icons.svg#eye-fill"></use>
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttTopic" data-i18n="p.mq.topic.n"></label></td>
-                                    <td>
-                                        <input class="form-control" id="mqttTopic" name="mqttTopic" minlength="5"
-                                            maxlength="50" pattern="^[a-zA-Z0-9]+([a-zA-Z0-9_\-\/]*[a-zA-Z0-9]+)?$"
-                                            data-i18n="p.mq.topic.ph[placeholder];p.mq.topic.tt[title]" required>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttInterval" data-i18n="p.mq.interval.n"></label></td>
-                                    <td>
-                                        <input class="form-control" id="mqttUpdate" type="number" min="10" max="36000"
-                                            name="mqttUpdate"
-                                            data-i18n="p.mq.interval.ph[placeholder];p.mq.interval.tt[title]" required>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttReconnect" data-i18n="p.mq.reconnect.n"></label></td>
-                                    <td>
-                                        <input class="form-control" id="mqttReconnect" type="number" min="1" max="90"
-                                            name="mqttReconnect"
-                                            data-i18n="p.mq.reconnect.ph[placeholder];p.mq.reconnect.tt[title]"
-                                            required>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><label for="mqttDiscovery" data-i18n="p.mq.disc.n;p.mq.disc.tt[title]"></label>
-                                    </td>
-                                    <td>
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input" id="mqttDiscovery" type="checkbox"
-                                                role="switch" name="mqttDiscovery">
-                                        </div>
-                                    </td>
-                                </tr>
-                                    <tr>
-                                        <td><label for="mqttHomed" data-i18n="p.mq.homed.n"></label></td>
-                                        <td>
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" id="mqttHomed" type="checkbox" role="switch" name="mqttHomed">
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><label for="mqttHaPrefix" data-i18n="p.mq.hap.n"></label></td>
-                                        <td>
-                                            <div class="form-check form-switch">
-                                                <input class="form-control" id="mqttHaPrefix" name="mqttHaPrefix">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><label for="mqttHomedPrefix" data-i18n="p.mq.hp.n"></label></td>
-                                        <td>
-                                            <div class="form-check form-switch">
-                                                <input class="form-control" id="mqttHomedPrefix" name="mqttHomedPrefix">
-                                        </td>
-                                    </tr>
+                            <tr>
+                                <td><label for="mqttEnable" data-i18n="c.enable;p.mq.enb[title]"></label></td>
+                                <td><div class="form-check form-switch"><input id="mqttEnable" class="form-check-input" type="checkbox" role="switch" name="mqttEnable"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttServer" data-i18n="p.mq.broker.n"></label></td>
+                                <td><input class="form-control" id="mqttServer" name="mqttServer" type="text" data-dep="#mqttEnable" minlength="1" maxlength="60" required data-i18n="p.mq.broker.ph[placeholder];p.mq.broker.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttPort" data-i18n="p.mq.port.n"></label></td>
+                                <td><input class="form-control" id="mqttPort" name="mqttPort" type="number" data-dep="#mqttEnable" min="1" max="65535" required data-i18n="p.mq.port.ph[placeholder];p.mq.port.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttUser" data-i18n="p.mq.user.n"></label></td>
+                                <td><input class="form-control" id="mqttUser" name="mqttUser" type="text" data-dep="#mqttEnable" maxlength="30" data-i18n="p.mq.user.ph[placeholder];p.mq.user.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttPass" data-i18n="p.mq.pass.n"></label></td>
+                                <td><div class="input-group">
+                                        <input type="password" id="mqttPass" name="mqttPass" class="form-control" data-dep="#mqttEnable" minlength="4" maxlength="50" data-i18n="p.mq.pass.ph[placeholder];p.mq.pass.tt[title]">
+                                        <button class="btn inline_btn" type="button" id="tglPassViewVisibility" onclick="tglPassView(this)"><svg viewBox="0 0 16 16" class="inline_icon"><use xlink:href="/img/icons.svg#eye-fill"></use></svg></button>
+                                    </div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttTopic" data-i18n="p.mq.topic.n"></label></td>
+                                <td><input class="form-control" id="mqttTopic" name="mqttTopic" type="text" data-dep="#mqttEnable" minlength="5" maxlength="50" pattern="^[a-zA-Z0-9]+([a-zA-Z0-9_\-\/]*[a-zA-Z0-9]+)?$" required data-i18n="p.mq.topic.ph[placeholder];p.mq.topic.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttUpdate" data-i18n="p.mq.interval.n"></label></td>
+                                <td><input class="form-control" id="mqttUpdate" name="mqttUpdate" type="number" data-dep="#mqttEnable" min="10" max="36000" required data-i18n="p.mq.interval.ph[placeholder];p.mq.interval.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttReconnect" data-i18n="p.mq.reconnect.n"></label></td>
+                                <td><input class="form-control" id="mqttReconnect" name="mqttReconnect" type="number" data-dep="#mqttEnable" min="1" max="90" required data-i18n="p.mq.reconnect.ph[placeholder];p.mq.reconnect.tt[title]"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 cardPadding">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.mq.hat"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="mqttDiscovery" data-i18n="c.enable;p.mq.disc.tt[title]"></label></td>
+                                <td><div class="form-check form-switch"><input id="mqttDiscovery" class="form-check-input" type="checkbox" role="switch" name="mqttDiscovery" data-dep="#mqttEnable"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttHaPrefix" data-i18n="p.mq.hap.n"></label></td>
+                                <td><input class="form-control" id="mqttHaPrefix" name="mqttHaPrefix" type="text" data-dep="#mqttDiscovery" maxlength="40" data-i18n="p.mq.hap.ph[placeholder];p.mq.hap.tt[title]"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 cardPadding">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.mq.hdt"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="mqttHomed" data-i18n="c.enable"></label></td>
+                                <td><div class="form-check form-switch"><input id="mqttHomed" class="form-check-input" type="checkbox" role="switch" name="mqttHomed" data-dep="#mqttEnable"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="mqttHomedPrefix" data-i18n="p.mq.hp.n"></label></td>
+                                <td><input class="form-control" id="mqttHomedPrefix" name="mqttHomedPrefix" type="text" data-dep="#mqttHomed" maxlength="40" data-i18n="p.mq.hp.ph[placeholder];p.mq.hp.tt[title]"></td>
+                            </tr>
                             </tbody>
                         </table>
                     </div>

@@ -45,6 +45,7 @@ const pages = {
   API_PAGE_VPN: { num: 8, str: "/vpn", file: "vpn.html.gz" },
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
+  API_PAGE_MT: { num: 11, str: "/mtui", file: "mt.html.gz" },
 };
 
 const commands = {
@@ -578,6 +579,8 @@ function loadPage(url) {
   //	clearInterval(intervalIdUpdateRoot);
   //}
 
+  document.body.classList.toggle("mt-full", url === api.pages.API_PAGE_MT.str); // MT iframe: edge-to-edge
+
   switch (url) {
     case api.pages.API_PAGE_ROOT.str:
       apiGetPage(api.pages.API_PAGE_ROOT);
@@ -590,13 +593,7 @@ function loadPage(url) {
       //});
       break;
     case api.pages.API_PAGE_MQTT.str:
-      apiGetPage(api.pages.API_PAGE_MQTT, () => {
-        if ($("#mqttEnable").prop(chck)) {
-          mqttInputDsbl(false);
-        } else {
-          mqttInputDsbl(true);
-        }
-      });
+      apiGetPage(api.pages.API_PAGE_MQTT);
       break;
     case api.pages.API_PAGE_VPN.str:
       apiGetPage(api.pages.API_PAGE_VPN, () => {
@@ -644,6 +641,9 @@ function loadPage(url) {
           WifiDhcpDsbl(true);
         }
       });
+      break;
+    case api.pages.API_PAGE_MT.str:
+      apiGetPage(api.pages.API_PAGE_MT);
       break;
     case api.pages.API_PAGE_UARTS.str:
       apiGetPage(api.pages.API_PAGE_UARTS, () => {
@@ -744,6 +744,9 @@ function localizeTitle(url) {
       break;
     case api.pages.API_PAGE_LOGS.str:
       page_title = i18next.t("l.lg");
+      break;
+    case api.pages.API_PAGE_MT.str:
+      page_title = i18next.t("l.mt");
       break;
   }
   $("[id='pageName']").text(page_title); //update page name
@@ -1222,8 +1225,8 @@ function dataReplace(values, navOnly = false) {
     if (property == "hostname" && values[property]) {
       hostName = values[property];
     }
-    if (property === "mqttEnable") {
-      mqttInputDsbl(!values[property]);
+    if (property === "uart1On" || property === "uart2On") {
+      $("#uart" + property[4] + "TcpPort").prop(disbl, !values[property]); // UART not configured -> no port
     }
     if (property === "wgEnable") {
       WgInputDsbl(!values[property]);
@@ -1504,6 +1507,7 @@ function dataReplace(values, navOnly = false) {
       }
     });
   }
+  if (!navOnly) applyDeps();
 }
 
 function tglPassView(button) {
@@ -2925,19 +2929,18 @@ function EthDhcpDsbl(state) {
   $("#ethDns2").prop(disbl, state);
 }
 
-function mqttInputDsbl(state) {
-  $("#mqttServer").prop(disbl, state);
-  $("#mqttPort").prop(disbl, state);
-  $("#mqttUser").prop(disbl, state);
-  $("#mqttPass").prop(disbl, state);
-  $("#mqttTopic").prop(disbl, state);
-  $("#mqttUpdate").prop(disbl, state);
-  $("#mqttDiscovery").prop(disbl, state);
-  $("#mqttHomed").prop(disbl, state);
-  $("#mqttHaPrefix").prop(disbl, state);
-  $("#mqttHomedPrefix").prop(disbl, state);
-  $("#mqttReconnect").prop(disbl, state);
+// Generic enable-groups: any control with data-dep="#checkbox" is disabled while that checkbox is off
+// (or itself disabled), so chains (broker -> Home Assistant -> prefix) work. Disabled fields are not submitted.
+function applyDeps() {
+  for (let pass = 0; pass < 3; pass++) {
+    $("[data-dep]").each(function () {
+      const c = $($(this).data("dep"));
+      $(this).prop(disbl, !c.prop(chck) || c.prop(disbl));
+    });
+  }
 }
+$(document).on("change", "input[type=checkbox]", applyDeps);
+
 
 
 function WgInputDsbl(state) {
@@ -3040,39 +3043,57 @@ function logStatRefresh() {
     });
 }
 
-function logSseToggle() {
-  const startBtn = document.getElementById("lgSseStart");
-  const stopBtn = document.getElementById("lgSseStop");
-  const view = document.getElementById("lgSseView");
-  if (logSseSource && logSseSource.readyState === EventSource.OPEN) {
+function logSseMsg(key) {
+  const el = document.getElementById("lgSseMsg");
+  if (el) el.textContent = key ? i18next.t(key) : "";
+}
+
+// viewer state badge: stopped (grey) / connecting (yellow) / live (green)
+function logSseState(state) {
+  const cls = { stopped: "bg-danger", conn: "bg-warning text-dark", live: "bg-success" };
+  const txt = { stopped: "p.lg.stopped", conn: "p.lg.sseconn", live: "p.lg.live" };
+  $("#lgSseState").removeClass("bg-danger bg-secondary bg-warning text-dark bg-success").addClass(cls[state]).text(i18next.t(txt[state]));
+}
+
+function logSseClear() {
+  $("#lgSseView").empty();
+}
+
+function logSseStop() {
+  if (logSseSource) {
     logSseSource.close();
     logSseSource = null;
-    if (startBtn) startBtn.disabled = false;
-    if (stopBtn) stopBtn.disabled = true;
-    if (view) view.textContent = "";
-    return;
   }
+  $("#lgSseStart").prop(disbl, false);
+  $("#lgSseStop").prop(disbl, true);
+  logSseState("stopped");
+  $("#lgSseView").removeClass("lg-live");
+}
+
+function logSseStart() {
+  logSseStop();
+  const view = document.getElementById("lgSseView");
+  logSseMsg("");
+  logSseState("conn");
+  $("#lgSseStart").prop(disbl, true);
+  $("#lgSseStop").prop(disbl, false);
   logSseSource = new EventSource("/log-stream");
   logSseSource.onopen = () => {
-    if (startBtn) startBtn.disabled = true;
-    if (stopBtn) stopBtn.disabled = false;
+    logSseState("live");
+    $(view).addClass("lg-live");
   };
   logSseSource.onerror = () => {
-    if (logSseSource) {
-      logSseSource.close();
-      logSseSource = null;
-    }
-    if (startBtn) startBtn.disabled = false;
-    if (stopBtn) stopBtn.disabled = true;
+    logSseStop();
+    logSseMsg("p.lg.sseoff"); // sink disabled (404), device gone or too many viewers
   };
-  const lines = [];
   logSseSource.onmessage = (e) => {
-    lines.push(e.data);
-    if (lines.length > 200) lines.shift();
-    if (view) {
-      view.textContent = lines.join("\n");
-      view.scrollTop = view.scrollHeight;
-    }
+    const line = document.createElement("div");
+    line.className = "lg-" + e.data.charAt(0); // E / W / I / D / V like ESP_LOGx
+    line.textContent = e.data;
+    const stick = view.scrollTop + view.clientHeight >= view.scrollHeight - 20;
+    view.appendChild(line);
+    while (view.childElementCount > 300) view.removeChild(view.firstChild);
+    if (stick) view.scrollTop = view.scrollHeight;
   };
 }
 
