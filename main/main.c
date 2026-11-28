@@ -13,6 +13,7 @@
 #include "mqtt.h"
 #include "webserver.h"
 #include "net_mdns.h"
+#include "mtbridge.h"
 #include "temp1w.h"
 #include "per.h"
 #include "chip.h"
@@ -103,6 +104,7 @@ void app_main(void)
     temp1w_start(hwConfig.mist.oneWirePin);
     timesync_start();
     uarts_start(&hwConfig, systemCfg.workMode);
+    mtbridge_start(); // XZG-MT bridge emulation API on :8765
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
 
     ESP_LOGW(TAG, "%s started", vars.deviceId);

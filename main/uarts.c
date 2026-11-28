@@ -39,6 +39,10 @@ bool uarts_hold_begin(int idx)
         return false;
     }
     s_rx_hold = true;
+    // uart_rx_task may be blocked in uart_read_bytes (20 ms window) and would swallow the first reply:
+    // wait for it to park on the hold flag, then drop whatever it left behind.
+    vTaskDelay(pdMS_TO_TICKS(30));
+    uart_flush_input(s_br[idx].uart);
     return true;
 }
 
@@ -87,9 +91,18 @@ int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms)
 
 extern SysVarsStruct vars;
 
+// WS pipe sessions register here (see wsbridge); they own the radio exclusively.
+static volatile int s_pipe_clients;
+
+void uarts_pipe_client(bool on)
+{
+    if (on) { s_pipe_clients++; } else if (s_pipe_clients > 0) { s_pipe_clients--; }
+    per_socket_clients(uarts_clients());
+}
+
 int uarts_clients(void)
 {
-    int n = 0;
+    int n = s_pipe_clients;
     for (int b = 0; b < s_nbr; b++)
     {
         for (int i = 0; i < MAX_CONN; i++)

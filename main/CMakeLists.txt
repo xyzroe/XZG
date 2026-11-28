@@ -12,6 +12,7 @@ idf_component_register(
         zbprobe.c
         mtproxy.c
         wsbridge.c
+        mtbridge.c
         per.c
         timesync.c
         events.c

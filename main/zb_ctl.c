@@ -15,6 +15,7 @@ static boot_step_t s_seq_reset[BOOT_SEQ_MAX], s_seq_bsl[BOOT_SEQ_MAX], s_seq_run
     s_seq_rejoin[BOOT_SEQ_MAX];
 static int s_n_reset, s_n_bsl, s_n_run, s_n_rejoin;
 static gpio_num_t s_rst = GPIO_NUM_NC;
+static int s_rst_level = 1, s_bsl_level = 1; // shadow of driven levels
 static gpio_num_t s_bsl = GPIO_NUM_NC;
 
 static void pin_out(gpio_num_t pin)
@@ -33,6 +34,8 @@ static void pin_set(gpio_num_t pin, int level)
     if (pin != GPIO_NUM_NC && GPIO_IS_VALID_OUTPUT_GPIO(pin))
     {
         gpio_set_level(pin, level);
+        if (pin == s_rst) { s_rst_level = level; }
+        if (pin == s_bsl) { s_bsl_level = level; }
     }
 }
 
@@ -169,4 +172,45 @@ void zb_router_rejoin(void)
     vTaskDelay(pdMS_TO_TICKS(250));
     pin_set(s_bsl, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
+}
+
+// Active (asserted) level per pin = level driven by the first boot-sequence step touching it.
+void zb_ctl_pin_info(int *rst_pin, int *bsl_pin, int *rst_active, int *bsl_active)
+{
+    if (rst_pin) { *rst_pin = s_rst == GPIO_NUM_NC ? -1 : s_rst; }
+    if (bsl_pin) { *bsl_pin = s_bsl == GPIO_NUM_NC ? -1 : s_bsl; }
+    int ra = 0, ba = 0; // default: active low
+    for (int i = 0; i < s_n_reset; i++)
+    {
+        if (s_seq_reset[i].pin == s_rst) { ra = s_seq_reset[i].level; break; }
+    }
+    for (int i = 0; i < s_n_bsl; i++)
+    {
+        if (s_seq_bsl[i].pin == s_bsl) { ba = s_seq_bsl[i].level; break; }
+    }
+    if (rst_active) { *rst_active = ra; }
+    if (bsl_active) { *bsl_active = ba; }
+}
+
+void zb_ctl_set_lines(int has_rst, int rst_lvl, int has_bsl, int bsl_lvl)
+{
+    int rp = -1, bp = -1, ra = 0, ba = 0;
+    zb_ctl_pin_info(&rp, &bp, &ra, &ba);
+    // BSL must be asserted BEFORE reset is released (the chip samples it at start-up); otherwise reset first.
+    bool bsl_first = has_bsl && bsl_lvl && has_rst && !rst_lvl;
+    for (int pass = 0; pass < 2; pass++)
+    {
+        bool do_bsl = (pass == 0) == bsl_first;
+        if (do_bsl && has_bsl && bp >= 0) { pin_set((gpio_num_t)bp, bsl_lvl ? (ba ? 1 : 0) : (ba ? 0 : 1)); }
+        if (!do_bsl && has_rst && rp >= 0) { pin_set((gpio_num_t)rp, rst_lvl ? (ra ? 1 : 0) : (ra ? 0 : 1)); }
+    }
+    ESP_LOGI("zb_ctl", "lines rst=%c bsl=%c -> GPIO%d=%d GPIO%d=%d", has_rst ? '0' + rst_lvl : '-',
+             has_bsl ? '0' + bsl_lvl : '-', rp, s_rst_level, bp, s_bsl_level);
+}
+
+// Shadowed driven levels (gpio_get_level reads the input buffer, not the output).
+void zb_ctl_level_info(int *rst_lvl, int *bsl_lvl)
+{
+    if (rst_lvl) { *rst_lvl = s_rst_level; }
+    if (bsl_lvl) { *bsl_lvl = s_bsl_level; }
 }

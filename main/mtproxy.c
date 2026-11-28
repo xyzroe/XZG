@@ -1,4 +1,5 @@
 #include "mtproxy.h"
+#include "mtbridge.h"
 #include "config.h"
 #include "cJSON.h"
 #include "esp_timer.h"
@@ -121,52 +122,20 @@ static esp_err_t mt_get_handler(httpd_req_t *req)
     return send_err;
 }
 
-// GET /mdns?types=serial -> device + port list in the Go-bridge format expected by XZG-MT
+// GET /mdns?types=serial -> same device list as the bridge API on :8765
 static esp_err_t mdns_handler(httpd_req_t *req)
 {
-    httpd_resp_set_type(req, "application/json");
-    cJSON *root = cJSON_CreateObject();
-    cJSON *devs = cJSON_AddArrayToObject(root, "devices");
-
-    cJSON *d1 = cJSON_AddObjectToObject(devs, "x");
-    cJSON_AddStringToObject(d1, "name", vars.deviceId);
-    cJSON_AddStringToObject(d1, "host", ""); // empty: MT connects to this page origin
-    cJSON_AddNumberToObject(d1, "port", 6638);
-    cJSON_AddStringToObject(d1, "type", "serial");
-    cJSON_AddStringToObject(d1, "protocol", "tcp");
-    cJSON_AddStringToObject(d1, "fqdn", "XZG.local");
-    cJSON_AddStringToObject(d1, "board", hwConfig.board);
-    cJSON_AddStringToObject(d1, "serial_number", vars.deviceId);
-    cJSON_AddStringToObject(d1, "radio_type", "znp");
-
-#if SOC_UART_HP_NUM > 2
-    if (hwConfig.uart2.uartLink != OFF && hwConfig.uart2.txPin != GPIO_NUM_NC)
-    {
-        cJSON *d2 = cJSON_AddObjectToObject(devs, "x");
-        char n2[64];
-        snprintf(n2, sizeof(n2), "%s-U2", vars.deviceId);
-        cJSON_AddStringToObject(d2, "name", n2);
-        cJSON_AddStringToObject(d2, "host", "");
-        cJSON_AddNumberToObject(d2, "port", 6639);
-        cJSON_AddStringToObject(d2, "type", "serial");
-        cJSON_AddStringToObject(d2, "protocol", "tcp");
-        cJSON_AddStringToObject(d2, "fqdn", "XZG.local");
-        cJSON_AddStringToObject(d2, "board", hwConfig.board);
-        cJSON_AddStringToObject(d2, "serial_number", n2);
-        cJSON_AddStringToObject(d2, "radio_type", "znp");
-    }
-#endif
-
-    char *str = cJSON_PrintUnformatted(root);
-    cJSON_Delete(root);
+    char *str = mtbridge_mdns_json();
     if (!str)
     {
         return httpd_resp_send_500(req);
     }
-    httpd_resp_sendstr(req, str);
+    httpd_resp_set_type(req, "application/json");
+    esp_err_t ret = httpd_resp_sendstr(req, str);
     free(str);
-    return ESP_OK;
+    return ret;
 }
+
 
 // GET /gl -> exported GPIO/LED control lists (XZG-MT format); empty for now
 static esp_err_t gl_handler(httpd_req_t *req)

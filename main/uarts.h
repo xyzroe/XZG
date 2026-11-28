@@ -19,6 +19,8 @@ bool uarts_stats(int idx, uart_stats_t *out); // idx 0 = UART1 bridge, 1 = UART2
 
 // Runtime baud change of a running bridge (idx 0 = UART1, 1 = UART2). false if the bridge is not running.
 bool uarts_set_baud(int idx, int baud);
+// WS pipe sessions count as clients: probes/MQTT/TCP-accept back off while one is open.
+void uarts_pipe_client(bool on);
 
 // Exclusive probe access to the radio UART (zb probe): pauses the RX pump briefly.
 // Returns false when a client is connected or the bridge is not running.

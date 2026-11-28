@@ -18,11 +18,13 @@ void net_mdns_start(void)
     mdns_hostname_set(networkCfg.hostname);
     mdns_instance_name_set(networkCfg.hostname);
 
+    extern SysVarsStruct vars;
     mdns_txt_item_t txt[] = {
         {"board", hwConfig.board},
+        {"serial_number", vars.deviceId},
         {"version", VERSION},
     };
     mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
-    mdns_service_add(NULL, "_xzg", "_tcp", 80, txt, sizeof(txt) / sizeof(txt[0]));
+    mdns_service_add(NULL, "_xzg", "_tcp", 6638, txt, sizeof(txt) / sizeof(txt[0]));
     ESP_LOGI(__func__, "mDNS: %s.local", networkCfg.hostname);
 }

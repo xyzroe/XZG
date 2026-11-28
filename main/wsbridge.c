@@ -22,42 +22,37 @@ int wsbridge_active(void)
     return s_ws_active;
 }
 
-// Send an unmasked WS binary/pong frame directly over the socket (server -> client frames are never masked)
-static bool ws_send_frame(int fd, int opcode, const uint8_t *payload, size_t len)
+// Send one unmasked WS frame (server -> client frames are never masked) in a single send().
+// `data` must have 4 spare bytes in front of it (data[-4..-1]) for the header.
+static bool ws_send_frame(int fd, int opcode, uint8_t *data, size_t len)
 {
-    uint8_t hdr[4];
+    uint8_t *f = data;
     size_t hl = 2;
-    hdr[0] = 0x80 | opcode;
+    if (len > 0xFFFF)
+    {
+        return false;
+    }
     if (len < 126)
     {
-        hdr[1] = len;
-    }
-    else if (len <= 0xFFFF)
-    {
-        hdr[1] = 126;
-        hdr[2] = len >> 8;
-        hdr[3] = len & 0xFF;
-        hl = 4;
+        f = data - 2;
+        f[1] = len;
     }
     else
     {
-        return false;
+        f = data - 4;
+        f[1] = 126;
+        f[2] = len >> 8;
+        f[3] = len & 0xFF;
+        hl = 4;
     }
-    if (send(fd, hdr, hl, 0) < 0)
-    {
-        return false;
-    }
-    if (len && send(fd, payload, len, 0) < 0)
-    {
-        return false;
-    }
-    return true;
+    f[0] = 0x80 | opcode;
+    return send(fd, f, hl + len, 0) >= 0;
 }
 
-// UART1 -> WebSocket
+// UART -> WebSocket
 static void uart_to_ws_task(void *arg)
 {
-    uint8_t *buf = malloc(1024);
+    uint8_t *buf = malloc(4 + 1024);
     if (!buf)
     {
         s_uart_task = NULL;
@@ -66,12 +61,12 @@ static void uart_to_ws_task(void *arg)
     }
     while (s_ws_run)
     {
-        int n = uarts_probe_read(s_ws_probe_idx, buf, 1024, 30);
+        int n = uarts_probe_read(s_ws_probe_idx, buf + 4, 1024, 30);
         if (n > 0 && s_ws_fd >= 0)
         {
-            if (!ws_send_frame(s_ws_fd, 0x2, buf, n))
+            if (!ws_send_frame(s_ws_fd, 0x2, buf + 4, n))
             {
-                break;
+                break; // socket gone; httpd closes the session and ws_sess_free() tears down
             }
         }
     }
@@ -80,98 +75,25 @@ static void uart_to_ws_task(void *arg)
     vTaskDelete(NULL);
 }
 
-static int recv_full(int fd, uint8_t *buf, size_t len)
+// Session teardown: runs when httpd frees the session ctx (WS CLOSE, TCP drop, handler error).
+static void ws_sess_free(void *ctx)
 {
-    size_t got = 0;
-    while (got < len)
+    s_ws_run = false;
+    int wait = 100;
+    while (s_uart_task && wait--)
     {
-        int n = recv(fd, buf + got, len - got, 0);
-        if (n <= 0)
-        {
-            return -1;
-        }
-        got += n;
+        vTaskDelay(pdMS_TO_TICKS(10));
     }
-    return got;
+    uarts_pipe_client(false);
+    uarts_hold_end(s_ws_probe_idx);
+    uarts_exclusive(false);
+    s_ws_active = false;
+    s_ws_fd = -1;
+    ESP_LOGI(TAG, "ws client detached after %lld ms", (long long)(esp_timer_get_time() / 1000 - s_ws_since));
 }
 
-// Read one complete WS frame with a 20ms select() timeout. 0 = nothing, 1 = frame, -1 = closed.
-static int ws_read_frame(int fd, uint8_t *buf, size_t buf_size, int *opcode, size_t *plen)
-{
-    fd_set rs;
-    FD_ZERO(&rs);
-    FD_SET(fd, &rs);
-    struct timeval tv = {.tv_sec = 0, .tv_usec = 20000};
-    if (select(fd + 1, &rs, NULL, NULL, &tv) <= 0)
-    {
-        return 0;
-    }
-    uint8_t h[2];
-    if (recv_full(fd, h, 2) < 2)
-    {
-        return -1;
-    }
-    *opcode = h[0] & 0x0F;
-    bool masked = (h[1] & 0x80) != 0;
-    uint64_t len = h[1] & 0x7F;
-    if (len == 126)
-    {
-        uint8_t e[2];
-        if (recv_full(fd, e, 2) < 2)
-        {
-            return -1;
-        }
-        len = (e[0] << 8) | e[1];
-    }
-    else if (len == 127)
-    {
-        uint8_t e[8] = {0};
-        if (recv_full(fd, e, 8) < 8)
-        {
-            return -1;
-        }
-        len = 0;
-        for (int i = 0; i < 8; i++)
-        {
-            len = (len << 8) | e[i];
-        }
-    }
-    uint8_t mask[4] = {0};
-    if (masked && recv_full(fd, mask, 4) < 4)
-    {
-        return -1;
-    }
-    if (len > buf_size)
-    {
-        while (len)
-        {
-            uint8_t tmp[256];
-            size_t c = len > sizeof(tmp) ? sizeof(tmp) : len;
-            if (recv_full(fd, tmp, c) < 0)
-            {
-                return -1;
-            }
-            len -= c;
-        }
-        *plen = 0;
-        return 1;
-    }
-    if (len && recv_full(fd, buf, len) < (int)len)
-    {
-        return -1;
-    }
-    if (masked)
-    {
-        for (size_t i = 0; i < len; i++)
-        {
-            buf[i] ^= mask[i % 4];
-        }
-    }
-    *plen = len;
-    return 1;
-}
-
-static esp_err_t ws_handler(httpd_req_t *req)
+// Called by httpd before the 101 handshake: attach the session or refuse with 503.
+static esp_err_t ws_pre_handshake(httpd_req_t *req)
 {
     // XZG-MT appends ?host=<bridge>&port=<tcp port>; on the gateway the port selects the UART
     int port = 6638;
@@ -184,7 +106,6 @@ static esp_err_t ws_handler(httpd_req_t *req)
             port = atoi(pv);
         }
     }
-    s_ws_probe_idx = port == 6639 ? 1 : 0;
 
     if (uarts_clients() > 0 || s_ws_active)
     {
@@ -194,69 +115,66 @@ static esp_err_t ws_handler(httpd_req_t *req)
         return ESP_FAIL;
     }
 
-    uarts_exclusive(true);
-    s_ws_active = true;
+    s_ws_probe_idx = port == 6639 ? 1 : 0;
     s_ws_fd = httpd_req_to_sockfd(req);
     s_ws_since = esp_timer_get_time() / 1000;
+    uarts_exclusive(true);
+    s_ws_active = true;
     uarts_hold_begin(s_ws_probe_idx);
+    uarts_pipe_client(true); // counts as a client: flash mode refuses TCP clients meanwhile
     ESP_LOGI(TAG, "ws client attached, fd=%d uart=%d", s_ws_fd, s_ws_probe_idx);
 
     s_ws_run = true;
     xTaskCreate(uart_to_ws_task, "ws_uart", 3072, NULL, 5, &s_uart_task);
 
-    uint8_t *buf = malloc(WS_BUF);
-    esp_err_t ret = ESP_OK;
-    if (buf)
+    static char marker;
+    req->sess_ctx = &marker; // non-NULL marker; httpd calls ws_sess_free() when the session ends
+    req->free_ctx = ws_sess_free;
+    return ESP_OK;
+}
+
+// One call per incoming TEXT/BINARY frame (PING/CLOSE are answered by httpd itself).
+static esp_err_t ws_handler(httpd_req_t *req)
+{
+    if (req->method == HTTP_GET)
     {
-        for (;;)
-        {
-            int opcode = 0;
-            size_t plen = 0;
-            int rc = ws_read_frame(s_ws_fd, buf, WS_BUF, &opcode, &plen);
-            if (rc < 0)
-            {
-                break;
-            }
-            if (rc == 0)
-            {
-                continue;
-            }
-            if (opcode == 0x8)
-            {
-                ws_send_frame(s_ws_fd, 0x8, NULL, 0);
-                break;
-            }
-            if (opcode == 0x9)
-            {
-                ws_send_frame(s_ws_fd, 0xA, buf, plen);
-                continue;
-            }
-            if (plen > 0 && (opcode == 0x1 || opcode == 0x2))
-            {
-                uarts_probe_write(s_ws_probe_idx, buf, plen);
-            }
-        }
-        free(buf);
+        // plain GET without a WebSocket upgrade
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "websocket upgrade required");
+        return ESP_FAIL;
     }
 
-    s_ws_run = false;
-    int wait = 100;
-    while (s_uart_task && wait--)
+    httpd_ws_frame_t frame = {0};
+    esp_err_t err = httpd_ws_recv_frame(req, &frame, 0);
+    if (err != ESP_OK)
     {
-        vTaskDelay(pdMS_TO_TICKS(10));
+        return err;
     }
-    uarts_hold_end(s_ws_probe_idx);
-    uarts_exclusive(false);
-    s_ws_active = false;
-    s_ws_fd = -1;
-    ESP_LOGI(TAG, "ws client detached after %lld ms", (long long)(esp_timer_get_time() / 1000 - s_ws_since));
-    return ret;
+    if (frame.len == 0 || frame.len > WS_BUF)
+    {
+        return frame.len ? ESP_FAIL : ESP_OK;
+    }
+    uint8_t *buf = malloc(frame.len);
+    if (!buf)
+    {
+        return ESP_ERR_NO_MEM;
+    }
+    frame.payload = buf;
+    err = httpd_ws_recv_frame(req, &frame, frame.len);
+    if (err == ESP_OK && (frame.type == HTTPD_WS_TYPE_TEXT || frame.type == HTTPD_WS_TYPE_BINARY))
+    {
+        ESP_LOGI(TAG, "ws->uart %u bytes", (unsigned)frame.len);
+        uarts_probe_write(s_ws_probe_idx, buf, frame.len);
+    }
+    free(buf);
+    return err;
 }
 
 static const httpd_uri_t ws_uri = {
     .uri = "/connect",
     .method = HTTP_GET,
     .handler = ws_handler,
+    .is_websocket = true,
+    .ws_pre_handshake_cb = ws_pre_handshake,
 };
 
 esp_err_t wsbridge_register(httpd_handle_t server)
