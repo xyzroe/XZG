@@ -1,0 +1,194 @@
+<div id="main">
+    <div class="row">
+        <form class="saveParams" method="POST" action="saveParams">
+            <div class="col-12 cardPadding">
+                <div class="card">
+                    <div class="card-header fw-bold">
+                        <svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
+                            <use xlink:href="/img/icons.svg#terminal" />
+                        </svg><span data-i18n="p.lg.desc"></span>
+                    </div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                                <tr>
+                                    <td><label for="logStdout" data-i18n="p.lg.stdout.n;p.lg.stdout.tt[title]"></label></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input id="logStdout" class="form-check-input" type="checkbox"
+                                                role="switch" name="logStdout" checked>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logLevel" data-i18n="p.lg.level.n;p.lg.level.tt[title]"></label></td>
+                                    <td>
+                                        <select class="form-select" id="logLevel" name="logLevel">
+                                            <option value="0" data-i18n="p.lg.l0"></option>
+                                            <option value="1" data-i18n="p.lg.l1"></option>
+                                            <option value="2" data-i18n="p.lg.l2"></option>
+                                            <option value="3" data-i18n="p.lg.l3"></option>
+                                            <option value="4" data-i18n="p.lg.l4"></option>
+                                            <option value="5" data-i18n="p.lg.l5"></option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logUdpEn" data-i18n="p.lg.udp.n"></label></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input id="logUdpEn" class="form-check-input" type="checkbox"
+                                                role="switch" name="logUdpEn">
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logUdpHost" data-i18n="p.lg.host.n;p.lg.host.tt[title]"></label></td>
+                                    <td>
+                                        <input class="form-control" id="logUdpHost" name="logUdpHost" maxlength="60"
+                                            placeholder="255.255.255.255"
+                                            data-i18n="p.lg.host.ph[placeholder]">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logUdpPort" data-i18n="p.lg.port.n;p.lg.port.tt[title]"></label></td>
+                                    <td>
+                                        <input class="form-control" id="logUdpPort" type="number" name="logUdpPort"
+                                            min="1" max="65535" placeholder="6789"
+                                            data-i18n="p.lg.port.ph[placeholder]">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logTcpEn" data-i18n="p.lg.tcp.n"></label></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input id="logTcpEn" class="form-check-input" type="checkbox"
+                                                role="switch" name="logTcpEn">
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logTcpHost" data-i18n="p.lg.host.n;p.lg.host.tt[title]"></label></td>
+                                    <td>
+                                        <input class="form-control" id="logTcpHost" name="logTcpHost" maxlength="60"
+                                            placeholder="192.168.1.100"
+                                            data-i18n="p.lg.host.ph[placeholder]">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logTcpPort" data-i18n="p.lg.port.n;p.lg.port.tt[title]"></label></td>
+                                    <td>
+                                        <input class="form-control" id="logTcpPort" type="number" name="logTcpPort"
+                                            min="1" max="65535" placeholder="8080"
+                                            data-i18n="p.lg.port.ph[placeholder]">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logHttpEn" data-i18n="p.lg.http.n"></label></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input id="logHttpEn" class="form-check-input" type="checkbox"
+                                                role="switch" name="logHttpEn">
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logHttpUrl" data-i18n="p.lg.url.n;p.lg.url.tt[title]"></label></td>
+                                    <td>
+                                        <input class="form-control" id="logHttpUrl" name="logHttpUrl" maxlength="120"
+                                            placeholder="http://host:8000/log"
+                                            data-i18n="p.lg.url.ph[placeholder]">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logMqttEn" data-i18n="p.lg.mqtt.n;p.lg.mqtt.tt[title]"></label></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input id="logMqttEn" class="form-check-input" type="checkbox"
+                                                role="switch" name="logMqttEn">
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logMqttTopic" data-i18n="p.lg.topic.n;p.lg.topic.tt[title]"></label></td>
+                                    <td>
+                                        <input class="form-control" id="logMqttTopic" name="logMqttTopic" maxlength="80"
+                                            placeholder=""
+                                            data-i18n="p.lg.topic.ph[placeholder]">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><label for="logSseEn" data-i18n="p.lg.sse.n"></label></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input id="logSseEn" class="form-check-input" type="checkbox"
+                                                role="switch" name="logSseEn">
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 cardPadding">
+                <div class="card">
+                    <div class="card-header fw-bold"><span data-i18n="p.lg.stat"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                                <tr>
+                                    <td data-i18n="p.lg.udp.n"></td>
+                                    <td>⬆️ <span id="lgUdpSent">-</span> / ⬇️ <span id="lgUdpDrop">-</span>
+                                        <span id="lgUdpErr" class="text-danger"></span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="p.lg.tcp.n"></td>
+                                    <td id="lgTcpConn"></td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="p.lg.http.n"></td>
+                                    <td id="lgHttp"></td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="p.lg.mqtt.n"></td>
+                                    <td id="lgMqtt"></td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="p.lg.sse.n"></td>
+                                    <td id="lgSse"></td>
+                                </tr>
+                                <tr>
+                                    <td data-i18n="p.lg.heap"></td>
+                                    <td id="lgHeap"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 cardPadding">
+                <div class="card">
+                    <div class="card-header fw-bold"><span data-i18n="p.lg.viewer"></span></div>
+                    <div class="card-body">
+                        <div class="row cmd_row">
+                            <button type="button" id="lgSseStart" class="btn btn-outline-primary"
+                                onclick="logSseToggle()" data-i18n="p.lg.start"></button>
+                            <button type="button" id="lgSseStop" class="btn btn-outline-danger"
+                                onclick="logSseToggle()" disabled data-i18n="p.lg.stop"></button>
+                        </div>
+                        <pre id="lgSseView" class="border p-2 mb-0 small"
+                            style="max-height: 320px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;"></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 d-flex justify-content-center">
+                <button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button>
+            </div>
+        </form>
+    </div>
+</div>

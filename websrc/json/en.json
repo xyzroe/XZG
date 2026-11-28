@@ -11,7 +11,8 @@
     "ab": "About",
     "lo": "Logout",
     "ua": "UARTs",
-    "hw": "Hardware"
+    "hw": "Hardware",
+    "lg": "Logs"
   },
   "p": {
     "st": {
@@ -335,6 +336,40 @@
         "l": "Join Telegram group",
         "d": "Join Discord community"
       }
+    },
+    "lg": {
+      "desc": "System log",
+      "stdout": { "n": "UART0 console", "tt": "Keep ESP_LOG output on the UART0 console" },
+      "level": { "n": "Level", "tt": "Global esp_log_level level for all tags" },
+      "l0": "None",
+      "l1": "Error",
+      "l2": "Warning",
+      "l3": "Info",
+      "l4": "Debug",
+      "l5": "Verbose",
+      "udp": { "n": "UDP sink" },
+      "tcp": { "n": "TCP sink" },
+      "http": { "n": "HTTP sink" },
+      "mqtt": { "n": "MQTT sink", "tt": "Reuses the existing device MQTT connection" },
+      "sse": { "n": "SSE sink" },
+      "host": { "n": "Host", "ph": "IP address or hostname", "tt": "IPv4, broadcast, multicast or mDNS hostname" },
+      "port": { "n": "Port", "ph": "Port number", "tt": "TCP/UDP port number" },
+      "url": { "n": "URL", "ph": "http://host:8000", "tt": "HTTP POST endpoint URL" },
+      "topic": { "n": "Topic", "ph": "", "tt": "Empty = <base topic>/log" },
+      "stat": "Status",
+      "sent": "Sent",
+      "drop": "Dropped",
+      "heap": "Heap free",
+      "viewer": "Live log viewer",
+      "start": "Start",
+      "stop": "Stop"
+    },
+    "uart": {
+      "tcpt": "UART TCP ports",
+        "u1": "UART 1",
+      "u2": "UART 2",
+      "tcp": { "n": "TCP port", "ph": "1..65535", "tt": "TCP port of the UART bridge (1..65535)" },
+      "same": "UART TCP ports must differ"
     },
     "hw": {
       "brd": "Board",

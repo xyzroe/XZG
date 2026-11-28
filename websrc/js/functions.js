@@ -44,6 +44,7 @@ const pages = {
   API_PAGE_MQTT: { num: 7, str: "/mqtt", file: "mqtt.html.gz" },
   API_PAGE_VPN: { num: 8, str: "/vpn", file: "vpn.html.gz" },
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
+  API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
 };
 
 const commands = {
@@ -677,6 +678,18 @@ function loadPage(url) {
     case api.pages.API_PAGE_HARDWARE.str:
       apiGetPage(api.pages.API_PAGE_HARDWARE, hardwarePageInit);
       break;
+    case api.pages.API_PAGE_LOGS.str:
+      apiGetPage(api.pages.API_PAGE_LOGS, () => {
+        logStatRefresh();
+      });
+      break;
+    case api.pages.API_PAGE_UARTS.str:
+      apiGetPage(api.pages.API_PAGE_UARTS, () => {
+        //generateConfig("z2m");
+        $("#uart1TcpPort, #uart2TcpPort").on("input", checkUartPorts);
+        checkUartPorts();
+      });
+      break;
     case api.pages.API_PAGE_ABOUT.str:
       apiGetPage(api.pages.API_PAGE_ABOUT);
       break;
@@ -729,6 +742,9 @@ function localizeTitle(url) {
     case api.pages.API_PAGE_HARDWARE.str:
       page_title = i18next.t("l.hw");
       break;
+    case api.pages.API_PAGE_LOGS.str:
+      page_title = i18next.t("l.lg");
+      break;
   }
   $("[id='pageName']").text(page_title); //update page name
   $("title[id='pageName']").text(page_title + " - " + hostName); //update page title
@@ -778,6 +794,18 @@ function apiGetPage(page, doneCall, loader = true) {
           spiner.appendTo(btn);
           spiner2.appendTo(btn);
           btn.prop("disabled", true);
+          if (this.id === "uartCfg") {
+            const p1 = $("#uart1TcpPort").val();
+            const p2 = $("#uart2TcpPort").val();
+            if (p1 && p2 && p1 == p2) {
+              $("#uartAlert").removeClass(classHide);
+              btn.prop("disabled", false);
+              spiner.remove();
+              spiner2.remove();
+              return;
+            }
+            $("#uartAlert").addClass(classHide);
+          }
           let data = $(this).serialize() + "&pageId=" + page.num; //add page num
           $(this)
             .find("input[type=checkbox]:not(:checked)")
@@ -2911,6 +2939,7 @@ function mqttInputDsbl(state) {
   $("#mqttReconnect").prop(disbl, state);
 }
 
+
 function WgInputDsbl(state) {
   $("#wgLocalIP").prop(disbl, state);
   $("#wgLocalSubnet").prop(disbl, state);
@@ -2965,6 +2994,95 @@ function logRefresh(ms) {
     });
   }, ms);
 }
+
+function checkUartPorts() {
+  const p1 = $("#uart1TcpPort").val();
+  const p2 = $("#uart2TcpPort").val();
+  const same = p1 !== "" && p2 !== "" && p1 == p2;
+  $("#uartAlert").toggleClass(classHide, !same);
+  $("form.saveParams button[type='submit']").prop("disabled", same);
+}
+
+// ---- Logs page: status poll + live SSE viewer ----
+let logStatTmr;
+let logSseSource;
+
+function logStatRefresh() {
+  fetch(apiLink + api.actions.API_GET_PARAM + "&param=logStat")
+    .then((response) => {
+      if (!response.ok) throw new Error("logStat: " + response.status);
+      return response.json();
+    })
+    .then((d) => {
+      const udp = d && d.udp ? d.udp : {};
+      const tcp = d && d.tcp ? d.tcp : {};
+      const http = d && d.http ? d.http : {};
+      const mqtt = d && d.mqtt ? d.mqtt : {};
+      const sse = d && d.sse ? d.sse : {};
+      const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value === undefined || value === null ? "-" : value;
+      };
+      set("lgUdpSent", udp.sent);
+      set("lgUdpDrop", udp.drop);
+      const err = udp && udp.err ? " (" + udp.err + ")" : "";
+      const errEl = document.getElementById("lgUdpErr");
+      if (errEl) errEl.textContent = err;
+      set("lgTcpConn", tcp.conn === true || tcp.conn === 1 ? i18next.t("c.conn") : i18next.t("c.disconn"));
+      set("lgHttp", http && (http.conn === true || http.conn === 1 || http.ok) ? i18next.t("c.ok") : i18next.t("c.disconn"));
+      set("lgMqtt", mqtt && (mqtt.conn === true || mqtt.conn === 1 || mqtt.ok) ? i18next.t("c.ok") : i18next.t("c.disconn"));
+      set("lgSse", sse && sse.clients !== undefined ? sse.clients : "-");
+      set("lgHeap", d && d.heapFree !== undefined ? Math.round(d.heapFree / 1024) + " KiB" : "-");
+    })
+    .catch(() => {})
+    .finally(() => {
+      logStatTmr = setTimeout(logStatRefresh, 2000);
+    });
+}
+
+function logSseToggle() {
+  const startBtn = document.getElementById("lgSseStart");
+  const stopBtn = document.getElementById("lgSseStop");
+  const view = document.getElementById("lgSseView");
+  if (logSseSource && logSseSource.readyState === EventSource.OPEN) {
+    logSseSource.close();
+    logSseSource = null;
+    if (startBtn) startBtn.disabled = false;
+    if (stopBtn) stopBtn.disabled = true;
+    if (view) view.textContent = "";
+    return;
+  }
+  logSseSource = new EventSource("/log-stream");
+  logSseSource.onopen = () => {
+    if (startBtn) startBtn.disabled = true;
+    if (stopBtn) stopBtn.disabled = false;
+  };
+  logSseSource.onerror = () => {
+    if (logSseSource) {
+      logSseSource.close();
+      logSseSource = null;
+    }
+    if (startBtn) startBtn.disabled = false;
+    if (stopBtn) stopBtn.disabled = true;
+  };
+  const lines = [];
+  logSseSource.onmessage = (e) => {
+    lines.push(e.data);
+    if (lines.length > 200) lines.shift();
+    if (view) {
+      view.textContent = lines.join("\n");
+      view.scrollTop = view.scrollHeight;
+    }
+  };
+}
+
+window.addEventListener("beforeunload", () => {
+  if (logSseSource) {
+    logSseSource.close();
+    logSseSource = null;
+  }
+  clearTimeout(logStatTmr);
+});
 /*
 async function fetchData(url, isJson = true) {
 	if (isJson) {
