@@ -224,7 +224,7 @@ function updateOptions() {
   disableEthPhy();
   toggleUartVisibility();
 
-  $(".masonry").masonry();
+  initMasonry();
 }
 
 function toggleUartVisibility() {
@@ -809,6 +809,7 @@ function apiGetPage(page, doneCall, loader = true) {
         }
         if (xhr.getResponseHeader("Authentication") == "ok") $(".logoutLink").removeClass(classHide);
         $("#pageContent").fadeIn(animDuration);
+        initMasonry();
 
         $("form.saveParams").on("submit", function (e) {
           e.preventDefault();
@@ -1724,11 +1725,22 @@ let retryCount = 0;
 const maxRetries = 30;
 var sourceEvents;
 
-// Cards change height when values arrive; re-run masonry only when a card height changed
-let masonrySig = "";
+// One masonry setup for every page: a sizer element (half-width column) drives the grid, so half-width cards
+// always sit side by side no matter what the first card is. Cards: <div class="col-sm-12 col-md-6 mb-4"> / col-12.
+const MASONRY_OPTS = { percentPosition: true, columnWidth: ".msizer", itemSelector: ".masonry > :not(.msizer)" };
+function initMasonry() {
+  if (typeof $.fn.masonry !== "function") return;
+  $(".masonry").each(function () {
+    if (!$(this).children(".msizer").length) $(this).prepend('<div class="col-sm-12 col-md-6 msizer"></div>');
+    $(this).masonry(MASONRY_OPTS);
+  });
+}
+
+// Cards change height when values arrive; re-run masonry
 function relayoutMasonry() {
   const $m = $(".masonry");
   if (!$m.length || typeof $m.masonry !== "function") return;
+  if (!$m.first().data("masonry")) return initMasonry();
   $m.masonry("reloadItems");
   $m.masonry("layout");
 }

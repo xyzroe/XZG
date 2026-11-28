@@ -1,6 +1,22 @@
 <div id="main">
-    <div class="row">
-        <div class="col-12 cardPadding">
+    <form class="saveParams" method="POST" action="saveParams">
+        <div class="row masonry">
+            <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#terminal" /></svg><span data-i18n="p.lg.viewer"></span><span id="lgSseState" class="badge bg-danger ms-2" data-i18n="p.lg.stopped"></span></div>
+                <div class="card-body">
+                    <p class="text-muted small" data-i18n="p.lg.viewerhint"></p>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <button type="button" id="lgSseStart" class="btn btn-success px-4" onclick="logSseStart()" data-i18n="p.lg.start"></button>
+                        <button type="button" id="lgSseStop" class="btn btn-danger px-4" onclick="logSseStop()" disabled data-i18n="p.lg.stop"></button>
+                        <button type="button" id="lgSseClear" class="btn btn-outline-secondary px-4" onclick="logSseClear()" data-i18n="p.lg.clear"></button>
+                    </div>
+                    <div id="lgSseMsg" class="small text-danger mb-1"></div>
+                    <div id="lgSseView" class="lg-term" aria-live="off"></div>
+                </div>
+            </div>
+        </div>
+            <div class="col-sm-12 col-md-6 mb-4">
             <div class="card">
                 <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bar-chart-line" /></svg><span data-i18n="p.lg.stat"></span></div>
                 <div class="card-body">
@@ -17,26 +33,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-12 cardPadding">
-            <div class="card">
-                <div class="card-header fw-bold d-flex align-items-center">
-                    <svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#terminal" /></svg><span data-i18n="p.lg.viewer"></span>
-                    <span id="lgSseState" class="badge bg-danger ms-2" data-i18n="p.lg.stopped"></span>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted small" data-i18n="p.lg.viewerhint"></p>
-                    <div class="d-flex flex-wrap gap-2 mb-2">
-                        <button type="button" id="lgSseStart" class="btn btn-success px-4" onclick="logSseStart()" data-i18n="p.lg.start"></button>
-                        <button type="button" id="lgSseStop" class="btn btn-danger px-4" onclick="logSseStop()" disabled data-i18n="p.lg.stop"></button>
-                        <button type="button" id="lgSseClear" class="btn btn-outline-secondary px-4" onclick="logSseClear()" data-i18n="p.lg.clear"></button>
-                    </div>
-                    <div id="lgSseMsg" class="small text-danger mb-1"></div>
-                    <div id="lgSseView" class="lg-term" aria-live="off"></div>
-                </div>
-            </div>
-        </div>
-        <form class="saveParams" method="POST" action="saveParams">
-            <div class="col-12 cardPadding">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sliders" /></svg><span data-i18n="p.lg.desc"></span></div>
                     <div class="card-body">
@@ -55,7 +52,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#broadcast-pin" /></svg><span data-i18n="p.lg.udp.n"></span></div>
                     <div class="card-body">
@@ -78,7 +75,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-network" /></svg><span data-i18n="p.lg.tcp.n"></span></div>
                     <div class="card-body">
@@ -101,7 +98,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#globe2" /></svg><span data-i18n="p.lg.http.n"></span></div>
                     <div class="card-body">
@@ -120,7 +117,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.lg.mqtt.n"></span></div>
                     <div class="card-body">
@@ -140,7 +137,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#window-desktop" /></svg><span data-i18n="p.lg.sse.n"></span></div>
                     <div class="card-body">
@@ -156,9 +153,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 d-flex justify-content-center">
-                <button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button>
-            </div>
-        </form>
-    </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
 </div>

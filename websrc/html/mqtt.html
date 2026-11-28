@@ -1,10 +1,9 @@
 <div id="main">
-    <div class="row">
-        <div class="col-12 cardPadding live-stats">
+    <form class="saveParams" method="POST" action="saveParams">
+        <div class="row masonry">
+            <div class="col-12 mb-4 live-stats">
             <div class="card">
-                <div class="card-header fw-bold"><svg viewBox="0 0 16 16" class="card_icon">
-                        <use xlink:href="/img/icons.svg#mqtt"></use>
-                    </svg><span data-i18n="p.st.tm"></span></div>
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bar-chart-line" /></svg><span data-i18n="c.cst"></span></div>
                 <div class="card-body">
                     <table class="table">
                         <tbody>
@@ -29,8 +28,7 @@
                 </div>
             </div>
         </div>
-        <form class="saveParams" method="POST" action="saveParams">
-            <div class="col-12 cardPadding">
+            <div class="col-12 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.mq.desc"></span></div>
                     <div class="card-body">
@@ -76,8 +74,7 @@
                     </div>
                 </div>
             </div>
-            <div class="row">
-<div class="col-sm-12 col-md-6 mb-4">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#house-gear" /></svg><span data-i18n="p.mq.hat"></span></div>
                     <div class="card-body">
@@ -115,10 +112,7 @@
                     </div>
                 </div>
             </div>
-            </div>
-            <div class="col-12 d-flex justify-content-center">
-                <button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button>
-            </div>
-        </form>
-    </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
 </div>

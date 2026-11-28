@@ -695,3 +695,6 @@ body.mt-full .col.py-4 { padding: 0 !important; }
 body.mt-full #pageContent { max-width: none; padding: 0; }
 body.mt-full #credits { display: none; }
 #mtFrame { display: block; width: 100%; height: calc(100vh - 56px); border: 0; }
+
+/* masonry column sizer: same width as a half-width card, never visible */
+.msizer { height: 0; margin: 0 !important; padding: 0 !important; visibility: hidden; pointer-events: none; }

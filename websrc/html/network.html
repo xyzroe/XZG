@@ -1,14 +1,9 @@
 <div id="main">
     <form class="saveParams" method="POST" action="saveParams" id="netCfg">
-        <div class="row masonry" data-masonry="{&quot;percentPosition&quot;: true }">
+        <div class="row masonry">
             <div class="col-sm-12 col-md-6 mb-4" id="ethCfg">
                 <div class="card">
-                    <div class="card-header fw-bold">
-                        <svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                            <use xlink:href="/img/icons.svg#ethernet" />
-                        </svg>
-                        <span data-i18n="p.ne.descEth"></span>
-                    </div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.ne.descEth"></span></div>
                     <div class="card-body">
                         <div class="mb-2 switches-container">
                             <div class="form-check form-switch">
@@ -80,14 +75,9 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="col-12 mb-4">
                 <div class="card">
-                    <div class="card-header fw-bold">
-                        <svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                            <use xlink:href="/img/icons.svg#wifi" />
-                        </svg>
-                        <span data-i18n="p.ne.descWifi"></span>
-                    </div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.ne.descWifi"></span></div>
                     <div class="card-body">
                         <div class="row">
                             <div class="mb-2 col-sm-12 col-md-6">
@@ -198,7 +188,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 d-flex justify-content-center"><button type="submit"
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit"
                     class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
         </div>
     </form>
