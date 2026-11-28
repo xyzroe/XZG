@@ -38,6 +38,13 @@ The notes above assume Apple Silicon. On an Intel Mac there is no Rosetta issue,
 - A build touches `dependencies.lock` and `tools/web/yarn.lock`; do not commit those changes.
 - Web sources are built into `fs_data/` only at CMake configure time: after editing `websrc/` run `idf.py reconfigure build`, a plain `build` ships the old UI.
 - Visual check of a page (headless Chrome via DevTools, real time, works with SSE; prints JS errors): `node tools/test/shot.mjs http://<ip>/ /tmp/x.png 8`.
+## Web UI work: MANDATORY dev-server workflow (user rule, 2026-11-28)
+When only `websrc/` changes (no C code), **never rebuild + flash the device per iteration**. Instead:
+1. `node tools/web/devserver.mjs <device-ip> 3000` (run in background, e.g. `nohup ... &`) - serves `websrc/` straight from disk (no gulp, no gzip, no flashing), live-reloads the browser on every file change, and proxies `/api`, `/saveParams`, `/events`, `/log-stream`... (everything that is not a static file/page route) to the real device, streaming, so SSE works.
+2. Iterate against `http://localhost:3000/<page>`; screenshot with `node tools/test/shot.mjs http://localhost:3000/<page> /tmp/x.png 6` (headless Chrome prints JS errors).
+3. Only when the web part is final: ONE `idf.py reconfigure build` + flash (littlefs) to confirm on the device. Flash for C changes only.
+New page routes: the devserver serves the loader for any `/[a-z]+` path; paths with `-` or `/` fall through to the device.
+Briefs for web subagents must say this explicitly (a free-model child cannot flash, but must use the devserver + screenshots, and must verify the i18n key nesting in en.json, e.g. `p.lg`, not `p.hw.lg`).
 - Host unit test for the pure logic: `cc -I main -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test`.
 - Bridge check on a TI gateway: `python3 tools/test/bridge_test.py <ip> [--bsl]`.
 
