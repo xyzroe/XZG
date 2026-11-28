@@ -117,6 +117,8 @@ static esp_err_t ws_pre_handshake(httpd_req_t *req)
 
     s_ws_probe_idx = port == 6639 ? 1 : 0;
     s_ws_fd = httpd_req_to_sockfd(req);
+    int one = 1; // stop-and-wait traffic: Nagle would hold a reply frame until the client ACKs the previous one
+    setsockopt(s_ws_fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
     s_ws_since = esp_timer_get_time() / 1000;
     uarts_exclusive(true);
     s_ws_active = true;
@@ -162,7 +164,6 @@ static esp_err_t ws_handler(httpd_req_t *req)
     err = httpd_ws_recv_frame(req, &frame, frame.len);
     if (err == ESP_OK && (frame.type == HTTPD_WS_TYPE_TEXT || frame.type == HTTPD_WS_TYPE_BINARY))
     {
-        ESP_LOGI(TAG, "ws->uart %u bytes", (unsigned)frame.len);
         uarts_probe_write(s_ws_probe_idx, buf, frame.len);
     }
     free(buf);

@@ -86,7 +86,16 @@ int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms)
     {
         return -1;
     }
-    return uart_read_bytes(s_br[idx].uart, buf, len, pdMS_TO_TICKS(timeout_ms));
+    // uart_read_bytes() waits until `len` bytes or the timeout: block only for the first byte, then take
+    // what is already buffered, so a short reply (BSL ACK) goes out at once instead of after the timeout.
+    int n = uart_read_bytes(s_br[idx].uart, buf, 1, pdMS_TO_TICKS(timeout_ms));
+    size_t avail = 0;
+    if (n == 1 && len > 1 && uart_get_buffered_data_len(s_br[idx].uart, &avail) == ESP_OK && avail)
+    {
+        int m = uart_read_bytes(s_br[idx].uart, buf + 1, avail < len - 1 ? avail : len - 1, 0);
+        n += m > 0 ? m : 0;
+    }
+    return n;
 }
 
 extern SysVarsStruct vars;
