@@ -1,5 +1,6 @@
 #include "wsbridge.h"
 #include "uarts.h"
+#include "mtbridge.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_http_server.h"
@@ -115,7 +116,7 @@ static esp_err_t ws_pre_handshake(httpd_req_t *req)
         return ESP_FAIL;
     }
 
-    s_ws_probe_idx = port == 6639 ? 1 : 0;
+    s_ws_probe_idx = mtbridge_port_idx(port);
     s_ws_fd = httpd_req_to_sockfd(req);
     int one = 1; // stop-and-wait traffic: Nagle would hold a reply frame until the client ACKs the previous one
     setsockopt(s_ws_fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));

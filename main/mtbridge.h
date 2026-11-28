@@ -8,5 +8,6 @@
 // Endpoints: /connect (WS->UART pipe), /mdns, /sc (DTR/RTS/baud), /gpio, /gl.
 void mtbridge_start(void);
 char *mtbridge_mdns_json(void); // cJSON-printed devices array JSON, caller frees
+int mtbridge_port_idx(int port); // MT port (6638 / 6639) -> uart idx (0 / 1)
 
 #endif // MTBRIDGE_H

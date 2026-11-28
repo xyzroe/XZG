@@ -98,6 +98,15 @@ char *mtbridge_mdns_json(void)
     return str;
 }
 
+int mtbridge_port_idx(int port) { return port == 6639 ? 1 : 0; }
+
+// optional ?port=<6638|6639> of a request -> uart idx (default uart1)
+static int req_idx(const char *qp)
+{
+    char pv[16] = {0};
+    return qp && httpd_query_key_value(qp, "port", pv, sizeof(pv)) == ESP_OK ? mtbridge_port_idx(atoi(pv)) : 0;
+}
+
 static esp_err_t send_json_str(httpd_req_t *req, char *str)
 {
     httpd_resp_set_type(req, "application/json");
@@ -120,14 +129,11 @@ static esp_err_t sc_handler(httpd_req_t *req)
     cors(req);
     char qp[160] = {0};
     char pv[16] = {0};
-    int port = 6638;
     int has_rst = 0, rst_lvl = 0, has_bsl = 0, bsl_lvl = 0, baud = 0;
-    if (httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK)
+    bool has_qp = httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK;
+    int idx = req_idx(has_qp ? qp : NULL);
+    if (has_qp)
     {
-        if (httpd_query_key_value(qp, "port", pv, sizeof(pv)) == ESP_OK)
-        {
-            port = atoi(pv);
-        }
         if (httpd_query_key_value(qp, "dtr", pv, sizeof(pv)) == ESP_OK)
         {
             has_bsl = 1;
@@ -150,9 +156,8 @@ static esp_err_t sc_handler(httpd_req_t *req)
     }
 
     // logical -> physical: asserted = active level from board sequences
-    zb_ctl_set_lines(has_rst, rst_lvl, has_bsl, bsl_lvl);
+    zb_ctl_set_lines(idx, has_rst, rst_lvl, has_bsl, bsl_lvl);
 
-    int idx = port == 6639 ? 1 : 0;
     bool baud_ok = true;
     if (baud > 0)
     {
@@ -169,7 +174,7 @@ static esp_err_t sc_handler(httpd_req_t *req)
     return send_json_str(req, str);
 }
 
-// GET /gl -> control pins for MT BSL/RST template selects. MT's "Local Serial via Bridge" preset
+// GET /gl[?port=6639] -> control pins of uart1 (or of the port's uart) for MT BSL/RST template selects. MT's "Local Serial via Bridge" preset
 // auto-selects the entries labelled exactly "zb:boot" / "zb:reset"; value is logical (1 = asserted).
 static void gl_add(cJSON *arr, const char *path, const char *label, int lvl, int act)
 {
@@ -183,9 +188,11 @@ static void gl_add(cJSON *arr, const char *path, const char *label, int lvl, int
 static esp_err_t gl_handler(httpd_req_t *req)
 {
     cors(req);
+    char qp[48] = {0};
+    int idx = req_idx(httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK ? qp : NULL);
     int rp = -1, bp = -1, ra = 0, ba = 0, rl = 1, bl = 1;
-    zb_ctl_pin_info(&rp, &bp, &ra, &ba);
-    zb_ctl_level_info(&rl, &bl);
+    zb_ctl_pin_info(idx, &rp, &bp, &ra, &ba);
+    zb_ctl_level_info(idx, &rl, &bl);
     cJSON *root = cJSON_CreateObject();
     cJSON *gpio = cJSON_AddArrayToObject(root, "gpio");
     if (rp >= 0) { gl_add(gpio, "rst", "zb:reset", rl, ra); }
@@ -195,7 +202,7 @@ static esp_err_t gl_handler(httpd_req_t *req)
     return send_json_str(req, str);
 }
 
-// GET /gpio?path=rst|bsl&set=0|1 -> logical line level (1 = asserted), like an active-low sysfs GPIO
+// GET /gpio?path=rst|bsl&set=0|1[&port=6639] -> logical line level (1 = asserted), like an active-low sysfs GPIO
 // in the Go bridge; this is what MT drives when zb:boot / zb:reset are selected
 static esp_err_t gpio_handler(httpd_req_t *req)
 {
@@ -204,7 +211,9 @@ static esp_err_t gpio_handler(httpd_req_t *req)
     char pv[32] = {0};
     char path[16] = {0};
     int set = -1;
-    if (httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK)
+    bool has_qp = httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK;
+    int idx = req_idx(has_qp ? qp : NULL);
+    if (has_qp)
     {
         if (httpd_query_key_value(qp, "path", pv, sizeof(pv)) == ESP_OK)
         {
@@ -216,14 +225,14 @@ static esp_err_t gpio_handler(httpd_req_t *req)
         }
     }
     int rp = -1, bp = -1;
-    zb_ctl_pin_info(&rp, &bp, NULL, NULL);
+    zb_ctl_pin_info(idx, &rp, &bp, NULL, NULL);
     bool is_rst = strcmp(path, "rst") == 0, is_bsl = strcmp(path, "bsl") == 0;
     if (((!is_rst || rp < 0) && (!is_bsl || bp < 0)) || set < 0)
     {
         httpd_resp_set_status(req, "400 Bad Request");
         return send_json_str(req, strdup("{\"error\":\"Unknown path or missing set\"}"));
     }
-    zb_ctl_set_lines(is_rst, set, is_bsl, set);
+    zb_ctl_set_lines(idx, is_rst, set, is_bsl, set);
     cJSON *root = cJSON_CreateObject();
     cJSON_AddBoolToObject(root, "ok", true);
     char *str = cJSON_PrintUnformatted(root);

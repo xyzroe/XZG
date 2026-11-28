@@ -32,9 +32,22 @@ static volatile bool s_probe_active;
 
 static volatile bool s_rx_hold;
 
+// idx 0 = UART1, 1 = UART2 -> slot in s_br (filled in start order, so UART2 is slot 0 when UART1 is off); -1 if not running
+static int slot_of(int idx)
+{
+    for (int i = 0; i < s_nbr; i++)
+    {
+        if (s_br[i].uart == UART_NUM_1 + idx)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
 bool uarts_hold_begin(int idx)
 {
-    if (idx < 0 || idx >= s_nbr || uarts_clients() > 0)
+    if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0)
     {
         return false;
     }
@@ -53,7 +66,7 @@ void uarts_hold_end(int idx)
 
 bool uarts_probe_begin(int idx)
 {
-    if (idx < 0 || idx >= s_nbr || uarts_clients() > 0)
+    if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0)
     {
         return false;
     }
@@ -65,7 +78,7 @@ bool uarts_probe_begin(int idx)
 void uarts_probe_end(int idx)
 {
     s_probe_active = false;
-    if (idx >= 0 && idx < s_nbr)
+    if ((idx = slot_of(idx)) >= 0)
     {
         uart_flush_input(s_br[idx].uart);
     }
@@ -73,7 +86,7 @@ void uarts_probe_end(int idx)
 
 int uarts_probe_write(int idx, const uint8_t *data, size_t len)
 {
-    if (idx < 0 || idx >= s_nbr)
+    if ((idx = slot_of(idx)) < 0)
     {
         return -1;
     }
@@ -82,7 +95,7 @@ int uarts_probe_write(int idx, const uint8_t *data, size_t len)
 
 int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms)
 {
-    if (idx < 0 || idx >= s_nbr)
+    if ((idx = slot_of(idx)) < 0)
     {
         return -1;
     }
@@ -126,7 +139,7 @@ static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
 bool uarts_stats(int idx, uart_stats_t *out)
 {
-    if (idx < 0 || idx >= s_nbr)
+    if ((idx = slot_of(idx)) < 0)
         return false;
     bridge_t *b = &s_br[idx];
     out->clients = 0;
@@ -300,8 +313,7 @@ static void tcp_task(void *arg)
                     inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
                     ESP_LOGW("bridge", "flash mode: refusing client %s on port %d", ip, b->port);
                     close(s);
-                    xSemaphoreGive(b->lock); // released below, single path
-                    goto accepted;
+                    goto refused; // lock not taken on this path
                 }
                 int slot = -1;
                 xSemaphoreTake(b->lock, portMAX_DELAY);
@@ -328,8 +340,8 @@ static void tcp_task(void *arg)
                     ESP_LOGW("bridge", "no free slot on port %d", b->port);
                     close(s);
                 }
-accepted:;
                 xSemaphoreGive(b->lock);
+refused:;
             }
         }
 
@@ -419,7 +431,7 @@ static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
 
 bool uarts_set_baud(int idx, int baud)
 {
-    if (idx < 0 || idx >= s_nbr || baud < 1200 || baud > 2000000)
+    if ((idx = slot_of(idx)) < 0 || baud < 1200 || baud > 2000000)
     {
         return false;
     }

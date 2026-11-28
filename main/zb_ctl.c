@@ -1,6 +1,7 @@
 #include "zb_ctl.h"
 #include "board.h"
 #include "uarts.h"
+#include "soc/soc_caps.h"
 
 #define BOOT_SEQ_MAX 12
 
@@ -14,9 +15,14 @@ typedef struct
 static boot_step_t s_seq_reset[BOOT_SEQ_MAX], s_seq_bsl[BOOT_SEQ_MAX], s_seq_run[BOOT_SEQ_MAX],
     s_seq_rejoin[BOOT_SEQ_MAX];
 static int s_n_reset, s_n_bsl, s_n_run, s_n_rejoin;
-static gpio_num_t s_rst = GPIO_NUM_NC;
-static int s_rst_level = 1, s_bsl_level = 1; // shadow of driven levels
-static gpio_num_t s_bsl = GPIO_NUM_NC;
+// Radio control lines per UART (idx 0 = uart1, 1 = uart2); level = shadow of the driven level.
+typedef struct
+{
+    gpio_num_t pin;
+    int level;
+} zb_line_t;
+static zb_line_t s_rst[ZB_CTL_UARTS] = {{GPIO_NUM_NC, 1}, {GPIO_NUM_NC, 1}};
+static zb_line_t s_bsl[ZB_CTL_UARTS] = {{GPIO_NUM_NC, 1}, {GPIO_NUM_NC, 1}};
 
 static void pin_out(gpio_num_t pin)
 {
@@ -34,8 +40,11 @@ static void pin_set(gpio_num_t pin, int level)
     if (pin != GPIO_NUM_NC && GPIO_IS_VALID_OUTPUT_GPIO(pin))
     {
         gpio_set_level(pin, level);
-        if (pin == s_rst) { s_rst_level = level; }
-        if (pin == s_bsl) { s_bsl_level = level; }
+        for (int i = 0; i < ZB_CTL_UARTS; i++)
+        {
+            if (pin == s_rst[i].pin) { s_rst[i].level = level; }
+            if (pin == s_bsl[i].pin) { s_bsl[i].level = level; }
+        }
     }
 }
 
@@ -120,10 +129,18 @@ static void seq_run(const boot_step_t *seq, int n)
 
 void zb_ctl_init(const ThisConfigStruct *hw)
 {
-    s_rst = hw->uart1.rstPin;
-    s_bsl = hw->uart1.bslPin;
-    pin_out(s_bsl);
-    pin_out(s_rst);
+    const UartConfig *u[ZB_CTL_UARTS] = {&hw->uart1, &hw->uart2};
+    for (int i = 0; i < ZB_CTL_UARTS; i++)
+    {
+        if (i > 0 && (SOC_UART_HP_NUM <= 2 || u[i]->uartLink == OFF))
+        {
+            continue; // uart2 lines only when that bridge can run (same condition as its /mdns entry)
+        }
+        s_rst[i].pin = u[i]->rstPin;
+        s_bsl[i].pin = u[i]->bslPin;
+        pin_out(s_bsl[i].pin);
+        pin_out(s_rst[i].pin);
+    }
     seq_load(hw);
 }
 
@@ -136,9 +153,9 @@ void zb_reset(void)
         seq_run(s_seq_reset, s_n_reset);
         return;
     }
-    pin_set(s_rst, 0);
+    pin_set(s_rst[0].pin, 0);
     vTaskDelay(pdMS_TO_TICKS(50));
-    pin_set(s_rst, 1);
+    pin_set(s_rst[0].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
 }
 
@@ -150,12 +167,12 @@ void zb_enter_bsl(void)
         seq_run(s_seq_bsl, s_n_bsl);
         return;
     }
-    pin_set(s_rst, 0);
-    pin_set(s_bsl, 0);
+    pin_set(s_rst[0].pin, 0);
+    pin_set(s_bsl[0].pin, 0);
     vTaskDelay(pdMS_TO_TICKS(50));
-    pin_set(s_rst, 1);
+    pin_set(s_rst[0].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
-    pin_set(s_bsl, 1);
+    pin_set(s_bsl[0].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
 }
 
@@ -168,34 +185,37 @@ void zb_router_rejoin(void)
         seq_run(s_seq_rejoin, s_n_rejoin);
         return;
     }
-    pin_set(s_bsl, 0);
+    pin_set(s_bsl[0].pin, 0);
     vTaskDelay(pdMS_TO_TICKS(250));
-    pin_set(s_bsl, 1);
+    pin_set(s_bsl[0].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
 }
 
-// Active (asserted) level per pin = level driven by the first boot-sequence step touching it.
-void zb_ctl_pin_info(int *rst_pin, int *bsl_pin, int *rst_active, int *bsl_active)
+// Active (asserted) level of a pin = level driven by the first step of `seq` touching it (default active low).
+static int active_level(const boot_step_t *seq, int n, gpio_num_t pin)
 {
-    if (rst_pin) { *rst_pin = s_rst == GPIO_NUM_NC ? -1 : s_rst; }
-    if (bsl_pin) { *bsl_pin = s_bsl == GPIO_NUM_NC ? -1 : s_bsl; }
-    int ra = 0, ba = 0; // default: active low
-    for (int i = 0; i < s_n_reset; i++)
+    for (int i = 0; i < n; i++)
     {
-        if (s_seq_reset[i].pin == s_rst) { ra = s_seq_reset[i].level; break; }
+        if (seq[i].pin == pin) { return seq[i].level; }
     }
-    for (int i = 0; i < s_n_bsl; i++)
-    {
-        if (s_seq_bsl[i].pin == s_bsl) { ba = s_seq_bsl[i].level; break; }
-    }
-    if (rst_active) { *rst_active = ra; }
-    if (bsl_active) { *bsl_active = ba; }
+    return 0;
 }
 
-void zb_ctl_set_lines(int has_rst, int rst_lvl, int has_bsl, int bsl_lvl)
+static bool idx_ok(int idx) { return idx >= 0 && idx < ZB_CTL_UARTS; }
+
+void zb_ctl_pin_info(int idx, int *rst_pin, int *bsl_pin, int *rst_active, int *bsl_active)
+{
+    gpio_num_t r = idx_ok(idx) ? s_rst[idx].pin : GPIO_NUM_NC, b = idx_ok(idx) ? s_bsl[idx].pin : GPIO_NUM_NC;
+    if (rst_pin) { *rst_pin = r == GPIO_NUM_NC ? -1 : r; }
+    if (bsl_pin) { *bsl_pin = b == GPIO_NUM_NC ? -1 : b; }
+    if (rst_active) { *rst_active = active_level(s_seq_reset, s_n_reset, r); }
+    if (bsl_active) { *bsl_active = active_level(s_seq_bsl, s_n_bsl, b); }
+}
+
+void zb_ctl_set_lines(int idx, int has_rst, int rst_lvl, int has_bsl, int bsl_lvl)
 {
     int rp = -1, bp = -1, ra = 0, ba = 0;
-    zb_ctl_pin_info(&rp, &bp, &ra, &ba);
+    zb_ctl_pin_info(idx, &rp, &bp, &ra, &ba);
     // BSL must be asserted BEFORE reset is released (the chip samples it at start-up); otherwise reset first.
     bool bsl_first = has_bsl && bsl_lvl && has_rst && !rst_lvl;
     for (int pass = 0; pass < 2; pass++)
@@ -204,13 +224,15 @@ void zb_ctl_set_lines(int has_rst, int rst_lvl, int has_bsl, int bsl_lvl)
         if (do_bsl && has_bsl && bp >= 0) { pin_set((gpio_num_t)bp, bsl_lvl ? (ba ? 1 : 0) : (ba ? 0 : 1)); }
         if (!do_bsl && has_rst && rp >= 0) { pin_set((gpio_num_t)rp, rst_lvl ? (ra ? 1 : 0) : (ra ? 0 : 1)); }
     }
-    ESP_LOGI("zb_ctl", "lines rst=%c bsl=%c -> GPIO%d=%d GPIO%d=%d", has_rst ? '0' + rst_lvl : '-',
-             has_bsl ? '0' + bsl_lvl : '-', rp, s_rst_level, bp, s_bsl_level);
+    int rl = 1, bl = 1;
+    zb_ctl_level_info(idx, &rl, &bl);
+    ESP_LOGI("zb_ctl", "uart%d lines rst=%c bsl=%c -> GPIO%d=%d GPIO%d=%d", idx + 1, has_rst ? '0' + rst_lvl : '-',
+             has_bsl ? '0' + bsl_lvl : '-', rp, rl, bp, bl);
 }
 
 // Shadowed driven levels (gpio_get_level reads the input buffer, not the output).
-void zb_ctl_level_info(int *rst_lvl, int *bsl_lvl)
+void zb_ctl_level_info(int idx, int *rst_lvl, int *bsl_lvl)
 {
-    if (rst_lvl) { *rst_lvl = s_rst_level; }
-    if (bsl_lvl) { *bsl_lvl = s_bsl_level; }
+    if (rst_lvl) { *rst_lvl = idx_ok(idx) ? s_rst[idx].level : 1; }
+    if (bsl_lvl) { *bsl_lvl = idx_ok(idx) ? s_bsl[idx].level : 1; }
 }
