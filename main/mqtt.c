@@ -47,6 +47,23 @@ static int suspendable_publish(esp_mqtt_client_handle_t c, const char *topic, co
     return id;
 }
 
+bool mqtt_log_ready(void)
+{
+    return s_client != NULL && vars.mqttConn && !s_suspended;
+}
+
+bool mqtt_publish_log(const char *topic, const char *data, int len)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    if (c == NULL || !vars.mqttConn || s_suspended)
+    {
+        return false;
+    }
+    return esp_mqtt_client_publish(c, topic, data, len, 0, 0) >= 0;
+}
+
+const char *mqtt_base_topic(void) { return mqttCfg.topic; }
+
 void mqtt_stats(mqtt_stats_t *out)
 {
     out->connected_ms = vars.mqttConn ? s_connected_ms : 0;

@@ -1,3 +1,4 @@
+#include "netlog.h"
 #include "uarts.h"
 #include "per.h"
 #include "zb_ctl.h"
@@ -419,7 +420,7 @@ static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
                                        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT};
         ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, BUF_SIZE * 2, BUF_SIZE * 2, 0, NULL, 0));
         ESP_ERROR_CHECK(uart_param_config(UART_NUM_0, &usb_cfg));
-        esp_log_level_set("*", ESP_LOG_NONE); // logs would corrupt the USB bridge
+        netlog_stdout_block(true); // console logs would corrupt the USB bridge; network log sinks keep working
         xTaskCreate(usb_rx_task, "usb_rx", 4096, b, 6, NULL);
     }
     else

@@ -153,3 +153,17 @@ const char *LinkKey = "Link";
 const char *RoleKey = "Role";
 
 const char *contTypeText = "text/plain";
+const char *logConfigKey = "logCfg";
+const char *logStdoutKey = "logStdout";
+const char *logLevelKey = "logLevel";
+const char *logUdpEnKey = "logUdpEn";
+const char *logUdpHostKey = "logUdpHost";
+const char *logUdpPortKey = "logUdpPort";
+const char *logTcpEnKey = "logTcpEn";
+const char *logTcpHostKey = "logTcpHost";
+const char *logTcpPortKey = "logTcpPort";
+const char *logHttpEnKey = "logHttpEn";
+const char *logHttpUrlKey = "logHttpUrl";
+const char *logMqttEnKey = "logMqttEn";
+const char *logMqttTopicKey = "logMqttTopic";
+const char *logSseEnKey = "logSseEn";

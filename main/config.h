@@ -338,6 +338,24 @@ typedef struct
   // unsigned long heartbeatTime;
 } MqttConfigStruct;
 
+// Network log sinks (netlog.c), NVS key "logCfg"
+typedef struct
+{
+  bool stdoutEn;   // keep writing logs to the UART0 console
+  uint8_t level;   // 0 none .. 5 verbose, esp_log_level_set("*")
+  bool udpEn;
+  char udpHost[64];
+  uint16_t udpPort;
+  bool tcpEn;
+  char tcpHost[64];
+  uint16_t tcpPort;
+  bool httpEn;
+  char httpUrl[128];
+  bool mqttEn;
+  char mqttTopic[64]; // empty = <mqtt topic>/log
+  bool sseEn;
+} LogConfigStruct;
+
 // System configuration structure
 typedef struct
 {
@@ -382,6 +400,12 @@ void loadVpnConfig(VpnConfigStruct *config);
 // Function prototypes for MqttConfigStruct
 void saveMqttConfig(const MqttConfigStruct *config);
 void loadMqttConfig(MqttConfigStruct *config);
+
+// Function prototypes for LogConfigStruct
+void saveLogConfig(const LogConfigStruct *config);
+void loadLogConfig(LogConfigStruct *config);
+void serializeLogConfigToJson(const LogConfigStruct *config, cJSON *obj);
+void deserializeLogConfigFromJson(LogConfigStruct *config, const cJSON *obj);
 
 // Function prototypes for SystemConfigStruct
 void saveSystemConfig(const SystemConfigStruct *config);

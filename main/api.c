@@ -88,6 +88,7 @@ extern SystemConfigStruct systemCfg;
 extern NetworkConfigStruct networkCfg;
 extern VpnConfigStruct vpnCfg;
 extern MqttConfigStruct mqttCfg;
+extern LogConfigStruct logCfg;
 extern ThisConfigStruct hwConfig;
 
 // In-place decode of application/x-www-form-urlencoded strings
@@ -755,7 +756,15 @@ static esp_err_t api_page(httpd_req_t *req, int page)
     case API_PAGE_HARDWARE:
         json = hw_to_flat(&hwConfig);
         break;
+    case API_PAGE_LOGS:
+        json = cJSON_CreateObject();
+        serializeLogConfigToJson(&logCfg, json);
+        break;
     case API_PAGE_UARTS:
+        json = cJSON_CreateObject();
+        cJSON_AddNumberToObject(json, "uart1TcpPort", hwConfig.uart1.tcpPort);
+        cJSON_AddNumberToObject(json, "uart2TcpPort", hwConfig.uart2.tcpPort);
+        break;
     case API_PAGE_TOOLS:
     case API_PAGE_ABOUT:
     case API_PAGE_SECURITY:
@@ -988,6 +997,8 @@ static esp_err_t api_get_handler(httpd_req_t *req)
                 cJSON_AddItemToArray(arr, cJSON_CreateString(tz_name(i)));
             return send_json(req, arr);
         }
+        if (strcmp(val, "logStat") == 0)
+            return send_json(req, netlog_status());
         if (strcmp(val, "refreshLogs") == 0)
         {
             snprintf(val, sizeof(val), "%d", systemCfg.refreshLogs);
@@ -1105,6 +1116,7 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
 {
     static const char *const mqtt_checks[] = {"mqttEnable", "mqttDiscovery", "mqttHomed", NULL};
     static const char *const vpn_checks[] = {"wgEnable", "wgMakeDefault", NULL};
+    static const char *const log_checks[] = {"logStdout", "logUdpEn", "logTcpEn", "logHttpEn", "logMqttEn", "logSseEn", NULL};
     cJSON *cfg = cJSON_CreateObject();
     const char *const *checks;
 
@@ -1112,6 +1124,11 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
     {
         serializeMqttConfigToJson(&mqttCfg, cfg, mqttSuffixKey);
         checks = mqtt_checks;
+    }
+    else if (page == API_PAGE_LOGS)
+    {
+        serializeLogConfigToJson(&logCfg, cfg);
+        checks = log_checks;
     }
     else // API_PAGE_VPN
     {
@@ -1132,6 +1149,12 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
         saveMqttConfig(&mqttCfg);
         *restart = true; // the client starts at boot
     }
+    else if (page == API_PAGE_LOGS)
+    {
+        deserializeLogConfigFromJson(&logCfg, cfg); // clamps level / ports to valid values
+        saveLogConfig(&logCfg);
+        netlog_apply(); // sinks start/stop at runtime, no reboot
+    }
     else
     {
         deserializeVpnConfigFromJson(&vpnCfg, cfg);
@@ -1139,6 +1162,33 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
     }
     cJSON_Delete(cfg);
     return ESP_OK;
+}
+
+// UARTs page: bridge TCP ports (bound at boot -> restart when changed). NULL = ok, else the error text.
+static const char *save_uart_ports(const cJSON *form, bool *restart)
+{
+    int p1 = hwConfig.uart1.tcpPort, p2 = hwConfig.uart2.tcpPort;
+    const cJSON *it;
+    if (cJSON_IsString(it = cJSON_GetObjectItem(form, "uart1TcpPort")))
+        p1 = atoi(it->valuestring);
+    if (cJSON_IsString(it = cJSON_GetObjectItem(form, "uart2TcpPort")))
+        p2 = atoi(it->valuestring);
+    if (p1 < 1 || p1 > 65535 || p2 < 1 || p2 > 65535)
+        return "TCP port must be 1..65535";
+    if (p1 == p2)
+        return "UART1 and UART2 TCP ports must differ";
+    static const int reserved[] = {80, 443, 8765}; // web, MT bridge
+    for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); i++)
+        if (p1 == reserved[i] || p2 == reserved[i])
+            return "TCP port is reserved (80, 443, 8765)";
+    if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)
+    {
+        hwConfig.uart1.tcpPort = p1;
+        hwConfig.uart2.tcpPort = p2;
+        saveHwConfig(&hwConfig);
+        *restart = true;
+    }
+    return NULL;
 }
 
 static esp_err_t save_params_handler(httpd_req_t *req)
@@ -1232,8 +1282,19 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         break;
     case API_PAGE_MQTT:
     case API_PAGE_VPN:
+    case API_PAGE_LOGS:
         err = save_cfg_page(page, form, &restart);
         break;
+    case API_PAGE_UARTS:
+    {
+        const char *bad = save_uart_ports(form, &restart);
+        if (bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        }
+        break;
+    }
     default:
         err = ESP_ERR_NOT_SUPPORTED;
     }
@@ -1286,6 +1347,7 @@ esp_err_t api_init(httpd_handle_t server)
 
     CHECK(httpd_register_uri_handler(server, &cors_options_uri));
     CHECK(events_register(server));
+    CHECK(netlog_register(server));
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
     CHECK(httpd_register_uri_handler(server, &save_params_uri));
     CHECK(ota_register(server));

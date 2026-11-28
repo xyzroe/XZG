@@ -147,4 +147,20 @@ extern const char *RoleKey;
 
 extern const char *contTypeText;
 
+
+extern const char *logConfigKey;
+extern const char *logStdoutKey;
+extern const char *logLevelKey;
+extern const char *logUdpEnKey;
+extern const char *logUdpHostKey;
+extern const char *logUdpPortKey;
+extern const char *logTcpEnKey;
+extern const char *logTcpHostKey;
+extern const char *logTcpPortKey;
+extern const char *logHttpEnKey;
+extern const char *logHttpUrlKey;
+extern const char *logMqttEnKey;
+extern const char *logMqttTopicKey;
+extern const char *logSseEnKey;
+
 #endif // XZG_KEYS_H

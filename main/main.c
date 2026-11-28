@@ -19,6 +19,7 @@
 #include "chip.h"
 #include "uarts.h"
 #include "timesync.h"
+#include "netlog.h"
 #include "utils/fs.h"
 #include "utils/common.h"
 
@@ -30,6 +31,7 @@ SystemConfigStruct systemCfg;
 NetworkConfigStruct networkCfg;
 VpnConfigStruct vpnCfg;
 MqttConfigStruct mqttCfg;
+LogConfigStruct logCfg;
 
 // XZG-XXXX from the last two bytes of the Ethernet MAC (same scheme as XZG)
 static void make_device_id(void)
@@ -82,7 +84,9 @@ void app_main(void)
     loadSystemConfig(&systemCfg);
     loadMqttConfig(&mqttCfg);
     loadVpnConfig(&vpnCfg);
+    loadLogConfig(&logCfg);
     make_device_id();
+    netlog_init(); // log level + hook; sinks wait for the network themselves
 
     hardware_init();
     uart_select();

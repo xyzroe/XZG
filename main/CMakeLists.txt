@@ -16,6 +16,7 @@ idf_component_register(
         per.c
         timesync.c
         events.c
+        netlog.c
         eth.c
         wifi.c
         board.c

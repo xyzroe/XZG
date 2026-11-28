@@ -54,6 +54,7 @@
 #include "zb_ctl.h"
 #include "timesync.h"
 #include "uarts.h"
+#include "netlog.h"
 #include "nvs_flash.h"
 #include "esp_timer.h"
 #include <dirent.h>
@@ -75,6 +76,7 @@ enum API_PAGE_t
     API_PAGE_MQTT,
     API_PAGE_VPN,
     API_PAGE_HARDWARE,
+    API_PAGE_LOGS, // 10: network log sinks (netlog.c)
 };
 
 enum API_ACTION_t

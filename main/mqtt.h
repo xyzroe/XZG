@@ -16,4 +16,10 @@ typedef struct
 } mqtt_stats_t;
 void mqtt_stats(mqtt_stats_t *out);
 
+// Log sink (netlog.c): QoS 0, not retained, through the existing client. Drops (returns false)
+// while not connected or suspended (flash mode). Must not be called from the vprintf hook itself.
+bool mqtt_log_ready(void);
+bool mqtt_publish_log(const char *topic, const char *data, int len);
+const char *mqtt_base_topic(void);
+
 #endif // MQTT_H

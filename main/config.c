@@ -438,3 +438,65 @@ void loadVpnConfig(VpnConfigStruct *config)
     deserializeVpnConfigFromJson(config, json);
     cJSON_Delete(json);
 }
+
+// ---------- Log sinks ----------
+
+void serializeLogConfigToJson(const LogConfigStruct *config, cJSON *obj)
+{
+    cJSON_AddBoolToObject(obj, logStdoutKey, config->stdoutEn);
+    cJSON_AddNumberToObject(obj, logLevelKey, config->level);
+    cJSON_AddBoolToObject(obj, logUdpEnKey, config->udpEn);
+    cJSON_AddStringToObject(obj, logUdpHostKey, config->udpHost);
+    cJSON_AddNumberToObject(obj, logUdpPortKey, config->udpPort);
+    cJSON_AddBoolToObject(obj, logTcpEnKey, config->tcpEn);
+    cJSON_AddStringToObject(obj, logTcpHostKey, config->tcpHost);
+    cJSON_AddNumberToObject(obj, logTcpPortKey, config->tcpPort);
+    cJSON_AddBoolToObject(obj, logHttpEnKey, config->httpEn);
+    cJSON_AddStringToObject(obj, logHttpUrlKey, config->httpUrl);
+    cJSON_AddBoolToObject(obj, logMqttEnKey, config->mqttEn);
+    cJSON_AddStringToObject(obj, logMqttTopicKey, config->mqttTopic);
+    cJSON_AddBoolToObject(obj, logSseEnKey, config->sseEn);
+}
+
+static uint16_t log_port(const cJSON *obj, const char *key, int def)
+{
+    int v = getIntFromJson(obj, key, def);
+    return (v >= 1 && v <= 65535) ? v : def;
+}
+
+void deserializeLogConfigFromJson(LogConfigStruct *config, const cJSON *obj)
+{
+    config->stdoutEn = getBoolFromJson(obj, logStdoutKey, true);
+    int lvl = getIntFromJson(obj, logLevelKey, 3);
+    config->level = (lvl >= 0 && lvl <= 5) ? lvl : 3;
+    config->udpEn = getBoolFromJson(obj, logUdpEnKey, false);
+    strlcpy(config->udpHost, getStringFromJson(obj, logUdpHostKey, "255.255.255.255"), sizeof(config->udpHost));
+    config->udpPort = log_port(obj, logUdpPortKey, 6789);
+    config->tcpEn = getBoolFromJson(obj, logTcpEnKey, false);
+    strlcpy(config->tcpHost, getStringFromJson(obj, logTcpHostKey, ""), sizeof(config->tcpHost));
+    config->tcpPort = log_port(obj, logTcpPortKey, 8080);
+    config->httpEn = getBoolFromJson(obj, logHttpEnKey, false);
+    strlcpy(config->httpUrl, getStringFromJson(obj, logHttpUrlKey, "http://host:8000"), sizeof(config->httpUrl));
+    config->mqttEn = getBoolFromJson(obj, logMqttEnKey, false);
+    strlcpy(config->mqttTopic, getStringFromJson(obj, logMqttTopicKey, ""), sizeof(config->mqttTopic));
+    config->sseEn = getBoolFromJson(obj, logSseEnKey, false);
+}
+
+void saveLogConfig(const LogConfigStruct *config)
+{
+    cJSON *json = cJSON_CreateObject();
+    serializeLogConfigToJson(config, json);
+    saveJsonToNvs(logConfigKey, json);
+    cJSON_Delete(json);
+}
+
+void loadLogConfig(LogConfigStruct *config)
+{
+    cJSON *json = loadJsonFromNvs(logConfigKey);
+    if (json == NULL)
+    {
+        json = cJSON_CreateObject();
+    }
+    deserializeLogConfigFromJson(config, json);
+    cJSON_Delete(json);
+}
