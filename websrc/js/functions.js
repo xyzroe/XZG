@@ -57,7 +57,6 @@ const commands = {
   CMD_ADAP_USB: 5,
   CMD_LED_ACT: 6,
   CMD_ZB_FLASH: 7,
-  CMD_CLEAR_LOG: 8,
   CMD_ESP_UPD_URL: 9,
   CMD_ZB_CHK_FW: 10,
   CMD_ZB_CHK_HW: 11,
@@ -80,8 +79,7 @@ const api = {
     API_SEND_HEX: 6,
     API_WIFICONNECTSTAT: 7,
     API_CMD: 8,
-    API_GET_LOG: 9,
-    API_DEL_FILE: 10, //,
+      API_DEL_FILE: 10, //,
     //API_FLASH_ZB: 11
   },
   pages: pages,
@@ -595,8 +593,16 @@ function setIconGlow(iconId, state, show = true) {
   }
 }
 
+// MT page: spinner stays until the iframe has loaded (it is fetched through the device from the web)
+let holdPreloader = false;
+function mtReady() {
+  holdPreloader = false;
+  showPreloader(false);
+}
+
 function loadPage(url) {
   delete updateValues.zbRole;
+  holdPreloader = url === api.pages.API_PAGE_MT.str;
 
   if (window.location.pathname !== url) {
     window.history.pushState("", document.title, url);
@@ -684,6 +690,7 @@ function loadPage(url) {
       break;
     case api.pages.API_PAGE_MT.str:
       apiGetPage(api.pages.API_PAGE_MT);
+      setTimeout(mtReady, 20000); // failsafe: the iframe (proxied from the web) normally hides the spinner in its onload
       break;
     case api.pages.API_PAGE_UARTS.str:
       apiGetPage(api.pages.API_PAGE_UARTS, () => {
@@ -701,19 +708,7 @@ function loadPage(url) {
       });
       break;
     case api.pages.API_PAGE_TOOLS.str:
-      apiGetPage(api.pages.API_PAGE_TOOLS, () => {
-        /*$.get(apiLink + api.actions.API_GET_FILELIST, function (data) {
-          fillFileTable(data.files);
-        });
-        $.get(apiLink + api.actions.API_GET_PARAM + "&param=refreshLogs", function (data) {
-          if (parseInt(data) >= 1) {
-            logRefresh(parseInt(data) * 1000);
-          } else {
-            logRefresh(1000);
-          }
-        });*/
-      });
-      //makeGPIOs();
+      apiGetPage(api.pages.API_PAGE_TOOLS);
       break;
     case api.pages.API_PAGE_HARDWARE.str:
       apiGetPage(api.pages.API_PAGE_HARDWARE, hardwarePageInit);
@@ -809,7 +804,7 @@ function apiGetPage(page, doneCall, loader = true) {
         console.log(msg + xhr.status + " " + xhr.statusText);
         //alert(msg + xhr.status + " " + xhr.statusText); //popup error
       } else {
-        if (loader) {
+        if (loader && !holdPreloader) {
           showPreloader(false);
         }
         if (xhr.getResponseHeader("Authentication") == "ok") $(".logoutLink").removeClass(classHide);
@@ -960,6 +955,7 @@ function apiGetPage(page, doneCall, loader = true) {
               }
             }
             dataReplace(values);
+            if (page.num !== api.pages.API_PAGE_ROOT.num) dataReplace(updateValues, true); // live stat cards (UARTs, MQTT)
           })
           .catch((error) => {
             console.error("There has been a problem with your fetch operation:", error);
@@ -1242,17 +1238,9 @@ function dataReplace(values, navOnly = false) {
     clockButton.textContent = extractTime(values.localTime);
   }
 
-  var baseSelector;
-
-  if (navOnly) {
-    baseSelector = "nav.navbar [id='";
-  } else {
-    baseSelector = "[id='";
-  }
-
   for (const property in values) {
     showCardDrawIcon(property, values);
-    let $elements = $(baseSelector + property + "']");
+    let $elements = navOnly ? $("nav.navbar [id='" + property + "'], .live-stats [id='" + property + "']") : $("[id='" + property + "']");
     if (property == "zbRole") {
       if (values[property] == 1) {
         document.querySelectorAll(".zfs_coordinator").forEach((card) => card.classList.add("selected"));
@@ -1791,7 +1779,7 @@ function connectEvents() {
     if (e.data != "finish") {
       Object.assign(updateValues, JSON.parse(e.data));
     } else {
-      var navOnly = window.location.pathname != "/";
+      var navOnly = window.location.pathname != "/"; // other pages: nav icons + .live-stats cards only
       dataReplace(updateValues, navOnly);
       updateTooltips();
       relayoutMasonry();
@@ -1804,17 +1792,6 @@ function connectEvents() {
       //console.log(e.data);
       $("#zbFlshPgsTxt").html(i18next.t("md.esp.fu.prgs", { per: e.data }));
       $("#zbFlshPrgs").css("width", e.data + "%");
-    },
-    false
-  );
-
-  sourceEvents.addEventListener(
-    "zb.nv",
-    function (e) {
-      //console.log(e.data);
-      let currentContent = $("#console").val();
-      let newContent = currentContent + "\n" + e.data;
-      $("#console").val(newContent);
     },
     false
   );
@@ -2945,16 +2922,17 @@ function delFile(event, file) {
   $.get(apiLink + api.actions.API_DEL_FILE + "&filename=" + file, function (data) {});
 }
 
-function logRefresh(ms) {
-  var logUpd = setInterval(() => {
-    $.get(apiLink + api.actions.API_GET_LOG, function (data) {
-      if ($("#console").length) {
-        $("#console").val(data);
-      } else {
-        clearInterval(logUpd);
-      }
-    });
-  }, ms);
+function zbProbe(what, btn) {
+  const $res = $("#zbProbeRes").removeClass("text-danger text-success").text("");
+  const $btn = $(btn).prop(disbl, true);
+  $.get(apiLink + api.actions.API_GET_PARAM + "&param=" + what)
+    .done((r) => {
+      const d = typeof r === "string" ? JSON.parse(r) : r;
+      if (!d.ok) return $res.addClass("text-danger").text(i18next.t("c.nc"));
+      $res.addClass("text-success").text(what === "zbPing" ? i18next.t("c.ok") + " · " + d.rtt + " ms" : "Z-Stack " + d.version + " · " + d.rtt + " ms");
+    })
+    .fail(() => $res.addClass("text-danger").text(i18next.t("c.err")))
+    .always(() => $btn.prop(disbl, false));
 }
 
 function checkUartPorts() {
@@ -3353,10 +3331,6 @@ function handleClicks() {
 
   $(document).on("click", "#info_esp_git", function () {
     modalConstructor("fetchGitReleases");
-  });
-
-  $(document).on("click", "#upd_zb_git", function () {
-    modalConstructor("flashZB");
   });
 
   $(document).on("submit", "#upload_form_zb", function (e) {

@@ -3,113 +3,80 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#systemControl"
                 type="button" role="tab" aria-controls="home" aria-selected="true" onclick="$('.masonry').masonry()">
-                <svg class="card_icon" viewBox="0 0 16 16">
-                    <use xlink:href="/img/icons.svg#systemControl" />
-                </svg>
+                <svg class="card_icon" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#systemControl" /></svg>
                 <span class="align-middle" data-i18n="p.to.sc"></span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#systemTools" type="button"
                 role="tab" aria-controls="profile" aria-selected="false" onclick="$('.masonry').masonry()">
-                <svg class="card_icon" viewBox="0 0 16 16">
-                    <use xlink:href="/img/icons.svg#systemTools" />
-                </svg>
+                <svg class="card_icon" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bug" /></svg>
                 <span class="align-middle" data-i18n="p.to.dt"></span>
             </button>
         </li>
     </ul>
     <div class="tab-content">
         <div class="tab-pane fade show active" id="systemControl" role="tabpanel" aria-labelledby="home-tab">
-            <div>
-                <div class="row masonry" data-masonry='{"percentPosition": true }'>
-                    <div class="col-sm-12 col-md-6 mb-4">
-                        <div class="card">
-                            <div class="card-header fw-bold">
-                                <svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#github" />
-                                </svg><span data-i18n="p.to.egu"></span>
+            <div class="row masonry" data-masonry='{"percentPosition": true }'>
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#gear" /></svg><span data-i18n="p.to.sc"></span></div>
+                        <div class="card-body">
+                            <div class="row cmd_row">
+                                <button type="button" data-cmd="3" class="btn btn-outline-warning cmd_btn"
+                                    data-i18n="p.to.rst" onclick="modalConstructor('restartWait')"></button>
+                                <button type="button" onclick="modalConstructor('factoryResetWarning')"
+                                    class="btn btn-outline-danger cmd_btn" data-i18n="p.to.fr"></button>
+                                <button type="button" onclick="modalConstructor('deviceSelect')"
+                                    class="btn btn-outline-primary cmd_btn" data-i18n="p.to.cs"></button>
                             </div>
-                            <div class="card-body">
-                                <div class="row cmd_row">
-                                    <span class="mt-2 text-center" data-i18n="p.to.esp"></span>
-                                    <button type="button" data-cmd="3" class="btn btn-outline-warning cmd_btn"
-                                        data-i18n="p.to.rst" onclick="modalConstructor('restartWait')"></button>
-                                    <button type="button" onclick="modalConstructor('factoryResetWarning')"
-                                        class="btn btn-outline-danger cmd_btn" data-i18n="p.to.fr"></button>
-                                    <button type="button" onclick="modalConstructor('deviceSelect')"
-                                        class="btn btn-outline-primary cmd_btn" data-i18n="p.to.cs"></button>
-                                </div>
-                                <div class="row cmd_row">
-                                    <span class="mt-2 text-center" data-i18n="p.to.lt"></span>
-                                    <button type="button" data-cmd="6&led=0&act=2"
-                                        class="btn btn-outline-success cmd_btn" data-i18n="p.to.pwr"
-                                        id="pwrLedBtn"></button>
-                                    <button type="button" data-cmd="6&led=1&act=2"
-                                        class="btn btn-outline-success cmd_btn" data-i18n="p.to.mode" id="modeLedBtn"
-                                        hidden></button>
-                                </div>
-                                <div class="row cmd_row">
-                                    <span class="mt-2 text-center" data-i18n="p.to.fw"></span>
-                                    <button type="button" id="upd_esp_git" class="btn btn-warning col-8 my-2"
-                                        data-i18n="p.to.ilfg"></button>
-                                </div>
-                                <div class="row cmd_row">
-                                    <button type="button" id="info_esp_git" class="btn btn-outline-warning col-8 my-2"
-                                        data-i18n="p.to.saf"></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-12 col-md-6 mb-4">
-                        <div class="card card-update">
-                            <div class="card-header fw-bold">
-                                <svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#file" />
-                                </svg><span data-i18n="p.to.efu"></span>
-                            </div>
-                            <div class="card-body card-body-update" style="padding: 0 !important;">
-                                <form class="container fw_form" method="POST" action="#" enctype="multipart/form-data"
-                                    id="esp_upload_form">
-                                    <input type="file" name="update" id="file" onchange="sub_esp(this)"
-                                        style="display:none" accept=".bin">
-                                    <label class="file-inputFW" id="file-input" for="file" data-i18n="p.to.cf"></label>
-                                    <button id="updButton" type="submit" class="btn btn-outline-danger mt-1" disabled=""
-                                        data-i18n="c.inst"></button>
-                                </form>
+                            <div class="row cmd_row">
+                                <span class="mt-2 text-center" data-i18n="p.to.lt"></span>
+                                <button type="button" data-cmd="6&led=0&act=2" class="btn btn-outline-success cmd_btn"
+                                    data-i18n="p.to.pwr" id="pwrLedBtn"></button>
+                                <button type="button" data-cmd="6&led=1&act=2" class="btn btn-outline-success cmd_btn"
+                                    data-i18n="p.to.mode" id="modeLedBtn" hidden></button>
                             </div>
                         </div>
                     </div>
                 </div>
-
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#cloud-download" /></svg><span data-i18n="p.to.egu"></span></div>
+                        <div class="card-body">
+                            <div class="row cmd_row">
+                                <button type="button" id="upd_esp_git" class="btn btn-warning col-8 my-2"
+                                    data-i18n="p.to.ilfg"></button>
+                            </div>
+                            <div class="row cmd_row">
+                                <button type="button" id="info_esp_git" class="btn btn-outline-warning col-8 my-2"
+                                    data-i18n="p.to.saf"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card card-update">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#upload" /></svg><span data-i18n="p.to.efu"></span></div>
+                        <div class="card-body card-body-update" style="padding: 0 !important;">
+                            <form class="container fw_form" method="POST" action="#" enctype="multipart/form-data"
+                                id="esp_upload_form">
+                                <input type="file" name="update" id="file" onchange="sub_esp(this)"
+                                    style="display:none" accept=".bin">
+                                <label class="file-inputFW" id="file-input" for="file" data-i18n="p.to.cf"></label>
+                                <button id="updButton" type="submit" class="btn btn-outline-danger mt-1" disabled=""
+                                    data-i18n="c.inst"></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="tab-pane fade" id="systemTools" role="tabpanel" aria-labelledby="profile-tab">
             <div class="row masonry" data-masonry='{"percentPosition": true }'>
                 <div class="col-sm-12 mb-4">
                     <div class="card">
-                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                                <use xlink:href="/img/icons.svg#terminal" />
-                            </svg><span data-i18n="p.to.dc"></span></div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col">
-                                    <div class="col-sm-12" data-i18n="p.to.rd"></div><textarea
-                                        class="form-control col-sm-12 mb-2" id="console" rows="8"></textarea>
-                                    <div class="row cmd_row"><button type="button" data-cmd="8"
-                                            onclick="$('console').val('')" class="btn btn-outline-primary cmd_btn"
-                                            data-i18n="p.to.cc"></button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-12 mb-4">
-                    <div class="card">
-                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                                <use xlink:href="/img/icons.svg#file" />
-                            </svg><span data-i18n="p.to.fb"></span></div>
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#folder2-open" /></svg><span data-i18n="p.to.fb"></span></div>
                         <div class="card-body">
                             <table id="filelist" class="table">
                                 <thead>
@@ -135,37 +102,6 @@
                     </div>
                 </div>
             </div>
-            <div class="row masonry" data-masonry='{"percentPosition": true }'>
-
-                <!-- <div class="col-sm-12 col-md-6 mb-4">
-                    <div class="card card-update">
-                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16">
-                                <use xlink:href="/img/icons.svg#file" />
-                            </svg><span data-i18n="p.to.zu"></span></div>
-                        <div class="card-body card-body-update" style="padding: 0 !important;">
-                            <form class="container fw_form" method="POST" action="#" enctype="multipart/form-data"
-                                id="upload_form_zb"><input type="file" name="update_zb" id="file_zb"
-                                    onchange="sub_zb(this)" style="display:none" accept=".hex"> <label
-                                    class="file-inputFW" id="file-input_zb" for="file_zb" data-i18n="p.to.cf"></label>
-                                <button id="updButton_zb" type="submit" class="btn btn-primary mt-1" disabled=""
-                                    data-i18n="c.inst"></button>
-                            </form>
-                        </div>
-                    </div>
-                </div> -->
-            </div>
         </div>
-
-        <script type="text/javascript" src="/js/masonry.js"></script>
-        <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     </div>
 </div>
-
-
-<script>
-    console.log('Tools page loaded');
-    document.addEventListener('DOMContentLoaded', () => {
-        console.log('DOM fully loaded and parsed');
-
-    });
-</script>

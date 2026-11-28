@@ -1,5 +1,34 @@
 <div id="main">
     <div class="row">
+        <div class="col-12 cardPadding live-stats">
+            <div class="card">
+                <div class="card-header fw-bold"><svg viewBox="0 0 16 16" class="card_icon">
+                        <use xlink:href="/img/icons.svg#mqtt"></use>
+                    </svg><span data-i18n="p.st.tm"></span></div>
+                <div class="card-body">
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <td data-i18n="c.cst"></td>
+                                <td id="mqConnect"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.st.mq.since"></td>
+                                <td id="mqConnectTime"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.st.mq.traffic"></td>
+                                <td>⬆️ <span id="mqPublished"></span> / ⬇️ <span id="mqReceived"></span></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.mq.broker.n"></td>
+                                <td id="mqBroker"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
         <form class="saveParams" method="POST" action="saveParams">
             <div class="col-12 cardPadding">
                 <div class="card">
@@ -47,9 +76,10 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="row">
+<div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.mq.hat"></span></div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#house-gear" /></svg><span data-i18n="p.mq.hat"></span></div>
                     <div class="card-body">
                         <table class="table cfgTable">
                             <tbody>
@@ -66,9 +96,9 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 cardPadding">
+            <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.mq.hdt"></span></div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-network" /></svg><span data-i18n="p.mq.hdt"></span></div>
                     <div class="card-body">
                         <table class="table cfgTable">
                             <tbody>
@@ -84,6 +114,7 @@
                         </table>
                     </div>
                 </div>
+            </div>
             </div>
             <div class="col-12 d-flex justify-content-center">
                 <button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button>
