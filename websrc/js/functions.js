@@ -45,7 +45,7 @@ const pages = {
   API_PAGE_VPN: { num: 8, str: "/vpn", file: "vpn.html.gz" },
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
-  API_PAGE_MT: { num: 11, str: "/mtui", file: "mt.html.gz" },
+  API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
 };
 
 const commands = {
@@ -246,8 +246,10 @@ function makeGPIOs() {
           select.appendChild(option);
         });
       } else {
-        // Заполняем остальные списки допустимыми пинами
+        // Заполняем остальные списки допустимыми пинами (выходы: без input-only GPIO 34-39)
+        const isOut = /uart(Tx|Rts|Rst|Bsl)$/.test(select.id);
         validPins.forEach((pin) => {
+          if (isOut && pin >= 34) return;
           const option = document.createElement("option");
           option.value = pin;
           option.textContent = `${pin}`;
@@ -820,8 +822,8 @@ function apiGetPage(page, doneCall, loader = true) {
             type: "POST",
             url: e.currentTarget.action,
             data: data,
-            success: function () {
-              if (restartPages.includes(page.num)) {
+            success: function (resp) {
+              if (restartPages.includes(page.num) || resp === "restart") {
                 setTimeout(() => modalConstructor("restartWait"), 2000);
               } else {
                 modalConstructor("saveOk");
@@ -1224,6 +1226,9 @@ function dataReplace(values, navOnly = false) {
     }
     if (property == "hostname" && values[property]) {
       hostName = values[property];
+    }
+    if (property === "uart1Bad" || property === "uart2Bad") {
+      $("#uartBad" + property[4]).toggleClass(classHide, !values[property]); // id differs from the key: generic fill would overwrite the text
     }
     if (property === "uart1On" || property === "uart2On") {
       $("#uart" + property[4] + "TcpPort").prop(disbl, !values[property]); // UART not configured -> no port
@@ -2611,98 +2616,17 @@ function modalConstructor(type, params) {
         }).appendTo(modalBtns);
       }, 60000);
       break;
-    case "saveOk":
-      $.get(apiLink + api.actions.API_GET_PARAM + "&param=wifiEnable", function (wifiEnable) {
-        if ((window.location.pathname == "/network") & wifiEnable) {
-          $(headerText).text(i18next.t("md.esp.ws.tt"));
-          $(modalBody).text(i18next.t("md.esp.ws.msg"));
-          $("<div>", {
-            role: "status",
-            class: "spinner-border spinner-color",
-            append: $("<span>", {
-              class: classHide,
-            }),
-          }).appendTo(modalBtns);
-          let counter = 0;
-          var getWifiIp = setInterval(function (params) {
-            if (counter <= 15) {
-              $.get(apiLink + api.actions.API_WIFICONNECTSTAT, function (data) {
-                if (data.connected) {
-                  espReboot();
-                  clearInterval(getWifiIp);
-                  setTimeout(() => {
-                    //5sec for reboot
-                    $(".modal-body").html(
-                      `<span style="color: green">${i18next.t("c.conn")}!</span><br>${i18next.t("md.esp.ws.nip", {
-                        ip: data.ip,
-                      })}`
-                    );
-                    $(modalBtns).html("");
-                    $("<button>", {
-                      type: "button",
-                      class: "btn btn-success",
-                      text: i18next.t("md.esp.ws.btn") + " " + data.ip,
-                      click: function () {
-                        window.location = "http://" + data.ip + "/";
-                      },
-                    }).appendTo(modalBtns);
-                  }, 3000);
-                } else {
-                  counter++;
-                }
-              });
-            } else {
-              clearInterval(getWifiIp);
-              $(modalBody).text(i18next.t("md.esp.ws.err")).css("color", "red");
-              $(modalBtns).html("");
-              $("<button>", {
-                type: "button",
-                class: "btn btn-success",
-                text: i18next.t("c.cl"),
-                click: function () {
-                  closeModal();
-                },
-              }).appendTo(modalBtns);
-            }
-          }, 1000);
-        } else {
-          let body = i18next.t("md.ss.msg");
-          $(headerText).text(i18next.t("md.ss.tt"));
-          /*if ($("#wifiMode").prop(chck)) {
-						body += "You will be redirected to the Wi-Fi network selection page.";
-						$('<button>', {
-							type: "button",
-							"class": "btn btn-success",
-							text: "Select Wi-Fi network",
-							click: function () {
-								closeModal();
-								loadPage("/network");
-							}
-						}).appendTo(modalBtns);
-					} else {*/
-          body += i18next.t("md.ss.rr");
-          $("<button>", {
-            type: "button",
-            class: "btn btn-warning",
-            text: i18next.t("md.ss.rl"),
-            click: function () {
-              closeModal();
-            },
-          }).appendTo(modalBtns);
-          $("<button>", {
-            type: "button",
-            class: "btn btn-primary",
-            text: i18next.t("md.ss.rn"),
-            click: function () {
-              closeModal();
-              espReboot();
-              restartWait();
-            },
-          }).appendTo(modalBtns);
-          //}
-          $(modalBody).text(body);
-        }
-      });
+    case "saveOk": // pages applied live (no reboot): plain confirmation
+      $(headerText).text(i18next.t("md.ss.tt"));
+      $(modalBody).text(i18next.t("md.ss.msg"));
+      $("<button>", {
+        type: "button",
+        class: "btn btn-primary",
+        text: i18next.t("c.ok"),
+        click: function () {
+          closeModal();
+        },
+      }).appendTo(modalBtns);
       break;
     /*case "keepWeb":
 			$(headerText).text(i18next.t('p.ge.kw'));

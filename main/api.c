@@ -779,6 +779,11 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddNumberToObject(json, "uart2TcpPort", hwConfig.uart2.tcpPort);
         cJSON_AddBoolToObject(json, "uart1On", uart_cfg_on(&hwConfig.uart1));
         cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
+        // pins assigned but unusable (e.g. TX on an input-only GPIO): tell the user why the bridge is off
+        cJSON_AddBoolToObject(json, "uart1Bad", !uart_cfg_on(&hwConfig.uart1) && hwConfig.uart1.uartLink != OFF &&
+                                                    (hwConfig.uart1.txPin != GPIO_NUM_NC || hwConfig.uart1.rxPin != GPIO_NUM_NC));
+        cJSON_AddBoolToObject(json, "uart2Bad", !uart_cfg_on(&hwConfig.uart2) && hwConfig.uart2.uartLink != OFF &&
+                                                    (hwConfig.uart2.txPin != GPIO_NUM_NC || hwConfig.uart2.rxPin != GPIO_NUM_NC));
         break;
     case API_PAGE_TOOLS:
     case API_PAGE_MT:
@@ -1338,7 +1343,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
         return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Saving this page is not implemented");
     }
-    httpd_resp_sendstr(req, "ok");
+    httpd_resp_sendstr(req, restart ? "restart" : "ok"); // the UI shows the reboot wait only for "restart"
     if (restart)
     {
         schedule_restart();

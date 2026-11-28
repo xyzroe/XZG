@@ -21,17 +21,9 @@ extern ThisConfigStruct hwConfig;
 // SSL mode Full, no Always-Use-HTTPS rule for that hostname.
 #define MT_HOST "mt.xyzroe.cc" // GitHub Pages with Enforce-HTTPS OFF (serves plain http)
 
+// "/mt" itself is the gateway UI page (iframe of /mt/index.html); only "/mt/*" is proxied.
 // GET /mt/<path> -> http://MT_HOST/<path> streamed back to the client.
 // Nothing is stored on the device; the browser stays on plain http.
-static esp_err_t mt_redirect_handler(httpd_req_t *req)
-{
-    // "/mt" (no trailing slash) is not matched by the "/mt/*" wildcard and would
-    // fall through to the gateway UI; send the browser to the proxied index instead
-    httpd_resp_set_status(req, "302 Found");
-    httpd_resp_set_hdr(req, "Location", "/mt/index.html");
-    return httpd_resp_sendstr(req, "");
-}
-
 static esp_err_t mt_get_handler(httpd_req_t *req)
 {
     const char *uri = req->uri + 3; // skip "/mt"
@@ -146,14 +138,12 @@ static esp_err_t gl_handler(httpd_req_t *req)
 
 static const httpd_uri_t mdns_uri = {.uri = "/mdns", .method = HTTP_GET, .handler = mdns_handler};
 static const httpd_uri_t gl_uri = {.uri = "/gl", .method = HTTP_GET, .handler = gl_handler};
-static const httpd_uri_t mt_root_uri = {.uri = "/mt", .method = HTTP_GET, .handler = mt_redirect_handler};
 static const httpd_uri_t mt_get_uri = {.uri = "/mt/*", .method = HTTP_GET, .handler = mt_get_handler};
 
 esp_err_t mtproxy_register(httpd_handle_t server)
 {
     if (httpd_register_uri_handler(server, &mdns_uri) != ESP_OK ||
-        httpd_register_uri_handler(server, &gl_uri) != ESP_OK ||
-        httpd_register_uri_handler(server, &mt_root_uri) != ESP_OK)
+        httpd_register_uri_handler(server, &gl_uri) != ESP_OK)
     {
         return ESP_FAIL;
     }
