@@ -317,21 +317,20 @@ static bool button_ok(const MistConfig *m)
 
 #define MAX_ETH_VARIANTS 16
 
-// A PHY powered/released by a previous probe keeps answering on MDIO, so every other
-// variant's power/reset pin is held LOW while a variant is probed.
-static void hold_other_pwr_low(const EthConfig *all, int cnt, const EthConfig *cur)
+// A PHY enabled by a probe would keep answering MDIO during the probes that follow and give a false match for another
+// variant. So right after its probe the variant's power pin is pulled LOW for a moment (PHY off) and then handed back
+// in its default state - nothing stays driven, so the pins of the variants still to be tested are never touched.
+static void power_off_variant(const EthConfig *cur)
 {
-    for (int i = 0; i < cnt; i++)
+    gpio_num_t p = cur->pwrPin;
+    if (p >= 0 && p < GPIO_NUM_MAX && p != cur->mdcPin && p != cur->mdiPin)
     {
-        gpio_num_t p = all[i].pwrPin;
-        if (p >= 0 && p < GPIO_NUM_MAX && p != cur->pwrPin && p != cur->mdcPin && p != cur->mdiPin)
-        {
-            gpio_reset_pin(p);
-            gpio_set_direction(p, GPIO_MODE_OUTPUT);
-            gpio_set_level(p, 0);
-        }
+        gpio_reset_pin(p);
+        gpio_set_direction(p, GPIO_MODE_OUTPUT);
+        gpio_set_level(p, 0);
+        vTaskDelay(pdMS_TO_TICKS(100));
+        gpio_reset_pin(p);
     }
-    vTaskDelay(pdMS_TO_TICKS(100));
 }
 
 static void release_pwr_pins(const EthConfig *all, int cnt)
@@ -385,17 +384,8 @@ void board_detect(ThisConfigStruct *cfg)
         int varCnt = collect_eth_variants(root, variants);
         for (int i = 0; i < varCnt; i++)
         {
-            hold_other_pwr_low(variants, varCnt, &variants[i]);
             result[i] = eth_probe(&variants[i]) == ESP_OK;
-            if (!result[i])
-            {
-                // Second pass with the other variants' power pins released instead of held LOW: on some boards
-                // (e.g. ZB-GW03) one of those pins is wired to something the PHY needs. A PHY that only answers
-                // here can at worst add a candidate, which the user then confirms (HW_CONFIRM).
-                release_pwr_pins(variants, varCnt);
-                vTaskDelay(pdMS_TO_TICKS(150));
-                result[i] = eth_probe(&variants[i]) == ESP_OK;
-            }
+            power_off_variant(&variants[i]);
             ESP_LOGI(TAG, "ETH %s addr %d pwr %d clk %s -> %s", board_phy_name(variants[i].phyType), variants[i].addr,
                      variants[i].pwrPin, board_clk_name(variants[i].clkMode), result[i] ? "OK" : "no");
         }
