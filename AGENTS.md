@@ -48,6 +48,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - Host unit test for the pure logic: `cc -I main -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test`.
 - Host unit test for the radio protocol helpers (ZNP / TI BSL / ASH): `cc -I main -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test`.
 - Radio identity: `curl -s 'http://<ip>/api?action=1&param=radioInfo'` (role per UART on the UARTs page; Raw = no firmware traffic).
+  Control lines: `curl -s 'http://<ip>/api?action=1&param=pinState'`; sequences come from the role table in `main/zb_ctl.c`.
 - Bridge check on a TI gateway: `python3 tools/test/bridge_test.py <ip> [--bsl]`.
 
 ## Build
@@ -71,7 +72,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
   RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP fallback, scan.
 - `main/webserver.c`, `main/api.c` — esp_http_server; static gz files, `/api?action=…`, SSE `/events` (WIP).
-- `main/uarts.c` — UART ↔ TCP bridge (select() server, stats, USB mode); `main/zb_ctl.c` — radio reset/BSL pins (per UART idx); `main/radio_info.c` — per-UART radio identity cache (ZNP `zbprobe.c`, TI BSL `zb_bsl_ti.c`, EZSP `zbprobe_ezsp.c`); `main/per.c` — button, LEDs, night mode; `main/timesync.c` — SNTP, time zone, night scheduler; `main/events.c` — SSE `/events`; `main/utils/logic.h` — pure helpers with a host test. Plan for other radios: `docs/RADIO_SUPPORT_PLAN.md`.
+- `main/uarts.c` — UART ↔ TCP bridge (select() server, stats, USB mode); `main/zb_ctl.c` — radio reset/BSL pins per UART, sequences per role (one table), manual pin control; `main/radio_info.c` — per-UART radio identity cache (ZNP `zbprobe.c`, TI BSL `zb_bsl_ti.c`, EZSP `zbprobe_ezsp.c`); `main/per.c` — button, LEDs, night mode; `main/timesync.c` — SNTP, time zone, night scheduler; `main/events.c` — SSE `/events`; `main/utils/logic.h` — pure helpers with a host test. Plan for other radios: `docs/RADIO_SUPPORT_PLAN.md`.
 - `main/mqtt.c` — example skeleton only.
 - `main/utils/` — fs, json helpers, network, common (macros, chip model, RTC-based CPU temp).
 - `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp (+ `npx gulp serve` dev server on :3000).

@@ -212,7 +212,8 @@ bool ti_bsl_identify(int idx, char *model, size_t msize, char *ieee, size_t isiz
         ESP_LOGW(TAG, "uart%d: no rst/bsl lines, chip model unknown", idx + 1);
         return false;
     }
-    zb_enter_bsl_idx(idx);
+    zb_ctl_busy(idx, true); // manual pin forcing refused for the whole session
+    zb_ctl_run(idx, ZB_SEQ_BSL);
     uint8_t junk[32];
     while (uarts_probe_read(idx, junk, sizeof(junk), 5) > 0)
     {
@@ -220,7 +221,8 @@ bool ti_bsl_identify(int idx, char *model, size_t msize, char *ieee, size_t isiz
     }
     char m[40] = "", ie[24] = "";
     bool ok = identify(idx, m, sizeof(m), ie, sizeof(ie));
-    zb_run_idx(idx); // never leave the chip in the bootloader, also on error
+    zb_ctl_run(idx, ZB_SEQ_RUN); // never leave the chip in the bootloader, also on error
+    zb_ctl_busy(idx, false);
     if (ok)
     {
         snprintf(model, msize, "%s", m);

@@ -546,6 +546,17 @@ cJSON *getRootData(bool update_only)
             cJSON_AddStringToObject(json, key, kb);
             if (i == 0)
                 cJSON_AddNumberToObject(json, "connectedSocket", st.connect_ms);
+            int rp = -1, bp = -1, rl = 1, bl = 1;
+            zb_ctl_pin_info(i, &rp, &bp, NULL, NULL);
+            zb_ctl_level_info(i, &rl, &bl);
+            snprintf(key, sizeof(key), "u%drstLvl", i + 1);
+            if (rp >= 0)
+                cJSON_AddNumberToObject(json, key, rl);
+            snprintf(key, sizeof(key), "u%dbslLvl", i + 1);
+            if (bp >= 0)
+                cJSON_AddNumberToObject(json, key, bl);
+            snprintf(key, sizeof(key), "u%dpinBusy", i + 1);
+            cJSON_AddNumberToObject(json, key, zb_ctl_is_busy(i) || uarts_flash_mode());
         }
     }
     cJSON_AddStringToObject(json, "VERSION", VERSION);
@@ -854,19 +865,46 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
-    case CMD_ZB_RST: // optional &uart=1|2 (default 1)
-        httpd_resp_sendstr(req, "ok");
-        zb_reset_idx(cmd_uart_idx(query)); // also leaves flash mode
-        return ESP_OK;
+    case CMD_ZB_RST: // optional &uart=1|2 (default 1); sequences come from the UART role (raw: none -> 409)
     case CMD_ZB_BSL:
-        httpd_resp_sendstr(req, "ok");
-        uarts_exclusive(true); // flashing begins: no new clients, MQTT paused
-        zb_enter_bsl_idx(cmd_uart_idx(query));
-        return ESP_OK;
     case CMD_ZB_ROUTER_RECON:
+    {
+        int idx = cmd_uart_idx(query), c = atoi(val);
+        zb_seq_t seq = c == CMD_ZB_RST ? ZB_SEQ_RESET : c == CMD_ZB_BSL ? ZB_SEQ_BSL : ZB_SEQ_REJOIN;
+        if (!zb_ctl_has_seq(idx, seq) || zb_ctl_is_busy(idx))
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            return httpd_resp_sendstr(req, zb_ctl_is_busy(idx) ? "busy" : "no sequence for this role / pins");
+        }
         httpd_resp_sendstr(req, "ok");
-        zb_router_rejoin_idx(cmd_uart_idx(query)); // also leaves flash mode
+        if (seq == ZB_SEQ_BSL)
+        {
+            uarts_exclusive(true); // flashing begins: no new clients, MQTT paused
+        }
+        zb_ctl_run(idx, seq); // reset / rejoin also leave flash mode
         return ESP_OK;
+    }
+    case CMD_UART_PIN: // &uart=1|2&pin=rst|bsl&level=0|1: runtime only, configured pins only
+    {
+        char pb[8] = "", lb[4] = "";
+        int idx = cmd_uart_idx(query);
+        if (httpd_query_key_value(query, "pin", pb, sizeof(pb)) != ESP_OK ||
+            httpd_query_key_value(query, "level", lb, sizeof(lb)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing pin/level");
+        }
+        int r = zb_ctl_manual_set(idx, pb, lb[0] == '1' ? 1 : lb[0] == '0' ? 0 : -1);
+        if (r == -1)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad uart/pin/level");
+        }
+        if (r == -2)
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            return httpd_resp_sendstr(req, "busy");
+        }
+        return send_json(req, zb_ctl_pin_json(idx));
+    }
     case CMD_UART_ROLE: // &uart=1|2&role=0|1|2: persisted at once, the radio_info cache follows
     {
         char rb[4];
@@ -883,6 +921,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             saveHwConfig(&hwConfig);
         }
         httpd_resp_sendstr(req, "ok");
+        zb_ctl_set_role(idx, u->uartRole);
         radio_info_set_role(idx, u->uartRole);
         return ESP_OK;
     }
@@ -1041,6 +1080,16 @@ static esp_err_t api_get_handler(httpd_req_t *req)
                 cJSON_AddStringToObject(r, "version", cJSON_IsString(fw) ? fw->valuestring : "");
             }
             return send_json(req, r);
+        }
+        if (strcmp(val, "pinState") == 0)
+        {
+            char ub[4] = "";
+            if (httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK && (atoi(ub) == 1 || atoi(ub) == 2))
+                return send_json(req, zb_ctl_pin_json(atoi(ub) - 1));
+            cJSON *arr = cJSON_CreateArray();
+            for (int i = 0; i < ZB_CTL_UARTS; i++)
+                cJSON_AddItemToArray(arr, zb_ctl_pin_json(i));
+            return send_json(req, arr);
         }
         if (strcmp(val, "radioInfo") == 0)
         {
@@ -1264,6 +1313,25 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
     for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); i++)
         if (p1 == reserved[i] || p2 == reserved[i])
             return "TCP port is reserved (80, 443, 8765)";
+    // roles (uart1Role / uart2Role): applied at once, no restart
+    UartConfig *uc[2] = {&hwConfig.uart1, &hwConfig.uart2};
+    for (int i = 0; i < 2; i++)
+    {
+        char k[12];
+        snprintf(k, sizeof(k), "uart%dRole", i + 1);
+        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
+            continue;
+        int r = atoi(it->valuestring);
+        if (r < 0 || r >= UART_ROLE_MAX)
+            return "Bad UART role";
+        if (uc[i]->uartRole != (uart_role_t)r)
+        {
+            uc[i]->uartRole = (uart_role_t)r;
+            saveHwConfig(&hwConfig);
+            zb_ctl_set_role(i, uc[i]->uartRole);
+            radio_info_set_role(i, uc[i]->uartRole);
+        }
+    }
     if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)
     {
         hwConfig.uart1.tcpPort = p1;

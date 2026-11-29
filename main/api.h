@@ -110,6 +110,7 @@ enum API_CMD_t
     CMD_HW_DETECT = 17,
     CMD_UART_BAUD = 18, // &uart=1&baud=115200: runtime change, persisted when baud % 9600 == 0
     CMD_UART_ROLE = 19, // &uart=1&role=0|1|2 (raw / Z-Stack / EZSP), persisted
+    CMD_UART_PIN = 20,  // &uart=1&pin=rst|bsl&level=0|1: manual control line level, runtime only
 };
 
 // void send_sse_message(const char *event, const char *message);

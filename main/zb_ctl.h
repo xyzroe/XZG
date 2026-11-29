@@ -2,27 +2,44 @@
 #define ZB_CTL_H
 
 #include "config.h"
+#include "cJSON.h"
 
 #define ZB_CTL_UARTS 2 // idx 0 = uart1, 1 = uart2
 
-// Radio control lines (rst/bsl pins) of uart1 and uart2 + optional per-board boot sequences from
-// /fs_data/boards.json ("boot": {reset, bsl, run, rejoin}: [[pin, level, ms], ...]).
-// Without a sequence the legacy active-low rst/bsl pulses are used. zb_reset/zb_enter_bsl/zb_router_rejoin act on uart1.
+typedef enum
+{
+    ZB_SEQ_RESET = 0,
+    ZB_SEQ_BSL,    // enter the bootloader (TI ROM BSL / Silabs Gecko bootloader)
+    ZB_SEQ_RUN,    // leave the bootloader: BSL released + reset
+    ZB_SEQ_REJOIN, // TI router rejoin pulse on the BSL line
+    ZB_SEQ_MAX
+} zb_seq_t;
+
+// Radio control lines per UART: pins from the UART's hw config (rstPin/bslPin), sequences from its role
+// (zb_ctl.c table; RAW has none). Same code path for UART1 and UART2.
 void zb_ctl_init(const ThisConfigStruct *hw);
-void zb_reset(void);          // pulse RST (also leaves flash mode)
-void zb_enter_bsl(void);      // RST + BSL low, release RST, then BSL (CC26xx serial bootloader)
-void zb_router_rejoin(void);
-// Per UART idx (0 = uart1 with the board sequences, 1 = uart2 with legacy pulses).
-void zb_reset_idx(int idx);
-void zb_enter_bsl_idx(int idx);
-void zb_router_rejoin_idx(int idx);
-void zb_run_idx(int idx);        // leave BSL: board "run" sequence or BSL released + reset
-bool zb_ctl_can_bsl(int idx);    // rst+bsl lines (or a board bsl sequence) exist
+void zb_ctl_set_role(int idx, uart_role_t role);
+bool zb_ctl_run(int idx, zb_seq_t seq); // false: no such sequence for the role, or a needed pin is missing
+bool zb_ctl_has_seq(int idx, zb_seq_t seq);
+bool zb_ctl_can_bsl(int idx);   // BSL + RUN sequences runnable
 bool zb_ctl_can_reset(int idx);
-// Pin-level control for the MT bridge emulation (/sc, /gl, /gpio) per UART idx: pins (-1 = not connected),
-// active levels (from the board sequences, default low), logical line set (1 = asserted), shadow of driven levels.
+// Lines owned by a sequence / BSL session (manual forcing refused meanwhile).
+void zb_ctl_busy(int idx, bool on);
+bool zb_ctl_is_busy(int idx);
+// Legacy uart1 helpers (MQTT, button).
+void zb_reset(void);
+void zb_enter_bsl(void);
+void zb_router_rejoin(void);
+
+// MT bridge emulation (/sc, /gl, /gpio): pins (-1 = not connected), active levels, logical set (1 = asserted),
+// real pad levels.
 void zb_ctl_pin_info(int idx, int *rst_pin, int *bsl_pin, int *rst_active, int *bsl_active);
 void zb_ctl_set_lines(int idx, int has_rst, int rst_lvl, int has_bsl, int bsl_lvl);
 void zb_ctl_level_info(int idx, int *rst_lvl, int *bsl_lvl);
+
+// Manual pin control (UARTs page): name "rst"|"bsl", physical level 0/1, runtime only.
+// 0 ok, -1 bad uart/pin (not configured), -2 busy (sequence running or flash mode).
+int zb_ctl_manual_set(int idx, const char *name, int level);
+cJSON *zb_ctl_pin_json(int idx); // {uart, busy, rst:{pin,level,active,forced}, bsl:{...}}
 
 #endif // ZB_CTL_H

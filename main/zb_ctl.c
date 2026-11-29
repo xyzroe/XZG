@@ -1,28 +1,63 @@
+// Radio control lines (RST / BSL) per UART. The PINS come from the UART's own hw config (uartN rstPin/bslPin), the
+// SEQUENCES from the UART's ROLE (one table below) - identical code path for UART1 and UART2:
+//   ZSTACK (TI CC26xx/CC2538 ROM BSL: BSL pin sampled while RST is released) - reset, bsl, run, rejoin
+//   EZSP   (Silabs Gecko bootloader: BTL pin held during reset, XZG-MT utils/control.ts enterBootloader/makeReset)
+//   RAW    no sequences at all; only manual pin control (zb_ctl_manual_set, MT /sc, /gpio).
+// Both lines are active low (asserted = 0, idle = 1) on every supported board.
 #include "zb_ctl.h"
-#include "board.h"
 #include "uarts.h"
 #include "soc/soc_caps.h"
 
-#define BOOT_SEQ_MAX 12
+#define LINE_RST 0
+#define LINE_BSL 1
+#define ACTIVE_LEVEL 0
+
+typedef struct
+{
+    uint8_t line;     // LINE_RST / LINE_BSL
+    uint8_t asserted; // 1 = drive the active level
+    uint16_t ms;      // wait after the step
+} seq_step_t;
+
+typedef struct
+{
+    const seq_step_t *steps;
+    uint8_t n;
+} seq_t;
+
+#define SEQ(...) {(const seq_step_t[]){__VA_ARGS__}, sizeof((seq_step_t[]){__VA_ARGS__}) / sizeof(seq_step_t)}
+#define NOSEQ {NULL, 0}
+
+// [role][action] - the one place that defines what each button / probe does on the lines.
+static const seq_t s_seq[UART_ROLE_MAX][ZB_SEQ_MAX] = {
+    [UART_ROLE_RAW] = {NOSEQ, NOSEQ, NOSEQ, NOSEQ},
+    [UART_ROLE_ZSTACK] = {
+        [ZB_SEQ_RESET] = SEQ({LINE_RST, 1, 50}, {LINE_RST, 0, 500}),
+        [ZB_SEQ_BSL] = SEQ({LINE_RST, 1, 0}, {LINE_BSL, 1, 50}, {LINE_RST, 0, 500}, {LINE_BSL, 0, 500}),
+        [ZB_SEQ_RUN] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 50}, {LINE_RST, 0, 500}),
+        [ZB_SEQ_REJOIN] = SEQ({LINE_BSL, 1, 250}, {LINE_BSL, 0, 500}),
+    },
+    [UART_ROLE_EZSP] = {
+        [ZB_SEQ_RESET] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 300}, {LINE_RST, 0, 500}),
+        [ZB_SEQ_BSL] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 300}, {LINE_BSL, 1, 300}, {LINE_RST, 0, 600}, {LINE_BSL, 0, 300}),
+        [ZB_SEQ_RUN] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 300}, {LINE_RST, 0, 500}),
+        [ZB_SEQ_REJOIN] = NOSEQ,
+    },
+};
+
+static const char *s_seq_names[ZB_SEQ_MAX] = {"reset", "bsl", "run", "rejoin"};
 
 typedef struct
 {
     gpio_num_t pin;
-    int level;
-    int ms;
-} boot_step_t;
-
-static boot_step_t s_seq_reset[BOOT_SEQ_MAX], s_seq_bsl[BOOT_SEQ_MAX], s_seq_run[BOOT_SEQ_MAX],
-    s_seq_rejoin[BOOT_SEQ_MAX];
-static int s_n_reset, s_n_bsl, s_n_run, s_n_rejoin;
-// Radio control lines per UART (idx 0 = uart1, 1 = uart2); level = shadow of the driven level.
-typedef struct
-{
-    gpio_num_t pin;
-    int level;
+    bool forced; // last level was set by hand (cleared by any sequence)
 } zb_line_t;
-static zb_line_t s_rst[ZB_CTL_UARTS] = {{GPIO_NUM_NC, 1}, {GPIO_NUM_NC, 1}};
-static zb_line_t s_bsl[ZB_CTL_UARTS] = {{GPIO_NUM_NC, 1}, {GPIO_NUM_NC, 1}};
+
+static zb_line_t s_line[ZB_CTL_UARTS][2] = {{{GPIO_NUM_NC, false}, {GPIO_NUM_NC, false}}, {{GPIO_NUM_NC, false}, {GPIO_NUM_NC, false}}};
+static uart_role_t s_role[ZB_CTL_UARTS];
+static volatile int s_busy[ZB_CTL_UARTS]; // a sequence / BSL session owns the lines
+
+static bool idx_ok(int idx) { return idx >= 0 && idx < ZB_CTL_UARTS; }
 
 static void pin_out(gpio_num_t pin)
 {
@@ -31,99 +66,16 @@ static void pin_out(gpio_num_t pin)
         return;
     }
     gpio_reset_pin(pin);
-    gpio_set_direction(pin, GPIO_MODE_OUTPUT);
-    gpio_set_level(pin, 1);
+    gpio_set_direction(pin, GPIO_MODE_INPUT_OUTPUT); // input buffer on: gpio_get_level reads the real pad level
+    gpio_set_level(pin, !ACTIVE_LEVEL);
 }
 
-static void pin_set(gpio_num_t pin, int level)
+static void line_set(int idx, int line, bool asserted)
 {
-    if (pin != GPIO_NUM_NC && GPIO_IS_VALID_OUTPUT_GPIO(pin))
+    gpio_num_t pin = s_line[idx][line].pin;
+    if (pin != GPIO_NUM_NC)
     {
-        gpio_set_level(pin, level);
-        for (int i = 0; i < ZB_CTL_UARTS; i++)
-        {
-            if (pin == s_rst[i].pin) { s_rst[i].level = level; }
-            if (pin == s_bsl[i].pin) { s_bsl[i].level = level; }
-        }
-    }
-}
-
-// steps: [[pin, level, ms], ...]
-static int seq_parse(const cJSON *steps, boot_step_t *out, int max)
-{
-    int n = 0;
-    if (!cJSON_IsArray(steps))
-    {
-        return 0;
-    }
-    const cJSON *item;
-    cJSON_ArrayForEach(item, steps)
-    {
-        if (!cJSON_IsArray(item) || cJSON_GetArraySize(item) < 3 || n >= max)
-        {
-            continue;
-        }
-        const cJSON *p = cJSON_GetArrayItem(item, 0);
-        const cJSON *l = cJSON_GetArrayItem(item, 1);
-        const cJSON *t = cJSON_GetArrayItem(item, 2);
-        if (!cJSON_IsNumber(p) || !cJSON_IsNumber(l) || !cJSON_IsNumber(t))
-        {
-            continue;
-        }
-        gpio_num_t pin = (gpio_num_t)p->valueint;
-        if (!GPIO_IS_VALID_OUTPUT_GPIO(pin))
-        {
-            ESP_LOGW("zb_ctl", "boot seq: pin %d not usable, step skipped", pin);
-            continue;
-        }
-        out[n].pin = pin;
-        out[n].level = l->valueint ? 1 : 0;
-        out[n].ms = t->valueint > 0 ? t->valueint : 0;
-        n++;
-    }
-    return n;
-}
-
-// Load per-board boot sequences from /fs_data/boards.json (board "boot": {reset, bsl, run, rejoin}).
-static void seq_load(const ThisConfigStruct *hw)
-{
-    s_n_reset = s_n_bsl = s_n_run = s_n_rejoin = 0;
-    cJSON *root = boards_load();
-    if (!root)
-    {
-        return;
-    }
-    const cJSON *b = boards_find(root, hw->board);
-    const cJSON *boot = b ? cJSON_GetObjectItem(b, "boot") : NULL;
-    if (cJSON_IsObject(boot))
-    {
-        s_n_reset = seq_parse(cJSON_GetObjectItem(boot, "reset"), s_seq_reset, BOOT_SEQ_MAX);
-        s_n_bsl = seq_parse(cJSON_GetObjectItem(boot, "bsl"), s_seq_bsl, BOOT_SEQ_MAX);
-        s_n_run = seq_parse(cJSON_GetObjectItem(boot, "run"), s_seq_run, BOOT_SEQ_MAX);
-        s_n_rejoin = seq_parse(cJSON_GetObjectItem(boot, "rejoin"), s_seq_rejoin, BOOT_SEQ_MAX);
-    }
-    cJSON_Delete(root);
-    // make every pin used by a sequence a driven output (idle high)
-    for (int i = 0; i < s_n_reset; i++) pin_out(s_seq_reset[i].pin);
-    for (int i = 0; i < s_n_bsl; i++) pin_out(s_seq_bsl[i].pin);
-    for (int i = 0; i < s_n_run; i++) pin_out(s_seq_run[i].pin);
-    for (int i = 0; i < s_n_rejoin; i++) pin_out(s_seq_rejoin[i].pin);
-    if (s_n_reset || s_n_bsl || s_n_run || s_n_rejoin)
-    {
-        ESP_LOGI("zb_ctl", "boot sequences for %s: reset %d, bsl %d, run %d, rejoin %d", hw->board,
-                 s_n_reset, s_n_bsl, s_n_run, s_n_rejoin);
-    }
-}
-
-static void seq_run(const boot_step_t *seq, int n)
-{
-    for (int i = 0; i < n; i++)
-    {
-        pin_set(seq[i].pin, seq[i].level);
-        if (seq[i].ms > 0)
-        {
-            vTaskDelay(pdMS_TO_TICKS(seq[i].ms));
-        }
+        gpio_set_level(pin, asserted ? ACTIVE_LEVEL : !ACTIVE_LEVEL);
     }
 }
 
@@ -132,142 +84,189 @@ void zb_ctl_init(const ThisConfigStruct *hw)
     const UartConfig *u[ZB_CTL_UARTS] = {&hw->uart1, &hw->uart2};
     for (int i = 0; i < ZB_CTL_UARTS; i++)
     {
+        s_role[i] = u[i]->uartRole < UART_ROLE_MAX ? u[i]->uartRole : UART_ROLE_RAW;
         if (i > 0 && (SOC_UART_HP_NUM <= 2 || u[i]->uartLink == OFF))
         {
             continue; // uart2 lines only when that bridge can run (same condition as its /mdns entry)
         }
-        s_rst[i].pin = u[i]->rstPin;
-        s_bsl[i].pin = u[i]->bslPin;
-        pin_out(s_bsl[i].pin);
-        pin_out(s_rst[i].pin);
+        gpio_num_t p[2] = {u[i]->rstPin, u[i]->bslPin};
+        for (int l = 0; l < 2; l++)
+        {
+            s_line[i][l].pin = (p[l] != GPIO_NUM_NC && GPIO_IS_VALID_OUTPUT_GPIO(p[l])) ? p[l] : GPIO_NUM_NC;
+            pin_out(s_line[i][l].pin);
+        }
+        ESP_LOGI("zb_ctl", "uart%d: rst GPIO%d, bsl GPIO%d, role %d", i + 1, s_line[i][LINE_RST].pin,
+                 s_line[i][LINE_BSL].pin, s_role[i]);
     }
-    seq_load(hw);
 }
 
-static bool idx_ok(int idx) { return idx >= 0 && idx < ZB_CTL_UARTS; }
-
-// Per-board sequences belong to uart1 (the board's radio); uart2 always uses the legacy active-low pulses.
-void zb_reset_idx(int idx)
+void zb_ctl_set_role(int idx, uart_role_t role)
 {
-    if (!idx_ok(idx)) { return; }
-    ESP_LOGW("zb_ctl", "uart%d reset", idx + 1);
-    uarts_exclusive(false);
-    if (idx == 0 && s_n_reset)
+    if (idx_ok(idx) && role < UART_ROLE_MAX)
     {
-        seq_run(s_seq_reset, s_n_reset);
-        return;
+        s_role[idx] = role;
     }
-    pin_set(s_rst[idx].pin, 0);
-    vTaskDelay(pdMS_TO_TICKS(50));
-    pin_set(s_rst[idx].pin, 1);
-    vTaskDelay(pdMS_TO_TICKS(500));
 }
 
-void zb_enter_bsl_idx(int idx)
+// A sequence needs every line it touches.
+static bool seq_ok(int idx, zb_seq_t a)
 {
-    if (!idx_ok(idx)) { return; }
-    ESP_LOGW("zb_ctl", "uart%d enter BSL", idx + 1);
-    if (idx == 0 && s_n_bsl)
+    if (!idx_ok(idx) || a >= ZB_SEQ_MAX)
     {
-        seq_run(s_seq_bsl, s_n_bsl);
-        return;
+        return false;
     }
-    pin_set(s_rst[idx].pin, 0);
-    pin_set(s_bsl[idx].pin, 0);
-    vTaskDelay(pdMS_TO_TICKS(50));
-    pin_set(s_rst[idx].pin, 1);
-    vTaskDelay(pdMS_TO_TICKS(500));
-    pin_set(s_bsl[idx].pin, 1);
-    vTaskDelay(pdMS_TO_TICKS(500));
-}
-
-void zb_router_rejoin_idx(int idx)
-{
-    if (!idx_ok(idx)) { return; }
-    ESP_LOGW("zb_ctl", "uart%d router rejoin", idx + 1);
-    uarts_exclusive(false);
-    if (idx == 0 && s_n_rejoin)
+    const seq_t *s = &s_seq[s_role[idx]][a];
+    if (!s->n)
     {
-        seq_run(s_seq_rejoin, s_n_rejoin);
-        return;
+        return false;
     }
-    pin_set(s_bsl[idx].pin, 0);
-    vTaskDelay(pdMS_TO_TICKS(250));
-    pin_set(s_bsl[idx].pin, 1);
-    vTaskDelay(pdMS_TO_TICKS(500));
-}
-
-// Leave the bootloader: the board "run" sequence when defined (BSL released + reset), else a plain reset.
-void zb_run_idx(int idx)
-{
-    if (!idx_ok(idx)) { return; }
-    if (idx == 0 && s_n_run)
+    for (int i = 0; i < s->n; i++)
     {
-        ESP_LOGW("zb_ctl", "uart1 run");
-        seq_run(s_seq_run, s_n_run);
-        return;
+        if (s_line[idx][s->steps[i].line].pin == GPIO_NUM_NC)
+        {
+            return false;
+        }
     }
-    pin_set(s_bsl[idx].pin, 1);
-    zb_reset_idx(idx);
+    return true;
 }
 
-bool zb_ctl_can_bsl(int idx)
-{
-    if (!idx_ok(idx)) { return false; }
-    if (idx == 0 && s_n_bsl) { return true; }
-    return s_rst[idx].pin != GPIO_NUM_NC && s_bsl[idx].pin != GPIO_NUM_NC;
-}
+bool zb_ctl_has_seq(int idx, zb_seq_t a) { return seq_ok(idx, a); }
 
-bool zb_ctl_can_reset(int idx)
+bool zb_ctl_run(int idx, zb_seq_t a)
 {
-    if (!idx_ok(idx)) { return false; }
-    return (idx == 0 && s_n_reset) || s_rst[idx].pin != GPIO_NUM_NC;
-}
-
-void zb_reset(void) { zb_reset_idx(0); }
-void zb_enter_bsl(void) { zb_enter_bsl_idx(0); }
-void zb_router_rejoin(void) { zb_router_rejoin_idx(0); }
-
-// Active (asserted) level of a pin = level driven by the first step of `seq` touching it (default active low).
-static int active_level(const boot_step_t *seq, int n, gpio_num_t pin)
-{
-    for (int i = 0; i < n; i++)
+    if (!seq_ok(idx, a))
     {
-        if (seq[i].pin == pin) { return seq[i].level; }
+        ESP_LOGW("zb_ctl", "uart%d: no %s sequence for role %d / pins", idx + 1, a < ZB_SEQ_MAX ? s_seq_names[a] : "?",
+                 idx_ok(idx) ? s_role[idx] : -1);
+        return false;
     }
-    return 0;
+    ESP_LOGW("zb_ctl", "uart%d %s", idx + 1, s_seq_names[a]);
+    if (a != ZB_SEQ_BSL)
+    {
+        uarts_exclusive(false); // reset / run / rejoin leave flash mode
+    }
+    zb_ctl_busy(idx, true);
+    const seq_t *s = &s_seq[s_role[idx]][a];
+    s_line[idx][LINE_RST].forced = s_line[idx][LINE_BSL].forced = false;
+    char tr[96];
+    int tl = 0;
+    for (int i = 0; i < s->n; i++)
+    {
+        line_set(idx, s->steps[i].line, s->steps[i].asserted);
+        int rl = 1, bl = 1;
+        zb_ctl_level_info(idx, &rl, &bl); // real pad levels after the step
+        if (tl < (int)sizeof(tr) - 16)
+            tl += snprintf(tr + tl, sizeof(tr) - tl, " R%dB%d/%u", rl, bl, s->steps[i].ms);
+        if (s->steps[i].ms)
+        {
+            vTaskDelay(pdMS_TO_TICKS(s->steps[i].ms));
+        }
+    }
+    zb_ctl_busy(idx, false);
+    ESP_LOGI("zb_ctl", "uart%d %s trace (pad level/ms):%s", idx + 1, s_seq_names[a], tl ? tr : "");
+    return true;
 }
+
+void zb_ctl_busy(int idx, bool on)
+{
+    if (idx_ok(idx))
+    {
+        s_busy[idx] += on ? 1 : (s_busy[idx] > 0 ? -1 : 0);
+    }
+}
+
+bool zb_ctl_is_busy(int idx) { return idx_ok(idx) && s_busy[idx] > 0; }
+
+void zb_reset(void) { zb_ctl_run(0, ZB_SEQ_RESET); }
+void zb_enter_bsl(void) { zb_ctl_run(0, ZB_SEQ_BSL); }
+void zb_router_rejoin(void) { zb_ctl_run(0, ZB_SEQ_REJOIN); }
+
+bool zb_ctl_can_bsl(int idx) { return seq_ok(idx, ZB_SEQ_BSL) && seq_ok(idx, ZB_SEQ_RUN); }
+bool zb_ctl_can_reset(int idx) { return seq_ok(idx, ZB_SEQ_RESET); }
 
 void zb_ctl_pin_info(int idx, int *rst_pin, int *bsl_pin, int *rst_active, int *bsl_active)
 {
-    gpio_num_t r = idx_ok(idx) ? s_rst[idx].pin : GPIO_NUM_NC, b = idx_ok(idx) ? s_bsl[idx].pin : GPIO_NUM_NC;
+    gpio_num_t r = idx_ok(idx) ? s_line[idx][LINE_RST].pin : GPIO_NUM_NC;
+    gpio_num_t b = idx_ok(idx) ? s_line[idx][LINE_BSL].pin : GPIO_NUM_NC;
     if (rst_pin) { *rst_pin = r == GPIO_NUM_NC ? -1 : r; }
     if (bsl_pin) { *bsl_pin = b == GPIO_NUM_NC ? -1 : b; }
-    if (rst_active) { *rst_active = active_level(s_seq_reset, s_n_reset, r); }
-    if (bsl_active) { *bsl_active = active_level(s_seq_bsl, s_n_bsl, b); }
+    if (rst_active) { *rst_active = ACTIVE_LEVEL; }
+    if (bsl_active) { *bsl_active = ACTIVE_LEVEL; }
 }
 
+// MT bridge (/sc, /gpio): logical levels, 1 = asserted. Works in every role (manual line control).
 void zb_ctl_set_lines(int idx, int has_rst, int rst_lvl, int has_bsl, int bsl_lvl)
 {
-    int rp = -1, bp = -1, ra = 0, ba = 0;
-    zb_ctl_pin_info(idx, &rp, &bp, &ra, &ba);
+    if (!idx_ok(idx))
+    {
+        return;
+    }
     // BSL must be asserted BEFORE reset is released (the chip samples it at start-up); otherwise reset first.
     bool bsl_first = has_bsl && bsl_lvl && has_rst && !rst_lvl;
     for (int pass = 0; pass < 2; pass++)
     {
         bool do_bsl = (pass == 0) == bsl_first;
-        if (do_bsl && has_bsl && bp >= 0) { pin_set((gpio_num_t)bp, bsl_lvl ? (ba ? 1 : 0) : (ba ? 0 : 1)); }
-        if (!do_bsl && has_rst && rp >= 0) { pin_set((gpio_num_t)rp, rst_lvl ? (ra ? 1 : 0) : (ra ? 0 : 1)); }
+        if (do_bsl && has_bsl) { line_set(idx, LINE_BSL, bsl_lvl); }
+        if (!do_bsl && has_rst) { line_set(idx, LINE_RST, rst_lvl); }
     }
     int rl = 1, bl = 1;
     zb_ctl_level_info(idx, &rl, &bl);
     ESP_LOGI("zb_ctl", "uart%d lines rst=%c bsl=%c -> GPIO%d=%d GPIO%d=%d", idx + 1, has_rst ? '0' + rst_lvl : '-',
-             has_bsl ? '0' + bsl_lvl : '-', rp, rl, bp, bl);
+             has_bsl ? '0' + bsl_lvl : '-', s_line[idx][LINE_RST].pin, rl, s_line[idx][LINE_BSL].pin, bl);
 }
 
-// Shadowed driven levels (gpio_get_level reads the input buffer, not the output).
+// Real pad levels (pins are INPUT_OUTPUT); 1 when not connected.
 void zb_ctl_level_info(int idx, int *rst_lvl, int *bsl_lvl)
 {
-    if (rst_lvl) { *rst_lvl = idx_ok(idx) ? s_rst[idx].level : 1; }
-    if (bsl_lvl) { *bsl_lvl = idx_ok(idx) ? s_bsl[idx].level : 1; }
+    gpio_num_t r = idx_ok(idx) ? s_line[idx][LINE_RST].pin : GPIO_NUM_NC;
+    gpio_num_t b = idx_ok(idx) ? s_line[idx][LINE_BSL].pin : GPIO_NUM_NC;
+    if (rst_lvl) { *rst_lvl = r == GPIO_NUM_NC ? 1 : gpio_get_level(r); }
+    if (bsl_lvl) { *bsl_lvl = b == GPIO_NUM_NC ? 1 : gpio_get_level(b); }
+}
+
+int zb_ctl_manual_set(int idx, const char *name, int level)
+{
+    if (!idx_ok(idx) || !name || (level != 0 && level != 1))
+    {
+        return -1;
+    }
+    int line = strcmp(name, "rst") == 0 ? LINE_RST : strcmp(name, "bsl") == 0 ? LINE_BSL : -1;
+    if (line < 0 || s_line[idx][line].pin == GPIO_NUM_NC)
+    {
+        return -1; // only the configured rst/bsl pins of this UART, never an arbitrary GPIO
+    }
+    if (zb_ctl_is_busy(idx) || uarts_flash_mode())
+    {
+        return -2;
+    }
+    gpio_set_level(s_line[idx][line].pin, level);
+    s_line[idx][line].forced = level != !ACTIVE_LEVEL; // differs from idle
+    ESP_LOGW("zb_ctl", "uart%d manual %s GPIO%d=%d", idx + 1, name, s_line[idx][line].pin, level);
+    return 0;
+}
+
+cJSON *zb_ctl_pin_json(int idx)
+{
+    cJSON *o = cJSON_CreateObject();
+    if (!o || !idx_ok(idx))
+    {
+        return o;
+    }
+    static const char *names[2] = {"rst", "bsl"};
+    cJSON_AddNumberToObject(o, "uart", idx + 1);
+    cJSON_AddBoolToObject(o, "busy", zb_ctl_is_busy(idx) || uarts_flash_mode());
+    for (int l = 0; l < 2; l++)
+    {
+        gpio_num_t p = s_line[idx][l].pin;
+        if (p == GPIO_NUM_NC)
+        {
+            continue;
+        }
+        cJSON *j = cJSON_AddObjectToObject(o, names[l]);
+        cJSON_AddNumberToObject(j, "pin", p);
+        cJSON_AddNumberToObject(j, "level", gpio_get_level(p));
+        cJSON_AddNumberToObject(j, "active", ACTIVE_LEVEL);
+        cJSON_AddBoolToObject(j, "forced", s_line[idx][l].forced);
+    }
+    return o;
 }
