@@ -417,6 +417,8 @@ body {
   --form-disabled-background-color: #e9ecef;
   --link-color: #047cc3;
   --link-hover-color: #04d5ec;
+  /* cssnano (merge-longhand) mangles this var out of bootstrap's :root into 'border:...', so define it here, away from other border-* vars */
+  --bs-border-color-translucent: rgba(0, 0, 0, 0.175);
 }
 
 /*========== Variables Dark theme ==========*/
@@ -424,6 +426,7 @@ body {
   --background-color: #121212;
   --text-color: #686868;
   --card-background-color: #1e1e1e;
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.1);
   --table-text-color: #9c9c9c;
   --modal-background-color: #212529;
   --form-disabled-background-color: #303030;
