@@ -32,10 +32,8 @@
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#vpn" /></svg><span data-i18n="p.vp.wg.tt"></span><label class="btn btn-sm btn-outline-secondary ms-auto mb-0"><span data-i18n="p.vp.wg.imp"></span><input type="file" id="wgImport" accept=".conf,text/plain" hidden onchange="wgImportConf(this)"></label></div>
                     <div class="card-body">
-                        <div class="row">
-                        <div class="col-md-6">
-                            <table class="table cfgTable">
-                                <tbody>
+                        <table class="table cfgTable">
+                            <tbody>
                                     <tr><th colspan="2" data-i18n="p.vp.wg.iface"></th></tr>
                             <tr>
                                 <td><label for="wgEnable" data-i18n="c.enable"></label></td>
@@ -64,12 +62,6 @@
                                 <td><label for="wgMakeDefault" data-i18n="p.vp.wg.md"></label></td>
                                 <td><div class="form-check form-switch"><input id="wgMakeDefault" class="form-check-input" type="checkbox" role="switch" name="wgMakeDefault" data-dep="#wgEnable"></div></td>
                             </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="col-md-6">
-                            <table class="table cfgTable">
-                                <tbody>
                                     <tr><th colspan="2" data-i18n="p.vp.wg.peer"></th></tr>
                             <tr>
                                 <td><label for="wgEndAddr" data-i18n="p.vp.wg.ea"></label></td>
@@ -102,10 +94,8 @@
                                 <td><label for="wgKeepalive" data-i18n="p.vp.wg.kp"></label></td>
                                 <td><input class="form-control" id="wgKeepalive" name="wgKeepalive" type="number" data-dep="#wgEnable" min="0" max="3600" placeholder="25"></td>
                             </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        </div>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
