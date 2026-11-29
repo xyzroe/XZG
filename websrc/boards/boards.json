@@ -395,6 +395,35 @@
         "ledPwr": 2,
         "ledPwrPlr": 0
       }
+    },
+    {
+      "name": "ZB-GW03-V1.2",
+      "vendor": "",
+      "logo": "",
+      "css": "",
+      "eth": {
+        "phy": "LAN8720",
+        "addr": 1,
+        "pwr": 16,
+        "mdc": 23,
+        "mdio": 18,
+        "clk": "17_OUT"
+      },
+      "uart1": {
+        "tx": 2,
+        "rx": 4,
+        "rst": 13,
+        "bsl": 12,
+        "role": 2
+      },
+      "misc": {
+        "btn": 34,
+        "btnPlr": 1,
+        "ledMode": 15,
+        "ledModePlr": 1,
+        "ledPwr": 14,
+        "ledPwrPlr": 0
+      }
     }
   ]
 }

@@ -387,6 +387,15 @@ void board_detect(ThisConfigStruct *cfg)
         {
             hold_other_pwr_low(variants, varCnt, &variants[i]);
             result[i] = eth_probe(&variants[i]) == ESP_OK;
+            if (!result[i])
+            {
+                // Second pass with the other variants' power pins released instead of held LOW: on some boards
+                // (e.g. ZB-GW03) one of those pins is wired to something the PHY needs. A PHY that only answers
+                // here can at worst add a candidate, which the user then confirms (HW_CONFIRM).
+                release_pwr_pins(variants, varCnt);
+                vTaskDelay(pdMS_TO_TICKS(150));
+                result[i] = eth_probe(&variants[i]) == ESP_OK;
+            }
             ESP_LOGI(TAG, "ETH %s addr %d pwr %d clk %s -> %s", board_phy_name(variants[i].phyType), variants[i].addr,
                      variants[i].pwrPin, board_clk_name(variants[i].clkMode), result[i] ? "OK" : "no");
         }
