@@ -67,11 +67,12 @@ void uarts_hold_end(int idx)
 
 bool uarts_probe_begin(int idx)
 {
-    if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0)
+    if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0 || s_exclusive || s_rx_hold)
     {
         return false;
     }
     s_probe_active = true;
+    vTaskDelay(pdMS_TO_TICKS(30)); // uart_rx_task may sit in a 20 ms read and swallow the first reply
     uart_flush_input(s_br[idx].uart);
     return true;
 }
@@ -280,6 +281,12 @@ static void tcp_task(void *arg)
         {
             ESP_LOGW("bridge", "flash mode idle timeout, leaving");
             uarts_exclusive(false);
+        }
+        if (s_probe_active)
+        {
+            // a firmware probe (radio_info / BSL identify) owns the radio: new clients wait in the backlog
+            vTaskDelay(pdMS_TO_TICKS(50));
+            continue;
         }
         fd_set rs;
         FD_ZERO(&rs);

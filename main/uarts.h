@@ -23,22 +23,16 @@ bool uarts_set_baud(int idx, int baud);
 void uarts_pipe_client(bool on);
 
 // Exclusive probe access to the radio UART (zb probe): pauses the RX pump briefly.
-// Returns false when a client is connected or the bridge is not running.
+// Returns false when a client is connected, flash mode is on or the bridge is not running.
+// While a probe is active new TCP clients wait in the listen backlog.
 bool uarts_probe_begin(int idx);
 void uarts_probe_end(int idx);
 int uarts_probe_write(int idx, const uint8_t *data, size_t len);
 int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms);
-
-// Exclusive probe access to the radio UART (Zigbee probe): pauses the RX pump briefly.
-// Returns false when a TCP client is connected or the bridge is not running.
-bool uarts_probe_begin(int idx);
 
 // RX pump fully paused (bytes accumulate in the driver ring) for long-lived owners.
 bool uarts_hold_begin(int idx);
 void uarts_hold_end(int idx);
-void uarts_probe_end(int idx);
-int uarts_probe_write(int idx, const uint8_t *data, size_t len);
-int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms);
 
 // Exclusive flash mode (upstream #70): while a client owns the radio, additional TCP clients
 // are refused and MQTT publish is paused. Auto-leave after 5 min without network traffic.

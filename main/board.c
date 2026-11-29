@@ -98,7 +98,7 @@ static void uart_defaults(UartConfig *u, uint16_t port)
     u->stopBits = 1;
     u->tcpPort = port;
     u->uartLink = LAN;
-    u->uartRole = GENERIC;
+    u->uartRole = UART_ROLE_RAW;
 }
 
 void board_cfg_defaults(ThisConfigStruct *cfg)
@@ -134,7 +134,8 @@ static void uart_from_json(UartConfig *u, const cJSON *obj)
     u->flowCtrl = jint(obj, "flowCtrl", u->flowCtrl);
     u->tcpPort = jint(obj, "tcpPort", u->tcpPort);
     u->uartLink = jint(obj, "link", u->uartLink);
-    u->uartRole = jint(obj, "role", u->uartRole);
+    int role = jint(obj, "role", u->uartRole);
+    u->uartRole = (role >= 0 && role < UART_ROLE_MAX) ? (uart_role_t)role : UART_ROLE_RAW; // stale value -> raw
     if (u->uartLink == OFF && u->txPin != GPIO_NUM_NC && u->rxPin != GPIO_NUM_NC)
         u->uartLink = LAN; // pins assigned = port exists (the web UI has no separate link switch)
 }

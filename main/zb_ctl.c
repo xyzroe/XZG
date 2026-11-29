@@ -144,52 +144,89 @@ void zb_ctl_init(const ThisConfigStruct *hw)
     seq_load(hw);
 }
 
-void zb_reset(void)
+static bool idx_ok(int idx) { return idx >= 0 && idx < ZB_CTL_UARTS; }
+
+// Per-board sequences belong to uart1 (the board's radio); uart2 always uses the legacy active-low pulses.
+void zb_reset_idx(int idx)
 {
-    ESP_LOGW("zb_ctl", "reset");
+    if (!idx_ok(idx)) { return; }
+    ESP_LOGW("zb_ctl", "uart%d reset", idx + 1);
     uarts_exclusive(false);
-    if (s_n_reset)
+    if (idx == 0 && s_n_reset)
     {
         seq_run(s_seq_reset, s_n_reset);
         return;
     }
-    pin_set(s_rst[0].pin, 0);
+    pin_set(s_rst[idx].pin, 0);
     vTaskDelay(pdMS_TO_TICKS(50));
-    pin_set(s_rst[0].pin, 1);
+    pin_set(s_rst[idx].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
 }
 
-void zb_enter_bsl(void)
+void zb_enter_bsl_idx(int idx)
 {
-    ESP_LOGW("zb_ctl", "enter BSL");
-    if (s_n_bsl)
+    if (!idx_ok(idx)) { return; }
+    ESP_LOGW("zb_ctl", "uart%d enter BSL", idx + 1);
+    if (idx == 0 && s_n_bsl)
     {
         seq_run(s_seq_bsl, s_n_bsl);
         return;
     }
-    pin_set(s_rst[0].pin, 0);
-    pin_set(s_bsl[0].pin, 0);
+    pin_set(s_rst[idx].pin, 0);
+    pin_set(s_bsl[idx].pin, 0);
     vTaskDelay(pdMS_TO_TICKS(50));
-    pin_set(s_rst[0].pin, 1);
+    pin_set(s_rst[idx].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
-    pin_set(s_bsl[0].pin, 1);
+    pin_set(s_bsl[idx].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
 }
 
-void zb_router_rejoin(void)
+void zb_router_rejoin_idx(int idx)
 {
-    ESP_LOGW("zb_ctl", "router rejoin");
+    if (!idx_ok(idx)) { return; }
+    ESP_LOGW("zb_ctl", "uart%d router rejoin", idx + 1);
     uarts_exclusive(false);
-    if (s_n_rejoin)
+    if (idx == 0 && s_n_rejoin)
     {
         seq_run(s_seq_rejoin, s_n_rejoin);
         return;
     }
-    pin_set(s_bsl[0].pin, 0);
+    pin_set(s_bsl[idx].pin, 0);
     vTaskDelay(pdMS_TO_TICKS(250));
-    pin_set(s_bsl[0].pin, 1);
+    pin_set(s_bsl[idx].pin, 1);
     vTaskDelay(pdMS_TO_TICKS(500));
 }
+
+// Leave the bootloader: the board "run" sequence when defined (BSL released + reset), else a plain reset.
+void zb_run_idx(int idx)
+{
+    if (!idx_ok(idx)) { return; }
+    if (idx == 0 && s_n_run)
+    {
+        ESP_LOGW("zb_ctl", "uart1 run");
+        seq_run(s_seq_run, s_n_run);
+        return;
+    }
+    pin_set(s_bsl[idx].pin, 1);
+    zb_reset_idx(idx);
+}
+
+bool zb_ctl_can_bsl(int idx)
+{
+    if (!idx_ok(idx)) { return false; }
+    if (idx == 0 && s_n_bsl) { return true; }
+    return s_rst[idx].pin != GPIO_NUM_NC && s_bsl[idx].pin != GPIO_NUM_NC;
+}
+
+bool zb_ctl_can_reset(int idx)
+{
+    if (!idx_ok(idx)) { return false; }
+    return (idx == 0 && s_n_reset) || s_rst[idx].pin != GPIO_NUM_NC;
+}
+
+void zb_reset(void) { zb_reset_idx(0); }
+void zb_enter_bsl(void) { zb_enter_bsl_idx(0); }
+void zb_router_rejoin(void) { zb_router_rejoin_idx(0); }
 
 // Active (asserted) level of a pin = level driven by the first step of `seq` touching it (default active low).
 static int active_level(const boot_step_t *seq, int n, gpio_num_t pin)
@@ -200,8 +237,6 @@ static int active_level(const boot_step_t *seq, int n, gpio_num_t pin)
     }
     return 0;
 }
-
-static bool idx_ok(int idx) { return idx >= 0 && idx < ZB_CTL_UARTS; }
 
 void zb_ctl_pin_info(int idx, int *rst_pin, int *bsl_pin, int *rst_active, int *bsl_active)
 {

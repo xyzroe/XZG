@@ -18,6 +18,7 @@
 #include "per.h"
 #include "chip.h"
 #include "uarts.h"
+#include "radio_info.h"
 #include "timesync.h"
 #include "netlog.h"
 #include "utils/fs.h"
@@ -108,6 +109,7 @@ void app_main(void)
     temp1w_start(hwConfig.mist.oneWirePin);
     timesync_start();
     uarts_start(&hwConfig, systemCfg.workMode);
+    radio_info_start(&hwConfig); // boot identity fill (background, gated like any probe)
     mtbridge_start(); // XZG-MT bridge emulation API on :8765
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
 

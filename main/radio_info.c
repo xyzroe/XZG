@@ -1,0 +1,413 @@
+// Radio identity cache per UART (RAM only), see radio_info.h.
+#include "radio_info.h"
+#include "uarts.h"
+#include "zb_ctl.h"
+#include "zbprobe.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+
+#include <string.h>
+
+static const char *TAG = "radio";
+
+typedef struct
+{
+    uart_role_t role;
+    bool valid;        // the last probe got an answer
+    bool tried;        // at least one probe ran
+    bool busy;         // background job queued / running
+    bool from_boot;    // the current data comes from the boot fill
+    const char *err;   // reason of the last failure
+    char model[40];    // chip model ("" = not identified)
+    char model_err[24];
+    char ieee[24];
+    char fw[40];       // firmware version for display
+    uint32_t fw_rev;   // Z-Stack CodeRevision
+    char proto[24];    // ZNP major.minor.maint / "EZSP v13"
+    int product;       // ZNP product id / EZSP stack type
+    int transport;
+    int cap;
+    int rtt;
+    int build;         // EZSP VERSION_INFO build
+    char board[33];    // EZSP MFG_BOARD_NAME
+    int64_t ts_ms;     // uptime of the last successful update
+    int64_t model_ts_ms;
+} ri_t;
+
+static ri_t s_ri[RADIO_UARTS];
+static SemaphoreHandle_t s_data;  // short: protects s_ri
+static SemaphoreHandle_t s_probe; // long: one firmware probe at a time
+static TaskHandle_t s_task;
+static volatile uint32_t s_jobs; // bit idx: identify, bit 4+idx: refresh
+
+#define JOB_IDENTIFY(i) (1u << (i))
+#define JOB_REFRESH(i) (1u << (4 + (i)))
+
+static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
+static bool idx_ok(int idx) { return idx >= 0 && idx < RADIO_UARTS; }
+
+static const char *role_name(uart_role_t r)
+{
+    return r == UART_ROLE_ZSTACK ? "zstack" : r == UART_ROLE_EZSP ? "ezsp" : "raw";
+}
+
+static bool uart_running(int idx)
+{
+    uart_stats_t st;
+    return uarts_stats(idx, &st);
+}
+
+static void ri_clear_identity(ri_t *t)
+{
+    uart_role_t r = t->role;
+    memset(t, 0, sizeof(*t));
+    t->role = r;
+    t->build = -1;
+}
+
+// ZNP: wait until the application answers again (after a reset / BSL session).
+static bool znp_wait_app(int idx, int ms)
+{
+    int64_t dl = now_ms() + ms;
+    while (now_ms() < dl)
+    {
+        if (znp_ping(idx, NULL, NULL))
+        {
+            return true;
+        }
+        vTaskDelay(pdMS_TO_TICKS(200));
+    }
+    return false;
+}
+
+static bool probe_zstack(int idx, ri_t *t)
+{
+    uint16_t cap = 0;
+    int rtt = 0;
+    znp_version_t v;
+    if (!znp_ping(idx, &cap, &rtt))
+    {
+        return false;
+    }
+    t->cap = cap;
+    t->rtt = rtt;
+    if (znp_version(idx, &v, NULL))
+    {
+        t->transport = v.transport;
+        t->product = v.product;
+        t->fw_rev = v.rev;
+        snprintf(t->proto, sizeof(t->proto), "%u.%u.%u", v.major, v.minor, v.maint);
+        if (v.has_rev)
+            snprintf(t->fw, sizeof(t->fw), "%lu", (unsigned long)v.rev);
+        else
+            snprintf(t->fw, sizeof(t->fw), "%s", t->proto);
+    }
+    return true;
+}
+
+static bool probe_ezsp(int idx, ri_t *t)
+{
+    ezsp_info_t e;
+    int rtt = 0;
+    if (!ezsp_probe(idx, &e, &rtt))
+    {
+        return false;
+    }
+    char sv[20];
+    ezsp_stack_str(e.stack_ver, sv, sizeof(sv));
+    if (e.build >= 0)
+        snprintf(t->fw, sizeof(t->fw), "%s build %d", sv, e.build);
+    else
+        snprintf(t->fw, sizeof(t->fw), "%s", sv);
+    snprintf(t->proto, sizeof(t->proto), "EZSP v%u", e.proto);
+    t->product = e.stack_type;
+    t->build = e.build;
+    t->rtt = rtt;
+    snprintf(t->ieee, sizeof(t->ieee), "%s", e.eui64);
+    snprintf(t->board, sizeof(t->board), "%s", e.board);
+    return true;
+}
+
+// One probe of UART idx. identify: TI BSL chip model first (disruptive). Returns NULL or the failure reason.
+static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms)
+{
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    uart_role_t role = s_ri[idx].role;
+    xSemaphoreGive(s_data);
+    if (role == UART_ROLE_RAW)
+    {
+        return "raw";
+    }
+    if (!uart_running(idx))
+    {
+        return "off";
+    }
+    if (xSemaphoreTake(s_probe, pdMS_TO_TICKS(wait_ms)) != pdTRUE)
+    {
+        return "busy";
+    }
+    if (!uarts_probe_begin(idx))
+    {
+        xSemaphoreGive(s_probe);
+        return "busy"; // bridge client / flash mode / WS pipe
+    }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    ri_t t = s_ri[idx];
+    xSemaphoreGive(s_data);
+
+    bool ok;
+    if (role == UART_ROLE_ZSTACK)
+    {
+        if (identify)
+        {
+            char model[40] = "", ieee[24] = "";
+            if (ti_bsl_identify(idx, model, sizeof(model), ieee, sizeof(ieee)))
+            {
+                snprintf(t.model, sizeof(t.model), "%s", model);
+                if (ieee[0]) { snprintf(t.ieee, sizeof(t.ieee), "%s", ieee); }
+                t.model_err[0] = 0;
+                t.model_ts_ms = now_ms();
+            }
+            else
+            {
+                snprintf(t.model_err, sizeof(t.model_err), "%s", zb_ctl_can_bsl(idx) ? "no BSL answer" : "no BSL lines");
+            }
+            if (zb_ctl_can_bsl(idx) && !znp_wait_app(idx, 8000))
+            {
+                ESP_LOGW(TAG, "uart%d: Z-Stack did not come back after the BSL session", idx + 1);
+            }
+        }
+        ok = probe_zstack(idx, &t);
+    }
+    else
+    {
+        ok = probe_ezsp(idx, &t);
+    }
+    uarts_probe_end(idx);
+    xSemaphoreGive(s_probe);
+
+    t.tried = true;
+    t.valid = ok;
+    t.err = ok ? NULL : "timeout";
+    if (ok)
+    {
+        t.ts_ms = now_ms();
+        t.from_boot = from_boot;
+    }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    if (s_ri[idx].role == role) // role unchanged meanwhile
+    {
+        t.busy = s_ri[idx].busy;
+        s_ri[idx] = t;
+    }
+    xSemaphoreGive(s_data);
+    ESP_LOGI(TAG, "uart%d %s: %s model=%s fw=%s proto=%s", idx + 1, role_name(role), ok ? "ok" : "no answer",
+             t.model[0] ? t.model : "?", t.fw, t.proto);
+    return ok ? NULL : "timeout";
+}
+
+static void set_busy(int idx, bool on)
+{
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    s_ri[idx].busy = on;
+    xSemaphoreGive(s_data);
+}
+
+static void boot_fill(int idx)
+{
+    bool identify = true; // BSL once per boot only (it reboots the radio)
+    for (int attempt = 0; attempt < 8; attempt++)
+    {
+        const char *r = run_probe(idx, identify && s_ri[idx].role == UART_ROLE_ZSTACK, true, 5000);
+        if (!r || !strcmp(r, "raw") || !strcmp(r, "off"))
+        {
+            return;
+        }
+        if (strcmp(r, "busy") != 0)
+        {
+            identify = false; // the probe ran (BSL included); only retry the app-level part
+            if (attempt >= 2)
+            {
+                return; // 3 real attempts
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(!strcmp(r, "busy") ? 5000 : 1500));
+    }
+}
+
+static void radio_task(void *arg)
+{
+    vTaskDelay(pdMS_TO_TICKS(1500)); // radios boot together with the ESP32
+    for (int i = 0; i < RADIO_UARTS; i++)
+    {
+        if (s_ri[i].role != UART_ROLE_RAW)
+        {
+            set_busy(i, true);
+            boot_fill(i);
+            set_busy(i, false);
+        }
+    }
+    for (;;)
+    {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        uint32_t jobs;
+        while ((jobs = __atomic_exchange_n(&s_jobs, 0, __ATOMIC_SEQ_CST)) != 0)
+        {
+            for (int i = 0; i < RADIO_UARTS; i++)
+            {
+                if (jobs & (JOB_IDENTIFY(i) | JOB_REFRESH(i)))
+                {
+                    run_probe(i, (jobs & JOB_IDENTIFY(i)) != 0, false, 10000);
+                    set_busy(i, false);
+                }
+            }
+        }
+    }
+}
+
+static void queue_job(int idx, uint32_t bit)
+{
+    set_busy(idx, true);
+    __atomic_fetch_or(&s_jobs, bit, __ATOMIC_SEQ_CST);
+    if (s_task)
+    {
+        xTaskNotifyGive(s_task);
+    }
+}
+
+void radio_info_start(const ThisConfigStruct *hw)
+{
+    if (s_data)
+    {
+        return;
+    }
+    s_data = xSemaphoreCreateMutex();
+    s_probe = xSemaphoreCreateMutex();
+    const UartConfig *u[RADIO_UARTS] = {&hw->uart1, &hw->uart2};
+    for (int i = 0; i < RADIO_UARTS; i++)
+    {
+        s_ri[i].role = u[i]->uartRole < UART_ROLE_MAX ? u[i]->uartRole : UART_ROLE_RAW;
+        ri_clear_identity(&s_ri[i]);
+    }
+    xTaskCreate(radio_task, "radio_info", 4096, NULL, 3, &s_task);
+}
+
+void radio_info_set_role(int idx, uart_role_t role)
+{
+    if (!idx_ok(idx) || !s_data || role >= UART_ROLE_MAX)
+    {
+        return;
+    }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    bool changed = s_ri[idx].role != role;
+    if (changed)
+    {
+        s_ri[idx].role = role;
+        ri_clear_identity(&s_ri[idx]);
+    }
+    xSemaphoreGive(s_data);
+    if (changed && role != UART_ROLE_RAW)
+    {
+        queue_job(idx, JOB_REFRESH(idx)); // app-level only; the chip model needs "Identify chip"
+    }
+}
+
+bool radio_info_identify(int idx, const char **reason)
+{
+    const char *r = NULL;
+    if (!idx_ok(idx) || !s_data)
+        r = "bad uart";
+    else if (s_ri[idx].role == UART_ROLE_RAW)
+        r = "raw";
+    else if (s_ri[idx].role != UART_ROLE_ZSTACK)
+        r = "unsupported";
+    else if (!zb_ctl_can_bsl(idx))
+        r = "no BSL lines";
+    else if (!uart_running(idx))
+        r = "off";
+    else if (uarts_clients() > 0 || uarts_flash_mode())
+        r = "busy";
+    if (reason) { *reason = r; }
+    if (r)
+    {
+        return false;
+    }
+    queue_job(idx, JOB_IDENTIFY(idx));
+    return true;
+}
+
+cJSON *radio_info_json(int idx, radio_op_t op)
+{
+    if (!idx_ok(idx))
+    {
+        return NULL;
+    }
+    const char *reason = NULL;
+    if (!s_data)
+    {
+        reason = "off";
+    }
+    else if (op != RADIO_OP_CACHED)
+    {
+        reason = run_probe(idx, false, false, 1500);
+    }
+    cJSON *o = cJSON_CreateObject();
+    if (!o)
+    {
+        return NULL;
+    }
+    ri_t t = {0};
+    if (s_data)
+    {
+        xSemaphoreTake(s_data, portMAX_DELAY);
+        t = s_ri[idx];
+        xSemaphoreGive(s_data);
+    }
+    if (!reason && op == RADIO_OP_CACHED)
+    {
+        reason = t.role == UART_ROLE_RAW ? "raw" : !uart_running(idx) ? "off" : t.valid ? NULL : (t.err ? t.err : "pending");
+    }
+    int64_t now = now_ms();
+    cJSON_AddNumberToObject(o, "uart", idx + 1);
+    cJSON_AddStringToObject(o, "role", role_name(t.role));
+    cJSON_AddNumberToObject(o, "roleId", t.role);
+    cJSON_AddBoolToObject(o, "ok", reason == NULL);
+    if (reason) { cJSON_AddStringToObject(o, "reason", reason); }
+    cJSON_AddBoolToObject(o, "busy", t.busy);
+    cJSON_AddBoolToObject(o, "canBsl", zb_ctl_can_bsl(idx));
+    cJSON_AddBoolToObject(o, "canReset", zb_ctl_can_reset(idx));
+    cJSON_AddNumberToObject(o, "uptime", (double)now);
+    if (t.role == UART_ROLE_RAW)
+    {
+        return o; // raw: no identity
+    }
+    cJSON_AddBoolToObject(o, "valid", t.valid);
+    cJSON_AddStringToObject(o, "type", t.role == UART_ROLE_ZSTACK ? "znp" : "ezsp");
+    cJSON_AddStringToObject(o, "model", t.model[0] ? t.model : "unknown");
+    if (t.model_err[0]) { cJSON_AddStringToObject(o, "modelErr", t.model_err); }
+    if (t.model_ts_ms) { cJSON_AddNumberToObject(o, "modelAge", (double)((now - t.model_ts_ms) / 1000)); }
+    cJSON_AddStringToObject(o, "ieee", t.ieee);
+    cJSON_AddStringToObject(o, "fw", t.fw);
+    cJSON_AddStringToObject(o, "proto", t.proto);
+    if (t.role == UART_ROLE_ZSTACK)
+    {
+        cJSON_AddNumberToObject(o, "fwRev", t.fw_rev);
+        cJSON_AddNumberToObject(o, "product", t.product);
+        cJSON_AddNumberToObject(o, "transport", t.transport);
+        cJSON_AddNumberToObject(o, "cap", t.cap);
+    }
+    else
+    {
+        cJSON_AddNumberToObject(o, "stackType", t.product);
+        cJSON_AddNumberToObject(o, "build", t.build);
+        cJSON_AddStringToObject(o, "board", t.board);
+    }
+    cJSON_AddNumberToObject(o, "rtt", t.rtt);
+    cJSON_AddNumberToObject(o, "updated", (double)t.ts_ms);
+    if (t.ts_ms) { cJSON_AddNumberToObject(o, "age", (double)((now - t.ts_ms) / 1000)); }
+    cJSON_AddBoolToObject(o, "fromBoot", t.from_boot);
+    return o;
+}

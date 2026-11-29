@@ -53,12 +53,14 @@ typedef enum
   UART2
 } uart_link_t;
 
+// Radio role of a UART port (hw config key "role"). 0/1 keep the values of the old GENERIC /
+// CC_ZB_COORDINATOR; anything unknown is read back as RAW (board.c).
 typedef enum
 {
-  GENERIC,
-  CC_ZB_COORDINATOR,
-  CC_ZB_ROUTER,
-  CC_OPEN_THREAD
+  UART_ROLE_RAW = 0,    // plain bridge, no firmware-side radio traffic
+  UART_ROLE_ZSTACK = 1, // TI Z-Stack ZNP (MT protocol)
+  UART_ROLE_EZSP = 2,   // Silabs EmberZNet NCP (ASH + EZSP)
+  UART_ROLE_MAX
 } uart_role_t;
 
 typedef enum

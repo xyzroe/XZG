@@ -779,6 +779,8 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddNumberToObject(json, "uart2TcpPort", hwConfig.uart2.tcpPort);
         cJSON_AddBoolToObject(json, "uart1On", uart_cfg_on(&hwConfig.uart1));
         cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
+        cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole);
+        cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
         break;
     case API_PAGE_TOOLS:
     case API_PAGE_MT:
@@ -833,6 +835,12 @@ static bool safe_fs_path(const char *name, char *out, size_t size)
 
 // ---------- Commands ----------
 
+static int cmd_uart_idx(const char *query)
+{
+    char ub[4];
+    return httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK && atoi(ub) == 2 ? 1 : 0;
+}
+
 static esp_err_t api_cmd(httpd_req_t *req, const char *query)
 {
     char val[64];
@@ -846,19 +854,38 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
-    case CMD_ZB_RST:
+    case CMD_ZB_RST: // optional &uart=1|2 (default 1)
         httpd_resp_sendstr(req, "ok");
-        zb_reset(); // also leaves flash mode
+        zb_reset_idx(cmd_uart_idx(query)); // also leaves flash mode
         return ESP_OK;
     case CMD_ZB_BSL:
         httpd_resp_sendstr(req, "ok");
         uarts_exclusive(true); // flashing begins: no new clients, MQTT paused
-        zb_enter_bsl();
+        zb_enter_bsl_idx(cmd_uart_idx(query));
         return ESP_OK;
     case CMD_ZB_ROUTER_RECON:
         httpd_resp_sendstr(req, "ok");
-        zb_router_rejoin(); // also leaves flash mode
+        zb_router_rejoin_idx(cmd_uart_idx(query)); // also leaves flash mode
         return ESP_OK;
+    case CMD_UART_ROLE: // &uart=1|2&role=0|1|2: persisted at once, the radio_info cache follows
+    {
+        char rb[4];
+        int idx = cmd_uart_idx(query);
+        if (httpd_query_key_value(query, "role", rb, sizeof(rb)) != ESP_OK || atoi(rb) < 0 ||
+            atoi(rb) >= UART_ROLE_MAX)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad role");
+        }
+        UartConfig *u = idx ? &hwConfig.uart2 : &hwConfig.uart1;
+        if (u->uartRole != (uart_role_t)atoi(rb))
+        {
+            u->uartRole = (uart_role_t)atoi(rb);
+            saveHwConfig(&hwConfig);
+        }
+        httpd_resp_sendstr(req, "ok");
+        radio_info_set_role(idx, u->uartRole);
+        return ESP_OK;
+    }
     case CMD_UART_BAUD:
     {
         char ub[8], bb[16];
@@ -997,14 +1024,54 @@ static esp_err_t api_get_handler(httpd_req_t *req)
             return send_json(req, chip_info_json());
         if (strcmp(val, "zbPing") == 0 || strcmp(val, "zbVersion") == 0)
         {
-            cJSON *r = zb_probe(strcmp(val, "zbPing") == 0 ? 0 : 1);
-            if (!r)
+            // compatibility (UART1): the probe also refreshes the radio_info cache
+            bool ping = strcmp(val, "zbPing") == 0;
+            cJSON *r = radio_info_json(0, ping ? RADIO_OP_PING : RADIO_OP_VERSION);
+            const cJSON *rs = cJSON_GetObjectItem(r, "reason");
+            if (!r || (cJSON_IsString(rs) && strcmp(rs->valuestring, "busy") == 0))
             {
+                cJSON_Delete(r);
                 httpd_resp_set_status(req, "409 Conflict");
                 httpd_resp_set_type(req, HTTPD_TYPE_TEXT);
                 return httpd_resp_sendstr(req, "bridge busy");
             }
-            return send_json(req, r); // send_json deletes r
+            if (!ping)
+            {
+                const cJSON *fw = cJSON_GetObjectItem(r, "fw");
+                cJSON_AddStringToObject(r, "version", cJSON_IsString(fw) ? fw->valuestring : "");
+            }
+            return send_json(req, r);
+        }
+        if (strcmp(val, "radioInfo") == 0)
+        {
+            char ub[4] = "", fb[4] = "";
+            int one = httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK ? atoi(ub) : 0;
+            radio_op_t op = httpd_query_key_value(query, "refresh", fb, sizeof(fb)) == ESP_OK && atoi(fb)
+                                ? RADIO_OP_VERSION
+                                : RADIO_OP_CACHED;
+            if (httpd_query_key_value(query, "identify", fb, sizeof(fb)) == ESP_OK && atoi(fb))
+            {
+                // disruptive TI BSL identification, runs in the background; poll radioInfo for the result
+                const char *why = NULL;
+                bool queued = radio_info_identify(one > 0 ? one - 1 : 0, &why);
+                cJSON *r = cJSON_CreateObject();
+                cJSON_AddBoolToObject(r, "ok", queued);
+                cJSON_AddBoolToObject(r, "queued", queued);
+                if (why) { cJSON_AddStringToObject(r, "reason", why); }
+                return send_json(req, r);
+            }
+            if (one == 1 || one == 2)
+            {
+                cJSON *r = radio_info_json(one - 1, op);
+                return r ? send_json(req, r) : httpd_resp_send_500(req);
+            }
+            cJSON *arr = cJSON_CreateArray();
+            for (int i = 0; i < 2; i++)
+            {
+                cJSON *r = radio_info_json(i, op);
+                if (r) { cJSON_AddItemToArray(arr, r); }
+            }
+            return send_json(req, arr);
         }
         if (strcmp(val, "timeZones") == 0)
         {

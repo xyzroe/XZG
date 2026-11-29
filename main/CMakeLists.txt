@@ -10,6 +10,9 @@ idf_component_register(
         zb_ctl.c
         chip.c
         zbprobe.c
+        zbprobe_ezsp.c
+        zb_bsl_ti.c
+        radio_info.c
         mtproxy.c
         wsbridge.c
         mtbridge.c
