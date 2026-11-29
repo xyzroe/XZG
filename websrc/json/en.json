@@ -435,7 +435,8 @@
         "act": "active (asserted)",
         "idle": "idle (released)",
         "pbusy": "Lines busy: a sequence or flash mode owns them",
-        "uns": "Not saved yet: press Save at the bottom"
+        "nsv": "Save first: the device still uses the stored role",
+        "svid": "Save to identify"
       }
     },
     "hw": {
@@ -497,7 +498,8 @@
     },
     "cerp": "Events reconnection max retries reached. Refresh page to continue.",
     "more": "More info",
-    "apply": "Apply"
+    "apply": "Apply",
+    "unsaved": "Unsaved changes"
   },
   "md": {
     "esp": {

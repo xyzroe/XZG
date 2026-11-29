@@ -7,6 +7,12 @@
 #include "zb_ctl.h"
 #include "uarts.h"
 #include "soc/soc_caps.h"
+#include "events.h"
+#include <stdlib.h>
+#include <string.h>
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #define LINE_RST 0
 #define LINE_BSL 1
@@ -55,7 +61,7 @@ typedef struct
 
 static zb_line_t s_line[ZB_CTL_UARTS][2] = {{{GPIO_NUM_NC, false}, {GPIO_NUM_NC, false}}, {{GPIO_NUM_NC, false}, {GPIO_NUM_NC, false}}};
 static uart_role_t s_role[ZB_CTL_UARTS];
-static volatile int s_busy[ZB_CTL_UARTS]; // a sequence / BSL session owns the lines
+static int s_busy[ZB_CTL_UARTS]; // a sequence / BSL session owns the lines
 
 static bool idx_ok(int idx) { return idx >= 0 && idx < ZB_CTL_UARTS; }
 
@@ -70,17 +76,94 @@ static void pin_out(gpio_num_t pin)
     gpio_set_level(pin, !ACTIVE_LEVEL);
 }
 
-static void line_set(int idx, int line, bool asserted)
+// ---- every line transition -> RAM ring -> SSE "pins" event (pushed by its own task, sequence timing unaffected) ----
+#define TR_RING 32
+typedef struct
+{
+    uint32_t ms;
+    uint8_t idx, line, level;
+} tr_t;
+static tr_t s_tr[TR_RING];
+static volatile uint32_t s_tr_head, s_tr_sent; // monotonic counters
+static portMUX_TYPE s_tr_mux = portMUX_INITIALIZER_UNLOCKED;
+static TaskHandle_t s_tr_task;
+
+static void tr_record(int idx, int line, int level)
+{
+    taskENTER_CRITICAL(&s_tr_mux);
+    tr_t *t = &s_tr[s_tr_head % TR_RING];
+    t->ms = (uint32_t)(esp_timer_get_time() / 1000);
+    t->idx = (uint8_t)idx;
+    t->line = (uint8_t)line;
+    t->level = (uint8_t)level;
+    s_tr_head++;
+    taskEXIT_CRITICAL(&s_tr_mux);
+    if (s_tr_task)
+    {
+        xTaskNotifyGive(s_tr_task);
+    }
+}
+
+// data: [[uart, "rst"|"bsl", level, ms], ...] (oldest first)
+static void tr_task(void *arg)
+{
+    static const char *names[2] = {"rst", "bsl"};
+    char buf[TR_RING * 24 + 4];
+    for (;;)
+    {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        vTaskDelay(pdMS_TO_TICKS(5)); // batch the steps of one burst
+        int n = 0;
+        size_t o = 0;
+        buf[o++] = '[';
+        taskENTER_CRITICAL(&s_tr_mux);
+        uint32_t head = s_tr_head;
+        if (head - s_tr_sent > TR_RING)
+        {
+            s_tr_sent = head - TR_RING; // overrun: keep the newest
+        }
+        tr_t cp[TR_RING];
+        for (uint32_t i = s_tr_sent; i != head; i++)
+        {
+            cp[n++] = s_tr[i % TR_RING];
+        }
+        s_tr_sent = head;
+        taskEXIT_CRITICAL(&s_tr_mux);
+        for (int i = 0; i < n; i++)
+        {
+            o += snprintf(buf + o, sizeof(buf) - o, "%s[%u,\"%s\",%u,%lu]", i ? "," : "", cp[i].idx + 1, names[cp[i].line & 1],
+                          cp[i].level, (unsigned long)cp[i].ms);
+        }
+        buf[o++] = ']';
+        buf[o] = 0;
+        if (n && events_clients() > 0)
+        {
+            events_send("pins", buf);
+        }
+    }
+}
+
+static void pin_drive(int idx, int line, int level)
 {
     gpio_num_t pin = s_line[idx][line].pin;
     if (pin != GPIO_NUM_NC)
     {
-        gpio_set_level(pin, asserted ? ACTIVE_LEVEL : !ACTIVE_LEVEL);
+        gpio_set_level(pin, level);
+        tr_record(idx, line, level); // driven level (an immediate pad read-back can lag; the 1 s SSE tick reads the pad)
     }
+}
+
+static void line_set(int idx, int line, bool asserted)
+{
+    pin_drive(idx, line, asserted ? ACTIVE_LEVEL : !ACTIVE_LEVEL);
 }
 
 void zb_ctl_init(const ThisConfigStruct *hw)
 {
+    if (!s_tr_task)
+    {
+        xTaskCreate(tr_task, "zb_pins", 3072, NULL, 4, &s_tr_task);
+    }
     const UartConfig *u[ZB_CTL_UARTS] = {&hw->uart1, &hw->uart2};
     for (int i = 0; i < ZB_CTL_UARTS; i++)
     {
@@ -167,11 +250,57 @@ bool zb_ctl_run(int idx, zb_seq_t a)
     return true;
 }
 
+typedef struct
+{
+    int idx;
+    zb_seq_t seq;
+} seq_job_t;
+
+static void seq_task(void *arg)
+{
+    seq_job_t j = *(seq_job_t *)arg;
+    free(arg);
+    zb_ctl_run(j.idx, j.seq);
+    zb_ctl_busy(j.idx, false); // taken by zb_ctl_run_async
+    vTaskDelete(NULL);
+}
+
+bool zb_ctl_run_async(int idx, zb_seq_t seq)
+{
+    if (!seq_ok(idx, seq) || zb_ctl_is_busy(idx))
+    {
+        return false;
+    }
+    seq_job_t *j = malloc(sizeof(*j));
+    if (!j)
+    {
+        return false;
+    }
+    j->idx = idx;
+    j->seq = seq;
+    zb_ctl_busy(idx, true); // 409 for manual forcing / another sequence until the task is done
+    if (xTaskCreate(seq_task, "zb_seq", 3072, j, 5, NULL) != pdPASS)
+    {
+        free(j);
+        zb_ctl_busy(idx, false);
+        return false;
+    }
+    return true;
+}
+
 void zb_ctl_busy(int idx, bool on)
 {
-    if (idx_ok(idx))
+    if (!idx_ok(idx))
     {
-        s_busy[idx] += on ? 1 : (s_busy[idx] > 0 ? -1 : 0);
+        return;
+    }
+    if (on)
+    {
+        __atomic_add_fetch(&s_busy[idx], 1, __ATOMIC_SEQ_CST);
+    }
+    else if (__atomic_sub_fetch(&s_busy[idx], 1, __ATOMIC_SEQ_CST) < 0)
+    {
+        __atomic_store_n(&s_busy[idx], 0, __ATOMIC_SEQ_CST);
     }
 }
 
@@ -239,7 +368,7 @@ int zb_ctl_manual_set(int idx, const char *name, int level)
     {
         return -2;
     }
-    gpio_set_level(s_line[idx][line].pin, level);
+    pin_drive(idx, line, level);
     s_line[idx][line].forced = level != !ACTIVE_LEVEL; // differs from idle
     ESP_LOGW("zb_ctl", "uart%d manual %s GPIO%d=%d", idx + 1, name, s_line[idx][line].pin, level);
     return 0;

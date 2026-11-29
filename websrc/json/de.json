@@ -34,7 +34,8 @@
       "s": "Startzeit"
     },
     "cerp": "Die maximale Anzahl an Wiederholungsversuchen für die Wiederverbindung wurde erreicht. \nAktualisieren Sie die Seite, um fortzufahren.",
-    "more": "Weitere Informationen"
+    "more": "Weitere Informationen",
+    "unsaved": "Ungespeicherte Änderungen"
   },
   "md": {
     "esp": {
@@ -423,7 +424,8 @@
         "act": "aktiv",
         "idle": "inaktiv (Ruhepegel)",
         "pbusy": "Leitungen belegt: eine Sequenz oder der Flash-Modus nutzt sie",
-        "uns": "Noch nicht gespeichert: unten auf Speichern klicken"
+        "nsv": "Zuerst speichern: das Gerät nutzt noch die gespeicherte Rolle",
+        "svid": "Zum Erkennen speichern"
       }
     }
   },

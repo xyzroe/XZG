@@ -1,5 +1,6 @@
 // Screenshot + console errors of a gateway page through Chrome DevTools (real time, works with SSE).
 // usage: node tools/test/shot.mjs <url> <out.png> [wait_s=7] [width=1200] [height=900]
+// SHOT_EVAL2="js" (optional): second step after the wait (sync, value printed).
 // SHOT_EVAL="js" (optional): evaluated in the page after the wait (UI interaction), then SHOT_EVAL_WAIT s (default 5) before the shot.
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdtempSync } from "node:fs";
@@ -26,11 +27,16 @@ await send("Emulation.setDeviceMetricsOverride", { width: +w, height: +h, device
 await send("Page.navigate", { url });
 await sleep(+wait * 1000);
 if (process.env.SHOT_EVAL) {
-  const r = await send("Runtime.evaluate", { expression: process.env.SHOT_EVAL });
+  const r = await send("Runtime.evaluate", { expression: process.env.SHOT_EVAL, returnByValue: true, awaitPromise: true });
+  if (r?.result?.value !== undefined) logs.push("EVAL => " + JSON.stringify(r.result.value));
   if (r?.exceptionDetails) logs.push("EVAL " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
   await sleep(+(process.env.SHOT_EVAL_WAIT || 5) * 1000);
 }
+if (process.env.SHOT_EVAL2) { // second (sync) step after SHOT_EVAL_WAIT, e.g. read what SHOT_EVAL recorded
+  const r2 = await send("Runtime.evaluate", { expression: process.env.SHOT_EVAL2, returnByValue: true });
+  if (r2?.result?.value !== undefined) logs.push("EVAL2 => " + JSON.stringify(r2.result.value));
+}
 const shot = await send("Page.captureScreenshot", { format: "png" });
 writeFileSync(out, Buffer.from(shot.data, "base64"));
-console.log("saved", out, logs.length ? "\n" + logs.join("\n") : "(no JS errors)");
+console.log("saved", out, logs.length ? "\n" + logs.join("\n") : "(no JS errors)"); // EVAL => lines are SHOT_EVAL results, not errors
 ws.close(); p.kill(); process.exit(0);

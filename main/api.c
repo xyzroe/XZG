@@ -876,13 +876,16 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             httpd_resp_set_status(req, "409 Conflict");
             return httpd_resp_sendstr(req, zb_ctl_is_busy(idx) ? "busy" : "no sequence for this role / pins");
         }
-        httpd_resp_sendstr(req, "ok");
         if (seq == ZB_SEQ_BSL)
         {
             uarts_exclusive(true); // flashing begins: no new clients, MQTT paused
         }
-        zb_ctl_run(idx, seq); // reset / rejoin also leave flash mode
-        return ESP_OK;
+        if (!zb_ctl_run_async(idx, seq)) // own task: the httpd worker is free at once (reset/rejoin leave flash mode)
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            return httpd_resp_sendstr(req, "busy");
+        }
+        return httpd_resp_sendstr(req, "ok");
     }
     case CMD_UART_PIN: // &uart=1|2&pin=rst|bsl&level=0|1: runtime only, configured pins only
     {

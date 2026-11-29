@@ -21,6 +21,8 @@ void zb_ctl_init(const ThisConfigStruct *hw);
 void zb_ctl_set_role(int idx, uart_role_t role);
 bool zb_ctl_run(int idx, zb_seq_t seq); // false: no such sequence for the role, or a needed pin is missing
 bool zb_ctl_has_seq(int idx, zb_seq_t seq);
+// Same, in a short-lived task: returns at once (false = no sequence / busy). Line transitions go out as SSE "pins".
+bool zb_ctl_run_async(int idx, zb_seq_t seq);
 bool zb_ctl_can_bsl(int idx);   // BSL + RUN sequences runnable
 bool zb_ctl_can_reset(int idx);
 // Lines owned by a sequence / BSL session (manual forcing refused meanwhile).

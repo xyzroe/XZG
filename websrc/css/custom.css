@@ -275,7 +275,7 @@ div#main {
 body {
   color: var(--text-color) !important;
   background-color: var(--background-color) !important;
-  margin: -1 !important;
+  margin: 0 !important; /* was "-1" (quirks mode = -1px): every page was 1 px wider than the viewport */
 }
 
 .table {
@@ -715,3 +715,46 @@ body.mt-full #credits { display: none; }
 .pin-dot.pin-h { background: #2ecc40; box-shadow: 0 0 4px #2ecc40; }
 .pin-dot.pin-l { background: #444; }
 .pin-lvl { min-width: 1.2em; }
+
+/* UART cards never grow wider than their masonry column (long IEEE / fw / proto values, button rows) */
+.radio-card,
+.radio-card .card,
+.radio-card .card-body {
+  min-width: 0;
+  max-width: 100%;
+}
+.radio-card .cfgTable {
+  width: 100%;
+}
+.radio-card .cfgTable td {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.radio-card .cfgTable td:first-child {
+  white-space: nowrap !important;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.radio-card .cmd_row {
+  flex-wrap: wrap;
+  margin-left: 0;
+  margin-right: 0;
+}
+.radio-card .cmd_btn {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* shared unsaved-changes marker next to a Save button */
+.unsaved-mark {
+  white-space: nowrap;
+}
+.unsaved-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--bs-warning, #ffc107);
+  vertical-align: middle;
+}

@@ -860,6 +860,7 @@ function apiGetPage(page, doneCall, loader = true) {
             url: e.currentTarget.action,
             data: data,
             success: function (resp) {
+              dirtyReset(e.target);
               if (page.num === api.pages.API_PAGE_UARTS.num) radioAfterSave();
               if (restartPages.includes(page.num) || resp === "restart") {
                 setTimeout(() => modalConstructor("restartWait"), 2000);
@@ -889,6 +890,7 @@ function apiGetPage(page, doneCall, loader = true) {
             jbtn.prop("disabled", true);
             const cmdUart = jbtn.attr("data-uart"); // per-UART radio lines (UARTs page)
             $.get(apiLink + api.actions.API_CMD + "&cmd=" + cmd + (cmdUart ? "&uart=" + cmdUart : ""), function (data) {
+              if (cmdUart) radioResult(cmdUart, "text-success", jbtn.text().trim() + ": " + i18next.t("c.ok"));
               spiner.remove();
               jbtn.prop("disabled", false);
               statusOk.appendTo(jbtn);
@@ -902,7 +904,8 @@ function apiGetPage(page, doneCall, loader = true) {
                 2000,
                 jbtn
               );
-            }).fail(function () {
+            }).fail(function (x) {
+              if (cmdUart) radioResult(cmdUart, "text-danger", jbtn.text().trim() + ": " + (x.status === 409 ? i18next.t("p.uart.rc.busy") : i18next.t("c.err")));
               spiner.remove();
               jbtn.prop("disabled", false);
               statusFail.appendTo(jbtn);
@@ -962,6 +965,7 @@ function apiGetPage(page, doneCall, loader = true) {
             }
             dataReplace(values);
             if (page.num !== api.pages.API_PAGE_ROOT.num) dataReplace(updateValues, true); // live stat cards (UARTs, MQTT)
+            setTimeout(dirtyInit, 0); // unsaved-changes baseline after the fill
           })
           .catch((error) => {
             console.error("There has been a problem with your fetch operation:", error);
@@ -1267,8 +1271,8 @@ function dataReplace(values, navOnly = false) {
     if (property === "uart1Role" || property === "uart2Role") {
       const n = parseInt(property[4], 10); // page data arrives after the page callback
       radioSavedRole[n] = parseInt(values[property], 10) || 0;
+      radioLast[n] = null;
       radioApplyRole(n, radioSavedRole[n]);
-      radioLoad(n);
       pinLoad(n);
     }
     if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
@@ -1803,6 +1807,12 @@ function connectEvents() {
     },
     false
   );
+
+  sourceEvents.addEventListener("pins", function (e) {
+    try {
+      pinTrace(JSON.parse(e.data)); // every RST/BSL transition (UARTs page)
+    } catch (err) {}
+  });
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {
@@ -2954,28 +2964,60 @@ function delFile(event, file) {
 // ---- UARTs page: radio role + identity cache per UART (/api?param=radioInfo) ----
 const radioPollTmr = {};
 
-// Role -> card content. RAW: manual pins only; Z-Stack: + sequences (reset/BSL/rejoin), identity, Ping/Version,
-// Identify; EZSP: + sequences (reset/bootloader), identity, Ping/Version. A changed but unsaved role is a preview.
+// Role -> card content, re-rendered on every role select change. RAW: manual pins only; Z-Stack / EZSP: + identity,
+// sequence and probe buttons. Until the new role is saved those buttons are shown but disabled (the firmware answers 409
+// for the unsaved role) and the identity block shows a placeholder; manual pins stay active.
 const radioSavedRole = { 1: 0, 2: 0 };
+const radioLast = {};
+let radioI18nHooked = false;
 
-function radioApplyRole(n, role, preview) {
+function radioCurRole(n) {
+  const v = parseInt($("#uart" + n + "Role").val(), 10);
+  return isNaN(v) ? radioSavedRole[n] : v;
+}
+
+function radioUnsaved(n) {
+  return radioCurRole(n) !== radioSavedRole[n];
+}
+
+function radioApplyRole(n, role) {
+  if (role === undefined) role = radioCurRole(n);
   const $c = $("#radioCard" + n);
-  const unsaved = !!preview && role !== radioSavedRole[n];
-  const live = unsaved ? 0 : role; // server-side actions follow the saved role
-  $("#ri" + n + "unsaved").prop("hidden", !unsaved);
-  $("#ri" + n + "box").prop("hidden", live === 0);
-  $c.find(".ri-probe, .ri-seq").prop("hidden", live === 0);
-  $c.find(".ri-zs").prop("hidden", live !== 1);
-  if (live === 0) $("#ri" + n + "res").removeClass("text-danger text-success text-muted").text("");
+  const unsaved = role !== radioSavedRole[n];
+  $("#ri" + n + "box").prop("hidden", role === 0);
+  $c.find(".ri-probe, .ri-seq").prop("hidden", role === 0);
+  $c.find(".ri-zs").prop("hidden", role !== 1);
+  $c.find(".ri-probe button, .ri-seq button").prop(disbl, unsaved);
+  $c.find(".ri-probe, .ri-seq").attr("title", unsaved ? i18next.t("p.uart.rc.nsv") : null);
+  radioResult(n, null); // a role change clears the last button result
+  if (role !== 0) {
+    if (unsaved) radioPlaceholder(n);
+    else if (radioLast[n] && radioLast[n].roleId === role) radioRender(n, radioLast[n]);
+    else radioLoad(n);
+  }
   setTimeout(relayoutMasonry, 0);
+}
+
+function radioPlaceholder(n) {
+  $("#ri" + n + "model").text(i18next.t("p.uart.rc.svid"));
+  ["fw", "proto", "ieee", "upd"].forEach((k) => $("#ri" + n + k).text("—"));
 }
 
 function radioAfterSave() {
   [1, 2].forEach((n) => {
-    radioSavedRole[n] = parseInt($("#uart" + n + "Role").val() || "0", 10);
+    radioSavedRole[n] = radioCurRole(n);
+    radioLast[n] = null;
     radioApplyRole(n, radioSavedRole[n]);
-    if (radioSavedRole[n] !== 0) setTimeout(() => radioLoad(n), 500);
+    if (radioSavedRole[n] !== 0) setTimeout(() => radioLoad(n), 600);
   });
+}
+
+// Short result line under the buttons: empty on load, set only by a button press (null clears).
+function radioResult(n, cls, text) {
+  const $r = $("#ri" + n + "res").removeClass("text-danger text-success text-muted");
+  if (!cls) return $r.text("");
+  $r.addClass(cls).text(text);
+  setTimeout(relayoutMasonry, 0);
 }
 
 // ---- manual control lines (RST/BSL) of each UART: /api?param=pinState, cmd=20, live levels via SSE ----
@@ -2988,7 +3030,7 @@ function pinRender(n, d) {
     if (!p) return;
     any = true;
     $("#pin" + n + l + "Gpio").text("GPIO" + p.pin);
-    pinLevel(n, l, p.level, p.active);
+    if (!pinQ[n] || !pinQ[n].length) pinLevel(n, l, p.level, p.active);
   });
   $("#pin" + n + "box").prop("hidden", !any);
   pinBusy(n, d.busy);
@@ -3010,10 +3052,43 @@ function pinBusy(n, busy) {
   $("#radioCard" + n + " .pin-sw").prop(disbl, !!busy);
 }
 
+// steady state from the 1 s SSE root tick; ignored while a transition replay runs
+const pinSteady = {};
 function pinLive(property, v) {
   const n = parseInt(property[1], 10);
   if (property.endsWith("pinBusy")) return pinBusy(n, v);
-  pinLevel(n, property.substr(2, 3), v);
+  const l = property.substr(2, 3);
+  pinSteady[n + l] = v;
+  if (!pinQ[n] || !pinQ[n].length) pinLevel(n, l, v);
+}
+
+// SSE "pins": every line transition [[uart, "rst"|"bsl", level, ms], ...]. Replayed in order per UART, each level
+// shown for at least PIN_MIN_MS (real pulses can be 50 ms, shorter than a human can see).
+const PIN_MIN_MS = 200;
+const pinQ = {};
+function pinTrace(list) {
+  (list || []).forEach((t) => {
+    const n = t[0];
+    if (!$("#pin" + n + t[1]).length) return;
+    (pinQ[n] = pinQ[n] || []).push(t);
+    if (pinQ[n].length === 1) pinPlay(n);
+  });
+}
+
+function pinPlay(n) {
+  const q = pinQ[n];
+  if (!q || !q.length) return;
+  const t = q[0];
+  pinLevel(n, t[1], t[2]);
+  const next = q[1];
+  const gap = next ? Math.min(Math.max(next[3] - t[3], PIN_MIN_MS), 600) : PIN_MIN_MS;
+  setTimeout(() => {
+    q.shift();
+    if (q.length) return pinPlay(n);
+    ["rst", "bsl"].forEach((l) => {
+      if (pinSteady[n + l] !== undefined && $("#pin" + n + l + "Lvl").text() !== (pinSteady[n + l] == 1 ? "H" : "L")) pinLoad(n);
+    });
+  }, gap);
 }
 
 function pinLoad(n) {
@@ -3026,33 +3101,33 @@ function pinSet(n, l, el) {
     .done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r))
     .fail((x) => {
       el.checked = !el.checked;
-      $("#ri" + n + "res").removeClass("text-success").addClass("text-danger").text(x.status === 409 ? i18next.t("p.uart.rc.pbusy") : i18next.t("c.err"));
+      radioResult(n, "text-danger", x.status === 409 ? i18next.t("p.uart.rc.pbusy") : i18next.t("c.err"));
     });
 }
 
 function radioAge(d) {
-  if (!d.updated) return "—";
+  if (!d.updated) return d.reason === "timeout" ? i18next.t("p.uart.rc.nd") : "—";
   if (d.fromBoot) return i18next.t("p.uart.rc.boot") + " · " + i18next.t("p.uart.rc.ago", { s: d.age || 0 });
   return i18next.t("p.uart.rc.ago", { s: d.age || 0 });
 }
 
-const radioLast = {};
-let radioI18nHooked = false;
 // i18next may still be loading when the first radioInfo answer arrives: re-render once it is ready
 function radioI18nHook() {
   if (radioI18nHooked || typeof i18next === "undefined" || typeof i18next.on !== "function") return;
   radioI18nHooked = true;
-  const again = () => Object.keys(radioLast).forEach((k) => radioRender(+k, radioLast[k]));
+  const again = () => Object.keys(radioLast).forEach((k) => radioLast[k] && radioRender(+k, radioLast[k]));
   i18next.on("loaded", again);
   i18next.on("languageChanged", again);
   i18next.on("initialized", again);
 }
 
+// Identity block (persistent data). The result line under the buttons is NOT touched here.
 function radioRender(n, d) {
-  radioLast[n] = d;
   radioI18nHook();
-  const $res = $("#ri" + n + "res").removeClass("text-danger text-success text-muted");
-  if (!d || d.role === "raw") return $res.text("");
+  if (!d) return;
+  radioLast[n] = d;
+  if (d.role === "raw") return;
+  if (radioUnsaved(n)) return radioPlaceholder(n);
   const dash = (v) => (v === undefined || v === null || v === "" ? "—" : v);
   let model = d.model && d.model !== "unknown" ? d.model : i18next.t("p.uart.rc.unk");
   if (d.role === "ezsp" && d.board) model = d.board;
@@ -3064,18 +3139,27 @@ function radioRender(n, d) {
   $("#ri" + n + "proto").text(proto);
   $("#ri" + n + "ieee").text(dash(d.ieee));
   $("#ri" + n + "upd").text(radioAge(d));
-  if (d.busy) return $res.addClass("text-muted").text(i18next.t("p.uart.rc.wait"));
-  if (d.ok) return $res.addClass("text-success").text(i18next.t("c.ok") + (d.rtt ? " · " + d.rtt + " ms" : ""));
-  const why = d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason === "off" ? i18next.t("c.nc") : i18next.t("p.uart.rc.nd");
-  $res.addClass("text-danger").text(why);
   setTimeout(relayoutMasonry, 0);
 }
 
+// Result text of a radioInfo answer (only used after a button press).
+function radioResultOf(n, d) {
+  if (d.busy) return radioResult(n, "text-muted", i18next.t("p.uart.rc.wait"));
+  if (d.ok) return radioResult(n, "text-success", i18next.t("c.ok") + (d.rtt ? " · " + d.rtt + " ms" : ""));
+  const why = d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason === "off" ? i18next.t("c.nc") : i18next.t("p.uart.rc.nd");
+  radioResult(n, "text-danger", why);
+}
+
+const radioWaitRes = {}; // a pressed button waits for a background job (Identify): report when it is done
 function radioLoad(n, extra) {
   return $.get(apiLink + api.actions.API_GET_PARAM + "&param=radioInfo&uart=" + n + (extra || "")).done((r) => {
     const d = typeof r === "string" ? JSON.parse(r) : r;
     radioRender(n, d);
     if (d.busy) radioPoll(n);
+    else if (radioWaitRes[n]) {
+      radioWaitRes[n] = false;
+      radioResultOf(n, d);
+    }
   });
 }
 
@@ -3090,7 +3174,8 @@ function radioPoll(n) {
 function radioProbe(n, what, btn) {
   const $btn = $(btn).prop(disbl, true);
   radioLoad(n, "&refresh=1")
-    .fail(() => $("#ri" + n + "res").removeClass("text-success").addClass("text-danger").text(i18next.t("c.err")))
+    .done((r) => radioResultOf(n, typeof r === "string" ? JSON.parse(r) : r))
+    .fail(() => radioResult(n, "text-danger", i18next.t("c.err")))
     .always(() => $btn.prop(disbl, false));
 }
 
@@ -3100,16 +3185,120 @@ function radioIdentify(n, btn) {
   $.get(apiLink + api.actions.API_GET_PARAM + "&param=radioInfo&uart=" + n + "&identify=1")
     .done((r) => {
       const d = typeof r === "string" ? JSON.parse(r) : r;
-      if (!d.ok) {
-        const why = d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason;
-        return $("#ri" + n + "res").removeClass("text-success").addClass("text-danger").text(why);
-      }
-      $("#ri" + n + "res").removeClass("text-danger text-success").addClass("text-muted").text(i18next.t("p.uart.rc.wait"));
+      if (!d.ok) return radioResult(n, "text-danger", d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason);
+      radioResult(n, "text-muted", i18next.t("p.uart.rc.wait"));
+      radioWaitRes[n] = true;
       radioPoll(n);
     })
-    .fail(() => $("#ri" + n + "res").addClass("text-danger").text(i18next.t("c.err")))
+    .fail(() => radioResult(n, "text-danger", i18next.t("c.err")))
     .always(() => $btn.prop(disbl, false));
 }
+
+// ---- shared "unsaved changes" marker for every form.saveParams (all pages, one piece of code) ----
+// The marker sits next to the form's Save button. A field's baseline is its value when the user first touches it
+// (pointer/focus/key, so values filled in after the API answer are already there) or the snapshot taken after the page
+// data fill; reverting every touched field to its baseline clears the marker. Reset after a successful save.
+const dirtyState = new WeakMap();
+
+function dirtyVal(el) {
+  if (el.type === "checkbox" || el.type === "radio") return el.checked ? "1" : "0";
+  const v = $(el).val();
+  return Array.isArray(v) ? v.join("\u0001") : v == null ? "" : String(v);
+}
+
+function dirtyCtl(t) {
+  if (!t || !t.closest) return null;
+  if (t.matches("input,select,textarea")) return t;
+  const lab = t.closest("label");
+  return lab && lab.control ? lab.control : null;
+}
+
+function dirtyGet(form) {
+  let st = dirtyState.get(form);
+  if (!st) {
+    st = { snap: new Map(), base: new Map(), touched: new Set() };
+    dirtyState.set(form, st);
+  }
+  return st;
+}
+
+function dirtySubmitBtn(form) {
+  return form.querySelector("[type=submit]") || (form.id ? document.querySelector('[type=submit][form="' + form.id + '"]') : null);
+}
+
+function dirtyMark(form) {
+  let m = form._dirtyMark;
+  if (m && document.contains(m)) return m;
+  const btn = dirtySubmitBtn(form);
+  if (!btn) return null;
+  m = document.createElement("span");
+  m.className = "unsaved-mark text-warning small ms-3";
+  m.hidden = true;
+  m.innerHTML = '<span class="unsaved-dot"></span> <span data-i18n="c.unsaved">' + i18next.t("c.unsaved") + "</span>";
+  btn.insertAdjacentElement("afterend", m);
+  if (btn.parentElement) btn.parentElement.classList.add("align-items-center");
+  form._dirtyMark = m;
+  return m;
+}
+
+// (re)baseline after the page values are filled
+function dirtyInit() {
+  document.querySelectorAll("form.saveParams").forEach((form) => {
+    const st = dirtyGet(form);
+    st.snap.clear();
+    st.base.clear();
+    st.touched.clear();
+    Array.from(form.elements).forEach((el) => {
+      if (el.name || el.id) st.snap.set(el, dirtyVal(el));
+    });
+    const m = dirtyMark(form);
+    if (m) m.hidden = true;
+    form.removeAttribute("data-dirty");
+  });
+}
+
+function dirtyReset(form) {
+  const st = dirtyGet(form);
+  st.base.clear();
+  st.touched.clear();
+  Array.from(form.elements).forEach((el) => st.snap.set(el, dirtyVal(el)));
+  dirtyUpdate(form);
+}
+
+function dirtyUpdate(form) {
+  const st = dirtyGet(form);
+  let dirty = false;
+  st.touched.forEach((el) => {
+    if (document.contains(el) && dirtyVal(el) !== st.base.get(el)) dirty = true;
+  });
+  form.toggleAttribute("data-dirty", dirty);
+  const m = dirtyMark(form);
+  if (m) m.hidden = !dirty;
+}
+
+function dirtyCapture(e) {
+  const el = dirtyCtl(e.target);
+  const form = el && el.form;
+  if (!form || !form.classList.contains("saveParams")) return;
+  const st = dirtyGet(form);
+  if (!st.base.has(el)) st.base.set(el, st.touched.has(el) ? st.snap.get(el) : dirtyVal(el));
+}
+
+function dirtyChange(e) {
+  const el = dirtyCtl(e.target);
+  const form = el && el.form;
+  if (!form || !form.classList.contains("saveParams")) return;
+  const st = dirtyGet(form);
+  if (!st.base.has(el)) st.base.set(el, st.snap.has(el) ? st.snap.get(el) : "");
+  st.touched.add(el);
+  dirtyUpdate(form);
+}
+
+["pointerdown", "focusin", "keydown"].forEach((ev) => document.addEventListener(ev, dirtyCapture, true));
+["input", "change"].forEach((ev) => document.addEventListener(ev, dirtyChange, true));
+document.addEventListener("reset", (e) => {
+  if (e.target.classList && e.target.classList.contains("saveParams")) setTimeout(() => dirtyReset(e.target), 0);
+});
 
 function checkUartPorts() {
   const p1 = $("#uart1TcpPort").val();
