@@ -27,3 +27,7 @@ CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT=y
 CONFIG_UART_ISR_IN_IRAM=y
 CONFIG_LITTLEFS_USE_MTIME=y
 CONFIG_LITTLEFS_MTIME_USE_SECONDS=y
+# esp_netif's lwIP netif callback reads netif->state as an esp_netif; the WireGuard netif (plain lwIP netif)
+# would crash it. Client-data mode (enabled by the bridge option) keeps the esp_netif pointer elsewhere.
+CONFIG_ESP_NETIF_BRIDGE_EN=y
+CONFIG_LWIP_NUM_NETIF_CLIENT_DATA=1

@@ -318,6 +318,7 @@ typedef struct
   ip4_addr_t wgAllowedMask;
   bool wgMakeDefault;
   char wgPreSharedKey[50];
+  uint16_t wgKeepalive; // PersistentKeepalive seconds, 0 = off
 
 } VpnConfigStruct;
 

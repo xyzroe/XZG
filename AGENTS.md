@@ -73,7 +73,8 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
   RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP fallback, scan.
 - `main/webserver.c`, `main/api.c` — esp_http_server; static gz files, `/api?action=…`, SSE `/events` (WIP).
 - `main/uarts.c` — UART ↔ TCP bridge (select() server, stats, USB mode); `main/zb_ctl.c` — radio reset/BSL pins per UART, sequences per role (one table), manual pin control; `main/radio_info.c` — per-UART radio identity cache (ZNP `zbprobe.c`, TI BSL `zb_bsl_ti.c`, EZSP `zbprobe_ezsp.c`); `main/per.c` — button, LEDs, night mode; `main/timesync.c` — SNTP, time zone, night scheduler; `main/events.c` — SSE `/events`; `main/utils/logic.h` — pure helpers with a host test. Plan for other radios: `docs/RADIO_SUPPORT_PLAN.md`.
-- `main/mqtt.c` — example skeleton only.
+- `main/wg.c` — WireGuard client (`fugo101/wireguard_lwip`): task waits for SNTP + IP, then `netif_add` in the lwIP thread (`tcpip_callback`), endpoint socket bound to the uplink netif; status in the root JSON (`wgInit`/`wgConnect`). Needs `CONFIG_ESP_NETIF_BRIDGE_EN` + `LWIP_NUM_NETIF_CLIENT_DATA=1` (sdkconfig.defaults), otherwise esp_netif's netif callback crashes on the foreign netif.
+- `main/backup.c` — `GET /backup` (all NVS config blobs as one JSON file) and `POST /restore` (known keys written back, missing ones erased = defaults, reboot); UI on the Tools page.
 - `main/utils/` — fs, json helpers, network, common (macros, chip model, RTC-based CPU temp).
 - `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp (+ `npx gulp serve` dev server on :3000).
 - `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.

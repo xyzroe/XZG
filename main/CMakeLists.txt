@@ -3,6 +3,8 @@ idf_component_register(
     SRCS 
         main.c 
         mqtt.c 
+        wg.c
+        backup.c
         api.c
         webserver.c 
         config.c

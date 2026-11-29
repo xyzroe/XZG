@@ -56,6 +56,18 @@
                     </div>
                 </div>
                 <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#folder2-open" /></svg><span data-i18n="p.to.bk"></span></div>
+                        <div class="card-body">
+                            <div class="row cmd_row">
+                                <a href="/backup" download class="btn btn-outline-primary cmd_btn" data-i18n="p.to.bkd"></a>
+                                <label class="btn btn-outline-warning cmd_btn mb-0"><span data-i18n="p.to.bkr"></span><input type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></label>
+                            </div>
+                            <div class="row cmd_row"><span class="mt-2 text-center text-muted" data-i18n="p.to.bkh"></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
                     <div class="card card-update">
                         <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#upload" /></svg><span data-i18n="p.to.efu"></span></div>
                         <div class="card-body card-body-update" style="padding: 0 !important;">

@@ -243,7 +243,10 @@
         "am": "Allowed Subnet",
         "md": "Make default",
         "psk": "Pre-shared key",
-        "lp": "Local port"
+        "lp": "Local port",
+        "peer": "Peer (server)",
+        "kp": "Keepalive, s",
+        "imp": "Import .conf"
       }
     },
     "se": {
@@ -285,7 +288,12 @@
       "hw": {
         "m": "Main",
         "u": "UARTs"
-      }
+      },
+      "bk": "Settings backup",
+      "bkd": "Download backup",
+      "bkr": "Restore from file",
+      "bkh": "All device settings as one JSON file. Contains passwords and keys - keep it private. The device reboots after a restore.",
+      "bkf": "Restore failed"
     },
     "lo": {
       "pt": "Login - XZG",

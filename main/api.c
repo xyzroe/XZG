@@ -1,4 +1,6 @@
 #include "api.h"
+#include "wg.h"
+#include "backup.h"
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -570,6 +572,15 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "mqConnectTime", mq.connected_ms); // uptime ms of the connect, 0 = offline
     cJSON_AddNumberToObject(json, "mqPublished", mq.published);
     cJSON_AddNumberToObject(json, "mqReceived", mq.received);
+    if (vpnCfg.wgEnable)
+    {
+        wg_stats_t wg;
+        wg_stats(&wg);
+        cJSON_AddNumberToObject(json, "wgInit", wg.up);
+        cJSON_AddNumberToObject(json, "wgConnect", wg.connected);
+        cJSON_AddStringToObject(json, "wgDeviceAddr", ip4addr_ntoa(&vpnCfg.wgLocalIP));
+        cJSON_AddStringToObject(json, "wgRemoteAddr", vpnCfg.wgEndAddr);
+    }
     cJSON_AddNumberToObject(json, "hwStatus", hwConfig.status);
     if (vars.oneWireIs)
     {
@@ -600,7 +611,7 @@ static void restart_cb(void *arg)
 }
 
 // Restart shortly after the HTTP response has been sent
-static void schedule_restart(void)
+void schedule_restart(void)
 {
     static esp_timer_handle_t t = NULL;
     const esp_timer_create_args_t args = {.callback = restart_cb, .name = "api_restart"};
@@ -1294,6 +1305,7 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
     {
         deserializeVpnConfigFromJson(&vpnCfg, cfg);
         saveVpnConfig(&vpnCfg);
+        *restart = true; // the tunnel is brought up at boot
     }
     cJSON_Delete(cfg);
     return ESP_OK;
@@ -1520,6 +1532,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(httpd_register_uri_handler(server, &cors_options_uri));
     CHECK(events_register(server));
     CHECK(netlog_register(server));
+    CHECK(backup_register(server));
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
     CHECK(httpd_register_uri_handler(server, &save_params_uri));
     CHECK(ota_register(server));

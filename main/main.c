@@ -11,6 +11,7 @@
 #include "eth.h"
 #include "wifi.h"
 #include "mqtt.h"
+#include "wg.h"
 #include "webserver.h"
 #include "net_mdns.h"
 #include "mtbridge.h"
@@ -112,6 +113,7 @@ void app_main(void)
     radio_info_start(&hwConfig); // boot identity fill (background, gated like any probe)
     mtbridge_start(); // XZG-MT bridge emulation API on :8765
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
+    wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
 
     ESP_LOGW(TAG, "%s started", vars.deviceId);
 }

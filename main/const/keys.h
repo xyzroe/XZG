@@ -37,6 +37,7 @@ extern const char *wgAllowedIPKey;
 extern const char *wgAllowedMaskKey;
 extern const char *wgMakeDefaultKey;
 extern const char *wgPreSharedKeyKey;
+extern const char *wgKeepaliveKey;
 extern const char *mqttConfigKey;
 extern const char *mqttSuffixKey;
 extern const char *enableKey;

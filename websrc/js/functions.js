@@ -645,13 +645,7 @@ function loadPage(url) {
       apiGetPage(api.pages.API_PAGE_MQTT);
       break;
     case api.pages.API_PAGE_VPN.str:
-      apiGetPage(api.pages.API_PAGE_VPN, () => {
-        if ($("#wgEnable").prop(chck)) {
-          WgInputDsbl(false);
-        } else {
-          WgInputDsbl(true);
-        }
-      });
+      apiGetPage(api.pages.API_PAGE_VPN);
       break;
     case api.pages.API_PAGE_NETWORK.str:
       apiGetPage(api.pages.API_PAGE_NETWORK, () => {
@@ -854,7 +848,7 @@ function apiGetPage(page, doneCall, loader = true) {
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
-          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num];
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
@@ -1277,9 +1271,6 @@ function dataReplace(values, navOnly = false) {
     }
     if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
       pinLive(property, values[property]); // SSE root_update, ~1 s
-    }
-    if (property === "wgEnable") {
-      WgInputDsbl(!values[property]);
     }
     if (property === "mqConnect") {
       showDivById("ttMq");
@@ -2918,19 +2909,50 @@ $(document).on("change", "input[type=checkbox]", applyDeps);
 
 
 
-function WgInputDsbl(state) {
-  $("#wgLocalIP").prop(disbl, state);
-  $("#wgLocalSubnet").prop(disbl, state);
-  $("#wgLocalPort").prop(disbl, state);
-  $("#wgLocalGateway").prop(disbl, state);
-  $("#wgLocalPrivKey").prop(disbl, state);
-  $("#wgEndAddr").prop(disbl, state);
-  $("#wgEndPubKey").prop(disbl, state);
-  $("#wgEndPort").prop(disbl, state);
-  $("#wgAllowedIP").prop(disbl, state);
-  $("#wgAllowedMask").prop(disbl, state);
-  $("#wgMakeDefault").prop(disbl, state);
-  $("#wgPreSharedKey").prop(disbl, state);
+// Settings restore: the whole backup file goes to /restore, the device reboots with the restored config
+function restoreBackup(input) {
+  const f = input.files[0];
+  input.value = "";
+  if (!f) return;
+  f.text().then((txt) => {
+    $.ajax({ type: "POST", url: "/restore", data: txt, contentType: "application/json", processData: false })
+      .done(() => modalConstructor("restartWait"))
+      .fail((x) => alert(i18next.t("p.to.bkf") + ": " + (x.responseText || x.status)));
+  });
+}
+
+// Fill the VPN form from a standard WireGuard .conf (Address, ListenPort, PrivateKey / PublicKey, PresharedKey, AllowedIPs, Endpoint, PersistentKeepalive)
+function wgImportConf(input) {
+  const f = input.files[0];
+  if (!f) return;
+  f.text().then((txt) => {
+    const c = {};
+    txt.split(/\r?\n/).forEach((l) => {
+      const m = l.match(/^\s*(\w+)\s*=\s*(.*?)\s*$/);
+      if (m) c[m[1].toLowerCase()] = m[2];
+    });
+    const mask = (n) => { const m = n ? (0xffffffff << (32 - n)) >>> 0 : 0; return [m >>> 24, (m >>> 16) & 255, (m >>> 8) & 255, m & 255].join("."); };
+    const set = (id, v) => v !== undefined && $("#" + id).val(v);
+    const [aip, apfx] = (c.address || "").split(",")[0].split("/");
+    const [pip, ppfx] = ((c.allowedips || "").split(",").map((x) => x.trim()).find((x) => /^\d+\.\d+\.\d+\.\d+\//.test(x)) || "0.0.0.0/0").split("/");
+    const ep = (c.endpoint || "").match(/^(.*):(\d+)$/);
+    set("wgLocalIP", aip);
+    set("wgLocalSubnet", mask(parseInt(apfx || "24", 10)));
+    set("wgLocalPort", c.listenport || "");
+    set("wgLocalPrivKey", c.privatekey);
+    set("wgPreSharedKey", c.presharedkey || "");
+    set("wgEndPubKey", c.publickey);
+    set("wgAllowedIP", pip);
+    set("wgAllowedMask", mask(parseInt(ppfx, 10)));
+    set("wgKeepalive", c.persistentkeepalive || "0");
+    if (ep) {
+      set("wgEndAddr", ep[1].replace(/^\[|\]$/g, ""));
+      set("wgEndPort", ep[2]);
+    }
+    $("#wgMakeDefault").prop(chck, pip === "0.0.0.0" && ppfx === "0");
+    $("#wgEnable").prop(chck, true).trigger("change");
+    input.value = "";
+  });
 }
 
 function SeqInputDsbl(state) {

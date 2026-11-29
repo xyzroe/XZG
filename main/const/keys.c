@@ -36,6 +36,7 @@ const char *wgAllowedIPKey = "wgAllowedIP";
 const char *wgAllowedMaskKey = "wgAllowedMask";
 const char *wgMakeDefaultKey = "wgMakeDefault";
 const char *wgPreSharedKeyKey = "wgPreSharedKey";
+const char *wgKeepaliveKey = "wgKeepalive";
 
 
 const char *mqttConfigKey = "mqtt-config";

@@ -178,6 +178,7 @@ void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const c
     cJSON_AddStringToObject(obj, wgAllowedMaskKey, ip4addr_ntoa(&config->wgAllowedMask));
     cJSON_AddBoolToObject(obj, wgMakeDefaultKey, config->wgMakeDefault);
     cJSON_AddStringToObject(obj, wgPreSharedKeyKey, config->wgPreSharedKey);
+    cJSON_AddNumberToObject(obj, wgKeepaliveKey, config->wgKeepalive);
     */
 
     char keyBuffer[64]; // Buffer for key formatting
@@ -195,6 +196,7 @@ void serializeVpnConfigToJson(const VpnConfigStruct *config, cJSON *obj, const c
     cJSON_AddStringToObject(obj, formatKey(wgAllowedMaskKey, suffix, keyBuffer, sizeof(keyBuffer)), ip4addr_ntoa(&config->wgAllowedMask));
     cJSON_AddBoolToObject(obj, formatKey(wgMakeDefaultKey, suffix, keyBuffer, sizeof(keyBuffer)), config->wgMakeDefault);
     cJSON_AddStringToObject(obj, formatKey(wgPreSharedKeyKey, suffix, keyBuffer, sizeof(keyBuffer)), config->wgPreSharedKey);
+    cJSON_AddNumberToObject(obj, formatKey(wgKeepaliveKey, suffix, keyBuffer, sizeof(keyBuffer)), config->wgKeepalive);
 }
 
 void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *obj)
@@ -287,6 +289,7 @@ void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj)
     getIpFromJson(obj, wgAllowedMaskKey, &config->wgAllowedMask, NETWORK_MASK);
     config->wgMakeDefault = getBoolFromJson(obj, wgMakeDefaultKey, false);
     strlcpy(config->wgPreSharedKey, getStringFromJson(obj, wgPreSharedKeyKey, ""), sizeof(config->wgPreSharedKey));
+    config->wgKeepalive = getIntFromJson(obj, wgKeepaliveKey, 25);
 }
 
 void saveJsonToNvs(const char *key, const cJSON *json)

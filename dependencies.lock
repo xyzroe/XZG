@@ -136,6 +136,16 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.4.0
+  fugo101/wireguard_lwip:
+    component_hash: 91b3cbfb049cec6ce092f212659d90cda87ba5a85bbba2a1a22def01e641ef8a
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=6.0,<7.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.0.5
   idf:
     source:
       type: idf
@@ -162,8 +172,9 @@ direct_dependencies:
 - espressif/onewire_bus
 - espressif/rtl8201
 - espressif/zlib
+- fugo101/wireguard_lwip
 - idf
 - joltwallet/littlefs
-manifest_hash: 6d6e027cc22e9cb3df3d758d0d254889ed7518a11ea3453c5c7296d96b24b0d2
+manifest_hash: c3ba772a9e86f8ddcc409a92ecfce41666951f7e77cd3c820541ef626a88fecb
 target: esp32
 version: 3.0.0

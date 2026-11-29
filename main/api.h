@@ -117,4 +117,6 @@ enum API_CMD_t
 
 // void sendEvents(void *pvParameters);
 
+void schedule_restart(void); // reboot ~1 s later, after the HTTP response is out
+
 #endif /* API_H_ */
