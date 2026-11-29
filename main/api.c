@@ -497,6 +497,8 @@ cJSON *getRootData(bool update_only)
         cJSON_AddStringToObject(json, "deviceTemp", temp_str);
     }
 
+    cJSON_AddNumberToObject(json, "espCpu", chip_cpu_load());
+
     // Получение информации о heap
     int heapSize = heap_caps_get_total_size(MALLOC_CAP_DEFAULT) / 1024; // Преобразование в килобайты
     int heapFree = esp_get_free_heap_size() / 1024;                     // Преобразование в килобайты

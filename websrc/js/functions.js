@@ -1318,6 +1318,9 @@ function dataReplace(values, navOnly = false) {
             valueToSet = i18next.t("p.st.zbc.sccn");
           }
           break;
+        case "espCpu":
+          updateProgressBar("prgCpu", valueToSet, 0, 100);
+          break;
         case "espHeapSize":
           updateProgressBar("prgHeap", values.espHeapUsed, 1, valueToSet);
           break;

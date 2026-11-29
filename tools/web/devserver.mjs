@@ -22,7 +22,7 @@ function local(url) {
   const p = decodeURIComponent(url.split("?")[0]);
   if (p === "/css/style.css") return [Buffer.concat([rd("css/custom.css"), Buffer.from("\n"), rd("css/bootstrap.min.css")]), ".css"];
   if (p === "/boards.json") return [rd("boards/boards.json"), ".json"];
-  const m = p.match(/^\/(js|img|html|json)\/([\w.\-]+)$/);
+  const m = p.match(/^\/(js|img|html|json|img\/vendors|css\/vendors)\/([\w.\-]+)$/);
   if (m) {
     const f = `${m[1]}/${m[2].replace(/\.gz$/, "")}`; // device serves *.gz, sources are plain
     if (fs.existsSync(path.join(root, f))) return [rd(f), path.extname(f)];

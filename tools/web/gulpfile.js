@@ -33,6 +33,15 @@ function stylesConcat() {
     .pipe(gulp.dest("../../fs_data/css/"));
 }
 
+// Vendor branding css (loaded on demand via hwState.css), kept out of the main bundle
+function vendorCss() {
+  return gulp
+    .src("../../websrc/css/vendors/*.css")
+    .pipe(cssnano({ preset: "advanced" }))
+    .pipe(gzip({ append: true }))
+    .pipe(gulp.dest("../../fs_data/css/vendors/"));
+}
+
 function scriptsgz() {
   return gulp
     .src("../../websrc/js/*.js")
@@ -44,7 +53,7 @@ function scriptsgz() {
 
 function imggz() {
   return gulp
-    .src("../../websrc/img/*.*")
+    .src("../../websrc/img/**/*.*")
     .pipe(
       gzip({
         append: true,
@@ -134,14 +143,15 @@ function serve(done) {
 // Задача для отслеживания изменений в файлах
 function watch() {
   gulp.watch(["../../websrc/css/*.css"], stylesConcat);
+  gulp.watch(["../../websrc/css/vendors/*.css"], vendorCss);
   gulp.watch(["../../websrc/js/*.js"], scriptsgz);
-  gulp.watch(["../../websrc/img/*.*"], imggz);
+  gulp.watch(["../../websrc/img/**/*.*"], imggz);
   gulp.watch(["../../websrc/html/*.html"], htmlgz);
   gulp.watch(["../../websrc/json/*.json"], jsongz);
   gulp.watch(["../../websrc/boards/*.json"], boards);
 }
 
-const styleTasks = gulp.series(stylesConcat);
+const styleTasks = gulp.series(stylesConcat, vendorCss);
 const scriptTasks = gulp.series(scriptsgz);
 const imgTasks = gulp.series(imggz);
 const htmlTasks = gulp.series(htmlgz);

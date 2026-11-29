@@ -21,8 +21,8 @@
     {
       "name": "UZG-01",
       "vendor": "Zig-Star",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/zigstar.svg",
+      "css": "/css/vendors/zigstar.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 0,
@@ -81,8 +81,8 @@
     {
       "name": "ZigStar LAN",
       "vendor": "Zig-Star",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/zigstar.svg",
+      "css": "/css/vendors/zigstar.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 1,
@@ -101,8 +101,8 @@
     {
       "name": "LilyZig",
       "vendor": "Zig-Star",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/zigstar.svg",
+      "css": "/css/vendors/zigstar.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 0,
@@ -125,8 +125,8 @@
     {
       "name": "Olizig",
       "vendor": "Zig-Star",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/zigstar.svg",
+      "css": "/css/vendors/zigstar.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 0,
@@ -165,8 +165,8 @@
     {
       "name": "TubesZB-eth",
       "vendor": "TubesZB",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/tubeszb.svg",
+      "css": "/css/vendors/tubeszb.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 1,
@@ -185,8 +185,8 @@
     {
       "name": "TubesZB-eth_usb",
       "vendor": "TubesZB",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/tubeszb.svg",
+      "css": "/css/vendors/tubeszb.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 1,
@@ -205,8 +205,8 @@
     {
       "name": "TubesZB-poe",
       "vendor": "TubesZB",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/tubeszb.svg",
+      "css": "/css/vendors/tubeszb.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 0,
@@ -225,8 +225,8 @@
     {
       "name": "TubesZB-poe-2022",
       "vendor": "TubesZB",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/tubeszb.svg",
+      "css": "/css/vendors/tubeszb.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 0,
@@ -245,8 +245,8 @@
     {
       "name": "TubesZB-poe-2023",
       "vendor": "TubesZB",
-      "logo": "",
-      "css": "",
+      "logo": "/img/vendors/tubeszb.svg",
+      "css": "/css/vendors/tubeszb.css",
       "eth": {
         "phy": "LAN8720",
         "addr": 0,

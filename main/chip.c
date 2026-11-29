@@ -1,6 +1,9 @@
 #include "chip.h"
 #include "soc/soc_caps.h"
 #include "sdkconfig.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #if SOC_TEMP_SENSOR_SUPPORTED
 #include "driver/temperature_sensor.h"
@@ -98,4 +101,31 @@ cJSON *chip_info_json(void)
             cJSON_AddItemToArray(in, cJSON_CreateNumber(i));
     }
     return o;
+}
+
+// CPU load = share of wall time NOT spent in the idle tasks (ISR time counts as busy). The run-time counter
+// is read per core and summed, so the window is normalised by the core count. Cached for 1 s: any number of
+// SSE clients / page loads can call this.
+int chip_cpu_load(void)
+{
+    static configRUN_TIME_COUNTER_TYPE last_idle;
+    static int64_t last_us;
+    static int load;
+    int64_t now = esp_timer_get_time();
+    if (now - last_us >= 1000000)
+    {
+        configRUN_TIME_COUNTER_TYPE idle = 0;
+        for (int c = 0; c < portNUM_PROCESSORS; c++)
+        {
+            idle += ulTaskGetIdleRunTimeCounterForCore(c);
+        }
+        if (last_us)
+        {
+            int idle_pct = (int)((int64_t)(configRUN_TIME_COUNTER_TYPE)(idle - last_idle) * 100 / ((now - last_us) * portNUM_PROCESSORS));
+            load = idle_pct > 100 ? 0 : 100 - idle_pct;
+        }
+        last_idle = idle;
+        last_us = now;
+    }
+    return load;
 }

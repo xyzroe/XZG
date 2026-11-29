@@ -31,3 +31,6 @@ CONFIG_LITTLEFS_MTIME_USE_SECONDS=y
 # would crash it. Client-data mode (enabled by the bridge option) keeps the esp_netif pointer elsewhere.
 CONFIG_ESP_NETIF_BRIDGE_EN=y
 CONFIG_LWIP_NUM_NETIF_CLIENT_DATA=1
+# CPU load indicator (chip_cpu_load): idle-task run time
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y

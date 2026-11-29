@@ -36,7 +36,8 @@
         "du": "Operating time",
         "lt": "Local time",
         "et1": "1W Temperature",
-        "idf": "ESP-IDF version"
+        "idf": "ESP-IDF version",
+        "cpu": "CPU load"
       },
       "te": "Ethernet",
       "tw": "WiFi",
@@ -246,7 +247,8 @@
         "lp": "Local port",
         "peer": "Peer (server)",
         "kp": "Keepalive, s",
-        "imp": "Import .conf"
+        "imp": "Import .conf",
+        "iface": "Interface"
       }
     },
     "se": {
