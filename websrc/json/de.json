@@ -396,6 +396,30 @@
         "m": "Um mehr über das XZG-Firmware-Projekt zu erfahren, besuchen Sie unsere: 📘",
         "t": "Wiki"
       }
+    },
+    "uart": {
+      "rc": {
+        "t": "Funkmodul",
+        "role": "Rolle",
+        "rtt": "Was die Firmware an diesem UART erwartet: Raw = reine Brücke (kein Firmware-Verkehr), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+        "raw": "Raw (nur Brücke)",
+        "zs": "Z-Stack (TI)",
+        "ez": "EZSP (Silabs)",
+        "model": "Chipmodell",
+        "fw": "Firmware",
+        "proto": "Protokoll",
+        "ieee": "IEEE-Adresse",
+        "upd": "Aktualisiert",
+        "boot": "beim Start",
+        "ago": "vor {{s}} s",
+        "unk": "unbekannt",
+        "nd": "Nicht erkannt",
+        "busy": "Belegt: ein Client nutzt das Funkmodul",
+        "wait": "Läuft…",
+        "idf": "Chip erkennen",
+        "idtt": "Liest das Chipmodell über den Bootloader (das Funkmodul startet neu)",
+        "idc": "Das Funkmodul startet für etwa 2 Sekunden neu, um das Chipmodell über den Bootloader zu lesen. Fortfahren?"
+      }
     }
   },
   "ts": {

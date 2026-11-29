@@ -1,5 +1,6 @@
 // Screenshot + console errors of a gateway page through Chrome DevTools (real time, works with SSE).
 // usage: node tools/test/shot.mjs <url> <out.png> [wait_s=7] [width=1200] [height=900]
+// SHOT_EVAL="js" (optional): evaluated in the page after the wait (UI interaction), then SHOT_EVAL_WAIT s (default 5) before the shot.
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,6 +25,11 @@ await send("Runtime.enable"); await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: +w, height: +h, deviceScaleFactor: 1, mobile: false });
 await send("Page.navigate", { url });
 await sleep(+wait * 1000);
+if (process.env.SHOT_EVAL) {
+  const r = await send("Runtime.evaluate", { expression: process.env.SHOT_EVAL });
+  if (r?.exceptionDetails) logs.push("EVAL " + r.exceptionDetails.text);
+  await sleep(+(process.env.SHOT_EVAL_WAIT || 5) * 1000);
+}
 const shot = await send("Page.captureScreenshot", { format: "png" });
 writeFileSync(out, Buffer.from(shot.data, "base64"));
 console.log("saved", out, logs.length ? "\n" + logs.join("\n") : "(no JS errors)");

@@ -66,6 +66,8 @@ const commands = {
   CMD_DNS_CHECK: 15,
   CMD_BRD_NAME: 16,
   CMD_HW_DETECT: 17,
+  CMD_UART_BAUD: 18,
+  CMD_UART_ROLE: 19,
 };
 
 const api = {
@@ -722,7 +724,7 @@ function loadPage(url) {
       apiGetPage(api.pages.API_PAGE_UARTS, () => {
         //generateConfig("z2m");
         $("#uart1TcpPort, #uart2TcpPort").on("input", checkUartPorts);
-        checkUartPorts();
+        checkUartPorts(); // radio cards: see uart1Role/uart2Role in dataReplace
       });
       break;
     case api.pages.API_PAGE_ABOUT.str:
@@ -883,7 +885,8 @@ function apiGetPage(page, doneCall, loader = true) {
             spiner.appendTo(jbtn);
             //spiner2.appendTo(jbtn);
             jbtn.prop("disabled", true);
-            $.get(apiLink + api.actions.API_CMD + "&cmd=" + cmd, function (data) {
+            const cmdUart = jbtn.attr("data-uart"); // per-UART radio lines (UARTs page)
+            $.get(apiLink + api.actions.API_CMD + "&cmd=" + cmd + (cmdUart ? "&uart=" + cmdUart : ""), function (data) {
               spiner.remove();
               jbtn.prop("disabled", false);
               statusOk.appendTo(jbtn);
@@ -1256,6 +1259,13 @@ function dataReplace(values, navOnly = false) {
     }
     if (property === "uart1On" || property === "uart2On") {
       $("#uart" + property[4] + "TcpPort").prop(disbl, !values[property]); // UART not configured -> no port
+      $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
+      setTimeout(relayoutMasonry, 0);
+    }
+    if (property === "uart1Role" || property === "uart2Role") {
+      const n = parseInt(property[4], 10); // page data arrives after the page callback
+      radioApplyRole(n, parseInt(values[property], 10) || 0);
+      radioLoad(n);
     }
     if (property === "wgEnable") {
       WgInputDsbl(!values[property]);
@@ -2934,16 +2944,97 @@ function delFile(event, file) {
   $.get(apiLink + api.actions.API_DEL_FILE + "&filename=" + file, function (data) {});
 }
 
-function zbProbe(what, btn) {
-  const $res = $("#zbProbeRes").removeClass("text-danger text-success").text("");
+// ---- UARTs page: radio role + identity cache per UART (/api?param=radioInfo) ----
+const radioPollTmr = {};
+
+// RAW: line buttons only; Z-Stack: + identity, Ping/Version, Identify; EZSP: + identity, Ping/Version.
+function radioApplyRole(n, role) {
+  const $c = $("#radioCard" + n);
+  $("#ri" + n + "box").prop("hidden", role === 0);
+  $c.find(".ri-probe").prop("hidden", role === 0);
+  $c.find(".ri-zs").prop("hidden", role !== 1);
+  $c.find(".ri-zs-raw").prop("hidden", role === 2);
+  if (role === 0) $("#ri" + n + "res").removeClass("text-danger text-success").text("");
+  setTimeout(relayoutMasonry, 0);
+}
+
+function radioRoleSet(n, sel) {
+  const role = parseInt(sel.value, 10);
+  $(sel).prop(disbl, true);
+  $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_UART_ROLE + "&uart=" + n + "&role=" + role)
+    .done(() => {
+      radioApplyRole(n, role);
+      radioRender(n, { role: ["raw", "zstack", "ezsp"][role], ok: false, reason: "pending", busy: role !== 0 });
+      if (role !== 0) radioPoll(n);
+    })
+    .fail(() => alert(i18next.t("c.erss")))
+    .always(() => $(sel).prop(disbl, false));
+}
+
+function radioAge(d) {
+  if (!d.updated) return "—";
+  if (d.fromBoot) return i18next.t("p.uart.rc.boot") + " · " + i18next.t("p.uart.rc.ago", { s: d.age || 0 });
+  return i18next.t("p.uart.rc.ago", { s: d.age || 0 });
+}
+
+function radioRender(n, d) {
+  const $res = $("#ri" + n + "res").removeClass("text-danger text-success text-muted");
+  if (!d || d.role === "raw") return $res.text("");
+  const dash = (v) => (v === undefined || v === null || v === "" ? "—" : v);
+  let model = d.model && d.model !== "unknown" ? d.model : i18next.t("p.uart.rc.unk");
+  if (d.role === "ezsp" && d.board) model = d.board;
+  $("#ri" + n + "model").text(model + (d.modelErr ? " (" + d.modelErr + ")" : ""));
+  $("#ri" + n + "fw").text(dash(d.fw));
+  let proto = dash(d.proto);
+  if (d.role === "zstack" && d.proto) proto = "ZNP " + d.proto + " · product " + d.product + " · transport " + d.transport;
+  if (d.role === "ezsp" && d.proto) proto = d.proto + " · stack type " + d.stackType;
+  $("#ri" + n + "proto").text(proto);
+  $("#ri" + n + "ieee").text(dash(d.ieee));
+  $("#ri" + n + "upd").text(radioAge(d));
+  if (d.busy) return $res.addClass("text-muted").text(i18next.t("p.uart.rc.wait"));
+  if (d.ok) return $res.addClass("text-success").text(i18next.t("c.ok") + (d.rtt ? " · " + d.rtt + " ms" : ""));
+  const why = d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason === "off" ? i18next.t("c.nc") : i18next.t("p.uart.rc.nd");
+  $res.addClass("text-danger").text(why);
+  setTimeout(relayoutMasonry, 0);
+}
+
+function radioLoad(n, extra) {
+  return $.get(apiLink + api.actions.API_GET_PARAM + "&param=radioInfo&uart=" + n + (extra || "")).done((r) => {
+    const d = typeof r === "string" ? JSON.parse(r) : r;
+    radioRender(n, d);
+    if (d.busy) radioPoll(n);
+  });
+}
+
+// background job (boot fill, role change, Identify chip): poll the cache until it is done
+function radioPoll(n) {
+  clearTimeout(radioPollTmr[n]);
+  radioPollTmr[n] = setTimeout(() => {
+    if ($("#radioCard" + n).length) radioLoad(n);
+  }, 1500);
+}
+
+function radioProbe(n, what, btn) {
   const $btn = $(btn).prop(disbl, true);
-  $.get(apiLink + api.actions.API_GET_PARAM + "&param=" + what)
+  radioLoad(n, "&refresh=1")
+    .fail(() => $("#ri" + n + "res").removeClass("text-success").addClass("text-danger").text(i18next.t("c.err")))
+    .always(() => $btn.prop(disbl, false));
+}
+
+function radioIdentify(n, btn) {
+  if (!confirm(i18next.t("p.uart.rc.idc"))) return;
+  const $btn = $(btn).prop(disbl, true);
+  $.get(apiLink + api.actions.API_GET_PARAM + "&param=radioInfo&uart=" + n + "&identify=1")
     .done((r) => {
       const d = typeof r === "string" ? JSON.parse(r) : r;
-      if (!d.ok) return $res.addClass("text-danger").text(i18next.t("c.nc"));
-      $res.addClass("text-success").text(what === "zbPing" ? i18next.t("c.ok") + " · " + d.rtt + " ms" : "Z-Stack " + d.version + " · " + d.rtt + " ms");
+      if (!d.ok) {
+        const why = d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason;
+        return $("#ri" + n + "res").removeClass("text-success").addClass("text-danger").text(why);
+      }
+      $("#ri" + n + "res").removeClass("text-danger text-success").addClass("text-muted").text(i18next.t("p.uart.rc.wait"));
+      radioPoll(n);
     })
-    .fail(() => $res.addClass("text-danger").text(i18next.t("c.err")))
+    .fail(() => $("#ri" + n + "res").addClass("text-danger").text(i18next.t("c.err")))
     .always(() => $btn.prop(disbl, false));
 }
 

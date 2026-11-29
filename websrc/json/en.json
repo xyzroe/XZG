@@ -409,7 +409,29 @@
         "tt": "TCP port of the UART bridge (1..65535)"
       },
       "same": "UART TCP ports must differ",
-      "traffic": "Traffic"
+      "traffic": "Traffic",
+      "rc": {
+        "t": "radio",
+        "role": "Role",
+        "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+        "raw": "Raw (bridge only)",
+        "zs": "Z-Stack (TI)",
+        "ez": "EZSP (Silabs)",
+        "model": "Chip model",
+        "fw": "Firmware",
+        "proto": "Protocol",
+        "ieee": "IEEE address",
+        "upd": "Updated",
+        "boot": "at boot",
+        "ago": "{{s}} s ago",
+        "unk": "unknown",
+        "nd": "Not detected",
+        "busy": "Busy: a client uses the radio",
+        "wait": "Working…",
+        "idf": "Identify chip",
+        "idtt": "Reads the chip model through the bootloader (the radio restarts)",
+        "idc": "The radio restarts for about 2 seconds to read the chip model through the bootloader. Continue?"
+      }
     },
     "hw": {
       "brd": "Board",

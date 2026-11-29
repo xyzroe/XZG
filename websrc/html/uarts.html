@@ -84,22 +84,81 @@
             </div>
         </div>
 
-        <div class="col-sm-12 col-md-6 mb-4">
+        <div class="col-sm-12 col-md-6 mb-4 radio-card" id="radioCard1" data-uart="1" hidden>
             <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.to.zgu"></span></div>
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.uart.u1"></span>&nbsp;<span data-i18n="p.uart.rc.t"></span></div>
                 <div class="card-body">
+                    <table class="table cfgTable">
+                        <tbody>
+                            <tr>
+                                <td><label for="uart1Role" data-i18n="p.uart.rc.role"></label></td>
+                                <td><select class="form-select" id="uart1Role" onchange="radioRoleSet(1, this)" data-i18n="p.uart.rc.rtt[title]">
+                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
+                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
+                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
+                                    </select></td>
+                            </tr>
+                        </tbody>
+                        <tbody id="ri1box" hidden>
+                            <tr><td data-i18n="p.uart.rc.model"></td><td id="ri1model"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.fw"></td><td id="ri1fw"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.proto"></td><td id="ri1proto"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.ieee"></td><td id="ri1ieee"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.upd"></td><td id="ri1upd"></td></tr>
+                        </tbody>
+                    </table>
                     <div class="row cmd_row">
-                        <button type="button" data-cmd="1" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.rst"></button>
-                        <button type="button" data-cmd="2" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fm"></button>
-                        <button type="button" data-cmd="0" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.rr"></button>
+                        <button type="button" data-cmd="1" data-uart="1" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.rst"></button>
+                        <button type="button" data-cmd="2" data-uart="1" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fm"></button>
+                        <button type="button" data-cmd="0" data-uart="1" class="btn btn-outline-primary cmd_btn ri-zs-raw" data-i18n="p.to.rr"></button>
                     </div>
-                    <div class="row cmd_row">
-                        <button type="button" id="zbPingBtn" class="btn btn-outline-success cmd_btn" onclick="zbProbe('zbPing', this)" data-i18n="p.to.czc"></button>
-                        <button type="button" id="zbVerBtn" class="btn btn-outline-success cmd_btn" onclick="zbProbe('zbVersion', this)" data-i18n="p.to.czv"></button>
+                    <div class="row cmd_row ri-probe" hidden>
+                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'ping', this)" data-i18n="p.to.czc"></button>
+                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'version', this)" data-i18n="p.to.czv"></button>
+                        <button type="button" class="btn btn-outline-warning cmd_btn ri-zs" onclick="radioIdentify(1, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
                     </div>
-                    <div id="zbProbeRes" class="text-center mt-2"></div>
+                    <div id="ri1res" class="text-center mt-2"></div>
                 </div>
             </div>
         </div>
+
+        <div class="col-sm-12 col-md-6 mb-4 radio-card" id="radioCard2" data-uart="2" hidden>
+            <div class="card">
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.uart.u2"></span>&nbsp;<span data-i18n="p.uart.rc.t"></span></div>
+                <div class="card-body">
+                    <table class="table cfgTable">
+                        <tbody>
+                            <tr>
+                                <td><label for="uart2Role" data-i18n="p.uart.rc.role"></label></td>
+                                <td><select class="form-select" id="uart2Role" onchange="radioRoleSet(2, this)" data-i18n="p.uart.rc.rtt[title]">
+                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
+                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
+                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
+                                    </select></td>
+                            </tr>
+                        </tbody>
+                        <tbody id="ri2box" hidden>
+                            <tr><td data-i18n="p.uart.rc.model"></td><td id="ri2model"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.fw"></td><td id="ri2fw"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.proto"></td><td id="ri2proto"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.ieee"></td><td id="ri2ieee"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.upd"></td><td id="ri2upd"></td></tr>
+                        </tbody>
+                    </table>
+                    <div class="row cmd_row">
+                        <button type="button" data-cmd="1" data-uart="2" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.rst"></button>
+                        <button type="button" data-cmd="2" data-uart="2" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fm"></button>
+                        <button type="button" data-cmd="0" data-uart="2" class="btn btn-outline-primary cmd_btn ri-zs-raw" data-i18n="p.to.rr"></button>
+                    </div>
+                    <div class="row cmd_row ri-probe" hidden>
+                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(2, 'ping', this)" data-i18n="p.to.czc"></button>
+                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(2, 'version', this)" data-i18n="p.to.czv"></button>
+                        <button type="button" class="btn btn-outline-warning cmd_btn ri-zs" onclick="radioIdentify(2, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
+                    </div>
+                    <div id="ri2res" class="text-center mt-2"></div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
