@@ -54,7 +54,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 ## Build
 - `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
   → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
-- Outputs: `build/XZG_esp-idf.bin` (app, ~1.04 MB of 1.25 MB slot), `build/littlefs.bin`.
+- Outputs: `build/XZG_esp-idf.bin` (app, ~1.22 MB of the 1.5625 MB slot; partitions.csv: app0/app1 0x190000, littlefs 704 KB at 0x330000), `build/littlefs.bin`.
 - Config: `sdkconfig.defaults` is the source of truth (flash 4 MB DIO 40 MHz, custom `partitions.csv`, ETH, IPv6,
   httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure`.
 - Managed components (`main/idf_component.yml`, lock in `dependencies.lock`): littlefs 1.23.x, zlib 1.4.x,
