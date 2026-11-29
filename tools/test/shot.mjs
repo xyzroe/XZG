@@ -27,7 +27,7 @@ await send("Page.navigate", { url });
 await sleep(+wait * 1000);
 if (process.env.SHOT_EVAL) {
   const r = await send("Runtime.evaluate", { expression: process.env.SHOT_EVAL });
-  if (r?.exceptionDetails) logs.push("EVAL " + r.exceptionDetails.text);
+  if (r?.exceptionDetails) logs.push("EVAL " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
   await sleep(+(process.env.SHOT_EVAL_WAIT || 5) * 1000);
 }
 const shot = await send("Page.captureScreenshot", { format: "png" });

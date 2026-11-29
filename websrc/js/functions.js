@@ -68,6 +68,7 @@ const commands = {
   CMD_HW_DETECT: 17,
   CMD_UART_BAUD: 18,
   CMD_UART_ROLE: 19,
+  CMD_UART_PIN: 20,
 };
 
 const api = {
@@ -859,6 +860,7 @@ function apiGetPage(page, doneCall, loader = true) {
             url: e.currentTarget.action,
             data: data,
             success: function (resp) {
+              if (page.num === api.pages.API_PAGE_UARTS.num) radioAfterSave();
               if (restartPages.includes(page.num) || resp === "restart") {
                 setTimeout(() => modalConstructor("restartWait"), 2000);
               } else {
@@ -1264,8 +1266,13 @@ function dataReplace(values, navOnly = false) {
     }
     if (property === "uart1Role" || property === "uart2Role") {
       const n = parseInt(property[4], 10); // page data arrives after the page callback
-      radioApplyRole(n, parseInt(values[property], 10) || 0);
+      radioSavedRole[n] = parseInt(values[property], 10) || 0;
+      radioApplyRole(n, radioSavedRole[n]);
       radioLoad(n);
+      pinLoad(n);
+    }
+    if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
+      pinLive(property, values[property]); // SSE root_update, ~1 s
     }
     if (property === "wgEnable") {
       WgInputDsbl(!values[property]);
@@ -2947,28 +2954,80 @@ function delFile(event, file) {
 // ---- UARTs page: radio role + identity cache per UART (/api?param=radioInfo) ----
 const radioPollTmr = {};
 
-// RAW: line buttons only; Z-Stack: + identity, Ping/Version, Identify; EZSP: + identity, Ping/Version.
-function radioApplyRole(n, role) {
+// Role -> card content. RAW: manual pins only; Z-Stack: + sequences (reset/BSL/rejoin), identity, Ping/Version,
+// Identify; EZSP: + sequences (reset/bootloader), identity, Ping/Version. A changed but unsaved role is a preview.
+const radioSavedRole = { 1: 0, 2: 0 };
+
+function radioApplyRole(n, role, preview) {
   const $c = $("#radioCard" + n);
-  $("#ri" + n + "box").prop("hidden", role === 0);
-  $c.find(".ri-probe").prop("hidden", role === 0);
-  $c.find(".ri-zs").prop("hidden", role !== 1);
-  $c.find(".ri-zs-raw").prop("hidden", role === 2);
-  if (role === 0) $("#ri" + n + "res").removeClass("text-danger text-success").text("");
+  const unsaved = !!preview && role !== radioSavedRole[n];
+  const live = unsaved ? 0 : role; // server-side actions follow the saved role
+  $("#ri" + n + "unsaved").prop("hidden", !unsaved);
+  $("#ri" + n + "box").prop("hidden", live === 0);
+  $c.find(".ri-probe, .ri-seq").prop("hidden", live === 0);
+  $c.find(".ri-zs").prop("hidden", live !== 1);
+  if (live === 0) $("#ri" + n + "res").removeClass("text-danger text-success text-muted").text("");
   setTimeout(relayoutMasonry, 0);
 }
 
-function radioRoleSet(n, sel) {
-  const role = parseInt(sel.value, 10);
-  $(sel).prop(disbl, true);
-  $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_UART_ROLE + "&uart=" + n + "&role=" + role)
-    .done(() => {
-      radioApplyRole(n, role);
-      radioRender(n, { role: ["raw", "zstack", "ezsp"][role], ok: false, reason: "pending", busy: role !== 0 });
-      if (role !== 0) radioPoll(n);
-    })
-    .fail(() => alert(i18next.t("c.erss")))
-    .always(() => $(sel).prop(disbl, false));
+function radioAfterSave() {
+  [1, 2].forEach((n) => {
+    radioSavedRole[n] = parseInt($("#uart" + n + "Role").val() || "0", 10);
+    radioApplyRole(n, radioSavedRole[n]);
+    if (radioSavedRole[n] !== 0) setTimeout(() => radioLoad(n), 500);
+  });
+}
+
+// ---- manual control lines (RST/BSL) of each UART: /api?param=pinState, cmd=20, live levels via SSE ----
+function pinRender(n, d) {
+  if (!d) return;
+  let any = false;
+  ["rst", "bsl"].forEach((l) => {
+    const p = d[l];
+    $("#pin" + n + l).prop("hidden", !p);
+    if (!p) return;
+    any = true;
+    $("#pin" + n + l + "Gpio").text("GPIO" + p.pin);
+    pinLevel(n, l, p.level, p.active);
+  });
+  $("#pin" + n + "box").prop("hidden", !any);
+  pinBusy(n, d.busy);
+  setTimeout(relayoutMasonry, 0);
+}
+
+function pinLevel(n, l, level, active) {
+  const hi = level == 1;
+  $("#pin" + n + l + "Dot").toggleClass("pin-h", hi).toggleClass("pin-l", !hi);
+  const act = active === undefined ? 0 : active; // all supported boards: active low
+  $("#pin" + n + l + "Lvl")
+    .text(hi ? "H" : "L")
+    .attr("title", i18next.t(level == act ? "p.uart.rc.act" : "p.uart.rc.idle"));
+  const $sw = $("#pin" + n + l + "Sw");
+  if (!$sw.is(":focus")) $sw.prop("checked", hi);
+}
+
+function pinBusy(n, busy) {
+  $("#radioCard" + n + " .pin-sw").prop(disbl, !!busy);
+}
+
+function pinLive(property, v) {
+  const n = parseInt(property[1], 10);
+  if (property.endsWith("pinBusy")) return pinBusy(n, v);
+  pinLevel(n, property.substr(2, 3), v);
+}
+
+function pinLoad(n) {
+  $.get(apiLink + api.actions.API_GET_PARAM + "&param=pinState&uart=" + n).done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r));
+}
+
+function pinSet(n, l, el) {
+  const level = el.checked ? 1 : 0;
+  $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_UART_PIN + "&uart=" + n + "&pin=" + l + "&level=" + level)
+    .done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r))
+    .fail((x) => {
+      el.checked = !el.checked;
+      $("#ri" + n + "res").removeClass("text-success").addClass("text-danger").text(x.status === 409 ? i18next.t("p.uart.rc.pbusy") : i18next.t("c.err"));
+    });
 }
 
 function radioAge(d) {
@@ -2977,7 +3036,21 @@ function radioAge(d) {
   return i18next.t("p.uart.rc.ago", { s: d.age || 0 });
 }
 
+const radioLast = {};
+let radioI18nHooked = false;
+// i18next may still be loading when the first radioInfo answer arrives: re-render once it is ready
+function radioI18nHook() {
+  if (radioI18nHooked || typeof i18next === "undefined" || typeof i18next.on !== "function") return;
+  radioI18nHooked = true;
+  const again = () => Object.keys(radioLast).forEach((k) => radioRender(+k, radioLast[k]));
+  i18next.on("loaded", again);
+  i18next.on("languageChanged", again);
+  i18next.on("initialized", again);
+}
+
 function radioRender(n, d) {
+  radioLast[n] = d;
+  radioI18nHook();
   const $res = $("#ri" + n + "res").removeClass("text-danger text-success text-muted");
   if (!d || d.role === "raw") return $res.text("");
   const dash = (v) => (v === undefined || v === null || v === "" ? "—" : v);

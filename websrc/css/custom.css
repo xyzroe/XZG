@@ -698,3 +698,17 @@ body.mt-full #credits { display: none; }
 
 /* masonry column sizer: same width as a half-width card, never visible */
 .msizer { height: 0; margin: 0 !important; padding: 0 !important; visibility: hidden; pointer-events: none; }
+
+/* UARTs page: manual control line indicator */
+.pin-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #888;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+}
+.pin-dot.pin-h { background: #2ecc40; box-shadow: 0 0 4px #2ecc40; }
+.pin-dot.pin-l { background: #444; }
+.pin-lvl { min-width: 1.2em; }

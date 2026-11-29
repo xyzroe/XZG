@@ -1,32 +1,59 @@
 <div id="main">
     <div class="row masonry">
 
-        <div class="col-sm-12 col-md-6 mb-4">
+        <div class="col-sm-12 col-md-6 mb-4 radio-card" id="radioCard1" data-uart="1" hidden>
             <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#arrow-left-right" /></svg><span data-i18n="p.uart.tcpt"></span></div>
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.uart.u1"></span></div>
                 <div class="card-body">
-                    <form class="saveParams" method="POST" action="saveParams" id="uartCfg">
-                        <table class="table cfgTable">
-                            <tbody>
-                                <tr>
-                                    <td><label for="uart1TcpPort"><span data-i18n="p.uart.u1"></span> <span data-i18n="p.uart.tcp.n"></span></label></td>
-                                    <td><input class="form-control" id="uart1TcpPort" type="number" name="uart1TcpPort"
-                                            min="1" max="65535" placeholder="6638"
-                                            data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
-                                </tr>
-                                <tr>
-                                    <td><label for="uart2TcpPort"><span data-i18n="p.uart.u2"></span> <span data-i18n="p.uart.tcp.n"></span></label></td>
-                                    <td><input class="form-control" id="uart2TcpPort" type="number" name="uart2TcpPort"
-                                            min="1" max="65535" placeholder="6639"
-                                            data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <div class="alert alert-danger visually-hidden" role="alert" id="uartAlert" data-i18n="p.uart.same"></div>
-                        <div class="d-flex justify-content-center">
-                            <button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button>
-                        </div>
-                    </form>
+                    <table class="table cfgTable">
+                        <tbody>
+                            <tr>
+                                <td><label for="uart1TcpPort" data-i18n="p.uart.tcp.n"></label></td>
+                                <td><input class="form-control" id="uart1TcpPort" type="number" name="uart1TcpPort" form="uartCfg"
+                                        min="1" max="65535" placeholder="6638" data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="uart1Role" data-i18n="p.uart.rc.role"></label></td>
+                                <td><select class="form-select" id="uart1Role" name="uart1Role" form="uartCfg" onchange="radioApplyRole(1, parseInt(this.value, 10), true)" data-i18n="p.uart.rc.rtt[title]">
+                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
+                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
+                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
+                                    </select>
+                                    <div class="small text-warning mt-1" id="ri1unsaved" hidden data-i18n="p.uart.rc.uns"></div></td>
+                            </tr>
+                        </tbody>
+                        <tbody id="ri1box" hidden>
+                            <tr><td data-i18n="p.uart.rc.model"></td><td id="ri1model"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.fw"></td><td id="ri1fw"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.proto"></td><td id="ri1proto"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.ieee"></td><td id="ri1ieee"></td></tr>
+                            <tr><td data-i18n="p.uart.rc.upd"></td><td id="ri1upd"></td></tr>
+                        </tbody>
+                        <tbody id="pin1box" hidden>
+                            <tr><th colspan="2" data-i18n="p.uart.rc.man"></th></tr>
+                            <tr class="pin-row" id="pin1rst" hidden>
+                                <td><span class="pin-dot" id="pin1rstDot"></span> RST <small class="text-muted" id="pin1rstGpio"></small></td>
+                                <td><div class="d-flex align-items-center gap-2"><span class="fw-bold pin-lvl" id="pin1rstLvl">?</span>
+                                    <div class="form-check form-switch m-0"><input class="form-check-input pin-sw" type="checkbox" role="switch" id="pin1rstSw" onchange="pinSet(1, 'rst', this)" data-i18n="p.uart.rc.pintt[title]"></div></div></td>
+                            </tr>
+                            <tr class="pin-row" id="pin1bsl" hidden>
+                                <td><span class="pin-dot" id="pin1bslDot"></span> BSL <small class="text-muted" id="pin1bslGpio"></small></td>
+                                <td><div class="d-flex align-items-center gap-2"><span class="fw-bold pin-lvl" id="pin1bslLvl">?</span>
+                                    <div class="form-check form-switch m-0"><input class="form-check-input pin-sw" type="checkbox" role="switch" id="pin1bslSw" onchange="pinSet(1, 'bsl', this)" data-i18n="p.uart.rc.pintt[title]"></div></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="row cmd_row ri-seq" hidden>
+                        <button type="button" data-cmd="1" data-uart="1" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.rst"></button>
+                        <button type="button" data-cmd="2" data-uart="1" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fm"></button>
+                        <button type="button" data-cmd="0" data-uart="1" class="btn btn-outline-primary cmd_btn ri-zs" data-i18n="p.to.rr"></button>
+                    </div>
+                    <div class="row cmd_row ri-probe" hidden>
+                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'ping', this)" data-i18n="p.to.czc"></button>
+                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'version', this)" data-i18n="p.to.czv"></button>
+                        <button type="button" class="btn btn-outline-warning cmd_btn ri-zs" onclick="radioIdentify(1, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
+                    </div>
+                    <div id="ri1res" class="text-center mt-2"></div>
                 </div>
             </div>
         </div>
@@ -84,57 +111,25 @@
             </div>
         </div>
 
-        <div class="col-sm-12 col-md-6 mb-4 radio-card" id="radioCard1" data-uart="1" hidden>
-            <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.uart.u1"></span>&nbsp;<span data-i18n="p.uart.rc.t"></span></div>
-                <div class="card-body">
-                    <table class="table cfgTable">
-                        <tbody>
-                            <tr>
-                                <td><label for="uart1Role" data-i18n="p.uart.rc.role"></label></td>
-                                <td><select class="form-select" id="uart1Role" onchange="radioRoleSet(1, this)" data-i18n="p.uart.rc.rtt[title]">
-                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
-                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
-                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
-                                    </select></td>
-                            </tr>
-                        </tbody>
-                        <tbody id="ri1box" hidden>
-                            <tr><td data-i18n="p.uart.rc.model"></td><td id="ri1model"></td></tr>
-                            <tr><td data-i18n="p.uart.rc.fw"></td><td id="ri1fw"></td></tr>
-                            <tr><td data-i18n="p.uart.rc.proto"></td><td id="ri1proto"></td></tr>
-                            <tr><td data-i18n="p.uart.rc.ieee"></td><td id="ri1ieee"></td></tr>
-                            <tr><td data-i18n="p.uart.rc.upd"></td><td id="ri1upd"></td></tr>
-                        </tbody>
-                    </table>
-                    <div class="row cmd_row">
-                        <button type="button" data-cmd="1" data-uart="1" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.rst"></button>
-                        <button type="button" data-cmd="2" data-uart="1" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fm"></button>
-                        <button type="button" data-cmd="0" data-uart="1" class="btn btn-outline-primary cmd_btn ri-zs-raw" data-i18n="p.to.rr"></button>
-                    </div>
-                    <div class="row cmd_row ri-probe" hidden>
-                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'ping', this)" data-i18n="p.to.czc"></button>
-                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'version', this)" data-i18n="p.to.czv"></button>
-                        <button type="button" class="btn btn-outline-warning cmd_btn ri-zs" onclick="radioIdentify(1, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
-                    </div>
-                    <div id="ri1res" class="text-center mt-2"></div>
-                </div>
-            </div>
-        </div>
-
         <div class="col-sm-12 col-md-6 mb-4 radio-card" id="radioCard2" data-uart="2" hidden>
             <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.uart.u2"></span>&nbsp;<span data-i18n="p.uart.rc.t"></span></div>
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.uart.u2"></span></div>
                 <div class="card-body">
                     <table class="table cfgTable">
                         <tbody>
                             <tr>
+                                <td><label for="uart2TcpPort" data-i18n="p.uart.tcp.n"></label></td>
+                                <td><input class="form-control" id="uart2TcpPort" type="number" name="uart2TcpPort" form="uartCfg"
+                                        min="1" max="65535" placeholder="6639" data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
+                            </tr>
+                            <tr>
                                 <td><label for="uart2Role" data-i18n="p.uart.rc.role"></label></td>
-                                <td><select class="form-select" id="uart2Role" onchange="radioRoleSet(2, this)" data-i18n="p.uart.rc.rtt[title]">
+                                <td><select class="form-select" id="uart2Role" name="uart2Role" form="uartCfg" onchange="radioApplyRole(2, parseInt(this.value, 10), true)" data-i18n="p.uart.rc.rtt[title]">
                                         <option value="0" data-i18n="p.uart.rc.raw"></option>
                                         <option value="1" data-i18n="p.uart.rc.zs"></option>
                                         <option value="2" data-i18n="p.uart.rc.ez"></option>
-                                    </select></td>
+                                    </select>
+                                    <div class="small text-warning mt-1" id="ri2unsaved" hidden data-i18n="p.uart.rc.uns"></div></td>
                             </tr>
                         </tbody>
                         <tbody id="ri2box" hidden>
@@ -144,11 +139,24 @@
                             <tr><td data-i18n="p.uart.rc.ieee"></td><td id="ri2ieee"></td></tr>
                             <tr><td data-i18n="p.uart.rc.upd"></td><td id="ri2upd"></td></tr>
                         </tbody>
+                        <tbody id="pin2box" hidden>
+                            <tr><th colspan="2" data-i18n="p.uart.rc.man"></th></tr>
+                            <tr class="pin-row" id="pin2rst" hidden>
+                                <td><span class="pin-dot" id="pin2rstDot"></span> RST <small class="text-muted" id="pin2rstGpio"></small></td>
+                                <td><div class="d-flex align-items-center gap-2"><span class="fw-bold pin-lvl" id="pin2rstLvl">?</span>
+                                    <div class="form-check form-switch m-0"><input class="form-check-input pin-sw" type="checkbox" role="switch" id="pin2rstSw" onchange="pinSet(2, 'rst', this)" data-i18n="p.uart.rc.pintt[title]"></div></div></td>
+                            </tr>
+                            <tr class="pin-row" id="pin2bsl" hidden>
+                                <td><span class="pin-dot" id="pin2bslDot"></span> BSL <small class="text-muted" id="pin2bslGpio"></small></td>
+                                <td><div class="d-flex align-items-center gap-2"><span class="fw-bold pin-lvl" id="pin2bslLvl">?</span>
+                                    <div class="form-check form-switch m-0"><input class="form-check-input pin-sw" type="checkbox" role="switch" id="pin2bslSw" onchange="pinSet(2, 'bsl', this)" data-i18n="p.uart.rc.pintt[title]"></div></div></td>
+                            </tr>
+                        </tbody>
                     </table>
-                    <div class="row cmd_row">
+                    <div class="row cmd_row ri-seq" hidden>
                         <button type="button" data-cmd="1" data-uart="2" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.rst"></button>
                         <button type="button" data-cmd="2" data-uart="2" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fm"></button>
-                        <button type="button" data-cmd="0" data-uart="2" class="btn btn-outline-primary cmd_btn ri-zs-raw" data-i18n="p.to.rr"></button>
+                        <button type="button" data-cmd="0" data-uart="2" class="btn btn-outline-primary cmd_btn ri-zs" data-i18n="p.to.rr"></button>
                     </div>
                     <div class="row cmd_row ri-probe" hidden>
                         <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(2, 'ping', this)" data-i18n="p.to.czc"></button>
@@ -160,5 +168,13 @@
             </div>
         </div>
 
+        <div class="col-12 mb-4">
+            <form class="saveParams" method="POST" action="saveParams" id="uartCfg">
+                <div class="alert alert-danger visually-hidden" role="alert" id="uartAlert" data-i18n="p.uart.same"></div>
+                <div class="d-flex justify-content-center">
+                    <button type="submit" class="btn btn-outline-primary col-6 col-md-3" name="save" data-i18n="c.save"></button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>

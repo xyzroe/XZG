@@ -411,7 +411,6 @@
       "same": "UART TCP ports must differ",
       "traffic": "Traffic",
       "rc": {
-        "t": "radio",
         "role": "Role",
         "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP",
         "raw": "Raw (bridge only)",
@@ -430,7 +429,13 @@
         "wait": "Working…",
         "idf": "Identify chip",
         "idtt": "Reads the chip model through the bootloader (the radio restarts)",
-        "idc": "The radio restarts for about 2 seconds to read the chip model through the bootloader. Continue?"
+        "idc": "The radio restarts for about 2 seconds to read the chip model through the bootloader. Continue?",
+        "man": "Manual control",
+        "pintt": "Drive this line by hand (on = High, off = Low); runtime only",
+        "act": "active (asserted)",
+        "idle": "idle (released)",
+        "pbusy": "Lines busy: a sequence or flash mode owns them",
+        "uns": "Not saved yet: press Save at the bottom"
       }
     },
     "hw": {

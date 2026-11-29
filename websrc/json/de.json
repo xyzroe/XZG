@@ -399,7 +399,6 @@
     },
     "uart": {
       "rc": {
-        "t": "Funkmodul",
         "role": "Rolle",
         "rtt": "Was die Firmware an diesem UART erwartet: Raw = reine Brücke (kein Firmware-Verkehr), Z-Stack = TI ZNP, EZSP = Silabs NCP",
         "raw": "Raw (nur Brücke)",
@@ -418,7 +417,13 @@
         "wait": "Läuft…",
         "idf": "Chip erkennen",
         "idtt": "Liest das Chipmodell über den Bootloader (das Funkmodul startet neu)",
-        "idc": "Das Funkmodul startet für etwa 2 Sekunden neu, um das Chipmodell über den Bootloader zu lesen. Fortfahren?"
+        "idc": "Das Funkmodul startet für etwa 2 Sekunden neu, um das Chipmodell über den Bootloader zu lesen. Fortfahren?",
+        "man": "Manuelle Steuerung",
+        "pintt": "Leitung von Hand setzen (an = High, aus = Low); nur bis zum Neustart",
+        "act": "aktiv",
+        "idle": "inaktiv (Ruhepegel)",
+        "pbusy": "Leitungen belegt: eine Sequenz oder der Flash-Modus nutzt sie",
+        "uns": "Noch nicht gespeichert: unten auf Speichern klicken"
       }
     }
   },
