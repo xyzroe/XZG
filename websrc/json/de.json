@@ -9,7 +9,7 @@
     "enable": "Aktivieren",
     "ercn": "Fehler. \nÜberprüfen Sie Ihr Netzwerk",
     "erss": "Fehler beim Speichern der Einstellungen. \nÜberprüfen Sie Ihr Netzwerk",
-    "host": "Hostname",
+    "host": "Device ID",
     "init": "Initialisiert",
     "inst": "Installieren",
     "ltr": "Später",
@@ -127,7 +127,7 @@
     "ge": {
       "desc": "Allgemeine Einstellungen",
       "host": {
-        "n": "Hostname",
+        "n": "Device ID",
         "ph": "Zugriff zum Gerät über das Netzwerk mit name.local",
         "tt": "Lateinische Buchstaben und Zahlen, keine Leerzeichen"
       },

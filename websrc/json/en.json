@@ -82,7 +82,7 @@
     "ge": {
       "desc": "Settings",
       "host": {
-        "n": "Hostname",
+        "n": "Device ID",
         "ph": "Access device over network using this name.local",
         "tt": "Latin letters and numbers, no spaces"
       },
@@ -611,7 +611,7 @@
     "connecting": "Connecting",
     "disconn": "Disconnected",
     "init": "Initialized",
-    "host": "Hostname",
+    "host": "Device ID",
     "inst": "Install",
     "cc": "Copy to clipboard",
     "erss": "Error saving settings. Check your network",
