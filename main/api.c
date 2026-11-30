@@ -19,14 +19,12 @@ static char ota_write_data[BUFFSIZE + 1] = {0};
  * value is same as that set in upload_script.html */
 #define MAX_FILE_SIZE (200 * 1024) // 200 KB
 #define MAX_FILE_SIZE_STR "200KB"
-/* Scratch buffer size */
-#define SCRATCH_BUFSIZE 8192
+/* File send chunk, allocated per request (not kept while idle) */
+#define SCRATCH_BUFSIZE 4096
 struct file_server_data
 {
     /* Base path of file storage */
     char base_path[ESP_VFS_PATH_MAX + 1];
-    /* Scratch buffer for temporary storage during file transfer */
-    char scratch[SCRATCH_BUFSIZE];
 };
 
 // Define a structure for URI-to-filepath mapping
@@ -269,7 +267,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
         return ESP_FAIL;
     }
 
-    char *chunk = server_data->scratch;
+    char *chunk = malloc(SCRATCH_BUFSIZE);
     if (!chunk)
     {
         ESP_LOGE(TAG_web, "Scratch buffer is NULL");
@@ -286,6 +284,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
         {
             if (httpd_resp_send_chunk(req, chunk, chunksize) != ESP_OK)
             {
+                free(chunk);
                 fclose(fd);
                 ESP_LOGE(TAG_web, "File sending failed!");
                 httpd_resp_sendstr_chunk(req, NULL);
@@ -295,6 +294,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
         }
     } while (chunksize > 0);
 
+    free(chunk);
     fclose(fd);
     httpd_resp_send_chunk(req, NULL, 0);
     // ESP_LOGI(TAG_web, "File sending complete: %s", filepath);

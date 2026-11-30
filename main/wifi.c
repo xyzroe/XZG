@@ -1,5 +1,8 @@
 #include "wifi.h"
 #include "utils/network.h"
+#include "esp_mac.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
@@ -111,15 +114,16 @@ static void wifi_ensure_started(void)
 
 bool start_wifi(void)
 {
-    wifi_init_once();
     strlcpy(vars.wifiMac, getWifiMacAddress(), sizeof(vars.wifiMac));
 
     sta_enabled = networkCfg.wifiEnable && networkCfg.wifiSsid[0];
     if (!sta_enabled)
     {
+        // driver (~36 KB heap) is initialised lazily by the AP fallback or a scan request
         ESP_LOGI(__func__, "Wi-Fi STA disabled");
         return false;
     }
+    wifi_init_once();
 
     wifi_config_t wifi_config = {0};
     strlcpy((char *)wifi_config.sta.ssid, networkCfg.wifiSsid, sizeof(wifi_config.sta.ssid));
@@ -156,12 +160,21 @@ void wifi_start_ap(void)
     ESP_LOGW(__func__, "Access point '%s' started, http://192.168.4.1", (char *)ap.ap.ssid);
 }
 
+static void ap_fallback_task(void *arg)
+{
+    wifi_start_ap(); // may run esp_wifi_init(): keep it off the small esp_timer stack
+    vTaskDelete(NULL);
+}
+
 static void ap_fallback_cb(void *arg)
 {
     if (!vars.connectedEther && !vars.connectedWifi)
     {
         ESP_LOGW(__func__, "No network after %d s", AP_FALLBACK_DELAY_MS / 1000);
-        wifi_start_ap();
+        if (xTaskCreate(ap_fallback_task, "ap_fb", 4096, NULL, 5, NULL) != pdPASS)
+        {
+            wifi_start_ap();
+        }
     }
 }
 
@@ -233,7 +246,7 @@ const char *getWifiMacAddress()
 {
     static char mac_str[18];
     uint8_t mac[6];
-    esp_wifi_get_mac(WIFI_IF_STA, mac);
+    esp_read_mac(mac, ESP_MAC_WIFI_STA); // works before esp_wifi_init()
     snprintf(mac_str, sizeof(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     return mac_str;
 }
