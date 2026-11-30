@@ -9,6 +9,12 @@
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
+#include "host/ble_store.h"
+void ble_store_config_init(void);
+#include "host/ble_hs.h"
+#include "host/ble_store.h"
+#include "host/util/util.h"
+void ble_store_config_init(void);
 #include "gatt_nimble.h"
 
 static const char *TAG = "ble_scan";
@@ -103,6 +109,13 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_cfg_t *cfg)
     if (e != ESP_OK) ESP_LOGW(TAG, "classic bt mem release: %s", esp_err_to_name(e));
     e = nimble_port_init();
     if (e != ESP_OK) { ESP_LOGE(TAG, "nimble_port_init %s", esp_err_to_name(e)); return e; }
+    ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT;   /* Just Works */
+    ble_hs_cfg.sm_bonding = 1;
+    ble_hs_cfg.sm_sc = 1;
+    ble_hs_cfg.sm_our_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
+    ble_store_config_init();
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
     nimble_port_freertos_init(host_task);

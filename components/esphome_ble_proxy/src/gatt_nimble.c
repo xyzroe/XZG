@@ -31,7 +31,7 @@ typedef struct { uint8_t kind; bool desc, resp, enable; uint16_t handle, len; ui
 typedef struct { uint16_t start, end; api_uuid_t uuid; } svc_rec_t;
 
 typedef struct {
-    bool used, reported, local_disc, connecting, mtu_pending;
+    bool pairing, used, reported, local_disc, connecting, mtu_pending;
     uint8_t retried;
     uint64_t addr;
     uint8_t addr_type;
@@ -48,7 +48,7 @@ typedef struct {
 } link_t;
 
 typedef struct { uint8_t kind; uint64_t addr; uint16_t handle; int v; uint16_t mtu; uint16_t len; uint8_t *data; } oev_t;
-enum { E_CONN, E_DISC, E_SVC, E_SVC_DONE, E_READ, E_WRITE, E_NSET, E_NDATA, E_ERR };
+enum { E_CONN, E_DISC, E_SVC, E_SVC_DONE, E_READ, E_WRITE, E_NSET, E_NDATA, E_ERR, E_PAIR, E_UNPAIR, E_CLEAR };
 
 static gatt_events_t s_ev;
 static link_t s_l[GATT_MAX_CONN];
@@ -416,6 +416,17 @@ static int gap_cb(struct ble_gap_event *ev, void *arg)
         connecting_done(l);
         lfree(l);
         return 0;
+    case BLE_GAP_EVENT_ENC_CHANGE:
+        if (l->used && l->conn == ev->enc_change.conn_handle && l->pairing) {
+            l->pairing = false;
+            oput(E_PAIR, l->addr, 0, ev->enc_change.status ? map_err(ev->enc_change.status) : 0, 0, NULL, 0);
+        }
+        return 0;
+    case BLE_GAP_EVENT_REPEAT_PAIRING: {     /* peer lost its bond: drop ours and retry */
+        struct ble_gap_conn_desc d;
+        if (ble_gap_conn_find(ev->repeat_pairing.conn_handle, &d) == 0) ble_store_util_delete_peer(&d.peer_id_addr);
+        return BLE_GAP_REPEAT_PAIRING_RETRY;
+    }
     case BLE_GAP_EVENT_NOTIFY_RX: {
         link_t *k = lconn(ev->notify_rx.conn_handle);
         if (!k || !ev->notify_rx.om) return 0;
@@ -433,7 +444,7 @@ static int gap_cb(struct ble_gap_event *ev, void *arg)
 
 /* ------------------------------------------------------------------ host-thread commands */
 typedef struct { struct ble_npl_event ev; uint8_t kind; uint64_t addr; uint8_t addr_type; op_t op; } cmd_t;
-enum { C_CONNECT, C_DISCONNECT, C_OP };
+enum { C_CONNECT, C_DISCONNECT, C_OP, C_PAIR, C_UNPAIR };
 
 static void cmd_run(struct ble_npl_event *e)
 {
@@ -462,6 +473,21 @@ static void cmd_run(struct ble_npl_event *e)
         if (l->conn == BLE_HS_CONN_HANDLE_NONE) { if (ble_gap_conn_cancel() != 0) { connecting_done(l); lfree(l); } }
         else if (ble_gap_terminate(l->conn, BLE_ERR_REM_USER_CONN_TERM) != 0) { connecting_done(l); lfree(l); }
         break;
+    case C_PAIR: {
+        int rc = (l && l->reported) ? ble_gap_security_initiate(l->conn) : BLE_HS_ENOTCONN;
+        if (rc == 0) l->pairing = true;
+        else if (rc == BLE_HS_EALREADY) oput(E_PAIR, c->addr, 0, 0, 0, NULL, 0);
+        else oput(E_PAIR, c->addr, 0, GATT_ERR_FAIL, 0, NULL, 0);
+        break;
+    }
+    case C_UNPAIR: {
+        uint8_t v[6]; mac_to(c->addr, v);
+        ble_addr_t a = {.type = c->addr_type}; memcpy(a.val, v, 6);
+        int rc = ble_store_util_delete_peer(&a);
+        if (rc != 0 && c->addr_type == 0) { a.type = 1; rc = ble_store_util_delete_peer(&a); }
+        oput(E_UNPAIR, c->addr, 0, rc == 0 || rc == BLE_HS_ENOENT ? 0 : GATT_ERR_FAIL, 0, NULL, 0);
+        break;
+    }
     case C_OP:
         if (!l || !l->reported) { oput(E_ERR, c->addr, c->op.handle, GATT_ERR_NOT_CONNECTED, 0, NULL, 0); free(c->op.data); break; }
         enqueue(l, &c->op);
@@ -517,7 +543,10 @@ static int write_(void *c, uint64_t addr, uint16_t h, const uint8_t *d, size_t l
     return op_post(addr, &o);
 }
 static int notify_(void *c, uint64_t addr, uint16_t h, bool en) { (void)c; op_t o = {.kind = OP_NOTIFY, .handle = h, .enable = en}; return op_post(addr, &o); }
-static int unsupported(void *c, uint64_t a) { (void)c; (void)a; return GATT_ERR_FAIL; }   /* pairing / cache: not implemented */
+static int pair_(void *c, uint64_t a) { (void)c; return post(C_PAIR, a, 0, NULL); }
+static int unpair_(void *c, uint64_t a) { (void)c; return post(C_UNPAIR, a, 0, NULL); }
+/* no GATT cache is kept (services are rediscovered on every request): nothing to clear */
+static int clear_cache_(void *c, uint64_t a) { (void)c; oput(E_CLEAR, a, 0, 0, 0, NULL, 0); return 0; }
 
 static void reset_links(void)
 {
@@ -551,6 +580,9 @@ static void poll_(void *c, uint32_t now)
         case E_NSET: s_ev.on_notify_set(s_ev.ctx, e.addr, e.handle); break;
         case E_NDATA: s_ev.on_notify_data(s_ev.ctx, e.addr, e.handle, e.data, e.len); break;
         case E_ERR: s_ev.on_error(s_ev.ctx, e.addr, e.handle, e.v); break;
+        case E_PAIR: s_ev.on_pairing(s_ev.ctx, e.addr, e.v == 0, e.v); break;
+        case E_UNPAIR: s_ev.on_unpairing(s_ev.ctx, e.addr, e.v == 0, e.v); break;
+        case E_CLEAR: s_ev.on_clear_cache(s_ev.ctx, e.addr, true, 0); break;
         }
         free(e.data);
     }
@@ -559,7 +591,7 @@ static void poll_(void *c, uint32_t now)
 static const gatt_backend_t s_be = {
     .ctx = NULL, .set_events = set_events, .limit = limit_, .connect = connect_, .disconnect = disconnect_,
     .get_services = get_services, .read = read_, .write = write_, .notify = notify_,
-    .pair = unsupported, .unpair = unsupported, .clear_cache = unsupported, .poll = poll_,
+    .pair = pair_, .unpair = unpair_, .clear_cache = clear_cache_, .poll = poll_,
 };
 
 const gatt_backend_t *gatt_nimble_get(unsigned max_conn)
