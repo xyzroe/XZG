@@ -26,6 +26,7 @@ idf_component_register(
         netlog.c
         eth.c
         wifi.c
+        captive.c
         board.c
         net_mdns.c
         temp1w.c

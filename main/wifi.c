@@ -3,6 +3,7 @@
 #include "esp_mac.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "captive.h"
 
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
@@ -201,6 +202,21 @@ void wifi_start_ap(void)
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
     wifi_ensure_started();
     vars.apStarted = true;
+    if (!ap_bridged)
+    {
+        // captive portal: DHCP option 114 + DNS for every name -> the OS offers to open the web UI
+        static const char portal_url[] = "http://192.168.4.1/";
+        esp_netif_dhcps_stop(ap_netif);
+        esp_netif_dhcps_option(ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, (void *)portal_url, sizeof(portal_url) - 1);
+        uint8_t offer_dns = 1;
+        esp_netif_dhcps_option(ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER, &offer_dns, sizeof(offer_dns));
+        esp_netif_dns_info_t dns = {0};
+        dns.ip.type = ESP_IPADDR_TYPE_V4;
+        esp_netif_str_to_ip4("192.168.4.1", &dns.ip.u_addr.ip4);
+        esp_netif_set_dns_info(ap_netif, ESP_NETIF_DNS_MAIN, &dns);
+        esp_netif_dhcps_start(ap_netif);
+        captive_dns_start();
+    }
     if (ap_bridged)
     {
         ESP_LOGW(__func__, "Access point '%s' started, bridged to Ethernet", (char *)ap.ap.ssid);
@@ -402,4 +418,23 @@ const char *getWifiIPv6Address()
         strcpy(ipv6_str, "::");
     }
     return ipv6_str;
+}
+bool wifi_ap_status(char *ssid, size_t ssid_len, uint8_t *channel, int *clients, bool *secured, bool *bridged)
+{
+    if (!vars.apStarted)
+    {
+        return false;
+    }
+    wifi_config_t cfg;
+    if (esp_wifi_get_config(WIFI_IF_AP, &cfg) != ESP_OK)
+    {
+        return false;
+    }
+    strlcpy(ssid, (const char *)cfg.ap.ssid, ssid_len);
+    *channel = cfg.ap.channel;
+    *secured = cfg.ap.authmode != WIFI_AUTH_OPEN;
+    *bridged = ap_bridged;
+    wifi_sta_list_t list = {0};
+    *clients = esp_wifi_ap_get_sta_list(&list) == ESP_OK ? list.num : 0;
+    return true;
 }

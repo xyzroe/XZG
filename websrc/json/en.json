@@ -148,6 +148,7 @@
       "apPass": "Password (8+ characters, empty = open)",
       "apCh": "Channel",
       "apNote": "Bridge needs Ethernet; clients get addresses from your LAN router. Saving restarts the device.",
+      "apCli": "Clients",
       "wifi": {
         "btn": {
           "scan": "Scan for Wi-Fi networks",

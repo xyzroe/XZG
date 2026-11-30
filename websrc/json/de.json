@@ -238,6 +238,7 @@
       "apPass": "Passwort (8+ Zeichen, leer = offen)",
       "apCh": "Kanal",
       "apNote": "Die Bridge benötigt Ethernet; Clients erhalten Adressen vom Router. Speichern startet das Gerät neu.",
+      "apCli": "Clients",
       "dhcp": "DHCP",
       "dns": "DNS Server",
       "gw": "Gateway",

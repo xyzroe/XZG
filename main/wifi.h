@@ -27,6 +27,8 @@ void wifi_schedule_ap_fallback(void);
 esp_err_t wifi_scan_start(void);
 cJSON *wifi_scan_results(void);
 int wifi_get_rssi(void);
+// Access point state for the status page; false while the AP is off.
+bool wifi_ap_status(char *ssid, size_t ssid_len, uint8_t *channel, int *clients, bool *secured, bool *bridged);
 
 const char *getWifiMacAddress();
 const char *getWifiIpAddress();

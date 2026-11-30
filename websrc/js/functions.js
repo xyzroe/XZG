@@ -1019,6 +1019,10 @@ function showCardDrawIcon(property, values) {
     setIconGlow("ethIcon", status);
   }
 
+  if (property === "apState") {
+    showDivById("ttAp");
+  }
+
   if (property === "wifiMode") {
     showDivById("ttWi");
   }
@@ -1425,6 +1429,10 @@ function dataReplace(values, navOnly = false) {
             valueToSet = i18next.t("c.disconn");
           }
 
+          break;
+
+        case "apState":
+          valueToSet = i18next.t(valueToSet == 2 ? "p.ne.apBr" : "p.ne.apOn");
           break;
 
         case "wifiMode":

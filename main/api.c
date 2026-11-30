@@ -1,3 +1,4 @@
+#include "captive.h"
 #include "api.h"
 #include "wg.h"
 #include "backup.h"
@@ -448,6 +449,23 @@ cJSON *getRootData(bool update_only)
             cJSON_AddStringToObject(json, ethDns1Key, networkCfg.ethDhcp ? noConn : getEthDns1());
             cJSON_AddStringToObject(json, ethDns2Key, networkCfg.ethDhcp ? noConn : getEthDns2());
             cJSON_AddStringToObject(json, "ethIPv6", noConn);
+        }
+    }
+
+    // Access point card (own block: it can run without the Wi-Fi client)
+    {
+        char ap_ssid[33];
+        uint8_t ap_ch;
+        int ap_cli;
+        bool ap_sec, ap_br;
+        if (wifi_ap_status(ap_ssid, sizeof(ap_ssid), &ap_ch, &ap_cli, &ap_sec, &ap_br))
+        {
+            cJSON_AddNumberToObject(json, "apState", ap_br ? 2 : 1);
+            cJSON_AddStringToObject(json, "apName", ap_ssid);
+            cJSON_AddNumberToObject(json, "apChan", ap_ch);
+            cJSON_AddNumberToObject(json, "apCli", ap_cli);
+            cJSON_AddStringToObject(json, "apAuth", ap_sec ? "WPA2-PSK" : "Open");
+            cJSON_AddStringToObject(json, "apAddr", ap_br ? (vars.connectedEther ? getEthIpAddress() : noConn) : "192.168.4.1");
         }
     }
 
@@ -1475,6 +1493,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(backup_register(server));
     CHECK(fsapi_register(server));
     CHECK(partmgr_register(server));
+    CHECK(captive_register(server)); // before the catch-all file handler
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
     CHECK(httpd_register_uri_handler(server, &save_params_uri));
     CHECK(ota_register(server));
