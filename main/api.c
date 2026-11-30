@@ -4,6 +4,7 @@
 #include "backup.h"
 #include "fsapi.h"
 #include "partmgr.h"
+#include "ble_proxy_glue.h"
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -817,6 +818,10 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         json = cJSON_CreateObject();
         serializeLogConfigToJson(&logCfg, json);
         break;
+    case API_PAGE_BLE:
+        json = cJSON_CreateObject();
+        serializeBleProxyConfigToJson(&bleProxyCfg, json);
+        break;
     case API_PAGE_UARTS:
         json = cJSON_CreateObject();
         cJSON_AddNumberToObject(json, "uart1TcpPort", hwConfig.uart1.tcpPort);
@@ -1078,6 +1083,8 @@ static esp_err_t api_get_handler(httpd_req_t *req)
             }
             return send_json(req, r);
         }
+        if (strcmp(val, "ble") == 0)
+            return send_json(req, ble_proxy_status_json());
         if (strcmp(val, "pinState") == 0)
         {
             char ub[4] = "";
@@ -1427,6 +1434,21 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     case API_PAGE_LOGS:
         err = save_cfg_page(page, form, &restart);
         break;
+    case API_PAGE_BLE:
+    {
+        static const char *const ble_checks[] = {"bleEnbl", NULL};
+        cJSON *cfg = cJSON_CreateObject();
+        serializeBleProxyConfigToJson(&bleProxyCfg, cfg);
+        for (size_t i = 0; ble_checks[i]; i++)
+            if (!cJSON_GetObjectItem(form, ble_checks[i]))
+                cJSON_AddStringToObject(form, ble_checks[i], "0");
+        overlay_form(cfg, form);
+        deserializeBleProxyConfigFromJson(&bleProxyCfg, cfg);
+        saveBleProxyConfig(&bleProxyCfg);
+        cJSON_Delete(cfg);
+        restart = true;
+        break;
+    }
     case API_PAGE_UARTS:
     {
         const char *bad = save_uart_ports(form, &restart);

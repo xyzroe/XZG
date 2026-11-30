@@ -31,6 +31,7 @@ idf_component_register(
         net_mdns.c
         temp1w.c
         ota.c
+        ble_proxy_glue.c
         utils/fs.c
         utils/common.c
         utils/json.c

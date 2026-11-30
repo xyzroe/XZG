@@ -1,3 +1,4 @@
+#include "esp_heap_caps.h"
 #include "events.h"
 #include "config.h"
 #include "cJSON.h"
@@ -68,7 +69,15 @@ static void append_pair(char **buf, size_t *len, const char *key, const cJSON *v
     free(js);
     if (n > 0)
     {
-        *buf = realloc(*buf, *len + n + 1);
+        char *nb = realloc(*buf, *len + n + 1);
+        if (!nb)
+        {
+            ESP_LOGW("events", "realloc(%u) failed, free=%u largest=%u", (unsigned)(*len + n + 1),
+                     (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+            free(add);
+            return;
+        }
+        *buf = nb;
         memcpy(*buf + *len, add, n + 1);
         *len += n;
     }

@@ -14,6 +14,7 @@
 #include "wg.h"
 #include "webserver.h"
 #include "net_mdns.h"
+#include "ble_proxy_glue.h"
 #include "mtbridge.h"
 #include "temp1w.h"
 #include "per.h"
@@ -87,6 +88,8 @@ void app_main(void)
     loadMqttConfig(&mqttCfg);
     loadVpnConfig(&vpnCfg);
     loadLogConfig(&logCfg);
+    loadBleProxyConfig(&bleProxyCfg);
+    ble_proxy_glue_start(); // first: frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
     make_device_id();
     netlog_init(); // log level + hook; sinks wait for the network themselves
 

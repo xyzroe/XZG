@@ -47,3 +47,30 @@ Wave 3: T10 api_server state machine (hello..subscribe adverts, ping, disconnect
 Wave 4: T13 ble_gatt connect/services, T14 read/write/notify, T15 pair/cache, T16 noise, T17 entities, T18 dashboard live list.
 Wave 5: T19 soak/heap/coexistence tests, T20 docs/README, T21 extraction check (component builds standalone).
 Test without HA: aioesphomeapi + habluetooth/bleak_esphome in a Python venv (the same libs HA uses). Full HA only if venv tests pass but HA integration is doubtful.
+
+## IRAM budget (T11a, measured 2026-11-30, ESP-IDF 6.1.1, ESP32, Olizig)
+Linking the BT controller took IRAM to 130767 B used / **305 B free** (99.77 %). After the options below: 97231 B used / **33841 B free** (74 %).
+All options are in `sdkconfig.defaults`; `rm sdkconfig && idf.py reconfigure` after changing. Measured as one batch (`idf.py size`), not per option.
+| Option | Effect / cost |
+|---|---|
+| `ESP_WIFI_IRAM_OPT=n`, `ESP_WIFI_RX_IRAM_OPT=n` | biggest part of the ~33 KB; Wi-Fi throughput/latency a bit lower (gateway needs little) |
+| `ESP_PHY_IRAM_OPT=n` | PHY calibration code in flash; slightly slower RF init |
+| `FREERTOS_PLACE_FUNCTIONS_INTO_FLASH=y`, `HEAP_PLACE_FUNCTION_INTO_FLASH=y`, `RINGBUF_PLACE_FUNCTIONS_INTO_FLASH=y` | non-ISR kernel/heap/ringbuf code in flash; must not be called with the flash cache off (OTA/LittleFS writes) |
+| `LOG_IN_IRAM=n`, `ESP_ROM_PRINT_IN_IRAM=n`, `LIBC_MISC_IN_IRAM=n` | logging/libc helpers in flash; no logging while flash is being written |
+| `ESP_EVENT_POST_FROM_IRAM_ISR=n`, `GPTIMER/I2C_MASTER/MCPWM_ISR_HANDLER_IN_IRAM=n` | unused ISR variants; GPTIMER/I2C/MCPWM are not used here (1-Wire uses RMT, kept) |
+Kept in IRAM on purpose: `UART_ISR_IN_IRAM` (UART bridge during flash writes), RMT, SPI master ISR, `ESP_TIMER_IN_IRAM`.
+Further candidates if needed: `COMPILER_OPTIMIZATION_SIZE` (-Os instead of -Og), `ESP_TIMER_IN_IRAM=n`, `ESP_SYSTEM_IN_IRAM=n`.
+Verified on the board after the change: ETH + Wi-Fi STA, web UI, UART bridge + radio probe, MQTT, WireGuard all up (BLE off).
+
+### Heap finding (the real limit on this board)
+Olizig runs ETH + Wi-Fi + WireGuard + MQTT + two UART bridges. Free heap (`heap_caps_get_free_size(8BIT)`, steady state, 30 s after boot):
+| Build | free | min | largest |
+|---|---|---|---|
+| ce39138 (no BT linked) | ~59 KB (`espHeapSize 273 / Used 214`) | - | - |
+| BT linked, BLE off, no release | ~13 KB (size 223 / used 210; an SSE client made `events.c` crash on a failed realloc) | 1.4 KB | 8 KB |
+| BT linked, BLE off, `esp_bt_mem_release(BTDM)` at boot (glue does it) | **51-53 KB** | 37-39 KB | 45 KB |
+| BLE on, default NimBLE buffers | 3.5 KB | 104 B | 1.1 KB |
+| BLE on, tuned NimBLE/controller buffers (see defaults) | 1-8 KB | 100 B | 0.3-3.8 KB (httpd/MQTT stop answering, reboots) |
+BLE scanning itself works (12-18 adverts/s seen, filter + batch + counters OK), but with everything else running it needs ~35-45 KB of heap that the board does not have.
+Release of BT RAM is irreversible until reboot: saving the BLE page restarts the device (as designed). To run BLE on this board something else must go
+(Wi-Fi driver ~36 KB, WireGuard ~20 KB, MQTT) or the other heap candidates of `HEAP_ANALYSIS.md` applied. Boards without WG/Wi-Fi are better candidates.

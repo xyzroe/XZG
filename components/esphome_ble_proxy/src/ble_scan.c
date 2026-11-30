@@ -97,7 +97,10 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_cfg_t *cfg)
     s_synced = false;
     if (!s_sync_sem) s_sync_sem = xSemaphoreCreateBinary();
 
-    esp_err_t e = nimble_port_init();
+    /* BLE-only: the classic-BT static RAM (~40 KB on ESP32) is otherwise reserved for good. Idempotent. */
+    esp_err_t e = esp_bt_mem_release(ESP_BT_MODE_CLASSIC_BT);
+    if (e != ESP_OK) ESP_LOGW(TAG, "classic bt mem release: %s", esp_err_to_name(e));
+    e = nimble_port_init();
     if (e != ESP_OK) { ESP_LOGE(TAG, "nimble_port_init %s", esp_err_to_name(e)); return e; }
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
@@ -124,7 +127,7 @@ esp_err_t esphome_ble_proxy_stop(void)
 esp_err_t esphome_ble_proxy_release_memory(void)
 {
     if (s_running) return ESP_ERR_INVALID_STATE;
-    return esp_bt_mem_release(ESP_BT_MODE_BLE);   /* irreversible until reboot */
+    return esp_bt_mem_release(ESP_BT_MODE_BTDM);  /* BLE+classic static RAM, irreversible until reboot */
 }
 
 bool esphome_ble_proxy_is_running(void) { return s_running; }
