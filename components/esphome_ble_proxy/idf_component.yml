@@ -1,0 +1,5 @@
+version: "0.1.0"
+description: "ESPHome Bluetooth proxy: NimBLE advertisement scanner, filter and batching"
+license: "MIT"
+dependencies:
+  idf: ">=6.1"
