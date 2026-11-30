@@ -12,3 +12,5 @@ Run (from this dir): `PY=~/xzg_development/blproxy-venv/bin/python`
   - `$PY check_gatt.py 127.0.0.1 --port 6071 AA:BB:CC:00:00:01 --uuid 12345678-1234-5678-1234-56789abcdef1 --write 4142 --response --read --notify 3.5 --min-notify 3`
   - `$PY check_gatt.py 127.0.0.1 --port 6071 AA:BB:CC:00:00:02 --expect-fail` (connect error 133) and `... AA:BB:CC:00:00:01 --owner-test` (other client gets error -1; slot freed when the owner drops)
   - `$PY check_bleak.py 127.0.0.1 --port 6071 --notify 3.5 --min-notify 3` - the Home Assistant stack: `bleak_esphome.connect_scanner` + habluetooth manager, then `bleak.BleakClient` connect/services/read/notify (no BlueZ needed; works on macOS).
+
+- `check_entities.py`: entities (names, FNV-1 keys, units, state classes), subscribe_states, switch command. Needs the api_server entity hooks (`unhandled_msg`, `api_server_push_state`).

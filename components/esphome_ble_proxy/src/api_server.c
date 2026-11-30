@@ -584,6 +584,7 @@ static void on_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
         break;
     }
     default:
+        if (s->cfg.cb.unhandled_msg && s->cfg.cb.unhandled_msg(s->cfg.cb_ctx, f->type, f->body, f->len)) break;
         if (!gatt_frame(s, c, f)) s->stats.unknown_msgs++;
         break;
     }
@@ -735,4 +736,13 @@ int api_server_poll(api_server_t *s, int timeout_ms) {
         if (c->closing) { tx_flush(s, c); if (!c->tx_len || (uint32_t)(t - c->last_rx_ms) > s->cfg.client_timeout_ms + 5000) client_close(s, c); }
     }
     return (int)api_server_client_count(s);
+}
+
+int api_server_push_state(api_server_t *s, uint16_t type, const uint8_t *body, size_t len) {
+    int n = 0;
+    for (int i = 0; i < API_SERVER_MAX_CLIENTS; i++) {
+        api_client_t *c = &s->clients[i];
+        if (c->used && !c->closing && c->sub_states && tx_frame(s, c, type, body, len)) n++;
+    }
+    return n;
 }

@@ -43,6 +43,8 @@ typedef struct {
     void (*conn_free)(void *ctx, api_conn_free_resp_t *out);
     /* number of raw-advert subscribers changed */
     void (*adv_subscribers_changed)(void *ctx, unsigned n);
+    /* message type the server does not know (e.g. SwitchCommandRequest); return nonzero if consumed */
+    int (*unhandled_msg)(void *ctx, uint16_t type, const uint8_t *body, size_t len);
 } api_server_cb_t;
 
 typedef struct {
@@ -109,6 +111,9 @@ int api_server_push_raw_adverts(api_server_t *s, const bf_adv_t *adv, unsigned n
 /* Send BluetoothScannerStateResponse / ConnectionsFree to relevant clients (after state changes). */
 void api_server_push_scanner_state(api_server_t *s);
 void api_server_push_conn_free(api_server_t *s);
+/* queue one frame to every SubscribeStates client (drop if its queue is full). Returns clients served. */
+int api_server_push_state(api_server_t *s, uint16_t type, const uint8_t *body, size_t len);
+#define API_SERVER_HAS_ENTITY_HOOKS 1
 unsigned api_server_adv_subscribers(const api_server_t *s);
 unsigned api_server_client_count(const api_server_t *s);
 const api_server_stats_t *api_server_stats(const api_server_t *s);
