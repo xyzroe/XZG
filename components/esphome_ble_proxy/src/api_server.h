@@ -9,6 +9,7 @@
 #include "api_msgs.h"
 #include "ble_filter.h"
 #include "frame.h"
+#include "gatt_backend.h"
 #include "noise.h"
 #ifdef __cplusplus
 extern "C" {
@@ -56,6 +57,7 @@ typedef struct {
     api_server_cb_t cb;
     void *cb_ctx;
     const uint8_t *noise_psk;      /* 32 bytes -> Noise-only server; NULL -> plaintext-only (like ESPHome) */
+    const gatt_backend_t *gatt;    /* NULL -> no remote connections (GATT requests get error responses) */
     const noise_crypto_t *noise_crypto; /* NULL -> build default (PSA, else OpenSSL host backend) */
 } api_server_cfg_t;
 
@@ -79,7 +81,17 @@ typedef struct {
 } api_client_t;
 
 typedef struct {
+    uint64_t addr;
+    int8_t owner;                  /* client slot index, -1 = free entry */
+    bool connected;
+    uint16_t mtu;
+} api_gconn_t;
+
+typedef struct {
     api_server_cfg_t cfg;
+    gatt_events_t gev;
+    api_gconn_t gconn[GATT_MAX_CONN];
+    int8_t misc_client;            /* requester of the last unconnected unpair/clear-cache */
     int listen_fd;
     uint16_t port;
     api_server_stats_t stats;

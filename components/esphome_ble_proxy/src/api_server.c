@@ -34,6 +34,9 @@ static void cstr(char *dst, size_t n, const char *src) {
     if (src) snprintf(dst, n, "%s", src); else dst[0] = 0;
 }
 
+static void gatt_attach(api_server_t *s);
+static void gatt_release_client(api_server_t *s, int idx);
+
 int api_server_start(api_server_t *s, const api_server_cfg_t *cfg) {
     memset(s, 0, sizeof *s);
     s->cfg = *cfg;
@@ -51,6 +54,9 @@ int api_server_start(api_server_t *s, const api_server_cfg_t *cfg) {
     if (!s->cfg.client_timeout_ms) s->cfg.client_timeout_ms = 90000;
     uint16_t port = s->cfg.ephemeral ? 0 : (s->cfg.port ? s->cfg.port : 6053);
     for (int i = 0; i < API_SERVER_MAX_CLIENTS; i++) { s->clients[i].fd = -1; }
+    for (int i = 0; i < GATT_MAX_CONN; i++) s->gconn[i].owner = -1;
+    s->misc_client = -1;
+    gatt_attach(s);
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return -2;
     int one = 1;
@@ -75,6 +81,7 @@ static void client_close(api_server_t *s, api_client_t *c) {
     close(c->fd);
     c->fd = -1;
     c->used = false;
+    gatt_release_client(s, (int)(c - s->clients));
     s->stats.closed++;
     if (was && s->cfg.cb.adv_subscribers_changed) s->cfg.cb.adv_subscribers_changed(s->cfg.cb_ctx, api_server_adv_subscribers(s));
 }
@@ -162,7 +169,15 @@ static void send_scanner_state(api_server_t *s, api_client_t *c) {
 static void send_conn_free(api_server_t *s, api_client_t *c) {
     api_conn_free_resp_t r;
     memset(&r, 0, sizeof r);
-    if (s->cfg.cb.conn_free) s->cfg.cb.conn_free(s->cfg.cb_ctx, &r);
+    if (s->cfg.gatt) {
+        unsigned lim = s->cfg.gatt->limit(s->cfg.gatt->ctx), used = 0;
+        if (lim > GATT_MAX_CONN) lim = GATT_MAX_CONN;
+        for (int i = 0; i < GATT_MAX_CONN; i++)
+            if (s->gconn[i].owner >= 0 && used < API_CONN_ALLOC_MAX) r.allocated[used++] = s->gconn[i].addr;
+        r.n_allocated = (uint8_t)used;
+        r.limit = lim;
+        r.free = lim > used ? lim - used : 0;
+    } else if (s->cfg.cb.conn_free) s->cfg.cb.conn_free(s->cfg.cb_ctx, &r);
     uint8_t b[128];
     int n = api_enc_conn_free_resp(&r, b, sizeof b);
     if (n >= 0) send_ctl(s, c, API_BLE_CONNECTIONS_FREE_RESPONSE, b, (size_t)n);
@@ -212,6 +227,260 @@ int api_server_push_raw_adverts(api_server_t *s, const bf_adv_t *adv, unsigned n
         tx_flush(s, c);
     }
     return served;
+}
+
+
+/* ---- GATT plumbing: per-address ownership, dispatch to the backend, completion events -> owner client ---- */
+static api_gconn_t *gfind(api_server_t *s, uint64_t addr) {
+    for (int i = 0; i < GATT_MAX_CONN; i++) if (s->gconn[i].owner >= 0 && s->gconn[i].addr == addr) return &s->gconn[i];
+    return NULL;
+}
+static api_gconn_t *galloc(api_server_t *s) {
+    unsigned lim = s->cfg.gatt->limit(s->cfg.gatt->ctx), used = 0;
+    api_gconn_t *f = NULL;
+    for (int i = 0; i < GATT_MAX_CONN; i++) { if (s->gconn[i].owner >= 0) used++; else if (!f) f = &s->gconn[i]; }
+    return used < lim ? f : NULL;
+}
+/* queue one control frame to client idx and flush (events arrive outside the socket handlers) */
+static void gsend(api_server_t *s, int idx, uint16_t type, const uint8_t *b, size_t n) {
+    if (idx < 0) return;
+    api_client_t *c = &s->clients[idx];
+    if (!c->used || c->closing) return;
+    send_ctl(s, c, type, b, n);
+    tx_flush(s, c);
+}
+static void g_conn_resp(api_server_t *s, int idx, uint64_t addr, bool connected, uint16_t mtu, int err) {
+    api_ble_device_conn_resp_t r = {addr, connected, mtu, err};
+    uint8_t b[48];
+    int n = api_enc_ble_device_conn_resp(&r, b, sizeof b);
+    if (n >= 0) gsend(s, idx, API_BLE_DEVICE_CONNECTION_RESPONSE, b, (size_t)n);
+}
+static void g_error(api_server_t *s, int idx, uint64_t addr, uint32_t handle, int err) {
+    api_ble_gatt_error_t r = {addr, handle, err};
+    uint8_t b[48];
+    int n = api_enc_ble_gatt_error(&r, b, sizeof b);
+    if (n >= 0) gsend(s, idx, API_BLE_GATT_ERROR_RESPONSE, b, (size_t)n);
+}
+static void g_handle_msg(api_server_t *s, int idx, uint16_t type, uint64_t addr, uint32_t handle) {
+    api_ble_handle_msg_t r = {addr, handle};
+    uint8_t b[48];
+    int n = api_enc_ble_handle_msg(&r, b, sizeof b);
+    if (n >= 0) gsend(s, idx, type, b, (size_t)n);
+}
+static void g_status(api_server_t *s, int idx, uint16_t type, uint64_t addr, bool ok, int err) {
+    api_ble_status_resp_t r = {addr, ok, err};
+    uint8_t b[48];
+    int n = api_enc_ble_status_resp(&r, b, sizeof b);
+    if (n >= 0) gsend(s, idx, type, b, (size_t)n);
+}
+static void g_data_msg(api_server_t *s, int idx, uint16_t type, uint64_t addr, uint32_t handle, const uint8_t *d, size_t len) {
+    api_ble_data_msg_t r;
+    if (len > API_GATT_DATA_MAX) len = API_GATT_DATA_MAX;
+    r.address = addr; r.handle = handle; r.data_len = (uint16_t)len;
+    memcpy(r.data, d, len);
+    uint8_t b[API_GATT_DATA_MAX + 40];
+    int n = api_enc_ble_data_msg(&r, b, sizeof b);
+    if (n >= 0) gsend(s, idx, type, b, (size_t)n);
+}
+
+/* events (backend -> server) */
+#define EV_S(ctx) ((api_server_t *)(ctx))
+static void ev_connected(void *ctx, uint64_t addr, int status, uint16_t mtu) {
+    api_server_t *s = EV_S(ctx);
+    api_gconn_t *g = gfind(s, addr);
+    if (!g || g->connected) return;
+    int o = g->owner;
+    if (status == 0) { g->connected = true; g->mtu = mtu; g_conn_resp(s, o, addr, true, mtu, 0); }
+    else { g->owner = -1; g_conn_resp(s, o, addr, false, 0, status); }
+    api_server_push_conn_free(s);
+}
+static void ev_disconnected(void *ctx, uint64_t addr, int reason) {
+    api_server_t *s = EV_S(ctx);
+    api_gconn_t *g = gfind(s, addr);
+    if (!g) return;
+    int o = g->owner;
+    g->owner = -1;
+    g_conn_resp(s, o, addr, false, 0, reason);
+    api_server_push_conn_free(s);
+}
+static int owner_of(api_server_t *s, uint64_t addr) { api_gconn_t *g = gfind(s, addr); return g ? g->owner : -1; }
+static void ev_services_chunk(void *ctx, uint64_t addr, const api_gatt_service_t *svc) {
+    api_server_t *s = EV_S(ctx);
+    int o = owner_of(s, addr);
+    uint8_t b[1100];
+    size_t used = 0;
+    int n = api_enc_gatt_services_fill(addr, svc, 1, b, sizeof b, &used);
+    if (n >= 0 && used == 1) gsend(s, o, API_BLE_GATT_GET_SERVICES_RESPONSE, b, (size_t)n);
+}
+static void ev_services_done(void *ctx, uint64_t addr, int status) {
+    api_server_t *s = EV_S(ctx);
+    int o = owner_of(s, addr);
+    if (status) { g_error(s, o, addr, 0, status); return; }
+    api_ble_addr_msg_t r = {addr};
+    uint8_t b[24];
+    int n = api_enc_ble_addr_msg(&r, b, sizeof b);
+    if (n >= 0) gsend(s, o, API_BLE_GATT_GET_SERVICES_DONE_RESPONSE, b, (size_t)n);
+}
+static void ev_read(void *ctx, uint64_t addr, uint16_t h, const uint8_t *d, size_t len) {
+    g_data_msg(EV_S(ctx), owner_of(EV_S(ctx), addr), API_BLE_GATT_READ_RESPONSE, addr, h, d, len);
+}
+static void ev_write(void *ctx, uint64_t addr, uint16_t h) {
+    g_handle_msg(EV_S(ctx), owner_of(EV_S(ctx), addr), API_BLE_GATT_WRITE_RESPONSE, addr, h);
+}
+static void ev_notify_set(void *ctx, uint64_t addr, uint16_t h) {
+    g_handle_msg(EV_S(ctx), owner_of(EV_S(ctx), addr), API_BLE_GATT_NOTIFY_RESPONSE, addr, h);
+}
+static void ev_notify_data(void *ctx, uint64_t addr, uint16_t h, const uint8_t *d, size_t len) {
+    g_data_msg(EV_S(ctx), owner_of(EV_S(ctx), addr), API_BLE_GATT_NOTIFY_DATA_RESPONSE, addr, h, d, len);
+}
+static void ev_error(void *ctx, uint64_t addr, uint16_t h, int err) {
+    g_error(EV_S(ctx), owner_of(EV_S(ctx), addr), addr, h, err);
+}
+/* pair needs a link (owner); unpair/clear-cache may run unconnected -> misc_client */
+static int misc_target(api_server_t *s, uint64_t addr) {
+    int o = owner_of(s, addr);
+    return o >= 0 ? o : s->misc_client;
+}
+static void ev_pairing(void *ctx, uint64_t addr, bool ok, int err) {
+    g_status(EV_S(ctx), owner_of(EV_S(ctx), addr), API_BLE_DEVICE_PAIRING_RESPONSE, addr, ok, err);
+}
+static void ev_unpairing(void *ctx, uint64_t addr, bool ok, int err) {
+    g_status(EV_S(ctx), misc_target(EV_S(ctx), addr), API_BLE_DEVICE_UNPAIRING_RESPONSE, addr, ok, err);
+}
+static void ev_clear_cache(void *ctx, uint64_t addr, bool ok, int err) {
+    g_status(EV_S(ctx), misc_target(EV_S(ctx), addr), API_BLE_DEVICE_CLEAR_CACHE_RESPONSE, addr, ok, err);
+}
+
+static void gatt_attach(api_server_t *s) {
+    if (!s->cfg.gatt) return;
+    gatt_events_t e = {s, ev_connected, ev_disconnected, ev_services_chunk, ev_services_done, ev_read, ev_write,
+                       ev_notify_set, ev_notify_data, ev_error, ev_pairing, ev_unpairing, ev_clear_cache};
+    s->gev = e;
+    s->cfg.gatt->set_events(s->cfg.gatt->ctx, &s->gev);
+}
+
+/* a client went away: drop all its links */
+static void gatt_release_client(api_server_t *s, int idx) {
+    if (!s->cfg.gatt) return;
+    bool changed = false;
+    for (int i = 0; i < GATT_MAX_CONN; i++) {
+        if (s->gconn[i].owner != idx) continue;
+        s->cfg.gatt->disconnect(s->cfg.gatt->ctx, s->gconn[i].addr);
+        s->gconn[i].owner = -1;
+        changed = true;
+    }
+    if (s->misc_client == idx) s->misc_client = -1;
+    if (changed) api_server_push_conn_free(s);
+}
+
+/* returns true if the frame was a BLE device/GATT request */
+static bool gatt_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
+    int me = (int)(c - s->clients);
+    const gatt_backend_t *be = s->cfg.gatt;
+    void *bc = be ? be->ctx : NULL;
+    uint64_t addr = 0;
+    uint32_t handle = 0;
+    switch (f->type) {
+    case API_BLE_DEVICE_REQUEST: {
+        api_ble_device_req_t r;
+        memset(&r, 0, sizeof r);
+        if (!api_dec_ble_device_req(&r, f->body, f->len)) return true;
+        addr = r.address;
+        api_gconn_t *g = be ? gfind(s, addr) : NULL;
+        switch (r.request_type) {
+        case API_BLE_DEV_CONNECT: case API_BLE_DEV_CONNECT_V3_WITH_CACHE: case API_BLE_DEV_CONNECT_V3_WITHOUT_CACHE:
+            if (!be) { g_conn_resp(s, me, addr, false, 0, GATT_ERR_FAIL); return true; }
+            if (g) { /* already known: owner gets its state again, anybody else is told busy */
+                if (g->owner == me && g->connected) g_conn_resp(s, me, addr, true, g->mtu, 0);
+                else if (g->owner != me) g_conn_resp(s, me, addr, false, 0, GATT_ERR_BUSY);
+                return true;
+            }
+            g = galloc(s);
+            if (!g) { g_conn_resp(s, me, addr, false, 0, GATT_ERR_BUSY); return true; }
+            g->addr = addr; g->owner = (int8_t)me; g->connected = false; g->mtu = 23;
+            if (be->connect(bc, addr, (uint8_t)(r.has_address_type ? r.address_type : 0), r.request_type != API_BLE_DEV_CONNECT_V3_WITHOUT_CACHE)) {
+                g->owner = -1;
+                g_conn_resp(s, me, addr, false, 0, GATT_ERR_FAIL);
+                return true;
+            }
+            api_server_push_conn_free(s);
+            break;
+        case API_BLE_DEV_DISCONNECT:
+            if (g && g->owner == me) {
+                be->disconnect(bc, addr);
+                g->owner = -1;
+                g_conn_resp(s, me, addr, false, 0, 0);
+                api_server_push_conn_free(s);
+            } else if (!g) g_conn_resp(s, me, addr, false, 0, 0);
+            break;
+        case API_BLE_DEV_PAIR:
+            if (!g || g->owner != me || !g->connected || !be->pair) { g_status(s, me, API_BLE_DEVICE_PAIRING_RESPONSE, addr, false, GATT_ERR_NOT_CONNECTED); break; }
+            if (be->pair(bc, addr)) g_status(s, me, API_BLE_DEVICE_PAIRING_RESPONSE, addr, false, GATT_ERR_FAIL);
+            break;
+        case API_BLE_DEV_UNPAIR:
+            if (!be || (g && g->owner != me)) { g_status(s, me, API_BLE_DEVICE_UNPAIRING_RESPONSE, addr, false, GATT_ERR_NOT_CONNECTED); break; }
+            s->misc_client = (int8_t)me;
+            if (be->unpair(bc, addr)) g_status(s, me, API_BLE_DEVICE_UNPAIRING_RESPONSE, addr, false, GATT_ERR_FAIL);
+            break;
+        case API_BLE_DEV_CLEAR_CACHE:
+            if (!be || (g && g->owner != me)) { g_status(s, me, API_BLE_DEVICE_CLEAR_CACHE_RESPONSE, addr, false, GATT_ERR_NOT_CONNECTED); break; }
+            s->misc_client = (int8_t)me;
+            if (be->clear_cache(bc, addr)) g_status(s, me, API_BLE_DEVICE_CLEAR_CACHE_RESPONSE, addr, false, GATT_ERR_FAIL);
+            break;
+        default: break;
+        }
+        return true;
+    }
+    case API_BLE_GATT_GET_SERVICES_REQUEST: {
+        api_ble_addr_msg_t r = {0};
+        if (!api_dec_ble_addr_msg(&r, f->body, f->len)) return true;
+        addr = r.address;
+        break;
+    }
+    case API_BLE_GATT_READ_REQUEST: case API_BLE_GATT_READ_DESCRIPTOR_REQUEST: {
+        api_ble_handle_msg_t r = {0};
+        if (!api_dec_ble_handle_msg(&r, f->body, f->len)) return true;
+        addr = r.address; handle = r.handle;
+        break;
+    }
+    case API_BLE_GATT_WRITE_REQUEST: case API_BLE_GATT_WRITE_DESCRIPTOR_REQUEST: {
+        static api_ble_write_req_t w; /* big; single-threaded server */
+        memset(&w, 0, sizeof w);
+        bool ok = f->type == API_BLE_GATT_WRITE_REQUEST ? api_dec_ble_write_req(&w, f->body, f->len) : false;
+        if (f->type == API_BLE_GATT_WRITE_DESCRIPTOR_REQUEST) {
+            api_ble_data_msg_t d;
+            memset(&d, 0, sizeof d);
+            ok = api_dec_ble_data_msg(&d, f->body, f->len);
+            w.address = d.address; w.handle = d.handle; w.response = true; w.data_len = d.data_len;
+            memcpy(w.data, d.data, d.data_len);
+        }
+        if (!ok) return true;
+        addr = w.address; handle = w.handle;
+        api_gconn_t *g = be ? gfind(s, addr) : NULL;
+        if (!g || g->owner != me || !g->connected) { g_error(s, me, addr, handle, GATT_ERR_NOT_CONNECTED); return true; }
+        if (be->write(bc, addr, (uint16_t)handle, w.data, w.data_len, w.response, f->type == API_BLE_GATT_WRITE_DESCRIPTOR_REQUEST))
+            g_error(s, me, addr, handle, GATT_ERR_FAIL);
+        return true;
+    }
+    case API_BLE_GATT_NOTIFY_REQUEST: {
+        api_ble_notify_req_t r = {0};
+        if (!api_dec_ble_notify_req(&r, f->body, f->len)) return true;
+        addr = r.address; handle = r.handle;
+        api_gconn_t *g = be ? gfind(s, addr) : NULL;
+        if (!g || g->owner != me || !g->connected) { g_error(s, me, addr, handle, GATT_ERR_NOT_CONNECTED); return true; }
+        if (be->notify(bc, addr, (uint16_t)handle, r.enable)) g_error(s, me, addr, handle, GATT_ERR_FAIL);
+        return true;
+    }
+    default: return false;
+    }
+    /* get services / read / read descriptor */
+    api_gconn_t *g = be ? gfind(s, addr) : NULL;
+    if (!g || g->owner != me || !g->connected) { g_error(s, me, addr, handle, GATT_ERR_NOT_CONNECTED); return true; }
+    int rc;
+    if (f->type == API_BLE_GATT_GET_SERVICES_REQUEST) rc = be->get_services(bc, addr);
+    else rc = be->read(bc, addr, (uint16_t)handle, f->type == API_BLE_GATT_READ_DESCRIPTOR_REQUEST);
+    if (rc) g_error(s, me, addr, handle, GATT_ERR_FAIL);
+    return true;
 }
 
 /* ---- message handling ---- */
@@ -315,7 +584,7 @@ static void on_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
         break;
     }
     default:
-        s->stats.unknown_msgs++;
+        if (!gatt_frame(s, c, f)) s->stats.unknown_msgs++;
         break;
     }
 }
@@ -453,6 +722,7 @@ int api_server_poll(api_server_t *s, int timeout_ms) {
         }
     }
     uint32_t t = now(s);
+    if (s->cfg.gatt && s->cfg.gatt->poll) s->cfg.gatt->poll(s->cfg.gatt->ctx, t);
     for (int i = 0; i < API_SERVER_MAX_CLIENTS; i++) {
         api_client_t *c = &s->clients[i];
         if (!c->used) continue;

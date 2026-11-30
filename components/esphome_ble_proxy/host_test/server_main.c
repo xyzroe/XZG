@@ -1,5 +1,5 @@
 /* Host test server: api_server + synthetic adverts through the real filter/batch.
- * usage: server_main [--port P] [--rate ADV_PER_S] [--macs N] [--timeout-ms T] [--seconds S] [--key BASE64_PSK] */
+ * usage: server_main [--port P] [--rate ADV_PER_S] [--macs N] [--timeout-ms T] [--seconds S] [--key BASE64_PSK] [--fake-gatt] */
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +7,8 @@
 #include <time.h>
 #include "api_server.h"
 #include <openssl/evp.h>
+
+const gatt_backend_t *gatt_fake_backend(void);
 
 static uint32_t now_ms(void *c) {
     (void)c;
@@ -38,7 +40,10 @@ int main(int argc, char **argv) {
     unsigned tmo = 0;
     static uint8_t psk[32];
     const char *key = NULL;
-    for (int i = 1; i + 1 < argc; i += 2) {
+    int fake_gatt = 0;
+    for (int i = 1; i < argc; i += 2) {
+        if (!strcmp(argv[i], "--fake-gatt")) { fake_gatt = 1; i--; continue; }
+        if (i + 1 >= argc) break;
         if (!strcmp(argv[i], "--port")) port = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--rate")) rate = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--macs")) macs = atoi(argv[i + 1]);
@@ -55,6 +60,7 @@ int main(int argc, char **argv) {
     cfg.esphome_version = "2025.1.0"; cfg.bluetooth_mac_address = "AA:BB:CC:DD:EE:02";
     cfg.bluetooth_proxy_feature_flags = 0x1 | 0x2 | 0x4 | 0x20; /* passive, active, remote conn, raw */
     cfg.client_timeout_ms = tmo;
+    if (fake_gatt) { cfg.gatt = gatt_fake_backend(); cfg.bluetooth_proxy_feature_flags |= 0x8 | 0x10; /* pairing, cache clearing */ }
     if (key) {
         if (EVP_DecodeBlock(psk, (const unsigned char *)key, (int)strlen(key)) != 33 || strlen(key) != 44) { fprintf(stderr, "bad --key (base64 of 32 bytes)\n"); return 1; }
         cfg.noise_psk = psk;
@@ -70,7 +76,7 @@ int main(int argc, char **argv) {
     bc.rssi_min = -127; bc.batch_ms = 100; bc.batch_max = 16;
     static bf_ctx_t bf;
     bf_init(&bf, &bc);
-    uint32_t start = now_ms(NULL), last_gen = start, last_stat = start;
+    uint32_t start = now_ms(NULL), last_gen = start, last_stat = start, last_fake = start;
     double acc = 0;
     while (!g_stop && !(seconds && now_ms(NULL) - start > (uint32_t)seconds * 1000u)) {
         api_server_poll(&srv, 5);
@@ -85,6 +91,14 @@ int main(int argc, char **argv) {
             a.rssi = (int8_t)(-40 - rand() % 50);
             a.len = (uint8_t)(10 + rand() % 40);
             for (int k = 0; k < a.len; k++) a.data[k] = (uint8_t)rand();
+            if (bf_accept(&bf, &a, t)) bf_batch_add(&bf, &a);
+        }
+        if (fake_gatt && t - last_fake >= 200) { /* the fake peripheral advertises (HA/bleak needs to "see" it) */
+            last_fake = t;
+            static const uint8_t ad[] = {2, 0x01, 0x06, 9, 0x09, 'F', 'a', 'k', 'e', 'G', 'A', 'T', 'T'};
+            bf_adv_t a;
+            memset(&a, 0, sizeof a);
+            a.addr = 0xAABBCC000001ull; a.rssi = -50; a.len = sizeof ad; memcpy(a.data, ad, sizeof ad);
             if (bf_accept(&bf, &a, t)) bf_batch_add(&bf, &a);
         }
         if (bf.batch_n && (bf_batch_due(&bf, t) || bf.batch_n >= 16)) {

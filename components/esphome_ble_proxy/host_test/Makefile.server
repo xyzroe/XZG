@@ -2,7 +2,7 @@ CC ?= cc
 SSL ?= /opt/local
 LDFLAGS = -L$(SSL)/lib -lcrypto -Wl,-rpath,$(SSL)/lib
 CFLAGS = -std=gnu99 -Wall -Wextra -Werror -g -Wno-deprecated-declarations -DNOISE_BACKEND_OPENSSL -I../src -I$(SSL)/include
-SRC = server_main.c ../src/api_server.c ../src/api_msgs.c ../src/pb.c ../src/frame.c ../src/ble_filter.c ../src/noise.c
+SRC = server_main.c gatt_fake.c ../src/api_server.c ../src/api_msgs.c ../src/pb.c ../src/frame.c ../src/ble_filter.c ../src/noise.c
 
 .PHONY: all asan clean
 all: server_main
