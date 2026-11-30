@@ -35,22 +35,10 @@ VpnConfigStruct vpnCfg;
 MqttConfigStruct mqttCfg;
 LogConfigStruct logCfg;
 
-// systemCfg.deviceId is THE device name (mDNS, DHCP, AP SSID, MQTT, HA ...). Empty = first boot: XZG-XXXX from the
-// last two bytes of the Ethernet MAC (kept in RAM; NVS stays empty until the user saves a name).
-// Older firmware stored the name as "hostname" in network-config: take it over once.
+// systemCfg.deviceId is THE device name (mDNS, DHCP, AP SSID, MQTT, HA ...).
+// Empty = first boot: XZG-XXXX from the last two bytes of the Ethernet MAC (kept in RAM, NVS stays empty).
 static void make_device_id(void)
 {
-    if (systemCfg.deviceId[0] == '\0')
-    {
-        cJSON *legacy = loadJsonFromNvs(networkConfigKey);
-        const cJSON *h = legacy ? cJSON_GetObjectItem(legacy, hostnameKey) : NULL;
-        if (cJSON_IsString(h) && h->valuestring[0])
-        {
-            strlcpy(systemCfg.deviceId, h->valuestring, sizeof(systemCfg.deviceId));
-            saveSystemConfig(&systemCfg);
-        }
-        cJSON_Delete(legacy);
-    }
     if (systemCfg.deviceId[0] == '\0')
     {
         uint8_t mac[6] = {0};

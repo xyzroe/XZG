@@ -22,7 +22,7 @@ static esp_err_t backup_get(httpd_req_t *req)
     cJSON *root = cJSON_CreateObject(), *cfg = cJSON_AddObjectToObject(root, "cfg");
     cJSON_AddStringToObject(root, "format", BACKUP_FORMAT);
     cJSON_AddNumberToObject(root, "version", 1);
-    cJSON_AddStringToObject(root, "deviceId", systemCfg.deviceId);
+    cJSON_AddStringToObject(root, deviceIdKey, systemCfg.deviceId);
     cJSON_AddStringToObject(root, "firmware", VERSION);
 
     nvs_iterator_t it = NULL;

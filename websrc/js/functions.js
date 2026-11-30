@@ -1,7 +1,7 @@
 const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden";
-var hostName = "XZG"; // page title suffix, replaced by the device hostname once known
+var hostName = "XZG"; // page title suffix, replaced by the Device ID once known
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
 const clearApiLink = "/api?action=";
@@ -1234,7 +1234,7 @@ function dataReplace(values, navOnly = false) {
         document.querySelectorAll(".zfs_thread").forEach((card) => card.classList.add("selected"));
       }
     }
-    if (property == "hostname" && values[property]) {
+    if (property == "deviceId" && values[property]) {
       hostName = values[property];
     }
     if (property === "uart1On" || property === "uart2On") {
