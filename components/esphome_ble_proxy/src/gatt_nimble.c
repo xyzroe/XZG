@@ -122,6 +122,7 @@ static void op_done(link_t *l)
 }
 static void op_fail(link_t *l, uint16_t handle, int rc)
 {
+    ESP_LOGW(TAG, "op fail h=%u rc=%d step=%u kind=%u", handle, rc, l->nstep, l->qn ? l->q[l->qh].kind : 99);
     oput(E_ERR, l->addr, handle, map_err(rc), 0, NULL, 0);
     op_done(l);
 }
@@ -155,9 +156,9 @@ static void disc_next_desc(link_t *l)
 {
     api_gatt_service_t *s = l->cur;
     while (l->ichr < s->n_chars) {
-        uint16_t start = (uint16_t)(s->chars[l->ichr].handle + 1);
+        uint16_t start = (uint16_t)s->chars[l->ichr].handle;   /* NimBLE sends start+1: pass the value handle */
         uint16_t end = (l->ichr + 1 < s->n_chars) ? (uint16_t)(l->cdef[l->ichr + 1] - 1) : l->svcs[l->isvc].end;
-        if (start > end) { l->ichr++; continue; }
+        if (start >= end) { l->ichr++; continue; }
         int rc = ble_gattc_disc_all_dscs(l->conn, start, end, dsc_cb, NULL);
         if (rc) disc_finish(l, rc);
         return;
@@ -302,7 +303,7 @@ static int ndecl_cb(uint16_t ch, const struct ble_gatt_error *er, const struct b
     if (er->status == 0) { if (c && c->val_handle == h) l->nprops = c->properties; return 0; }
     if (er->status == BLE_HS_EDONE && l->nprops) {
         l->nstep = 2;
-        int rc = ble_gattc_disc_all_dscs(l->conn, h + 1, 0xFFFF, ndsc_cb, NULL);
+        int rc = ble_gattc_disc_all_dscs(l->conn, h, 0xFFFF, ndsc_cb, NULL);
         if (rc) { l->nstep = 3; op_fail(l, h, rc); }
         return 0;
     }
