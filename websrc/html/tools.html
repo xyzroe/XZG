@@ -111,30 +111,26 @@
                     <div class="card">
                         <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#folder2-open" /></svg><span data-i18n="p.to.fb"></span></div>
                         <div class="card-body">
-                            <table id="filelist" class="table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="col-min-width"></th>
-                                        <th scope="col" data-i18n="p.to.fn"></th>
-                                        <th scope="col" data-i18n="p.to.s"></th>
-                                        <th scope="col" class="col-min-width text-end"></th>
-                                    </tr>
-                                </thead>
-                            </table>
-                            <form method="POST" action="saveFile">
-                                <div class="form-group">
-                                    <div><label for="file">File : <span id="title"></span></label><input type="hidden"
-                                            name="filename" id="filename" value=""></div><textarea
-                                        class="form-control mb-2" id="config_file" name="file" rows="10"></textarea>
-                                </div>
-                                <div class="row cmd_row"><button type="submit"
-                                        class="btn btn-outline-primary col-6 mt-4" data-i18n="c.save"></button>
-                                </div>
-                            </form>
+                            <nav id="fbCrumbs" class="mb-2"></nav>
+                            <div class="progress mb-2" style="height: 8px" title=""><div id="fbSpace" class="progress-bar"></div></div>
+                            <div id="fbSpaceTxt" class="small text-muted mb-2"></div>
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                <label class="btn btn-sm btn-outline-primary mb-0"><span data-i18n="p.to.fbu"></span><input type="file" hidden onchange="fbUpload(this)"></label>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-i18n="p.to.fbn" onclick="fbMkdir()"></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-i18n="p.to.fbr" onclick="fbList()"></button>
+                            </div>
+                            <div class="progress mb-2" style="height: 6px" hidden id="fbUpWrap"><div id="fbUp" class="progress-bar bg-success"></div></div>
+                            <table id="filelist" class="table table-sm align-middle"><tbody></tbody></table>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+</div>
+<div class="modal fade" id="fbView" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h6 class="modal-title" id="fbViewT"></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body"><pre id="fbViewB" class="small mb-0" style="white-space: pre-wrap; word-break: break-all"></pre></div>
+    </div></div>
 </div>

@@ -251,8 +251,6 @@
       "czc": "Zigbee csatlakozás ellenőrzése",
       "czv": "Zigbee verzió ellenőrzése",
       "fb": "Fájlböngésző",
-      "fn": "Fájlnév",
-      "s": "Méret",
       "egu": "ESP32",
       "efu": "ESP32 kézi flashelése",
       "cf": "Válassz firmware fájlt...",

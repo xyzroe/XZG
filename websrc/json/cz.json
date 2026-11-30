@@ -251,8 +251,6 @@
       "czc": "Zkontrolovat připojení Zigbee",
       "czv": "Zkontrolovat verzi Zigbee",
       "fb": "Prohlížeč souborů",
-      "fn": "Název souboru",
-      "s": "Velikost",
       "egu": "ESP32",
       "efu": "Ruční flashování ESP32",
       "cf": "Vybrat soubor s firmwarem...",

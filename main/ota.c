@@ -54,7 +54,10 @@ static esp_err_t fail(httpd_req_t *req, const char *msg)
     return ESP_FAIL;
 }
 
-static esp_err_t update_handler(httpd_req_t *req)
+static volatile bool s_busy;
+bool ota_busy(void) { return s_busy; }
+
+static esp_err_t update_inner(httpd_req_t *req)
 {
     char *buf = malloc(OTA_BUF_SIZE);
     if (!buf)
@@ -161,6 +164,14 @@ static esp_err_t update_handler(httpd_req_t *req)
     httpd_resp_sendstr(req, "OK");
     schedule_restart();
     return ESP_OK;
+}
+
+static esp_err_t update_handler(httpd_req_t *req)
+{
+    s_busy = true;
+    esp_err_t r = update_inner(req);
+    s_busy = false;
+    return r;
 }
 
 esp_err_t ota_register(httpd_handle_t server)

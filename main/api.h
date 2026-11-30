@@ -86,13 +86,13 @@ enum API_ACTION_t
     API_GET_PARAM,
     API_STARTWIFISCAN,
     API_WIFISCANSTATUS,
-    API_GET_FILELIST,
-    API_GET_FILE,
+    API_RESERVED_4, // was the file list (now /fs/*), numbers must stay stable
+    API_RESERVED_5,
     API_SEND_HEX,
     API_WIFICONNECTSTAT,
     API_CMD,
     API_GET_LOG,
-    API_DEL_FILE,
+    API_RESERVED_10,
 };
 
 // Must match `commands` in websrc/js/functions.js

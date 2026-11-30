@@ -77,12 +77,9 @@ const api = {
     API_GET_PARAM: 1,
     API_STARTWIFISCAN: 2,
     API_WIFISCANSTATUS: 3,
-    API_GET_FILELIST: 4,
-    API_GET_FILE: 5,
     API_SEND_HEX: 6,
     API_WIFICONNECTSTAT: 7,
     API_CMD: 8,
-      API_DEL_FILE: 10, //,
     //API_FLASH_ZB: 11
   },
   pages: pages,
@@ -529,34 +526,6 @@ serial:
   $("#generatedFile").val(result);
 }
 
-function fillFileTable(files) {
-  const icon_file = `<svg class="card_icon file_icon" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#file" /></svg>`;
-  //const icon_del = `<svg class="card_icon del_icon" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#magic" /></svg>`;
-  const icon_del = `❌`;
-  files.forEach((elem) => {
-    //.slice(0, files.length - 1)
-    if (elem.size > 0) {
-      let $row = $("<tr>").appendTo("#filelist");
-      $("<td class='col-min-width'>" + icon_file + "</td>").appendTo($row);
-      $(
-        "<td><a href='#config_file' onClick=\"readFile(event, '" +
-          elem.filename +
-          "');\">" +
-          elem.filename +
-          "</a></td>"
-      ).appendTo($row);
-      $("<td>" + elem.size + "B</td>").appendTo($row);
-      $(
-        "<td class='text-end col-min-width'><a href='' style='text-decoration: none !important;' onClick=\"delFile(event, '" +
-          elem.filename +
-          "');\">" +
-          icon_del +
-          "</a></td>"
-      ).appendTo($row);
-    }
-  });
-}
-
 function sendHex() {
   let hex = $("#sendHex").val().toUpperCase();
   let hexSize = hex.split(" ").length;
@@ -705,7 +674,7 @@ function loadPage(url) {
       });
       break;
     case api.pages.API_PAGE_TOOLS.str:
-      apiGetPage(api.pages.API_PAGE_TOOLS, partsPageInit);
+      apiGetPage(api.pages.API_PAGE_TOOLS, () => { partsPageInit(); fbList(FB_ROOT); });
       break;
     case api.pages.API_PAGE_HARDWARE.str:
       apiGetPage(api.pages.API_PAGE_HARDWARE, hardwarePageInit);
@@ -3076,20 +3045,82 @@ function SeqInputDsblFw(state) {
   //$('#div_show2').toggle(this.checked);
 }
 
-function readFile(event, file) {
-  event.preventDefault();
-  $("#config_file").val("Loading file: " + file);
-  $.get(apiLink + api.actions.API_GET_FILE + "&filename=" + file, function (data) {
-    $("#title").text(file);
-    $("#filename").val(file);
-    $("#config_file").val(data);
-  });
+// ---------- Tools page: file manager (/fs/*) ----------
+const FB_ROOT = "/fs_data";
+let fbPath = FB_ROOT;
+const fbEnc = (p) => encodeURIComponent(p).replace(/%2F/g, "/");
+const fbSize = (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB");
+function fbErr(x) {
+  alert(i18next.t("p.to.fbe") + ": " + (x.responseText || x.statusText || x.status));
 }
-
-function delFile(event, file) {
-  event.preventDefault();
-  $("#config_file").val("Deleted file: " + file);
-  $.get(apiLink + api.actions.API_DEL_FILE + "&filename=" + file, function (data) {});
+function fbList(path) {
+  if (path) fbPath = path;
+  $.getJSON("/fs/list?path=" + fbEnc(fbPath))
+    .done((d) => {
+      fbPath = d.path;
+      const $c = $("#fbCrumbs").empty();
+      const parts = fbPath.slice(FB_ROOT.length).split("/").filter(Boolean);
+      let acc = FB_ROOT;
+      [""].concat(parts).forEach((seg, i) => {
+        if (i) acc += "/" + seg;
+        const p = acc;
+        if (i) $c.append(" / ");
+        $("<a>", { href: "#" }).text(i ? seg : "/").on("click", (e) => { e.preventDefault(); fbList(p); }).appendTo($c);
+      });
+      const pct = d.total ? Math.round((d.used * 100) / d.total) : 0;
+      $("#fbSpace").css("width", pct + "%").toggleClass("bg-danger", pct > 90);
+      $("#fbSpaceTxt").text(i18next.t("p.to.fbs", { u: fbSize(d.used), t: fbSize(d.total), f: fbSize(d.total - d.used) }));
+      const $t = $("#filelist tbody").empty();
+      if (fbPath !== FB_ROOT) {
+        const up = fbPath.slice(0, fbPath.lastIndexOf("/")) || FB_ROOT;
+        $("<tr><td>📁</td><td colspan=3></td></tr>").appendTo($t).find("td:eq(1)").append($("<a>", { href: "#" }).text("..").on("click", (e) => { e.preventDefault(); fbList(up); }));
+      }
+      d.items.forEach((it) => {
+        const full = fbPath + "/" + it.n;
+        const $r = $("<tr>").appendTo($t);
+        $("<td class='col-min-width'>").text(it.d ? "📁" : "📄").appendTo($r);
+        const $n = $("<td>").appendTo($r);
+        const $a = $("<a>", { href: it.d ? "#" : "/fs/get?dl=1&path=" + fbEnc(full) }).text(it.n).appendTo($n);
+        if (it.d) $a.on("click", (e) => { e.preventDefault(); fbList(full); });
+        $("<td>").text(it.d ? "" : fbSize(it.s)).appendTo($r);
+        const $b = $("<td class='text-end text-nowrap'>").appendTo($r);
+        if (!it.d && it.s <= 65536 && /\.(txt|json|html?|css|js|csv|log|conf|md)$/i.test(it.n)) {
+          $("<button>", { class: "btn btn-sm btn-outline-secondary me-1", title: i18next.t("p.to.fbv") }).text("👁").on("click", () => fbView(full)).appendTo($b);
+        }
+        $("<button>", { class: "btn btn-sm btn-outline-danger", title: i18next.t("p.to.fbx") }).text("✖").on("click", () => fbDel(full, it)).appendTo($b);
+      });
+      $(".masonry").masonry();
+    })
+    .fail((x) => { if (fbPath !== FB_ROOT) { fbPath = FB_ROOT; fbList(); } else fbErr(x); });
+}
+function fbView(full) {
+  $.ajax({ url: "/fs/get?path=" + fbEnc(full), dataType: "text" }).done((t) => {
+    $("#fbViewT").text(full);
+    $("#fbViewB").text(t);
+    bootstrap.Modal.getOrCreateInstance("#fbView").show();
+  }).fail(fbErr);
+}
+function fbDel(full, it) {
+  const warn = !it.d && /\.(gz|html?|css|js|ico|svg)$/i.test(it.n);
+  if (!confirm(i18next.t(warn ? "p.to.fbw" : "p.to.fbd", { n: it.n }))) return;
+  $.post("/fs/del?path=" + fbEnc(full)).done(() => fbList()).fail(fbErr);
+}
+function fbMkdir() {
+  const n = (prompt(i18next.t("p.to.fbm")) || "").trim();
+  if (!n) return;
+  if (/[\/\\]/.test(n)) return alert(i18next.t("p.to.fbe"));
+  $.post("/fs/mkdir?path=" + fbEnc(fbPath + "/" + n)).done(() => fbList()).fail(fbErr);
+}
+function fbUpload(input) {
+  const f = input.files[0];
+  input.value = "";
+  if (!f) return;
+  $("#fbUpWrap").prop("hidden", false);
+  $("#fbUp").css("width", "0%");
+  $.ajax({
+    type: "POST", url: "/fs/put?path=" + fbEnc(fbPath + "/" + f.name), data: f, processData: false, contentType: "application/octet-stream",
+    xhr: () => { const x = $.ajaxSettings.xhr(); x.upload.onprogress = (e) => e.lengthComputable && $("#fbUp").css("width", (e.loaded * 100) / e.total + "%"); return x; },
+  }).done(() => fbList()).fail(fbErr).always(() => setTimeout(() => $("#fbUpWrap").prop("hidden", true), 800));
 }
 
 // ---- UARTs page: radio role + identity cache per UART (/api?param=radioInfo) ----

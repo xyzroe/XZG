@@ -1,6 +1,7 @@
 #include "api.h"
 #include "wg.h"
 #include "backup.h"
+#include "fsapi.h"
 #include "partmgr.h"
 #include "driver/gpio.h"
 
@@ -819,45 +820,6 @@ static esp_err_t api_page(httpd_req_t *req, int page)
     return send_json(req, json);
 }
 
-// ---------- Files ----------
-
-static void list_dir(const char *dir, const char *rel, cJSON *arr)
-{
-    DIR *d = opendir(dir);
-    if (!d)
-    {
-        return;
-    }
-    struct dirent *e;
-    char path[320], relPath[320];
-    while ((e = readdir(d)) != NULL)
-    {
-        snprintf(path, sizeof(path), "%.60s/%.255s", dir, e->d_name);
-        snprintf(relPath, sizeof(relPath), "%.60s/%.255s", rel, e->d_name);
-        if (e->d_type == DT_DIR)
-        {
-            list_dir(path, relPath, arr);
-            continue;
-        }
-        struct stat st;
-        cJSON *f = cJSON_CreateObject();
-        cJSON_AddStringToObject(f, "filename", relPath);
-        cJSON_AddNumberToObject(f, "size", stat(path, &st) == 0 ? st.st_size : 0);
-        cJSON_AddItemToArray(arr, f);
-    }
-    closedir(d);
-}
-
-static bool safe_fs_path(const char *name, char *out, size_t size)
-{
-    if (name[0] != '/' || strstr(name, ".."))
-    {
-        return false;
-    }
-    snprintf(out, size, "/fs_data%s", name);
-    return true;
-}
-
 // ---------- Commands ----------
 
 static int cmd_uart_idx(const char *query)
@@ -1166,31 +1128,6 @@ static esp_err_t api_get_handler(httpd_req_t *req)
             cJSON_AddItemToObject(res, "wifi", list);
         }
         return send_json(req, res);
-    }
-    case API_GET_FILELIST:
-    {
-        cJSON *res = cJSON_CreateObject();
-        list_dir("/fs_data", "", cJSON_AddArrayToObject(res, "files"));
-        return send_json(req, res);
-    }
-    case API_GET_FILE:
-    case API_DEL_FILE:
-    {
-        char path[FILE_PATH_MAX];
-        if (httpd_query_key_value(query, "filename", val, sizeof(val)) != ESP_OK)
-        {
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing filename");
-        }
-        url_decode(val);
-        if (!safe_fs_path(val, path, sizeof(path)))
-        {
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad filename");
-        }
-        if (action == API_DEL_FILE)
-        {
-            return httpd_resp_sendstr(req, unlink(path) == 0 ? "ok" : "error");
-        }
-        return send_file(req, path);
     }
     case API_CMD:
         return api_cmd(req, query);
@@ -1536,6 +1473,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(events_register(server));
     CHECK(netlog_register(server));
     CHECK(backup_register(server));
+    CHECK(fsapi_register(server));
     CHECK(partmgr_register(server));
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
     CHECK(httpd_register_uri_handler(server, &save_params_uri));
