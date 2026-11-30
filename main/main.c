@@ -35,16 +35,17 @@ VpnConfigStruct vpnCfg;
 MqttConfigStruct mqttCfg;
 LogConfigStruct logCfg;
 
-// XZG-XXXX from the last two bytes of the Ethernet MAC (same scheme as XZG)
+// The device id IS the hostname (Device ID card on General). Only an empty hostname (first boot) falls back to
+// XZG-XXXX from the last two bytes of the Ethernet MAC (kept in RAM; NVS stays empty until the user saves a name).
 static void make_device_id(void)
 {
-    uint8_t mac[6] = {0};
-    esp_read_mac(mac, ESP_MAC_ETH);
-    snprintf(vars.deviceId, sizeof(vars.deviceId), "XZG-%02X%02X", mac[4], mac[5]);
     if (networkCfg.hostname[0] == '\0')
     {
-        strlcpy(networkCfg.hostname, vars.deviceId, sizeof(networkCfg.hostname));
+        uint8_t mac[6] = {0};
+        esp_read_mac(mac, ESP_MAC_ETH);
+        snprintf(networkCfg.hostname, sizeof(networkCfg.hostname), "XZG-%02X%02X", mac[4], mac[5]);
     }
+    strlcpy(vars.deviceId, networkCfg.hostname, sizeof(vars.deviceId));
 }
 
 static void hardware_init(void)
