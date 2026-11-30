@@ -19,6 +19,15 @@ const char *api_msg_name(uint32_t id)
     case 33: return "SwitchCommandRequest"; case 36: return "GetTimeRequest";
     case 37: return "GetTimeResponse"; case 38: return "SubscribeHomeAssistantStatesRequest";
     case 66: return "SubscribeBluetoothLEAdvertisementsRequest";
+    case 68: return "BluetoothDeviceRequest"; case 69: return "BluetoothDeviceConnectionResponse";
+    case 70: return "BluetoothGATTGetServicesRequest"; case 71: return "BluetoothGATTGetServicesResponse";
+    case 72: return "BluetoothGATTGetServicesDoneResponse"; case 73: return "BluetoothGATTReadRequest";
+    case 74: return "BluetoothGATTReadResponse"; case 75: return "BluetoothGATTWriteRequest";
+    case 76: return "BluetoothGATTReadDescriptorRequest"; case 77: return "BluetoothGATTWriteDescriptorRequest";
+    case 78: return "BluetoothGATTNotifyRequest"; case 79: return "BluetoothGATTNotifyDataResponse";
+    case 82: return "BluetoothGATTErrorResponse"; case 83: return "BluetoothGATTWriteResponse";
+    case 84: return "BluetoothGATTNotifyResponse"; case 85: return "BluetoothDevicePairingResponse";
+    case 86: return "BluetoothDeviceUnpairingResponse"; case 88: return "BluetoothDeviceClearCacheResponse";
     case 80: return "SubscribeBluetoothConnectionsFreeRequest";
     case 81: return "BluetoothConnectionsFreeResponse";
     case 93: return "BluetoothLERawAdvertisementsResponse";
@@ -260,4 +269,270 @@ bool api_dec_conn_free_resp(api_conn_free_resp_t *m, const uint8_t *buf, size_t 
         if (m->n_allocated < API_CONN_ALLOC_MAX) m->allocated[m->n_allocated++] = v;
     }
     DEC_END()
+}
+
+/* ================= GATT / device messages ================= */
+#define BASE_HI_MASK 0xFFFF0000FFFFFFFFull
+#define BASE_HI 0x0000000000001000ull
+#define BASE_LO 0x800000805F9B34FBull
+
+static void uuid_expand(api_uuid_t *id) { id->u[0] = BASE_HI | ((uint64_t)id->short_uuid << 32); id->u[1] = BASE_LO; }
+
+static int hexv(char c)
+{ if (c >= '0' && c <= '9') return c - '0'; if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10; return -1; }
+
+bool api_uuid_from_str(api_uuid_t *out, const char *s)
+{
+    uint8_t nib[32]; unsigned n = 0;
+    memset(out, 0, sizeof *out);
+    for (; *s; s++) {
+        if (*s == '-' && n >= 8) continue;
+        int v = hexv(*s);
+        if (v < 0 || n >= 32) return false;
+        nib[n++] = (uint8_t)v;
+    }
+    if (n == 4 || n == 8) {
+        uint32_t v = 0; for (unsigned i = 0; i < n; i++) v = (v << 4) | nib[i];
+        if (!v) return false;
+        out->short_uuid = v; uuid_expand(out); return true;
+    }
+    if (n != 32) return false;
+    for (unsigned i = 0; i < 32; i++) out->u[i / 16] = (out->u[i / 16] << 4) | nib[i];
+    if ((out->u[0] & BASE_HI_MASK) == BASE_HI && out->u[1] == BASE_LO && (out->u[0] >> 32)) out->short_uuid = (uint32_t)(out->u[0] >> 32);
+    return true;
+}
+
+int api_uuid_to_str128(const api_uuid_t *id, char *out, size_t cap)
+{
+    static const char hx[] = "0123456789abcdef";
+    api_uuid_t t = *id; if (t.short_uuid) uuid_expand(&t);
+    if (cap < API_UUID_STR) return -1;
+    size_t o = 0;
+    for (unsigned i = 0; i < 32; i++) {
+        if (i == 8 || i == 12 || i == 16 || i == 20) out[o++] = '-';
+        out[o++] = hx[(t.u[i / 16] >> (60 - 4 * (i % 16))) & 0xF];
+    }
+    out[o] = 0; return (int)o;
+}
+
+int api_uuid_to_str(const api_uuid_t *id, char *out, size_t cap)
+{
+    uint32_t sv = id->short_uuid;
+    if (!sv && (id->u[0] & BASE_HI_MASK) == BASE_HI && id->u[1] == BASE_LO) sv = (uint32_t)(id->u[0] >> 32);
+    if (sv) {
+        int d = sv > 0xFFFF ? 8 : 4;
+        if (cap < (size_t)d + 1) return -1;
+        for (int i = 0; i < d; i++) out[i] = "0123456789abcdef"[(sv >> (4 * (d - 1 - i))) & 0xF];
+        out[d] = 0; return d;
+    }
+    return api_uuid_to_str128(id, out, cap);
+}
+
+static void wi32(pb_writer_t *w, uint32_t f, int32_t v) { if (v) pb_w_varint(w, f, (uint64_t)(int64_t)v); }
+static void w_addr(pb_writer_t *w, uint64_t a) { wu(w, 1, a); }
+static void w_short(pb_writer_t *w, const api_uuid_t *id, uint32_t f) { if (id->short_uuid) pb_w_varint(w, f, id->short_uuid); }
+static void w_uuid(pb_writer_t *w, const api_uuid_t *id, uint32_t f_uuid, uint32_t f_short)
+{
+    if (id->short_uuid) return; /* emitted by w_short() after the other fields (field-number order) */
+    (void)f_short;
+    if (!id->u[0] && !id->u[1]) return;
+    size_t mk = pb_w_begin(w, f_uuid);
+    uint8_t t[10]; size_t n;
+    for (int i = 0; i < 2; i++) {
+        n = pb_put_varint(t, sizeof t, id->u[i]);
+        if (w->len + n > w->cap) { w->overflow = true; break; }
+        memcpy(w->buf + w->len, t, n); w->len += n;
+    }
+    pb_w_end(w, mk);
+}
+/* UUID field decoders (packed or unpacked uint64 list) */
+static bool r_uuid_list(pb_reader_t *r, uint32_t wt, api_uuid_t *id, unsigned *cnt)
+{
+    if (wt == PB_VARINT) { uint64_t v = pb_r_varint(r); if (*cnt < 2) id->u[(*cnt)++] = v; return !r->error; }
+    const uint8_t *p; size_t n;
+    if (!pb_r_bytes(r, &p, &n)) return false;
+    while (n) {
+        uint64_t v; size_t c = pb_get_varint(p, n, &v);
+        if (!c) return false;
+        p += c; n -= c; if (*cnt < 2) id->u[(*cnt)++] = v;
+    }
+    return true;
+}
+
+/* ---- device ---- */
+int api_enc_ble_device_req(const api_ble_device_req_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN w_addr(&w, m->address); wu(&w, 2, m->request_type); wb(&w, 3, m->has_address_type); wu(&w, 4, m->address_type); ENC_END }
+bool api_dec_ble_device_req(api_ble_device_req_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_device_req_t)
+  else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_U32(2, request_type) F_BOOL(3, has_address_type) F_U32(4, address_type) DEC_END() }
+
+int api_enc_ble_device_conn_resp(const api_ble_device_conn_resp_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN w_addr(&w, m->address); wb(&w, 2, m->connected); wu(&w, 3, m->mtu); wi32(&w, 4, m->error); ENC_END }
+bool api_dec_ble_device_conn_resp(api_ble_device_conn_resp_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_device_conn_resp_t)
+  else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_BOOL(2, connected) F_U32(3, mtu)
+  else if (f == 4 && wt == PB_VARINT) m->error = (int32_t)pb_r_varint(&r);
+  DEC_END() }
+
+int api_enc_ble_addr_msg(const api_ble_addr_msg_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN w_addr(&w, m->address); ENC_END }
+bool api_dec_ble_addr_msg(api_ble_addr_msg_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_addr_msg_t) else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r); DEC_END() }
+
+int api_enc_ble_handle_msg(const api_ble_handle_msg_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN w_addr(&w, m->address); wu(&w, 2, m->handle); ENC_END }
+bool api_dec_ble_handle_msg(api_ble_handle_msg_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_handle_msg_t) else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_U32(2, handle) DEC_END() }
+
+/* data field: n > API_GATT_DATA_MAX -> fail */
+static bool r_data(pb_reader_t *r, uint8_t *dst, uint16_t *len)
+{
+    const uint8_t *p; size_t n;
+    if (!pb_r_bytes(r, &p, &n) || n > API_GATT_DATA_MAX) { r->error = true; return false; }
+    memcpy(dst, p, n); *len = (uint16_t)n; return true;
+}
+int api_enc_ble_data_msg(const api_ble_data_msg_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN if (m->data_len > API_GATT_DATA_MAX) return -1;
+  w_addr(&w, m->address); wu(&w, 2, m->handle); if (m->data_len) pb_w_bytes(&w, 3, m->data, m->data_len); ENC_END }
+bool api_dec_ble_data_msg(api_ble_data_msg_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_data_msg_t) else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_U32(2, handle) else if (f == 3 && wt == PB_LEN) r_data(&r, m->data, &m->data_len); DEC_END() }
+
+int api_enc_ble_write_req(const api_ble_write_req_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN if (m->data_len > API_GATT_DATA_MAX) return -1;
+  w_addr(&w, m->address); wu(&w, 2, m->handle); wb(&w, 3, m->response);
+  if (m->data_len) pb_w_bytes(&w, 4, m->data, m->data_len); ENC_END }
+bool api_dec_ble_write_req(api_ble_write_req_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_write_req_t) else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_U32(2, handle) F_BOOL(3, response) else if (f == 4 && wt == PB_LEN) r_data(&r, m->data, &m->data_len); DEC_END() }
+
+int api_enc_ble_notify_req(const api_ble_notify_req_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN w_addr(&w, m->address); wu(&w, 2, m->handle); wb(&w, 3, m->enable); ENC_END }
+bool api_dec_ble_notify_req(api_ble_notify_req_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_notify_req_t) else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_U32(2, handle) F_BOOL(3, enable) DEC_END() }
+
+int api_enc_ble_gatt_error(const api_ble_gatt_error_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN w_addr(&w, m->address); wu(&w, 2, m->handle); wi32(&w, 3, m->error); ENC_END }
+bool api_dec_ble_gatt_error(api_ble_gatt_error_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_gatt_error_t) else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_U32(2, handle) else if (f == 3 && wt == PB_VARINT) m->error = (int32_t)pb_r_varint(&r); DEC_END() }
+
+int api_enc_ble_status_resp(const api_ble_status_resp_t *m, uint8_t *buf, size_t cap)
+{ ENC_BEGIN w_addr(&w, m->address); wb(&w, 2, m->ok); wi32(&w, 3, m->error); ENC_END }
+bool api_dec_ble_status_resp(api_ble_status_resp_t *m, const uint8_t *buf, size_t len)
+{ DEC_BEGIN(m, api_ble_status_resp_t) else if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+  F_BOOL(2, ok) else if (f == 3 && wt == PB_VARINT) m->error = (int32_t)pb_r_varint(&r); DEC_END() }
+
+/* ---- services ---- */
+static void enc_service(pb_writer_t *w, const api_gatt_service_t *s)
+{
+    size_t ms = pb_w_begin(w, 2);
+    w_uuid(w, &s->uuid, 1, 4); wu(w, 2, s->handle);
+    for (unsigned i = 0; i < s->n_chars && i < API_GATT_CHARS_MAX; i++) {
+        const api_gatt_char_t *c = &s->chars[i];
+        size_t mc = pb_w_begin(w, 3);
+        w_uuid(w, &c->uuid, 1, 5); wu(w, 2, c->handle); wu(w, 3, c->properties);
+        for (unsigned j = 0; j < c->n_descs && j < API_GATT_DESCS_MAX; j++) {
+            size_t md = pb_w_begin(w, 4);
+            w_uuid(w, &c->descs[j].uuid, 1, 3); wu(w, 2, c->descs[j].handle); w_short(w, &c->descs[j].uuid, 3);
+            pb_w_end(w, md);
+        }
+        w_short(w, &c->uuid, 5);
+        pb_w_end(w, mc);
+    }
+    w_short(w, &s->uuid, 4);
+    pb_w_end(w, ms);
+}
+/* NB: a nested message must be < 16384 bytes (pb_w_begin limit) - far above API_GATT_CHARS_MAX*~150 B. */
+
+int api_enc_gatt_services_fill(uint64_t address, const api_gatt_service_t *svc, size_t n, uint8_t *buf, size_t cap, size_t *consumed)
+{
+    pb_writer_t w; pb_w_init(&w, buf, cap);
+    w_addr(&w, address);
+    size_t i = 0;
+    for (; i < n; i++) {
+        size_t keep = w.len;
+        enc_service(&w, &svc[i]);
+        if (w.overflow) { w.overflow = false; w.len = keep; break; }
+    }
+    if (consumed) *consumed = i;
+    if (i == 0 && n) return -1;
+    return (int)w.len;
+}
+int api_enc_gatt_services_resp(const api_gatt_services_resp_t *m, uint8_t *buf, size_t cap)
+{
+    size_t c; unsigned n = m->n_svc > API_GATT_SVC_MAX ? API_GATT_SVC_MAX : m->n_svc;
+    int l = api_enc_gatt_services_fill(m->address, m->svc, n, buf, cap, &c);
+    return (l < 0 || c != n) ? -1 : l;
+}
+
+static bool dec_uuid_fields(pb_reader_t *r, uint32_t f, uint32_t wt, uint32_t f_uuid, uint32_t f_short, api_uuid_t *id, unsigned *cnt, bool *handled)
+{
+    *handled = true;
+    if (f == f_uuid && (wt == PB_LEN || wt == PB_VARINT)) return r_uuid_list(r, wt, id, cnt);
+    if (f == f_short && wt == PB_VARINT) { id->short_uuid = ru32(r); return true; }
+    *handled = false; return true;
+}
+static bool dec_desc(api_gatt_desc_t *d, const uint8_t *buf, size_t len)
+{
+    memset(d, 0, sizeof *d); pb_reader_t r; pb_r_init(&r, buf, len); uint32_t f, wt; unsigned cnt = 0; bool h;
+    while (pb_r_next(&r, &f, &wt)) {
+        if (!dec_uuid_fields(&r, f, wt, 1, 3, &d->uuid, &cnt, &h)) return false;
+        if (h) continue;
+        if (f == 2 && wt == PB_VARINT) d->handle = ru32(&r); else pb_r_skip(&r, wt);
+    }
+    if (d->uuid.short_uuid) uuid_expand(&d->uuid);
+    return !r.error;
+}
+static bool dec_char(api_gatt_char_t *c, const uint8_t *buf, size_t len)
+{
+    memset(c, 0, sizeof *c); pb_reader_t r; pb_r_init(&r, buf, len); uint32_t f, wt; unsigned cnt = 0; bool h;
+    while (pb_r_next(&r, &f, &wt)) {
+        if (!dec_uuid_fields(&r, f, wt, 1, 5, &c->uuid, &cnt, &h)) return false;
+        if (h) continue;
+        if (f == 2 && wt == PB_VARINT) c->handle = ru32(&r);
+        else if (f == 3 && wt == PB_VARINT) c->properties = ru32(&r);
+        else if (f == 4 && wt == PB_LEN) {
+            const uint8_t *p; size_t n;
+            if (!pb_r_bytes(&r, &p, &n)) return false;
+            if (c->n_descs < API_GATT_DESCS_MAX) { if (!dec_desc(&c->descs[c->n_descs], p, n)) return false; c->n_descs++; }
+        } else pb_r_skip(&r, wt);
+    }
+    if (c->uuid.short_uuid) uuid_expand(&c->uuid);
+    return !r.error;
+}
+static bool dec_service(api_gatt_service_t *s, const uint8_t *buf, size_t len)
+{
+    memset(s, 0, sizeof *s); pb_reader_t r; pb_r_init(&r, buf, len); uint32_t f, wt; unsigned cnt = 0; bool h;
+    while (pb_r_next(&r, &f, &wt)) {
+        if (!dec_uuid_fields(&r, f, wt, 1, 4, &s->uuid, &cnt, &h)) return false;
+        if (h) continue;
+        if (f == 2 && wt == PB_VARINT) s->handle = ru32(&r);
+        else if (f == 3 && wt == PB_LEN) {
+            const uint8_t *p; size_t n;
+            if (!pb_r_bytes(&r, &p, &n)) return false;
+            if (s->n_chars < API_GATT_CHARS_MAX) { if (!dec_char(&s->chars[s->n_chars], p, n)) return false; s->n_chars++; }
+        } else pb_r_skip(&r, wt);
+    }
+    if (s->uuid.short_uuid) uuid_expand(&s->uuid);
+    return !r.error;
+}
+bool api_dec_gatt_services_resp(api_gatt_services_resp_t *m, const uint8_t *buf, size_t len)
+{
+    memset(m, 0, sizeof *m);
+    pb_reader_t r; pb_r_init(&r, buf, len); uint32_t f, wt;
+    while (pb_r_next(&r, &f, &wt)) {
+        if (f == 1 && wt == PB_VARINT) m->address = pb_r_varint(&r);
+        else if (f == 2 && wt == PB_LEN) {
+            const uint8_t *p; size_t n;
+            if (!pb_r_bytes(&r, &p, &n)) return false;
+            if (m->n_svc < API_GATT_SVC_MAX) { if (!dec_service(&m->svc[m->n_svc], p, n)) return false; m->n_svc++; }
+        } else pb_r_skip(&r, wt);
+    }
+    return !r.error;
 }
