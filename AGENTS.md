@@ -4,12 +4,13 @@ Guide for AI agents and humans working on this repo. Keep it current when you ch
 
 ## What this is
 Rewrite of the XZG Zigbee/serial gateway firmware (sibling repo `../XZG`, Arduino + PlatformIO, upstream
-`github.com/xyzroe/XZG`) in plain C on **ESP-IDF v6.1**, target `esp32`. Not a git fork: separate local-only repo
-(no remote — never push anywhere). Web UI originates from XZG `src/websrc`, but has diverged (UARTs page instead
-of Zigbee, no Security page).
+`github.com/xyzroe/XZG`) in plain C on **ESP-IDF v6.1**, target `esp32`. Not a git fork: own repo, remote `origin` = `github.com/xyzroe/XZG_esp-idf` (branch `master`), pushing is allowed.
+Push credential tip: the global osxkeychain helper can return a stale token (403); reset the chain inline:
+`git -c credential.helper= -c credential.helper='!f() { echo username=xyzroe; echo password=$GH; }; f' push origin master` with the PAT in `$GH` (never write it to a file). Web UI originates from XZG `src/websrc`, but has diverged (UARTs/Logs/MT pages, no Security page).
 
 Status and remaining work: **[docs/PORT_SCOPE.md](docs/PORT_SCOPE.md)** (module table, components, critical path).
 Hardware for tests: **[docs/TESTBENCH.md](docs/TESTBENCH.md)** (devices, ports, flash + health-check procedure).
+Heap budget: **[docs/HEAP_ANALYSIS.md](docs/HEAP_ANALYSIS.md)**. Radio plan: **[docs/RADIO_SUPPORT_PLAN.md](docs/RADIO_SUPPORT_PLAN.md)**.
 Flashing test devices is allowed whenever needed (user said so); keep TESTBENCH.md state log current.
 
 ## Environment (macOS, Apple Silicon) — read first
@@ -37,6 +38,7 @@ The notes above assume Apple Silicon. On an Intel Mac there is no Rosetta issue,
 - Long builds must run as a background process of the calling tool (nohup children get killed).
 - A build touches `dependencies.lock` and `tools/web/yarn.lock`; do not commit those changes.
 - Web sources are built into `fs_data/` only at CMake configure time: after editing `websrc/` run `idf.py reconfigure build`, a plain `build` ships the old UI.
+- Dev-server mock: `XZG_MOCK=<dir> node tools/web/devserver.mjs ...` serves `<dir>/<path>.json` for GET (e.g. `/partinfo` -> `<dir>/partinfo.json`) when the device lacks an endpoint.
 - Visual check of a page (headless Chrome via DevTools, real time, works with SSE; prints JS errors): `node tools/test/shot.mjs http://<ip>/ /tmp/x.png 8`.
 ## Web UI work: MANDATORY dev-server workflow (user rule, 2026-11-28)
 When only `websrc/` changes (no C code), **never rebuild + flash the device per iteration**. Instead:
@@ -54,7 +56,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 ## Build
 - `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
   → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
-- Outputs: `build/XZG_esp-idf.bin` (app, ~1.22 MB of the 1.5625 MB slot; partitions.csv: app0/app1 0x190000, littlefs 704 KB at 0x330000), `build/littlefs.bin`.
+- Outputs: `build/XZG_esp-idf.bin` (app, ~1.33 MB of the 1.5625 MB slot; partitions.csv: app0/app1 0x190000, littlefs 704 KB at 0x330000), `build/littlefs.bin`.
 - Config: `sdkconfig.defaults` is the source of truth (flash 4 MB DIO 40 MHz, custom `partitions.csv`, ETH, IPv6,
   httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure`.
 - Managed components (`main/idf_component.yml`, lock in `dependencies.lock`): littlefs 1.23.x, zlib 1.4.x,
@@ -71,16 +73,19 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
 - `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
   RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP fallback, scan.
-- `main/webserver.c`, `main/api.c` — esp_http_server; static gz files, `/api?action=…`, SSE `/events` (WIP).
+- `main/webserver.c`, `main/api.c` — esp_http_server (stack 10 KB, WS support on); static gz files, `/api?action=…`, `/saveParams`, SSE `/events`; CPU load via `chip_cpu_load()` (`espCpu`).
+- `main/mtproxy.c`, `main/mtbridge.c`, `main/wsbridge.c` — XZG-MT in the browser: `/mt/*` proxy (page `/mt`), WS `/connect` ⇄ UART, `/sc` `/gl` `/gpio` (zb:boot/zb:reset).
+- `main/fsapi.c` — file manager API `/fs/list|get|put|del|mkdir` (root `/fs_data`), UI on Tools → Debug. The legacy `API_GET_FILELIST/FILE/DEL_FILE` actions are gone.
+- `main/netlog.c` — runtime-configurable log sinks (UDP / TCP client / HTTP POST / MQTT / SSE `/log-stream`), Logs page; `main/mqtt.c` — MQTT + HA/HOMEd discovery, `mqtt_suspend` in flash mode.
 - `main/uarts.c` — UART ↔ TCP bridge (select() server, stats, USB mode); `main/zb_ctl.c` — radio reset/BSL pins per UART, sequences per role (one table), manual pin control; `main/radio_info.c` — per-UART radio identity cache (ZNP `zbprobe.c`, TI BSL `zb_bsl_ti.c`, EZSP `zbprobe_ezsp.c`); `main/per.c` — button, LEDs, night mode; `main/timesync.c` — SNTP, time zone, night scheduler; `main/events.c` — SSE `/events`; `main/utils/logic.h` — pure helpers with a host test. Plan for other radios: `docs/RADIO_SUPPORT_PLAN.md`.
 - `main/wg.c` — WireGuard client (`fugo101/wireguard_lwip`): task waits for SNTP + IP, then `netif_add` in the lwIP thread (`tcpip_callback`), endpoint socket bound to the uplink netif; status in the root JSON (`wgInit`/`wgConnect`). Needs `CONFIG_ESP_NETIF_BRIDGE_EN` + `LWIP_NUM_NETIF_CLIENT_DATA=1` (sdkconfig.defaults), otherwise esp_netif's netif callback crashes on the foreign netif.
 - `main/backup.c` — `GET /backup` (all NVS config blobs as one JSON file) and `POST /restore` (known keys written back, missing ones erased = defaults, reboot); UI on the Tools page.
 - `main/partmgr.c` — Tools → Debug: `GET /partinfo` (core dump summary + app slots), `GET /coredump.bin`, `POST /coredump/erase`, `POST /app/boot?label=`; core dump goes to the `coredump` partition (sdkconfig.defaults), decode with `idf.py coredump-info -c coredump.bin`.
 - `main/utils/` — fs, json helpers, network, common (macros, chip model, RTC-based CPU temp).
-- `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp (+ `npx gulp serve` dev server on :3000).
+- `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp + `devserver.mjs` (see Web UI work).
 - `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.
 - Add a board: append to `websrc/boards/boards.json` (pins -1/absent = unused, `logo`/`css` = LittleFS path or URL).
 
 ## Conventions
 - C, ESP-IDF APIs only (no Arduino). Log with `ESP_LOGx`; `LOG_TAG()` macro gives `task | func`.
-- Commit locally with clear messages; this repo has no remote.
+- Commit with Conventional-style messages (`feat:`, `fix:`, `docs:`, `perf:`); push to `origin/master` when asked/needed.
