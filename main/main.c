@@ -35,17 +35,28 @@ VpnConfigStruct vpnCfg;
 MqttConfigStruct mqttCfg;
 LogConfigStruct logCfg;
 
-// The device id IS the hostname (Device ID card on General). Only an empty hostname (first boot) falls back to
-// XZG-XXXX from the last two bytes of the Ethernet MAC (kept in RAM; NVS stays empty until the user saves a name).
+// systemCfg.deviceId is THE device name (mDNS, DHCP, AP SSID, MQTT, HA ...). Empty = first boot: XZG-XXXX from the
+// last two bytes of the Ethernet MAC (kept in RAM; NVS stays empty until the user saves a name).
+// Older firmware stored the name as "hostname" in network-config: take it over once.
 static void make_device_id(void)
 {
-    if (networkCfg.hostname[0] == '\0')
+    if (systemCfg.deviceId[0] == '\0')
+    {
+        cJSON *legacy = loadJsonFromNvs(networkConfigKey);
+        const cJSON *h = legacy ? cJSON_GetObjectItem(legacy, hostnameKey) : NULL;
+        if (cJSON_IsString(h) && h->valuestring[0])
+        {
+            strlcpy(systemCfg.deviceId, h->valuestring, sizeof(systemCfg.deviceId));
+            saveSystemConfig(&systemCfg);
+        }
+        cJSON_Delete(legacy);
+    }
+    if (systemCfg.deviceId[0] == '\0')
     {
         uint8_t mac[6] = {0};
         esp_read_mac(mac, ESP_MAC_ETH);
-        snprintf(networkCfg.hostname, sizeof(networkCfg.hostname), "XZG-%02X%02X", mac[4], mac[5]);
+        snprintf(systemCfg.deviceId, sizeof(systemCfg.deviceId), "XZG-%02X%02X", mac[4], mac[5]);
     }
-    strlcpy(vars.deviceId, networkCfg.hostname, sizeof(vars.deviceId));
 }
 
 static void hardware_init(void)
@@ -116,5 +127,5 @@ void app_main(void)
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
 
-    ESP_LOGW(TAG, "%s started", vars.deviceId);
+    ESP_LOGW(TAG, "%s started", systemCfg.deviceId);
 }

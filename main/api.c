@@ -584,9 +584,9 @@ cJSON *getRootData(bool update_only)
         }
     }
     cJSON_AddStringToObject(json, "VERSION", VERSION);
-    cJSON_AddStringToObject(json, "deviceId", vars.deviceId);
+    cJSON_AddStringToObject(json, "deviceId", systemCfg.deviceId);
     cJSON_AddStringToObject(json, "idfVersion", esp_get_idf_version());
-    cJSON_AddStringToObject(json, hostnameKey, networkCfg.hostname); // page title suffix
+    cJSON_AddStringToObject(json, hostnameKey, systemCfg.deviceId); // page title suffix
     cJSON_AddBoolToObject(json, "mqConnect", vars.mqttConn);
     cJSON_AddStringToObject(json, "mqBroker", mqttCfg.enable ? mqttCfg.server : "-");
     mqtt_stats_t mq;
@@ -792,7 +792,6 @@ static esp_err_t api_page(httpd_req_t *req, int page)
     case API_PAGE_GENERAL:
         json = cJSON_CreateObject();
         serializeSystemConfigToJson(&systemCfg, json);
-        cJSON_AddStringToObject(json, hostnameKey, networkCfg.hostname);
         cJSON_AddStringToObject(json, timeZoneNameKey, systemCfg.timeZone);
         cJSON_AddBoolToObject(json, "hwBtnIs", vars.hwBtnIs);
         cJSON_AddBoolToObject(json, "hwLedUsbIs", vars.hwLedUsbIs);
@@ -1357,11 +1356,14 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
     case API_PAGE_GENERAL:
     {
-        const cJSON *h = cJSON_GetObjectItem(form, hostnameKey);
-        if (cJSON_IsString(h) && h->valuestring[0] && strcmp(h->valuestring, networkCfg.hostname) != 0)
+        // renaming the device restarts it (mDNS/DHCP name, AP SSID, MQTT ids); an empty field is ignored
+        const cJSON *h = cJSON_GetObjectItem(form, deviceIdKey);
+        if (cJSON_IsString(h) && !h->valuestring[0])
         {
-            strlcpy(networkCfg.hostname, h->valuestring, sizeof(networkCfg.hostname));
-            saveNetworkConfig(&networkCfg);
+            cJSON_DeleteItemFromObject(form, deviceIdKey);
+        }
+        else if (cJSON_IsString(h) && strcmp(h->valuestring, systemCfg.deviceId) != 0)
+        {
             restart = true;
         }
         cJSON *cfg = cJSON_CreateObject();

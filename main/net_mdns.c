@@ -5,6 +5,7 @@
 #include "esp_log.h"
 
 extern NetworkConfigStruct networkCfg;
+extern SystemConfigStruct systemCfg;
 extern ThisConfigStruct hwConfig;
 
 void net_mdns_start(void)
@@ -15,16 +16,16 @@ void net_mdns_start(void)
         ESP_LOGE(__func__, "mdns_init failed: %s", esp_err_to_name(err));
         return;
     }
-    mdns_hostname_set(networkCfg.hostname);
-    mdns_instance_name_set(networkCfg.hostname);
+    mdns_hostname_set(systemCfg.deviceId);
+    mdns_instance_name_set(systemCfg.deviceId);
 
     extern SysVarsStruct vars;
     mdns_txt_item_t txt[] = {
         {"board", hwConfig.board},
-        {"serial_number", vars.deviceId},
+        {"serial_number", systemCfg.deviceId},
         {"version", VERSION},
     };
     mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
     mdns_service_add(NULL, "_xzg", "_tcp", 6638, txt, sizeof(txt) / sizeof(txt[0]));
-    ESP_LOGI(__func__, "mDNS: %s.local", networkCfg.hostname);
+    ESP_LOGI(__func__, "mDNS: %s.local", systemCfg.deviceId);
 }

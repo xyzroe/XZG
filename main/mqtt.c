@@ -7,6 +7,8 @@
 #define TAG "mqtt"
 
 extern SysVarsStruct vars;
+extern NetworkConfigStruct networkCfg;
+extern SystemConfigStruct systemCfg;
 extern MqttConfigStruct mqttCfg;
 extern ThisConfigStruct hwConfig;
 
@@ -241,7 +243,7 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
 {
     char id[40], topic_cmd[64];
     size_t n = 0;
-    for (const char *p = vars.deviceId; *p && n < sizeof(id) - 1; p++, n++)
+    for (const char *p = systemCfg.deviceId; *p && n < sizeof(id) - 1; p++, n++)
     {
         id[n] = isalnum((unsigned char)*p) ? (char)tolower((unsigned char)*p) : '_';
     }
@@ -272,12 +274,12 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
         cJSON_AddStringToObject(op, "name", sw[i].label);
     }
     cJSON_AddStringToObject(d, "id", id);
-    cJSON_AddStringToObject(d, "name", vars.deviceId);
+    cJSON_AddStringToObject(d, "name", systemCfg.deviceId);
     cJSON_AddBoolToObject(d, "real", true);
     cJSON_AddStringToObject(d, "availabilityTopic", s_topic_status);
     cJSON_AddStringToObject(d, "availabilityPattern", "{{ online if value == online else offline }}");
     cJSON_AddStringToObject(root, "action", "updateDevice");
-    cJSON_AddStringToObject(root, "device", vars.deviceId);
+    cJSON_AddStringToObject(root, "device", systemCfg.deviceId);
 
     char *js = cJSON_PrintUnformatted(root);
     if (js)
@@ -297,7 +299,7 @@ void mqtt_start(void)
     }
 
     snprintf(s_uri, sizeof(s_uri), "mqtt://%s:%d", mqttCfg.server, mqttCfg.port);
-    snprintf(s_client_id, sizeof(s_client_id), "%s-mqtt", vars.deviceId);
+    snprintf(s_client_id, sizeof(s_client_id), "%s-mqtt", systemCfg.deviceId);
     snprintf(s_topic_status, sizeof(s_topic_status), "%s/status", mqttCfg.topic);
     snprintf(s_topic_state, sizeof(s_topic_state), "%s/state", mqttCfg.topic);
 
@@ -307,14 +309,14 @@ void mqtt_start(void)
     snprintf(s_cmd_rejoin, sizeof(s_cmd_rejoin), "%s/cmd/rejoin", mqttCfg.topic);
     strlcpy(s_disc_temp, mqttCfg.haPrefix, sizeof(s_disc_temp));
     strlcat(s_disc_temp, "/sensor/", sizeof(s_disc_temp));
-    strlcat(s_disc_temp, vars.deviceId, sizeof(s_disc_temp));
+    strlcat(s_disc_temp, systemCfg.deviceId, sizeof(s_disc_temp));
     strlcat(s_disc_temp, "/temp/config", sizeof(s_disc_temp));
     strlcpy(s_disc_heap, mqttCfg.haPrefix, sizeof(s_disc_heap));
     strlcat(s_disc_heap, "/sensor/", sizeof(s_disc_heap));
-    strlcat(s_disc_heap, vars.deviceId, sizeof(s_disc_heap));
+    strlcat(s_disc_heap, systemCfg.deviceId, sizeof(s_disc_heap));
     strlcat(s_disc_heap, "/heap/config", sizeof(s_disc_heap));
-    snprintf(s_uniq_temp, sizeof(s_uniq_temp), "%s-temp", vars.deviceId);
-    snprintf(s_uniq_heap, sizeof(s_uniq_heap), "%s-heap", vars.deviceId);
+    snprintf(s_uniq_temp, sizeof(s_uniq_temp), "%s-temp", systemCfg.deviceId);
+    snprintf(s_uniq_heap, sizeof(s_uniq_heap), "%s-heap", systemCfg.deviceId);
 
     if (s_client != NULL)
     {

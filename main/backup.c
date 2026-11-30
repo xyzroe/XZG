@@ -11,6 +11,8 @@
 #define BACKUP_MAX 24576
 
 extern SysVarsStruct vars;
+extern NetworkConfigStruct networkCfg;
+extern SystemConfigStruct systemCfg;
 cJSON *loadJsonFromNvs(const char *key);
 void saveJsonToNvs(const char *key, const cJSON *json);
 
@@ -20,7 +22,7 @@ static esp_err_t backup_get(httpd_req_t *req)
     cJSON *root = cJSON_CreateObject(), *cfg = cJSON_AddObjectToObject(root, "cfg");
     cJSON_AddStringToObject(root, "format", BACKUP_FORMAT);
     cJSON_AddNumberToObject(root, "version", 1);
-    cJSON_AddStringToObject(root, "deviceId", vars.deviceId);
+    cJSON_AddStringToObject(root, "deviceId", systemCfg.deviceId);
     cJSON_AddStringToObject(root, "firmware", VERSION);
 
     nvs_iterator_t it = NULL;
@@ -43,7 +45,7 @@ static esp_err_t backup_get(httpd_req_t *req)
         return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no memory");
     }
     char hdr[MAX_DEV_ID_LONG + 48];
-    snprintf(hdr, sizeof(hdr), "attachment; filename=\"%s-backup.json\"", vars.deviceId);
+    snprintf(hdr, sizeof(hdr), "attachment; filename=\"%s-backup.json\"", systemCfg.deviceId);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Content-Disposition", hdr);
     esp_err_t err = httpd_resp_sendstr(req, str);
