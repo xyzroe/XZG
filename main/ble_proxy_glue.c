@@ -30,7 +30,6 @@ static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 void serializeBleProxyConfigToJson(const BleProxyConfigStruct *c, cJSON *o)
 {
     cJSON_AddBoolToObject(o, "bleEnbl", c->bleEnbl);
-    cJSON_AddStringToObject(o, "bleName", c->bleName);
     cJSON_AddStringToObject(o, "bleKey", c->bleKey);
     cJSON_AddNumberToObject(o, "bleMode", c->bleMode);
     cJSON_AddNumberToObject(o, "bleScanInt", c->bleScanInt);
@@ -50,7 +49,6 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 void deserializeBleProxyConfigFromJson(BleProxyConfigStruct *c, const cJSON *o)
 {
     c->bleEnbl = getBoolFromJson(o, "bleEnbl", false);
-    strlcpy(c->bleName, getStringFromJson(o, "bleName", "xzg-ble"), sizeof c->bleName);
     strlcpy(c->bleKey, getStringFromJson(o, "bleKey", ""), sizeof c->bleKey);
     c->bleMode = clampi(getIntFromJson(o, "bleMode", 0), 0, 1);
     c->bleScanInt = clampi(getIntFromJson(o, "bleScanInt", 100), 3, 10240);
@@ -141,6 +139,7 @@ static esphome_ble_proxy_cfg_t s_scan_cfg;
 static api_server_t *s_srv;
 static api_server_cfg_t s_api_cfg; // api_server_start() clears *s_srv before copying the cfg
 static entities_t s_ent;
+extern SystemConfigStruct systemCfg;
 static char s_node[32], s_mac[18], s_btmac[18];
 static uint8_t s_psk[32];
 static bool s_has_psk;
@@ -280,7 +279,7 @@ static void api_glue_start(void)
     snprintf(s_mac, sizeof s_mac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
     esp_read_mac(m, ESP_MAC_BT);
     snprintf(s_btmac, sizeof s_btmac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
-    make_node_name(s_node, sizeof s_node, bleProxyCfg.bleName);
+    make_node_name(s_node, sizeof s_node, systemCfg.deviceId);
     s_has_psk = bleProxyCfg.bleKey[0] && decode_psk(bleProxyCfg.bleKey, s_psk);
     if (bleProxyCfg.bleKey[0] && !s_has_psk) ESP_LOGW(TAG, "bleKey is not base64 of 32 bytes, using plaintext");
 

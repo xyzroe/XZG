@@ -36,15 +36,15 @@ VpnConfigStruct vpnCfg;
 MqttConfigStruct mqttCfg;
 LogConfigStruct logCfg;
 
-// XZG-XXXX from the last two bytes of the Ethernet MAC (same scheme as XZG)
+// systemCfg.deviceId is THE device name (mDNS, DHCP, AP SSID, MQTT, HA ...).
+// Empty = first boot: XZG-XXXX from the last two bytes of the Ethernet MAC (kept in RAM, NVS stays empty).
 static void make_device_id(void)
 {
-    uint8_t mac[6] = {0};
-    esp_read_mac(mac, ESP_MAC_ETH);
-    snprintf(vars.deviceId, sizeof(vars.deviceId), "XZG-%02X%02X", mac[4], mac[5]);
-    if (networkCfg.hostname[0] == '\0')
+    if (systemCfg.deviceId[0] == '\0')
     {
-        strlcpy(networkCfg.hostname, vars.deviceId, sizeof(networkCfg.hostname));
+        uint8_t mac[6] = {0};
+        esp_read_mac(mac, ESP_MAC_ETH);
+        snprintf(systemCfg.deviceId, sizeof(systemCfg.deviceId), "XZG-%02X%02X", mac[4], mac[5]);
     }
 }
 
@@ -118,5 +118,5 @@ void app_main(void)
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
 
-    ESP_LOGW(TAG, "%s started", vars.deviceId);
+    ESP_LOGW(TAG, "%s started", systemCfg.deviceId);
 }

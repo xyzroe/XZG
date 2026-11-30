@@ -14,6 +14,7 @@
 
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
+extern SystemConfigStruct systemCfg;
 
 esp_eth_handle_t eth_handle = NULL;
 static esp_netif_t *eth_netif = NULL; // ETH netif, or the bridge netif (br0) that owns the IP in bridge mode
@@ -258,9 +259,9 @@ bool eth_start(const EthConfig *cfg)
     }
     // LAN wins the default route while the cable is up; Wi-Fi STA takes over on a link loss
     esp_netif_set_route_prio(eth_netif, 30);
-    if (networkCfg.hostname[0])
+    if (systemCfg.deviceId[0])
     {
-        esp_netif_set_hostname(eth_netif, networkCfg.hostname);
+        esp_netif_set_hostname(eth_netif, systemCfg.deviceId);
     }
     eth_apply_static_ip();
 

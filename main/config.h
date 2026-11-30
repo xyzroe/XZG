@@ -8,7 +8,6 @@
 #define DEBOUNCE_TIME 70
 #define MAX_DEV_ID_LONG 50
 
-#define HOST_NAME "" // empty = deviceId
 #define ZB_TCP_PORT 6638 // any port ever. later setup from config file
 #define ZB_SERIAL_SPEED 115200
 #define NTP_TIME_ZONE "Europe/Berlin"
@@ -234,7 +233,6 @@ typedef struct
   // bool zbLedState;
   bool zbFlashing;
 
-  char deviceId[MAX_DEV_ID_LONG];
 
   bool updateEspAvail;
   bool updateZbAvail;
@@ -293,8 +291,6 @@ typedef struct
   ip4_addr_t ethGate;
   ip4_addr_t ethDns1;
   ip4_addr_t ethDns2;
-
-  char hostname[50];
 
   char ntpServ1[50];
   char ntpServ2[50];
@@ -380,7 +376,6 @@ typedef struct
   bool disableLedPwr;
 
   uint16_t refreshLogs;
-  // char hostname[50];
 
   char timeZone[50];
   // char ntpServ1[50];
@@ -399,6 +394,8 @@ typedef struct
   char updCheckTime[6];
   char updCheckDay[3];
   bool updAutoInst;
+  // Device ID: name of the device everywhere (mDNS, DHCP, AP, MQTT, HA, ...). Empty = XZG-XXXX from the MAC at boot
+  char deviceId[MAX_DEV_ID_LONG];
 } SystemConfigStruct;
 
 // Function prototypes for NetworkConfigStruct

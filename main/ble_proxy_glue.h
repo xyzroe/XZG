@@ -7,7 +7,6 @@
 typedef struct
 {
   bool bleEnbl;           // default OFF
-  char bleName[33];
   char bleKey[65];        // Noise key base64, empty = plaintext
   uint8_t bleMode;        // 0 passive / 1 active
   uint16_t bleScanInt;    // ms

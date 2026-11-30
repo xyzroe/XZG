@@ -7,6 +7,7 @@
 
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
+extern SystemConfigStruct systemCfg;
 
 #define AP_FALLBACK_DELAY_MS 60000 // STA gets a full minute before the fallback AP comes up
 
@@ -93,9 +94,9 @@ static void wifi_init_once(void)
     }
     sta_netif = esp_netif_create_default_wifi_sta();
     esp_netif_set_route_prio(sta_netif, 20); // below Ethernet, above the fallback AP
-    if (networkCfg.hostname[0])
+    if (systemCfg.deviceId[0])
     {
-        esp_netif_set_hostname(sta_netif, networkCfg.hostname);
+        esp_netif_set_hostname(sta_netif, systemCfg.deviceId);
     }
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
@@ -185,7 +186,7 @@ void wifi_start_ap(void)
         ap_netif = esp_netif_create_default_wifi_ap();
     }
     wifi_config_t ap = {0};
-    strlcpy((char *)ap.ap.ssid, networkCfg.apSsid[0] ? networkCfg.apSsid : (vars.deviceId[0] ? vars.deviceId : "XZG"), sizeof(ap.ap.ssid));
+    strlcpy((char *)ap.ap.ssid, networkCfg.apSsid[0] ? networkCfg.apSsid : (systemCfg.deviceId[0] ? systemCfg.deviceId : "XZG"), sizeof(ap.ap.ssid));
     ap.ap.ssid_len = strlen((char *)ap.ap.ssid);
     ap.ap.channel = networkCfg.apChannel >= 1 && networkCfg.apChannel <= 13 ? networkCfg.apChannel : 1;
     ap.ap.max_connection = 4;

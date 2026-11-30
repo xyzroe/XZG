@@ -33,6 +33,7 @@ static const char *TAG = "mtbridge";
 extern SysVarsStruct vars;
 extern ThisConfigStruct hwConfig;
 extern NetworkConfigStruct networkCfg;
+extern SystemConfigStruct systemCfg;
 
 static void cors(httpd_req_t *req)
 {
@@ -72,11 +73,11 @@ static cJSON *add_uart_device(cJSON *devs, const char *name, const char *ip, int
     cJSON_AddStringToObject(d, "type", "local");
     cJSON_AddStringToObject(d, "protocol", "serial");
     char fqdn[80];
-    snprintf(fqdn, sizeof(fqdn), "%s.local", networkCfg.hostname);
+    snprintf(fqdn, sizeof(fqdn), "%s.local", systemCfg.deviceId);
     cJSON_AddStringToObject(d, "fqdn", fqdn);
     cJSON *txt = cJSON_AddObjectToObject(d, "txt");
     cJSON_AddStringToObject(txt, "board", hwConfig.board);
-    cJSON_AddStringToObject(txt, "serial_number", vars.deviceId);
+    cJSON_AddStringToObject(txt, "serial_number", systemCfg.deviceId);
     return d;
 }
 

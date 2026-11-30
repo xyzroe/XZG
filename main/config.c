@@ -112,7 +112,6 @@ void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
     cJSON_AddStringToObject(obj, ethDns1Key, ip4addr_ntoa(&config->ethDns1));
     cJSON_AddStringToObject(obj, ethDns2Key, ip4addr_ntoa(&config->ethDns2));
 
-    cJSON_AddStringToObject(obj, hostnameKey, config->hostname);
     cJSON_AddStringToObject(obj, ntpServ1Key, config->ntpServ1);
     cJSON_AddStringToObject(obj, ntpServ2Key, config->ntpServ2);
 
@@ -131,6 +130,7 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     // cJSON_AddNumberToObject(obj, serialSpeedKey, config->serialSpeed);
     // cJSON_AddNumberToObject(obj, socketPortKey, config->socketPort);
 
+    cJSON_AddStringToObject(obj, deviceIdKey, config->deviceId);
     cJSON_AddBoolToObject(obj, disableLedUSBKey, config->disableLedUSB);
     cJSON_AddBoolToObject(obj, disableLedPwrKey, config->disableLedPwr);
     cJSON_AddNumberToObject(obj, refreshLogsKey, config->refreshLogs);
@@ -234,7 +234,6 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
     getIpFromJson(obj, ethDns1Key, &config->ethDns1, DNS_SERV_1);
     getIpFromJson(obj, ethDns2Key, &config->ethDns2, DNS_SERV_2);
 
-    strlcpy(config->hostname, getStringFromJson(obj, hostnameKey, HOST_NAME), sizeof(config->hostname));
     strlcpy(config->ntpServ1, getStringFromJson(obj, ntpServ1Key, NTP_SERV_1), sizeof(config->ntpServ1));
     strlcpy(config->ntpServ2, getStringFromJson(obj, ntpServ2Key, NTP_SERV_2), sizeof(config->ntpServ2));
 
@@ -249,6 +248,7 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
 
 void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *obj)
 {
+    strlcpy(config->deviceId, getStringFromJson(obj, deviceIdKey, ""), sizeof(config->deviceId));
 
     // config->serialSpeed = getIntFromJson(obj, serialSpeedKey, ZB_SERIAL_SPEED);
     // config->socketPort = getIntFromJson(obj, socketPortKey, ZB_TCP_PORT);

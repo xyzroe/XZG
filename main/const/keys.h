@@ -73,7 +73,6 @@ extern const char *disableLedUSBKey;
 extern const char *disableLedPwrKey;
 extern const char *disableLedsKey;
 extern const char *refreshLogsKey;
-extern const char *hostnameKey;
 extern const char *timeZoneKey;
 extern const char *ntpServ1Key;
 extern const char *ntpServ2Key;
