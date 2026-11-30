@@ -1,5 +1,10 @@
 #include "eth.h"
 #include "board.h"
+#include "wifi.h"
+#include "esp_mac.h"
+#include "esp_netif_br_glue.h"
+#include "lwip/netif.h"
+#include "netif/bridgeif.h"
 #include "utils/network.h"
 #include "esp_eth_phy_lan87xx.h"
 #include "esp_eth_phy_ip101.h"
@@ -11,7 +16,14 @@ extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
 
 esp_eth_handle_t eth_handle = NULL;
-static esp_netif_t *eth_netif = NULL;
+static esp_netif_t *eth_netif = NULL; // ETH netif, or the bridge netif (br0) that owns the IP in bridge mode
+static bool bridge_active = false;
+static esp_netif_t *bridge_port = NULL; // the ETH port of the bridge (apMode 2)
+
+bool eth_bridge_active(void)
+{
+    return bridge_active;
+}
 
 static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
@@ -20,6 +32,13 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
     case ETHERNET_EVENT_CONNECTED:
         vars.connectedEther = true;
         vars.ethSpeed = getEthSpeed();
+        if (bridge_port)
+        {
+            // The bridge glue tries to add the port on ETH start, which can run before the port netif
+            // is initialised and then fails silently. Adding twice is harmless (lwIP refuses a port
+            // that is already bridged), so make sure it is in now that the link is up.
+            esp_netif_bridge_add_port(eth_netif, bridge_port);
+        }
         esp_netif_create_ip6_linklocal(eth_netif);
         ESP_LOGI(__func__, "Ethernet link up, %d Mbps", vars.ethSpeed);
         break;
@@ -197,9 +216,46 @@ bool eth_start(const EthConfig *cfg)
         return false;
     }
 
-    esp_netif_config_t netif_cfg = ESP_NETIF_DEFAULT_ETH();
-    eth_netif = esp_netif_new(&netif_cfg);
-    ESP_ERROR_CHECK(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(eth_handle)));
+    bool bridge = networkCfg.apMode == AP_MODE_BRIDGE;
+    if (bridge)
+    {
+        // ETH and the AP become ports of one lwIP bridge; the bridge netif carries the IP (DHCP or static)
+        esp_netif_inherent_config_t port_cfg = ESP_NETIF_INHERENT_DEFAULT_ETH();
+        port_cfg.flags = 0; // ports to be bridged need zero flags
+        esp_netif_config_t port_netif_cfg = {.base = &port_cfg, .stack = ESP_NETIF_NETSTACK_DEFAULT_ETH};
+        esp_netif_t *port = esp_netif_new(&port_netif_cfg);
+        bridge_port = port;
+
+        uint8_t mac[6];
+        esp_read_mac(mac, ESP_MAC_ETH);
+        esp_eth_ioctl(eth_handle, ETH_CMD_S_MAC_ADDR, mac);
+
+        bridgeif_config_t br_cfg = {.max_fdb_dyn_entries = 16, .max_fdb_sta_entries = 2, .max_ports = 2};
+        esp_netif_inherent_config_t br_inh = ESP_NETIF_INHERENT_DEFAULT_BR();
+        br_inh.bridge_info = &br_cfg;
+        memcpy(br_inh.mac, mac, 6);
+        esp_netif_config_t br_netif_cfg = {.base = &br_inh, .stack = ESP_NETIF_NETSTACK_DEFAULT_BR};
+        eth_netif = esp_netif_new(&br_netif_cfg);
+
+        esp_netif_br_glue_handle_t glue = esp_netif_br_glue_new();
+        ESP_ERROR_CHECK(esp_netif_attach(port, esp_eth_new_netif_glue(eth_handle)));
+        ESP_ERROR_CHECK(esp_netif_br_glue_add_port(glue, port));
+        if (wifi_bridge_add_ap_port(glue) != ESP_OK)
+        {
+            ESP_LOGE(__func__, "Wi-Fi AP port for the bridge failed");
+        }
+        ESP_ERROR_CHECK(esp_netif_attach(eth_netif, glue));
+        bool promisc = true; // the lwIP bridge forwards by MAC, so the MAC must pass everything
+        esp_eth_ioctl(eth_handle, ETH_CMD_S_PROMISCUOUS, &promisc);
+        bridge_active = true;
+        ESP_LOGI(__func__, "Ethernet bridged with the access point");
+    }
+    else
+    {
+        esp_netif_config_t netif_cfg = ESP_NETIF_DEFAULT_ETH();
+        eth_netif = esp_netif_new(&netif_cfg);
+        ESP_ERROR_CHECK(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(eth_handle)));
+    }
     // LAN wins the default route while the cable is up; Wi-Fi STA takes over on a link loss
     esp_netif_set_route_prio(eth_netif, 30);
     if (networkCfg.hostname[0])
@@ -267,7 +323,6 @@ const char *getEthIpAddress()
 {
     static char ip_str[16];
     esp_netif_ip_info_t ip_info;
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
     if (eth_netif && esp_netif_get_ip_info(eth_netif, &ip_info) == ESP_OK)
     {
         snprintf(ip_str, sizeof(ip_str), IPSTR, IP2STR(&ip_info.ip));
@@ -284,7 +339,6 @@ const char *getEthSubnetMask()
 {
     static char mask_str[16];
     esp_netif_ip_info_t ip_info;
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
     if (eth_netif && esp_netif_get_ip_info(eth_netif, &ip_info) == ESP_OK)
     {
         snprintf(mask_str, sizeof(mask_str), IPSTR, IP2STR(&ip_info.netmask));
@@ -301,7 +355,6 @@ const char *getEthGateway()
 {
     static char gw_str[16];
     esp_netif_ip_info_t ip_info;
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
     if (eth_netif && esp_netif_get_ip_info(eth_netif, &ip_info) == ESP_OK)
     {
         snprintf(gw_str, sizeof(gw_str), IPSTR, IP2STR(&ip_info.gw));
@@ -318,7 +371,6 @@ const char *getEthDns1()
 {
     static char dns_str[16];
     esp_netif_dns_info_t dns_info;
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
     if (eth_netif && esp_netif_get_dns_info(eth_netif, ESP_NETIF_DNS_MAIN, &dns_info) == ESP_OK)
     {
         snprintf(dns_str, sizeof(dns_str), IPSTR, IP2STR(&dns_info.ip.u_addr.ip4));
@@ -334,7 +386,6 @@ const char *getEthDns2()
 {
     static char dns_str[16];
     esp_netif_dns_info_t dns_info;
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
     if (eth_netif && esp_netif_get_dns_info(eth_netif, ESP_NETIF_DNS_BACKUP, &dns_info) == ESP_OK)
     {
         snprintf(dns_str, sizeof(dns_str), IPSTR, IP2STR(&dns_info.ip.u_addr.ip4));
@@ -351,7 +402,6 @@ const char *getEthIPv6Address()
 {
     static char ipv6_str[40];
     esp_ip6_addr_t ipv6;
-    esp_netif_t *eth_netif = esp_netif_get_handle_from_ifkey("ETH_DEF");
     if (eth_netif && esp_netif_get_ip6_linklocal(eth_netif, &ipv6) == ESP_OK)
     {
         snprintf(ipv6_str, sizeof(ipv6_str), IPV6STR, IPV62STR(ipv6));

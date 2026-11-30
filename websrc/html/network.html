@@ -188,6 +188,36 @@
                     </div>
                 </div>
             </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.ne.ap"></span></div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apMode" data-i18n="p.ne.apMode"></label>
+                                <select class="form-select" id="apMode" name="apMode">
+                                    <option value="0" data-i18n="p.ne.apFb"></option>
+                                    <option value="1" data-i18n="p.ne.apOn"></option>
+                                    <option value="2" data-i18n="p.ne.apBr"></option>
+                                </select>
+                            </div>
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apChannel" data-i18n="p.ne.apCh"></label>
+                                <input type="number" class="form-control" id="apChannel" name="apChannel" min="1" max="13" value="1">
+                            </div>
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apSsid" data-i18n="p.ne.apSsid"></label>
+                                <input class="form-control" id="apSsid" name="apSsid" maxlength="32">
+                            </div>
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apPass" data-i18n="p.ne.apPass"></label>
+                                <input type="password" class="form-control" id="apPass" name="apPass" minlength="8" maxlength="63" autocomplete="new-password">
+                            </div>
+                        </div>
+                        <div class="form-text" data-i18n="p.ne.apNote"></div>
+                    </div>
+                </div>
+            </div>
             <div class="col-12 d-flex justify-content-center mb-4"><button type="submit"
                     class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
         </div>

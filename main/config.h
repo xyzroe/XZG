@@ -260,6 +260,10 @@ typedef struct
 } SysVarsStruct;
 
 // Network configuration structure
+#define AP_MODE_FALLBACK 0
+#define AP_MODE_ALWAYS 1
+#define AP_MODE_BRIDGE 2
+
 typedef struct
 {
   // Wi-Fi
@@ -276,6 +280,11 @@ typedef struct
   ip4_addr_t wifiGate;
   ip4_addr_t wifiDns1;
   ip4_addr_t wifiDns2;
+  // Access point: 0 = only as a fallback, 1 = always on (own network), 2 = always on, bridged to Ethernet
+  uint8_t apMode;
+  char apSsid[33]; // empty = device id
+  char apPass[64]; // empty = open, otherwise WPA2 (8+ chars)
+  uint8_t apChannel;
   // LAN
   bool ethEnable;
   bool ethDhcp;

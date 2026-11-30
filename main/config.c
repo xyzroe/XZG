@@ -100,6 +100,10 @@ void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
     cJSON_AddStringToObject(obj, wifiDns2Key, ip4addr_ntoa(&config->wifiDns2));
     // cJSON_AddNumberToObject(obj, wifiPwrKey, config->wifiPower);
     // cJSON_AddBoolToObject(obj, wifiModeKey, config->wifiMode);
+    cJSON_AddNumberToObject(obj, apModeKey, config->apMode);
+    cJSON_AddStringToObject(obj, apSsidKey, config->apSsid);
+    cJSON_AddStringToObject(obj, apPassKey, config->apPass);
+    cJSON_AddNumberToObject(obj, apChannelKey, config->apChannel);
     cJSON_AddBoolToObject(obj, ethEnblKey, config->ethEnable);
     cJSON_AddBoolToObject(obj, ethDhcpKey, config->ethDhcp);
     cJSON_AddStringToObject(obj, ethIpKey, ip4addr_ntoa(&config->ethIp));
@@ -212,6 +216,16 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
     getIpFromJson(obj, wifiDns2Key, &config->wifiDns2, DNS_SERV_2);
     // config->wifiPower = getIntFromJson(obj, wifiPwrKey, 0);
     // config->wifiMode = getIntFromJson(obj, wifiModeKey, 0);
+    {
+        const cJSON *m = cJSON_GetObjectItem(obj, apModeKey);
+        config->apMode = (cJSON_IsNumber(m) && m->valueint >= 0 && m->valueint <= AP_MODE_BRIDGE) ? m->valueint : AP_MODE_FALLBACK;
+        const cJSON *c = cJSON_GetObjectItem(obj, apChannelKey);
+        config->apChannel = (cJSON_IsNumber(c) && c->valueint >= 1 && c->valueint <= 13) ? c->valueint : 1;
+        strlcpy(config->apSsid, getStringFromJson(obj, apSsidKey, ""), sizeof(config->apSsid));
+        const char *pw = getStringFromJson(obj, apPassKey, "");
+        // WPA2 needs 8+ chars; anything shorter would make the AP unusable, so keep it open instead
+        strlcpy(config->apPass, strlen(pw) >= 8 ? pw : "", sizeof(config->apPass));
+    }
     config->ethEnable = getBoolFromJson(obj, ethEnblKey, true);
     config->ethDhcp = getBoolFromJson(obj, ethDhcpKey, true);
     getIpFromJson(obj, ethIpKey, &config->ethIp, NETWORK_ZERO);

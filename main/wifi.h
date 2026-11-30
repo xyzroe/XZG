@@ -17,7 +17,10 @@
 #include "const/keys.h"
 #include "const/version.h"
 
+#include "esp_netif_br_glue.h"
 bool start_wifi(void);
+// Creates the AP as a port of the Ethernet bridge (call before the bridge netif is attached).
+esp_err_t wifi_bridge_add_ap_port(esp_netif_br_glue_handle_t glue);
 void wifi_start_ap(void);
 // Starts AP if neither Ethernet nor Wi-Fi STA is connected after a delay.
 void wifi_schedule_ap_fallback(void);

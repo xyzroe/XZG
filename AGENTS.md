@@ -72,7 +72,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `main/ota.c` — `POST /update` raw body, app or LittleFS image detected by content. `main/net_mdns.c`, `main/temp1w.c`.
 - `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
 - `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
-  RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP fallback, scan.
+  RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP (`apMode` 0 fallback / 1 always on / 2 bridged to ETH), scan. Bridge: `eth.c` builds br0 (ETH port + AP port), the IP lives on br0.
 - `main/webserver.c`, `main/api.c` — esp_http_server (stack 10 KB, WS support on); static gz files, `/api?action=…`, `/saveParams`, SSE `/events`; CPU load via `chip_cpu_load()` (`espCpu`).
 - `main/mtproxy.c`, `main/mtbridge.c`, `main/wsbridge.c` — XZG-MT in the browser: `/mt/*` proxy (page `/mt`), WS `/connect` ⇄ UART, `/sc` `/gl` `/gpio` (zb:boot/zb:reset).
 - `main/fsapi.c` — file manager API `/fs/list|get|put|del|mkdir` (root `/fs_data`), UI on Tools → Debug. The legacy `API_GET_FILELIST/FILE/DEL_FILE` actions are gone.

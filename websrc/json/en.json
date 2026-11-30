@@ -139,6 +139,15 @@
       "gw": "Gateway",
       "dns": "DNS",
       "descWifi": "Wi-Fi",
+      "ap": "Access point",
+      "apMode": "Mode",
+      "apFb": "Fallback only (no network)",
+      "apOn": "Always on, own network",
+      "apBr": "Always on, bridged to Ethernet",
+      "apSsid": "Network name (empty = device ID)",
+      "apPass": "Password (8+ characters, empty = open)",
+      "apCh": "Channel",
+      "apNote": "Bridge needs Ethernet; clients get addresses from your LAN router. Saving restarts the device.",
       "wifi": {
         "btn": {
           "scan": "Scan for Wi-Fi networks",

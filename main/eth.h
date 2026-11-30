@@ -30,6 +30,7 @@ esp_err_t eth_probe(const EthConfig *cfg);
 // Start Ethernet with netif, DHCP or static IP from networkCfg.
 bool eth_start(const EthConfig *cfg);
 
+bool eth_bridge_active(void); // ETH + AP bridged (apMode 2); the IP lives on the bridge netif
 const char *getEthMacAddress(); // esp_eth_handle_t *eth_handle);
 uint8_t getEthSpeed();
 const char *getEthIpAddress();

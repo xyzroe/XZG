@@ -12,6 +12,7 @@ extern NetworkConfigStruct networkCfg;
 static esp_netif_t *sta_netif = NULL;
 static esp_netif_t *ap_netif = NULL;
 static bool wifi_started = false;
+static bool ap_bridged = false;
 static bool sta_enabled = false;
 static bool scan_running = false;
 static esp_timer_handle_t ap_timer = NULL;
@@ -117,8 +118,14 @@ bool start_wifi(void)
     strlcpy(vars.wifiMac, getWifiMacAddress(), sizeof(vars.wifiMac));
 
     sta_enabled = networkCfg.wifiEnable && networkCfg.wifiSsid[0];
+    // bridged mode only works when the Ethernet side really came up; otherwise use a standalone AP
+    bool ap_always = networkCfg.apMode == AP_MODE_ALWAYS || networkCfg.apMode == AP_MODE_BRIDGE;
     if (!sta_enabled)
     {
+        if (ap_always)
+        {
+            wifi_start_ap();
+        }
         // driver (~36 KB heap) is initialised lazily by the AP fallback or a scan request
         ESP_LOGI(__func__, "Wi-Fi STA disabled");
         return false;
@@ -131,9 +138,38 @@ bool start_wifi(void)
     wifi_config.sta.threshold.authmode = networkCfg.wifiPass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     wifi_apply_static_ip();
+    if (ap_always)
+    {
+        // AP+STA mode has to be set before the driver starts: a mode switch later stops the AP port
+        // and with it the Ethernet bridge
+        wifi_start_ap();
+    }
     wifi_ensure_started();
     ESP_LOGI(__func__, "Wi-Fi STA connecting to '%s'", networkCfg.wifiSsid);
     return true;
+}
+
+esp_err_t wifi_bridge_add_ap_port(esp_netif_br_glue_handle_t glue)
+{
+    wifi_init_once();
+    esp_netif_inherent_config_t cfg = ESP_NETIF_INHERENT_DEFAULT_WIFI_AP();
+    cfg.flags = ESP_NETIF_FLAG_AUTOUP; // bridged ports carry no other flags
+    cfg.ip_info = NULL;                // the bridge owns the IP
+    ap_netif = esp_netif_create_wifi(WIFI_IF_AP, &cfg);
+    if (!ap_netif)
+    {
+        return ESP_FAIL;
+    }
+    esp_err_t err = esp_wifi_set_default_wifi_ap_handlers();
+    if (err == ESP_OK)
+    {
+        err = esp_netif_br_glue_add_wifi_port(glue, ap_netif);
+    }
+    if (err == ESP_OK)
+    {
+        ap_bridged = true;
+    }
+    return err;
 }
 
 void wifi_start_ap(void)
@@ -148,16 +184,31 @@ void wifi_start_ap(void)
         ap_netif = esp_netif_create_default_wifi_ap();
     }
     wifi_config_t ap = {0};
-    strlcpy((char *)ap.ap.ssid, vars.deviceId[0] ? vars.deviceId : "XZG", sizeof(ap.ap.ssid));
+    strlcpy((char *)ap.ap.ssid, networkCfg.apSsid[0] ? networkCfg.apSsid : (vars.deviceId[0] ? vars.deviceId : "XZG"), sizeof(ap.ap.ssid));
     ap.ap.ssid_len = strlen((char *)ap.ap.ssid);
-    ap.ap.channel = 1;
+    ap.ap.channel = networkCfg.apChannel >= 1 && networkCfg.apChannel <= 13 ? networkCfg.apChannel : 1;
     ap.ap.max_connection = 4;
-    ap.ap.authmode = WIFI_AUTH_OPEN;
+    if (strlen(networkCfg.apPass) >= 8)
+    {
+        strlcpy((char *)ap.ap.password, networkCfg.apPass, sizeof(ap.ap.password));
+        ap.ap.authmode = WIFI_AUTH_WPA2_PSK;
+    }
+    else
+    {
+        ap.ap.authmode = WIFI_AUTH_OPEN;
+    }
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
     wifi_ensure_started();
     vars.apStarted = true;
-    ESP_LOGW(__func__, "Access point '%s' started, http://192.168.4.1", (char *)ap.ap.ssid);
+    if (ap_bridged)
+    {
+        ESP_LOGW(__func__, "Access point '%s' started, bridged to Ethernet", (char *)ap.ap.ssid);
+    }
+    else
+    {
+        ESP_LOGW(__func__, "Access point '%s' started, http://192.168.4.1", (char *)ap.ap.ssid);
+    }
 }
 
 static void ap_fallback_task(void *arg)
