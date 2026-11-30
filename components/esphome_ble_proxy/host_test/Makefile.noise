@@ -1,0 +1,17 @@
+# Host test for the Noise layer. Backend: OpenSSL libcrypto (MacPorts /opt/local by default).
+# The PSA backend (noise_crypto_psa, production) is compiled only inside IDF.
+CC ?= cc
+SSL ?= /opt/local
+PY ?= $(HOME)/xzg_development/blproxy-venv/bin/python
+CFLAGS = -std=c99 -Wall -Wextra -Werror -Wno-deprecated-declarations -DNOISE_BACKEND_OPENSSL -I../src -I$(SSL)/include
+LDFLAGS = -L$(SSL)/lib -lcrypto -Wl,-rpath,$(SSL)/lib
+
+.PHONY: test clean
+test: noise_server
+	$(PY) -I noise_vectors.py ./noise_server
+
+noise_server: noise_server.c ../src/noise.c ../src/noise.h
+	$(CC) $(CFLAGS) -D_POSIX_C_SOURCE=200112L -D_DARWIN_C_SOURCE -o $@ noise_server.c ../src/noise.c $(LDFLAGS)
+
+clean:
+	rm -f noise_server
