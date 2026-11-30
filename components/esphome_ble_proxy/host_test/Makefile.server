@@ -1,0 +1,12 @@
+CC ?= cc
+CFLAGS = -std=gnu99 -Wall -Wextra -Werror -g -I../src
+SRC = server_main.c ../src/api_server.c ../src/api_msgs.c ../src/pb.c ../src/frame.c ../src/ble_filter.c
+
+.PHONY: all asan clean
+all: server_main
+server_main: $(SRC) ../src/api_server.h
+	$(CC) $(CFLAGS) -O2 -o $@ $(SRC)
+asan: $(SRC) ../src/api_server.h
+	$(CC) $(CFLAGS) -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -o server_main_asan $(SRC)
+clean:
+	rm -f server_main server_main_asan
