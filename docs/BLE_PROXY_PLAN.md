@@ -88,3 +88,5 @@ NimBLE scanner, firmware glue (page `/ble`, `bleEnbl` default off), mDNS `_espho
 GATT on the board (`gatt_nimble.c`): connect, services, read/write, notify work on two real peripherals; 20-connect loop 13 OK / 6 radio errors (133) / 1 timeout, no heap leak, no crash.
 Pair/unpair/clear-cache (Just Works bonding, NVS) and scanner mode passive/active from HA are done (mode switch verified with aioesphomeapi; pairing untested on real peripherals). Open: Noise on the board, heap (about 38 KB free with BLE+API on, Wi-Fi/WG/MQTT off; BLE on needs those off),
 bleak connect through HA, retry/tuning of connect failures, BLE on small heaps, move to S3/C3 for more RAM.
+
+See also docs/SIZE_ANALYSIS.md (flash size study, -Os proposal).
