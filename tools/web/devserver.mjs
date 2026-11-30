@@ -47,7 +47,7 @@ http.createServer((req, res) => {
     const fake = req.url.includes("param=ble")
       ? { advRate: 42 + Math.floor(Math.random() * 10), advDropped: 3, clients: 1, connUsed: 1, connMax: 3, heapMin: 61440,
           devices: [{ mac: "A4:C1:38:12:34:56", name: "LYWSD03MMC", rssi: -61, age: 1 }, { mac: "58:2D:34:AB:CD:EF", name: "", rssi: -78, age: 4 }, { mac: "E7:2E:00:11:22:33", name: "Mi Band", rssi: -90, age: 9 }] }
-      : { bleEnbl: true, bleName: "xzg-ble", bleKey: "", bleMode: 0, bleScanInt: 320, bleScanWin: 48, bleMaxConn: 3, bleMaxCli: 2, bleRssiMin: -95, bleDedupMs: 1000, bleRateMax: 50, bleAllow: "", bleDeny: "", bleBatchMs: 100 };
+      : { bleEnbl: true, bleKey: "", bleMode: 0, bleScanInt: 320, bleScanWin: 48, bleMaxConn: 3, bleMaxCli: 2, bleRssiMin: -95, bleDedupMs: 1000, bleRateMax: 50, bleAllow: "", bleDeny: "", bleBatchMs: 100 };
     http.get({ host: device, port: 80, path: req.url, timeout: 3000 }, (r) => {
       const ch = []; r.on("data", (c) => ch.push(c));
       r.on("end", () => { const b = Buffer.concat(ch); let ok = r.statusCode === 200; try { JSON.parse(b); } catch { ok = false; }
