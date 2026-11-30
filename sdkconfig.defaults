@@ -34,3 +34,8 @@ CONFIG_LWIP_NUM_NETIF_CLIENT_DATA=1
 # CPU load indicator (chip_cpu_load): idle-task run time
 CONFIG_FREERTOS_USE_TRACE_FACILITY=y
 CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+# Crash dump to the "coredump" partition (binary + CRC32): downloadable from the Tools page, decode with `idf.py coredump-info`
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_BIN=y
+CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=32

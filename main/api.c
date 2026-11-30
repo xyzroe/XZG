@@ -1,6 +1,7 @@
 #include "api.h"
 #include "wg.h"
 #include "backup.h"
+#include "partmgr.h"
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -1535,6 +1536,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(events_register(server));
     CHECK(netlog_register(server));
     CHECK(backup_register(server));
+    CHECK(partmgr_register(server));
     CHECK(httpd_register_uri_handler(server, &api_get_uri));
     CHECK(httpd_register_uri_handler(server, &save_params_uri));
     CHECK(ota_register(server));

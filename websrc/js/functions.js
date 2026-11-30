@@ -705,7 +705,7 @@ function loadPage(url) {
       });
       break;
     case api.pages.API_PAGE_TOOLS.str:
-      apiGetPage(api.pages.API_PAGE_TOOLS);
+      apiGetPage(api.pages.API_PAGE_TOOLS, partsPageInit);
       break;
     case api.pages.API_PAGE_HARDWARE.str:
       apiGetPage(api.pages.API_PAGE_HARDWARE, hardwarePageInit);
@@ -2911,6 +2911,112 @@ function applyDeps() {
 $(document).on("change", "input[type=checkbox]", applyDeps);
 
 
+
+// ---------- Tools page: crash dump + firmware slots (GET /partinfo) ----------
+let partInfo = null, partI18nHooked = false;
+function partsRender() {
+  if (!partInfo || !$("#appSlots").length) return;
+  renderCrashDump(partInfo);
+  renderAppSlots(partInfo);
+  $(".masonry").masonry();
+}
+function partsPageInit() {
+  if (!partI18nHooked && typeof i18next !== "undefined" && typeof i18next.on === "function") {
+    partI18nHooked = true; // i18next may still be loading when /partinfo answers: re-render once ready / on language change
+    ["loaded", "initialized", "languageChanged"].forEach((e) => i18next.on(e, partsRender));
+  }
+  $.getJSON("/partinfo")
+    .done((d) => {
+      partInfo = d;
+      partsRender();
+    })
+    .fail(() => $("#cdState").text("-"));
+}
+
+function renderCrashDump(d) {
+  const c = d.coredump || {};
+  $("#cdButtons, #cdHint").prop("hidden", !c.present);
+  if (!c.present) {
+    $("#cdState").text(i18next.t("p.to.cdn"));
+    $("#cdSummary").prop("hidden", true);
+    return;
+  }
+  $("#cdState").text(i18next.t("p.to.cdp") + ", " + (c.size / 1024).toFixed(1) + " KB").removeClass("text-muted").addClass("text-danger");
+  const s = c.summary;
+  let t = "";
+  if (c.reason) t += c.reason + "\n";
+  if (s) {
+    t += i18next.t("p.to.cdt") + ": " + s.task + "  PC: " + s.pc + "  cause: " + s.cause + "\n";
+    if (s.backtrace && s.backtrace.length) t += "BT: " + s.backtrace.join(" ") + "\n";
+    t += "ELF SHA: " + s.elfSha;
+  }
+  t += (t ? "\n" : "") + i18next.t("p.to.cdl") + ": " + d.reset;
+  $("#cdSummary").text(t).prop("hidden", false);
+}
+
+function cdReport() {
+  const d = partInfo, c = d.coredump, s = c.summary || {};
+  let body = "**Firmware:** " + d.fw + "\n**ESP-IDF:** " + d.idf + "\n**Chip:** " + d.chip + "\n**Board:** " + d.board +
+    "\n**Reset reason:** " + d.reset + "\n\n";
+  if (c.reason) body += "**Panic:** " + c.reason + "\n";
+  if (s.task) {
+    body += "**Task:** " + s.task + "\n**PC:** " + s.pc + " (cause " + s.cause + ")\n";
+    if (s.backtrace && s.backtrace.length) body += "**Backtrace:** " + s.backtrace.join(" ") + "\n";
+    body += "**ELF SHA:** " + s.elfSha + "\n";
+  }
+  body += "\nPlease attach the downloaded coredump.bin\n";
+  const title = "Crash: " + (s.task ? s.task + " @ " + s.pc : "core dump") + " (" + d.fw + ")";
+  let url = "https://github.com/xyzroe/XZG/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+  while (url.length > 1900 && s.backtrace && s.backtrace.length > 2) {
+    // too long for a URL: drop backtrace entries from the end
+    s.backtrace.pop();
+    body = body.replace(/\*\*Backtrace:\*\*.*\n/, "**Backtrace:** " + s.backtrace.join(" ") + "\n");
+    url = "https://github.com/xyzroe/XZG/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+  }
+  window.open(url, "_blank", "noopener");
+}
+
+function cdClear() {
+  if (!confirm(i18next.t("p.to.cdq"))) return;
+  $.post("/coredump/erase")
+    .done(() => partsPageInit())
+    .fail((x) => alert(i18next.t("p.to.cdf") + ": " + (x.responseText || x.status)));
+}
+
+function renderAppSlots(d) {
+  const $b = $("#appSlots").empty();
+  (d.app || []).forEach((a) => {
+    const $r = $("<div>", { class: "mb-3 pb-2 border-bottom" }).appendTo($b);
+    const $h = $("<div>", { class: "d-flex flex-wrap align-items-center gap-2 mb-1" }).appendTo($r);
+    $("<strong>").text(a.label + (a.size ? " (" + Math.round(a.size / 1024) + " KB)" : "")).appendTo($h);
+    const badge = (cls, txt) => $("<span>", { class: "badge " + cls }).text(txt).appendTo($h);
+    if (a.running) badge("bg-success", i18next.t("p.to.apr"));
+    if (a.boot) badge("bg-primary", i18next.t("p.to.apb"));
+    if (a.empty) badge("bg-secondary", i18next.t("p.to.ape"));
+    else {
+      const warn = a.state === "pending" || a.state === "new";
+      const bad = a.state === "invalid" || a.state === "aborted";
+      badge(bad ? "bg-danger" : warn ? "bg-warning text-dark" : "bg-light text-dark border", i18next.t("p.to.ap_" + a.state));
+    }
+    if (!a.empty) {
+      $("<div>", { class: "small text-muted" })
+        .text(i18next.t("p.to.apv") + ": " + a.version + " | " + i18next.t("p.to.apd") + ": " + a.date + " " + a.time)
+        .appendTo($r);
+    }
+    $("<button>", { type: "button", class: "btn btn-sm btn-outline-warning mt-2" })
+      .text(i18next.t("p.to.apg"))
+      .prop(disbl, a.empty || a.boot || a.state === "invalid" || a.state === "aborted")
+      .on("click", () => bootSlot(a.label))
+      .appendTo($r);
+  });
+}
+
+function bootSlot(label) {
+  if (!confirm(i18next.t("p.to.apq", { l: label }))) return;
+  $.post("/app/boot?label=" + label)
+    .done(() => modalConstructor("restartWait"))
+    .fail((x) => alert(i18next.t("p.to.apf") + ": " + (x.responseText || x.status)));
+}
 
 // Settings restore: the whole backup file goes to /restore, the device reboots with the restored config
 function restoreBackup(input) {

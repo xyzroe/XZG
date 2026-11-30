@@ -86,6 +86,27 @@
         </div>
         <div class="tab-pane fade" id="systemTools" role="tabpanel" aria-labelledby="profile-tab">
             <div class="row masonry">
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bug" /></svg><span data-i18n="p.to.cd"></span></div>
+                        <div class="card-body">
+                            <div id="cdState" class="mb-2 text-muted">...</div>
+                            <pre id="cdSummary" class="small mb-2" style="white-space: pre-wrap; word-break: break-all" hidden></pre>
+                            <div class="row cmd_row" id="cdButtons" hidden>
+                                <a href="/coredump.bin" download class="btn btn-outline-primary cmd_btn" data-i18n="p.to.cdd"></a>
+                                <button type="button" class="btn btn-outline-warning cmd_btn" data-i18n="p.to.cdr" onclick="cdReport()"></button>
+                                <button type="button" class="btn btn-outline-danger cmd_btn" data-i18n="p.to.cdc" onclick="cdClear()"></button>
+                            </div>
+                            <div class="row cmd_row" id="cdHint" hidden><span class="mt-2 text-center text-muted small" data-i18n="p.to.cdi"></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-stack" /></svg><span data-i18n="p.to.ap"></span></div>
+                        <div class="card-body" id="appSlots"></div>
+                    </div>
+                </div>
                 <div class="col-12 mb-4">
                     <div class="card">
                         <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#folder2-open" /></svg><span data-i18n="p.to.fb"></span></div>
