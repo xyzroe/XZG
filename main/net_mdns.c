@@ -1,6 +1,7 @@
 #include "net_mdns.h"
 #include "config.h"
 #include "const/version.h"
+#include "ble_proxy_glue.h"
 #include "mdns.h"
 #include "esp_log.h"
 
@@ -26,5 +27,6 @@ void net_mdns_start(void)
     };
     mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
     mdns_service_add(NULL, "_xzg", "_tcp", 6638, txt, sizeof(txt) / sizeof(txt[0]));
+    ble_proxy_glue_mdns();
     ESP_LOGI(__func__, "mDNS: %s.local", networkCfg.hostname);
 }

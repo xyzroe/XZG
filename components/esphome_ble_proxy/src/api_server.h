@@ -15,7 +15,9 @@
 extern "C" {
 #endif
 
+#ifndef API_SERVER_MAX_CLIENTS
 #define API_SERVER_MAX_CLIENTS 4
+#endif
 #ifndef API_SERVER_TX_CAP
 #define API_SERVER_TX_CAP 8192   /* bytes of tx queue per client */
 #endif

@@ -31,3 +31,4 @@ void saveBleProxyConfig(const BleProxyConfigStruct *c);
 
 void ble_proxy_glue_start(void); // call once at boot after the network is up; starts only when bleEnbl
 cJSON *ble_proxy_status_json(void);
+void ble_proxy_glue_mdns(void); // adds _esphomelib._tcp :6053 (only when bleEnbl); call after mdns_init

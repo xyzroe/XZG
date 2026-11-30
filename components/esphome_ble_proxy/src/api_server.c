@@ -5,7 +5,11 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#if defined(ESP_PLATFORM)
+#include "lwip/sockets.h"
+#else
 #include <poll.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>

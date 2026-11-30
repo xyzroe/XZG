@@ -68,7 +68,7 @@ async def main(a):
         print("uptime", up0, "->", up1)
         if not up1 > up0:
             print("FAIL uptime not updating"); ok = False
-        if states[by["free_heap"].key].state != 123.0:
+        if states[by["free_heap"].key].state <= 0:  # host mock reports 123, a real board anything > 0
             print("FAIL heap", states[by["free_heap"].key].state); ok = False
         if states[by["clients"].key].state < 1:
             print("FAIL clients"); ok = False
