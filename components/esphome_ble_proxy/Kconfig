@@ -1,0 +1,9 @@
+menu "ESPHome BLE proxy"
+    config ESPHOME_BLE_PROXY
+        bool "Enable ESPHome BLE proxy component"
+        default y
+        depends on BT_NIMBLE_ENABLED
+        help
+            Builds the NimBLE observer used by the ESPHome Bluetooth proxy.
+            The stack is started at runtime only.
+endmenu
