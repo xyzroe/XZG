@@ -46,6 +46,7 @@ const pages = {
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
   API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
+  API_PAGE_BLE: { num: 12, str: "/ble", file: "ble.html.gz" },
 };
 
 const commands = {
@@ -616,6 +617,9 @@ function loadPage(url) {
     case api.pages.API_PAGE_VPN.str:
       apiGetPage(api.pages.API_PAGE_VPN);
       break;
+    case api.pages.API_PAGE_BLE.str:
+      apiGetPage(api.pages.API_PAGE_BLE, blePoll);
+      break;
     case api.pages.API_PAGE_NETWORK.str:
       apiGetPage(api.pages.API_PAGE_NETWORK, () => {
         if ($("#ethEnbl").prop(chck)) {
@@ -731,6 +735,9 @@ function localizeTitle(url) {
     case api.pages.API_PAGE_VPN.str:
       page_title = i18next.t("l.vp");
       break;
+    case api.pages.API_PAGE_BLE.str:
+      page_title = i18next.t("l.bl");
+      break;
     case api.pages.API_PAGE_SECURITY.str:
       page_title = i18next.t("l.se");
       break;
@@ -817,7 +824,7 @@ function apiGetPage(page, doneCall, loader = true) {
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
-          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num];
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
@@ -4047,3 +4054,25 @@ function applyHwState() {
 }
 
 $(document).ready(applyHwState);
+
+// BLE proxy live status: /api?action=1&param=ble, polled every 2 s while the page is open
+function blePoll() {
+  if (!document.getElementById("bleAdvRate")) return; // left the page
+  fetch(apiLink + api.actions.API_GET_PARAM + "&param=ble")
+    .then((r) => r.json())
+    .then((d) => {
+      $("#bleAdvRate").text(d.advRate + " /s");
+      $("#bleAdvDropped").text(d.advDropped);
+      $("#bleClients").text(d.clients);
+      $("#bleConnUsed").text(d.connUsed + " / " + d.connMax);
+      $("#bleHeapMin").text(d.heapMin);
+      const tb = $("#bleDevices").empty();
+      (d.devices || []).forEach((v) => {
+        const tr = $("<tr>");
+        tr.append($("<td>").text(v.mac), $("<td>").text(v.name || ""), $("<td>").text(v.rssi), $("<td>").text(v.age + " s"));
+        tb.append(tr);
+      });
+    })
+    .catch(() => {})
+    .finally(() => setTimeout(blePoll, 2000));
+}

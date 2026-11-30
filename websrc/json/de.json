@@ -120,7 +120,8 @@
     "st": "Status",
     "to": "Werkzeuge",
     "vp": "VPN",
-    "zi": "Zigbee"
+    "zi": "Zigbee",
+    "bl": "BLE-Proxy"
   },
   "p": {
     "ge": {
@@ -472,6 +473,78 @@
         "pbusy": "Leitungen belegt: eine Sequenz oder der Flash-Modus nutzt sie",
         "nsv": "Zuerst speichern: das Gerät nutzt noch die gespeicherte Rolle",
         "svid": "Zum Erkennen speichern"
+      }
+    },
+    "bl": {
+      "desc": "BLE-Proxy-Einstellungen",
+      "enb": "BLE-Advertisement-Proxy aktivieren",
+      "name": {
+        "n": "Name",
+        "tt": "mDNS- / API-Name"
+      },
+      "mode": {
+        "n": "Scan-Modus",
+        "p": "Passiv",
+        "a": "Aktiv",
+        "tt": "Scan-Modus"
+      },
+      "si": {
+        "n": "Scan-Intervall",
+        "tt": "Intervall, Einheit 0,625 ms"
+      },
+      "sw": {
+        "n": "Scan-Fenster",
+        "tt": "Fenster, Einheit 0,625 ms"
+      },
+      "mc": {
+        "n": "Max. Verbindungen",
+        "tt": "BLE-Verbindungen 1..4"
+      },
+      "mcl": {
+        "n": "Max. API-Clients",
+        "tt": "API-Clients 1..4"
+      },
+      "rssi": {
+        "n": "Min. RSSI",
+        "tt": "Schwächere verwerfen, dBm"
+      },
+      "dd": {
+        "n": "Dedup, ms",
+        "tt": "Identische Pakete innerhalb dieser Zeit unterdrücken"
+      },
+      "rate": {
+        "n": "Max. Rate",
+        "tt": "Max. Pakete pro Sekunde"
+      },
+      "bm": {
+        "n": "Batch, ms",
+        "tt": "Batch-Fenster; 0 = aus"
+      },
+      "allow": {
+        "n": "Erlaubt-Liste",
+        "tt": "MAC-Erlaubtliste, kommagetrennt"
+      },
+      "deny": {
+        "n": "Sperrliste",
+        "tt": "MAC-Sperrliste, kommagetrennt"
+      },
+      "key": {
+        "n": "Noise-Schlüssel",
+        "tt": "Noise-Schlüssel (base64), leer = Klartext",
+        "ph": "Leer = Klartext"
+      },
+      "st": {
+        "t": "Status",
+        "advRate": "Advert-Rate",
+        "advDropped": "Verworfene Adverts",
+        "clients": "API-Clients",
+        "connUsed": "Genutzte Verbindungen",
+        "heapMin": "Min. freier Heap, Byte"
+      },
+      "dev": {
+        "mac": "MAC",
+        "name": "Name",
+        "age": "Alter"
       }
     }
   },

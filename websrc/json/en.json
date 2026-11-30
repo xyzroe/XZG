@@ -13,7 +13,8 @@
     "ua": "UARTs",
     "hw": "Hardware",
     "lg": "Logs",
-    "mt": "MT"
+    "mt": "MT",
+    "bl": "BLE proxy"
   },
   "p": {
     "st": {
@@ -514,6 +515,78 @@
       "manual": "The board was not recognised. Select it from the list or set the pins manually and save.",
       "cand": "Matching boards: {{list}}",
       "restart": "The device will restart to apply the hardware settings."
+    },
+    "bl": {
+      "desc": "BLE proxy settings",
+      "enb": "Enable the Bluetooth LE advertisement proxy",
+      "name": {
+        "n": "Name",
+        "tt": "mDNS / API name"
+      },
+      "mode": {
+        "n": "Scan mode",
+        "p": "Passive",
+        "a": "Active",
+        "tt": "Scan mode"
+      },
+      "si": {
+        "n": "Scan interval",
+        "tt": "Scan interval, 0.625 ms units"
+      },
+      "sw": {
+        "n": "Scan window",
+        "tt": "Scan window, 0.625 ms units"
+      },
+      "mc": {
+        "n": "Max connections",
+        "tt": "BLE connections 1..4"
+      },
+      "mcl": {
+        "n": "Max API clients",
+        "tt": "API clients 1..4"
+      },
+      "rssi": {
+        "n": "Min RSSI",
+        "tt": "Drop adverts weaker than this, dBm"
+      },
+      "dd": {
+        "n": "Dedup, ms",
+        "tt": "Suppress identical adverts within this time"
+      },
+      "rate": {
+        "n": "Max rate",
+        "tt": "Max adverts per second"
+      },
+      "bm": {
+        "n": "Batch, ms",
+        "tt": "Batch window; 0 = off"
+      },
+      "allow": {
+        "n": "Allow list",
+        "tt": "MAC allow list, comma separated"
+      },
+      "deny": {
+        "n": "Deny list",
+        "tt": "MAC deny list, comma separated"
+      },
+      "key": {
+        "n": "Noise key",
+        "tt": "Noise key (base64), empty = plaintext",
+        "ph": "Empty = plaintext"
+      },
+      "st": {
+        "t": "Status",
+        "advRate": "Advert rate",
+        "advDropped": "Dropped adverts",
+        "clients": "API clients",
+        "connUsed": "Connections used",
+        "heapMin": "Min free heap, bytes"
+      },
+      "dev": {
+        "mac": "MAC",
+        "name": "Name",
+        "age": "Age"
+      }
     }
   },
   "c": {

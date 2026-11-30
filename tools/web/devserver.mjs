@@ -42,6 +42,19 @@ http.createServer((req, res) => {
   // optional mock responses: XZG_MOCK=<dir> serves <dir>/<path>.json for GET (e.g. /partinfo -> <dir>/partinfo.json)
   const mock = process.env.XZG_MOCK && req.method === "GET" && path.join(process.env.XZG_MOCK, req.url.split("?")[0] + ".json");
   if (mock && fs.existsSync(mock)) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(fs.readFileSync(mock)); }
+  // BLE proxy page: if the device firmware does not know it yet (non-200 / not JSON), answer with fake data
+  if (req.method === "GET" && /^\/api\?action=(0&page=12|1&param=ble)$/.test(req.url)) {
+    const fake = req.url.includes("param=ble")
+      ? { advRate: 42 + Math.floor(Math.random() * 10), advDropped: 3, clients: 1, connUsed: 1, connMax: 3, heapMin: 61440,
+          devices: [{ mac: "A4:C1:38:12:34:56", name: "LYWSD03MMC", rssi: -61, age: 1 }, { mac: "58:2D:34:AB:CD:EF", name: "", rssi: -78, age: 4 }, { mac: "E7:2E:00:11:22:33", name: "Mi Band", rssi: -90, age: 9 }] }
+      : { bleEnbl: true, bleName: "xzg-ble", bleKey: "", bleMode: 0, bleScanInt: 320, bleScanWin: 48, bleMaxConn: 3, bleMaxCli: 2, bleRssiMin: -95, bleDedupMs: 1000, bleRateMax: 50, bleAllow: "", bleDeny: "", bleBatchMs: 100 };
+    http.get({ host: device, port: 80, path: req.url, timeout: 3000 }, (r) => {
+      const ch = []; r.on("data", (c) => ch.push(c));
+      r.on("end", () => { const b = Buffer.concat(ch); let ok = r.statusCode === 200; try { JSON.parse(b); } catch { ok = false; }
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(ok ? b : JSON.stringify(fake)); });
+    }).on("error", () => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(fake)); });
+    return;
+  }
   try {
     const hit = req.method === "GET" ? local(req.url) : null;
     if (hit) { res.writeHead(200, { "Content-Type": types[hit[1]] || "application/octet-stream", "Cache-Control": "no-store" }); return res.end(hit[0]); }

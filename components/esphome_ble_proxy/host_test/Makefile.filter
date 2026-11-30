@@ -1,0 +1,4 @@
+# usage: make -f host_test/Makefile.filter test   (run from components/esphome_ble_proxy)
+test:
+	cc -std=c99 -Wall -Wextra -Werror -o /tmp/test_filter host_test/test_filter.c src/ble_filter.c
+	/tmp/test_filter
