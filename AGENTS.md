@@ -64,12 +64,15 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `-Werror` is on for warnings like deprecated macros / type-limits — fix, don't silence.
 
 ## Layout
-- `main/main.c` — app_main: NVS → LittleFS (`/fs_data`) → configs → deviceId/hostname → hw config (autodetect if
+- `main/main.c` — app_main: NVS → LittleFS (`/fs_data`) → configs → device name (`systemCfg.deviceId`, empty = XZG-XXXX from the MAC) → hw config (autodetect if
   `status == HW_UNKNOWN`) → Ethernet → Wi-Fi STA + AP fallback → web server → mDNS → 1-Wire.
 - `main/board.c` — board table `websrc/boards/boards.json` (copied minified to `fs_data/boards.json`), hw config ⇄ JSON
   (same shape in NVS key `hw-config`), autodetect. Status: 0 unknown, 1 auto, 2 confirm (several matches, candidates in
   NVS `hw-cand`), 3 manual, 4 user. Status 2/3 → web UI redirects to `/hardware` until the user saves.
 - `main/ota.c` — `POST /update` raw body, app or LittleFS image detected by content. `main/net_mdns.c`, `main/temp1w.c`.
+- Device name: only `systemCfg.deviceId` (Device ID card on General). It is used by mDNS, DHCP hostname, AP SSID, MQTT/HA, BLE proxy node name. No `hostname` field exists. JSON keys come from the config serializers (no hand-written copies); no legacy/compat code: devices are re-flashed constantly.
+- `main/ble_proxy_glue.{c,h}` + `components/esphome_ble_proxy/` — optional ESPHome-compatible Bluetooth proxy (NimBLE observer + GATT client, API server :6053 plaintext or Noise, entities, filters), page `/ble`, off by default (`bleEnbl`). Spec/plan: `docs/BLE_PROXY_PLAN.md`, `docs/BLE_PROXY_PROTOCOL.md`; host tests in `components/esphome_ble_proxy/host_test` and `py_test` (aioesphomeapi venv, `setup.sh`).
+- `new-dash/` — dashboard prototypes (not built into the firmware).
 - `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
 - `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
   RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP (`apMode` 0 fallback / 1 always on / 2 bridged to ETH), scan. Bridge: `eth.c` builds br0 (ETH port + AP port), the IP lives on br0.
