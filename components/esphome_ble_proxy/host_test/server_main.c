@@ -1,11 +1,12 @@
 /* Host test server: api_server + synthetic adverts through the real filter/batch.
- * usage: server_main [--port P] [--rate ADV_PER_S] [--macs N] [--timeout-ms T] [--seconds S] */
+ * usage: server_main [--port P] [--rate ADV_PER_S] [--macs N] [--timeout-ms T] [--seconds S] [--key BASE64_PSK] */
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "api_server.h"
+#include <openssl/evp.h>
 
 static uint32_t now_ms(void *c) {
     (void)c;
@@ -35,11 +36,14 @@ static int get_entity(void *c, size_t i, uint8_t *b, size_t cap, uint16_t *id) {
 int main(int argc, char **argv) {
     int port = 6053, rate = 200, macs = 20, seconds = 0;
     unsigned tmo = 0;
+    static uint8_t psk[32];
+    const char *key = NULL;
     for (int i = 1; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "--port")) port = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--rate")) rate = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--macs")) macs = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--timeout-ms")) tmo = (unsigned)atoi(argv[i + 1]);
+        else if (!strcmp(argv[i], "--key")) key = argv[i + 1];
         else if (!strcmp(argv[i], "--seconds")) seconds = atoi(argv[i + 1]);
     }
     signal(SIGINT, onsig); signal(SIGTERM, onsig); signal(SIGPIPE, SIG_IGN);
@@ -51,6 +55,10 @@ int main(int argc, char **argv) {
     cfg.esphome_version = "2025.1.0"; cfg.bluetooth_mac_address = "AA:BB:CC:DD:EE:02";
     cfg.bluetooth_proxy_feature_flags = 0x1 | 0x2 | 0x4 | 0x20; /* passive, active, remote conn, raw */
     cfg.client_timeout_ms = tmo;
+    if (key) {
+        if (EVP_DecodeBlock(psk, (const unsigned char *)key, (int)strlen(key)) != 33 || strlen(key) != 44) { fprintf(stderr, "bad --key (base64 of 32 bytes)\n"); return 1; }
+        cfg.noise_psk = psk;
+    }
     cfg.plat.now_ms = now_ms; cfg.plat.log = logcb;
     cfg.cb.get_entity = get_entity; cfg.cb.scanner_set_mode = set_mode;
     cfg.cb.scanner_get_state = get_state; cfg.cb.conn_free = conn_free;

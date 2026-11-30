@@ -9,6 +9,7 @@
 #include "api_msgs.h"
 #include "ble_filter.h"
 #include "frame.h"
+#include "noise.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -16,6 +17,9 @@ extern "C" {
 #define API_SERVER_MAX_CLIENTS 4
 #ifndef API_SERVER_TX_CAP
 #define API_SERVER_TX_CAP 8192   /* bytes of tx queue per client */
+#endif
+#ifndef API_SERVER_HS_TIMEOUT_MS
+#define API_SERVER_HS_TIMEOUT_MS 5000 /* Noise: hello+handshake must finish within this */
 #endif
 #ifndef API_SERVER_RX_BODY_MAX
 #define API_SERVER_RX_BODY_MAX 512
@@ -51,6 +55,8 @@ typedef struct {
     api_platform_t plat;
     api_server_cb_t cb;
     void *cb_ctx;
+    const uint8_t *noise_psk;      /* 32 bytes -> Noise-only server; NULL -> plaintext-only (like ESPHome) */
+    const noise_crypto_t *noise_crypto; /* NULL -> build default (PSA, else OpenSSL host backend) */
 } api_server_cfg_t;
 
 typedef struct {
@@ -61,7 +67,11 @@ typedef struct {
 typedef struct {
     int fd;
     bool used, hello, closing, sub_adv, sub_raw, sub_conn_free, sub_states;
-    uint32_t last_rx_ms;
+    uint32_t last_rx_ms, start_ms;
+    uint8_t ns;                    /* Noise state: 0 first byte, 1 wait client hello, 2 wait handshake, 3 data */
+    uint16_t nhave;                /* bytes in nbuf */
+    noise_t noise;
+    uint8_t nbuf[3 + 4 + API_SERVER_RX_BODY_MAX + NOISE_TAG_LEN];
     frame_rx_t rx;
     uint8_t rx_buf[API_SERVER_RX_BODY_MAX];
     uint32_t tx_head, tx_len;
@@ -74,7 +84,7 @@ typedef struct {
     uint16_t port;
     api_server_stats_t stats;
     api_client_t clients[API_SERVER_MAX_CLIENTS];
-} api_server_t;   /* large (~34 KB): allocate statically or on heap */
+} api_server_t;   /* large (~40 KB): allocate statically or on heap */
 
 /* Returns 0 on success, <0 on error (socket/bind/listen). */
 int api_server_start(api_server_t *s, const api_server_cfg_t *cfg);

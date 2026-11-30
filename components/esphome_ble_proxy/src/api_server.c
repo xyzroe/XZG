@@ -1,4 +1,4 @@
-/* ESPHome native API server (plaintext). See api_server.h. */
+/* ESPHome native API server (plaintext or Noise). See api_server.h. */
 #include "api_server.h"
 
 #include <errno.h>
@@ -38,6 +38,15 @@ int api_server_start(api_server_t *s, const api_server_cfg_t *cfg) {
     memset(s, 0, sizeof *s);
     s->cfg = *cfg;
     if (!s->cfg.plat.now_ms) return -1;
+    if (s->cfg.noise_psk && !s->cfg.noise_crypto) {
+#if defined(NOISE_BACKEND_PSA)
+        s->cfg.noise_crypto = &noise_crypto_psa;
+#elif defined(NOISE_BACKEND_OPENSSL)
+        s->cfg.noise_crypto = &noise_crypto_openssl;
+#else
+        return -1;
+#endif
+    }
     if (!s->cfg.max_clients || s->cfg.max_clients > API_SERVER_MAX_CLIENTS) s->cfg.max_clients = API_SERVER_MAX_CLIENTS;
     if (!s->cfg.client_timeout_ms) s->cfg.client_timeout_ms = 90000;
     uint16_t port = s->cfg.ephemeral ? 0 : (s->cfg.port ? s->cfg.port : 6053);
@@ -107,12 +116,8 @@ static void tx_flush(api_server_t *s, api_client_t *c) {
     (void)s;
 }
 
-/* queue a whole frame or nothing. Returns false if it did not fit. */
-static bool tx_frame(api_server_t *s, api_client_t *c, uint16_t type, const uint8_t *body, size_t len) {
-    uint8_t tmp[16 + 1400];
-    if (len > sizeof tmp - 16) return false;
-    size_t n = frame_write_plain(type, body, len, tmp, sizeof tmp);
-    if (!n) return false;
+/* queue raw bytes (one whole wire frame) or nothing. Returns false if it did not fit. */
+static bool tx_raw(api_server_t *s, api_client_t *c, const uint8_t *tmp, size_t n) {
     if (API_SERVER_TX_CAP - c->tx_len < n) { tx_flush(s, c); if (API_SERVER_TX_CAP - c->tx_len < n) return false; }
     uint32_t tail = (c->tx_head + c->tx_len) % API_SERVER_TX_CAP;
     uint32_t first = API_SERVER_TX_CAP - tail;
@@ -121,6 +126,24 @@ static bool tx_frame(api_server_t *s, api_client_t *c, uint16_t type, const uint
     memcpy(c->tx, tmp + first, n - first);
     c->tx_len += (uint32_t)n;
     return true;
+}
+
+/* queue a whole frame (plain or Noise-encrypted) or nothing. The Noise nonce is consumed only when queued. */
+static bool tx_frame(api_server_t *s, api_client_t *c, uint16_t type, const uint8_t *body, size_t len) {
+    if (s->cfg.noise_psk) {
+        uint8_t tmp[3 + 4 + NOISE_MAX_BODY + NOISE_TAG_LEN];
+        if (c->ns != 3 || len > NOISE_MAX_BODY) return false;
+        size_t need = 3 + 4 + len + NOISE_TAG_LEN;
+        if (API_SERVER_TX_CAP - c->tx_len < need) { tx_flush(s, c); if (API_SERVER_TX_CAP - c->tx_len < need) return false; }
+        int n = noise_encrypt_frame(&c->noise, type, body, len, tmp, sizeof tmp);
+        if (n < 0) return false;
+        return tx_raw(s, c, tmp, (size_t)n);
+    }
+    uint8_t tmp[16 + 1400];
+    if (len > sizeof tmp - 16) return false;
+    size_t n = frame_write_plain(type, body, len, tmp, sizeof tmp);
+    if (!n) return false;
+    return tx_raw(s, c, tmp, n);
 }
 
 /* control message: failing to queue it means the client is hopelessly stuck -> close */
@@ -159,25 +182,32 @@ int api_server_push_raw_adverts(api_server_t *s, const bf_adv_t *adv, unsigned n
     for (int i = 0; i < API_SERVER_MAX_CLIENTS; i++) {
         api_client_t *c = &s->clients[i];
         if (!c->used || !c->sub_raw || c->closing) continue;
-        for (unsigned off = 0; off < n; off += API_RAW_ADV_MAX) {
+        unsigned off = 0;
+        while (off < n) {
             unsigned cnt = n - off > API_RAW_ADV_MAX ? API_RAW_ADV_MAX : n - off;
-            api_raw_advs_resp_t r;
-            r.count = (uint8_t)cnt;
-            for (unsigned k = 0; k < cnt; k++) {
-                const bf_adv_t *a = &adv[off + k];
-                r.adv[k].address = a->addr;
-                r.adv[k].rssi = a->rssi;
-                r.adv[k].address_type = a->addr_type;
-                r.adv[k].data_len = a->len > API_RAW_ADV_DATA_MAX ? API_RAW_ADV_DATA_MAX : a->len;
-                memcpy(r.adv[k].data, a->data, r.adv[k].data_len);
-            }
             uint8_t b[1400];
-            int len = api_enc_raw_advs_resp(&r, b, sizeof b);
+            int len = -1;
+            for (; cnt; cnt = cnt > 1 ? cnt - 1 : 0) { /* shrink until the body fits one data frame */
+                api_raw_advs_resp_t r;
+                r.count = (uint8_t)cnt;
+                for (unsigned k = 0; k < cnt; k++) {
+                    const bf_adv_t *a = &adv[off + k];
+                    r.adv[k].address = a->addr;
+                    r.adv[k].rssi = a->rssi;
+                    r.adv[k].address_type = a->addr_type;
+                    r.adv[k].data_len = a->len > API_RAW_ADV_DATA_MAX ? API_RAW_ADV_DATA_MAX : a->len;
+                    memcpy(r.adv[k].data, a->data, r.adv[k].data_len);
+                }
+                len = api_enc_raw_advs_resp(&r, b, sizeof b);
+                if (len >= 0 && len <= NOISE_MAX_BODY) break;
+            }
+            if (!cnt) { cnt = 1; len = -1; } /* cannot happen with 62-byte adverts; skip one */
             if (len >= 0 && tx_frame(s, c, API_BLE_RAW_ADVERTISEMENTS_RESPONSE, b, (size_t)len)) {
                 s->stats.adv_batches_sent++; s->stats.advs_sent += cnt; served++;
             } else {
                 s->stats.adv_batches_dropped++; s->stats.advs_dropped += cnt;
             }
+            off += cnt;
         }
         tx_flush(s, c);
     }
@@ -290,6 +320,63 @@ static void on_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
     }
 }
 
+static void fail_noise(api_server_t *s, api_client_t *c, const char *txt) {
+    uint8_t f[3 + 1 + 40];
+    size_t tl = strnlen(txt, 40);
+    f[0] = 1; f[1] = 0; f[2] = (uint8_t)(1 + tl); f[3] = 1;
+    memcpy(f + 4, txt, tl);
+    tx_raw(s, c, f, 4 + tl);
+    s->stats.proto_errors++;
+    c->closing = true; /* keep tx so the error frame is flushed */
+}
+
+static void noise_frame(api_server_t *s, api_client_t *c, const uint8_t *pl, size_t len) {
+    if (c->ns == 1) {
+        uint8_t out[3 + 1 + 64 + 24];
+        int n = noise_server_hello(&c->noise, s->cfg.name ? s->cfg.name : "", s->cfg.mac_address ? s->cfg.mac_address : "", out, sizeof out);
+        if (n < 0 || !tx_raw(s, c, out, (size_t)n)) { c->closing = true; c->tx_len = 0; return; }
+        c->ns = 2;
+    } else if (c->ns == 2) {
+        uint8_t out[3 + 1 + 48 + 40];
+        int err = 0;
+        int n = noise_handshake(&c->noise, pl, len, out, sizeof out, &err);
+        if (n < 0) { c->closing = true; c->tx_len = 0; return; }
+        tx_raw(s, c, out, (size_t)n);
+        if (err) { s->stats.proto_errors++; logf_(s, "api: noise handshake failed (%d)", err, 0); c->closing = true; return; }
+        c->ns = 3;
+    } else {
+        uint16_t type;
+        size_t bl;
+        int rc = noise_decrypt_frame(&c->noise, pl, len, &type, c->rx_buf, sizeof c->rx_buf, &bl);
+        if (rc) { s->stats.proto_errors++; c->closing = true; c->tx_len = 0; return; }
+        frame_t f = {type, c->rx_buf, bl};
+        on_frame(s, c, &f);
+    }
+}
+
+static void noise_feed(api_server_t *s, api_client_t *c, const uint8_t *p, size_t len) {
+    size_t off = 0;
+    while (off < len && !c->closing) {
+        if (c->ns == 0) {
+            if (p[off] != 1) { fail_noise(s, c, "Bad indicator byte"); return; } /* plaintext client */
+            c->ns = 1;
+        }
+        size_t want = c->nhave < 3 ? 3 - c->nhave : 3 + (((size_t)c->nbuf[1] << 8) | c->nbuf[2]) - c->nhave;
+        size_t take = len - off < want ? len - off : want;
+        memcpy(c->nbuf + c->nhave, p + off, take);
+        c->nhave += (uint16_t)take; off += take;
+        if (c->nhave == 3) {
+            size_t pl = ((size_t)c->nbuf[1] << 8) | c->nbuf[2];
+            if (c->nbuf[0] != 1 || 3 + pl > sizeof c->nbuf) { fail_noise(s, c, "Bad packet"); return; }
+        }
+        if (c->nhave >= 3 && c->nhave == 3 + (((size_t)c->nbuf[1] << 8) | c->nbuf[2])) {
+            size_t pl = c->nhave - 3;
+            c->nhave = 0;
+            noise_frame(s, c, c->nbuf + 3, pl);
+        }
+    }
+}
+
 static void client_read(api_server_t *s, api_client_t *c) {
     uint8_t buf[512];
     for (int iter = 0; iter < 8 && !c->closing; iter++) {
@@ -301,6 +388,7 @@ static void client_read(api_server_t *s, api_client_t *c) {
             c->closing = true; c->tx_len = 0; return;
         }
         c->last_rx_ms = now(s);
+        if (s->cfg.noise_psk) { noise_feed(s, c, buf, (size_t)r); continue; }
         size_t off = 0;
         while (off < (size_t)r && !c->closing) {
             int used = frame_rx_feed(&c->rx, buf + off, (size_t)r - off);
@@ -333,7 +421,8 @@ static void accept_all(api_server_t *s) {
         memset(c, 0, sizeof *c);
         c->fd = fd;
         c->used = true;
-        c->last_rx_ms = now(s);
+        c->last_rx_ms = c->start_ms = now(s);
+        if (s->cfg.noise_psk) noise_init(&c->noise, s->cfg.noise_crypto, s->cfg.noise_psk);
         frame_rx_init(&c->rx, c->rx_buf, sizeof c->rx_buf, sizeof c->rx_buf);
         s->stats.accepted++;
         logf_(s, "api: client connected (%d active)", (int)used + 1, 0);
@@ -369,6 +458,9 @@ int api_server_poll(api_server_t *s, int timeout_ms) {
         if (!c->used) continue;
         if (!c->closing && (uint32_t)(t - c->last_rx_ms) > s->cfg.client_timeout_ms) {
             s->stats.timeouts++; logf_(s, "api: client timeout", 0, 0); c->closing = true;
+        }
+        if (!c->closing && s->cfg.noise_psk && c->ns != 3 && (uint32_t)(t - c->start_ms) > API_SERVER_HS_TIMEOUT_MS) {
+            s->stats.timeouts++; logf_(s, "api: noise handshake timeout", 0, 0); c->closing = true; c->tx_len = 0;
         }
         if (c->closing) { tx_flush(s, c); if (!c->tx_len || (uint32_t)(t - c->last_rx_ms) > s->cfg.client_timeout_ms + 5000) client_close(s, c); }
     }
