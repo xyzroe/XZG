@@ -19,7 +19,6 @@ void net_mdns_start(void)
     mdns_hostname_set(systemCfg.deviceId);
     mdns_instance_name_set(systemCfg.deviceId);
 
-    extern SysVarsStruct vars;
     mdns_txt_item_t txt[] = {
         {"board", hwConfig.board},
         {"serial_number", systemCfg.deviceId},
