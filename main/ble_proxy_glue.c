@@ -13,6 +13,7 @@
 #include "mdns.h"
 #include "lwip/sockets.h"
 #include "api_server.h"
+#include "gatt_nimble.h"
 #include "entities.h"
 
 static const char *TAG = "ble_glue";
@@ -55,7 +56,7 @@ void deserializeBleProxyConfigFromJson(BleProxyConfigStruct *c, const cJSON *o)
     c->bleScanInt = clampi(getIntFromJson(o, "bleScanInt", 100), 3, 10240);
     c->bleScanWin = clampi(getIntFromJson(o, "bleScanWin", 50), 3, 10240);
     if (c->bleScanWin > c->bleScanInt) c->bleScanWin = c->bleScanInt;
-    c->bleMaxConn = clampi(getIntFromJson(o, "bleMaxConn", 3), 1, 4);
+    c->bleMaxConn = clampi(getIntFromJson(o, "bleMaxConn", 2), 1, 3);
     c->bleMaxCli = clampi(getIntFromJson(o, "bleMaxCli", 2), 1, 4);
     c->bleRssiMin = clampi(getIntFromJson(o, "bleRssiMin", -95), -127, 0);
     c->bleDedupMs = clampi(getIntFromJson(o, "bleDedupMs", 1000), 0, 60000);
@@ -191,7 +192,6 @@ static bool decode_psk(const char *k, uint8_t out[32])
 static bool e_scanning(void *c) { (void)c; return esphome_ble_proxy_is_running(); }
 static float e_rate(void *c) { (void)c; return s_rate; }
 static uint32_t e_dropped(void *c) { (void)c; esphome_ble_proxy_stats_t st; esphome_ble_proxy_get_stats(&st); return st.filter.seen - st.filter.accepted; }
-static uint32_t e_zero(void *c) { (void)c; return 0; }
 static uint32_t e_heap(void *c) { (void)c; return (uint32_t)heap_caps_get_free_size(MALLOC_CAP_8BIT); }
 static uint32_t e_clients(void *c) { (void)c; return s_srv ? api_server_client_count(s_srv) : 0; }
 static int e_push(void *c, uint16_t id, const uint8_t *b, size_t n) { (void)c; return s_srv ? api_server_push_state(s_srv, id, b, n) : 0; }
@@ -218,7 +218,13 @@ static void cb_scanner_state(void *c, api_scanner_state_resp_t *o)
     o->mode = s_scan_cfg.active ? 1 : 0;
     o->configured_mode = bleProxyCfg.bleMode;
 }
-static void cb_conn_free(void *c, api_conn_free_resp_t *o) { (void)c; memset(o, 0, sizeof *o); }
+static void cb_conn_free(void *c, api_conn_free_resp_t *o)
+{
+    (void)c; memset(o, 0, sizeof *o);
+    unsigned lim = gatt_nimble_limit(), used = gatt_nimble_used();
+    o->limit = lim; o->free = used < lim ? lim - used : 0;
+}
+static uint32_t e_conns(void *c) { (void)c; return gatt_nimble_used(); }
 static int cb_get_entity(void *c, size_t i, uint8_t *b, size_t cap, uint16_t *id) { (void)c; return entities_get_entity(&s_ent, i, b, cap, id); }
 static int cb_get_state(void *c, size_t i, uint8_t *b, size_t cap, uint16_t *id) { (void)c; return entities_get_state(&s_ent, i, b, cap, id); }
 static int cb_unhandled(void *c, uint16_t t, const uint8_t *b, size_t n) { (void)c; return entities_handle_msg(&s_ent, t, b, n); }
@@ -283,14 +289,15 @@ static void api_glue_start(void)
     c->max_clients = bleProxyCfg.bleMaxCli < API_SERVER_MAX_CLIENTS ? bleProxyCfg.bleMaxCli : API_SERVER_MAX_CLIENTS;
     c->name = s_node; c->server_info = "XZG BLE proxy"; c->mac_address = s_mac; c->bluetooth_mac_address = s_btmac;
     c->esphome_version = "2025.10.0"; c->model = "XZG"; c->manufacturer = "xyzroe";
-    c->bluetooth_proxy_feature_flags = 0x01 | 0x20 | 0x40; // passive scan, raw adverts, scanner state/mode (no connections yet)
+    c->bluetooth_proxy_feature_flags = 0x01 | 0x02 | 0x04 | 0x20 | 0x40; // passive scan, active connections, remote caching (client-side cache; aioesphomeapi requires it), raw adverts, scanner state/mode (pairing/cache: not implemented)
+    c->gatt = gatt_nimble_get(bleProxyCfg.bleMaxConn);
     c->plat.now_ms = cb_now; c->plat.log = cb_log;
     c->cb.get_entity = cb_get_entity; c->cb.get_state = cb_get_state; c->cb.unhandled_msg = cb_unhandled;
     c->cb.scanner_set_mode = cb_set_mode; c->cb.scanner_get_state = cb_scanner_state; c->cb.conn_free = cb_conn_free;
     c->noise_psk = s_has_psk ? s_psk : NULL;
 
     entities_cfg_t ec = { .get_scanning = e_scanning, .set_scanning = e_set_scanning, .adverts_per_s = e_rate,
-        .adverts_dropped = e_dropped, .active_connections = e_zero, .free_heap_bytes = e_heap, .clients = e_clients,
+        .adverts_dropped = e_dropped, .active_connections = e_conns, .free_heap_bytes = e_heap, .clients = e_clients,
         .scanner_running = e_scanning, .now_ms = cb_now, .push = e_push };
     entities_init(&s_ent, &ec);
     if (xTaskCreate(api_task, "bleapi", s_has_psk ? 9216 : 7168, NULL, 4, NULL) != pdPASS) ESP_LOGE(TAG, "api task failed");

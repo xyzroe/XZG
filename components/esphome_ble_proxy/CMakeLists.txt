@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS "src/ble_filter.c" "src/ble_scan.c" "src/api_server.c" "src/api_msgs.c" "src/pb.c" "src/frame.c" "src/noise.c"
-         "src/entities.c"
+         "src/entities.c" "src/gatt_nimble.c"
     INCLUDE_DIRS "include" "src"
     REQUIRES bt
     PRIV_REQUIRES nvs_flash esp_timer mbedtls)

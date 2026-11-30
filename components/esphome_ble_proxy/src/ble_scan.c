@@ -9,6 +9,7 @@
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
+#include "gatt_nimble.h"
 
 static const char *TAG = "ble_scan";
 
@@ -136,4 +137,20 @@ void esphome_ble_proxy_get_stats(esphome_ble_proxy_stats_t *out)
 {
     *out = s_st;
     out->filter = s_bf.cnt;
+}
+
+/* Host task only: pause/resume the scan around a connect attempt (NimBLE refuses to connect while scanning). */
+static bool s_paused;
+void esphome_ble_scan_pause(void)
+{
+    if (!s_running || !s_synced) return;
+    if (ble_gap_disc_active()) { ble_gap_disc_cancel(); s_paused = true; }
+}
+void esphome_ble_scan_resume(void)
+{
+    if (!s_paused) return;
+    s_paused = false;
+    if (!s_running || !s_synced) return;
+    int rc = start_scan();
+    if (rc && rc != BLE_HS_EALREADY) { s_st.last_err = rc; ESP_LOGE(TAG, "scan resume %d", rc); }
 }

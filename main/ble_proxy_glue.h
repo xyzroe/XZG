@@ -12,8 +12,8 @@ typedef struct
   uint8_t bleMode;        // 0 passive / 1 active
   uint16_t bleScanInt;    // ms
   uint16_t bleScanWin;    // ms
-  uint8_t bleMaxConn;     // 1..4
-  uint8_t bleMaxCli;      // 1..4
+  uint8_t bleMaxConn;     // 1..3, default 2
+  uint8_t bleMaxCli;      // 1..3, default 2
   int8_t bleRssiMin;
   uint16_t bleDedupMs;
   uint16_t bleRateMax;    // adv/s
