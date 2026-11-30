@@ -15,6 +15,29 @@ def find_char(services, uuid):
     raise SystemExit(f"characteristic {uuid} not found")
 
 
+async def owner_test(a, addr, cli):
+    """Second API client must not touch our link; when we drop, our link is released."""
+    other = await connect(a)
+    free = []
+    other.subscribe_bluetooth_connections_free(lambda f, l, al: free.append((f, l, list(al))))
+    await asyncio.sleep(0.3)
+    print("other sees slots (free, limit, allocated):", free[-1])
+    assert free[-1][0] == free[-1][1] - 1, "slot not allocated"
+    try:
+        await other.bluetooth_gatt_read(addr, 3, timeout=3)
+        raise SystemExit("other client could read our link!")
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001
+        print(f"other client read rejected: {type(e).__name__}: {e}")
+    await cli.disconnect()  # drop owner without BLE disconnect
+    await asyncio.sleep(0.5)
+    print("after owner drop:", free[-1])
+    assert free[-1][0] == free[-1][1] and not free[-1][2], "link not released"
+    await other.disconnect()
+    print("PASS (owner)")
+
+
 async def main(a):
     cli = await connect(a)
     addr = mac_int(a.mac)
@@ -29,8 +52,27 @@ async def main(a):
         if not state.done():
             state.set_result((connected, error))
 
-    disc = await cli.bluetooth_device_connect(
-        addr, on_state, timeout=a.timeout, feature_flags=flags, has_cache=False, address_type=a.addr_type)
+    try:
+        disc = await cli.bluetooth_device_connect(
+            addr, on_state, timeout=a.timeout, feature_flags=flags, has_cache=False, address_type=a.addr_type)
+    except Exception as e:  # noqa: BLE001
+        await cli.disconnect()
+        if a.expect_fail:
+            print(f"connect failed as expected: {type(e).__name__}: {e}\nPASS")
+            return 0
+        raise
+    if a.owner_test:
+        await owner_test(a, addr, cli)
+        return 0
+    failed = state.done() and not state.result()[0]
+    if a.expect_fail:
+        if failed:
+            await cli.disconnect()
+            print(f"connect failed as expected (error={state.result()[1]})\nPASS")
+            return 0
+        raise SystemExit("connect unexpectedly succeeded")
+    if failed:
+        raise SystemExit(f"connect failed: error={state.result()[1]}")
     try:
         svcs = await cli.bluetooth_gatt_get_services(addr)
         for s in svcs.services:
@@ -50,8 +92,12 @@ async def main(a):
                 await asyncio.sleep(a.notify)
                 await stop()
                 print(f"notifications: {len(got)}")
+                if a.min_notify and len(got) < a.min_notify:
+                    raise SystemExit(f"expected >= {a.min_notify} notifications")
     finally:
-        await disc()
+        r = disc()
+        if asyncio.iscoroutine(r) or isinstance(r, asyncio.Future):
+            await r
         await cli.disconnect()
     print("PASS")
     return 0
@@ -66,5 +112,8 @@ if __name__ == "__main__":
     p.add_argument("--write", help="hex bytes")
     p.add_argument("--response", action="store_true")
     p.add_argument("--notify", type=float, help="seconds to listen")
+    p.add_argument("--min-notify", type=int, default=0, help="fail if fewer notifications arrive")
+    p.add_argument("--owner-test", action="store_true", help="ownership/cleanup test with a second client")
+    p.add_argument("--expect-fail", action="store_true", help="PASS only if the connect fails")
     p.add_argument("--timeout", type=float, default=20)
     run(main, p.parse_args())

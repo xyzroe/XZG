@@ -1,14 +1,15 @@
 CC ?= cc
 SSL ?= /opt/local
 LDFLAGS = -L$(SSL)/lib -lcrypto -Wl,-rpath,$(SSL)/lib
-CFLAGS = -std=gnu99 -Wall -Wextra -Werror -g -Wno-deprecated-declarations -DNOISE_BACKEND_OPENSSL -I../src -I$(SSL)/include
-SRC = server_main.c ../src/api_server.c ../src/api_msgs.c ../src/pb.c ../src/frame.c ../src/ble_filter.c ../src/noise.c
+SRCDIR ?= ../src
+CFLAGS = -std=gnu99 -Wall -Wextra -Werror -g -Wno-deprecated-declarations -DNOISE_BACKEND_OPENSSL -I$(SRCDIR) -I$(SSL)/include
+SRC = server_main.c gatt_fake.c $(SRCDIR)/api_server.c $(SRCDIR)/api_msgs.c $(SRCDIR)/pb.c $(SRCDIR)/frame.c $(SRCDIR)/ble_filter.c $(SRCDIR)/noise.c $(SRCDIR)/entities.c
 
 .PHONY: all asan clean
 all: server_main
-server_main: $(SRC) ../src/api_server.h ../src/noise.h
+server_main: $(SRC) $(SRCDIR)/api_server.h $(SRCDIR)/noise.h
 	$(CC) $(CFLAGS) -O2 -o $@ $(SRC) $(LDFLAGS)
-asan: $(SRC) ../src/api_server.h ../src/noise.h
+asan: $(SRC) $(SRCDIR)/api_server.h $(SRCDIR)/noise.h
 	$(CC) $(CFLAGS) -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -o server_main_asan $(SRC) $(LDFLAGS)
 clean:
 	rm -f server_main server_main_asan
