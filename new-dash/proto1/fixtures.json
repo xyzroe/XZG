@@ -1,0 +1,201 @@
+{
+ "full": {
+  "root": {
+   "espModel": "ESP32-D0WDQ5",
+   "espCores": 2,
+   "espFreq": 160,
+   "ethEnbl": 1,
+   "ethConn": 1,
+   "ethSpd": 100,
+   "ethIp": "192.168.1.20",
+   "wifiEnbl": 1,
+   "wifiConn": 1,
+   "wifiSsid": "HomeNet_5G",
+   "wifiIp": "192.168.1.21",
+   "wifiRssi": -52,
+   "uptime": 1234500000,
+   "deviceTemp": "54.2",
+   "espCpu": 38,
+   "espHeapSize": 275,
+   "espHeapUsed": 172,
+   "espFsSize": 704,
+   "espFsUsed": 396,
+   "VERSION": "20261129",
+   "idfVersion": "v6.1.1",
+   "hostname": "XZG-DEMO",
+   "localTime": "Sun Nov 29 23:15:33 2026",
+   "mqConnect": true,
+   "mqBroker": "mqtt.home.lan:1883",
+   "mqPublished": 1280,
+   "mqReceived": 342,
+   "wgInit": 1,
+   "wgConnect": 1,
+   "wgDeviceAddr": "10.8.0.2",
+   "wgRemoteAddr": "203.0.113.9"
+  },
+  "radioInfo": [
+   {
+    "uart": 1,
+    "role": "zstack",
+    "roleId": 1,
+    "ok": true,
+    "busy": false,
+    "valid": true,
+    "type": "znp",
+    "model": "CC2652P7",
+    "ieee": "00:12:4B:00:2E:12:43:C3",
+    "fw": "20260101",
+    "proto": "2.7.1",
+    "rtt": 3
+   },
+   {
+    "uart": 2,
+    "role": "lora",
+    "roleId": 3,
+    "ok": true,
+    "busy": false,
+    "valid": true,
+    "type": "lora",
+    "model": "SX1262",
+    "ieee": "00:12:4B:00:AA:BB:CC:01",
+    "fw": "1.4",
+    "rtt": 12
+   }
+  ],
+  "chip": {
+   "family": "ESP32",
+   "model": "ESP32-D0WDQ5"
+  },
+  "logs": [
+   {
+    "t": "23:15:02",
+    "lvl": "info",
+    "msg": "wifi: WLAN reconnected"
+   },
+   {
+    "t": "23:14:41",
+    "lvl": "warn",
+    "msg": "zb: high traffic on module 1"
+   },
+   {
+    "t": "23:12:09",
+    "lvl": "err",
+    "msg": "mqtt: connection timeout"
+   },
+   {
+    "t": "23:10:00",
+    "lvl": "info",
+    "msg": "vpn: handshake ok"
+   },
+   {
+    "t": "23:08:12",
+    "lvl": "info",
+    "msg": "eth: link up 100 Mb/s"
+   }
+  ]
+ },
+ "minimal": {
+  "root": {
+   "espModel": "ESP32-D0WDQ5",
+   "espCores": 2,
+   "espFreq": 160,
+   "ethEnbl": 1,
+   "ethConn": 1,
+   "ethSpd": 100,
+   "ethIp": "192.168.1.20",
+   "uptime": 90000,
+   "deviceTemp": "41.0",
+   "espCpu": 4,
+   "espHeapSize": 275,
+   "espHeapUsed": 140,
+   "VERSION": "20261129",
+   "idfVersion": "v6.1.1",
+   "hostname": "XZG-MIN",
+   "mqConnect": false,
+   "mqBroker": "-"
+  },
+  "radioInfo": [
+   {
+    "uart": 1,
+    "role": "zstack",
+    "roleId": 1,
+    "ok": true,
+    "busy": false,
+    "valid": true,
+    "type": "ezsp",
+    "model": "EFR32MG21",
+    "ieee": "84:BA:20:FF:FE:00:11:22",
+    "fw": "7.4.1",
+    "proto": "13",
+    "rtt": 5
+   },
+   {
+    "uart": 2,
+    "role": "raw",
+    "roleId": 0,
+    "ok": false,
+    "reason": "raw"
+   }
+  ],
+  "chip": {},
+  "logs": []
+ },
+ "degraded": {
+  "root": {
+   "espModel": "ESP32-D0WDQ5",
+   "espCores": 2,
+   "espFreq": 160,
+   "ethEnbl": 0,
+   "wifiEnbl": 1,
+   "wifiConn": 1,
+   "wifiSsid": "Far_Away_2G",
+   "wifiIp": "192.168.1.77",
+   "wifiRssi": -83,
+   "uptime": 432000000,
+   "deviceTemp": "78.5",
+   "espCpu": 81,
+   "espHeapSize": 275,
+   "espHeapUsed": 251,
+   "espFsSize": 704,
+   "espFsUsed": 690,
+   "VERSION": "20261129",
+   "idfVersion": "v6.1.1",
+   "hostname": "XZG-WEAK",
+   "localTime": "Sun Nov 29 23:15:33 2026",
+   "mqConnect": false,
+   "mqBroker": "mqtt.home.lan:1883",
+   "mqPublished": 12,
+   "mqReceived": 0
+  },
+  "radioInfo": [
+   {
+    "uart": 1,
+    "role": "zstack",
+    "roleId": 1,
+    "ok": false,
+    "busy": false,
+    "valid": false,
+    "type": "znp",
+    "reason": "no answer"
+   }
+  ],
+  "chip": {},
+  "logs": [
+   {
+    "t": "23:15:20",
+    "lvl": "err",
+    "msg": "mqtt: connect failed (rc=-2)"
+   },
+   {
+    "t": "23:14:58",
+    "lvl": "warn",
+    "msg": "wifi: RSSI -83 dBm, weak signal"
+   },
+   {
+    "t": "23:14:30",
+    "lvl": "warn",
+    "msg": "zb: module 1 not responding"
+   }
+  ]
+ }
+}
