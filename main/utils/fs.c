@@ -42,48 +42,7 @@ esp_err_t mount_storage(const char *base_path)
 	return ESP_OK;
 }
 
-// Запись в файл
-static int writeFile(const char *fname, const char *mode, const char *buf)
-{
-	FILE *fd = fopen(fname, mode);
-	if (fd == NULL)
-	{
-		ESP_LOGE("[write]", "fopen failed");
-		return -1;
-	}
-	int len = strlen(buf);
-	int res = fwrite(buf, 1, len, fd);
-	if (res != len)
-	{
-		ESP_LOGE("[write]", "fwrite failed: %d <> %d ", res, len);
-		res = fclose(fd);
-		if (res)
-		{
-			ESP_LOGE("[write]", "fclose failed: %d", res);
-			return -2;
-		}
-		return -3;
-	}
-	res = fclose(fd);
-	if (res)
-	{
-		ESP_LOGE("[write]", "fclose failed: %d", res);
-		return -4;
-	}
-	return 0;
-}
-/*
-void writeJSONtoFile(char fileName, char *json_data)
-{
-	cJSON *body_json = cJSON_Parse(json_data);
-	char *string = cJSON_Print(body_json);
-	char base_path[256] = "/fs_data/";
-	strcat(base_path, fileName);
-	writeFile(base_path, "w", string);
-	free(string);
-	cJSON_Delete(body_json);
-}
-*/
+
 void deleteFile(const char *fileName)
 {
 	if (remove(fileName) != 0)

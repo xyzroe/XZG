@@ -209,7 +209,7 @@ static void scanner_apply(bool on, int active)
 }
 
 static void e_set_scanning(void *c, bool on) { (void)c; scanner_apply(on, -1); }
-static void cb_set_mode(void *c, uint32_t mode) { (void)c; ESP_LOGI(TAG, "set mode %u", (unsigned)mode); scanner_apply(esphome_ble_proxy_is_running() || true, mode == 1); }
+static void cb_set_mode(void *c, uint32_t mode) { (void)c; ESP_LOGI(TAG, "set mode %u", (unsigned)mode); scanner_apply(esphome_ble_proxy_is_running(), mode == 1); }
 static void cb_scanner_state(void *c, api_scanner_state_resp_t *o)
 {
     (void)c;
@@ -288,7 +288,7 @@ static void api_glue_start(void)
     c->max_clients = bleProxyCfg.bleMaxCli < API_SERVER_MAX_CLIENTS ? bleProxyCfg.bleMaxCli : API_SERVER_MAX_CLIENTS;
     c->name = s_node; c->server_info = "XZG BLE proxy"; c->mac_address = s_mac; c->bluetooth_mac_address = s_btmac;
     c->esphome_version = "2025.10.0"; c->model = "XZG"; c->manufacturer = "xyzroe";
-    c->bluetooth_proxy_feature_flags = 0x01 | 0x02 | 0x04 | 0x20 | 0x40; // passive scan, active connections, remote caching (client-side cache; aioesphomeapi requires it), raw adverts, scanner state/mode (pairing/cache: not implemented)
+    c->bluetooth_proxy_feature_flags = 0x01 | 0x02 | 0x04 | 0x08 | 0x10 | 0x20 | 0x40; // passive scan, active connections, remote caching (client-side cache; aioesphomeapi requires it), raw adverts, scanner state/mode (pairing/cache: not implemented)
     c->gatt = gatt_nimble_get(bleProxyCfg.bleMaxConn);
     c->plat.now_ms = cb_now; c->plat.log = cb_log;
     c->cb.get_entity = cb_get_entity; c->cb.get_state = cb_get_state; c->cb.unhandled_msg = cb_unhandled;

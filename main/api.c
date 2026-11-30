@@ -16,7 +16,6 @@ static const char *TAG_web = "WEB_SERVER";
 
 #define BUFFSIZE 1024
 #define MAX_POST_SIZE 4096
-static char ota_write_data[BUFFSIZE + 1] = {0};
 /* Max size of an individual file. Make sure this
  * value is same as that set in upload_script.html */
 #define MAX_FILE_SIZE (200 * 1024) // 200 KB
@@ -337,26 +336,17 @@ static esp_err_t download_get_handler(httpd_req_t *req)
         strlcpy(filepath, "/fs_data/html/loader.html", sizeof(filepath));
     }
 
-    char *file_status = "";
-
     if (stat(filepath, &file_stat) == -1)
     {
-        file_status = "not found";
         strcat(filepath, ".gz");
         if (stat(filepath, &file_stat) == -1)
         {
             /* Respond with 404 Not Found */
-            // ESP_LOGW(TAG_web, "Req file: %s = %s", filepath, file_status);
             httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "File does not exist");
             return ESP_FAIL;
         }
-        else
-        {
-            file_status = "(fix)";
-        }
     }
 
-    // ESP_LOGI(TAG_web, "Send file: %s %s (%ld bytes)", filepath, file_status, file_stat.st_size);
     return send_file(req, filepath);
 }
 

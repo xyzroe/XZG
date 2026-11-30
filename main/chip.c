@@ -13,7 +13,7 @@ static temperature_sensor_handle_t s_tsens;
 extern uint8_t temprature_sens_read(void) __attribute__((weak));
 #endif
 
-static const char *TAG = "chip";
+static const char *TAG __attribute__((unused)) = "chip";
 
 void chip_init(void)
 {

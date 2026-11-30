@@ -3,8 +3,6 @@
 
 void createKeyWithSuffix(char *dest, const char *baseKey, int suffix)
 {
-    size_t baseLen = strlen(baseKey);
-
     strncpy(dest, baseKey, 4);
     dest[4] = '\0';
 
