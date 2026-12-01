@@ -1212,18 +1212,8 @@ function findAllVersionsSorted(data, chip) {
   const categories = ["router", "coordinator", "thread"];
   const result = {};
 
-  const chipMap = {
-    CC2652P2_launchpad: "CC2652P2_launchpad",
-    CC2652P2_other: "CC2652P2_other",
-    CC2652P7: "CC2652P7",
-    CC2652RB: "CC2652RB",
-  };
-  let deviceName = chipMap[chip];
-  if (!deviceName) {
-    //throw new Error("Unsupported chip type or deviceName not set.");
-    console.error("ZB chip detect");
-    deviceName = chip;
-  }
+  const deviceName = chip;
+  if (!["CC2652P2_launchpad", "CC2652P2_other", "CC2652P7", "CC2652RB"].includes(chip)) console.error("ZB chip detect");
 
   categories.forEach((category) => {
     if (data[category]) {
@@ -1234,13 +1224,7 @@ function findAllVersionsSorted(data, chip) {
             if (!result[category]) {
               result[category] = [];
             }
-            result[category].push({
-              file: file,
-              ver: fileInfo.ver,
-              link: fileInfo.link,
-              notes: fileInfo.notes,
-              baud: fileInfo.baud,
-            });
+            result[category].push({ file, ver: fileInfo.ver, link: fileInfo.link, notes: fileInfo.notes, baud: fileInfo.baud });
           });
         }
       });
@@ -1312,33 +1296,30 @@ function createReleaseBlock(file, deviceType) {
 
   setTitleAndActivateTooltip(button[0], file.link);
 
-  let descriptionDiv;
-
-  if (file.notes.endsWith(".md")) {
-    $.get(file.notes, function (data) {
-      descriptionDiv = $("<div>", {
-        id: uniqueId + "-description",
-        class: "mt-2 release-description",
-        html: marked.parse(data),
-        style: "display: none;",
-      }).appendTo(releaseBlock);
-      $("<hr>").appendTo(releaseBlock);
-    });
-  } else {
-    descriptionDiv = $("<div>", {
-      id: uniqueId + "-description",
-      class: "mt-2 release-description",
-      html: marked.parse(file.notes),
-      style: "display: none;",
-    }).appendTo(releaseBlock);
+  const addDesc = (md) => {
+    $("<div>", { id: uniqueId + "-description", class: "mt-2 release-description", html: marked.parse(md), style: "display: none;" }).appendTo(releaseBlock);
     $("<hr>").appendTo(releaseBlock);
-  }
+  };
+  if (file.notes.endsWith(".md")) $.get(file.notes, addDesc);
+  else addDesc(file.notes);
 
   $(document).on("click", `#${uniqueId}-header`, function () {
     $(`#${uniqueId}-description`).toggle();
   });
 
   return releaseBlock;
+}
+
+function _bModalBtn(cls, text, click) {
+  return $("<button>", { type: "button", class: "btn " + cls, text, click }).appendTo(".modal-footer");
+}
+
+// replace the modal content by the "please wait" bar
+function _bModalWait() {
+  $(".modal-footer").html("");
+  modalAddSpiner();
+  $(".modal-body").html("");
+  $("<div>", { id: "bar", text: i18next.t("md.esp.fu.wdm"), class: "mb-2 text-sm-center" }).appendTo(".modal-body");
 }
 
 function modalConstructor(type, params) {
@@ -1384,28 +1365,10 @@ function modalConstructor(type, params) {
 
       $(modalBody).append(selectElement);
 
-      $("<button>", {
-        type: "button",
-        class: "btn btn-warning",
-        text: i18next.t("c.sure"),
-        click: function () {
-          $(modalBtns).html("");
-          modalAddSpiner();
-          $(modalBody).html("");
-          $("<div>", {
-            id: "bar",
-            text: i18next.t("md.esp.fu.wdm"),
-            class: "mb-2 text-sm-center",
-          }).appendTo(modalBody);
-          const selectedBoard = selectElement.value;
-          $.get(
-            apiCmdUrl + api.commands.CMD_BRD_NAME + "&board=" + selectedBoard,
-            function () {
-              location.reload();
-            }
-          );
-        },
-      }).appendTo(modalBtns);
+      _bModalBtn("btn-warning", i18next.t("c.sure"), function () {
+        _bModalWait();
+        $.get(apiCmdUrl + api.commands.CMD_BRD_NAME + "&board=" + selectElement.value, () => location.reload());
+      });
 
       modalAddCancel();
       break;
@@ -1434,14 +1397,7 @@ function modalConstructor(type, params) {
         text: i18next.t("c.sure"),
         title: i18next.t("md.esp.fu.wm"),
         click: function () {
-          $(modalBtns).html("");
-          modalAddSpiner();
-          $(modalBody).html("");
-          $("<div>", {
-            id: "bar",
-            text: i18next.t("md.esp.fu.wdm"),
-            class: "mb-2 text-sm-center",
-          }).appendTo(modalBody);
+          _bModalWait();
           $("<div>", {
             class: "progress",
             append: $("<div>", {
@@ -1457,14 +1413,7 @@ function modalConstructor(type, params) {
               data: params.get("update"),
               contentType: "application/octet-stream",
               processData: false,
-              xhr: function () {
-                return new window.XMLHttpRequest();
-              },
-              success: function (data, textStatus, jqXHR) {
-              },
-              error: function (jqXHR, textStatus, errorThrown) {
-                console.log("Error:", errorThrown);
-              },
+              error: (x, t, err) => console.log("Error:", err),
             });
           } else if (action == 2) {
             espFlashGitWait(params);
@@ -1511,23 +1460,10 @@ function modalConstructor(type, params) {
           $(modalBtns).html("");
           modalAddClose();
 
-          if (fw.coordinator && fw.coordinator.length > 0) {
-            fw.coordinator.forEach((file) => createReleaseBlock(file, 1).appendTo(".modal-body"));
-          } else {
-            $("<div>", { text: i18next.t("md.zb.ncf"), class: "alert alert-warning" }).appendTo(".modal-body");
-          }
-
-          if (fw.router && fw.router.length > 0) {
-            fw.router.forEach((file) => createReleaseBlock(file, 2).appendTo(".modal-body"));
-          } else {
-            $("<div>", { text: i18next.t("md.zb.nrf"), class: "alert alert-warning" }).appendTo(".modal-body");
-          }
-
-          if (fw.thread && fw.thread.length > 0) {
-            fw.thread.forEach((file) => createReleaseBlock(file, 3).appendTo(".modal-body"));
-          } else {
-            $("<div>", { text: i18next.t("md.zb.ntf"), class: "alert alert-warning" }).appendTo(".modal-body");
-          }
+          [["coordinator", 1, "md.zb.ncf"], ["router", 2, "md.zb.nrf"], ["thread", 3, "md.zb.ntf"]].forEach(([k, type, none]) => {
+            if (fw[k] && fw[k].length > 0) fw[k].forEach((file) => createReleaseBlock(file, type).appendTo(".modal-body"));
+            else $("<div>", { text: i18next.t(none), class: "alert alert-warning" }).appendTo(".modal-body");
+          });
         })
         .fail((error) => {
           $(modalBody).html(i18next.t("md.zb.efr")).css("color", "red");
@@ -1541,15 +1477,10 @@ function modalConstructor(type, params) {
       $(headerText).text(i18next.t("md.esp.fr.tt")).css("color", "red");
       $(modalBody).text(i18next.t("md.esp.fr.msg")).css("color", "red");
       modalAddCancel();
-      $("<button>", {
-        type: "button",
-        class: "btn btn-danger",
-        text: i18next.t("c.sure"),
-        click: function () {
-          $.get(apiCmdUrl + api.commands.CMD_ESP_FAC_RES + "&conf=1", function () {});
-          modalConstructor("restartWait");
-        },
-      }).appendTo(modalBtns);
+      _bModalBtn("btn-danger", i18next.t("c.sure"), function () {
+        $.get(apiCmdUrl + api.commands.CMD_ESP_FAC_RES + "&conf=1");
+        modalConstructor("restartWait");
+      });
       break;
 
     case "deviceGallery":
@@ -1616,14 +1547,7 @@ function modalConstructor(type, params) {
       });
 
       // Добавляем кнопку "Закрыть"
-      $("<button>", {
-        type: "button",
-        class: "btn btn-primary",
-        text: i18next.t("c.cl"),
-        click: function () {
-          closeModal();
-        },
-      }).appendTo(modalBtns);
+      _bModalBtn("btn-primary", i18next.t("c.cl"), closeModal);
 
       // Добавляем кнопку "Применить"
       $("<button>", {
@@ -1737,16 +1661,7 @@ function modalConstructor(type, params) {
         releaseBlock.appendTo(".modal-body");
       });
       modalAddClose();
-      $("<button>", {
-        type: "button",
-        class: "btn btn-warning",
-        text: i18next.t("p.to.ilfg"),
-        click: function () {
-          //closeModal();
-          //espFlashGitWait();
-          modalConstructor("flashESP");
-        },
-      }).appendTo(modalBtns);
+      _bModalBtn("btn-warning", i18next.t("p.to.ilfg"), () => modalConstructor("flashESP"));
       break;
     case "restartWait":
       $(headerText).text(i18next.t("md.esp.rst.tt"));
@@ -1783,27 +1698,13 @@ function modalConstructor(type, params) {
         clearInterval(waitTmr);
         $(modalBtns).html("");
         $(modalBody).text(i18next.t("md.esp.rst.nrps")).css("color", "red");
-        $("<button>", {
-          type: "button",
-          class: "btn btn-warning",
-          text: i18next.t("c.cl"),
-          click: function () {
-            closeModal();
-          },
-        }).appendTo(modalBtns);
+        _bModalBtn("btn-warning", i18next.t("c.cl"), closeModal);
       }, 60000);
       break;
     case "saveOk": // pages applied live (no reboot): plain confirmation
       $(headerText).text(i18next.t("md.ss.tt"));
       $(modalBody).text(i18next.t("md.ss.msg"));
-      $("<button>", {
-        type: "button",
-        class: "btn btn-primary",
-        text: i18next.t("c.ok"),
-        click: function () {
-          closeModal();
-        },
-      }).appendTo(modalBtns);
+      _bModalBtn("btn-primary", i18next.t("c.ok"), closeModal);
       break;
 
     default:
@@ -1817,46 +1718,29 @@ function showWifiCreds() {
 }
 
 function applyDeviceCfg(d) {
-  // Устанавливаем пины Ethernet
-  $("#ethPhy").val(d.cfg.eth?.type ?? -1);
-  $("#ethAddr").val(d.cfg.eth?.addr ?? -1);
-  $("#ethMdc").val(d.cfg.eth?.mdcPin ?? -1);
-  $("#ethMdio").val(d.cfg.eth?.mdioPin ?? -1);
-  $("#ethPwr").val(d.cfg.eth?.pwrPin ?? -1);
-  $("#ethClk").val(d.cfg.eth?.clkMode ?? -1);
-
-  // Устанавливаем пины Misc
-  $("#mistBtn").val(d.cfg.misc?.btnPin ?? -1);
-  $("#mistLedPwr").val(d.cfg.misc?.ledPwrPin ?? -1);
-  $("#mistLedMode").val(d.cfg.misc?.ledModePin ?? -1);
-  $("#mistLedWs").val(d.cfg.misc?.ledWsPin ?? -1);
-
-  // Устанавливаем пины UART1
-  $("#1uartTx").val(d.cfg.uart1?.txPin ?? -1);
-  $("#1uartRx").val(d.cfg.uart1?.rxPin ?? -1);
-  $("#1uartRst").val(d.cfg.uart1?.rstPin ?? -1);
-  $("#1uartBsl").val(d.cfg.uart1?.bslPin ?? -1);
-
-  // Устанавливаем пины UART2
-  $("#2uartTx").val(d.cfg.uart2?.txPin ?? -1);
-  $("#2uartRx").val(d.cfg.uart2?.rxPin ?? -1);
-  $("#2uartBst").val(d.cfg.uart2?.rstPin ?? -1);
-  $("#2uartBsl").val(d.cfg.uart2?.bslPin ?? -1);
-
-  // Setup board name
+  const c = d.cfg;
+  const map = {
+    eth: { Phy: "type", Addr: "addr", Mdc: "mdcPin", Mdio: "mdioPin", Pwr: "pwrPin", Clk: "clkMode" },
+    misc: { "#mistBtn": "btnPin", "#mistLedPwr": "ledPwrPin", "#mistLedMode": "ledModePin", "#mistLedWs": "ledWsPin" },
+  };
+  Object.entries(map.eth).forEach(([id, k]) => $("#eth" + id).val(c.eth?.[k] ?? -1));
+  Object.entries(map.misc).forEach(([id, k]) => $(id).val(c.misc?.[k] ?? -1));
+  [1, 2].forEach((n) => {
+    const u = c["uart" + n];
+    [["Tx", "txPin"], ["Rx", "rxPin"], [n == 1 ? "Rst" : "Bst", "rstPin"], ["Bsl", "bslPin"]].forEach(([id, k]) => $("#" + n + "uart" + id).val(u?.[k] ?? -1));
+  });
   $("#boardName").val(d.name ?? "Unknown");
-
   updateOptions();
-
 }
+
+const _bWifiEnc = { 0: "OPEN", 1: "WEP", 2: "WPA PSK", 3: "WPA2 PSK", 4: "WPA WPA2 PSK", 6: "WPA3 PSK", 7: "WPA2 WPA3 PSK" };
 
 function getWifiList() {
   $("#collapseWifiPass").collapse("hide");
   $("#wifiScanPreloader").removeClass(classHide);
   $("#wifiScanButton").addClass(classHide);
   WifiEnbl(true);
-  $.get(apiLink + api.actions.API_STARTWIFISCAN, function (data) {
-    //visually-hidden wifiLoadSpinner
+  $.get(apiLink + api.actions.API_STARTWIFISCAN, function () {
     const tmrUpdWifi = setInterval(function () {
       $.get(apiLink + api.actions.API_WIFISCANSTATUS, function (data) {
         if (!data.scanDone) return;
@@ -1867,35 +1751,7 @@ function getWifiList() {
             data.wifi.forEach((elem) => {
               let $row = $("<tr class='ssidSelector' id='" + elem.ssid + "' >").appendTo("#wifiTable");
               $("<td>" + elem.ssid + "</td>").appendTo($row);
-              let encryptType = "";
-              switch (elem.secure) {
-                case 0:
-                  encryptType = "OPEN";
-                  break;
-                case 1:
-                  encryptType = "WEP";
-                  break;
-                case 2:
-                  encryptType = "WPA PSK";
-                  break;
-                case 3:
-                  encryptType = "WPA2 PSK";
-                  break;
-                case 4:
-                  encryptType = "WPA WPA2 PSK";
-                  break;
-
-                case 6:
-                  encryptType = "WPA3 PSK";
-                  break;
-                case 7:
-                  encryptType = "WPA2 WPA3 PSK";
-                  break;
-
-                default:
-                  encryptType = "?";
-                  break;
-              }
+              const encryptType = _bWifiEnc[elem.secure] ?? "?";
               $("<td>" + encryptType + "</td>").appendTo($row);
 
               $("<td>" + elem.channel + "</td>").appendTo($row);
@@ -1955,63 +1811,33 @@ function setupSwipeHandler() {
 }
 
 
+// enable/disable the static-IP fields of a net form (pfx "eth"/"wifi"); DHCP on keeps them locked
+function _bNetEnbl(pfx, off) {
+  const dhcp = $("#" + pfx + "Dhcp").is(":checked");
+  $("#" + pfx + "Dhcp").prop(disbl, off);
+  _bNetIp(pfx, dhcp || off);
+}
+
+function _bNetIp(pfx, off) {
+  ["Ip", "Mask", "Gate", "Dns1", "Dns2"].forEach((k) => $("#" + pfx + k).prop(disbl, off));
+}
+
 function EthEnbl(state) {
-  state = !state;
-  var dhcpEnabled = $("#ethDhcp").is(":checked");
-  if (dhcpEnabled) {
-    $("#ethDhcp").prop(disbl, state);
-    $("#ethIp").prop(disbl, true);
-    $("#ethMask").prop(disbl, true);
-    $("#ethGate").prop(disbl, true);
-    $("#ethDns1").prop(disbl, true);
-    $("#ethDns2").prop(disbl, true);
-  } else {
-    $("#ethDhcp").prop(disbl, state);
-    $("#ethIp").prop(disbl, state);
-    $("#ethMask").prop(disbl, state);
-    $("#ethGate").prop(disbl, state);
-    $("#ethDns1").prop(disbl, state);
-    $("#ethDns2").prop(disbl, state);
-  }
+  _bNetEnbl("eth", !state);
 }
 
 function WifiEnbl(state) {
   $("#wifiEnbl").prop(chck, state);
-  state = !state;
-  var dhcpEnabled = $("#wifiDhcp").is(":checked");
-  $("#wifiSsid").prop(disbl, state);
-  $("#wifiPass").prop(disbl, state);
-  if (dhcpEnabled) {
-    $("#wifiDhcp").prop(disbl, state);
-    $("#wifiIp").prop(disbl, true);
-    $("#wifiMask").prop(disbl, true);
-    $("#wifiGate").prop(disbl, true);
-    $("#wifiDns1").prop(disbl, true);
-    $("#wifiDns2").prop(disbl, true);
-  } else {
-    $("#wifiDhcp").prop(disbl, state);
-    $("#wifiIp").prop(disbl, state);
-    $("#wifiMask").prop(disbl, state);
-    $("#wifiGate").prop(disbl, state);
-    $("#wifiDns1").prop(disbl, state);
-    $("#wifiDns2").prop(disbl, state);
-  }
+  $("#wifiSsid, #wifiPass").prop(disbl, !state);
+  _bNetEnbl("wifi", !state);
 }
 
 function WifiDhcpDsbl(state) {
-  $("#wifiIp").prop(disbl, state);
-  $("#wifiMask").prop(disbl, state);
-  $("#wifiGate").prop(disbl, state);
-  $("#wifiDns1").prop(disbl, state);
-  $("#wifiDns2").prop(disbl, state);
+  _bNetIp("wifi", state);
 }
 
 function EthDhcpDsbl(state) {
-  $("#ethIp").prop(disbl, state);
-  $("#ethMask").prop(disbl, state);
-  $("#ethGate").prop(disbl, state);
-  $("#ethDns1").prop(disbl, state);
-  $("#ethDns2").prop(disbl, state);
+  _bNetIp("eth", state);
 }
 
 // Generic enable-groups: any control with data-dep="#checkbox" is disabled while that checkbox is off
@@ -2181,13 +2007,11 @@ function wgImportConf(input) {
 }
 
 function SeqInputDsbl(state) {
-  $("#webUser").prop(disbl, state);
-  $("#webPass").prop(disbl, state);
+  $("#webUser, #webPass").prop(disbl, state);
 }
 
 function SeqInputDsblFw(state) {
-  $("#fwIp").prop(disbl, state);
-  $("#fwMask").prop(disbl, state);
+  $("#fwIp, #fwMask").prop(disbl, state);
 }
 
 // ---------- Tools page: file manager (/fs/*) ----------
@@ -2328,6 +2152,8 @@ function radioResult(n, cls, text) {
 }
 
 // ---- manual control lines (RST/BSL) of each UART: /api?param=pinState, cmd=20, live levels via SSE ----
+const _bJ = (r) => (typeof r === "string" ? JSON.parse(r) : r);
+
 function pinRender(n, d) {
   if (!d) return;
   let any = false;
@@ -2399,13 +2225,13 @@ function pinPlay(n) {
 }
 
 function pinLoad(n) {
-  $.get(apiParamUrl + "pinState&uart=" + n).done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r));
+  $.get(apiParamUrl + "pinState&uart=" + n).done((r) => pinRender(n, _bJ(r)));
 }
 
 function pinSet(n, l, el) {
   const level = el.checked ? 1 : 0;
   $.get(apiCmdUrl + api.commands.CMD_UART_PIN + "&uart=" + n + "&pin=" + l + "&level=" + level)
-    .done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r))
+    .done((r) => pinRender(n, _bJ(r)))
     .fail((x) => {
       el.checked = !el.checked;
       radioResult(n, "text-danger", x.status === 409 ? i18next.t("p.uart.rc.pbusy") : i18next.t("c.err"));
@@ -2460,7 +2286,7 @@ function radioResultOf(n, d) {
 const radioWaitRes = {}; // a pressed button waits for a background job (Identify): report when it is done
 function radioLoad(n, extra) {
   return $.get(apiParamUrl + "radioInfo&uart=" + n + (extra || "")).done((r) => {
-    const d = typeof r === "string" ? JSON.parse(r) : r;
+    const d = _bJ(r);
     radioRender(n, d);
     if (d.busy) radioPoll(n);
     else if (radioWaitRes[n]) {
@@ -2481,7 +2307,7 @@ function radioPoll(n) {
 function radioProbe(n, what, btn) {
   const $btn = $(btn).prop(disbl, true);
   radioLoad(n, "&refresh=1")
-    .done((r) => radioResultOf(n, typeof r === "string" ? JSON.parse(r) : r))
+    .done((r) => radioResultOf(n, _bJ(r)))
     .fail(() => radioResult(n, "text-danger", i18next.t("c.err")))
     .always(() => $btn.prop(disbl, false));
 }
@@ -2491,7 +2317,7 @@ function radioIdentify(n, btn) {
   const $btn = $(btn).prop(disbl, true);
   $.get(apiParamUrl + "radioInfo&uart=" + n + "&identify=1")
     .done((r) => {
-      const d = typeof r === "string" ? JSON.parse(r) : r;
+      const d = _bJ(r);
       if (!d.ok) return radioResult(n, "text-danger", d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason);
       radioResult(n, "text-muted", i18next.t("p.uart.rc.wait"));
       radioWaitRes[n] = true;
@@ -2631,19 +2457,15 @@ function logStatRefresh() {
       const http = d && d.http ? d.http : {};
       const mqtt = d && d.mqtt ? d.mqtt : {};
       const sse = d && d.sse ? d.sse : {};
-      const set = (id, value) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = value === undefined || value === null ? "-" : value;
-      };
+      const set = (id, value) => $("#" + id).text(value === undefined || value === null ? "-" : value);
+      const ok = (o) => (o.conn === true || o.conn === 1 || o.ok ? i18next.t("c.ok") : i18next.t("c.disconn"));
       set("lgUdpSent", udp.sent);
       set("lgUdpDrop", udp.drop);
-      const err = udp && udp.err ? " (" + udp.err + ")" : "";
-      const errEl = document.getElementById("lgUdpErr");
-      if (errEl) errEl.textContent = err;
+      $("#lgUdpErr").text(udp.err ? " (" + udp.err + ")" : "");
       set("lgTcpConn", tcp.conn === true || tcp.conn === 1 ? i18next.t("c.conn") : i18next.t("c.disconn"));
-      set("lgHttp", http && (http.conn === true || http.conn === 1 || http.ok) ? i18next.t("c.ok") : i18next.t("c.disconn"));
-      set("lgMqtt", mqtt && (mqtt.conn === true || mqtt.conn === 1 || mqtt.ok) ? i18next.t("c.ok") : i18next.t("c.disconn"));
-      set("lgSse", sse && sse.clients !== undefined ? sse.clients : "-");
+      set("lgHttp", ok(http));
+      set("lgMqtt", ok(mqtt));
+      set("lgSse", sse.clients);
       set("lgHeap", d && d.heapFree !== undefined ? Math.round(d.heapFree / 1024) + " KiB" : "-");
     })
     .catch(() => {})
@@ -2719,11 +2541,7 @@ const darkTheme = "dark-theme";
 
 // Add dark theme change here
 const darkThemeSetUp = () => {
-  if (getCurrentTheme() === "dark") {
-    document.getElementById("toggleBtn").checked = true;
-  } else {
-    document.getElementById("toggleBtn").checked = false;
-  }
+  document.getElementById("toggleBtn").checked = getCurrentTheme() === "dark";
 };
 
 const getCurrentTheme = () => (document.body.classList.contains(darkTheme) ? "dark" : "light");
@@ -2731,7 +2549,7 @@ const getCurrentTheme = () => (document.body.classList.contains(darkTheme) ? "da
 //   Get user's theme preference from local storage
 const selectedTheme = localStorage.getItem("selected-theme");
 if (selectedTheme === "dark") {
-  document.body.classList[selectedTheme === "dark" ? "add" : "remove"](darkTheme);
+  document.body.classList.add(darkTheme);
   darkThemeSetUp();
 }
 
@@ -2770,7 +2588,6 @@ $(document).ready(() => {
   let preferredLang = savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"); // 'en' как fallback
 
   $dropdown.val(preferredLang);
-  //changeLanguage(preferredLang);
 
   $dropdown.on("change", function () {
     let selectedLang = $(this).val();
@@ -2814,7 +2631,7 @@ i18next.use(i18nextHttpBackend).init(
       loadPath: "/json/{{lng}}.json",
     },
   },
-  function (err, t) {}
+  function () {}
 );
 
 function updateLocalizedContent() {
@@ -2895,19 +2712,13 @@ function handleClicks() {
     modalConstructor("flashESP", formData);
   });
 
-  $(document).on("click", "#upd_esp_git", function () {
-    
-    modalConstructor("flashESP");
-  });
+  $(document).on("click", "#upd_esp_git", () => modalConstructor("flashESP"));
 
   $(document).on("click", "#info_esp_git", function () {
     modalConstructor("fetchGitReleases");
   });
 
-  $(document).on("submit", "#upload_form_zb", function (e) {
-    e.preventDefault();
-    var formData = new FormData(this);
-  });
+  $(document).on("submit", "#upload_form_zb", (e) => e.preventDefault());
 
   var lastEscTime = 0;
   var doublePressInterval = 300;
