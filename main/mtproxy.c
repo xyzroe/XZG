@@ -71,23 +71,17 @@ static esp_err_t mt_get_handler(httpd_req_t *req)
     if (strcmp(ctype, "application/octet-stream") == 0)
     {
         // upstream did not tell us the type; derive it from the path extension
+        static const struct { const char *ext, *type; } map[] = {
+            {".html", "text/html"}, {".htm", "text/html"}, {".js", "text/javascript"}, {".css", "text/css"},
+            {".svg", "image/svg+xml"}, {".png", "image/png"}, {".ico", "image/x-icon"}, {".json", "application/json"}};
         const char *ext = strrchr(uri, '.');
-        if (ext)
+        for (size_t i = 0; ext && i < sizeof(map) / sizeof(map[0]); i++)
         {
-            if (strcasecmp(ext, ".html") == 0 || strcasecmp(ext, ".htm") == 0)
-                strlcpy(ctype, "text/html", sizeof(ctype));
-            else if (strcasecmp(ext, ".js") == 0)
-                strlcpy(ctype, "text/javascript", sizeof(ctype));
-            else if (strcasecmp(ext, ".css") == 0)
-                strlcpy(ctype, "text/css", sizeof(ctype));
-            else if (strcasecmp(ext, ".svg") == 0)
-                strlcpy(ctype, "image/svg+xml", sizeof(ctype));
-            else if (strcasecmp(ext, ".png") == 0)
-                strlcpy(ctype, "image/png", sizeof(ctype));
-            else if (strcasecmp(ext, ".ico") == 0)
-                strlcpy(ctype, "image/x-icon", sizeof(ctype));
-            else if (strcasecmp(ext, ".json") == 0)
-                strlcpy(ctype, "application/json", sizeof(ctype));
+            if (strcasecmp(ext, map[i].ext) == 0)
+            {
+                strlcpy(ctype, map[i].type, sizeof(ctype));
+                break;
+            }
         }
     }
     httpd_resp_set_status(req, (status == 404) ? "404 Not Found" : "200 OK");
