@@ -420,14 +420,22 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
         const char *prop;
         const char *cmd;
         const char *label;
-    } sw[] = {{"switch", "rst", "Restart radio"}, {"switch_1", "bsl", "Enter bootloader"}, {"switch_2", "rejoin", "Router rejoin"},
-              {"switch_3", "restart", "Restart ESP"}, {"switch_4", "night", "Night mode"}, {"switch_5", "ledpwr", "Power LED off"},
-              {"switch_6", "ledusb", "USB LED off"}};
+        const char *fld; // state JSON field mirrored back as on/off (NULL: write-only button)
+    } sw[] = {{"switch", "rst", "Restart radio", NULL}, {"switch_1", "bsl", "Enter bootloader", NULL}, {"switch_2", "rejoin", "Router rejoin", NULL},
+              {"switch_3", "restart", "Restart ESP", NULL}, {"switch_4", "night", "Night mode", "night"},
+              {"switch_5", "ledpwr", "Power LED off", "ledPwr"}, {"switch_6", "ledusb", "USB LED off", "ledUsb"}};
     for (size_t i = 0; i < sizeof(sw) / sizeof(sw[0]); i++)
     {
         snprintf(topic_cmd, sizeof(topic_cmd), "%s/cmd/%s", mqttCfg.topic, sw[i].cmd);
         cJSON *o = cJSON_AddObjectToObject(bindings, sw[i].prop);
         cJSON_AddStringToObject(o, "outTopic", topic_cmd);
+        if (sw[i].fld)
+        {
+            char pat[56];
+            snprintf(pat, sizeof(pat), "{{ json.%s }}", sw[i].fld);
+            cJSON_AddStringToObject(o, "inTopic", s_topic_state);
+            cJSON_AddStringToObject(o, "inPattern", pat);
+        }
         cJSON_AddItemToArray(ex, cJSON_CreateString(sw[i].prop));
         cJSON *op = cJSON_AddObjectToObject(opt, sw[i].prop);
         cJSON_AddStringToObject(op, "name", sw[i].label);
