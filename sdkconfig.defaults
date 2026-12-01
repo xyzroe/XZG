@@ -99,3 +99,7 @@ CONFIG_MBEDTLS_ECP_DP_BP512R1_ENABLED=n
 CONFIG_MBEDTLS_CIPHER_MODE_CFB=n
 CONFIG_MBEDTLS_CIPHER_MODE_OFB=n
 CONFIG_MBEDTLS_CIPHER_MODE_XTS=n
+
+# Size: -Os (measured -142 KB vs -Og); asserts keep their text. Cert bundle: common roots only (full bundle is ~larger); odd brokers need their own CA.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
