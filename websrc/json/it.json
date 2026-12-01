@@ -15,7 +15,6 @@
     "ltr": "Dopo",
     "mac": "Indirizzo MAC",
     "mode": "Modalità",
-    "now": "Installa ora",
     "pass": "Password",
     "proj": "Creato con ❤️ da",
     "save": "Salva",
@@ -61,20 +60,12 @@
         "nrps": "Nessuna risposta; \ncontrolla se la modalità IP o USB è cambiata.",
         "tt": "RIAVVIARE IL DISPOSITIVO"
       },
-      "ws": {
-        "btn": "Vai a",
-        "err": "Errore di connessione, controlla SSID, PASSWORD e riprova",
-        "msg": "Connessione alla rete in corso... Attendi il risultato.",
-        "nip": "Il nuovo indirizzo IP è {{ip}} Il dispositivo verrà ora riavviato affinché le nuove impostazioni abbiano effetto.",
-        "tt": "Connessione di rete Wi-Fi"
-      },
       "mc": {
         "mi": "È supportato più di un dispositivo con esattamente la tua configurazione. \nDevi selezionare il tuo dispositivo.",
         "tt": "Seleziona il modello del tuo dispositivo"
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Coordinatore",
       "dtr": "Router",
       "efr": "Errore durante il recupero delle informazioni sul firmware<br>Controlla la tua rete!",
@@ -91,13 +82,7 @@
     },
     "ss": {
       "msg": "Nuovi parametri salvati.",
-      "rl": "Riavviare manualmente più tardi",
-      "rn": "Riavvia ora",
-      "rr": "Alcune impostazioni richiedono un riavvio.",
       "tt": "IMPOSTAZIONI SALVATE"
-    },
-    "zgb": {
-      "fu": {}
     },
     "zg": {
       "fu": {
@@ -118,8 +103,7 @@
     "se": "Sicurezza",
     "st": "Stato",
     "to": "Strumenti",
-    "vp": "VPN",
-    "zi": "Zigbee"
+    "vp": "VPN"
   },
   "p": {
     "ge": {
@@ -148,15 +132,7 @@
       },
       "refresh": {
         "n": "Intervallo di aggiornamento Web",
-        "ph": "in secondi",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Seleziona la modalità operativa del dispositivo",
-          "net": "Modalità di rete",
-          "usb": "Modalità USB"
-        }
+        "ph": "in secondi"
       },
       "u": {
         "ai": "Aggiornamenti con installazione automatica (ESP32 e Zigbee)",
@@ -191,8 +167,6 @@
       },
       "desc": "Configurazione MQTT",
       "disc": {
-        "n": "Assistente domestico: rilevamento automatico",
-        "ph": "Abilita o disabilita",
         "tt": "💡 Abilita questa opzione per la funzione di rilevamento MQTT di Home Assistant"
       },
       "enb": "Abilita questo per attivare MQTT",
@@ -243,8 +217,7 @@
         "sc": "Sicurezza",
         "ssid": "SSID",
         "nnf": "Reti WiFi non trovate",
-        "mode": "Modalità",
-        "power": "Potenza Tx"
+        "mode": "Modalità"
       },
       "ipv6": "IPv6"
     },
@@ -270,12 +243,10 @@
         "et1": "Temperatura 1W"
       },
       "te": "Ethernet",
-      "tm": "MQTT",
       "tw": "Wifi",
       "wgc": {
         "ed": "Indirizzo dell'endpoint",
         "lip": "Indirizzo IP locale",
-        "pip": "Indirizzo IP del pari",
         "tt": "WireGuard"
       },
       "wc": {
@@ -289,31 +260,16 @@
         "scc": "Client connessi",
         "sccn": "Nessuna connessione",
         "su": "tempo di connessione",
-        "sccy": "{{count}} clienti",
-        "zfs": "Dimensione della flash",
-        "zie": "IEEE"
+        "sccy": "{{count}} clienti"
       },
       "c": {
         "fv": "Versione firmware",
-        "hv": "Versione hardware",
-        "r": "Ruolo"
+        "hv": "Versione hardware"
       },
       "zr": {
         "c": "Coordinatore",
         "r": "Router",
         "t": "OpenTread"
-      }
-    },
-    "se": {
-      "desc": "Configurazione sicurezza",
-      "fw": {
-        "desc": "Whitelist IP per socket",
-        "ip": "IP consentito",
-        "mask": "Maschera consentita"
-      },
-      "web": {
-        "auth": "Abilita l'autenticazione del server web",
-        "dis": "Disabilita il server web quando il socket è connesso"
       }
     },
     "to": {
@@ -325,7 +281,6 @@
       "egu": "Aggiornamento Git ESP32",
       "fb": "Navigatore di file",
       "fm": "Modalità flash",
-      "fn": "Nome del file",
       "fr": "Ripristino delle impostazioni di fabbrica",
       "ilfg": "Installa l'ultima versione",
       "lb": "lampeggiante...",
@@ -335,10 +290,8 @@
       "pwr": "Energia",
       "rr": "Riconnessione del router",
       "rst": "Riavvia",
-      "s": "Misurare",
       "sc": "Controllo del sistema",
-      "saf": "Mostra i firmware disponibili",
-      "zgu": "Aggiornamento Git CC2652"
+      "saf": "Mostra i firmware disponibili"
     },
     "vp": {
       "wg": {
@@ -350,7 +303,6 @@
         "tt": "Configurazione WireGuard",
         "aip": "IP consentiti",
         "am": "Maschera consentita",
-        "lgw": "Gateway locale",
         "lsn": "Sottorete locale",
         "md": "Rendere predefinito",
         "psk": "Chiave condivisa in precedenza",
@@ -369,13 +321,6 @@
         "sopm": "Imposta la potenza in uscita su un massimo di 20",
         "ss": "Configurazione seriale",
         "tt": "Generatore di configurazioni"
-      },
-      "so": "Configurazione seriale",
-      "sp": "Porta presa",
-      "ss": "Velocità della presa",
-      "fws": {
-        "alarm": "La modifica del firmware su una rete in esecuzione causa un guasto della rete!",
-        "tt": "Ruolo"
       }
     },
     "ab": {

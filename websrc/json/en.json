@@ -3,7 +3,6 @@
     "st": "Status",
     "ge": "General",
     "ne": "Network",
-    "zi": "Zigbee",
     "mq": "MQTT",
     "vp": "VPN",
     "se": "Security",
@@ -43,7 +42,6 @@
       },
       "te": "Ethernet",
       "tw": "WiFi",
-      "tm": "MQTT",
       "mq": {
         "since": "Connected for",
         "traffic": "Messages sent / received"
@@ -51,8 +49,7 @@
       "wgc": {
         "tt": "WireGuard",
         "lip": "Local IP address",
-        "ed": "Endpoint address",
-        "pip": "Peer IP address"
+        "ed": "Endpoint address"
       },
       "wc": {
         "mcl": "Client",
@@ -65,14 +62,11 @@
         "scc": "Socket",
         "sccn": "No connection",
         "sccy": "{{count}} clients",
-        "su": "Connection time",
-        "zfs": "Flash size",
-        "zie": "IEEE"
+        "su": "Connection time"
       },
       "c": {
         "fv": "Firmware",
-        "hv": "Hardware",
-        "r": "Role"
+        "hv": "Hardware"
       },
       "zr": {
         "c": "Coordinator",
@@ -89,15 +83,7 @@
       },
       "refresh": {
         "n": "Web refresh interval",
-        "ph": "in seconds",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Link mode",
-          "net": "NETWORK mode",
-          "usb": "USB mode"
-        }
+        "ph": "in seconds"
       },
       "kw": "Keep network & web server",
       "led": {
@@ -179,15 +165,11 @@
         "sc": "Security",
         "ch": "Channel",
         "nnf": "WiFi networks not found",
-        "mode": "Mode",
-        "power": "Tx Power"
+        "mode": "Mode"
       },
       "ipv6": "IPv6"
     },
     "zi": {
-      "so": "Serial settings",
-      "ss": "Speed",
-      "sp": "Port",
       "cfg": {
         "tt": "Configuration generator",
         "sel": "Generate for",
@@ -199,10 +181,6 @@
         "ha": "For Home Assistant: Go to \"Settings\"→\"System\"→\"Hardware\"→Select the 3 dot menu in the upper right corner→\"All Hardware\"→Scroll to ttyUSB and find your adapter→Copy Device path like \"/dev/ttyUSB0\"",
         "lin": "List of USB devices in Linux: ls  /dev/ttyUSB*",
         "dp": "INSERT_DEVICE_PATCH_HERE"
-      },
-      "fws": {
-        "tt": "Device Role",
-        "alarm": "Changing the firmware while the network is running will lead to its destruction!"
       }
     },
     "mq": {
@@ -229,12 +207,7 @@
         "tt": "Enter how often to send updates (in seconds)"
       },
       "disc": {
-        "n": "Home Assistant (MQTT Discovery)",
-        "ph": "Enable or disable",
         "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
-      },
-      "homed": {
-        "n": "HOMEd Custom"
       },
       "hap": {
         "n": "Discovery prefix"
@@ -269,7 +242,6 @@
         "epk": "Public key of the endpoint peer",
         "ep": "Port of the endpoint peer",
         "lsn": "Local Subnet",
-        "lgw": "Local Gateway",
         "aip": "Allowed IPs",
         "am": "Allowed Subnet",
         "md": "Make default",
@@ -279,18 +251,6 @@
         "kp": "Keepalive, s",
         "imp": "Import .conf",
         "iface": "Interface"
-      }
-    },
-    "se": {
-      "desc": "Settings",
-      "web": {
-        "dis": "Disable web server when establishing Zigbee socket connection",
-        "auth": "Enable web server authentication"
-      },
-      "fw": {
-        "desc": "IP whitelist for Zigbee socket connection",
-        "ip": "Allowed IP",
-        "mask": "Allowed Mask"
       }
     },
     "to": {
@@ -323,12 +283,7 @@
       "cf": "Select firmware file...",
       "ilfg": "Install latest",
       "saf": "Show available...",
-      "zgu": "Zigbee",
       "cs": "Select device config",
-      "hw": {
-        "m": "Main",
-        "u": "UARTs"
-      },
       "bk": "Settings backup",
       "bkd": "Download backup",
       "bkr": "Restore from file",
@@ -430,8 +385,7 @@
         "n": "HTTP POST"
       },
       "mqtt": {
-        "n": "MQTT",
-        "tt": "Reuses the existing device MQTT connection"
+        "n": "MQTT"
       },
       "sse": {
         "n": "SSE (browser stream)"
@@ -457,8 +411,6 @@
         "tt": "Empty = <base topic>/log"
       },
       "stat": "Status",
-      "sent": "Sent",
-      "drop": "Dropped",
       "heap": "Heap free",
       "viewer": "Live log viewer",
       "start": "Start",
@@ -467,14 +419,12 @@
       "ssehint": "Streams the log to browsers: after Enable + Save it is available at http://<device-ip>/log-stream (curl -N or any SSE client). The Live log viewer above uses it.",
       "viewerhint": "Needs the SSE sink enabled and saved below. Only new log lines appear; a quiet device may show nothing for a while.",
       "sseconn": "Connecting...",
-      "sseidle": "Connected, waiting for log lines...",
       "sseoff": "Cannot connect: enable the SSE sink below and press Save (max 2 viewers at a time).",
       "stopped": "Stopped",
       "live": "Live",
       "clear": "Clear"
     },
     "uart": {
-      "tcpt": "UART TCP ports",
       "u1": "UART 1",
       "u2": "UART 2",
       "tcp": {
@@ -532,21 +482,15 @@
       "usel": "UART select",
       "confirm": "Several boards match this hardware. The first one is applied — check the list and confirm or choose another.",
       "manual": "The board was not recognised. Select it from the list or set the pins manually and save.",
-      "cand": "Matching boards: {{list}}",
-      "restart": "The device will restart to apply the hardware settings."
+      "cand": "Matching boards: {{list}}"
     },
     "bl": {
       "desc": "BLE proxy settings",
       "enb": "Enable the Bluetooth LE advertisement proxy",
-      "name": {
-        "n": "Name",
-        "tt": "mDNS / API name"
-      },
       "mode": {
         "n": "Scan mode",
         "p": "Passive",
-        "a": "Active",
-        "tt": "Scan mode"
+        "a": "Active"
       },
       "si": {
         "n": "Scan interval",
@@ -621,7 +565,6 @@
     "drm": "Don't remind",
     "err": "Error",
     "ok": "OK",
-    "now": "Install now",
     "mode": "Mode",
     "cst": "Status",
     "csp": "Speed",
@@ -672,20 +615,12 @@
         "prgs": "Update: {{per}}%",
         "gvt": "GitHub releases"
       },
-      "ws": {
-        "tt": "Wi-Fi network connection",
-        "msg": "Connecting to the network in progress... Wait for the result.",
-        "nip": "New IP address is {{ip}} Device will now reboot for the new settings to take effect.",
-        "btn": "Go to",
-        "err": "Connection error, check SSID, PASSWORD and try again"
-      },
       "mc": {
         "tt": "Select your device model",
         "mi": "More than one device with exactly your configuration is supported. You need to select your device."
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Coordinator",
       "dtr": "Router",
       "efr": "Error while retrieving firmware information<br>Check the network!",
@@ -699,10 +634,7 @@
     },
     "ss": {
       "tt": "SETTINGS SAVED",
-      "rr": "Some settings require a reboot.",
-      "msg": "New parameters saved.",
-      "rn": "Restart now",
-      "rl": "Restart manually later"
+      "msg": "New parameters saved."
     },
     "kw": {
       "msg": "This function allows you to leave one of the communication channels active and have access to the web interface. The device itself will select an available channel according to priority: WIFI, ETHERNET, WIFI AP"
@@ -717,8 +649,7 @@
       }
     },
     "dev": {
-      "by": "by ",
-      "sel": "Select"
+      "by": "by "
     },
     "devices": {
       "gallery": "Select your device"
