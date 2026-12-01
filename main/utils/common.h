@@ -59,24 +59,6 @@
             return __;            \
     } while (0)
 
-#define CHECK_ARG(VAL)                  \
-    do                                  \
-    {                                   \
-        if (!(VAL))                     \
-            return ESP_ERR_INVALID_ARG; \
-    } while (0)
-
-#define CHECK_LOGE(x, msg, ...)                \
-    do                                         \
-    {                                          \
-        esp_err_t __;                          \
-        if ((__ = (x)) != ESP_OK)              \
-        {                                      \
-            ESP_LOGE(TAG, msg, ##__VA_ARGS__); \
-            return __;                         \
-        }                                      \
-    } while (0)
-
 #ifndef MAX
 #define MAX(a, b) \
     ({ __typeof__(a) _a = (a); \
@@ -90,12 +72,6 @@
       __typeof__(b) _b = (b); \
       _a < _b ? _a : _b; })
 #endif
-
-#define LOG_TAG() ({ static char tag[64]; snprintf(tag, sizeof(tag), "%s | %s", pcTaskGetName(NULL), __func__); tag; })
-
-int map(int x, int in_min, int in_max, int out_min, int out_max);
-
-float mapf(float x, float in_min, float in_max, float out_min, float out_max);
 
 #include <stdio.h>
 #include "esp_log.h"

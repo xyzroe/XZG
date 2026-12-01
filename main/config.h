@@ -5,7 +5,6 @@
 #include "utils/json.h"
 #include "utils/logic.h"
 
-#define DEBOUNCE_TIME 70
 #define MAX_DEV_ID_LONG 50
 
 #define ZB_TCP_PORT 6638 // any port ever. later setup from config file
@@ -24,13 +23,6 @@
 
 #define MAX_SOCKET_CLIENTS 5
 
-#define FORMAT_LITTLEFS_IF_FAILED true
-
-#define BUFFER_SIZE 256
-
-// CC2652 settings (FOR BSL VALIDATION!)
-#define NEED_BSL_PIN 15  // CC2652 pin number (FOR BSL VALIDATION!)
-#define NEED_BSL_LEVEL 1 // 0-ERROR 1-LOW 2-HIGH
 
 // const int16_t overseerInterval = 5; // check lan or wifi connection every 5sec
 // const uint8_t overseerMaxRetry = 3; // 5x12 = 60sec delay for AP start
@@ -455,10 +447,5 @@ extern "C"
 }
 #endif
 uint8_t temprature_sens_read();
-
-#define STRINGIFY(s) STRINGIFY1(s) // Don’t ask why. It has to do with the inner workings of the preprocessor.
-#define STRINGIFY1(s) #s           // https://community.platformio.org/t/how-to-put-a-string-in-a-define-in-build-flag-into-a-libary-json-file/13480/6
-
-// #define min(a, b) ((a) < (b) ? (a) : (b))
 
 #endif // CONFIG_H
