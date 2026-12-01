@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -90,6 +91,57 @@ static void jstr(const cJSON *obj, const char *key, char *dst, size_t size)
     }
 }
 
+// key <-> struct field table shared by from_json / to_json (def used when !use_cur and key is absent)
+typedef struct { const char *key; uint8_t off, size; int8_t def; } fld_t;
+#define FLD(T, f, k, d) {k, offsetof(T, f), sizeof(((T *)0)->f), d}
+static const fld_t uart_flds[] = {
+    FLD(UartConfig, txPin, "tx", 0), FLD(UartConfig, rxPin, "rx", 0), FLD(UartConfig, rstPin, "rst", 0),
+    FLD(UartConfig, bslPin, "bsl", 0), FLD(UartConfig, rtsPin, "rts", 0), FLD(UartConfig, ctsPin, "cts", 0),
+    FLD(UartConfig, baudRate, "baud", 0), FLD(UartConfig, dataBits, "dataBits", 0), FLD(UartConfig, parity, "parity", 0),
+    FLD(UartConfig, stopBits, "stopBits", 0), FLD(UartConfig, flowCtrl, "flowCtrl", 0), FLD(UartConfig, tcpPort, "tcpPort", 0),
+    FLD(UartConfig, uartLink, "link", 0), FLD(UartConfig, uartRole, "role", 0),
+};
+static const fld_t misc_flds[] = {
+    FLD(MistConfig, btnPin, "btn", GPIO_NUM_NC), FLD(MistConfig, btnPlr, "btnPlr", 1),
+    FLD(MistConfig, uartSelPin, "uartSel", GPIO_NUM_NC), FLD(MistConfig, uartSelPlr, "uartSelPlr", 1),
+    FLD(MistConfig, ledModePin, "ledMode", GPIO_NUM_NC), FLD(MistConfig, ledModePlr, "ledModePlr", 1),
+    FLD(MistConfig, ledPwrPin, "ledPwr", GPIO_NUM_NC), FLD(MistConfig, ledPwrPlr, "ledPwrPlr", 1),
+    FLD(MistConfig, oneWirePin, "oneWire", GPIO_NUM_NC),
+};
+
+static int fld_get(const void *base, const fld_t *f)
+{
+    const char *p = (const char *)base + f->off;
+    return f->size == 1 ? *(const uint8_t *)p : f->size == 2 ? *(const uint16_t *)p : *(const int *)p;
+}
+
+static void fld_set(void *base, const fld_t *f, int v)
+{
+    char *p = (char *)base + f->off;
+    if (f->size == 1)
+        *(uint8_t *)p = v;
+    else if (f->size == 2)
+        *(uint16_t *)p = v;
+    else
+        *(int *)p = v;
+}
+
+static void flds_from_json(void *base, const cJSON *obj, const fld_t *t, int n, bool use_cur)
+{
+    for (int i = 0; i < n; i++)
+    {
+        fld_set(base, &t[i], jint(obj, t[i].key, use_cur ? fld_get(base, &t[i]) : t[i].def));
+    }
+}
+
+static void flds_to_json(const void *base, cJSON *obj, const fld_t *t, int n)
+{
+    for (int i = 0; i < n; i++)
+    {
+        cJSON_AddNumberToObject(obj, t[i].key, fld_get(base, &t[i]));
+    }
+}
+
 static void uart_defaults(UartConfig *u, uint16_t port)
 {
     memset(u, 0, sizeof(*u));
@@ -122,21 +174,9 @@ static void uart_from_json(UartConfig *u, const cJSON *obj)
     {
         return;
     }
-    u->txPin = jint(obj, "tx", u->txPin);
-    u->rxPin = jint(obj, "rx", u->rxPin);
-    u->rstPin = jint(obj, "rst", u->rstPin);
-    u->bslPin = jint(obj, "bsl", u->bslPin);
-    u->rtsPin = jint(obj, "rts", u->rtsPin);
-    u->ctsPin = jint(obj, "cts", u->ctsPin);
-    u->baudRate = jint(obj, "baud", u->baudRate);
-    u->dataBits = jint(obj, "dataBits", u->dataBits);
-    u->parity = jint(obj, "parity", u->parity);
-    u->stopBits = jint(obj, "stopBits", u->stopBits);
-    u->flowCtrl = jint(obj, "flowCtrl", u->flowCtrl);
-    u->tcpPort = jint(obj, "tcpPort", u->tcpPort);
-    u->uartLink = jint(obj, "link", u->uartLink);
-    int role = jint(obj, "role", u->uartRole);
-    u->uartRole = (role >= 0 && role < UART_ROLE_MAX) ? (uart_role_t)role : UART_ROLE_RAW; // stale value -> raw
+    flds_from_json(u, obj, uart_flds, sizeof(uart_flds) / sizeof(*uart_flds), true);
+    if (u->uartRole < 0 || u->uartRole >= UART_ROLE_MAX)
+        u->uartRole = UART_ROLE_RAW; // stale value -> raw
     if (u->uartLink == OFF && u->txPin != GPIO_NUM_NC && u->rxPin != GPIO_NUM_NC)
         u->uartLink = LAN; // pins assigned = port exists (the web UI has no separate link switch)
 }
@@ -175,35 +215,14 @@ void board_cfg_from_json(ThisConfigStruct *cfg, const cJSON *obj)
     const cJSON *misc = cJSON_GetObjectItem(obj, "misc");
     if (cJSON_IsObject(misc))
     {
-        cfg->mist.btnPin = jint(misc, "btn", GPIO_NUM_NC);
-        cfg->mist.btnPlr = jint(misc, "btnPlr", 1);
-        cfg->mist.uartSelPin = jint(misc, "uartSel", GPIO_NUM_NC);
-        cfg->mist.uartSelPlr = jint(misc, "uartSelPlr", 1);
-        cfg->mist.ledModePin = jint(misc, "ledMode", GPIO_NUM_NC);
-        cfg->mist.ledModePlr = jint(misc, "ledModePlr", 1);
-        cfg->mist.ledPwrPin = jint(misc, "ledPwr", GPIO_NUM_NC);
-        cfg->mist.ledPwrPlr = jint(misc, "ledPwrPlr", 1);
-        cfg->mist.oneWirePin = jint(misc, "oneWire", GPIO_NUM_NC);
+        flds_from_json(&cfg->mist, misc, misc_flds, sizeof(misc_flds) / sizeof(*misc_flds), false);
     }
 }
 
 static cJSON *uart_to_json(const UartConfig *u)
 {
     cJSON *o = cJSON_CreateObject();
-    cJSON_AddNumberToObject(o, "tx", u->txPin);
-    cJSON_AddNumberToObject(o, "rx", u->rxPin);
-    cJSON_AddNumberToObject(o, "rst", u->rstPin);
-    cJSON_AddNumberToObject(o, "bsl", u->bslPin);
-    cJSON_AddNumberToObject(o, "rts", u->rtsPin);
-    cJSON_AddNumberToObject(o, "cts", u->ctsPin);
-    cJSON_AddNumberToObject(o, "baud", u->baudRate);
-    cJSON_AddNumberToObject(o, "dataBits", u->dataBits);
-    cJSON_AddNumberToObject(o, "parity", u->parity);
-    cJSON_AddNumberToObject(o, "stopBits", u->stopBits);
-    cJSON_AddNumberToObject(o, "flowCtrl", u->flowCtrl);
-    cJSON_AddNumberToObject(o, "tcpPort", u->tcpPort);
-    cJSON_AddNumberToObject(o, "link", u->uartLink);
-    cJSON_AddNumberToObject(o, "role", u->uartRole);
+    flds_to_json(u, o, uart_flds, sizeof(uart_flds) / sizeof(*uart_flds));
     return o;
 }
 
@@ -231,15 +250,7 @@ void board_cfg_to_json(const ThisConfigStruct *cfg, cJSON *obj)
     cJSON_AddItemToObject(obj, "uart2", uart_to_json(&cfg->uart2));
 
     cJSON *misc = cJSON_AddObjectToObject(obj, "misc");
-    cJSON_AddNumberToObject(misc, "btn", cfg->mist.btnPin);
-    cJSON_AddNumberToObject(misc, "btnPlr", cfg->mist.btnPlr);
-    cJSON_AddNumberToObject(misc, "uartSel", cfg->mist.uartSelPin);
-    cJSON_AddNumberToObject(misc, "uartSelPlr", cfg->mist.uartSelPlr);
-    cJSON_AddNumberToObject(misc, "ledMode", cfg->mist.ledModePin);
-    cJSON_AddNumberToObject(misc, "ledModePlr", cfg->mist.ledModePlr);
-    cJSON_AddNumberToObject(misc, "ledPwr", cfg->mist.ledPwrPin);
-    cJSON_AddNumberToObject(misc, "ledPwrPlr", cfg->mist.ledPwrPlr);
-    cJSON_AddNumberToObject(misc, "oneWire", cfg->mist.oneWirePin);
+    flds_to_json(&cfg->mist, misc, misc_flds, sizeof(misc_flds) / sizeof(*misc_flds));
 }
 
 cJSON *boards_load(void)
@@ -389,7 +400,7 @@ void board_detect(ThisConfigStruct *cfg)
         {
             result[i] = eth_probe(&variants[i]) == ESP_OK;
             power_off_variant(&variants[i]);
-            ESP_LOGI(TAG, "ETH %s addr %d pwr %d clk %s -> %s", board_phy_name(variants[i].phyType), variants[i].addr,
+            ESP_LOGI(TAG, "ETH %s a%d pwr%d %s: %s", board_phy_name(variants[i].phyType), variants[i].addr,
                      variants[i].pwrPin, board_clk_name(variants[i].clkMode), result[i] ? "OK" : "no");
         }
         release_pwr_pins(variants, varCnt);
@@ -425,7 +436,7 @@ void board_detect(ThisConfigStruct *cfg)
                 }
                 if (!button_ok(&c.mist))
                 {
-                    ESP_LOGI(TAG, "%s: button pin %d check failed", c.board, c.mist.btnPin);
+                    ESP_LOGI(TAG, "%s: btn %d bad", c.board, c.mist.btnPin);
                     continue;
                 }
             }
@@ -495,10 +506,10 @@ void board_detect(ThisConfigStruct *cfg)
             }
             if (!keep)
             {
-                ESP_LOGI(TAG, "%s: dropped, role %d != %d", cl[i].name, got, cl[i].want);
+                ESP_LOGI(TAG, "%s: drop, role %d!=%d", cl[i].name, got, cl[i].want);
                 continue;
             }
-            ESP_LOGI(TAG, "Candidate: %s (radio role %d)", cl[i].name, got);
+            ESP_LOGI(TAG, "cand %s (role %d)", cl[i].name, got);
             cJSON_AddItemToArray(cands, cJSON_CreateString(cl[i].name));
             if (!first)
             {
@@ -538,7 +549,7 @@ done:
         strlcpy(cfg->board, "Unknown", sizeof(cfg->board));
         cfg->status = HW_MANUAL;
     }
-    ESP_LOGW(TAG, "Detect result: %d candidate(s), using '%s', status %d", cnt, cfg->board, cfg->status);
+    ESP_LOGW(TAG, "detect: %d cand, '%s', st %d", cnt, cfg->board, cfg->status);
 
     saveJsonToNvs(candKey, cands);
     cJSON_Delete(cands);
