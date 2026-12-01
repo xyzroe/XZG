@@ -93,8 +93,6 @@ const IconsStatusCodes = {
   ERROR: 3,
 };
 
-//let intervalIdUpdateRoot;
-//let intervalTimeUpdateRoot;
 
 let updateValues = {};
 
@@ -182,7 +180,7 @@ function updateOptions() {
 
   const selectedPins = new Set();
 
-  console.log("Updating options...");
+  console.log("update options");
   // Собираем все выбранные значения (учитываем только часть до `_` для ethernet-clk)
   selects.forEach((select) => {
     if (select.value != "-1") {
@@ -294,7 +292,6 @@ function makeGPIOs() {
         });
       }
 
-      //console.log(`Adding event listener to select: ${select.id}`);
       select.addEventListener("change", updateOptions);
     });
 
@@ -318,11 +315,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
   changeLanguage(preferredLang);
 
-  //  setTimeout(makeGPIOs(), 200000);
 });
 
 function disableEthPhy() {
-  //console.log("disableEthPhy");
   const ethPhy = document.getElementById("ethPhy");
   if (!ethPhy) return;
   const relatedFields = [
@@ -376,19 +371,9 @@ function identifyLed(event, element, led) {
     }
   }
 
-  //const item = $(this);
-  //const led = item.attr("data-led");
 
   console.log(led);
   //14&led=1&act=2"
-  //let led = -1;
-  /*if (event.target.href == "power") {
-		led = 0;
-	}
-	else if (event.target.href == "mode") {
-		led = 1;
-	}
-	if (led > -1) {*/
   $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_LED_ACT + "&act=3&led=" + led, function (data) {
     blinkingText.textContent = i18next.t("p.to.lb");
     toggleEmoji();
@@ -409,7 +394,6 @@ $(document).ready(function () {
       //show sidenav first time
       $("#sidenav").addClass("sidenav-active");
       localStorage.setItem("shv_sdnv_frst_t", 1);
-      //setTimeout(() => { $("#sidenav").removeClass("sidenav-active"); }, 2000);
     }
     setupSwipeHandler();
     $("#pageContent").removeClass("container"); //no containers for mobile
@@ -422,44 +406,6 @@ $(document).ready(function () {
   handleMsg();
 });
 
-function name(params) {}
-
-function zbOta() {
-  let file = $("#zbFirmware")[0].files[0];
-  let reader = new FileReader();
-  let text;
-  let hex;
-  reader.onload = function (e) {
-    if (isHex(reader.result)) {
-      console.log("Starting parse .hex file");
-      text = reader.result;
-
-      text.split("\n").forEach(function (line, index, arr) {
-        if (index === arr.length - 1 && line === "") return;
-        console.log("index:" + index);
-        hex += text.slice(-(text.length - 9), -2).toUpperCase();
-        let hexSize = hex.split(" ").length;
-        $.get(apiLink + api.actions.API_SEND_HEX + "&hex=" + hex + "&size=" + hexSize, function (data) {});
-      });
-      console.log("hex len: " + hex.length);
-      const hmax = 248;
-      let pos = hmax;
-      for (let index = 0; index < hex.length / hmax; index++) {
-        console.log(hex.slice(pos, hmax));
-        pos += hmax;
-      }
-    } else {
-      alert("This file format not suported!");
-    }
-  };
-  reader.readAsText(file);
-}
-
-function isHex(txt) {
-  var regex = /[0-9A-Fa-f]{21}/g;
-  return regex.test(txt);
-}
-
 function copyCode() {
   let textArea = $("#generatedFile");
   if (!navigator.clipboard) {
@@ -468,14 +414,14 @@ function copyCode() {
     try {
       let successful = document.execCommand("copy");
       let msg = successful ? "successful" : "unsuccessful";
-      console.log("Fallback: Copying text command was " + msg);
+      console.log("copy:", msg);
     } catch (err) {
       console.error("Fallback: Oops, unable to copy", err);
     }
   } else {
     navigator.clipboard.writeText(textArea.val()).then(
       function () {
-        console.log("Async: Copying to clipboard was successful!");
+        console.log("copy ok");
       },
       function (err) {
         console.error("Async: Could not copy text: ", err);
@@ -580,23 +526,8 @@ function loadPage(url) {
   if (window.location.pathname !== url) {
     window.history.pushState("", document.title, url);
   }
-  //console.log("[loadPage] url: " + url);
 
-  /*if (url == "/") {
-		$.get(apiLink + api.actions.API_GET_PARAM + "&param=refreshLogs", function (data) {
-			if (parseInt(data) >= 1) {
-				intervalTimeUpdateRoot = parseInt(data) * 1000;
-			} else {
-				intervalTimeUpdateRoot = 1000;
-			}
-		});
-		//intervalIdUpdateRoot = setInterval(updateRoot, 1000);
-		intervalIdUpdateRoot = setTimeout(updateRoot, intervalTimeUpdateRoot);
-	}*/
 
-  //else {
-  //	clearInterval(intervalIdUpdateRoot);
-  //}
 
   document.body.classList.toggle("mt-full", url === api.pages.API_PAGE_MT.str); // MT iframe: edge-to-edge
 
@@ -606,10 +537,6 @@ function loadPage(url) {
       break;
     case api.pages.API_PAGE_GENERAL.str:
       apiGetPage(api.pages.API_PAGE_GENERAL); //, () => {
-      //if (!$("#usbMode").prop(chck)) {
-      //	KeepWebDsbl(true);
-      //}
-      //});
       break;
     case api.pages.API_PAGE_MQTT.str:
       apiGetPage(api.pages.API_PAGE_MQTT);
@@ -639,12 +566,6 @@ function loadPage(url) {
             $("#collapseWifiPass").collapse("show");
           }, 500);
         }
-        /*$.get(apiLink + api.actions.API_GET_PARAM + "&param=coordMode", function (data) {
-					if (parseInt(data) != 1) {//not in wifi mode
-						$(".card").addClass("card-disabled");
-						toastConstructor("wifiDisabled");
-					}
-				});*/
 
         if ($("#wifiEnbl").prop(chck)) {
           WifiEnbl(false);
@@ -664,7 +585,6 @@ function loadPage(url) {
       break;
     case api.pages.API_PAGE_UARTS.str:
       apiGetPage(api.pages.API_PAGE_UARTS, () => {
-        //generateConfig("z2m");
       });
       break;
     case api.pages.API_PAGE_SECURITY.str:
@@ -690,7 +610,6 @@ function loadPage(url) {
       break;
     case api.pages.API_PAGE_UARTS.str:
       apiGetPage(api.pages.API_PAGE_UARTS, () => {
-        //generateConfig("z2m");
         $("#uart1TcpPort, #uart2TcpPort").on("input", checkUartPorts);
         checkUartPorts(); // radio cards: see uart1Role/uart2Role in dataReplace
       });
@@ -715,7 +634,6 @@ function espReboot() {
 
 function localizeTitle(url) {
   let page_title = "";
-  //console.log(url);
   switch (url) {
     case api.pages.API_PAGE_ROOT.str:
       page_title = i18next.t("l.st");
@@ -771,11 +689,9 @@ function apiGetPage(page, doneCall, loader = true) {
   $("#pageContent")
     .fadeOut(animDuration)
     .load("/html/" + page.file, function (response, status, xhr) {
-      // .load(clearApiLink + api.actions.API_GET_PAGE + "&page=" + page.num, function (response, status, xhr) {
       if (status == "error") {
         const msg = "Page load error: ";
         console.log(msg + xhr.status + " " + xhr.statusText);
-        //alert(msg + xhr.status + " " + xhr.statusText); //popup error
       } else {
         if (loader && !holdPreloader) {
           showPreloader(false);
@@ -786,7 +702,6 @@ function apiGetPage(page, doneCall, loader = true) {
 
         $("form.saveParams").on("submit", function (e) {
           e.preventDefault();
-          //showWifiCreds();
           if (this.id === "netCfg") {
             var ethEnblSw = document.getElementById("ethEnbl").checked;
             var wifiEnblSw = document.getElementById("wifiEnbl").checked;
@@ -800,9 +715,6 @@ function apiGetPage(page, doneCall, loader = true) {
           }
 
           const btn = $("form.saveParams button[type='submit']");
-          /*$(':disabled').each(function (e) {
-					$(this).removeAttr('disabled');
-				});*/
           spiner.appendTo(btn);
           spiner2.appendTo(btn);
           btn.prop("disabled", true);
@@ -856,7 +768,6 @@ function apiGetPage(page, doneCall, loader = true) {
           const cmd = jbtn.attr("data-cmd");
           if (cmd) {
             spiner.appendTo(jbtn);
-            //spiner2.appendTo(jbtn);
             jbtn.prop("disabled", true);
             const cmdUart = jbtn.attr("data-uart"); // per-UART radio lines (UARTs page)
             $.get(apiLink + api.actions.API_CMD + "&cmd=" + cmd + (cmdUart ? "&uart=" + cmdUart : ""), function (data) {
@@ -886,7 +797,6 @@ function apiGetPage(page, doneCall, loader = true) {
                 2000,
                 jbtn
               );
-              //alert(i18next.t('c.ercn'));
             });
           }
         });
@@ -903,7 +813,7 @@ function apiGetPage(page, doneCall, loader = true) {
             return response.json(); // Предполагается, что данные в формате JSON
           })
           .then((data) => {
-            console.log("Data loaded successfully:", data);
+            console.log("loaded:", data);
             const values = data;
 
             for (const property in values) {
@@ -975,7 +885,6 @@ function showDivById(divId) {
 }
 
 function getReadableTime(beginTime) {
-  //let currentTime = Date.now(); // Текущее время в миллисекундах
   let elapsedTime = beginTime; // Прошедшее время в миллисекундах
 
   let seconds = Math.floor(elapsedTime / 1000); // Конвертируем в секунды
@@ -1116,8 +1025,6 @@ function showCardDrawIcon(property, values) {
 }
 
 function updateTooltips() {
-  //console.log("updateTooltips");
-  //title = i18next.t("p.st.zbc.scc");
   let valueToSet = "";
   if (updateValues.connectedSocketStatus > 0) {
     valueToSet = i18next.t("p.st.zbc.sccy", { count: updateValues.connectedSocketStatus });
@@ -1158,7 +1065,6 @@ function updateTooltips() {
 
   if (updateValues.wgConnect) {
     valueToSet = i18next.t("c.conn");
-    //valueToSet = valueToSet + "<br><i>" + updateValues.wifiIp + "</i>";
   } else {
     valueToSet = i18next.t("c.disconn");
   }
@@ -1216,7 +1122,6 @@ function compressIPv6(addr) {
 }
 
 function dataReplace(values, navOnly = false) {
-  //Object.assign(values, new_values);
   var clockButton = document.getElementById("clock");
   if (clockButton) {
     clockButton.textContent = extractTime(values.localTime);
@@ -1277,7 +1182,6 @@ function dataReplace(values, navOnly = false) {
     if (property == "no_eth" && values[property] == 1) {
       $("#ethCfg").hide();
     }
-    //console.log($elements);
     $elements.map(function () {
       const elemType = $(this).prop("nodeName").toLowerCase();
       let valueToSet = values[property];
@@ -1566,16 +1470,6 @@ function toastConstructor(params, text) {
     case "espUpdAvail":
       $("#toastHeaderText").text(i18next.t("ts.esp.upd.tt"));
       $("#toastBody").text(i18next.t("ts.esp.upd.msg"));
-      //$("#toastBody").text(text);
-      /*$('<button>', {
-				type: "button",
-				"class": "btn btn-outline-danger",
-				text: i18next.t("c.drm"),
-				click: function () {
-					$('.toast').toast('hide');
-					localStorage.setItem('update_notify', 1);
-				}
-			}).appendTo("#toastButtons");*/
       $("<button>", {
         type: "button",
         class: "btn btn-warning",
@@ -1597,15 +1491,6 @@ function toastConstructor(params, text) {
     case "rcpUpdAvail":
       $("#toastHeaderText").text(i18next.t("ts.zb.upd.tt"));
       $("#toastBody").text(i18next.t("ts.zb.upd.msg"));
-      /*$('<button>', {
-				type: "button",
-				"class": "btn btn-outline-danger",
-				text: i18next.t("c.drm"),
-				click: function () {
-					$('.toast').toast('hide');
-					localStorage.setItem('update_notify_zb', 1);
-				}
-			}).appendTo("#toastButtons");*/
       $("<button>", {
         type: "button",
         class: "btn btn-warning",
@@ -1686,7 +1571,6 @@ function closeModal() {
 function restartWait() {
   setTimeout(function () {
     modalConstructor("restartWait");
-    //console.log("[restartWait] start");
   }, 1000);
 }
 
@@ -1701,7 +1585,6 @@ function extractVersionFromReleaseTag(url) {
 }
 
 function espFlashGitWait(params) {
-  //ESPfwStartEvents();
 
   setTimeout(function () {
     if (typeof params !== "undefined" && params !== null && typeof params.link !== "undefined") {
@@ -1715,7 +1598,7 @@ function espFlashGitWait(params) {
       $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_ESP_UPD_URL + "&type=ota", function (data) {});
       $("#bar").html(i18next.t("md.esp.fu.lgds"));
     }
-    console.log("[git_flash] start");
+    console.log("git_flash");
   }, 500);
 }
 
@@ -1757,15 +1640,14 @@ function connectEvents() {
 
   
   sourceEvents = new EventSource(deviceIp + "/events", { withCredentials: false, timeout: 200 });
-  console.log("Events try to open");
+  console.log("events open");
 
   sourceEvents.addEventListener(
     "open",
     function (e) {
-      console.log("Events Connected");
-      console.log("Retry count: " + retryCount);
+      console.log("events ok");
+      console.log("retry " + retryCount);
       console.log("open msg: " + e.data);
-      //callback(true);
       retryCount = 0;
     },
     false
@@ -1775,7 +1657,7 @@ function connectEvents() {
     "error",
     function (e) {
       if (e.target.readyState != EventSource.OPEN) {
-        console.log("Events Err. Reconnecting...");
+        console.log("events err, retry");
         retryCount++;
         setTimeout(function () {
           sourceEvents.close();
@@ -1806,7 +1688,6 @@ function connectEvents() {
   sourceEvents.addEventListener(
     "zb.fp",
     function (e) {
-      //console.log(e.data);
       $("#zbFlshPgsTxt").html(i18next.t("md.esp.fu.prgs", { per: e.data }));
       $("#zbFlshPrgs").css("width", e.data + "%");
     },
@@ -1856,7 +1737,6 @@ function connectEvents() {
         }
         data = i18next.t("md.zg.fu.nv", { ver: ver });
         setTimeout(function () {
-          //espReboot();
           restartWait();
         }, 1250);
       }
@@ -1890,7 +1770,6 @@ function connectEvents() {
           $("#bar").html(i18next.t("md.esp.fu.ucr")).css("color", "green");
 
           setTimeout(function () {
-            //localStorage.setItem('update_notify', 0);
             restartWait();
           }, 1000);
         }, 500);
@@ -1919,23 +1798,9 @@ function modalAddSpiner() {
   }).appendTo(modalBtns);
 }
 
-/*
-function reconnectEvents() {
-  if (sourceEvents) {
-    sourceEvents.close();
-    console.log("Connection closed by client, reconnecting...");
-    setTimeout(function () {
-      connectEvents();
-    }, 100);
-  } else {
-    console.log("NO connection, reconnecting...");
-    connectEvents();
-  }
-}*/
 
 function startZbFlash(link) {
   $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_DNS_CHECK, function (data) {
-    //reconnectEvents();
 
     $(modalBtns).html("");
     $(modalBody).html("");
@@ -2179,9 +2044,7 @@ function modalConstructor(type, params) {
   const headerBtnClose = ".modal-btn-close";
   const modalBody = ".modal-body";
   const modalBtns = ".modal-footer";
-  //$(".modal").css("display", "");
   $(headerText).text("").css("color", "");
-  //$(modalBody).text("").css("color", "");
   $(modalBody).empty().css({ color: "", maxHeight: "500px", overflowY: "auto" });
 
   $(modalBtns).html("");
@@ -2248,20 +2111,19 @@ function modalConstructor(type, params) {
       modalAddCancel();
       break;
     case "flashESP":
-      //$.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_DNS_CHECK);
       $(headerText).text(i18next.t("md.esp.fu.tt")).css("color", "red");
       let action = 0;
       if (params instanceof FormData) {
-        console.log("FormData received:", params);
+        console.log("form:", params);
         action = 1;
         $(modalBody).html(i18next.t("md.esp.fu.lfm"));
       } else if (params && "link" in params && typeof params.link === "string" && /^https?:\/\/.*/.test(params.link)) {
-        console.log("URL received:", params.link);
+        console.log("url:", params.link);
         action = 2;
         $(modalBody).html(i18next.t("md.esp.fu.gvm", { ver: params.ver }));
       } else {
         action = 3;
-        console.log("Else ? received:", params);
+        console.log("params:", params);
         $(modalBody).html(i18next.t("md.esp.fu.glm"));
       }
       $("<div>", {
@@ -2579,14 +2441,6 @@ function modalConstructor(type, params) {
         $("<hr>").appendTo(releaseBlock);
         releaseBlock.appendTo(".modal-body");
       });
-      /*$('<button>', {
-				type: "button",
-				"class": "btn btn-primary",
-				text: i18next.t('c.cl'),
-				click: function () {
-					closeModal();
-				}
-			}).appendTo(modalBtns);*/
       modalAddClose();
       $("<button>", {
         type: "button",
@@ -2594,7 +2448,6 @@ function modalConstructor(type, params) {
         text: i18next.t("p.to.ilfg"),
         click: function () {
           //closeModal();
-          //localStorage.setItem('update_notify', 0);
           //espFlashGitWait();
           modalConstructor("flashESP");
         },
@@ -2624,7 +2477,7 @@ function modalConstructor(type, params) {
           },
           error: function (jqXHR, textStatus) {
             if (textStatus === "timeout") {
-              console.log("Request timed out.");
+              console.log("timeout");
             } else {
               console.log("Error:", textStatus);
             }
@@ -2657,18 +2510,6 @@ function modalConstructor(type, params) {
         },
       }).appendTo(modalBtns);
       break;
-    /*case "keepWeb":
-			$(headerText).text(i18next.t('p.ge.kw'));
-			$(modalBody).text(i18next.t('md.kw.msg'));
-			$('<button>', {
-				type: "button",
-				"class": "btn btn-primary",
-				text: i18next.t('c.ok'),
-				click: function () {
-					closeModal();
-				}
-			}).appendTo(modalBtns);
-			break;*/
 
     default:
       break;
@@ -2712,7 +2553,7 @@ function applyDeviceCfg(d) {
 
   updateOptions();
 
-  console.log("Device cfg applied:", d);
+  console.log("cfg applied:", d);
 }
 
 function getWifiList() {
@@ -2819,9 +2660,6 @@ function setupSwipeHandler() {
   }
 }
 
-/*function KeepWebDsbl(state) {
-	$("#keepWeb").prop(disbl, state);
-}*/
 
 function EthEnbl(state) {
   state = !state;
@@ -3051,13 +2889,11 @@ function wgImportConf(input) {
 function SeqInputDsbl(state) {
   $("#webUser").prop(disbl, state);
   $("#webPass").prop(disbl, state);
-  //$('#div_show1').toggle(this.checked);
 }
 
 function SeqInputDsblFw(state) {
   $("#fwIp").prop(disbl, state);
   $("#fwMask").prop(disbl, state);
-  //$('#div_show2').toggle(this.checked);
 }
 
 // ---------- Tools page: file manager (/fs/*) ----------
@@ -3583,97 +3419,6 @@ window.addEventListener("beforeunload", () => {
   }
   clearTimeout(logStatTmr);
 });
-/*
-async function fetchData(url, isJson = true) {
-	if (isJson) {
-		return await $.getJSON(url);
-	} else {
-		return await $.get(url);
-	}
-}
-
-async function processResponses() {
-	try {
-		let jsonUrl = 'https://api.github.com/repos/xyzroe/XZG/releases/latest';
-		let textUrl = '/api?action=1&param=espVer';
-
-		let [jsonData, textData] = await Promise.all([
-			fetchData(jsonUrl, true),
-			fetchData(textUrl, false)
-		]);
-
-		return { jsonData, textData };
-	} catch (error) {
-		console.error('Error while getting versions:', error);
-	}
-}
-
-function compareDates(dateStr1, dateStr2) {
-
-	dateStr1 = String(dateStr1);
-	dateStr2 = String(dateStr2);
-	// Преобразуем строки в объекты Date
-	const date1 = new Date(dateStr1.substr(0, 4), // Год
-		parseInt(dateStr1.substr(4, 2)) - 1, // Месяц (начиная с 0)
-		dateStr1.substr(6, 2)); // День
-	const date2 = new Date(dateStr2.substr(0, 4),
-		parseInt(dateStr2.substr(4, 2)) - 1,
-		dateStr2.substr(6, 2));
-
-	// Выполняем сравнение дат
-	if (date1 < date2) {
-		return -1; // date1 меньше date2
-	} else if (date1 > date2) {
-		return 1; // date1 больше date2
-	} else {
-		return 0; // даты равны
-	}
-}
-*/
-/*
-function checkLatestESPrelease() {
-
-
-	processResponses().then(combinedData => {
-
-		var gitVer = Number(combinedData.jsonData.tag_name);
-		var localVer = Number(combinedData.textData);
-
-		//console.log(gitVer);
-		//console.log(localVer);
-
-		var asset = combinedData.jsonData.assets[0];
-		var downloadCount = 0;
-		for (var i = 0; i < combinedData.jsonData.assets.length; i++) {
-			downloadCount += combinedData.jsonData.assets[i].download_count;
-		}
-		//var localVer = Number(0);
-
-		var releaseInfo = i18next.t('ts.esp.upd.msg', { ver: combinedData.jsonData.tag_name, count: downloadCount.toLocaleString() });
-
-		if (compareDates(gitVer, localVer) == 1) {
-
-			setTimeout(function () {
-
-				if (!(localStorage.getItem('update_notify') == 1)) {
-					//modalConstructor("espGitUpdate", releaseInfo);
-					toastConstructor("espUpdAvail", releaseInfo);
-
-				}
-				console.log(releaseInfo)
-			}, 500);
-		}
-		else if (compareDates(gitVer, localVer) == -1) {
-			if (!(localStorage.getItem('beta_feedback') == 1)) {
-				//modalConstructor("espBetaFeedback");
-				toastConstructor("espBetaFb");
-			}
-			console.log("betaInfo")
-		}
-	});
-
-}
-*/
 
 // CSS class name for dark theme
 const darkTheme = "dark-theme";
@@ -3732,18 +3477,15 @@ $(document).ready(() => {
 
   $dropdown.val(preferredLang);
   //changeLanguage(preferredLang);
-  //console.log("Selected language set to:", preferredLang);
 
   $dropdown.on("change", function () {
     let selectedLang = $(this).val();
     localStorage.setItem("selected-lang", selectedLang);
     changeLanguage(selectedLang);
-    //console.log("Language changed to:", selectedLang);
   });
 });
 
 function localize() {
-  //console.log("localize");
   const elements = document.querySelectorAll("[data-i18n]");
   elements.forEach((element) => {
     const keys = element.getAttribute("data-i18n").split(";");
@@ -3782,7 +3524,6 @@ i18next.use(i18nextHttpBackend).init(
 );
 
 function updateLocalizedContent() {
-  //console.log("update content");
   localizeTitle(window.location.pathname);
   localize();
 }
@@ -3812,11 +3553,6 @@ function sub_esp(t) {
     (document.getElementById("file-input").innerHTML = "   " + t[t.length - 1]);
 }
 
-function sub_zb(t) {
-  t = t.value.split("\\\\");
-  "" != t ? $("#updButton_zb").removeAttr("disabled") : $("#updButton_zb").prop(disbl, 1),
-    (document.getElementById("file-input_zb").innerHTML = "   " + t[t.length - 1]);
-}
 
 async function fetchReleaseData() {
   var t = await fetch("https://api.github.com/repos/xyzroe/XZG/releases");
@@ -3866,8 +3602,7 @@ function handleClicks() {
   });
 
   $(document).on("click", "#upd_esp_git", function () {
-    console.log("Update from Git started... Just be patient!");
-    //localStorage.setItem("update_notify", 0);
+    console.log("git update started");
     modalConstructor("flashESP");
   });
 
@@ -3878,31 +3613,6 @@ function handleClicks() {
   $(document).on("submit", "#upload_form_zb", function (e) {
     e.preventDefault();
     var formData = new FormData(this);
-    /*ZBfwStartEvents(), $.ajax({
-			url: "/updateZB",
-			type: "POST",
-			data: formData,
-			contentType: false,
-			processData: false,
-			xhr: function () {
-				var xhr = new window.XMLHttpRequest();
-				xhr.upload.addEventListener("progress", function (event) {
-					if (event.lengthComputable) {
-						var percentComplete = event.loaded / event.total;
-						$("#prg_zb").html("upload: " + Math.round(100 * percentComplete) + "%");
-						$("#bar_zb").css("width", Math.round(100 * percentComplete) + "%");
-					}
-				}, false);
-				return xhr;
-			},
-			success: function (data, textStatus) {
-				console.log("success!"), $("#prg_zb").html("Upload completed! <br>Start validating...");
-				$("#bar_zb").css("width", "0%");
-			},
-			error: function (xhr, textStatus, errorThrown) {
-				console.log("Error:", errorThrown);
-			}
-		});*/
   });
 
   var lastEscTime = 0;
@@ -3913,7 +3623,7 @@ function handleClicks() {
       // 27 - Esc
       var currentTime = new Date().getTime();
       if (currentTime - lastEscTime < doublePressInterval) {
-        console.log("Double ESC press detected.");
+        console.log("double ESC");
         closeModal();
         lastEscTime = 0;
       } else {
@@ -3928,7 +3638,7 @@ function handleClicks() {
     const currentFormat = localStorage.getItem("clock_format_12h");
     const is12HourFormat = currentFormat === "true";
     localStorage.setItem("clock_format_12h", !is12HourFormat);
-    console.log("Clock format set to:", !is12HourFormat ? "12-hour" : "24-hour");
+    console.log("clock:", !is12HourFormat ? "12h" : "24h");
   });
 }
 
