@@ -177,7 +177,7 @@ static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms
             }
             if (zb_ctl_can_bsl(idx) && !znp_wait_app(idx, 8000))
             {
-                ESP_LOGW(TAG, "uart%d: Z-Stack did not come back after the BSL session", idx + 1);
+                ESP_LOGW(TAG, "uart%d: no Z-Stack after BSL", idx + 1);
             }
         }
         ok = probe_zstack(idx, &t);

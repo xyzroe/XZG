@@ -280,7 +280,7 @@ static void tcp_task(void *arg)
     {
         if (s_exclusive && (uint32_t)(now_ms() - s_last_rx_ms) > FLASH_IDLE_MS)
         {
-            ESP_LOGW("bridge", "flash mode idle timeout, leaving");
+            ESP_LOGW("bridge", "flash mode idle timeout");
             uarts_exclusive(false);
         }
         if (s_probe_active)
@@ -325,7 +325,7 @@ static void tcp_task(void *arg)
                     // flash mode: the flashing client is already connected, refuse everyone else
                     char ip[16];
                     inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
-                    ESP_LOGW("bridge", "flash mode: refusing client %s on port %d", ip, b->port);
+                    ESP_LOGW("bridge", "flash mode: refused %s:%d", ip, b->port);
                     close(s);
                     goto refused; // lock not taken on this path
                 }

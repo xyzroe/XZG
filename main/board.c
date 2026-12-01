@@ -495,7 +495,7 @@ void board_detect(ThisConfigStruct *cfg)
             }
             if (!keep)
             {
-                ESP_LOGI(TAG, "%s: dropped by Zigbee check (radio role %d, expected %d)", cl[i].name, got, cl[i].want);
+                ESP_LOGI(TAG, "%s: dropped, role %d != %d", cl[i].name, got, cl[i].want);
                 continue;
             }
             ESP_LOGI(TAG, "Candidate: %s (radio role %d)", cl[i].name, got);
