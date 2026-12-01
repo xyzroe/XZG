@@ -1,12 +1,11 @@
 #include "access.h"
 #include <string.h>
 #include "ota.h"
+#include "api.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_littlefs.h"
-#include "esp_timer.h"
-#include "esp_system.h"
 
 #define OTA_BUF_SIZE 4096
 #define FS_PARTITION "littlefs"
@@ -31,21 +30,6 @@ static img_type_t detect_type(const uint8_t *buf, size_t len)
         return IMG_FS;
     }
     return IMG_UNKNOWN;
-}
-
-static void restart_cb(void *arg)
-{
-    esp_restart();
-}
-
-static void schedule_restart(void)
-{
-    static esp_timer_handle_t t = NULL;
-    const esp_timer_create_args_t args = {.callback = restart_cb, .name = "ota_restart"};
-    if (t || esp_timer_create(&args, &t) == ESP_OK)
-    {
-        esp_timer_start_once(t, 1500 * 1000);
-    }
 }
 
 static esp_err_t fail(httpd_req_t *req, const char *msg)
@@ -74,7 +58,7 @@ static esp_err_t update_inner(httpd_req_t *req)
     esp_err_t err = ESP_OK;
     const char *errMsg = NULL;
 
-    ESP_LOGW(TAG, "Upload started, %d bytes", remaining);
+    ESP_LOGW(TAG, "upload %d bytes", remaining);
     while (remaining > 0)
     {
         int n = httpd_req_recv(req, buf, remaining < OTA_BUF_SIZE ? remaining : OTA_BUF_SIZE);
@@ -120,7 +104,7 @@ static esp_err_t update_inner(httpd_req_t *req)
                 errMsg = "Update init failed";
                 break;
             }
-            ESP_LOGW(TAG, "Writing %s to %s", type == IMG_APP ? "app" : "fs", part->label);
+            ESP_LOGW(TAG, "write %s -> %s", type == IMG_APP ? "app" : "fs", part->label);
         }
 
         err = type == IMG_APP ? esp_ota_write(ota, buf, n) : esp_partition_write(part, written, buf, n);
@@ -156,12 +140,12 @@ static esp_err_t update_inner(httpd_req_t *req)
         ESP_LOGE(TAG, "%s (%s)", errMsg, esp_err_to_name(err));
         if (type == IMG_FS)
         {
-            schedule_restart(); // FS was unmounted, nothing to serve anymore
+            schedule_restart(); // FS unmounted
         }
         return fail(req, errMsg);
     }
 
-    ESP_LOGW(TAG, "Update OK (%u bytes), restarting", (unsigned)written);
+    ESP_LOGW(TAG, "OK %u bytes, restart", (unsigned)written);
     httpd_resp_sendstr(req, "OK");
     schedule_restart();
     return ESP_OK;

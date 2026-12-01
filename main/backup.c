@@ -5,7 +5,6 @@
 #include "const/keys.h"
 #include "cJSON.h"
 #include "nvs.h"
-#include "esp_log.h"
 
 #define TAG "backup"
 #define BACKUP_FORMAT "xzg-backup"
@@ -105,7 +104,7 @@ static esp_err_t restore_post(httpd_req_t *req)
     nvs_commit(h);
     nvs_close(h);
     cJSON_Delete(root);
-    ESP_LOGW(TAG, "config restored, restarting");
+    ESP_LOGW(TAG, "restored, restart");
     httpd_resp_sendstr(req, "restart");
     schedule_restart();
     return ESP_OK;

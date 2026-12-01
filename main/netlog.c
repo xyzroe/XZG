@@ -297,7 +297,7 @@ static bool leave(sink_t *s)
     if (s->want) // enabled again while leaving
         start_task(s);
     xSemaphoreGive(s_lock);
-    ESP_LOGI(TAG, "%s sink stopped", s->name);
+    ESP_LOGI(TAG, "%s stopped", s->name);
     vTaskDelete(NULL);
     return false;
 }
@@ -442,7 +442,7 @@ static void tcp_task(void *a)
             backoff = 1000;
             s->conn = true;
             set_err(s, "");
-            ESP_LOGI(TAG, "tcp connected to %s:%d", host, port);
+            ESP_LOGI(TAG, "tcp up %s:%d", host, port);
         }
         size_t len;
         char *l = next_line(s, 500, &len);
@@ -615,16 +615,22 @@ static int sse_count(void)
     return n;
 }
 
+// s_sse_lock held
+static void sse_close(int i, bool graceful)
+{
+    if (graceful)
+        httpd_resp_send_chunk(s_sse[i], NULL, 0);
+    httpd_req_async_handler_complete(s_sse[i]);
+    s_sse[i] = NULL;
+}
+
 static void sse_send_all(const char *buf, size_t len)
 {
     xSemaphoreTake(s_sse_lock, portMAX_DELAY);
     for (int i = 0; i < SSE_MAX; i++)
     {
         if (s_sse[i] && httpd_resp_send_chunk(s_sse[i], buf, len) != ESP_OK)
-        {
-            httpd_req_async_handler_complete(s_sse[i]);
-            s_sse[i] = NULL;
-        }
+            sse_close(i, false);
     }
     xSemaphoreGive(s_sse_lock);
 }
@@ -642,11 +648,7 @@ static void sse_task(void *a)
             for (int i = 0; i < SSE_MAX; i++)
             {
                 if (s_sse[i])
-                {
-                    httpd_resp_send_chunk(s_sse[i], NULL, 0);
-                    httpd_req_async_handler_complete(s_sse[i]);
-                    s_sse[i] = NULL;
-                }
+                    sse_close(i, true);
             }
             xSemaphoreGive(s_sse_lock);
             free(buf), buf = NULL;
@@ -723,7 +725,7 @@ static esp_err_t sse_handler(httpd_req_t *req)
     if (copy)
         httpd_req_async_handler_complete(copy);
     else
-        ESP_LOGI(TAG, "sse client %d connected", slot);
+        ESP_LOGI(TAG, "sse client %d up", slot);
     return ESP_OK;
 }
 
@@ -775,7 +777,7 @@ static void set_sink(int i, bool want, const char *dest, uint16_t port)
     {
         start_task(s);
         if (s->task)
-            ESP_LOGI(TAG, "%s sink started (%s%s%.0d)", s->name, dest, port ? ":" : "", port);
+            ESP_LOGI(TAG, "%s started (%s%s%.0d)", s->name, dest, port ? ":" : "", port);
     }
     else if (want && s->task)
     {
