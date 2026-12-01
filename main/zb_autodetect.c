@@ -84,41 +84,35 @@ static bool ezsp_alive(void)
     return false;
 }
 
-static void idle_pin(int pin, bool hold)
+// Plain GPIO output at `level` (a pin left on a peripheral, e.g. ETH, would ignore set_level).
+static bool drive_pin(int pin, int level)
 {
     if (pin < 0 || !GPIO_IS_VALID_OUTPUT_GPIO(pin))
-        return;
+        return false;
+    gpio_reset_pin(pin);
+    gpio_set_direction(pin, GPIO_MODE_INPUT_OUTPUT);
+    gpio_set_level(pin, level);
+    return true;
+}
+
+static void idle_pin(int pin, bool hold)
+{
     if (hold)
-    {
-        gpio_reset_pin(pin); // plain GPIO function: a pin left on a peripheral (ETH) would ignore set_level
-        gpio_set_direction(pin, GPIO_MODE_INPUT_OUTPUT);
-        gpio_set_level(pin, 1);
-    }
-    else
-    {
+        drive_pin(pin, 1);
+    else if (pin >= 0 && GPIO_IS_VALID_OUTPUT_GPIO(pin))
         gpio_reset_pin(pin);
-    }
 }
 
 void zb_autodetect_restore(int rst, int bsl)
 {
-    // The probes of the other candidates can have pulsed this board's RST through a foreign UART TX pin with BSL
-    // floating, which leaves a TI chip in its ROM loader (silent until the next reset).
-    if (bsl >= 0 && GPIO_IS_VALID_OUTPUT_GPIO(bsl))
+    // Probes of other candidates can pulse RST via a foreign TX pin with BSL floating: a TI chip then stays in its ROM loader.
+    drive_pin(bsl, 1);
+    if (drive_pin(rst, 0))
     {
-        gpio_reset_pin(bsl);
-        gpio_set_direction(bsl, GPIO_MODE_INPUT_OUTPUT);
-        gpio_set_level(bsl, 1);
-    }
-    if (rst >= 0 && GPIO_IS_VALID_OUTPUT_GPIO(rst))
-    {
-        gpio_reset_pin(rst);
-        gpio_set_direction(rst, GPIO_MODE_INPUT_OUTPUT);
-        gpio_set_level(rst, 0);
         vTaskDelay(pdMS_TO_TICKS(100));
         gpio_set_level(rst, 1);
     }
-    vTaskDelay(pdMS_TO_TICKS(1500)); // application boot; the lines stay driven idle until zb_ctl_init takes over
+    vTaskDelay(pdMS_TO_TICKS(1500)); // application boot; lines stay idle until zb_ctl_init takes over
 }
 
 uart_role_t zb_autodetect_role(int tx, int rx, int rst, int bsl, uart_role_t want)
@@ -128,10 +122,8 @@ uart_role_t zb_autodetect_role(int tx, int rx, int rst, int bsl, uart_role_t wan
     idle_pin(rst, true);
     vTaskDelay(pdMS_TO_TICKS(1200)); // radio application boot
     static const int bauds[] = {115200, 460800};
-    for (int pass = 0; pass < 1 && role == UART_ROLE_RAW; pass++)
+    for (int i = 0; i < (want == UART_ROLE_ZSTACK ? 1 : 2) && role == UART_ROLE_RAW; i++)
     {
-        for (int i = 0; i < (want == UART_ROLE_ZSTACK ? 1 : 2) && role == UART_ROLE_RAW; i++)
-        {
         if (!probe_open(tx, rx, bauds[i]))
         {
             break;
@@ -145,7 +137,6 @@ uart_role_t zb_autodetect_role(int tx, int rx, int rst, int bsl, uart_role_t wan
             role = UART_ROLE_EZSP;
         }
         uart_driver_delete(PROBE_UART);
-        }
     }
     idle_pin(rst, false);
     idle_pin(bsl, false);
