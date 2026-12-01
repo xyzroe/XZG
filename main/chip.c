@@ -1,3 +1,4 @@
+#include <math.h>
 #include "esp_system.h"
 #include "chip.h"
 #include "soc/soc_caps.h"
@@ -52,12 +53,23 @@ bool chip_temperature(float *c)
 #if SOC_TEMP_SENSOR_SUPPORTED
     return s_tsens && temperature_sensor_get_celsius(s_tsens, c) == ESP_OK;
 #elif CONFIG_IDF_TARGET_ESP32
+    // legacy ROM sensor: 128 / 0 = not ready (often right after reset or radio activity); retry, then keep the last good value
+    static float last = NAN;
     if (!temprature_sens_read)
         return false;
-    uint8_t raw = temprature_sens_read();
-    if (raw == 128 || raw == 0)
+    for (int i = 0; i < 5; i++)
+    {
+        uint8_t raw = temprature_sens_read();
+        if (raw != 128 && raw != 0)
+        {
+            last = ((float)raw - 32.0f) / 1.8f;
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+    if (isnan(last))
         return false;
-    *c = ((float)raw - 32.0f) / 1.8f;
+    *c = last;
     return true;
 #else
     return false;
