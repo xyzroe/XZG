@@ -370,95 +370,33 @@ function loadPage(url) {
 
   document.body.classList.toggle("mt-full", url === api.pages.API_PAGE_MT.str); // MT iframe: edge-to-edge
 
-  switch (url) {
-    case api.pages.API_PAGE_ROOT.str:
-      apiGetPage(api.pages.API_PAGE_ROOT);
-      break;
-    case api.pages.API_PAGE_GENERAL.str:
-      apiGetPage(api.pages.API_PAGE_GENERAL); //, () => {
-      break;
-    case api.pages.API_PAGE_MQTT.str:
-      apiGetPage(api.pages.API_PAGE_MQTT);
-      break;
-    case api.pages.API_PAGE_VPN.str:
-      apiGetPage(api.pages.API_PAGE_VPN);
-      break;
-    case api.pages.API_PAGE_BLE.str:
-      apiGetPage(api.pages.API_PAGE_BLE, blePoll);
-      break;
-    case api.pages.API_PAGE_NETWORK.str:
-      apiGetPage(api.pages.API_PAGE_NETWORK, () => {
-        if ($("#ethEnbl").prop(chck)) {
-          EthEnbl(false);
-        } else {
-          EthEnbl(true);
-        }
-
-        if ($("#ethDhcp").prop(chck)) {
-          EthDhcpDsbl(false);
-        } else {
-          EthDhcpDsbl(true);
-        }
-
-        if ($("#wifiSsid").val().length > 1) {
-          setTimeout(() => {
-            $("#collapseWifiPass").collapse("show");
-          }, 500);
-        }
-
-        if ($("#wifiEnbl").prop(chck)) {
-          WifiEnbl(false);
-        } else {
-          WifiEnbl(true);
-        }
-        if ($("#wifiDhcp").prop(chck)) {
-          WifiDhcpDsbl(false);
-        } else {
-          WifiDhcpDsbl(true);
-        }
-      });
-      break;
-    case api.pages.API_PAGE_MT.str:
-      apiGetPage(api.pages.API_PAGE_MT);
-      setTimeout(mtReady, 20000); // failsafe: the iframe (proxied from the web) normally hides the spinner in its onload
-      break;
-    case api.pages.API_PAGE_UARTS.str:
-      apiGetPage(api.pages.API_PAGE_UARTS, () => {
-      });
-      break;
-    case api.pages.API_PAGE_SECURITY.str:
-      apiGetPage(api.pages.API_PAGE_SECURITY, () => {
-        if ($("#webAuth").prop(chck)) {
-          SeqInputDsbl(false);
-        }
-        if ($("#fwEnabled").prop(chck)) {
-          SeqInputDsblFw(false);
-        }
-      });
-      break;
-    case api.pages.API_PAGE_TOOLS.str:
-      apiGetPage(api.pages.API_PAGE_TOOLS, () => { partsPageInit(); fbList(FB_ROOT); });
-      break;
-    case api.pages.API_PAGE_HARDWARE.str:
-      apiGetPage(api.pages.API_PAGE_HARDWARE, hardwarePageInit);
-      break;
-    case api.pages.API_PAGE_LOGS.str:
-      apiGetPage(api.pages.API_PAGE_LOGS, () => {
-        logStatRefresh();
-      });
-      break;
-    case api.pages.API_PAGE_UARTS.str:
-      apiGetPage(api.pages.API_PAGE_UARTS, () => {
-        $("#uart1TcpPort, #uart2TcpPort").on("input", checkUartPorts);
-        checkUartPorts(); // radio cards: see uart1Role/uart2Role in dataReplace
-      });
-      break;
-    case api.pages.API_PAGE_ABOUT.str:
-      apiGetPage(api.pages.API_PAGE_ABOUT);
-      break;
-    default:
-      apiGetPage(api.pages.API_PAGE_ROOT);
-      break;
+  const pageInit = {
+    [api.pages.API_PAGE_BLE.str]: blePoll,
+    [api.pages.API_PAGE_NETWORK.str]: () => {
+      const chk = (id, fn) => fn(!$(id).prop(chck));
+      chk("#ethEnbl", EthEnbl);
+      chk("#ethDhcp", EthDhcpDsbl);
+      if ($("#wifiSsid").val().length > 1) {
+        setTimeout(() => $("#collapseWifiPass").collapse("show"), 500);
+      }
+      chk("#wifiEnbl", WifiEnbl);
+      chk("#wifiDhcp", WifiDhcpDsbl);
+    },
+    [api.pages.API_PAGE_SECURITY.str]: () => {
+      if ($("#webAuth").prop(chck)) SeqInputDsbl(false);
+      if ($("#fwEnabled").prop(chck)) SeqInputDsblFw(false);
+    },
+    [api.pages.API_PAGE_TOOLS.str]: () => {
+      partsPageInit();
+      fbList(FB_ROOT);
+    },
+    [api.pages.API_PAGE_HARDWARE.str]: hardwarePageInit,
+    [api.pages.API_PAGE_LOGS.str]: logStatRefresh,
+  };
+  const page = Object.values(api.pages).find((pg) => pg.str === url) || api.pages.API_PAGE_ROOT;
+  apiGetPage(page, pageInit[page.str] && (() => pageInit[page.str]()));
+  if (page.num === api.pages.API_PAGE_MT.num) {
+    setTimeout(mtReady, 20000); // failsafe: the iframe (proxied from the web) normally hides the spinner in its onload
   }
   if (url != api.pages.API_PAGE_NETWORK.str && $(".toast").hasClass("show")) {
     if ($("#toastBody").text().indexOf("Wi-Fi mode") > 0) {
@@ -467,53 +405,24 @@ function loadPage(url) {
   }
 }
 
-function espReboot() {
-  $.get(apiCmdUrl + api.commands.CMD_ESP_RES);
-}
+const PAGE_TITLE_KEY = {
+  [api.pages.API_PAGE_ROOT.str]: "l.st",
+  [api.pages.API_PAGE_GENERAL.str]: "l.ge",
+  [api.pages.API_PAGE_NETWORK.str]: "l.ne",
+  [api.pages.API_PAGE_UARTS.str]: "l.ua",
+  [api.pages.API_PAGE_MQTT.str]: "l.mq",
+  [api.pages.API_PAGE_VPN.str]: "l.vp",
+  [api.pages.API_PAGE_BLE.str]: "l.bl",
+  [api.pages.API_PAGE_SECURITY.str]: "l.se",
+  [api.pages.API_PAGE_TOOLS.str]: "l.to",
+  [api.pages.API_PAGE_ABOUT.str]: "l.ab",
+  [api.pages.API_PAGE_HARDWARE.str]: "l.hw",
+  [api.pages.API_PAGE_LOGS.str]: "l.lg",
+  [api.pages.API_PAGE_MT.str]: "l.mt",
+};
 
 function localizeTitle(url) {
-  let page_title = "";
-  switch (url) {
-    case api.pages.API_PAGE_ROOT.str:
-      page_title = i18next.t("l.st");
-      break;
-    case api.pages.API_PAGE_GENERAL.str:
-      page_title = i18next.t("l.ge");
-      break;
-    case api.pages.API_PAGE_NETWORK.str:
-      page_title = i18next.t("l.ne");
-      break;
-    case api.pages.API_PAGE_UARTS.str:
-      page_title = i18next.t("l.ua");
-      break;
-    case api.pages.API_PAGE_MQTT.str:
-      page_title = i18next.t("l.mq");
-      break;
-    case api.pages.API_PAGE_VPN.str:
-      page_title = i18next.t("l.vp");
-      break;
-    case api.pages.API_PAGE_BLE.str:
-      page_title = i18next.t("l.bl");
-      break;
-    case api.pages.API_PAGE_SECURITY.str:
-      page_title = i18next.t("l.se");
-      break;
-    case api.pages.API_PAGE_TOOLS.str:
-      page_title = i18next.t("l.to");
-      break;
-    case api.pages.API_PAGE_ABOUT.str:
-      page_title = i18next.t("l.ab");
-      break;
-    case api.pages.API_PAGE_HARDWARE.str:
-      page_title = i18next.t("l.hw");
-      break;
-    case api.pages.API_PAGE_LOGS.str:
-      page_title = i18next.t("l.lg");
-      break;
-    case api.pages.API_PAGE_MT.str:
-      page_title = i18next.t("l.mt");
-      break;
-  }
+  const page_title = PAGE_TITLE_KEY[url] ? i18next.t(PAGE_TITLE_KEY[url]) : "";
   $("[id='pageName']").text(page_title); //update page name
   $("title[id='pageName']").text(page_title + " - " + hostName); //update page title
 }
@@ -529,8 +438,7 @@ function apiGetPage(page, doneCall, loader = true) {
     .fadeOut(animDuration)
     .load("/html/" + page.file, function (response, status, xhr) {
       if (status == "error") {
-        const msg = "Page load error: ";
-        console.log(msg + xhr.status + " " + xhr.statusText);
+        console.log("page load:", xhr.status, xhr.statusText);
       } else {
         if (loader && !holdPreloader) {
           showPreloader(false);
@@ -560,14 +468,14 @@ function apiGetPage(page, doneCall, loader = true) {
           if (this.id === "uartCfg") {
             const p1 = $("#uart1TcpPort").val();
             const p2 = $("#uart2TcpPort").val();
-            if (p1 && p2 && p1 == p2) {
-              $("#uartAlert").removeClass(classHide);
+            const clash = p1 && p2 && p1 == p2;
+            $("#uartAlert").toggleClass(classHide, !clash);
+            if (clash) {
               btn.prop("disabled", false);
               spiner.remove();
               spiner2.remove();
               return;
             }
-            $("#uartAlert").addClass(classHide);
           }
           let data = $(this).serialize() + "&pageId=" + page.num; //add page num
           $(this)
@@ -600,42 +508,26 @@ function apiGetPage(page, doneCall, loader = true) {
           });
         });
         $("button").click(function () {
-          const btnFail = "btn-cmd-fail";
-          const btnSuccess = "btn-cmd-success";
-
           const jbtn = $(this);
           const cmd = jbtn.attr("data-cmd");
           if (cmd) {
             spiner.appendTo(jbtn);
             jbtn.prop("disabled", true);
             const cmdUart = jbtn.attr("data-uart"); // per-UART radio lines (UARTs page)
-            $.get(apiCmdUrl + cmd + (cmdUart ? "&uart=" + cmdUart : ""), function (data) {
-              if (cmdUart) radioResult(cmdUart, "text-success", jbtn.text().trim() + ": " + i18next.t("c.ok"));
+            const done = (mark, cls, msg, after) => {
+              if (cmdUart) radioResult(cmdUart, cls, jbtn.text().trim() + ": " + msg);
               spiner.remove();
               jbtn.prop("disabled", false);
-              statusOk.appendTo(jbtn);
-              setTimeout(
-                function (jbtn) {
-                  statusOk.remove();
-                  if (cmd == 3) {
-                    modalConstructor("restartWait");
-                  }
-                },
-                2000,
-                jbtn
-              );
+              mark.appendTo(jbtn);
+              setTimeout(() => {
+                mark.remove();
+                if (after) after();
+              }, 2000);
+            };
+            $.get(apiCmdUrl + cmd + (cmdUart ? "&uart=" + cmdUart : ""), function () {
+              done(statusOk, "text-success", i18next.t("c.ok"), cmd == 3 && (() => modalConstructor("restartWait")));
             }).fail(function (x) {
-              if (cmdUart) radioResult(cmdUart, "text-danger", jbtn.text().trim() + ": " + (x.status === 409 ? i18next.t("p.uart.rc.busy") : i18next.t("c.err")));
-              spiner.remove();
-              jbtn.prop("disabled", false);
-              statusFail.appendTo(jbtn);
-              setTimeout(
-                function (jbtn) {
-                  statusFail.remove();
-                },
-                2000,
-                jbtn
-              );
+              done(statusFail, "text-danger", x.status === 409 ? i18next.t("p.uart.rc.busy") : i18next.t("c.err"));
             });
           }
         });
@@ -654,33 +546,16 @@ function apiGetPage(page, doneCall, loader = true) {
           .then((data) => {
             const values = data;
 
-            for (const property in values) {
-              if (property === "timeZoneName") {
-                selectedTimeZone = values[property];
-                if ($("#timeZoneId option").length) {
-                  $("#timeZoneId").val(selectedTimeZone);
-                }
-                continue;
-              }
-              if (property === "hwBtnIs") {
-                //hwBtnIs
-                continue;
-              }
-              if (property === "hwLedUsbIs") {
-                if (values[property]) {
-                  showDivById("ledsCard");
-                  showDivById("modeLedBtn");
-                }
-                continue;
-              }
-              if (property === "hwLedPwrIs") {
-                if (values[property]) {
-                  showDivById("ledsCard");
-                  showDivById("pwrLedBtn");
-                }
-                continue;
-              }
+            if ("timeZoneName" in values) {
+              selectedTimeZone = values.timeZoneName;
+              if ($("#timeZoneId option").length) $("#timeZoneId").val(selectedTimeZone);
             }
+            [["hwLedUsbIs", "modeLedBtn"], ["hwLedPwrIs", "pwrLedBtn"]].forEach(([key, btn]) => {
+              if (values[key]) {
+                showDivById("ledsCard");
+                showDivById(btn);
+              }
+            });
             dataReplace(values);
             if (page.num !== api.pages.API_PAGE_ROOT.num) dataReplace(updateValues, true); // live stat cards (UARTs, MQTT)
             setTimeout(dirtyInit, 0); // unsaved-changes baseline after the fill
@@ -692,8 +567,7 @@ function apiGetPage(page, doneCall, loader = true) {
         updateLocalizedContent();
 
         $("[title]").each(function () {
-          var title = $(this).attr("title");
-          setTitleAndActivateTooltip(this, title);
+          setTitleAndActivateTooltip(this, $(this).attr("title"));
         });
 
         if ($("#timeZoneId").length) {
@@ -722,197 +596,77 @@ function showDivById(divId) {
   setTimeout(relayoutMasonry, 0);
 }
 
-function getReadableTime(beginTime) {
-  let elapsedTime = beginTime; // Прошедшее время в миллисекундах
-
-  let seconds = Math.floor(elapsedTime / 1000); // Конвертируем в секунды
-  let minutes = Math.floor(seconds / 60); // Конвертируем в минуты
-  let hours = Math.floor(minutes / 60); // Конвертируем в часы
-  let days = Math.floor(hours / 24); // Конвертируем в дни
-
-  seconds %= 60;
-  minutes %= 60;
-  hours %= 24;
-
-  let readableTime =
-    `${days} d ` +
-    `${hours < 10 ? "0" : ""}${hours}:` +
-    `${minutes < 10 ? "0" : ""}${minutes}:` +
-    `${seconds < 10 ? "0" : ""}${seconds}`;
-
-  return readableTime;
+function getReadableTime(ms) {
+  const pad = (n) => (n < 10 ? "0" : "") + n;
+  const total = Math.floor(ms / 1000);
+  const seconds = total % 60;
+  const minutes = Math.floor(total / 60) % 60;
+  const hours = Math.floor(total / 3600) % 24;
+  return `${Math.floor(total / 86400)} d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
 }
 
 function setTitleAndActivateTooltip(element, newTitle) {
   if (element) {
     element.setAttribute("data-bs-original-title", newTitle);
-
-    let tooltipInstance = bootstrap.Tooltip.getInstance(element);
-
+    const tooltipInstance = bootstrap.Tooltip.getInstance(element);
     if (tooltipInstance) {
       tooltipInstance.update();
     } else {
-      new bootstrap.Tooltip(element, {
-        placement: "bottom",
-        boundary: "viewport",
-      });
+      new bootstrap.Tooltip(element, { placement: "bottom", boundary: "viewport" });
     }
   }
 }
 
 function showCardDrawIcon(property, values) {
-  if (property === "ethConn") {
-    showDivById("ttEt");
-    let status;
-
-    if (values[property] === 1) {
-      status = IconsStatusCodes.OK;
-    } else {
-      status = IconsStatusCodes.ERROR;
-    }
-    setIconGlow("ethIcon", status);
-  }
-
-  if (property === "apState") {
-    showDivById("ttAp");
-  }
-
-  if (property === "wifiMode") {
-    showDivById("ttWi");
-  }
-
-  if (property === "wifiConn") {
-    let status = IconsStatusCodes.ERROR;
-
-    const wifiMode = values.wifiMode;
-
-    const wifiConn = values[property];
-
-    if (wifiMode == 1) {
-      if (wifiConn == 1) {
-        status = IconsStatusCodes.OK;
-      } else if (wifiConn == 2) {
-        status = IconsStatusCodes.WARN;
-      } else {
-        status = IconsStatusCodes.ERROR;
-      }
-    } else if (wifiMode == 2) {
-      if (wifiConn == 1) {
-        status = IconsStatusCodes.OK;
-      } else if (wifiConn == 2) {
-        status = IconsStatusCodes.WARN;
-      } else {
-        status = IconsStatusCodes.ERROR;
-      }
-    }
-    setIconGlow("wifiIcon", status);
-  }
-
-  if (property === "connectedSocketStatus") {
-    let status;
-
-    if (values[property] > 0) {
-      status = IconsStatusCodes.OK;
-    } else {
-      status = IconsStatusCodes.ERROR;
-    }
-
-    setIconGlow("socketIcon", status);
-  }
-
-  if (property === "mqConnect") {
-    showDivById("ttMq");
-    let status;
-
-    if (values[property] === 1) {
-      status = IconsStatusCodes.OK;
-    } else {
-      status = IconsStatusCodes.WARN;
-    }
-    setIconGlow("mqttIcon", status);
-  }
-
-  if (property === "mqConnect") {
-    showDivById("ttMq");
-    let status;
-
-    if (values[property]) {
-      status = IconsStatusCodes.OK;
-    } else {
-      status = IconsStatusCodes.WARN;
-    }
-    setIconGlow("mqttIcon", status);
-  }
-
-  if (property === "wgInit") {
-    showDivById("ttWg");
-    let status;
-
-    const wgInit = values[property];
-    const wgConnect = values.wgConnect;
-
-    if (wgInit === 1 && wgConnect === 1) {
-      status = IconsStatusCodes.OK;
-    } else if (wgInit === wgInit) {
-      status = IconsStatusCodes.WARN;
-    } else {
-      status = IconsStatusCodes.ERROR;
-    }
-    setIconGlow("vpnIcon", status);
+  const v = values[property];
+  const S = IconsStatusCodes;
+  switch (property) {
+    case "ethConn":
+      showDivById("ttEt");
+      setIconGlow("ethIcon", v === 1 ? S.OK : S.ERROR);
+      break;
+    case "apState":
+      showDivById("ttAp");
+      break;
+    case "wifiMode":
+      showDivById("ttWi");
+      break;
+    case "wifiConn":
+      setIconGlow("wifiIcon", values.wifiMode != 1 && values.wifiMode != 2 ? S.ERROR : v == 1 ? S.OK : v == 2 ? S.WARN : S.ERROR);
+      break;
+    case "connectedSocketStatus":
+      setIconGlow("socketIcon", v > 0 ? S.OK : S.ERROR);
+      break;
+    case "mqConnect":
+      showDivById("ttMq");
+      setIconGlow("mqttIcon", v ? S.OK : S.WARN);
+      break;
+    case "wgInit":
+      showDivById("ttWg");
+      setIconGlow("vpnIcon", v === 1 && values.wgConnect === 1 ? S.OK : S.WARN);
+      break;
   }
 }
 
+// Icon tooltip: bold "connected/disconnected" + optional detail lines
+function _aIconTip(id, connected, ...details) {
+  const text = connected ? [i18next.t("c.conn"), ...details].join("") : i18next.t("c.disconn");
+  setTitleAndActivateTooltip(document.getElementById(id), "<b>" + text + "</b>");
+}
+
 function updateTooltips() {
-  let valueToSet = "";
-  if (updateValues.connectedSocketStatus > 0) {
-    valueToSet = i18next.t("p.st.zbc.sccy", { count: updateValues.connectedSocketStatus });
-  } else {
-    valueToSet = i18next.t("p.st.zbc.sccn");
-  }
-  valueToSet = valueToSet + "<br><i>" + getReadableTime(updateValues.uptime - updateValues.connectedSocket) + "</i>";
-  let element = document.getElementById("socketIcon");
-  setTitleAndActivateTooltip(element, "<b>" + valueToSet + "</b>");
+  const u = updateValues;
+  let valueToSet = u.connectedSocketStatus > 0 ? i18next.t("p.st.zbc.sccy", { count: u.connectedSocketStatus }) : i18next.t("p.st.zbc.sccn");
+  valueToSet += "<br><i>" + getReadableTime(u.uptime - u.connectedSocket) + "</i>";
+  setTitleAndActivateTooltip(document.getElementById("socketIcon"), "<b>" + valueToSet + "</b>");
 
-  if (updateValues.ethConn) {
-    valueToSet = i18next.t("c.conn");
-    valueToSet = valueToSet + "<br><i>" + updateValues.ethIp + "</i>";
-  } else {
-    valueToSet = i18next.t("c.disconn");
-  }
-  element = document.getElementById("ethIcon");
-  setTitleAndActivateTooltip(element, "<b>" + valueToSet + "</b>");
+  _aIconTip("ethIcon", u.ethConn, "<br><i>" + u.ethIp + "</i>");
+  _aIconTip("wifiIcon", u.wifiConn, "<br><i>" + u.wifiIp + "</i>", "<br>" + u.wifiSsid);
+  _aIconTip("mqttIcon", u.mqConnect, "<br><i>" + u.mqBroker + "</i>");
+  _aIconTip("vpnIcon", u.wgConnect);
 
-  if (updateValues.wifiConn) {
-    valueToSet = i18next.t("c.conn");
-    valueToSet = valueToSet + "<br><i>" + updateValues.wifiIp + "</i>";
-    valueToSet = valueToSet + "<br>" + updateValues.wifiSsid;
-  } else {
-    valueToSet = i18next.t("c.disconn");
-  }
-  element = document.getElementById("wifiIcon");
-  setTitleAndActivateTooltip(element, "<b>" + valueToSet + "</b>");
-
-  if (updateValues.mqConnect) {
-    valueToSet = i18next.t("c.conn");
-    valueToSet = valueToSet + "<br><i>" + updateValues.mqBroker + "</i>";
-  } else {
-    valueToSet = i18next.t("c.disconn");
-  }
-  element = document.getElementById("mqttIcon");
-  setTitleAndActivateTooltip(element, "<b>" + valueToSet + "</b>");
-
-  if (updateValues.wgConnect) {
-    valueToSet = i18next.t("c.conn");
-  } else {
-    valueToSet = i18next.t("c.disconn");
-  }
-  element = document.getElementById("vpnIcon");
-  setTitleAndActivateTooltip(element, "<b>" + valueToSet + "</b>");
-
-  valueToSet = i18next.t("p.st.dic.du");
-  valueToSet = valueToSet + "<br><i>" + getReadableTime(updateValues.uptime) + "</i>";
-  element = document.getElementById("clock");
-  setTitleAndActivateTooltip(element, "<b>" + valueToSet + "</b>");
+  valueToSet = i18next.t("p.st.dic.du") + "<br><i>" + getReadableTime(u.uptime) + "</i>";
+  setTitleAndActivateTooltip(document.getElementById("clock"), "<b>" + valueToSet + "</b>");
 }
 
 function extractTime(dateStr) {
