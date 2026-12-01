@@ -11,6 +11,5 @@ void timesync_local_str(char *out, size_t n); // asctime-like "Tue Nov 24 12:05:
 
 size_t tz_count(void);
 const char *tz_name(size_t i);
-const char *tz_posix_for_zone(const char *name); // "Europe/Berlin" -> POSIX TZ; NULL if unknown
 
 #endif // TIMESYNC_H
