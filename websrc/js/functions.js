@@ -4,8 +4,7 @@ const classHide = "visually-hidden";
 var hostName = "XZG"; // page title suffix, replaced by the Device ID once known
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
-const clearApiLink = "/api?action=";
-const apiLink = deviceIp + clearApiLink;
+const apiLink = deviceIp + "/api?action=";
 const spiner = $("<span>", {
   role: "status",
   class: "spinner spinner-border spinner-color spinner-border-sm",
@@ -78,10 +77,8 @@ const api = {
     API_GET_PARAM: 1,
     API_STARTWIFISCAN: 2,
     API_WIFISCANSTATUS: 3,
-    API_SEND_HEX: 6,
     API_WIFICONNECTSTAT: 7,
     API_CMD: 8,
-    //API_FLASH_ZB: 11
   },
   pages: pages,
   commands: commands,
@@ -95,7 +92,6 @@ const IconsStatusCodes = {
   WARN: 2,
   ERROR: 3,
 };
-
 
 let updateValues = {};
 
@@ -114,29 +110,16 @@ function applyScale(baseScale) {
 }
 
 function handleResize() {
-  if (window.innerWidth <= 767) {
-    applyScale(0.8);
-    $(".ui_set").removeClass("hstack");
-    $(".ui_set").addClass("vstack");
-    $(".switch-container").css("margin-left", "");
-    $("#pageName").hide();
-  } else {
-    applyScale(1.0);
-    $(".ui_set").removeClass("vstack");
-    $(".ui_set").addClass("hstack");
-    $(".switch-container").css("margin-left", "0.3em");
-    $("#pageName").show();
-  }
+  const narrow = window.innerWidth <= 767;
+  applyScale(narrow ? 0.8 : 1.0);
+  $(".ui_set").toggleClass("vstack", narrow).toggleClass("hstack", !narrow);
+  $(".switch-container").css("margin-left", narrow ? "" : "0.3em");
+  $("#pageName").toggle(!narrow);
 }
 
 window.addEventListener("resize", handleResize);
 document.addEventListener("scroll", function () {
-  var credits = document.getElementById("credits");
-  if (window.innerHeight + window.scrollY >= document.body.offsetHeight) {
-    credits.style.display = "block";
-  } else {
-    credits.style.display = "none";
-  }
+  document.getElementById("credits").style.display = window.innerHeight + window.scrollY >= document.body.offsetHeight ? "block" : "none";
 });
 
 // ESP32 GPIO facts shown live in the pin lists
@@ -180,133 +163,51 @@ function gpioCapabilities(selects) {
 
 function updateOptions() {
   const selects = document.querySelectorAll(".gpio-select");
-
+  const baseOf = (sel, v) => (sel.id === "ethClk" ? v.split("_")[0] : v); // ethClk: pin part only
   const selectedPins = new Set();
-
-  
-  // Собираем все выбранные значения (учитываем только часть до `_` для ethernet-clk)
   selects.forEach((select) => {
-    if (select.value != "-1") {
-      if (select.id === "ethClk") {
-        if (select.value) {
-          selectedPins.add(select.value.split("_")[0]); // Учитываем только часть до `_`
-        }
-      } else if (select.value) {
-        selectedPins.add(select.value);
-      }
-    }
+    if (select.value && select.value != "-1") selectedPins.add(baseOf(select, select.value));
   });
-
-  // Обновляем опции в каждом списке
   selects.forEach((select) => {
-    const currentValue = select.value;
-
-    // Удаляем все опции
     Array.from(select.options).forEach((option) => {
-      if (select.id === "ethClk") {
-        // Для ethernet-clk проверяем только часть до `_`
-        const optionBaseValue = option.value.split("_")[0];
-        if (option.value && selectedPins.has(optionBaseValue) && option.value !== currentValue) {
-          option.disabled = true;
-        } else {
-          option.disabled = false;
-        }
-      } else {
-        // Для остальных списков проверяем полное значение
-        if (option.value && selectedPins.has(option.value) && option.value !== currentValue) {
-          option.disabled = true;
-        } else {
-          option.disabled = false;
-        }
-      }
+      option.disabled = !!option.value && selectedPins.has(baseOf(select, option.value)) && option.value !== select.value;
     });
   });
 
   gpioCapabilities(selects);
   disableEthPhy();
   toggleUartVisibility();
-
   initMasonry();
 }
 
 function toggleUartVisibility() {
   if (!document.getElementById("1uartBox")) return;
-  // Получаем значения для UART1
-  const uart1Rx = document.getElementById("1uartRx").value;
-  const uart1Tx = document.getElementById("1uartTx").value;
-
-  // Получаем значения для UART2
-  const uart2Rx = document.getElementById("2uartRx").value;
-  const uart2Tx = document.getElementById("2uartTx").value;
-
-  // Логика для UART1
-  const uartSet1 = document.getElementById("1uartBox");
-  if (uart1Rx !== "-1" && uart1Tx !== "-1") {
-    uartSet1.removeAttribute("hidden");
-  } else {
-    uartSet1.setAttribute("hidden", true);
-  }
-
-  // Логика для UART2
-  const uartSet2 = document.getElementById("2uartBox");
-  if (uart2Rx !== "-1" && uart2Tx !== "-1") {
-    uartSet2.removeAttribute("hidden");
-  } else {
-    uartSet2.setAttribute("hidden", true);
-  }
+  [1, 2].forEach((n) => {
+    const on = document.getElementById(n + "uartRx").value !== "-1" && document.getElementById(n + "uartTx").value !== "-1";
+    document.getElementById(n + "uartBox").toggleAttribute("hidden", !on);
+  });
 }
 
 function makeGPIOs() {
-  // Массив допустимых GPIO пинов для ESP32
-  const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39];
-
-  // Список режимов для ethernet-clk
+  const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]; // ESP32 usable GPIOs
   const ethernetClkModes = ["0_IN", "0_OUT", "16_OUT", "17_OUT"];
 
   setTimeout(() => {
-    const selects = document.querySelectorAll(".gpio-select");
-
-    // Заполняем выпадающие списки
-    selects.forEach((select) => {
-      // Очищаем текущие опции
+    document.querySelectorAll(".gpio-select").forEach((select) => {
       select.innerHTML = "";
-
-      // Добавляем пустую опцию
-      const emptyOption = document.createElement("option");
-      emptyOption.value = -1;
-      emptyOption.textContent = "None";
-      select.appendChild(emptyOption);
-
-      if (select.id === "ethClk") {
-        // Заполняем ethernet-clk режимами
-        ethernetClkModes.forEach((mode) => {
-          const option = document.createElement("option");
-          option.value = mode;
-          option.textContent = mode;
-          select.appendChild(option);
-        });
-      } else {
-        // Заполняем остальные списки допустимыми пинами
-        validPins.forEach((pin) => {
-          const option = document.createElement("option");
-          option.value = pin;
-          option.textContent = `${pin}`;
-          select.appendChild(option);
-        });
-      }
-
+      const add = (value, text) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        select.appendChild(option);
+      };
+      add(-1, "None");
+      (select.id === "ethClk" ? ethernetClkModes : validPins).forEach((v) => add(v, `${v}`));
       select.addEventListener("change", updateOptions);
     });
-
-    // Инициализируем обновление опций
     updateOptions();
-
     const ethPhy = document.getElementById("ethPhy");
-    if (ethPhy) {
-      ethPhy.addEventListener("change", function () {
-        disableEthPhy();
-      });
-    }
+    if (ethPhy) ethPhy.addEventListener("change", disableEthPhy);
   }, 50);
 }
 
@@ -314,41 +215,18 @@ document.addEventListener("DOMContentLoaded", function () {
   setTimeout(connectEvents, 300);
   const savedLang = localStorage.getItem("selected-lang");
   const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
-  let preferredLang = savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"); // 'en' как fallback
-
-  changeLanguage(preferredLang);
-
+  changeLanguage(savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"));
 });
 
+// PHY "None": hide the table rows of the PHY-related fields
 function disableEthPhy() {
   const ethPhy = document.getElementById("ethPhy");
   if (!ethPhy) return;
-  const relatedFields = [
-    document.getElementById("ethAddr"),
-    document.getElementById("ethClk"),
-    document.getElementById("ethMdc"),
-    document.getElementById("ethMdio"),
-    document.getElementById("ethPwr"),
-  ];
-
-  if (ethPhy.value === "None") {
-    console.log("disableEthPhy: None");
-    // Скрываем строки таблицы, содержащие связанные поля
-    relatedFields.forEach((field) => {
-      const parentRow = field.closest("tr");
-      if (parentRow) {
-        parentRow.style.display = "none"; // Скрываем строку
-      }
-    });
-  } else {
-    // Показываем строки таблицы, если выбран другой PHY Type
-    relatedFields.forEach((field) => {
-      const parentRow = field.closest("tr");
-      if (parentRow) {
-        parentRow.style.display = ""; // Показываем строку
-      }
-    });
-  }
+  const none = ethPhy.value === "None";
+  ["ethAddr", "ethClk", "ethMdc", "ethMdio", "ethPwr"].forEach((id) => {
+    const row = document.getElementById(id).closest("tr");
+    if (row) row.style.display = none ? "none" : "";
+  });
 }
 
 function identifyLed(event, element, led) {
@@ -357,7 +235,7 @@ function identifyLed(event, element, led) {
   const offLed = "💡";
   const onLed = "⭕";
   let count = 0;
-  let blinkingText = element.nextElementSibling;
+  const blinkingText = element.nextElementSibling;
 
   blinkingText.textContent = i18next.t("p.to.ls");
 
@@ -374,8 +252,6 @@ function identifyLed(event, element, led) {
     }
   }
 
-
-  //14&led=1&act=2"
   $.get(apiCmdUrl + api.commands.CMD_LED_ACT + "&act=3&led=" + led, function (data) {
     blinkingText.textContent = i18next.t("p.to.lb");
     toggleEmoji();
@@ -409,31 +285,20 @@ $(document).ready(function () {
 });
 
 function copyCode() {
-  let textArea = $("#generatedFile");
+  const textArea = $("#generatedFile");
   if (!navigator.clipboard) {
     textArea.focus();
     textArea.select();
     try {
-      let successful = document.execCommand("copy");
-      let msg = successful ? "successful" : "unsuccessful";
-      console.log("copy:", msg);
+      document.execCommand("copy");
     } catch (err) {
       console.error("copy:", err);
     }
   } else {
-    navigator.clipboard.writeText(textArea.val()).then(
-      function () {
-      },
-      function (err) {
-        console.error("copy:", err);
-      }
-    );
+    navigator.clipboard.writeText(textArea.val()).catch((err) => console.error("copy:", err));
   }
   $("#clipIco").attr("xlink:href", "/img/icons.svg#clipboard2-check");
-
-  setTimeout(function () {
-    $("#clipIco").attr("xlink:href", "/img/icons.svg#clipboard2");
-  }, 3000);
+  setTimeout(() => $("#clipIco").attr("xlink:href", "/img/icons.svg#clipboard2"), 3000);
 }
 
 function generateConfig(params) {
@@ -474,43 +339,16 @@ serial:
   $("#generatedFile").val(result);
 }
 
-function sendHex() {
-  let hex = $("#sendHex").val().toUpperCase();
-  let hexSize = hex.split(" ").length;
-  $.get(apiLink + api.actions.API_SEND_HEX + "&hex=" + hex + "&size=" + hexSize, function (data) {
-    $("#sendHex").val("");
-  });
-}
+const ICON_GLOW = { [IconsStatusCodes.ERROR]: "#fc0500", [IconsStatusCodes.WARN]: "#e9cf01", [IconsStatusCodes.OK]: "#01b464" };
 
 function setIconGlow(iconId, state, show = true) {
   const icon = document.getElementById(iconId);
-  if (icon) {
-    switch (state) {
-      case IconsStatusCodes.ERROR:
-        color = "#fc0500"; // danger
-        break;
-      case IconsStatusCodes.WARN:
-        color = "#e9cf01"; // warn
-        break;
-      case IconsStatusCodes.OK:
-        color = "#01b464"; // success
-        break;
-      default:
-        color = "#000000"; // black
-    }
-    icon.style.filter = color
-      ? `drop-shadow(0 0 1px ${color})
-                                    drop-shadow(0 0 2px ${color})
-                                    drop-shadow(0 0 4px ${color})`
-      : "none";
-    icon.style.backgroundColor = color ? color : "transparent";
-    icon.style.border = color ? `2px solid ${color}` : "none";
-    if (show) {
-      icon.classList.remove(classHide);
-    } else {
-      icon.classList.add(classHide);
-    }
-  }
+  if (!icon) return;
+  const color = ICON_GLOW[state] || "#000000";
+  icon.style.filter = `drop-shadow(0 0 1px ${color}) drop-shadow(0 0 2px ${color}) drop-shadow(0 0 4px ${color})`;
+  icon.style.backgroundColor = color;
+  icon.style.border = `2px solid ${color}`;
+  icon.classList.toggle(classHide, !show);
 }
 
 // MT page: spinner stays until the iframe has loaded (it is fetched through the device from the web)
