@@ -18,7 +18,6 @@ extern SystemConfigStruct systemCfg;
 
 esp_eth_handle_t eth_handle = NULL;
 static esp_netif_t *eth_netif = NULL; // ETH netif, or the bridge netif (br0) that owns the IP in bridge mode
-static bool bridge_active = false;
 static esp_netif_t *bridge_port = NULL; // the ETH port of the bridge (apMode 2)
 
 static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
@@ -243,7 +242,6 @@ bool eth_start(const EthConfig *cfg)
         ESP_ERROR_CHECK(esp_netif_attach(eth_netif, glue));
         bool promisc = true; // the lwIP bridge forwards by MAC, so the MAC must pass everything
         esp_eth_ioctl(eth_handle, ETH_CMD_S_PROMISCUOUS, &promisc);
-        bridge_active = true;
         ESP_LOGI(__func__, "bridged with AP");
     }
     else
