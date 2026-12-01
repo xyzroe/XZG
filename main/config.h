@@ -429,7 +429,6 @@ void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj);
 void initNVS();
 void getNvsStats(int *total, int *used);
 void printNVSFreeSpace();
-void eraseNVS();
 
 void saveHwConfig(const ThisConfigStruct *config);
 void saveJsonToNvs(const char *key, const cJSON *json);
