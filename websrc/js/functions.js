@@ -87,6 +87,9 @@ const api = {
   commands: commands,
 };
 
+const apiParamUrl = apiLink + api.actions.API_GET_PARAM + "&param=";
+const apiCmdUrl = apiLink + api.actions.API_CMD + "&cmd=";
+
 const IconsStatusCodes = {
   OK: 1,
   WARN: 2,
@@ -180,7 +183,7 @@ function updateOptions() {
 
   const selectedPins = new Set();
 
-  console.log("update options");
+  
   // Собираем все выбранные значения (учитываем только часть до `_` для ethernet-clk)
   selects.forEach((select) => {
     if (select.value != "-1") {
@@ -372,9 +375,8 @@ function identifyLed(event, element, led) {
   }
 
 
-  console.log(led);
   //14&led=1&act=2"
-  $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_LED_ACT + "&act=3&led=" + led, function (data) {
+  $.get(apiCmdUrl + api.commands.CMD_LED_ACT + "&act=3&led=" + led, function (data) {
     blinkingText.textContent = i18next.t("p.to.lb");
     toggleEmoji();
   }).fail(function () {
@@ -416,15 +418,14 @@ function copyCode() {
       let msg = successful ? "successful" : "unsuccessful";
       console.log("copy:", msg);
     } catch (err) {
-      console.error("Fallback: Oops, unable to copy", err);
+      console.error("copy:", err);
     }
   } else {
     navigator.clipboard.writeText(textArea.val()).then(
       function () {
-        console.log("copy ok");
       },
       function (err) {
-        console.error("Async: Could not copy text: ", err);
+        console.error("copy:", err);
       }
     );
   }
@@ -629,7 +630,7 @@ function loadPage(url) {
 }
 
 function espReboot() {
-  $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_ESP_RES);
+  $.get(apiCmdUrl + api.commands.CMD_ESP_RES);
 }
 
 function localizeTitle(url) {
@@ -770,7 +771,7 @@ function apiGetPage(page, doneCall, loader = true) {
             spiner.appendTo(jbtn);
             jbtn.prop("disabled", true);
             const cmdUart = jbtn.attr("data-uart"); // per-UART radio lines (UARTs page)
-            $.get(apiLink + api.actions.API_CMD + "&cmd=" + cmd + (cmdUart ? "&uart=" + cmdUart : ""), function (data) {
+            $.get(apiCmdUrl + cmd + (cmdUart ? "&uart=" + cmdUart : ""), function (data) {
               if (cmdUart) radioResult(cmdUart, "text-success", jbtn.text().trim() + ": " + i18next.t("c.ok"));
               spiner.remove();
               jbtn.prop("disabled", false);
@@ -813,7 +814,6 @@ function apiGetPage(page, doneCall, loader = true) {
             return response.json(); // Предполагается, что данные в формате JSON
           })
           .then((data) => {
-            console.log("loaded:", data);
             const values = data;
 
             for (const property in values) {
@@ -848,7 +848,7 @@ function apiGetPage(page, doneCall, loader = true) {
             setTimeout(dirtyInit, 0); // unsaved-changes baseline after the fill
           })
           .catch((error) => {
-            console.error("There has been a problem with your fetch operation:", error);
+            console.error("fetch:", error);
           });
 
         updateLocalizedContent();
@@ -859,7 +859,7 @@ function apiGetPage(page, doneCall, loader = true) {
         });
 
         if ($("#timeZoneId").length) {
-          fetch(apiLink + api.actions.API_GET_PARAM + "&param=timeZones")
+          fetch(apiParamUrl + "timeZones")
             .then((response) => response.json())
             .then((zones) => {
               const $dropdown = $("#timeZoneId");
@@ -871,7 +871,7 @@ function apiGetPage(page, doneCall, loader = true) {
                 $dropdown.val(selectedTimeZone);
               }
             })
-            .catch((error) => console.error("zones load failed:", error));
+            .catch((error) => console.error("zones:", error));
         }
 
         if (typeof locCall == "function") locCall(); //callback
@@ -1411,7 +1411,6 @@ function dataReplace(values, navOnly = false) {
           if (elemType == "input" && (type == "checkbox" || type == "radio")) {
             $(this).prop(chck, values[property]);
           } else {
-            console.log("set " + property + " to " + valueToSet);
             $(this).val(values[property]);
           }
           break;
@@ -1590,15 +1589,14 @@ function espFlashGitWait(params) {
     if (typeof params !== "undefined" && params !== null && typeof params.link !== "undefined") {
       let version = extractVersionFromReleaseTag(params.link);
       $.get(
-        apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_ESP_UPD_URL + "&url=" + params.link,
+        apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&url=" + params.link,
         function (data) {}
       );
       $("#bar").html(i18next.t("md.esp.fu.vgds", { ver: version }));
     } else {
-      $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_ESP_UPD_URL + "&type=ota", function (data) {});
+      $.get(apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&type=ota", function (data) {});
       $("#bar").html(i18next.t("md.esp.fu.lgds"));
     }
-    console.log("git_flash");
   }, 500);
 }
 
@@ -1640,15 +1638,12 @@ function connectEvents() {
 
   
   sourceEvents = new EventSource(deviceIp + "/events", { withCredentials: false, timeout: 200 });
-  console.log("events open");
+  
 
   sourceEvents.addEventListener(
     "open",
     function (e) {
-      console.log("events ok");
-      console.log("retry " + retryCount);
-      console.log("open msg: " + e.data);
-      retryCount = 0;
+            retryCount = 0;
     },
     false
   );
@@ -1657,7 +1652,7 @@ function connectEvents() {
     "error",
     function (e) {
       if (e.target.readyState != EventSource.OPEN) {
-        console.log("events err, retry");
+        console.log("events retry");
         retryCount++;
         setTimeout(function () {
           sourceEvents.close();
@@ -1698,7 +1693,6 @@ function connectEvents() {
     "zb.fi",
     function (e) {
       let data = e.data.replaceAll("`", "<br>");
-      console.log(data);
 
       if (e.data == "start") {
         $("#zbFlshPrgs").removeClass("progress-bar-animated");
@@ -1800,7 +1794,7 @@ function modalAddSpiner() {
 
 
 function startZbFlash(link) {
-  $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_DNS_CHECK, function (data) {
+  $.get(apiCmdUrl + api.commands.CMD_DNS_CHECK, function (data) {
 
     $(modalBtns).html("");
     $(modalBody).html("");
@@ -1824,7 +1818,7 @@ function startZbFlash(link) {
       title: i18next.t("md.esp.fu.wm"),
       disabled: true,
       click: function () {
-        $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_ZB_FLASH + "&url=" + link);
+        $.get(apiCmdUrl + api.commands.CMD_ZB_FLASH + "&url=" + link);
         $(modalBtns).html("");
         modalAddSpiner();
         $(modalBody).html("");
@@ -1919,7 +1913,7 @@ function findAllVersionsSorted(data, chip) {
   let deviceName = chipMap[chip];
   if (!deviceName) {
     //throw new Error("Unsupported chip type or deviceName not set.");
-    console.error("error with ZB chip detect");
+    console.error("ZB chip detect");
     deviceName = chip;
   }
 
@@ -2056,19 +2050,17 @@ function modalConstructor(type, params) {
 
       fetchDevicesList()
         .then((t) => {
-          console.log(t);
           modalConstructor("deviceGallery", {
             t,
           });
         })
         .catch((t) => {
-          console.error("Failed to fetch release data:", t);
+          console.error("release:", t);
         });
       break;
     case "multiCfg":
       $(headerText).text(i18next.t("md.esp.mc.tt")).css("color", "yellow");
       $(modalBody).html(i18next.t("md.esp.mc.mi"));
-      console.log(params);
 
       const optionsArray = JSON.parse(params);
 
@@ -2099,9 +2091,8 @@ function modalConstructor(type, params) {
           }).appendTo(modalBody);
           const selectedBoard = selectElement.value;
           $.get(
-            apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_BRD_NAME + "&board=" + selectedBoard,
+            apiCmdUrl + api.commands.CMD_BRD_NAME + "&board=" + selectedBoard,
             function () {
-              console.log("board: " + selectedBoard);
               location.reload();
             }
           );
@@ -2114,16 +2105,13 @@ function modalConstructor(type, params) {
       $(headerText).text(i18next.t("md.esp.fu.tt")).css("color", "red");
       let action = 0;
       if (params instanceof FormData) {
-        console.log("form:", params);
         action = 1;
         $(modalBody).html(i18next.t("md.esp.fu.lfm"));
       } else if (params && "link" in params && typeof params.link === "string" && /^https?:\/\/.*/.test(params.link)) {
-        console.log("url:", params.link);
         action = 2;
         $(modalBody).html(i18next.t("md.esp.fu.gvm", { ver: params.ver }));
       } else {
         action = 3;
-        console.log("params:", params);
         $(modalBody).html(i18next.t("md.esp.fu.glm"));
       }
       $("<div>", {
@@ -2165,7 +2153,6 @@ function modalConstructor(type, params) {
                 return new window.XMLHttpRequest();
               },
               success: function (data, textStatus, jqXHR) {
-                console.log("Success!");
               },
               error: function (jqXHR, textStatus, errorThrown) {
                 console.log("Error:", errorThrown);
@@ -2191,7 +2178,7 @@ function modalConstructor(type, params) {
           });
         })
         .catch((t) => {
-          console.error("Failed to fetch release data:", t);
+          console.error("release:", t);
         });
       break;
     case "flashZBM":
@@ -2207,7 +2194,7 @@ function modalConstructor(type, params) {
       $.get(zbFwInfoUrl)
         .then((data) => {
           const json = JSON.parse(data);
-          return $.get(apiLink + api.actions.API_GET_PARAM + "&param=zbHwVer").then((chip) => {
+          return $.get(apiParamUrl + "zbHwVer").then((chip) => {
             return findAllVersionsSorted(json, chip);
           });
         })
@@ -2251,7 +2238,7 @@ function modalConstructor(type, params) {
         class: "btn btn-danger",
         text: i18next.t("c.sure"),
         click: function () {
-          $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_ESP_FAC_RES + "&conf=1", function () {});
+          $.get(apiCmdUrl + api.commands.CMD_ESP_FAC_RES + "&conf=1", function () {});
           modalConstructor("restartWait");
         },
       }).appendTo(modalBtns);
@@ -2553,7 +2540,6 @@ function applyDeviceCfg(d) {
 
   updateOptions();
 
-  console.log("cfg applied:", d);
 }
 
 function getWifiList() {
@@ -3105,12 +3091,12 @@ function pinPlay(n) {
 }
 
 function pinLoad(n) {
-  $.get(apiLink + api.actions.API_GET_PARAM + "&param=pinState&uart=" + n).done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r));
+  $.get(apiParamUrl + "pinState&uart=" + n).done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r));
 }
 
 function pinSet(n, l, el) {
   const level = el.checked ? 1 : 0;
-  $.get(apiLink + api.actions.API_CMD + "&cmd=" + api.commands.CMD_UART_PIN + "&uart=" + n + "&pin=" + l + "&level=" + level)
+  $.get(apiCmdUrl + api.commands.CMD_UART_PIN + "&uart=" + n + "&pin=" + l + "&level=" + level)
     .done((r) => pinRender(n, typeof r === "string" ? JSON.parse(r) : r))
     .fail((x) => {
       el.checked = !el.checked;
@@ -3165,7 +3151,7 @@ function radioResultOf(n, d) {
 
 const radioWaitRes = {}; // a pressed button waits for a background job (Identify): report when it is done
 function radioLoad(n, extra) {
-  return $.get(apiLink + api.actions.API_GET_PARAM + "&param=radioInfo&uart=" + n + (extra || "")).done((r) => {
+  return $.get(apiParamUrl + "radioInfo&uart=" + n + (extra || "")).done((r) => {
     const d = typeof r === "string" ? JSON.parse(r) : r;
     radioRender(n, d);
     if (d.busy) radioPoll(n);
@@ -3195,7 +3181,7 @@ function radioProbe(n, what, btn) {
 function radioIdentify(n, btn) {
   if (!confirm(i18next.t("p.uart.rc.idc"))) return;
   const $btn = $(btn).prop(disbl, true);
-  $.get(apiLink + api.actions.API_GET_PARAM + "&param=radioInfo&uart=" + n + "&identify=1")
+  $.get(apiParamUrl + "radioInfo&uart=" + n + "&identify=1")
     .done((r) => {
       const d = typeof r === "string" ? JSON.parse(r) : r;
       if (!d.ok) return radioResult(n, "text-danger", d.reason === "busy" ? i18next.t("p.uart.rc.busy") : d.reason);
@@ -3326,7 +3312,7 @@ let logStatTmr;
 let logSseSource;
 
 function logStatRefresh() {
-  fetch(apiLink + api.actions.API_GET_PARAM + "&param=logStat")
+  fetch(apiParamUrl + "logStat")
     .then((response) => {
       if (!response.ok) throw new Error("logStat: " + response.status);
       return response.json();
@@ -3602,7 +3588,7 @@ function handleClicks() {
   });
 
   $(document).on("click", "#upd_esp_git", function () {
-    console.log("git update started");
+    
     modalConstructor("flashESP");
   });
 
@@ -3623,7 +3609,6 @@ function handleClicks() {
       // 27 - Esc
       var currentTime = new Date().getTime();
       if (currentTime - lastEscTime < doublePressInterval) {
-        console.log("double ESC");
         closeModal();
         lastEscTime = 0;
       } else {
@@ -3638,7 +3623,6 @@ function handleClicks() {
     const currentFormat = localStorage.getItem("clock_format_12h");
     const is12HourFormat = currentFormat === "true";
     localStorage.setItem("clock_format_12h", !is12HourFormat);
-    console.log("clock:", !is12HourFormat ? "12h" : "24h");
   });
 }
 
@@ -3720,7 +3704,7 @@ function setFormValues(values) {
 }
 
 function hardwarePageInit() {
-  $.get(apiLink + api.actions.API_GET_PARAM + "&param=hw", function (hw) {
+  $.get(apiParamUrl + "hw", function (hw) {
     // gpio selects are filled asynchronously by makeGPIOs()
     setTimeout(() => setFormValues(hw), 150);
     const cand = hw.hwCand || [];
@@ -3751,7 +3735,7 @@ function hardwarePageInit() {
 
 // Vendor logo/css and redirect to the hardware page while the board is not confirmed
 function applyHwState() {
-  $.get(apiLink + api.actions.API_GET_PARAM + "&param=hwState", function (st) {
+  $.get(apiParamUrl + "hwState", function (st) {
     if (st.css) $("#vendorCss").attr("href", st.css).prop("disabled", false);
     if (st.logo) {
       $("#logo").attr("src", st.logo);
@@ -3768,7 +3752,7 @@ $(document).ready(applyHwState);
 // BLE proxy live status: /api?action=1&param=ble, polled every 2 s while the page is open
 function blePoll() {
   if (!document.getElementById("bleAdvRate")) return; // left the page
-  fetch(apiLink + api.actions.API_GET_PARAM + "&param=ble")
+  fetch(apiParamUrl + "ble")
     .then((r) => r.json())
     .then((d) => {
       $("#bleAdvRate").text(d.advRate + " /s");
