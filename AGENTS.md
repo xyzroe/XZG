@@ -10,7 +10,7 @@ Push credential tip: the global osxkeychain helper can return a stale token (403
 
 Status and remaining work: **[docs/PORT_SCOPE.md](docs/PORT_SCOPE.md)** (module table, components, critical path).
 Hardware for tests: **[docs/TESTBENCH.md](docs/TESTBENCH.md)** (devices, ports, flash + health-check procedure).
-Heap budget: **[docs/HEAP_ANALYSIS.md](docs/HEAP_ANALYSIS.md)**. Radio plan: **[docs/RADIO_SUPPORT_PLAN.md](docs/RADIO_SUPPORT_PLAN.md)**.
+Heap budget: **[docs/HEAP_ANALYSIS.md](docs/HEAP_ANALYSIS.md)**. Flash size: **[docs/SIZE_ANALYSIS.md](docs/SIZE_ANALYSIS.md)**. Radio plan: **[docs/RADIO_SUPPORT_PLAN.md](docs/RADIO_SUPPORT_PLAN.md)**.
 Flashing test devices is allowed whenever needed (user said so); keep TESTBENCH.md state log current.
 
 ## Environment (macOS, Apple Silicon) — read first
@@ -51,14 +51,14 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - Host unit test for the radio protocol helpers (ZNP / TI BSL / ASH): `cc -I main -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test`.
 - Radio identity: `curl -s 'http://<ip>/api?action=1&param=radioInfo'` (role per UART on the UARTs page; Raw = no firmware traffic).
   Control lines: `curl -s 'http://<ip>/api?action=1&param=pinState'`; sequences come from the role table in `main/zb_ctl.c`.
-- Bridge check on a TI gateway: `python3 tools/test/bridge_test.py <ip> [--bsl]`.
+- Bridge check on a TI gateway: `python3 tools/test/bridge_test.py <ip> [--bsl]`; speed before/after a build change: `python3 tools/test/bridge_bench.py <ip>` (ZNP ping, HTTP latency). Known: `--bsl` gets no autobaud reply on OLIZIG (2026-12-01, with and without `-Os`), open.
 
 ## Build
 - `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
   → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
-- Outputs: `build/XZG_esp-idf.bin` (app, ~1.33 MB of the 1.5625 MB slot; partitions.csv: app0/app1 0x190000, littlefs 704 KB at 0x330000), `build/littlefs.bin`.
+- Outputs: `build/XZG_esp-idf.bin` (app, ~1.43 MB of the 1.5625 MB slot, ~12% free, built with `-Os`; partitions.csv: app0/app1 0x190000, littlefs 704 KB at 0x330000), `build/littlefs.bin`.
 - Config: `sdkconfig.defaults` is the source of truth (flash 4 MB DIO 40 MHz, custom `partitions.csv`, ETH, IPv6,
-  httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure`.
+  httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure` (a stale `sdkconfig` silently ignores changed defaults). Size choices: `-Os`, TLS client kept (https/mqtts/wss planned), cert bundle = common roots (CMN), Wi-Fi Enterprise off; asserts keep their text.
 - Managed components (`main/idf_component.yml`, lock in `dependencies.lock`): littlefs 1.23.x, zlib 1.4.x,
   mqtt 1.1.x, cjson 1.7.x, lan87xx 1.1.x (IDF 6 moved MQTT, cJSON and PHY drivers out of core).
 - `-Werror` is on for warnings like deprecated macros / type-limits — fix, don't silence.
@@ -84,7 +84,8 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `main/wg.c` — WireGuard client (`fugo101/wireguard_lwip`): task waits for SNTP + IP, then `netif_add` in the lwIP thread (`tcpip_callback`), endpoint socket bound to the uplink netif; status in the root JSON (`wgInit`/`wgConnect`). Needs `CONFIG_ESP_NETIF_BRIDGE_EN` + `LWIP_NUM_NETIF_CLIENT_DATA=1` (sdkconfig.defaults), otherwise esp_netif's netif callback crashes on the foreign netif.
 - `main/backup.c` — `GET /backup` (all NVS config blobs as one JSON file) and `POST /restore` (known keys written back, missing ones erased = defaults, reboot); UI on the Tools page.
 - `main/partmgr.c` — Tools → Debug: `GET /partinfo` (core dump summary + app slots), `GET /coredump.bin`, `POST /coredump/erase`, `POST /app/boot?label=`; core dump goes to the `coredump` partition (sdkconfig.defaults), decode with `idf.py coredump-info -c coredump.bin`.
-- `main/utils/` — fs, json helpers, network, common (macros, chip model, RTC-based CPU temp).
+- `main/utils/` — fs, json helpers, network, common (macros, helpers). `main/chip.{c,h}` — chip family/model/features/GPIO map, die temperature (`tempOffset`), CPU frequency/load, API param `chip`.
+- `main/captive.{c,h}` — captive-portal DNS + redirect on the AP; `main/timesync.c` SNTP + time zones; `main/events.c` SSE `/events`; `main/per.c` button/LEDs/night mode.
 - `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp + `devserver.mjs` (see Web UI work).
 - `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.
 - Add a board: append to `websrc/boards/boards.json` (pins -1/absent = unused, `logo`/`css` = LittleFS path or URL).
