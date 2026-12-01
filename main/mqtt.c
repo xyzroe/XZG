@@ -89,35 +89,35 @@ static void publish_json(esp_mqtt_client_handle_t c, const char *topic, cJSON *o
     }
 }
 
+static void publish_sensor_disc(esp_mqtt_client_handle_t c, const char *disc_topic, const char *name, const char *field,
+                                const char *uniq, const char *unit, const char *dev_cla)
+{
+    cJSON *o = cJSON_CreateObject();
+    if (o == NULL)
+    {
+        return;
+    }
+    char tpl[40];
+    snprintf(tpl, sizeof(tpl), "{{ value_json.%s }}", field);
+    cJSON_AddStringToObject(o, "name", name);
+    cJSON_AddStringToObject(o, "stat_t", s_topic_state);
+    cJSON_AddStringToObject(o, "val_tpl", tpl);
+    cJSON_AddStringToObject(o, "avty_t", s_topic_status);
+    cJSON_AddStringToObject(o, "uniq_id", uniq);
+    if (dev_cla)
+    {
+        cJSON_AddStringToObject(o, "dev_cla", dev_cla);
+    }
+    cJSON_AddStringToObject(o, "unit_of_meas", unit);
+    publish_json(c, disc_topic, o, 1);
+    cJSON_Delete(o);
+}
+
 // HA discovery skeleton: temperature and heap sensors fed from the <topic>/state JSON
 static void publish_discovery(esp_mqtt_client_handle_t c)
 {
-    cJSON *o = cJSON_CreateObject();
-    if (o)
-    {
-        cJSON_AddStringToObject(o, "name", "Temperature");
-        cJSON_AddStringToObject(o, "stat_t", s_topic_state);
-        cJSON_AddStringToObject(o, "val_tpl", "{{ value_json.temp }}");
-        cJSON_AddStringToObject(o, "avty_t", s_topic_status);
-        cJSON_AddStringToObject(o, "uniq_id", s_uniq_temp);
-        cJSON_AddStringToObject(o, "dev_cla", "temperature");
-        cJSON_AddStringToObject(o, "unit_of_meas", "\u00b0C");
-        publish_json(c, s_disc_temp, o, 1);
-        cJSON_Delete(o);
-    }
-
-    o = cJSON_CreateObject();
-    if (o)
-    {
-        cJSON_AddStringToObject(o, "name", "Heap used");
-        cJSON_AddStringToObject(o, "stat_t", s_topic_state);
-        cJSON_AddStringToObject(o, "val_tpl", "{{ value_json.heap }}");
-        cJSON_AddStringToObject(o, "avty_t", s_topic_status);
-        cJSON_AddStringToObject(o, "uniq_id", s_uniq_heap);
-        cJSON_AddStringToObject(o, "unit_of_meas", "kB");
-        publish_json(c, s_disc_heap, o, 1);
-        cJSON_Delete(o);
-    }
+    publish_sensor_disc(c, s_disc_temp, "Temperature", "temp", s_uniq_temp, "\u00b0C", "temperature");
+    publish_sensor_disc(c, s_disc_heap, "Heap used", "heap", s_uniq_heap, "kB", NULL);
 }
 
 // <topic>/cmd/rst -> reset, /cmd/bsl -> bootloader, /cmd/rejoin -> router rejoin; rest ignored
@@ -214,12 +214,7 @@ static void publish_state(void)
     cJSON_AddNumberToObject(o, "uptime", (int)(esp_timer_get_time() / 1000000LL));
     cJSON_AddNumberToObject(o, "clients", uarts_clients());
 
-    char *s = cJSON_PrintUnformatted(o);
-    if (s)
-    {
-        suspendable_publish(s_client, s_topic_state, s, 0, 0);
-        free(s);
-    }
+    publish_json(s_client, s_topic_state, o, 0);
     cJSON_Delete(o);
 }
 
