@@ -47,6 +47,13 @@ static int slot_of(int idx)
     return -1;
 }
 
+// uart_rx_task may sit in a 20 ms read and swallow the first reply: let it park on the flag, drop leftovers
+static void settle_flush(int slot)
+{
+    vTaskDelay(pdMS_TO_TICKS(30));
+    uart_flush_input(s_br[slot].uart);
+}
+
 bool uarts_hold_begin(int idx)
 {
     if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0)
@@ -54,10 +61,7 @@ bool uarts_hold_begin(int idx)
         return false;
     }
     s_rx_hold = true;
-    // uart_rx_task may be blocked in uart_read_bytes (20 ms window) and would swallow the first reply:
-    // wait for it to park on the hold flag, then drop whatever it left behind.
-    vTaskDelay(pdMS_TO_TICKS(30));
-    uart_flush_input(s_br[idx].uart);
+    settle_flush(idx);
     return true;
 }
 
@@ -73,8 +77,7 @@ bool uarts_probe_begin(int idx)
         return false;
     }
     s_probe_active = true;
-    vTaskDelay(pdMS_TO_TICKS(30)); // uart_rx_task may sit in a 20 ms read and swallow the first reply
-    uart_flush_input(s_br[idx].uart);
+    settle_flush(idx);
     return true;
 }
 
@@ -125,15 +128,22 @@ void uarts_pipe_client(bool on)
     per_socket_clients(uarts_clients());
 }
 
+static int bridge_clients(const bridge_t *b)
+{
+    int n = 0;
+    for (int i = 0; i < MAX_CONN; i++)
+    {
+        n += b->clients[i] >= 0;
+    }
+    return n;
+}
+
 int uarts_clients(void)
 {
     int n = s_pipe_clients;
     for (int b = 0; b < s_nbr; b++)
     {
-        for (int i = 0; i < MAX_CONN; i++)
-        {
-            n += s_br[b].clients[i] >= 0;
-        }
+        n += bridge_clients(&s_br[b]);
     }
     return n;
 }
@@ -145,9 +155,7 @@ bool uarts_stats(int idx, uart_stats_t *out)
     if ((idx = slot_of(idx)) < 0)
         return false;
     bridge_t *b = &s_br[idx];
-    out->clients = 0;
-    for (int i = 0; i < MAX_CONN; i++)
-        out->clients += b->clients[i] >= 0;
+    out->clients = bridge_clients(b);
     out->connect_ms = out->clients ? b->connect_ms : 0;
     out->rx_bytes = b->rx_bytes;
     out->tx_bytes = b->tx_bytes;
@@ -163,7 +171,7 @@ static void clients_changed(void)
 
 static void hexlog(const char *dir, const uint8_t *d, int len)
 {
-    if (!esp_log_level_get("bridge") || esp_log_level_get("bridge") < ESP_LOG_DEBUG)
+    if (esp_log_level_get("bridge") < ESP_LOG_DEBUG)
     {
         return;
     }
@@ -191,14 +199,9 @@ static void uart_rx_task(void *arg)
     uint8_t *buf = malloc(BUF_SIZE);
     for (;;)
     {
-        if (s_rx_hold)
+        if (s_rx_hold || s_probe_active) // the WS owner / a probe owns the radio; bytes stay in the driver ring
         {
-            vTaskDelay(pdMS_TO_TICKS(10)); // bytes stay in the driver ring for the WS owner
-            continue;
-        }
-        if (s_probe_active)
-        {
-            vTaskDelay(pdMS_TO_TICKS(10)); // the probe owns the radio right now
+            vTaskDelay(pdMS_TO_TICKS(10));
             continue;
         }
         int n = uart_read_bytes(b->uart, buf, BUF_SIZE, pdMS_TO_TICKS(20));
@@ -226,7 +229,7 @@ static void uart_rx_task(void *arg)
                 int w = send(b->clients[i], buf + off, n - off, 0);
                 if (w <= 0)
                 {
-                    ESP_LOGW("bridge", "send error, errno %d, dropping client", errno);
+                    ESP_LOGW("bridge", "send err %d, drop client", errno);
                     drop_client(b, i);
                     break;
                 }
@@ -259,7 +262,7 @@ static void tcp_task(void *arg)
     int ls = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
     if (ls < 0)
     {
-        ESP_LOGE("bridge", "socket failed: errno %d", errno);
+        ESP_LOGE("bridge", "socket err %d", errno);
         vTaskDelete(NULL);
         return;
     }
@@ -268,19 +271,19 @@ static void tcp_task(void *arg)
     struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(b->port), .sin_addr.s_addr = htonl(INADDR_ANY)};
     if (bind(ls, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(ls, MAX_CONN) != 0)
     {
-        ESP_LOGE("bridge", "bind/listen on %d failed: errno %d", b->port, errno);
+        ESP_LOGE("bridge", "bind/listen %d err %d", b->port, errno);
         close(ls);
         vTaskDelete(NULL);
         return;
     }
-    ESP_LOGI("bridge", "TCP server on port %d -> UART%d", b->port, b->uart);
+    ESP_LOGI("bridge", "TCP :%d -> UART%d", b->port, b->uart);
     uint8_t *buf = malloc(BUF_SIZE);
 
     for (;;)
     {
         if (s_exclusive && (uint32_t)(now_ms() - s_last_rx_ms) > FLASH_IDLE_MS)
         {
-            ESP_LOGW("bridge", "flash mode idle timeout");
+            ESP_LOGW("bridge", "flash idle timeout");
             uarts_exclusive(false);
         }
         if (s_probe_active)
@@ -320,20 +323,25 @@ static void tcp_task(void *arg)
             }
             if (s >= 0)
             {
+                char ip[16];
+                inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
+                int slot = -1;
+                xSemaphoreTake(b->lock, portMAX_DELAY);
                 if (s_exclusive && uarts_clients() > 0)
                 {
                     // flash mode: the flashing client is already connected, refuse everyone else
-                    char ip[16];
-                    inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
                     ESP_LOGW("bridge", "flash mode: refused %s:%d", ip, b->port);
-                    close(s);
-                    goto refused; // lock not taken on this path
                 }
-                int slot = -1;
-                xSemaphoreTake(b->lock, portMAX_DELAY);
-                for (int i = 0; i < MAX_CONN && slot < 0; i++)
+                else
                 {
-                    slot = b->clients[i] < 0 ? i : -1;
+                    for (int i = 0; i < MAX_CONN && slot < 0; i++)
+                    {
+                        slot = b->clients[i] < 0 ? i : -1;
+                    }
+                    if (slot < 0)
+                    {
+                        ESP_LOGW("bridge", "no free slot on port %d", b->port);
+                    }
                 }
                 if (slot >= 0)
                 {
@@ -344,18 +352,14 @@ static void tcp_task(void *arg)
                     if (uarts_clients() == 0)
                         b->connect_ms = now_ms();
                     b->clients[slot] = s;
-                    char ip[16];
-                    inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
                     ESP_LOGI("bridge", "client %s on port %d (slot %d)", ip, b->port, slot);
                     clients_changed();
                 }
                 else
                 {
-                    ESP_LOGW("bridge", "no free slot on port %d", b->port);
                     close(s);
                 }
                 xSemaphoreGive(b->lock);
-refused:;
             }
         }
 
@@ -369,7 +373,7 @@ refused:;
             int n = recv(fd, buf, BUF_SIZE, 0);
             if (n <= 0)
             {
-                ESP_LOGI("bridge", "client closed (slot %d, port %d)", i, b->port);
+                ESP_LOGI("bridge", "client closed (slot %d, :%d)", i, b->port);
                 xSemaphoreTake(b->lock, portMAX_DELAY);
                 drop_client(b, i);
                 xSemaphoreGive(b->lock);
@@ -417,7 +421,7 @@ static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
                      c->flowCtrl ? c->rtsPin : UART_PIN_NO_CHANGE,
                      c->flowCtrl ? c->ctsPin : UART_PIN_NO_CHANGE) != ESP_OK)
     {
-        ESP_LOGE("bridge", "UART%d: invalid pins tx %d rx %d, bridge not started", uart_num, c->txPin, c->rxPin);
+        ESP_LOGE("bridge", "UART%d: bad pins tx %d rx %d, skipped", uart_num, c->txPin, c->rxPin);
         uart_driver_delete(uart_num);
         s_nbr--;
         return false;
