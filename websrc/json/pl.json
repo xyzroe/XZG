@@ -15,7 +15,6 @@
     "ltr": "Później",
     "mac": "Adres MAC",
     "mode": "Tryb",
-    "now": "Zainstaluj teraz",
     "pass": "Hasło",
     "proj": "Utworzono z ❤️ przez",
     "save": "Zapisz",
@@ -61,20 +60,12 @@
         "nrps": "Brak odpowiedzi; \nsprawdź, czy zmienił się tryb IP lub USB.",
         "tt": "URUCHOM PONOWNIE URZĄDZENIE"
       },
-      "ws": {
-        "btn": "Iść do",
-        "err": "Błąd połączenia, sprawdź SSID, HASŁO i spróbuj ponownie",
-        "msg": "Trwa łączenie z siecią... Poczekaj na wynik.",
-        "nip": "Nowy adres IP to {{ip}}. Urządzenie uruchomi się teraz ponownie, aby nowe ustawienia zaczęły obowiązywać.",
-        "tt": "Połączenie z siecią Wi-Fi"
-      },
       "mc": {
         "mi": "Obsługiwane jest więcej niż jedno urządzenie o dokładnie takiej konfiguracji. \nMusisz wybrać swoje urządzenie.",
         "tt": "Wybierz model swojego urządzenia"
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Koordynator",
       "dtr": "Routera",
       "efr": "Błąd podczas pobierania informacji o oprogramowaniu sprzętowym<br>Sprawdź swoją sieć!",
@@ -91,13 +82,7 @@
     },
     "ss": {
       "msg": "Nowe parametry zostały zapisane.",
-      "rl": "Uruchom ponownie ręcznie później",
-      "rn": "Zrestartuj teraz",
-      "rr": "Niektóre ustawienia wymagają ponownego uruchomienia.",
       "tt": "USTAWIENIA ZAPISANE"
-    },
-    "zgb": {
-      "fu": {}
     },
     "zg": {
       "fu": {
@@ -118,8 +103,7 @@
     "se": "Bezpieczeństwo",
     "st": "Status",
     "to": "Narzędzia",
-    "vp": "VPN",
-    "zi": "Zigbee"
+    "vp": "VPN"
   },
   "p": {
     "ge": {
@@ -148,15 +132,7 @@
       },
       "refresh": {
         "n": "Interwał odświeżania sieci",
-        "ph": "w sekundy",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Wybierz tryb pracy urządzenia",
-          "net": "Tryb sieciowy",
-          "usb": "Tryb USB"
-        }
+        "ph": "w sekundy"
       },
       "u": {
         "ai": "Automatyczna instalacja aktualizacji (ESP32 i Zigbee)",
@@ -191,8 +167,6 @@
       },
       "desc": "Konfiguracja MQTT",
       "disc": {
-        "n": "Home Assistant — automatyczne wykrywanie",
-        "ph": "Włącz lub wyłącz",
         "tt": "💡 Włącz tę opcję dla funkcji wykrywania MQTT Home Assistant"
       },
       "enb": "Włącz tę opcję, aby aktywować MQTT",
@@ -243,8 +217,7 @@
         "sc": "Bezpieczeństwo",
         "ssid": "SSID",
         "nnf": "Nie znaleziono sieci Wi-Fi",
-        "mode": "Tryb",
-        "power": "Moc"
+        "mode": "Tryb"
       },
       "ipv6": "IPv6"
     },
@@ -270,12 +243,10 @@
         "et1": "Temperatura 1 W"
       },
       "te": "Ethernet",
-      "tm": "MQTT",
       "tw": "WiFi",
       "wgc": {
         "ed": "Adres punktu końcowego",
         "lip": "Lokalny adres IP",
-        "pip": "Adres IP partnera",
         "tt": "WireGuard"
       },
       "wc": {
@@ -289,31 +260,16 @@
         "scc": "Klienci podłączeni do gniazda",
         "sccn": "Brak połączenia",
         "su": "Czas połączenia",
-        "sccy": "Tak, {{count}} klientów",
-        "zfs": "Rozmiar Flasha",
-        "zie": "IEEE"
+        "sccy": "Tak, {{count}} klientów"
       },
       "c": {
         "fv": "Wersja oprogramowania sprzętowego",
-        "hv": "Wersja sprzętowa",
-        "r": "Rola"
+        "hv": "Wersja sprzętowa"
       },
       "zr": {
         "c": "Koordynator",
         "r": "Routera",
         "t": "OtwórzTread"
-      }
-    },
-    "se": {
-      "desc": "Konfiguracja zabezpieczeń",
-      "fw": {
-        "desc": "Biała lista adresów IP dla gniazda",
-        "ip": "Dozwolone IP",
-        "mask": "Dozwolona maska"
-      },
-      "web": {
-        "auth": "Włącz uwierzytelnianie serwera WWW",
-        "dis": "Wyłącz serwer WWW, gdy gniazdo jest podłączone"
       }
     },
     "to": {
@@ -337,8 +293,7 @@
       "rst": "Uruchom ponownie",
       "s": "Rozmiar",
       "sc": "Sterowanie systemem",
-      "saf": "Pokaż dostępne oprogramowanie sprzętowe",
-      "zgu": "Zigbee"
+      "saf": "Pokaż dostępne oprogramowanie sprzętowe"
     },
     "vp": {
       "wg": {
@@ -350,7 +305,6 @@
         "tt": "Konfiguracja WireGuarda",
         "aip": "Dozwolone adresy IP",
         "am": "Dozwolona maska",
-        "lgw": "Brama lokalna",
         "lsn": "Podsieć lokalna",
         "md": "Ustaw jako domyślne",
         "psk": "Wstępnie udostępniony klucz",
@@ -369,13 +323,6 @@
         "sopm": "Ustaw moc wyjściową na maksymalnie 20",
         "ss": "Konfiguracja szeregowa",
         "tt": "Generator konfiguracji"
-      },
-      "so": "Ustawienia połączenia szeregowego",
-      "sp": "Port",
-      "ss": "Szybkość",
-      "fws": {
-        "alarm": "Zmiana oprogramowania sprzętowego w działającej sieci spowoduje awarię sieci!",
-        "tt": "Rola"
       }
     },
     "ab": {

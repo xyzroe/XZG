@@ -15,7 +15,6 @@
     "ltr": "Später",
     "mac": "MAC-Adresse",
     "mode": "Modus",
-    "now": "Jetzt installieren",
     "pass": "Passwort",
     "proj": "Erstellt mit ❤️",
     "save": "Speichern",
@@ -62,20 +61,12 @@
         "nrps": "Keine Antwort; \nÜberprüfen Sie, ob sich der IP- oder USB-Modus geändert hat.",
         "tt": "GERÄT NEUSTARTEN"
       },
-      "ws": {
-        "btn": "Gehe zu",
-        "err": "Verbindungsfehler. Überprüfen Sie SSID und PASSWORT und versuchen Sie es erneut",
-        "msg": "Verbindung zum Netzwerk wird gerade hergestellt... Warten Sie auf das Ergebnis.",
-        "nip": "Die neue IP-Adresse lautet {{ip}}. Das Gerät wird jetzt neu gestartet, damit die neuen Einstellungen wirksam werden.",
-        "tt": "Wi-Fi-Netzwerkverbindung"
-      },
       "mc": {
         "mi": "Es werden mehr als ein Gerät mit genau Ihrer Konfiguration unterstützt. \nSie müssen Ihr Gerät auswählen.",
         "tt": "Wählen Sie Ihr Gerätemodell aus"
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Koordinator",
       "dtr": "Router",
       "efr": "Fehler beim Abrufen der Firmware-Informationen<br>Überprüfen Sie Ihr Netzwerk!",
@@ -92,13 +83,7 @@
     },
     "ss": {
       "msg": "Neue Parameter gespeichert.",
-      "rl": "Starten Sie später manuell neu",
-      "rn": "Jetzt neustarten",
-      "rr": "Einige Einstellungen erfordern einen Neustart.",
       "tt": "EINSTELLUNGEN GESPEICHERT"
-    },
-    "zgb": {
-      "fu": {}
     },
     "zg": {
       "fu": {
@@ -120,7 +105,6 @@
     "st": "Status",
     "to": "Werkzeuge",
     "vp": "VPN",
-    "zi": "Zigbee",
     "bl": "BLE-Proxy"
   },
   "p": {
@@ -150,15 +134,7 @@
       },
       "refresh": {
         "n": "Webaktualisierungsintervall",
-        "ph": "in Sekunden",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Wählen Sie den Betriebsmodus des Geräts aus",
-          "net": "Netzwerkmodus",
-          "usb": "USB-Modus"
-        }
+        "ph": "in Sekunden"
       },
       "u": {
         "ai": "Automatische Installation von Updates (ESP32 und Zigbee)",
@@ -193,8 +169,6 @@
       },
       "desc": "MQTT-Konfiguration",
       "disc": {
-        "n": "Home Assistant – Automatische Erkennung",
-        "ph": "Aktivieren oder deaktivieren",
         "tt": "💡 Aktivieren Sie diese Option für die MQTT-Erkennungsfunktion von Home Assistant"
       },
       "enb": "Aktivieren Sie dies, um MQTT zu aktivieren",
@@ -255,8 +229,7 @@
         "sc": "Sicherheit",
         "ssid": "SSID",
         "nnf": "WLAN-Netzwerke nicht gefunden",
-        "mode": "Modus",
-        "power": "Sendeleistung"
+        "mode": "Modus"
       },
       "ipv6": "IPv6"
     },
@@ -282,12 +255,10 @@
         "et1": "1W Temperatur"
       },
       "te": "Ethernet",
-      "tm": "MQTT",
       "tw": "W-lan",
       "wgc": {
         "ed": "Endpunktadresse",
         "lip": "Lokale IP-Adresse",
-        "pip": "Peer-IP-Adresse",
         "tt": "WireGuard"
       },
       "wc": {
@@ -301,31 +272,16 @@
         "scc": "Socket-Client verbunden",
         "sccn": "Keine Verbindung",
         "su": "Verbindungszeit",
-        "sccy": "Ja, {{count}} Client",
-        "zie": "IEEE",
-        "zfs": "Flash-Größe"
+        "sccy": "Ja, {{count}} Client"
       },
       "c": {
         "fv": "FW-Revision",
-        "hv": "HW-Version",
-        "r": "Rolle"
+        "hv": "HW-Version"
       },
       "zr": {
         "c": "Koordinator",
         "r": "Router",
         "t": "OpenTread"
-      }
-    },
-    "se": {
-      "desc": "Sicherheitskonfiguration",
-      "fw": {
-        "desc": "IP-Whitelist für Socket",
-        "ip": "Erlaubte IP-Adresse",
-        "mask": "Erlaubte Maske"
-      },
-      "web": {
-        "auth": "Aktivieren Sie die Webserver-Authentifizierung",
-        "dis": "Deaktivieren Sie den Webserver, wenn der Socket verbunden ist"
       }
     },
     "to": {
@@ -360,7 +316,6 @@
       "s": "Größe",
       "sc": "Systemkontrolle",
       "saf": "Verfügbare Firmwares anzeigen",
-      "zgu": "Git CC2652-Update",
       "cd": "Absturzdump",
       "cdn": "Kein Absturzdump gespeichert",
       "cdp": "Absturzdump vorhanden",
@@ -388,7 +343,6 @@
       "ap_aborted": "abgebrochen",
       "ap_undefined": "ohne Status"
     },
-    "vp": {},
     "zi": {
       "cfg": {
         "alarm": "Es scheint, dass XZG im Access Point-Modus (IP 192.168.1.1) funktioniert. \nDie IP-Adresse ändert sich nach der Verbindung mit Ethernet oder WLAN. Danach muss die Konfiguration erneut generiert werden.",
@@ -401,13 +355,6 @@
         "sopm": "Ausgangsleistung auf maximum 20 dBm einstellen",
         "ss": "Serielle Konfiguration",
         "tt": "Konfigurationsgenerator"
-      },
-      "so": "Serielle Konfiguration",
-      "sp": "Socket-Anschluss",
-      "ss": "Socket-Geschwindigkeit",
-      "fws": {
-        "alarm": "Das Ändern der Firmware in laufenden Betrieb führt zu einer Netzwerkunterbrechung!",
-        "tt": "Rolle"
       }
     },
     "ab": {
@@ -478,15 +425,10 @@
     "bl": {
       "desc": "BLE-Proxy-Einstellungen",
       "enb": "BLE-Advertisement-Proxy aktivieren",
-      "name": {
-        "n": "Name",
-        "tt": "mDNS- / API-Name"
-      },
       "mode": {
         "n": "Scan-Modus",
         "p": "Passiv",
-        "a": "Aktiv",
-        "tt": "Scan-Modus"
+        "a": "Aktiv"
       },
       "si": {
         "n": "Scan-Intervall",

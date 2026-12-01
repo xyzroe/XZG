@@ -15,7 +15,6 @@
     "ltr": "Mais tarde",
     "mac": "Endereço MAC",
     "mode": "Modo",
-    "now": "Instale agora",
     "pass": "Senha",
     "proj": "Criado com ❤️ por",
     "save": "Salvar",
@@ -61,20 +60,12 @@
         "nrps": "Nenhuma resposta; \nverifique se o modo IP ou USB mudou.",
         "tt": "DISPOSITIVO DE REINÍCIO"
       },
-      "ws": {
-        "btn": "Vá para",
-        "err": "Erro de conexão, verifique SSID, SENHA e tente novamente",
-        "msg": "Conectando-se à rede em andamento... Aguarde o resultado.",
-        "nip": "O novo endereço IP é {{ip}} O dispositivo será reiniciado para que as novas configurações tenham efeito.",
-        "tt": "Conexão de rede Wi-Fi"
-      },
       "mc": {
         "mi": "Mais de um dispositivo com exatamente a sua configuração é suportado. \nVocê precisa selecionar seu dispositivo.",
         "tt": "Selecione o modelo do seu dispositivo"
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Coordenador",
       "dtr": "Roteador",
       "efr": "Erro ao buscar informações de firmware<br>Verifique sua rede!",
@@ -91,13 +82,7 @@
     },
     "ss": {
       "msg": "Novos parâmetros salvos.",
-      "rl": "Reinicie manualmente mais tarde",
-      "rn": "Reinicie agora",
-      "rr": "Algumas configurações exigem uma reinicialização.",
       "tt": "CONFIGURAÇÕES SALVAS"
-    },
-    "zgb": {
-      "fu": {}
     },
     "zg": {
       "fu": {
@@ -118,8 +103,7 @@
     "se": "Segurança",
     "st": "Status",
     "to": "Ferramentas",
-    "vp": "VPN",
-    "zi": "Zigbee"
+    "vp": "VPN"
   },
   "p": {
     "ge": {
@@ -148,15 +132,7 @@
       },
       "refresh": {
         "n": "Intervalo de atualização da web",
-        "ph": "em segundos",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Selecione o modo de operação do dispositivo",
-          "net": "Modo de rede",
-          "usb": "Modo USB"
-        }
+        "ph": "em segundos"
       },
       "u": {
         "ai": "Atualizações de instalação automática (ESP32 e Zigbee)",
@@ -191,8 +167,6 @@
       },
       "desc": "Configuração MQTT",
       "disc": {
-        "n": "Assistente Doméstico - Descoberta Automática",
-        "ph": "Habilitar ou desabilitar",
         "tt": "💡 Habilite isto para o recurso de descoberta MQTT do Home Assistant"
       },
       "enb": "Habilite isto para ativar o MQTT",
@@ -243,8 +217,7 @@
         "sc": "Segurança",
         "ssid": "SSID",
         "nnf": "Redes WiFi não encontradas",
-        "mode": "Modo",
-        "power": "Potência Tx"
+        "mode": "Modo"
       },
       "ipv6": "IPv6"
     },
@@ -270,12 +243,10 @@
         "et1": "Temperatura 1W"
       },
       "te": "Ethernet",
-      "tm": "MQTT",
       "tw": "Wi-fi",
       "wgc": {
         "ed": "Endereço do terminal",
         "lip": "Endereço IP local",
-        "pip": "Endereço IP de mesmo nível",
         "tt": "WireGuard"
       },
       "wc": {
@@ -289,31 +260,16 @@
         "scc": "Cliente de soquete conectado",
         "sccn": "Sem conexão",
         "su": "Tempo de conexão",
-        "sccy": "Sim, {{count}} clientes",
-        "zfs": "Tamanho do flash",
-        "zie": "IEEE"
+        "sccy": "Sim, {{count}} clientes"
       },
       "c": {
         "fv": "Revisão do firmware",
-        "hv": "Versão HW",
-        "r": "Papel"
+        "hv": "Versão HW"
       },
       "zr": {
         "c": "Coordenador",
         "r": "Roteador",
         "t": "OpenTread"
-      }
-    },
-    "se": {
-      "desc": "Configuração de segurança",
-      "fw": {
-        "desc": "Lista de permissões de IP para soquete",
-        "ip": "IP permitido",
-        "mask": "Máscara permitida"
-      },
-      "web": {
-        "auth": "Habilitar autenticação de servidor web",
-        "dis": "Desative o servidor web quando o soquete estiver conectado"
       }
     },
     "to": {
@@ -337,8 +293,7 @@
       "rst": "Reiniciar",
       "s": "Tamanho",
       "sc": "Controle de sistema",
-      "saf": "Mostrar firmwares disponíveis",
-      "zgu": "Atualização do Git CC2652"
+      "saf": "Mostrar firmwares disponíveis"
     },
     "vp": {
       "wg": {
@@ -350,7 +305,6 @@
         "tt": "Configuração do WireGuard",
         "aip": "IPs permitidos",
         "am": "Máscara permitida",
-        "lgw": "Gateway local",
         "lsn": "Sub-rede local",
         "md": "Tornar padrão",
         "psk": "Chave Pré-Compartilhada",
@@ -369,13 +323,6 @@
         "sopm": "Defina a potência de saída para no máximo 20",
         "ss": "Configuração serial",
         "tt": "Gerador de configuração"
-      },
-      "so": "Configuração serial",
-      "sp": "Porta de soquete",
-      "ss": "Velocidade do soquete",
-      "fws": {
-        "alarm": "Alterar o firmware em uma rede em execução causa falha na rede!",
-        "tt": "Papel"
       }
     },
     "ab": {

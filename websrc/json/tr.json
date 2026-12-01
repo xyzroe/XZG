@@ -15,7 +15,6 @@
     "ltr": "Daha sonra",
     "mac": "Mac Adresi",
     "mode": "Mod",
-    "now": "Şimdi kur",
     "pass": "Şifre",
     "proj": "❤️ ile tarafından oluşturuldu",
     "save": "Kaydetmek",
@@ -61,20 +60,12 @@
         "nrps": "Cevap yok; \nIP veya USB modunun değişip değişmediğini kontrol edin.",
         "tt": "CİHAZI YENİDEN BAŞLAT"
       },
-      "ws": {
-        "btn": "Git",
-        "err": "Bağlantı hatası, SSID'yi, ŞİFRE'yi kontrol edin ve tekrar deneyin",
-        "msg": "Ağa bağlanma işlemi sürüyor... Sonucu bekleyin.",
-        "nip": "Yeni IP adresi: {{ip}} Yeni ayarların etkili olması için cihaz şimdi yeniden başlatılacak.",
-        "tt": "Wi-Fi ağ bağlantısı"
-      },
       "mc": {
         "mi": "Tam olarak sizin yapılandırmanıza sahip birden fazla cihaz desteklenir. \nCihazınızı seçmeniz gerekiyor.",
         "tt": "Cihazınızın modelini seçin"
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Koordinatör",
       "dtr": "Yönlendirici",
       "efr": "Ürün yazılımı bilgileri alınırken hata oluştu<br>Ağınızı kontrol edin!",
@@ -91,13 +82,7 @@
     },
     "ss": {
       "msg": "Yeni parametreler kaydedildi.",
-      "rl": "Daha sonra manuel olarak yeniden başlat",
-      "rn": "Şimdi yeniden başlat",
-      "rr": "Bazı ayarlar yeniden başlatma gerektirir.",
       "tt": "AYARLAR KAYDEDİLDİ"
-    },
-    "zgb": {
-      "fu": {}
     },
     "zg": {
       "fu": {
@@ -118,8 +103,7 @@
     "se": "Güvenlik",
     "st": "Durum",
     "to": "Aletler",
-    "vp": "VPN",
-    "zi": "Zigbee"
+    "vp": "VPN"
   },
   "p": {
     "ge": {
@@ -148,15 +132,7 @@
       },
       "refresh": {
         "n": "Web yenileme aralığı",
-        "ph": "saniyeler içinde",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Cihazın çalışma modunu seçin",
-          "net": "AĞ modu",
-          "usb": "USB modu"
-        }
+        "ph": "saniyeler içinde"
       },
       "u": {
         "ai": "Otomatik yükleme güncellemeleri (ESP32 ve Zigbee)",
@@ -191,8 +167,6 @@
       },
       "desc": "MQTT yapılandırması",
       "disc": {
-        "n": "Ev Asistanı - Otomatik Keşif",
-        "ph": "Devreye al veya devre dışı bırak",
         "tt": "💡 Ev Asistanının MQTT keşif özelliği için bunu etkinleştirin"
       },
       "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
@@ -243,8 +217,7 @@
         "sc": "Güvenlik",
         "ssid": "SSID",
         "nnf": "WiFi ağları bulunamadı",
-        "mode": "Mod",
-        "power": "Teksas Gücü"
+        "mode": "Mod"
       },
       "ipv6": "IPv6"
     },
@@ -270,12 +243,10 @@
         "et1": "1W Sıcaklık"
       },
       "te": "ethernet",
-      "tm": "MQTT",
       "tw": "Wifi",
       "wgc": {
         "ed": "Uç nokta adresi",
         "lip": "Yerel IP adresi",
-        "pip": "Eş IP adresi",
         "tt": "Tel Koruma"
       },
       "wc": {
@@ -289,31 +260,16 @@
         "scc": "Soket istemcisi bağlandı",
         "sccn": "Bağlantı yok",
         "su": "bağlantı zamanı",
-        "sccy": "Evet, {{count}} müşteri",
-        "zfs": "Flaş boyutu",
-        "zie": "IEEE"
+        "sccy": "Evet, {{count}} müşteri"
       },
       "c": {
         "fv": "Firmware revizyonu",
-        "hv": "Donanım sürümü",
-        "r": "Rol"
+        "hv": "Donanım sürümü"
       },
       "zr": {
         "c": "Koordinatör",
         "r": "Yönlendirici",
         "t": "Açık Sırt"
-      }
-    },
-    "se": {
-      "desc": "Güvenlik yapılandırması",
-      "fw": {
-        "desc": "Soket için IP beyaz listesi",
-        "ip": "İzin verilen IP",
-        "mask": "İzin Verilen Maske"
-      },
-      "web": {
-        "auth": "Web sunucusu kimlik doğrulamasını etkinleştir",
-        "dis": "Soket bağlandığında web sunucusunu devre dışı bırak"
       }
     },
     "to": {
@@ -337,8 +293,7 @@
       "rst": "Tekrar başlat",
       "s": "Boyut",
       "sc": "Sistem kontrolü",
-      "saf": "Mevcut ürün yazılımlarını göster",
-      "zgu": "Git CC2652 güncellemesi"
+      "saf": "Mevcut ürün yazılımlarını göster"
     },
     "vp": {
       "wg": {
@@ -350,7 +305,6 @@
         "tt": "WireGuard yapılandırması",
         "aip": "İzin verilen IP'ler",
         "am": "İzin Verilen Maske",
-        "lgw": "Yerel Ağ Geçidi",
         "lsn": "Yerel Alt Ağ",
         "md": "Varsayılan yap",
         "psk": "Ön Paylaşımlı Anahtar",
@@ -369,13 +323,6 @@
         "sopm": "Çıkış gücünü maksimum 20'ye ayarlayın",
         "ss": "Seri yapılandırma",
         "tt": "Yapılandırma oluşturucu"
-      },
-      "so": "Seri yapılandırma",
-      "sp": "Soket Bağlantı Noktası",
-      "ss": "Soket Hızı",
-      "fws": {
-        "alarm": "Çalışan bir ağda ürün yazılımını değiştirmek ağın bozulmasına neden olur!",
-        "tt": "Rol"
       }
     },
     "ab": {

@@ -15,7 +15,6 @@
     "ltr": "Plus tard",
     "mac": "Adresse Mac",
     "mode": "Mode",
-    "now": "Installer maintenant",
     "pass": "Mot de passe",
     "proj": "Créé avec ❤️ par",
     "save": "Sauvegarder",
@@ -61,20 +60,12 @@
         "nrps": "Pas de réponse; \nvérifiez si le mode IP ou USB a changé.",
         "tt": "REDÉMARRER L'APPAREIL"
       },
-      "ws": {
-        "btn": "Aller à",
-        "err": "Erreur de connexion, vérifiez le SSID, le MOT DE PASSE et réessayez",
-        "msg": "Connexion au réseau en cours... Attendez le résultat.",
-        "nip": "La nouvelle adresse IP est {{ip}}. L'appareil va maintenant redémarrer pour que les nouveaux paramètres prennent effet.",
-        "tt": "Connexion réseau Wi-Fi"
-      },
       "mc": {
         "mi": "Plusieurs appareils avec exactement votre configuration sont pris en charge. \nVous devez sélectionner votre appareil.",
         "tt": "Sélectionnez le modèle de votre appareil"
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Coordinateur",
       "dtr": "Routeur",
       "efr": "Erreur lors de la récupération des informations sur le micrologiciel<br>Vérifiez votre réseau !",
@@ -91,13 +82,7 @@
     },
     "ss": {
       "msg": "Nouveaux paramètres enregistrés.",
-      "rl": "Redémarrer manuellement plus tard",
-      "rn": "Redémarrer maintenant",
-      "rr": "Certains paramètres nécessitent un redémarrage.",
       "tt": "PARAMÈTRES SAUVEGARDÉS"
-    },
-    "zgb": {
-      "fu": {}
     },
     "zg": {
       "fu": {
@@ -118,8 +103,7 @@
     "se": "Sécurité",
     "st": "Statut",
     "to": "Outils",
-    "vp": "VPN",
-    "zi": "Zigbee"
+    "vp": "VPN"
   },
   "p": {
     "ge": {
@@ -148,15 +132,7 @@
       },
       "refresh": {
         "n": "Intervalle d'actualisation Web",
-        "ph": "en secondes",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Sélectionnez le mode de fonctionnement de l'appareil",
-          "net": "Mode réseau",
-          "usb": "Mode USB"
-        }
+        "ph": "en secondes"
       },
       "u": {
         "ai": "Mises à jour d'installation automatique (ESP32 et Zigbee)",
@@ -191,8 +167,6 @@
       },
       "desc": "Configuration MQTT",
       "disc": {
-        "n": "Assistant à domicile - Découverte automatique",
-        "ph": "Activer ou désactiver",
         "tt": "💡 Activez ceci pour la fonctionnalité de découverte MQTT de Home Assistant"
       },
       "enb": "Activez ceci pour activer MQTT",
@@ -243,8 +217,7 @@
         "sc": "Sécurité",
         "ssid": "SSID",
         "nnf": "Réseaux WiFi introuvables",
-        "mode": "Mode",
-        "power": "Puissance d'émission"
+        "mode": "Mode"
       },
       "ipv6": "IPv6"
     },
@@ -270,12 +243,10 @@
         "et1": "Température 1W"
       },
       "te": "Ethernet",
-      "tm": "MQTT",
       "tw": "Wifi",
       "wgc": {
         "ed": "Adresse du point de terminaison",
         "lip": "Adresse IP locale",
-        "pip": "Adresse IP homologue",
         "tt": "WireGuard"
       },
       "wc": {
@@ -289,31 +260,16 @@
         "scc": "Client de socket connecté",
         "sccn": "Pas de connection",
         "su": "Temps de connexion",
-        "sccy": "Oui, {{count}} clients",
-        "zfs": "Taille du flash",
-        "zie": "IEEE"
+        "sccy": "Oui, {{count}} clients"
       },
       "c": {
         "fv": "Révision du microLOGDciel",
-        "hv": "Version matérielle",
-        "r": "Rôle"
+        "hv": "Version matérielle"
       },
       "zr": {
         "c": "Coordinateur",
         "r": "Routeur",
         "t": "Ouvrir la bande de roulement"
-      }
-    },
-    "se": {
-      "desc": "Configuration de sécurité",
-      "fw": {
-        "desc": "Liste blanche IP pour le socket",
-        "ip": "IP autorisée",
-        "mask": "Masque autorisé"
-      },
-      "web": {
-        "auth": "Activer l'authentification du serveur Web",
-        "dis": "Désactiver le serveur Web lorsque le socket est connecté"
       }
     },
     "to": {
@@ -337,8 +293,7 @@
       "rst": "Redémarrage",
       "s": "Taille",
       "sc": "Controle du système",
-      "saf": "Afficher les firmwares disponibles",
-      "zgu": "Mise à jour Git CC2652"
+      "saf": "Afficher les firmwares disponibles"
     },
     "vp": {
       "wg": {
@@ -350,7 +305,6 @@
         "tt": "Configuration WireGuard",
         "aip": "IP autorisées",
         "am": "Masque autorisé",
-        "lgw": "Passerelle locale",
         "lsn": "Sous-réseau local",
         "md": "Faire défaut",
         "psk": "Clé Pré-Partagée",
@@ -369,13 +323,6 @@
         "sopm": "Réglez la puissance de sortie sur 20 maximum",
         "ss": "Configuration série",
         "tt": "Générateur de configuration"
-      },
-      "so": "Configuration série",
-      "sp": "Port de prise",
-      "ss": "Vitesse de prise",
-      "fws": {
-        "alarm": "Changer le micrologiciel sur un réseau en cours d'exécution entraîne une panne du réseau !",
-        "tt": "Rôle"
       }
     },
     "ab": {

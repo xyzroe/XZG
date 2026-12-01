@@ -3,7 +3,6 @@
     "st": "Állapot",
     "ge": "Általános",
     "ne": "Hálózat",
-    "zi": "Zigbee",
     "mq": "MQTT",
     "vp": "VPN",
     "se": "Biztonság",
@@ -35,12 +34,10 @@
       },
       "te": "Ethernet",
       "tw": "WiFi",
-      "tm": "MQTT",
       "wgc": {
         "tt": "WireGuard",
         "lip": "Helyi IP cím",
-        "ed": "Végpont cím",
-        "pip": "Peer IP cím"
+        "ed": "Végpont cím"
       },
       "wc": {
         "mcl": "Kliens",
@@ -53,14 +50,11 @@
         "scc": "Socket",
         "sccn": "Nincs kapcsolat",
         "sccy": "{{count}} kliens",
-        "su": "Kapcsolat időtartama",
-        "zfs": "Flash mérete",
-        "zie": "IEEE"
+        "su": "Kapcsolat időtartama"
       },
       "c": {
         "fv": "Firmware",
-        "hv": "Hardware",
-        "r": "Szerep"
+        "hv": "Hardware"
       },
       "zr": {
         "c": "Koordinátor",
@@ -77,15 +71,7 @@
       },
       "refresh": {
         "n": "Web frissítési időköz",
-        "ph": "másodpercekben",
-        "tt": "?"
-      },
-      "work": {
-        "mode": {
-          "desc": "Eszköz működésmódja",
-          "net": "HÁLÓZATI mód",
-          "usb": "USB mód"
-        }
+        "ph": "másodpercekben"
       },
       "kw": "Hálózat és webszerver megtartása",
       "led": {
@@ -139,15 +125,11 @@
         "sc": "Biztonság",
         "ch": "Csatorna",
         "nnf": "WiFi hálózat nem található",
-        "mode": "Mód",
-        "power": "Adóteljesítmény"
+        "mode": "Mód"
       },
       "ipv6": "IPv6"
     },
     "zi": {
-      "so": "Soros beállítások",
-      "ss": "Sebesség",
-      "sp": "Port",
       "cfg": {
         "tt": "Konfiguráció generáló",
         "sel": "Generálás ehhez:",
@@ -159,10 +141,6 @@
         "ha": "Home Assistant-hoz: Menj a \"Beállítások\"→\"Rendszer\"→\"Hardver\"→Válaszd a három pontos menüt a sarokban→\"Összes hardver\"→Görgess ttyUSB-hoz és keresd meg az adaptert→Másold ki az eszközelérési utat mint \"/dev/ttyUSB0\"",
         "lin": "USB eszközök listázása Linux alatt: ls  /dev/ttyUSB*",
         "dp": "IDE_JON_AZ_ESZKOZ_ELERESI_UTJA"
-      },
-      "fws": {
-        "tt": "Eszköz szerepköre",
-        "alarm": "A firmware cseréje másik szerepkörre váltáshoz aktívan futó hálózatnál annak megsemmisüléséhez vezet!"
       }
     },
     "mq": {
@@ -189,8 +167,6 @@
         "tt": "Az MQTT frissítési intervallum (másodpercben)"
       },
       "disc": {
-        "n": "Home Assistant (MQTT Discovery)",
-        "ph": "Kikapcsolás vagy bekapcsolás",
         "tt": "💡 Bekapcsolása szükséges a Home Assistant MQTT autodiscoveryhez"
       },
       "user": {
@@ -216,24 +192,11 @@
         "epk": "Kapcsolódó végpont publikus kulcsa",
         "ep": "Kapcsolódó végpont port",
         "lsn": "Helyi alhálózat",
-        "lgw": "Helyi átjáró",
         "aip": "Engedélyezett IP címek",
         "am": "Engedélyezett alhálózat",
         "md": "Tegye alapértelmezetté",
         "psk": "Előre megosztott kulcs",
         "lp": "Helyi port"
-      }
-    },
-    "se": {
-      "desc": "Beállítások",
-      "web": {
-        "dis": "Webszerver letiltása ha a Zigbee sockethez csatlakoztak",
-        "auth": "Webszerver hitelesítés bekapcsolása"
-      },
-      "fw": {
-        "desc": "IP kivétellista a Zigbee socket kapcsolathoz",
-        "ip": "Engedélyezett IP",
-        "mask": "Engedélyezett alhálózati maszk"
       }
     },
     "to": {
@@ -255,8 +218,7 @@
       "efu": "ESP32 kézi flashelése",
       "cf": "Válassz firmware fájlt...",
       "ilfg": "Legfrissebb telepítése",
-      "saf": "Elérhető mutatása...",
-      "zgu": "Zigbee"
+      "saf": "Elérhető mutatása..."
     },
     "lo": {
       "pt": "XZG - Belépés",
@@ -315,7 +277,6 @@
     "drm": "Ne emlékeztessen",
     "err": "Hiba",
     "ok": "OK",
-    "now": "Telepítés most",
     "mode": "Mód",
     "cst": "Állapot",
     "csp": "Sebesség",
@@ -364,20 +325,12 @@
         "prgs": "Frissítés: {{per}}%",
         "gvt": "GitHub kiadások"
       },
-      "ws": {
-        "tt": "Wi-Fi hálózati kapcsolat",
-        "msg": "Csatlakozás a hálózathoz folyamatban... Várj az eredményre.",
-        "nip": "Az eszköz új IP címe {{ip}} Az eszköz most újraindul az új beállítások alkalmazásához.",
-        "btn": "Ugrás",
-        "err": "Csatlakozási hiba, ellenőrizd az SSID-t és a jelszót, és próbáld újra"
-      },
       "mc": {
         "tt": "Válaszd ki az eszköz típusát",
         "mi": "Több mint egy eszköz támogatott pontosan a te hardvereddel. Ki kell választanod az eszközödet."
       }
     },
     "zb": {
-      "fu": {},
       "dtc": "Koordinátor",
       "dtr": "Router",
       "efr": "Hiba történt a firmware információ letöltésekor<br>Ellenőrizd a hálózatot!",
@@ -391,10 +344,7 @@
     },
     "ss": {
       "tt": "BEÁLLíTÁSOK ELMENTVE",
-      "rr": "Néhány beállításhoz újraindítás szükséges.",
-      "msg": "Új paraméterek elmentve.",
-      "rn": "Újraindítás most",
-      "rl": "Újraindítás később"
+      "msg": "Új paraméterek elmentve."
     },
     "kw": {
       "msg": "Ez a funkció hozzáférést biztosít a webes felülethez és nyitva hagyja az egyik kommunikációs csatornát. Az eszköz ki fogja választani az elérhető csatornát prioritás lista alapján: WIFI, ETHERNET, WIFI AP"
