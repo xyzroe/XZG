@@ -3,6 +3,12 @@
 #include "chip.h"
 #include "uarts.h"
 #include "zb_ctl.h"
+#include "api.h"
+#include "per.h"
+#include "timesync.h"
+#include "radio_info.h"
+#include "wifi.h"
+#include "eth.h"
 
 #define TAG "mqtt"
 
@@ -23,12 +29,11 @@ static char s_client_id[64];                   // <deviceId>-mqtt
 static char s_topic_status[64];                // <topic>/status (availability, retained)
 static char s_topic_state[64];                 // <topic>/state
 static char s_topic_cmd[64];                   // <topic>/cmd/+
-static char s_cmd_rst[64], s_cmd_bsl[64], s_cmd_rejoin[64];
 
-static bool s_discovery_sent, s_homed_sent; // HA discovery: retained, once per boot is enough
-static char s_disc_temp[MAX_DEV_ID_LONG + 40]; // homeassistant/sensor/<deviceId>/temp/config
-static char s_disc_heap[MAX_DEV_ID_LONG + 40]; // homeassistant/sensor/<deviceId>/heap/config
-static char s_uniq_temp[64], s_uniq_heap[64];
+static void publish_state(void);
+static bool s_discovery_sent, s_homed_sent; // HA discovery: retained, once per boot (+ again on HA birth message)
+static char s_topic_hastatus[MAX_DEV_ID_LONG + 40]; // <ha_prefix>/status
+static uint32_t s_connects;
 
 void mqtt_suspend(bool on) { s_suspended = on; }
 
@@ -89,38 +94,113 @@ static void publish_json(esp_mqtt_client_handle_t c, const char *topic, cJSON *o
     }
 }
 
-static void publish_sensor_disc(esp_mqtt_client_handle_t c, const char *disc_topic, const char *name, const char *field,
-                                const char *uniq, const char *unit, const char *dev_cla)
+typedef enum { CMD_RST, CMD_BSL, CMD_REJOIN, CMD_RESTART, CMD_NIGHT, CMD_LEDPWR, CMD_LEDUSB } cmd_t;
+
+// One row = one HA entity (and, for buttons/switches, one <topic>/cmd/<cmd> topic).
+// sensors: fld = key of the state JSON; switches: fld = bool key of the state JSON
+static const struct
 {
-    cJSON *o = cJSON_CreateObject();
-    if (o == NULL)
+    const char *comp, *id, *name, *fld, *cmd, *unit, *cla, *cat, *icon;
+} s_ents[] = {
+    {"sensor", "temp", "Temperature", "temp", NULL, "\u00b0C", "temperature", NULL, NULL},
+    {"sensor", "cpu", "CPU load", "cpu", NULL, "%", NULL, "diagnostic", "mdi:cpu-32-bit"},
+    {"sensor", "heap", "Free heap", "heap", NULL, "kB", NULL, "diagnostic", "mdi:memory"},
+    {"sensor", "uptime", "Uptime", "uptime", NULL, "s", "duration", "diagnostic", NULL},
+    {"sensor", "rssi", "Wi-Fi signal", "rssi", NULL, "dBm", "signal_strength", "diagnostic", NULL},
+    {"sensor", "ip", "IP address", "ip", NULL, NULL, NULL, "diagnostic", "mdi:ip-network"},
+    {"sensor", "fw", "Firmware", "ver", NULL, NULL, NULL, "diagnostic", "mdi:chip"},
+    {"sensor", "radio", "Radio firmware", "radio", NULL, NULL, NULL, "diagnostic", "mdi:zigbee"},
+    {"sensor", "clients", "Bridge clients", "clients", NULL, NULL, NULL, NULL, "mdi:lan-connect"},
+    {"button", "rst", "Restart radio", NULL, "rst", NULL, "restart", NULL, NULL},
+    {"button", "rejoin", "Router rejoin", NULL, "rejoin", NULL, NULL, NULL, "mdi:router-wireless"},
+    {"button", "bsl", "Enter bootloader", NULL, "bsl", NULL, NULL, "config", "mdi:flash"},
+    {"button", "restart", "Restart ESP", NULL, "restart", NULL, "restart", "config", NULL},
+    {"switch", "night", "Night mode", "night", "night", NULL, NULL, "config", "mdi:weather-night"},
+    {"switch", "ledpwr", "Power LED off", "ledPwr", "ledpwr", NULL, NULL, "config", "mdi:led-off"},
+    {"switch", "ledusb", "USB LED off", "ledUsb", "ledusb", NULL, NULL, "config", "mdi:led-off"},
+};
+#define N_ENTS (sizeof(s_ents) / sizeof(s_ents[0]))
+
+static const char *const s_cmds[] = {[CMD_RST] = "rst", [CMD_BSL] = "bsl", [CMD_REJOIN] = "rejoin", [CMD_RESTART] = "restart",
+                                     [CMD_NIGHT] = "night", [CMD_LEDPWR] = "ledpwr", [CMD_LEDUSB] = "ledusb"};
+
+static const char *ip_now(void) { return vars.connectedEther ? getEthIpAddress() : getWifiIpAddress(); }
+
+// shared HA device block: all entities group under one device
+static cJSON *device_block(void)
+{
+    cJSON *d = cJSON_CreateObject();
+    cJSON *ids = cJSON_AddArrayToObject(d, "ids");
+    cJSON_AddItemToArray(ids, cJSON_CreateString(systemCfg.deviceId));
+    cJSON_AddStringToObject(d, "name", systemCfg.deviceId);
+    cJSON_AddStringToObject(d, "mf", hwConfig.vendor[0] ? hwConfig.vendor : "XZG");
+    if (hwConfig.board[0])
     {
-        return;
+        cJSON_AddStringToObject(d, "mdl", hwConfig.board);
     }
-    char tpl[40];
-    snprintf(tpl, sizeof(tpl), "{{ value_json.%s }}", field);
-    cJSON_AddStringToObject(o, "name", name);
-    cJSON_AddStringToObject(o, "stat_t", s_topic_state);
-    cJSON_AddStringToObject(o, "val_tpl", tpl);
-    cJSON_AddStringToObject(o, "avty_t", s_topic_status);
-    cJSON_AddStringToObject(o, "uniq_id", uniq);
-    if (dev_cla)
-    {
-        cJSON_AddStringToObject(o, "dev_cla", dev_cla);
-    }
-    cJSON_AddStringToObject(o, "unit_of_meas", unit);
-    publish_json(c, disc_topic, o, 1);
-    cJSON_Delete(o);
+    cJSON_AddStringToObject(d, "sw", VERSION);
+    char url[48];
+    snprintf(url, sizeof(url), "http://%s", ip_now());
+    cJSON_AddStringToObject(d, "cu", url);
+    return d;
 }
 
-// HA discovery skeleton: temperature and heap sensors fed from the <topic>/state JSON
 static void publish_discovery(esp_mqtt_client_handle_t c)
 {
-    publish_sensor_disc(c, s_disc_temp, "Temperature", "temp", s_uniq_temp, "\u00b0C", "temperature");
-    publish_sensor_disc(c, s_disc_heap, "Heap used", "heap", s_uniq_heap, "kB", NULL);
+    char topic[MAX_DEV_ID_LONG + 64], buf[80];
+    for (size_t i = 0; i < N_ENTS; i++)
+    {
+        const typeof(s_ents[0]) *e = &s_ents[i];
+        cJSON *o = cJSON_CreateObject();
+        if (o == NULL)
+        {
+            return;
+        }
+        snprintf(buf, sizeof(buf), "%s-%s", systemCfg.deviceId, e->id);
+        cJSON_AddStringToObject(o, "name", e->name);
+        cJSON_AddStringToObject(o, "uniq_id", buf);
+        cJSON_AddStringToObject(o, "avty_t", s_topic_status);
+        if (e->cat)
+        {
+            cJSON_AddStringToObject(o, "ent_cat", e->cat);
+        }
+        if (e->icon)
+        {
+            cJSON_AddStringToObject(o, "ic", e->icon);
+        }
+        if (e->cla)
+        {
+            cJSON_AddStringToObject(o, "dev_cla", e->cla);
+        }
+        if (e->fld)
+        {
+            cJSON_AddStringToObject(o, "stat_t", s_topic_state);
+            snprintf(buf, sizeof(buf), e->cmd ? "{{ 'ON' if value_json.%s else 'OFF' }}" : "{{ value_json.%s }}", e->fld);
+            cJSON_AddStringToObject(o, "val_tpl", buf);
+        }
+        if (e->unit)
+        {
+            cJSON_AddStringToObject(o, "unit_of_meas", e->unit);
+        }
+        if (e->cmd)
+        {
+            snprintf(buf, sizeof(buf), "%s/cmd/%s", mqttCfg.topic, e->cmd);
+            cJSON_AddStringToObject(o, "cmd_t", buf);
+        }
+        cJSON_AddItemToObject(o, "dev", device_block());
+        snprintf(topic, sizeof(topic), "%s/%s/%s/%s/config", mqttCfg.haPrefix, e->comp, systemCfg.deviceId, e->id);
+        publish_json(c, topic, o, 1);
+        cJSON_Delete(o);
+    }
 }
 
-// <topic>/cmd/rst -> reset, /cmd/bsl -> bootloader, /cmd/rejoin -> router rejoin; rest ignored
+static bool payload_on(const esp_mqtt_event_handle_t ev)
+{
+    return (ev->data_len == 2 && strncasecmp(ev->data, "on", 2) == 0) || (ev->data_len == 4 && strncasecmp(ev->data, "true", 4) == 0) ||
+           (ev->data_len == 1 && ev->data[0] == '1');
+}
+
+// <topic>/cmd/<name>; buttons ignore the payload, switches take ON/OFF (also true/false/1/0)
 static void handle_cmd(const esp_mqtt_event_handle_t event)
 {
     if (s_suspended)
@@ -128,23 +208,62 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
         ESP_LOGD(TAG, "cmd ignored, flash mode");
         return;
     }
-    if (topic_is(event, s_cmd_rst))
+    size_t pl = strlen(mqttCfg.topic) + 5; // "<topic>/cmd/"
+    int cmd = -1;
+    for (size_t i = 0; i < sizeof(s_cmds) / sizeof(s_cmds[0]); i++)
     {
-        ESP_LOGI(TAG, "cmd: reset");
-        zb_reset();
+        if ((size_t)event->topic_len == pl + strlen(s_cmds[i]) && strncmp(event->topic + pl, s_cmds[i], strlen(s_cmds[i])) == 0)
+        {
+            cmd = (int)i;
+        }
     }
-    else if (topic_is(event, s_cmd_bsl))
+    ESP_LOGI(TAG, "cmd %d", cmd);
+    switch (cmd)
     {
-        ESP_LOGI(TAG, "cmd: bsl");
-        zb_enter_bsl();
+    case CMD_RST:
+    case CMD_BSL:
+    case CMD_REJOIN:
+    {
+        zb_seq_t seq = cmd == CMD_RST ? ZB_SEQ_RESET : cmd == CMD_BSL ? ZB_SEQ_BSL : ZB_SEQ_REJOIN;
+        if (!zb_ctl_has_seq(0, seq) || zb_ctl_is_busy(0))
+        {
+            ESP_LOGW(TAG, "cmd refused (no sequence / busy)");
+            break;
+        }
+        if (seq == ZB_SEQ_BSL)
+        {
+            uarts_exclusive(true); // same as the web: no new clients, MQTT paused
+        }
+        zb_ctl_run_async(0, seq);
+        break;
     }
-    else if (topic_is(event, s_cmd_rejoin))
+    case CMD_RESTART:
+        schedule_restart();
+        break;
+    case CMD_NIGHT:
+    case CMD_LEDPWR:
+    case CMD_LEDUSB:
     {
-        ESP_LOGI(TAG, "cmd: rejoin");
-        zb_router_rejoin();
+        bool on = payload_on(event);
+        if (cmd == CMD_NIGHT)
+        {
+            systemCfg.nmEnable = on;
+        }
+        else if (cmd == CMD_LEDPWR)
+        {
+            systemCfg.disableLedPwr = on;
+        }
+        else
+        {
+            systemCfg.disableLedUSB = on;
+        }
+        saveSystemConfig(&systemCfg);
+        per_apply_config();
+        timesync_apply();
+        publish_state(); // reflect at once
+        break;
     }
-    else
-    {
+    default:
         ESP_LOGD(TAG, "ignored topic %.*s", event->topic_len, event->topic);
     }
 }
@@ -164,7 +283,12 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         s_connected_ms = (uint32_t)(esp_timer_get_time() / 1000);
         ESP_LOGI(TAG, "connected");
         suspendable_publish(client, s_topic_status, "online", 0, 1);
+        s_connects++;
         esp_mqtt_client_subscribe(client, s_topic_cmd, 0);
+        if (mqttCfg.discovery)
+        {
+            esp_mqtt_client_subscribe(client, s_topic_hastatus, 0); // HA birth message
+        }
         if (mqttCfg.discovery && !s_discovery_sent)
         {
             publish_discovery(client); // retained, broker keeps it
@@ -182,7 +306,17 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         break;
     case MQTT_EVENT_DATA:
         s_rx_count++;
-        handle_cmd(event);
+        if (topic_is(event, s_topic_hastatus))
+        {
+            if (event->data_len == 6 && strncmp(event->data, "online", 6) == 0 && mqttCfg.discovery)
+            {
+                publish_discovery(client); // HA restarted: re-announce
+            }
+        }
+        else
+        {
+            handle_cmd(event);
+        }
         break;
     case MQTT_EVENT_ERROR:
         ESP_LOGE(TAG, "error type %d", event->error_handle ? event->error_handle->error_type : -1);
@@ -193,7 +327,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     }
 }
 
-// {"temp":<dev temp or null>,"heap":<free kB>,"uptime":<s>,"clients":<n>}
+// {"temp","cpu","heap"(free kB),"uptime"(s),"clients","ip","link","rssi"(wifi only),"ver","radio","night","ledPwr","ledUsb","reconn"}
 static void publish_state(void)
 {
     float chip_c;
@@ -210,9 +344,37 @@ static void publish_state(void)
     {
         cJSON_AddNullToObject(o, "temp");
     }
+    cJSON_AddNumberToObject(o, "cpu", chip_cpu_load());
     cJSON_AddNumberToObject(o, "heap", esp_get_free_heap_size() / 1024);
     cJSON_AddNumberToObject(o, "uptime", (int)(esp_timer_get_time() / 1000000LL));
     cJSON_AddNumberToObject(o, "clients", uarts_clients());
+    cJSON_AddStringToObject(o, "ip", ip_now());
+    cJSON_AddStringToObject(o, "link", vars.connectedEther ? "eth" : "wifi");
+    if (vars.connectedWifi)
+    {
+        cJSON_AddNumberToObject(o, "rssi", wifi_get_rssi());
+    }
+    cJSON_AddStringToObject(o, "ver", VERSION);
+    cJSON *r = radio_info_json(0, RADIO_OP_CACHED);
+    const cJSON *rv = r ? cJSON_GetObjectItem(r, "valid") : NULL;
+    const cJSON *rf = r ? cJSON_GetObjectItem(r, "fw") : NULL;
+    const cJSON *rt = r ? cJSON_GetObjectItem(r, "type") : NULL;
+    if (cJSON_IsTrue(rv) && cJSON_IsString(rf) && rf->valuestring[0])
+    {
+        char rb[64];
+        snprintf(rb, sizeof(rb), "%s %s", cJSON_IsString(rt) ? rt->valuestring : "", rf->valuestring);
+        cJSON_AddStringToObject(o, "radio", rb);
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "radio");
+    }
+    cJSON_Delete(r);
+    cJSON_AddBoolToObject(o, "night", systemCfg.nmEnable);
+    cJSON_AddBoolToObject(o, "nightOn", per_night_active());
+    cJSON_AddBoolToObject(o, "ledPwr", systemCfg.disableLedPwr);
+    cJSON_AddBoolToObject(o, "ledUsb", systemCfg.disableLedUSB);
+    cJSON_AddNumberToObject(o, "reconn", s_connects ? s_connects - 1 : 0);
 
     publish_json(s_client, s_topic_state, o, 0);
     cJSON_Delete(o);
@@ -258,7 +420,9 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
         const char *prop;
         const char *cmd;
         const char *label;
-    } sw[] = {{"switch", "rst", "Restart radio"}, {"switch_1", "bsl", "Enter bootloader"}, {"switch_2", "rejoin", "Router rejoin"}};
+    } sw[] = {{"switch", "rst", "Restart radio"}, {"switch_1", "bsl", "Enter bootloader"}, {"switch_2", "rejoin", "Router rejoin"},
+              {"switch_3", "restart", "Restart ESP"}, {"switch_4", "night", "Night mode"}, {"switch_5", "ledpwr", "Power LED off"},
+              {"switch_6", "ledusb", "USB LED off"}};
     for (size_t i = 0; i < sizeof(sw) / sizeof(sw[0]); i++)
     {
         snprintf(topic_cmd, sizeof(topic_cmd), "%s/cmd/%s", mqttCfg.topic, sw[i].cmd);
@@ -299,19 +463,7 @@ void mqtt_start(void)
     snprintf(s_topic_state, sizeof(s_topic_state), "%s/state", mqttCfg.topic);
 
     snprintf(s_topic_cmd, sizeof(s_topic_cmd), "%s/cmd/+", mqttCfg.topic);
-    snprintf(s_cmd_rst, sizeof(s_cmd_rst), "%s/cmd/rst", mqttCfg.topic);
-    snprintf(s_cmd_bsl, sizeof(s_cmd_bsl), "%s/cmd/bsl", mqttCfg.topic);
-    snprintf(s_cmd_rejoin, sizeof(s_cmd_rejoin), "%s/cmd/rejoin", mqttCfg.topic);
-    strlcpy(s_disc_temp, mqttCfg.haPrefix, sizeof(s_disc_temp));
-    strlcat(s_disc_temp, "/sensor/", sizeof(s_disc_temp));
-    strlcat(s_disc_temp, systemCfg.deviceId, sizeof(s_disc_temp));
-    strlcat(s_disc_temp, "/temp/config", sizeof(s_disc_temp));
-    strlcpy(s_disc_heap, mqttCfg.haPrefix, sizeof(s_disc_heap));
-    strlcat(s_disc_heap, "/sensor/", sizeof(s_disc_heap));
-    strlcat(s_disc_heap, systemCfg.deviceId, sizeof(s_disc_heap));
-    strlcat(s_disc_heap, "/heap/config", sizeof(s_disc_heap));
-    snprintf(s_uniq_temp, sizeof(s_uniq_temp), "%s-temp", systemCfg.deviceId);
-    snprintf(s_uniq_heap, sizeof(s_uniq_heap), "%s-heap", systemCfg.deviceId);
+    snprintf(s_topic_hastatus, sizeof(s_topic_hastatus), "%s/status", mqttCfg.haPrefix);
 
     if (s_client != NULL)
     {
