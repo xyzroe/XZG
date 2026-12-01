@@ -137,6 +137,12 @@ static esp_err_t send_json(httpd_req_t *req, cJSON *root)
     return err;
 }
 
+static esp_err_t send_ok(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, "{\"ok\":true}");
+}
+
 static esp_err_t partinfo_get(httpd_req_t *req)
 {
     cJSON *root = cJSON_CreateObject();
@@ -186,7 +192,7 @@ static esp_err_t coredump_download(httpd_req_t *req)
     {
         return httpd_resp_send_chunk(req, NULL, 0);
     }
-    ESP_LOGW(TAG, "core dump download aborted: %s", esp_err_to_name(err));
+    ESP_LOGW(TAG, "coredump dl aborted: %s", esp_err_to_name(err));
     httpd_resp_send_chunk(req, NULL, 0);
     return err;
 }
@@ -196,11 +202,10 @@ static esp_err_t coredump_erase(httpd_req_t *req)
     esp_err_t err = esp_core_dump_image_erase();
     if (err != ESP_OK)
     {
-        ESP_LOGW(TAG, "core dump erase: %s", esp_err_to_name(err));
+        ESP_LOGW(TAG, "coredump erase: %s", esp_err_to_name(err));
         return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, esp_err_to_name(err));
     }
-    httpd_resp_set_type(req, "application/json");
-    return httpd_resp_sendstr(req, "{\"ok\":true}");
+    return send_ok(req);
 }
 
 static esp_err_t app_boot(httpd_req_t *req)
@@ -222,9 +227,8 @@ static esp_err_t app_boot(httpd_req_t *req)
     {
         return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, esp_err_to_name(err));
     }
-    ESP_LOGI(TAG, "boot partition -> %s (%s), restarting", label, d.version);
-    httpd_resp_set_type(req, "application/json");
-    esp_err_t r = httpd_resp_sendstr(req, "{\"ok\":true}");
+    ESP_LOGI(TAG, "boot -> %s (%s), restart", label, d.version);
+    esp_err_t r = send_ok(req);
     schedule_restart();
     return r;
 }

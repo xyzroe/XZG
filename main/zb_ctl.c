@@ -51,6 +51,7 @@ static const seq_t s_seq[UART_ROLE_MAX][ZB_SEQ_MAX] = {
     },
 };
 
+static const char *s_line_names[2] = {"rst", "bsl"};
 static const char *s_seq_names[ZB_SEQ_MAX] = {"reset", "bsl", "run", "rejoin"};
 
 typedef struct
@@ -107,7 +108,6 @@ static void tr_record(int idx, int line, int level)
 // data: [[uart, "rst"|"bsl", level, ms], ...] (oldest first)
 static void tr_task(void *arg)
 {
-    static const char *names[2] = {"rst", "bsl"};
     char buf[TR_RING * 24 + 4];
     for (;;)
     {
@@ -131,7 +131,7 @@ static void tr_task(void *arg)
         taskEXIT_CRITICAL(&s_tr_mux);
         for (int i = 0; i < n; i++)
         {
-            o += snprintf(buf + o, sizeof(buf) - o, "%s[%u,\"%s\",%u,%lu]", i ? "," : "", cp[i].idx + 1, names[cp[i].line & 1],
+            o += snprintf(buf + o, sizeof(buf) - o, "%s[%u,\"%s\",%u,%lu]", i ? "," : "", cp[i].idx + 1, s_line_names[cp[i].line & 1],
                           cp[i].level, (unsigned long)cp[i].ms);
         }
         buf[o++] = ']';
@@ -219,7 +219,7 @@ bool zb_ctl_run(int idx, zb_seq_t a)
 {
     if (!seq_ok(idx, a))
     {
-        ESP_LOGW("zb_ctl", "uart%d: no %s sequence for role %d / pins", idx + 1, a < ZB_SEQ_MAX ? s_seq_names[a] : "?",
+        ESP_LOGW("zb_ctl", "uart%d: no %s seq (role %d)", idx + 1, a < ZB_SEQ_MAX ? s_seq_names[a] : "?",
                  idx_ok(idx) ? s_role[idx] : -1);
         return false;
     }
@@ -246,7 +246,7 @@ bool zb_ctl_run(int idx, zb_seq_t a)
         }
     }
     zb_ctl_busy(idx, false);
-    ESP_LOGI("zb_ctl", "uart%d %s trace (pad level/ms):%s", idx + 1, s_seq_names[a], tl ? tr : "");
+    ESP_LOGI("zb_ctl", "uart%d %s trace:%s", idx + 1, s_seq_names[a], tl ? tr : "");
     return true;
 }
 
@@ -359,7 +359,7 @@ int zb_ctl_manual_set(int idx, const char *name, int level)
     {
         return -1;
     }
-    int line = strcmp(name, "rst") == 0 ? LINE_RST : strcmp(name, "bsl") == 0 ? LINE_BSL : -1;
+    int line = strcmp(name, s_line_names[LINE_RST]) == 0 ? LINE_RST : strcmp(name, s_line_names[LINE_BSL]) == 0 ? LINE_BSL : -1;
     if (line < 0 || s_line[idx][line].pin == GPIO_NUM_NC)
     {
         return -1; // only the configured rst/bsl pins of this UART, never an arbitrary GPIO
@@ -381,7 +381,6 @@ cJSON *zb_ctl_pin_json(int idx)
     {
         return o;
     }
-    static const char *names[2] = {"rst", "bsl"};
     cJSON_AddNumberToObject(o, "uart", idx + 1);
     cJSON_AddBoolToObject(o, "busy", zb_ctl_is_busy(idx) || uarts_flash_mode());
     for (int l = 0; l < 2; l++)
@@ -391,7 +390,7 @@ cJSON *zb_ctl_pin_json(int idx)
         {
             continue;
         }
-        cJSON *j = cJSON_AddObjectToObject(o, names[l]);
+        cJSON *j = cJSON_AddObjectToObject(o, s_line_names[l]);
         cJSON_AddNumberToObject(j, "pin", p);
         cJSON_AddNumberToObject(j, "level", gpio_get_level(p));
         cJSON_AddNumberToObject(j, "active", ACTIVE_LEVEL);
