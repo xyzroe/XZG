@@ -44,6 +44,12 @@ static void ash_send(ezsp_ctx_t *c, const uint8_t *body, size_t n)
     }
 }
 
+static void ash_acknak(ezsp_ctx_t *c, uint8_t base)
+{
+    uint8_t f = (uint8_t)(base | (c->rx_seq & 7)); // ACK 0x80 / NAK 0xA0 + ackNum
+    ash_send(c, &f, 1);
+}
+
 // One ASH frame (unstuffed, CRC checked and stripped) or -1 on timeout.
 static int ash_read_frame(ezsp_ctx_t *c, uint8_t *buf, size_t max, int64_t deadline)
 {
@@ -80,8 +86,7 @@ static int ash_read_frame(ezsp_ctx_t *c, uint8_t *buf, size_t max, int64_t deadl
                 {
                     return r;
                 }
-                uint8_t nak = (uint8_t)(0xA0 | (c->rx_seq & 7));
-                ash_send(c, &nak, 1);
+                ash_acknak(c, 0xA0);
             }
             n = 0;
             discard = false;
@@ -172,13 +177,11 @@ static int ezsp_cmd(ezsp_ctx_t *c, uint16_t id, const uint8_t *pl, size_t pn, bo
         if (frm_in == c->rx_seq || retx)
         {
             if (frm_in == c->rx_seq) { c->rx_seq = (c->rx_seq + 1) & 7; }
-            uint8_t ack = (uint8_t)(0x80 | (c->rx_seq & 7));
-            ash_send(c, &ack, 1);
+            ash_acknak(c, 0x80);
         }
         else
         {
-            uint8_t nak = (uint8_t)(0xA0 | (c->rx_seq & 7));
-            ash_send(c, &nak, 1);
+            ash_acknak(c, 0xA0);
             continue;
         }
         ash_randomize(f + 1, (size_t)(n - 1));
