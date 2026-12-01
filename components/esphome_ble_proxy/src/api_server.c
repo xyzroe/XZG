@@ -34,6 +34,8 @@ static void set_nb(int fd) {
     fcntl(fd, F_SETFL, fl | O_NONBLOCK);
 }
 
+static void c_kill(api_client_t *c) { c->closing = true; c->tx_len = 0; }
+
 static void cstr(char *dst, size_t n, const char *src) {
     if (src) snprintf(dst, n, "%s", src); else dst[0] = 0;
 }
@@ -118,7 +120,7 @@ static void tx_flush(api_server_t *s, api_client_t *c) {
         ssize_t r = send(c->fd, c->tx + c->tx_head, chunk, MSG_NOSIGNAL);
         if (r < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) return;
-            c->closing = true; c->tx_len = 0; return;
+            c_kill(c); return;
         }
         if (r == 0) return;
         c->tx_head = (c->tx_head + (uint32_t)r) % API_SERVER_TX_CAP;
@@ -159,7 +161,18 @@ static bool tx_frame(api_server_t *s, api_client_t *c, uint16_t type, const uint
 
 /* control message: failing to queue it means the client is hopelessly stuck -> close */
 static void send_ctl(api_server_t *s, api_client_t *c, uint16_t type, const uint8_t *body, size_t len) {
-    if (!tx_frame(s, c, type, body, len)) { s->stats.tx_overflow_closed++; c->closing = true; c->tx_len = 0; }
+    if (!tx_frame(s, c, type, body, len)) { s->stats.tx_overflow_closed++; c_kill(c); }
+}
+
+static void send_enum(api_server_t *s, api_client_t *c, int (*get)(void *, size_t, uint8_t *, size_t, uint16_t *)) {
+    if (!get) return;
+    uint8_t b[512];
+    uint16_t id;
+    for (size_t i = 0; i < 64; i++) {
+        int n = get(s->cfg.cb_ctx, i, b, sizeof b, &id);
+        if (n < 0) break;
+        send_ctl(s, c, id, b, (size_t)n);
+    }
 }
 
 static void send_scanner_state(api_server_t *s, api_client_t *c) {
@@ -377,6 +390,14 @@ static void gatt_release_client(api_server_t *s, int idx) {
     if (changed) api_server_push_conn_free(s);
 }
 
+/* owner has a live link to addr, else report NOT_CONNECTED */
+static bool g_ready(api_server_t *s, int me, uint64_t addr, uint32_t handle) {
+    api_gconn_t *g = s->cfg.gatt ? gfind(s, addr) : NULL;
+    if (g && g->owner == me && g->connected) return true;
+    g_error(s, me, addr, handle, GATT_ERR_NOT_CONNECTED);
+    return false;
+}
+
 /* returns true if the frame was a BLE device/GATT request */
 static bool gatt_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
     int me = (int)(c - s->clients);
@@ -460,8 +481,7 @@ static bool gatt_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
         }
         if (!ok) return true;
         addr = w.address; handle = w.handle;
-        api_gconn_t *g = be ? gfind(s, addr) : NULL;
-        if (!g || g->owner != me || !g->connected) { g_error(s, me, addr, handle, GATT_ERR_NOT_CONNECTED); return true; }
+        if (!g_ready(s, me, addr, handle)) return true;
         if (be->write(bc, addr, (uint16_t)handle, w.data, w.data_len, w.response, f->type == API_BLE_GATT_WRITE_DESCRIPTOR_REQUEST))
             g_error(s, me, addr, handle, GATT_ERR_FAIL);
         return true;
@@ -470,16 +490,14 @@ static bool gatt_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
         api_ble_notify_req_t r = {0};
         if (!api_dec_ble_notify_req(&r, f->body, f->len)) return true;
         addr = r.address; handle = r.handle;
-        api_gconn_t *g = be ? gfind(s, addr) : NULL;
-        if (!g || g->owner != me || !g->connected) { g_error(s, me, addr, handle, GATT_ERR_NOT_CONNECTED); return true; }
+        if (!g_ready(s, me, addr, handle)) return true;
         if (be->notify(bc, addr, (uint16_t)handle, r.enable)) g_error(s, me, addr, handle, GATT_ERR_FAIL);
         return true;
     }
     default: return false;
     }
     /* get services / read / read descriptor */
-    api_gconn_t *g = be ? gfind(s, addr) : NULL;
-    if (!g || g->owner != me || !g->connected) { g_error(s, me, addr, handle, GATT_ERR_NOT_CONNECTED); return true; }
+    if (!g_ready(s, me, addr, handle)) return true;
     int rc;
     if (f->type == API_BLE_GATT_GET_SERVICES_REQUEST) rc = be->get_services(bc, addr);
     else rc = be->read(bc, addr, (uint16_t)handle, f->type == API_BLE_GATT_READ_DESCRIPTOR_REQUEST);
@@ -532,26 +550,12 @@ static void on_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
         break;
     }
     case API_LIST_ENTITIES_REQUEST:
-        if (s->cfg.cb.get_entity) {
-            uint16_t id;
-            for (size_t i = 0; i < 64; i++) {
-                n = s->cfg.cb.get_entity(s->cfg.cb_ctx, i, b, sizeof b, &id);
-                if (n < 0) break;
-                send_ctl(s, c, id, b, (size_t)n);
-            }
-        }
+        send_enum(s, c, s->cfg.cb.get_entity);
         send_ctl(s, c, API_LIST_ENTITIES_DONE, NULL, 0);
         break;
     case API_SUBSCRIBE_STATES_REQUEST:
         c->sub_states = true;
-        if (s->cfg.cb.get_state) {
-            uint16_t id;
-            for (size_t i = 0; i < 64; i++) {
-                n = s->cfg.cb.get_state(s->cfg.cb_ctx, i, b, sizeof b, &id);
-                if (n < 0) break;
-                send_ctl(s, c, id, b, (size_t)n);
-            }
-        }
+        send_enum(s, c, s->cfg.cb.get_state);
         break;
     case API_SUBSCRIBE_LOGS_REQUEST:
     case API_SUBSCRIBE_HA_STATES_REQUEST:
@@ -608,21 +612,21 @@ static void noise_frame(api_server_t *s, api_client_t *c, const uint8_t *pl, siz
     if (c->ns == 1) {
         uint8_t out[3 + 1 + 64 + 24];
         int n = noise_server_hello(&c->noise, s->cfg.name ? s->cfg.name : "", s->cfg.mac_address ? s->cfg.mac_address : "", out, sizeof out);
-        if (n < 0 || !tx_raw(s, c, out, (size_t)n)) { c->closing = true; c->tx_len = 0; return; }
+        if (n < 0 || !tx_raw(s, c, out, (size_t)n)) { c_kill(c); return; }
         c->ns = 2;
     } else if (c->ns == 2) {
         uint8_t out[3 + 1 + 48 + 40];
         int err = 0;
         int n = noise_handshake(&c->noise, pl, len, out, sizeof out, &err);
-        if (n < 0) { c->closing = true; c->tx_len = 0; return; }
+        if (n < 0) { c_kill(c); return; }
         tx_raw(s, c, out, (size_t)n);
-        if (err) { s->stats.proto_errors++; logf_(s, "api: noise handshake failed (%d)", err, 0); c->closing = true; return; }
+        if (err) { s->stats.proto_errors++; logf_(s, "api: noise hs fail %d", err, 0); c->closing = true; return; }
         c->ns = 3;
     } else {
         uint16_t type;
         size_t bl;
         int rc = noise_decrypt_frame(&c->noise, pl, len, &type, c->rx_buf, sizeof c->rx_buf, &bl);
-        if (rc) { s->stats.proto_errors++; c->closing = true; c->tx_len = 0; return; }
+        if (rc) { s->stats.proto_errors++; c_kill(c); return; }
         frame_t f = {type, c->rx_buf, bl};
         on_frame(s, c, &f);
     }
@@ -655,18 +659,18 @@ static void client_read(api_server_t *s, api_client_t *c) {
     uint8_t buf[512];
     for (int iter = 0; iter < 8 && !c->closing; iter++) {
         ssize_t r = recv(c->fd, buf, sizeof buf, 0);
-        if (r == 0) { c->closing = true; c->tx_len = 0; return; }
+        if (r == 0) { c_kill(c); return; }
         if (r < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) return;
             if (errno == EINTR) continue;
-            c->closing = true; c->tx_len = 0; return;
+            c_kill(c); return;
         }
         c->last_rx_ms = now(s);
         if (s->cfg.noise_psk) { noise_feed(s, c, buf, (size_t)r); continue; }
         size_t off = 0;
         while (off < (size_t)r && !c->closing) {
             int used = frame_rx_feed(&c->rx, buf + off, (size_t)r - off);
-            if (used < 0) { s->stats.proto_errors++; c->closing = true; c->tx_len = 0; return; }
+            if (used < 0) { s->stats.proto_errors++; c_kill(c); return; }
             off += (size_t)used;
             frame_t f;
             if (frame_rx_get(&c->rx, &f)) { on_frame(s, c, &f); frame_rx_next(&c->rx); }
@@ -702,7 +706,7 @@ static void accept_all(api_server_t *s) {
         if (s->cfg.noise_psk) noise_init(&c->noise, s->cfg.noise_crypto, s->cfg.noise_psk);
         frame_rx_init(&c->rx, c->rx_buf, sizeof c->rx_buf, sizeof c->rx_buf);
         s->stats.accepted++;
-        logf_(s, "api: client connected (%d active)", (int)used + 1, 0);
+        logf_(s, "api: client +%d", (int)used + 1, 0);
     }
 }
 
@@ -724,9 +728,9 @@ int api_server_poll(api_server_t *s, int timeout_ms) {
             if (!p[k].revents) continue;
             if (idx[k] < 0) { accept_all(s); continue; }
             api_client_t *c = &s->clients[idx[k]];
-            if (p[k].revents & (POLLERR | POLLNVAL)) { c->closing = true; c->tx_len = 0; continue; }
+            if (p[k].revents & (POLLERR | POLLNVAL)) { c_kill(c); continue; }
             if (p[k].revents & (POLLIN | POLLHUP)) client_read(s, c);
-            if (c->tx_len && !(c->closing && !c->tx_len)) tx_flush(s, c);
+            if (c->tx_len) tx_flush(s, c);
         }
     }
     uint32_t t = now(s);
@@ -738,7 +742,7 @@ int api_server_poll(api_server_t *s, int timeout_ms) {
             s->stats.timeouts++; logf_(s, "api: client timeout", 0, 0); c->closing = true;
         }
         if (!c->closing && s->cfg.noise_psk && c->ns != 3 && (uint32_t)(t - c->start_ms) > API_SERVER_HS_TIMEOUT_MS) {
-            s->stats.timeouts++; logf_(s, "api: noise handshake timeout", 0, 0); c->closing = true; c->tx_len = 0;
+            s->stats.timeouts++; logf_(s, "api: noise hs timeout", 0, 0); c_kill(c);
         }
         if (c->closing) { tx_flush(s, c); if (!c->tx_len || (uint32_t)(t - c->last_rx_ms) > s->cfg.client_timeout_ms + 5000) client_close(s, c); }
     }
