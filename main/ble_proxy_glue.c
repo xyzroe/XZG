@@ -112,26 +112,10 @@ static void on_adv(const bf_adv_t *b, uint8_t n, void *user)
 
 static void log_heap(const char *tag)
 {
-    ESP_LOGI(TAG, "heap %s: free=%u min=%u largest=%u", tag,
+    ESP_LOGI(TAG, "heap %s free=%u min=%u max=%u", tag,
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
-}
-
-__attribute__((unused)) static void dbg_task(void *arg)
-{
-    (void)arg;
-    uint32_t last = 0;
-    for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(10000));
-        esphome_ble_proxy_stats_t st;
-        esphome_ble_proxy_get_stats(&st);
-        ESP_LOGI(TAG, "adv/s seen=%.1f accepted=%.1f (total seen=%u acc=%u drop rssi/dd/rate=%u/%u/%u)",
-                 (st.filter.seen - last) / 10.0, 0.0, (unsigned)st.filter.seen, (unsigned)st.filter.accepted,
-                 (unsigned)st.filter.dropped_rssi, (unsigned)st.filter.dropped_dedupe, (unsigned)st.filter.dropped_rate);
-        last = st.filter.seen;
-        log_heap("run");
-    }
 }
 
 // ---------------------------------------------------------------- ESPHome native API server
@@ -234,7 +218,7 @@ static void api_task(void *arg)
     bf_adv_t tmp[8];
     int rc;
     while ((rc = api_server_start(s_srv, &s_api_cfg)) < 0) { // network may not be up yet
-        ESP_LOGW(TAG, "api start %d, retry", rc);
+        ESP_LOGW(TAG, "api start %d", rc);
         vTaskDelay(pdMS_TO_TICKS(3000));
     }
     ESP_LOGI(TAG, "ESPHome API on :%u name=%s %s", (unsigned)api_server_port(s_srv), s_node, s_has_psk ? "(Noise)" : "(plaintext)");
@@ -263,7 +247,7 @@ static void api_task(void *arg)
         entities_tick(&s_ent, t);
         if (t - last_log >= 10000) {
             last_log = t;
-            ESP_LOGI(TAG, "api stack hwm=%u B, clients=%u", (unsigned)uxTaskGetStackHighWaterMark(NULL), api_server_client_count(s_srv));
+            ESP_LOGI(TAG, "api hwm=%u cl=%u", (unsigned)uxTaskGetStackHighWaterMark(NULL), api_server_client_count(s_srv));
             log_heap("run");
         }
     }
@@ -273,15 +257,14 @@ static void api_glue_start(void)
 {
     uint8_t m[6];
     s_srv = heap_caps_calloc(1, sizeof(api_server_t), MALLOC_CAP_8BIT);
-    if (!s_srv) { ESP_LOGE(TAG, "api: no memory for %u B", (unsigned)sizeof(api_server_t)); return; }
-    ESP_LOGI(TAG, "api_server_t = %u B", (unsigned)sizeof(api_server_t));
+    if (!s_srv) { ESP_LOGE(TAG, "api oom %u B", (unsigned)sizeof(api_server_t)); return; }
     esp_read_mac(m, ESP_MAC_ETH);
     snprintf(s_mac, sizeof s_mac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
     esp_read_mac(m, ESP_MAC_BT);
     snprintf(s_btmac, sizeof s_btmac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
     make_node_name(s_node, sizeof s_node, systemCfg.deviceId);
     s_has_psk = bleProxyCfg.bleKey[0] && decode_psk(bleProxyCfg.bleKey, s_psk);
-    if (bleProxyCfg.bleKey[0] && !s_has_psk) ESP_LOGW(TAG, "bleKey is not base64 of 32 bytes, using plaintext");
+    if (bleProxyCfg.bleKey[0] && !s_has_psk) ESP_LOGW(TAG, "bleKey invalid, plaintext");
 
     api_server_cfg_t *c = &s_api_cfg;
     c->port = 6053;
@@ -327,7 +310,7 @@ void ble_proxy_glue_start(void)
         // (irreversible until reboot, which is exactly what saving the BLE page does).
         log_heap("ble off, before release");
         esp_err_t e = esphome_ble_proxy_release_memory();
-        ESP_LOGI(TAG, "BLE proxy disabled, bt mem release: %s", esp_err_to_name(e));
+        ESP_LOGI(TAG, "proxy off, bt mem release: %s", esp_err_to_name(e));
         log_heap("ble off, after release");
         return;
     }

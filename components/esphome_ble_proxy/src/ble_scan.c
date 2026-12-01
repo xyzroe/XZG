@@ -106,7 +106,7 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_cfg_t *cfg)
 
     /* BLE-only: the classic-BT static RAM (~40 KB on ESP32) is otherwise reserved for good. Idempotent. */
     esp_err_t e = esp_bt_mem_release(ESP_BT_MODE_CLASSIC_BT);
-    if (e != ESP_OK) ESP_LOGW(TAG, "classic bt mem release: %s", esp_err_to_name(e));
+    if (e != ESP_OK) ESP_LOGW(TAG, "bt mem release: %s", esp_err_to_name(e));
     e = nimble_port_init();
     if (e != ESP_OK) { ESP_LOGE(TAG, "nimble_port_init %s", esp_err_to_name(e)); return e; }
     ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT;   /* Just Works */
