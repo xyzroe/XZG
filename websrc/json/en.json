@@ -38,6 +38,7 @@
         "lt": "Local time",
         "et1": "1W Temperature",
         "idf": "ESP-IDF version",
+        "gcc": "GCC version",
         "cpu": "CPU load"
       },
       "te": "Ethernet",

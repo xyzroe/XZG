@@ -133,7 +133,7 @@ int chip_cpu_load(void)
 
 const char *chip_idf_info(void)
 {
-    static char buf[64];
+    static char buf[48];
     if (!buf[0])
     {
 #ifdef XZG_IDF_REV
@@ -141,8 +141,9 @@ const char *chip_idf_info(void)
 #else
         const char *rev = "";
 #endif
-        snprintf(buf, sizeof(buf), "%s%s%s%s, GCC %s", esp_get_idf_version(), rev[0] ? " (" : "", rev, rev[0] ? ")" : "",
-                 __VERSION__);
+        snprintf(buf, sizeof(buf), "%s%s%s%s", esp_get_idf_version(), rev[0] ? " (" : "", rev, rev[0] ? ")" : "");
     }
     return buf;
 }
+
+const char *chip_gcc_version(void) { return __VERSION__; }

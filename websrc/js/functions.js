@@ -2940,7 +2940,7 @@ function renderCrashDump(d) {
 
 function cdReport() {
   const d = partInfo, c = d.coredump, s = c.summary || {};
-  let body = "**Firmware:** " + d.fw + "\n**ESP-IDF:** " + d.idf + "\n**Chip:** " + d.chip + "\n**Board:** " + d.board +
+  let body = "**Firmware:** " + d.fw + "\n**ESP-IDF:** " + d.idf + "\n**GCC:** " + d.gcc + "\n**Chip:** " + d.chip + "\n**Board:** " + d.board +
     "\n**Reset reason:** " + d.reset + "\n\n";
   if (c.reason) body += "**Panic:** " + c.reason + "\n";
   if (s.task) {

@@ -142,6 +142,7 @@ static esp_err_t partinfo_get(httpd_req_t *req)
     cJSON *root = cJSON_CreateObject();
     cJSON_AddStringToObject(root, "fw", VERSION);
     cJSON_AddStringToObject(root, "idf", chip_idf_info());
+    cJSON_AddStringToObject(root, "gcc", chip_gcc_version());
     cJSON_AddStringToObject(root, "chip", get_chip_model());
     cJSON_AddStringToObject(root, "board", hwConfig.board);
     cJSON_AddStringToObject(root, "reset", reset_reason_str());

@@ -580,6 +580,7 @@ cJSON *getRootData(bool update_only)
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
     cJSON_AddStringToObject(json, "idfVersion", chip_idf_info());
+    cJSON_AddStringToObject(json, "gccVersion", chip_gcc_version());
     cJSON_AddBoolToObject(json, "mqConnect", vars.mqttConn);
     cJSON_AddStringToObject(json, "mqBroker", mqttCfg.enable ? mqttCfg.server : "-");
     mqtt_stats_t mq;

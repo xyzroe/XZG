@@ -312,7 +312,8 @@
         "du": "Время работы устройства",
         "lt": "Местное время",
         "et1": "1-Wire Температура",
-        "idf": "ESP-IDF version"
+        "idf": "ESP-IDF version",
+        "gcc": "Версия GCC"
       },
       "te": "Ethernet",
       "tm": "MQTT",
