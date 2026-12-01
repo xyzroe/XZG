@@ -102,11 +102,21 @@ char *mtbridge_mdns_json(void)
 
 int mtbridge_port_idx(int port) { return port == 6639 ? 1 : 0; }
 
+// query value of `key` as int; false when absent
+static bool qint(const char *qp, const char *key, int *out)
+{
+    char pv[16];
+    if (!qp || httpd_query_key_value(qp, key, pv, sizeof(pv)) != ESP_OK)
+        return false;
+    *out = atoi(pv);
+    return true;
+}
+
 // optional ?port=<6638|6639> of a request -> uart idx (default uart1)
 static int req_idx(const char *qp)
 {
-    char pv[16] = {0};
-    return qp && httpd_query_key_value(qp, "port", pv, sizeof(pv)) == ESP_OK ? mtbridge_port_idx(atoi(pv)) : 0;
+    int port;
+    return qint(qp, "port", &port) ? mtbridge_port_idx(port) : 0;
 }
 
 static esp_err_t send_json_str(httpd_req_t *req, char *str)
@@ -115,6 +125,19 @@ static esp_err_t send_json_str(httpd_req_t *req, char *str)
     esp_err_t ret = httpd_resp_sendstr(req, str ? str : "{}");
     free(str);
     return ret;
+}
+
+static esp_err_t send_json_obj(httpd_req_t *req, cJSON *root)
+{
+    char *str = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    return send_json_str(req, str);
+}
+
+static esp_err_t bad_request(httpd_req_t *req, const char *json)
+{
+    httpd_resp_set_status(req, "400 Bad Request");
+    return send_json_str(req, strdup(json));
 }
 
 static esp_err_t mdns_handler(httpd_req_t *req)
@@ -130,50 +153,30 @@ static esp_err_t sc_handler(httpd_req_t *req)
 {
     cors(req);
     char qp[160] = {0};
-    char pv[16] = {0};
-    int has_rst = 0, rst_lvl = 0, has_bsl = 0, bsl_lvl = 0, baud = 0;
-    bool has_qp = httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK;
-    int idx = req_idx(has_qp ? qp : NULL);
-    if (has_qp)
-    {
-        if (httpd_query_key_value(qp, "dtr", pv, sizeof(pv)) == ESP_OK)
-        {
-            has_bsl = 1;
-            bsl_lvl = atoi(pv) != 0;
-        }
-        if (httpd_query_key_value(qp, "rts", pv, sizeof(pv)) == ESP_OK)
-        {
-            has_rst = 1;
-            rst_lvl = atoi(pv) != 0;
-        }
-        if (httpd_query_key_value(qp, "baud", pv, sizeof(pv)) == ESP_OK)
-        {
-            baud = atoi(pv);
-        }
-    }
+    int v, has_rst = 0, rst_lvl = 0, has_bsl = 0, bsl_lvl = 0, baud = 0;
+    const char *q = httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK ? qp : NULL;
+    int idx = req_idx(q);
+    if ((has_bsl = qint(q, "dtr", &v)))
+        bsl_lvl = v != 0;
+    if ((has_rst = qint(q, "rts", &v)))
+        rst_lvl = v != 0;
+    qint(q, "baud", &baud);
     if (!has_rst && !has_bsl && baud <= 0)
     {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return send_json_str(req, strdup("{\"error\":\"Missing dtr/rts/baud param\"}"));
+        return bad_request(req, "{\"error\":\"Missing dtr/rts/baud param\"}");
     }
 
     // logical -> physical: asserted = active level from board sequences
     zb_ctl_set_lines(idx, has_rst, rst_lvl, has_bsl, bsl_lvl);
 
-    bool baud_ok = true;
-    if (baud > 0)
-    {
-        baud_ok = uarts_set_baud(idx, baud);
-    }
+    bool baud_ok = baud <= 0 || uarts_set_baud(idx, baud);
 
     cJSON *root = cJSON_CreateObject();
     cJSON_AddBoolToObject(root, "ok", baud_ok);
     if (has_rst) { cJSON_AddNumberToObject(root, "rts", rst_lvl); }
     if (has_bsl) { cJSON_AddNumberToObject(root, "dtr", bsl_lvl); }
     if (baud > 0) { cJSON_AddNumberToObject(root, "baud", baud); }
-    char *str = cJSON_PrintUnformatted(root);
-    cJSON_Delete(root);
-    return send_json_str(req, str);
+    return send_json_obj(req, root);
 }
 
 // GET /gl[?port=6639] -> control pins of uart1 (or of the port's uart) for MT BSL/RST template selects. MT's "Local Serial via Bridge" preset
@@ -199,9 +202,7 @@ static esp_err_t gl_handler(httpd_req_t *req)
     cJSON *gpio = cJSON_AddArrayToObject(root, "gpio");
     if (rp >= 0) { gl_add(gpio, "rst", "zb:reset", rl, ra); }
     if (bp >= 0) { gl_add(gpio, "bsl", "zb:boot", bl, ba); }
-    char *str = cJSON_PrintUnformatted(root);
-    cJSON_Delete(root);
-    return send_json_str(req, str);
+    return send_json_obj(req, root);
 }
 
 // GET /gpio?path=rst|bsl&set=0|1[&port=6639] -> logical line level (1 = asserted), like an active-low sysfs GPIO
@@ -210,20 +211,16 @@ static esp_err_t gpio_handler(httpd_req_t *req)
 {
     cors(req);
     char qp[96] = {0};
-    char pv[32] = {0};
     char path[16] = {0};
-    int set = -1;
-    bool has_qp = httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK;
-    int idx = req_idx(has_qp ? qp : NULL);
-    if (has_qp)
+    int v, set = -1;
+    const char *q = httpd_req_get_url_query_str(req, qp, sizeof(qp)) == ESP_OK ? qp : NULL;
+    int idx = req_idx(q);
+    if (q)
     {
-        if (httpd_query_key_value(qp, "path", pv, sizeof(pv)) == ESP_OK)
+        httpd_query_key_value(q, "path", path, sizeof(path));
+        if (qint(q, "set", &v))
         {
-            strlcpy(path, pv, sizeof(path));
-        }
-        if (httpd_query_key_value(qp, "set", pv, sizeof(pv)) == ESP_OK)
-        {
-            set = atoi(pv) != 0;
+            set = v != 0;
         }
     }
     int rp = -1, bp = -1;
@@ -231,15 +228,12 @@ static esp_err_t gpio_handler(httpd_req_t *req)
     bool is_rst = strcmp(path, "rst") == 0, is_bsl = strcmp(path, "bsl") == 0;
     if (((!is_rst || rp < 0) && (!is_bsl || bp < 0)) || set < 0)
     {
-        httpd_resp_set_status(req, "400 Bad Request");
-        return send_json_str(req, strdup("{\"error\":\"Unknown path or missing set\"}"));
+        return bad_request(req, "{\"error\":\"Unknown path or missing set\"}");
     }
     zb_ctl_set_lines(idx, is_rst, set, is_bsl, set);
     cJSON *root = cJSON_CreateObject();
     cJSON_AddBoolToObject(root, "ok", true);
-    char *str = cJSON_PrintUnformatted(root);
-    cJSON_Delete(root);
-    return send_json_str(req, str);
+    return send_json_obj(req, root);
 }
 
 void mtbridge_start(void)
@@ -251,7 +245,7 @@ void mtbridge_start(void)
     httpd_handle_t server = NULL;
     if (httpd_start(&server, &cfg) != ESP_OK)
     {
-        ESP_LOGE(TAG, "httpd on :%d failed", MT_PORT);
+        ESP_LOGE(TAG, "httpd :%d fail", MT_PORT);
         return;
     }
     static const httpd_uri_t uris[] = {
@@ -264,7 +258,7 @@ void mtbridge_start(void)
     {
         if (access_register(server, &uris[i]) != ESP_OK)
         {
-            ESP_LOGE(TAG, "register %s failed", uris[i].uri);
+            ESP_LOGE(TAG, "reg %s fail", uris[i].uri);
         }
     }
     wsbridge_register(server);
