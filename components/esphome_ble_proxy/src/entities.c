@@ -73,20 +73,19 @@ int entities_get_entity(void *ctx, size_t idx, uint8_t *buf, size_t cap, uint16_
     return api_enc_list_binary_sensor(&m, buf, cap);
 }
 
-static int enc_state(entities_t *e, size_t idx, float v, uint8_t *buf, size_t cap, uint16_t *id) {
+static int enc_state(size_t idx, float v, uint8_t *buf, size_t cap, uint16_t *id) {
     uint32_t key = entities_key(DEF[idx].id);
     if (DEF[idx].kind == 0) { api_switch_state_t m = {key, v != 0}; *id = API_SWITCH_STATE; return api_enc_switch_state(&m, buf, cap); }
     if (DEF[idx].kind == 1) { api_sensor_state_t m = {key, v, false}; *id = API_SENSOR_STATE; return api_enc_sensor_state(&m, buf, cap); }
     api_binary_sensor_state_t m = {key, v != 0, false};
     *id = API_BINARY_SENSOR_STATE;
-    (void)e;
     return api_enc_binary_sensor_state(&m, buf, cap);
 }
 
 int entities_get_state(void *ctx, size_t idx, uint8_t *buf, size_t cap, uint16_t *id) {
     entities_t *e = ctx;
     if (idx >= ENT_COUNT) return -1;
-    return enc_state(e, idx, value(e, (int)idx), buf, cap, id);
+    return enc_state(idx, value(e, (int)idx), buf, cap, id);
 }
 
 int entities_handle_msg(void *ctx, uint16_t id, const uint8_t *body, size_t len) {
@@ -106,7 +105,7 @@ void entities_tick(entities_t *e, uint32_t now) {
         if (!all && v == e->last[i]) continue;
         if (i == ENT_UPTIME && !all) continue; /* periodic only */
         uint8_t b[160]; uint16_t id;
-        int n = enc_state(e, (size_t)i, v, b, sizeof b, &id);
+        int n = enc_state((size_t)i, v, b, sizeof b, &id);
         if (n > 0) e->cfg.push(e->cfg.ctx, id, b, (size_t)n);
         e->last[i] = v;
     }

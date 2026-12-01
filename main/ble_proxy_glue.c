@@ -25,6 +25,11 @@ static dev_t_ s_dev[DEV_MAX];
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static uint32_t s_dev_seen_total; // adverts that passed the filter
 
+static void fmt_mac(char out[18], const uint8_t m[6])
+{
+    snprintf(out, 18, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+}
+
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
 void serializeBleProxyConfigToJson(const BleProxyConfigStruct *c, cJSON *o)
@@ -112,7 +117,7 @@ static void on_adv(const bf_adv_t *b, uint8_t n, void *user)
 
 static void log_heap(const char *tag)
 {
-    ESP_LOGI(TAG, "heap %s free=%u min=%u max=%u", tag,
+    ESP_LOGI(TAG, "heap %s %u/%u/%u", tag,
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
@@ -259,9 +264,9 @@ static void api_glue_start(void)
     s_srv = heap_caps_calloc(1, sizeof(api_server_t), MALLOC_CAP_8BIT);
     if (!s_srv) { ESP_LOGE(TAG, "api oom %u B", (unsigned)sizeof(api_server_t)); return; }
     esp_read_mac(m, ESP_MAC_ETH);
-    snprintf(s_mac, sizeof s_mac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+    fmt_mac(s_mac, m);
     esp_read_mac(m, ESP_MAC_BT);
-    snprintf(s_btmac, sizeof s_btmac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+    fmt_mac(s_btmac, m);
     make_node_name(s_node, sizeof s_node, systemCfg.deviceId);
     s_has_psk = bleProxyCfg.bleKey[0] && decode_psk(bleProxyCfg.bleKey, s_psk);
     if (bleProxyCfg.bleKey[0] && !s_has_psk) ESP_LOGW(TAG, "bleKey invalid, plaintext");
@@ -289,11 +294,10 @@ static void api_glue_start(void)
 void ble_proxy_glue_mdns(void)
 {
     if (!bleProxyCfg.bleEnbl || !s_srv) return;
-    char mac[13], mlow[13];
+    char mac[13];
     uint8_t m[6];
     esp_read_mac(m, ESP_MAC_ETH);
-    snprintf(mlow, sizeof mlow, "%02x%02x%02x%02x%02x%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
-    strcpy(mac, mlow);
+    snprintf(mac, sizeof mac, "%02x%02x%02x%02x%02x%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
     mdns_txt_item_t txt[] = {
         {"friendly_name", s_node}, {"version", "2025.10.0"}, {"mac", mac}, {"platform", "ESP32"},
         {"board", "esp32dev"}, {"network", "ethernet"}, {"api_encryption", "Noise_NNpsk0_25519_ChaChaPoly_SHA256"},
@@ -308,10 +312,10 @@ void ble_proxy_glue_start(void)
     if (!bleProxyCfg.bleEnbl) {
         // ESP32 reserves ~100 KB of DRAM for the BT controller whenever BT is linked; give it back when BLE is off
         // (irreversible until reboot, which is exactly what saving the BLE page does).
-        log_heap("ble off, before release");
+        log_heap("off pre");
         esp_err_t e = esphome_ble_proxy_release_memory();
-        ESP_LOGI(TAG, "proxy off, bt mem release: %s", esp_err_to_name(e));
-        log_heap("ble off, after release");
+        ESP_LOGI(TAG, "bt mem release: %s", esp_err_to_name(e));
+        log_heap("off post");
         return;
     }
     esphome_ble_proxy_cfg_t c = ESPHOME_BLE_PROXY_CFG_DEFAULT();
@@ -365,8 +369,9 @@ cJSON *ble_proxy_status_json(void)
         if (best < 0) break;
         char mac[18];
         uint64_t a = copy[best].addr;
-        snprintf(mac, sizeof mac, "%02X:%02X:%02X:%02X:%02X:%02X", (unsigned)(a >> 40) & 255, (unsigned)(a >> 32) & 255,
-                 (unsigned)(a >> 24) & 255, (unsigned)(a >> 16) & 255, (unsigned)(a >> 8) & 255, (unsigned)a & 255);
+        uint8_t ab[6];
+        for (int k = 0; k < 6; k++) ab[k] = (uint8_t)(a >> (40 - 8 * k));
+        fmt_mac(mac, ab);
         cJSON *d = cJSON_CreateObject();
         cJSON_AddStringToObject(d, "mac", mac);
         cJSON_AddStringToObject(d, "name", "");

@@ -10,9 +10,6 @@
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
 #include "host/ble_store.h"
-void ble_store_config_init(void);
-#include "host/ble_hs.h"
-#include "host/ble_store.h"
 #include "host/util/util.h"
 void ble_store_config_init(void);
 #include "gatt_nimble.h"
@@ -54,15 +51,7 @@ static void on_disc(const struct ble_gap_disc_desc *d)
 static int gap_cb(struct ble_gap_event *ev, void *arg)
 {
     (void)arg;
-    switch (ev->type) {
-    case BLE_GAP_EVENT_DISC:
-        on_disc(&ev->disc);
-        break;
-    case BLE_GAP_EVENT_DISC_COMPLETE:
-        break;
-    default:
-        break;
-    }
+    if (ev->type == BLE_GAP_EVENT_DISC) on_disc(&ev->disc);
     return 0;
 }
 
@@ -108,7 +97,7 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_cfg_t *cfg)
     esp_err_t e = esp_bt_mem_release(ESP_BT_MODE_CLASSIC_BT);
     if (e != ESP_OK) ESP_LOGW(TAG, "bt mem release: %s", esp_err_to_name(e));
     e = nimble_port_init();
-    if (e != ESP_OK) { ESP_LOGE(TAG, "nimble_port_init %s", esp_err_to_name(e)); return e; }
+    if (e != ESP_OK) { ESP_LOGE(TAG, "nimble init %s", esp_err_to_name(e)); return e; }
     ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT;   /* Just Works */
     ble_hs_cfg.sm_bonding = 1;
     ble_hs_cfg.sm_sc = 1;
@@ -121,7 +110,7 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_cfg_t *cfg)
     nimble_port_freertos_init(host_task);
     s_running = true;
     if (xSemaphoreTake(s_sync_sem, pdMS_TO_TICKS(5000)) != pdTRUE) {
-        ESP_LOGE(TAG, "host sync timeout");
+        ESP_LOGE(TAG, "sync timeout");
         esphome_ble_proxy_stop();
         return ESP_ERR_TIMEOUT;
     }
@@ -134,7 +123,7 @@ esp_err_t esphome_ble_proxy_stop(void)
     if (s_synced) ble_gap_disc_cancel();
     s_running = false; s_synced = false;
     int rc = nimble_port_stop();
-    if (rc != 0) ESP_LOGW(TAG, "nimble_port_stop %d", rc);
+    if (rc != 0) ESP_LOGW(TAG, "nimble stop %d", rc);
     return nimble_port_deinit();   /* host+controller heap freed; restart is possible */
 }
 
