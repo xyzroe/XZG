@@ -54,7 +54,7 @@ typedef struct {
     bool ephemeral;
     uint8_t max_clients;           /* 0 -> API_SERVER_MAX_CLIENTS */
     uint32_t client_timeout_ms;    /* drop silent clients; 0 -> 90000 */
-    const char *name, *server_info, *mac_address, *esphome_version, *model, *manufacturer;
+    const char *name, *server_info, *mac_address, *esphome_version, *model, *manufacturer, *project_name, *project_version;
     uint32_t bluetooth_proxy_feature_flags;
     const char *bluetooth_mac_address;
     api_platform_t plat;

@@ -76,7 +76,7 @@ typedef struct {
     char model[API_STR_SHORT];
     bool has_deep_sleep;
     char project_name[API_STR_SHORT];
-    char project_version[16];
+    char project_version[32];
     uint32_t webserver_port;
     char manufacturer[24];
     char friendly_name[API_STR_SHORT];

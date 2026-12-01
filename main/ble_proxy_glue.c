@@ -15,6 +15,8 @@
 #include "api_server.h"
 #include "gatt_nimble.h"
 #include "entities.h"
+#include "const/version.h"
+#define ESPHOME_API_VERSION "2026.5.1" // ESPHome native API level we speak; HA compares it to its minimum for BLE proxies
 
 static const char *TAG = "ble_glue";
 BleProxyConfigStruct bleProxyCfg;
@@ -275,7 +277,7 @@ static void api_glue_start(void)
     c->port = 6053;
     c->max_clients = bleProxyCfg.bleMaxCli < API_SERVER_MAX_CLIENTS ? bleProxyCfg.bleMaxCli : API_SERVER_MAX_CLIENTS;
     c->name = s_node; c->server_info = "XZG BLE proxy"; c->mac_address = s_mac; c->bluetooth_mac_address = s_btmac;
-    c->esphome_version = "2025.10.0"; c->model = "XZG"; c->manufacturer = "xyzroe";
+    c->esphome_version = ESPHOME_API_VERSION; c->project_name = "xyzroe.XZG"; c->project_version = VERSION; c->model = "XZG"; c->manufacturer = "xyzroe";
     c->bluetooth_proxy_feature_flags = 0x01 | 0x02 | 0x04 | 0x08 | 0x10 | 0x20 | 0x40; // passive scan, active connections, remote caching (client-side cache; aioesphomeapi requires it), raw adverts, scanner state/mode (pairing/cache: not implemented)
     c->gatt = gatt_nimble_get(bleProxyCfg.bleMaxConn);
     c->plat.now_ms = cb_now; c->plat.log = cb_log;
@@ -299,7 +301,7 @@ void ble_proxy_glue_mdns(void)
     esp_read_mac(m, ESP_MAC_ETH);
     snprintf(mac, sizeof mac, "%02x%02x%02x%02x%02x%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
     mdns_txt_item_t txt[] = {
-        {"friendly_name", s_node}, {"version", "2025.10.0"}, {"mac", mac}, {"platform", "ESP32"},
+        {"friendly_name", s_node}, {"version", ESPHOME_API_VERSION}, {"mac", mac}, {"platform", "ESP32"},
         {"board", "esp32dev"}, {"network", "ethernet"}, {"api_encryption", "Noise_NNpsk0_25519_ChaChaPoly_SHA256"},
     };
     size_t n = s_has_psk ? 7 : 6;

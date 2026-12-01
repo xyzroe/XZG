@@ -543,6 +543,8 @@ static void on_frame(api_server_t *s, api_client_t *c, const frame_t *f) {
         cstr(r.esphome_version, sizeof r.esphome_version, s->cfg.esphome_version ? s->cfg.esphome_version : "2025.1.0");
         cstr(r.model, sizeof r.model, s->cfg.model);
         cstr(r.manufacturer, sizeof r.manufacturer, s->cfg.manufacturer);
+        if (s->cfg.project_name) cstr(r.project_name, sizeof r.project_name, s->cfg.project_name);
+        if (s->cfg.project_version) cstr(r.project_version, sizeof r.project_version, s->cfg.project_version);
         r.bluetooth_proxy_feature_flags = s->cfg.bluetooth_proxy_feature_flags;
         cstr(r.bluetooth_mac_address, sizeof r.bluetooth_mac_address, s->cfg.bluetooth_mac_address);
         n = api_enc_device_info_resp(&r, b, sizeof b);
