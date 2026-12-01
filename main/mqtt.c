@@ -396,9 +396,39 @@ static void mqtt_periodic_task(void *arg)
 
 // HOMEd Custom: one command registers (or refreshes) this device in its database with every
 // binding in place. Idempotent: updateDevice matches the device by name and adds it when new.
+// Expose types/options follow homed-common expose.json: generic names get "type" via options,
+// labels go to "title"; bindings are keyed by property name (= expose name for generic types).
+static const struct
+{
+    const char *name; // expose / property name
+    const char *fld;  // state JSON field read back (NULL: write-only button)
+    const char *cmd;  // <topic>/cmd/<cmd> written on control (NULL: read-only)
+    const char *opt;  // options JSON (NULL: defaults from expose.json)
+} s_homed[] = {
+    {"temperature", "temp", NULL, "{\"title\":\"Chip temperature\",\"diagnostic\":true}"},
+    {"cpuLoad", "cpu", NULL, "{\"type\":\"sensor\",\"title\":\"CPU load\",\"unit\":\"%\",\"state\":\"measurement\",\"icon\":\"mdi:cpu-32-bit\",\"diagnostic\":true}"},
+    {"freeHeap", "heap", NULL, "{\"type\":\"sensor\",\"title\":\"Free heap\",\"unit\":\"kB\",\"class\":\"data_size\",\"state\":\"measurement\",\"icon\":\"mdi:memory\",\"diagnostic\":true}"},
+    {"uptime", "uptime", NULL, "{\"type\":\"sensor\",\"title\":\"Uptime\",\"unit\":\"s\",\"class\":\"duration\",\"icon\":\"mdi:timer-outline\",\"diagnostic\":true}"},
+    {"clients", "clients", NULL, "{\"type\":\"sensor\",\"title\":\"Socket clients\",\"state\":\"measurement\",\"icon\":\"mdi:lan-connect\"}"},
+    {"rssi", "rssi", NULL, "{\"type\":\"sensor\",\"title\":\"Wi-Fi RSSI\",\"unit\":\"dBm\",\"class\":\"signal_strength\",\"state\":\"measurement\",\"diagnostic\":true}"},
+    {"ipAddress", "ip", NULL, "{\"type\":\"sensor\",\"title\":\"IP address\",\"icon\":\"mdi:ip-network\",\"diagnostic\":true}"},
+    {"connection", "link", NULL, "{\"type\":\"sensor\",\"title\":\"Connection\",\"icon\":\"mdi:lan\",\"diagnostic\":true}"},
+    {"firmware", "ver", NULL, "{\"type\":\"sensor\",\"title\":\"Firmware\",\"icon\":\"mdi:chip\",\"diagnostic\":true}"},
+    {"radioFirmware", "radio", NULL, "{\"type\":\"sensor\",\"title\":\"Radio firmware\",\"icon\":\"mdi:zigbee\",\"diagnostic\":true}"},
+    {"reconnects", "reconn", NULL, "{\"type\":\"sensor\",\"title\":\"MQTT reconnects\",\"icon\":\"mdi:counter\",\"diagnostic\":true}"},
+    {"nightActive", "nightOn", NULL, "{\"type\":\"binary\",\"title\":\"Night mode active\",\"icon\":\"mdi:weather-night\"}"},
+    {"nightMode", "night", "night", "{\"type\":\"toggle\",\"title\":\"Night mode\",\"icon\":\"mdi:weather-night\",\"control\":true}"},
+    {"powerLedOff", "ledPwr", "ledpwr", "{\"type\":\"toggle\",\"title\":\"Power LED off\",\"icon\":\"mdi:led-off\"}"},
+    {"usbLedOff", "ledUsb", "ledusb", "{\"type\":\"toggle\",\"title\":\"USB LED off\",\"icon\":\"mdi:led-off\"}"},
+    {"restart", NULL, "restart", "{\"type\":\"button\",\"title\":\"Restart ESP\",\"icon\":\"mdi:restart\"}"},
+    {"radioReset", NULL, "rst", "{\"type\":\"button\",\"title\":\"Restart radio\",\"icon\":\"mdi:restart\"}"},
+    {"radioBootloader", NULL, "bsl", "{\"type\":\"button\",\"title\":\"Radio bootloader\",\"icon\":\"mdi:download\"}"},
+    {"routerRejoin", NULL, "rejoin", "{\"type\":\"button\",\"title\":\"Router rejoin\",\"icon\":\"mdi:link-variant\"}"},
+};
+
 static void publish_homed_discovery(esp_mqtt_client_handle_t c)
 {
-    char id[40], topic_cmd[64];
+    char id[40], buf[64];
     size_t n = 0;
     for (const char *p = systemCfg.deviceId; *p && n < sizeof(id) - 1; p++, n++)
     {
@@ -408,51 +438,43 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
 
     cJSON *root = cJSON_CreateObject();
     cJSON *d = cJSON_AddObjectToObject(root, "data");
-    cJSON *bindings = cJSON_AddObjectToObject(d, "bindings");
-    cJSON *b = cJSON_AddObjectToObject(bindings, "temperature");
-    cJSON_AddStringToObject(b, "inTopic", s_topic_state);
-    cJSON_AddStringToObject(b, "inPattern", "{{ json.temp }}");
     cJSON *ex = cJSON_AddArrayToObject(d, "exposes");
-    cJSON_AddItemToArray(ex, cJSON_CreateString("temperature"));
     cJSON *opt = cJSON_AddObjectToObject(d, "options");
-    static const struct
+    cJSON *bindings = cJSON_AddObjectToObject(d, "bindings");
+    for (size_t i = 0; i < sizeof(s_homed) / sizeof(s_homed[0]); i++)
     {
-        const char *prop;
-        const char *cmd;
-        const char *label;
-        const char *fld; // state JSON field mirrored back as on/off (NULL: write-only button)
-    } sw[] = {{"switch", "rst", "Restart radio", NULL}, {"switch_1", "bsl", "Enter bootloader", NULL}, {"switch_2", "rejoin", "Router rejoin", NULL},
-              {"switch_3", "restart", "Restart ESP", NULL}, {"switch_4", "night", "Night mode", "night"},
-              {"switch_5", "ledpwr", "Power LED off", "ledPwr"}, {"switch_6", "ledusb", "USB LED off", "ledUsb"}};
-    for (size_t i = 0; i < sizeof(sw) / sizeof(sw[0]); i++)
-    {
-        snprintf(topic_cmd, sizeof(topic_cmd), "%s/cmd/%s", mqttCfg.topic, sw[i].cmd);
-        cJSON *o = cJSON_AddObjectToObject(bindings, sw[i].prop);
-        cJSON_AddStringToObject(o, "outTopic", topic_cmd);
-        if (sw[i].fld)
+        cJSON_AddItemToArray(ex, cJSON_CreateString(s_homed[i].name));
+        if (s_homed[i].opt)
         {
-            char pat[56];
-            snprintf(pat, sizeof(pat), "{{ json.%s }}", sw[i].fld);
-            cJSON_AddStringToObject(o, "inTopic", s_topic_state);
-            cJSON_AddStringToObject(o, "inPattern", pat);
+            cJSON_AddItemToObject(opt, s_homed[i].name, cJSON_Parse(s_homed[i].opt));
         }
-        cJSON_AddItemToArray(ex, cJSON_CreateString(sw[i].prop));
-        cJSON *op = cJSON_AddObjectToObject(opt, sw[i].prop);
-        cJSON_AddStringToObject(op, "name", sw[i].label);
+        cJSON *b = cJSON_AddObjectToObject(bindings, s_homed[i].name);
+        if (s_homed[i].fld)
+        {
+            snprintf(buf, sizeof(buf), "{{ json.%s }}", s_homed[i].fld);
+            cJSON_AddStringToObject(b, "inTopic", s_topic_state);
+            cJSON_AddStringToObject(b, "inPattern", buf);
+        }
+        if (s_homed[i].cmd)
+        {
+            snprintf(buf, sizeof(buf), "%s/cmd/%s", mqttCfg.topic, s_homed[i].cmd);
+            cJSON_AddStringToObject(b, "outTopic", buf); // payload: true/false (toggle) or true (button)
+        }
     }
     cJSON_AddStringToObject(d, "id", id);
     cJSON_AddStringToObject(d, "name", systemCfg.deviceId);
+    snprintf(buf, sizeof(buf), "XZG Zigbee gateway %s", VERSION);
+    cJSON_AddStringToObject(d, "note", buf);
     cJSON_AddBoolToObject(d, "real", true);
-    cJSON_AddStringToObject(d, "availabilityTopic", s_topic_status);
-    cJSON_AddStringToObject(d, "availabilityPattern", "{{ online if value == online else offline }}");
+    cJSON_AddStringToObject(d, "availabilityTopic", s_topic_status); // LWT payload is online/offline: no pattern needed
     cJSON_AddStringToObject(root, "action", "updateDevice");
     cJSON_AddStringToObject(root, "device", systemCfg.deviceId);
 
     char *js = cJSON_PrintUnformatted(root);
     if (js)
     {
-        snprintf(topic_cmd, sizeof(topic_cmd), "%s/command/custom", mqttCfg.homedPrefix);
-        suspendable_publish(c, topic_cmd, js, 0, 0); // a command: not retained
+        snprintf(buf, sizeof(buf), "%s/command/custom", mqttCfg.homedPrefix);
+        suspendable_publish(c, buf, js, 0, 0); // a command: not retained
         free(js);
     }
     cJSON_Delete(root);

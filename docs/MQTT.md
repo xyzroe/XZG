@@ -34,4 +34,15 @@ Note: HA keeps the entity ids of a previously registered `unique_id`; after an u
 
 ## HOMEd Custom
 
-`<homed>/command/custom` `updateDevice` registers `temperature` plus switches `switch`..`switch_6` (Restart radio, Enter bootloader, Router rejoin, Restart ESP, Night mode, Power LED off, USB LED off) that publish to the `cmd/*` topics above.
+On connect the gateway sends one `updateDevice` command to `<homed>/command/custom` (device id = lowercased device name, `real: true`, availability = `<topic>/status`, no pattern needed for `online`/`offline`). Expose types and option keys follow HOMEd `expose.json`; labels are in `options.<name>.title`.
+
+| Expose | HOMEd type | State field | Control (`<topic>/cmd/...`) |
+| --- | --- | --- | --- |
+| `temperature` | sensor (°C) | `temp` | |
+| `cpuLoad` (%), `freeHeap` (kB), `uptime` (s), `clients`, `rssi` (dBm, Wi-Fi only), `reconnects` | sensor | `cpu`, `heap`, `uptime`, `clients`, `rssi`, `reconn` | |
+| `ipAddress`, `connection`, `firmware`, `radioFirmware` | sensor (text) | `ip`, `link`, `ver`, `radio` | |
+| `nightActive` | binary | `nightOn` | |
+| `nightMode`, `powerLedOff`, `usbLedOff` | toggle (true/false) | `night`, `ledPwr`, `ledUsb` | `night`, `ledpwr`, `ledusb` |
+| `restart`, `radioReset`, `radioBootloader`, `routerRejoin` | button | | `restart`, `rst`, `bsl`, `rejoin` |
+
+Bindings are keyed by property name, so a HOMEd control (`<homed>/td/custom/<id>` `{"nightMode":true}`) is forwarded as `true`/`false` to the matching `cmd` topic.
