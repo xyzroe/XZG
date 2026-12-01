@@ -311,7 +311,6 @@ static esp_err_t download_get_handler(httpd_req_t *req)
 
     ESP_LOGD(TAG_web, "File GET %s", req->uri);
 
-    // cors_handler(req);
     char filepath[FILE_PATH_MAX];
     struct stat file_stat;
 
