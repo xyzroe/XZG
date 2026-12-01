@@ -4086,6 +4086,7 @@ function blePoll() {
   const origFetch = window.fetch;
   window.fetch = (...a) => origFetch(...a).then((r) => (r.status === 401 && toLogin(), r));
   $(function () {
+    $(".curYear").text(new Date().getFullYear()); // footer: 2024-<this year>
     if (window.location.pathname.startsWith("/login") && /[?&]e=1/.test(window.location.search)) {
       setTimeout(() => $("#messageTxt").text(i18next.t("p.lo.mwc")), 600);
     }
