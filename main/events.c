@@ -73,7 +73,7 @@ static void append_pair(char **buf, size_t *len, const char *key, const cJSON *v
         char *nb = realloc(*buf, *len + n + 1);
         if (!nb)
         {
-            ESP_LOGW("events", "realloc(%u) failed, free=%u largest=%u", (unsigned)(*len + n + 1),
+            ESP_LOGW(TAG, "realloc %u failed, free=%u max=%u", (unsigned)(*len + n + 1),
                      (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
             free(add);
             return;
@@ -86,6 +86,15 @@ static void append_pair(char **buf, size_t *len, const char *key, const cJSON *v
 }
 
 static const char FINISH[] = "event: root_update\ndata: finish\n\n";
+
+static void add_finish(char **buf, size_t *len)
+{
+    if (!*buf)
+        return;
+    *buf = realloc(*buf, *len + sizeof(FINISH));
+    memcpy(*buf + *len, FINISH, sizeof(FINISH));
+    *len += sizeof(FINISH) - 1;
+}
 
 static void events_task(void *arg)
 {
@@ -112,18 +121,8 @@ static void events_task(void *arg)
             if (!old || !cJSON_Compare(old, it, true))
                 append_pair(&diff, &dl, it->string, it);
         }
-        if (full)
-        {
-            full = realloc(full, fl + sizeof(FINISH));
-            memcpy(full + fl, FINISH, sizeof(FINISH));
-            fl += sizeof(FINISH) - 1;
-        }
-        if (diff)
-        {
-            diff = realloc(diff, dl + sizeof(FINISH));
-            memcpy(diff + dl, FINISH, sizeof(FINISH));
-            dl += sizeof(FINISH) - 1;
-        }
+        add_finish(&full, &fl);
+        add_finish(&diff, &dl);
 
         xSemaphoreTake(s_lock, portMAX_DELAY);
         for (int i = 0; i < MAX_SSE; i++)
@@ -163,7 +162,7 @@ static esp_err_t events_handler(httpd_req_t *req)
     xSemaphoreGive(s_lock);
     if (slot < 0)
     {
-        ESP_LOGW(TAG, "too many event clients");
+        ESP_LOGW(TAG, "too many clients");
         return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "too many event clients");
     }
     httpd_req_t *copy = NULL;
