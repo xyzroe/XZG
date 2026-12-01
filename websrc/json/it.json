@@ -281,7 +281,6 @@
       "egu": "Aggiornamento Git ESP32",
       "fb": "Navigatore di file",
       "fm": "Modalità flash",
-      "fn": "Nome del file",
       "fr": "Ripristino delle impostazioni di fabbrica",
       "ilfg": "Installa l'ultima versione",
       "lb": "lampeggiante...",
@@ -291,7 +290,6 @@
       "pwr": "Energia",
       "rr": "Riconnessione del router",
       "rst": "Riavvia",
-      "s": "Misurare",
       "sc": "Controllo del sistema",
       "saf": "Mostra i firmware disponibili"
     },

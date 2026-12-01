@@ -281,7 +281,6 @@
       "egu": "Actualización de Git ESP32",
       "fb": "Explorador de archivos",
       "fm": "Modo flash",
-      "fn": "Nombre del archivo",
       "fr": "Restablecimiento de fábrica",
       "ilfg": "Instalar última versión",
       "lb": "parpadeando...",
@@ -291,7 +290,6 @@
       "pwr": "Alimentación",
       "rr": "Reconexión del enrutador",
       "rst": "Reiniciar",
-      "s": "Tamaño",
       "sc": "Control del sistema",
       "saf": "Mostrar firmwares disponibles"
     },

@@ -281,7 +281,6 @@
       "egu": "Atualização do Git ESP32",
       "fb": "Navegador de arquivos",
       "fm": "Modo de flash",
-      "fn": "Nome do arquivo",
       "fr": "Restauração de fábrica",
       "ilfg": "Instalar mais recente",
       "lb": "piscando...",
@@ -291,7 +290,6 @@
       "pwr": "Poder",
       "rr": "Reconectar roteador",
       "rst": "Reiniciar",
-      "s": "Tamanho",
       "sc": "Controle de sistema",
       "saf": "Mostrar firmwares disponíveis"
     },

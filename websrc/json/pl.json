@@ -281,7 +281,6 @@
       "egu": "ESP32",
       "fb": "Przeglądarka plików",
       "fm": "Tryb flash",
-      "fn": "Nazwa pliku",
       "fr": "Przywrócenie ustawień fabrycznych",
       "ilfg": "Zainstaluj najnowsze",
       "lb": "migający...",
@@ -291,7 +290,6 @@
       "pwr": "Zasilanie",
       "rr": "Ponowne połączenie z routerem",
       "rst": "Uruchom ponownie",
-      "s": "Rozmiar",
       "sc": "Sterowanie systemem",
       "saf": "Pokaż dostępne oprogramowanie sprzętowe"
     },
