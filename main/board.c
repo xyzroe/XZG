@@ -378,6 +378,7 @@ void board_detect(ThisConfigStruct *cfg)
     cJSON *cands = cJSON_CreateArray();
     const cJSON *first = NULL;
     uart_role_t detected_role = UART_ROLE_RAW;
+    int first_rst = -1, first_bsl = -1;
 
     if (root)
     {
@@ -444,12 +445,13 @@ void board_detect(ThisConfigStruct *cfg)
 
         // Pass 2: Zigbee radio on the board's UART pins (ZNP / EZSP). Same pin pair = one probe.
         int *ptx = calloc(40, sizeof(int)), *prx = calloc(40, sizeof(int));
-        uart_role_t *prole = calloc(40, sizeof(uart_role_t));
-        if (!ptx || !prx || !prole)
+        uart_role_t *prole = calloc(40, sizeof(uart_role_t)), *pwant = calloc(40, sizeof(uart_role_t));
+        if (!ptx || !prx || !prole || !pwant)
         {
             free(ptx);
             free(prx);
             free(prole);
+            free(pwant);
             free(cl);
             goto done;
         }
@@ -459,7 +461,7 @@ void board_detect(ThisConfigStruct *cfg)
         for (int i = 0; i < cc; i++)
         {
             int k = 0;
-            while (k < pc && !(ptx[k] == cl[i].tx && prx[k] == cl[i].rx))
+            while (k < pc && !(ptx[k] == cl[i].tx && prx[k] == cl[i].rx && pwant[k] == cl[i].want))
             {
                 k++;
             }
@@ -467,7 +469,8 @@ void board_detect(ThisConfigStruct *cfg)
             {
                 ptx[pc] = cl[i].tx;
                 prx[pc] = cl[i].rx;
-                prole[pc] = zb_autodetect_role(cl[i].tx, cl[i].rx, cl[i].rst, cl[i].bsl);
+                pwant[pc] = cl[i].want;
+                prole[pc] = zb_autodetect_role(cl[i].tx, cl[i].rx, cl[i].rst, cl[i].bsl, cl[i].want);
                 pc++;
             }
             anyRadio |= prole[k] != UART_ROLE_RAW;
@@ -475,7 +478,7 @@ void board_detect(ThisConfigStruct *cfg)
         for (int i = 0; i < cc; i++)
         {
             int k = 0;
-            while (!(ptx[k] == cl[i].tx && prx[k] == cl[i].rx))
+            while (!(ptx[k] == cl[i].tx && prx[k] == cl[i].rx && pwant[k] == cl[i].want))
             {
                 k++;
             }
@@ -501,12 +504,19 @@ void board_detect(ThisConfigStruct *cfg)
             {
                 first = cl[i].b;
                 detected_role = got;
+                first_rst = cl[i].rst;
+                first_bsl = cl[i].bsl;
             }
         }
         free(ptx);
         free(prx);
         free(prole);
+        free(pwant);
         free(cl);
+        if (first && detected_role == UART_ROLE_ZSTACK)
+        {
+            zb_autodetect_restore(first_rst, first_bsl);
+        }
     }
 done:
 

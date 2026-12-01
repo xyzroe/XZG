@@ -100,7 +100,28 @@ static void idle_pin(int pin, bool hold)
     }
 }
 
-uart_role_t zb_autodetect_role(int tx, int rx, int rst, int bsl)
+void zb_autodetect_restore(int rst, int bsl)
+{
+    // The probes of the other candidates can have pulsed this board's RST through a foreign UART TX pin with BSL
+    // floating, which leaves a TI chip in its ROM loader (silent until the next reset).
+    if (bsl >= 0 && GPIO_IS_VALID_OUTPUT_GPIO(bsl))
+    {
+        gpio_reset_pin(bsl);
+        gpio_set_direction(bsl, GPIO_MODE_INPUT_OUTPUT);
+        gpio_set_level(bsl, 1);
+    }
+    if (rst >= 0 && GPIO_IS_VALID_OUTPUT_GPIO(rst))
+    {
+        gpio_reset_pin(rst);
+        gpio_set_direction(rst, GPIO_MODE_INPUT_OUTPUT);
+        gpio_set_level(rst, 0);
+        vTaskDelay(pdMS_TO_TICKS(100));
+        gpio_set_level(rst, 1);
+    }
+    vTaskDelay(pdMS_TO_TICKS(1500)); // application boot; the lines stay driven idle until zb_ctl_init takes over
+}
+
+uart_role_t zb_autodetect_role(int tx, int rx, int rst, int bsl, uart_role_t want)
 {
     uart_role_t role = UART_ROLE_RAW;
     idle_pin(bsl, true); // BSL idle BEFORE reset is released: a TI chip leaving reset with BSL low stays in its ROM loader
@@ -109,17 +130,17 @@ uart_role_t zb_autodetect_role(int tx, int rx, int rst, int bsl)
     static const int bauds[] = {115200, 460800};
     for (int pass = 0; pass < 1 && role == UART_ROLE_RAW; pass++)
     {
-        for (int i = 0; i < 2 && role == UART_ROLE_RAW; i++)
+        for (int i = 0; i < (want == UART_ROLE_ZSTACK ? 1 : 2) && role == UART_ROLE_RAW; i++)
         {
         if (!probe_open(tx, rx, bauds[i]))
         {
             break;
         }
-        if (i == 0 && znp_alive())
+        if (i == 0 && want != UART_ROLE_EZSP && znp_alive())
         {
             role = UART_ROLE_ZSTACK;
         }
-        else if (ezsp_alive())
+        else if (want != UART_ROLE_ZSTACK && ezsp_alive())
         {
             role = UART_ROLE_EZSP;
         }
