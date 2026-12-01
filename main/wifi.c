@@ -47,7 +47,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
         }
         break;
     case WIFI_EVENT_AP_STACONNECTED:
-        ESP_LOGI(__func__, "AP: client connected");
+        ESP_LOGI(__func__, "AP client connected");
         break;
     default:
         break;
@@ -59,7 +59,7 @@ static void ip_event_handler(void *arg, esp_event_base_t event_base, int32_t eve
     if (event_id == IP_EVENT_STA_GOT_IP)
     {
         ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
-        ESP_LOGI(__func__, "Wi-Fi IP " IPSTR, IP2STR(&event->ip_info.ip));
+        ESP_LOGI(__func__, "IP " IPSTR, IP2STR(&event->ip_info.ip));
         vars.connectedWifi = true;
         print_routing_table();
     }
@@ -129,7 +129,7 @@ bool start_wifi(void)
             wifi_start_ap();
         }
         // driver (~36 KB heap) is initialised lazily by the AP fallback or a scan request
-        ESP_LOGI(__func__, "Wi-Fi STA disabled");
+        ESP_LOGI(__func__, "STA disabled");
         return false;
     }
     wifi_init_once();
@@ -147,7 +147,7 @@ bool start_wifi(void)
         wifi_start_ap();
     }
     wifi_ensure_started();
-    ESP_LOGI(__func__, "Wi-Fi STA connecting to '%s'", networkCfg.wifiSsid);
+    ESP_LOGI(__func__, "STA connecting to '%s'", networkCfg.wifiSsid);
     return true;
 }
 
@@ -220,11 +220,11 @@ void wifi_start_ap(void)
     }
     if (ap_bridged)
     {
-        ESP_LOGW(__func__, "Access point '%s' started, bridged to Ethernet", (char *)ap.ap.ssid);
+        ESP_LOGW(__func__, "AP '%s' up, bridged to ETH", (char *)ap.ap.ssid);
     }
     else
     {
-        ESP_LOGW(__func__, "Access point '%s' started, http://192.168.4.1", (char *)ap.ap.ssid);
+        ESP_LOGW(__func__, "AP '%s' up, 192.168.4.1", (char *)ap.ap.ssid);
     }
 }
 

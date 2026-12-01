@@ -21,11 +21,6 @@ static esp_netif_t *eth_netif = NULL; // ETH netif, or the bridge netif (br0) th
 static bool bridge_active = false;
 static esp_netif_t *bridge_port = NULL; // the ETH port of the bridge (apMode 2)
 
-bool eth_bridge_active(void)
-{
-    return bridge_active;
-}
-
 static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     switch (event_id)
@@ -41,11 +36,11 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
             esp_netif_bridge_add_port(eth_netif, bridge_port);
         }
         esp_netif_create_ip6_linklocal(eth_netif);
-        ESP_LOGI(__func__, "Ethernet link up, %d Mbps", vars.ethSpeed);
+        ESP_LOGI(__func__, "link up %d Mbps", vars.ethSpeed);
         break;
     case ETHERNET_EVENT_DISCONNECTED:
         vars.connectedEther = false;
-        ESP_LOGI(__func__, "Ethernet link down");
+        ESP_LOGI(__func__, "link down");
         break;
     default:
         break;
@@ -205,13 +200,13 @@ bool eth_start(const EthConfig *cfg)
 {
     if (eth_handle != NULL)
     {
-        ESP_LOGW(__func__, "Ethernet already started");
+        ESP_LOGW(__func__, "already started");
         return true;
     }
     esp_err_t err = eth_install(cfg, &eth_handle);
     if (err != ESP_OK)
     {
-        ESP_LOGE(__func__, "Ethernet init failed (%s): %s addr %d mdc %d mdio %d pwr %d clk %s", esp_err_to_name(err),
+        ESP_LOGE(__func__, "init failed (%s): %s addr %d mdc %d mdio %d pwr %d clk %s", esp_err_to_name(err),
                  board_phy_name(cfg->phyType), cfg->addr, cfg->mdcPin, cfg->mdiPin, cfg->pwrPin, board_clk_name(cfg->clkMode));
         eth_release_pins(cfg);
         return false;
@@ -243,13 +238,13 @@ bool eth_start(const EthConfig *cfg)
         ESP_ERROR_CHECK(esp_netif_br_glue_add_port(glue, port));
         if (wifi_bridge_add_ap_port(glue) != ESP_OK)
         {
-            ESP_LOGE(__func__, "Wi-Fi AP port for the bridge failed");
+            ESP_LOGE(__func__, "bridge AP port failed");
         }
         ESP_ERROR_CHECK(esp_netif_attach(eth_netif, glue));
         bool promisc = true; // the lwIP bridge forwards by MAC, so the MAC must pass everything
         esp_eth_ioctl(eth_handle, ETH_CMD_S_PROMISCUOUS, &promisc);
         bridge_active = true;
-        ESP_LOGI(__func__, "Ethernet bridged with the access point");
+        ESP_LOGI(__func__, "bridged with AP");
     }
     else
     {
@@ -274,32 +269,24 @@ bool eth_start(const EthConfig *cfg)
     {
         strlcpy(vars.ethMac, mac_str, sizeof(vars.ethMac));
     }
-    ESP_LOGI(__func__, "Ethernet started, MAC %s", vars.ethMac);
+    ESP_LOGI(__func__, "started, MAC %s", vars.ethMac);
     return true;
 }
 
-const char *getEthMacAddress() // esp_eth_handle_t *eth_handle)
+const char *getEthMacAddress()
 {
-    ESP_LOGW(__func__, "try to get MAC address");
-    // Получаем MAC-адрес
     uint8_t mac_addr[6];
     esp_err_t ret = esp_eth_ioctl(eth_handle, ETH_CMD_G_MAC_ADDR, mac_addr);
     if (ret != ESP_OK)
     {
-        ESP_LOGE(__func__, "Failed to get MAC address: %s", esp_err_to_name(ret));
+        ESP_LOGE(__func__, "MAC read failed: %s", esp_err_to_name(ret));
         return NULL;
     }
-    ESP_LOGI(__func__, "MAC address: %02X:%02X:%02X:%02X:%02X:%02X",
-             mac_addr[0], mac_addr[1], mac_addr[2],
-             mac_addr[3], mac_addr[4], mac_addr[5]);
-
-    // Форматируем MAC в строку (XX:XX:XX:XX:XX:XX)
     static char mac_str[18];
     snprintf(mac_str, sizeof(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X",
              mac_addr[0], mac_addr[1], mac_addr[2],
              mac_addr[3], mac_addr[4], mac_addr[5]);
 
-    ESP_LOGI(__func__, "Formatted MAC address: %s", mac_str);
     return mac_str;
 }
 
