@@ -1,3 +1,4 @@
+#include "chip.h"
 #include "access.h"
 #include "captive.h"
 #include "api.h"
@@ -578,7 +579,7 @@ cJSON *getRootData(bool update_only)
     }
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
-    cJSON_AddStringToObject(json, "idfVersion", esp_get_idf_version());
+    cJSON_AddStringToObject(json, "idfVersion", chip_idf_info());
     cJSON_AddBoolToObject(json, "mqConnect", vars.mqttConn);
     cJSON_AddStringToObject(json, "mqBroker", mqttCfg.enable ? mqttCfg.server : "-");
     mqtt_stats_t mq;

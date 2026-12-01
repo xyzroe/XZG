@@ -1,3 +1,4 @@
+#include "chip.h"
 #include "access.h"
 #include "partmgr.h"
 #include "api.h"
@@ -115,7 +116,7 @@ static cJSON *app_json(const char *label)
         cJSON_AddStringToObject(o, "project", d.project_name);
         cJSON_AddStringToObject(o, "date", d.date);
         cJSON_AddStringToObject(o, "time", d.time);
-        cJSON_AddStringToObject(o, "idf", d.idf_ver);
+        cJSON_AddStringToObject(o, "idf", p == esp_ota_get_running_partition() ? chip_idf_info() : d.idf_ver); // other slots: only the IDF tag is in the image header
     }
     esp_ota_img_states_t st;
     cJSON_AddStringToObject(o, "state", esp_ota_get_state_partition(p, &st) == ESP_OK ? state_str(st) : "undefined");
@@ -140,7 +141,7 @@ static esp_err_t partinfo_get(httpd_req_t *req)
 {
     cJSON *root = cJSON_CreateObject();
     cJSON_AddStringToObject(root, "fw", VERSION);
-    cJSON_AddStringToObject(root, "idf", esp_get_idf_version());
+    cJSON_AddStringToObject(root, "idf", chip_idf_info());
     cJSON_AddStringToObject(root, "chip", get_chip_model());
     cJSON_AddStringToObject(root, "board", hwConfig.board);
     cJSON_AddStringToObject(root, "reset", reset_reason_str());

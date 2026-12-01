@@ -1,3 +1,4 @@
+#include "esp_system.h"
 #include "chip.h"
 #include "soc/soc_caps.h"
 #include "sdkconfig.h"
@@ -128,4 +129,20 @@ int chip_cpu_load(void)
         last_us = now;
     }
     return load;
+}
+
+const char *chip_idf_info(void)
+{
+    static char buf[64];
+    if (!buf[0])
+    {
+#ifdef XZG_IDF_REV
+        const char *rev = XZG_IDF_REV;
+#else
+        const char *rev = "";
+#endif
+        snprintf(buf, sizeof(buf), "%s%s%s%s, GCC %s", esp_get_idf_version(), rev[0] ? " (" : "", rev, rev[0] ? ")" : "",
+                 __VERSION__);
+    }
+    return buf;
 }

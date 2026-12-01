@@ -10,6 +10,20 @@ execute_process(
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 )
 
+# One firmware version string everywhere (web root, firmware slots, mDNS, backup): "YYYYMMDD (<git short>[-dirty])".
+# Set before project(): it becomes the app description version shown in the slot list and is also the VERSION macro.
+string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
+execute_process(COMMAND git describe --always --dirty --abbrev=7 --exclude "*"
+                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE XZG_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET)
+if(NOT XZG_GIT_REV)
+    set(XZG_GIT_REV "nogit")
+endif()
+set(PROJECT_VER "${XZG_BUILD_DATE} (${XZG_GIT_REV})")
+# ESP-IDF checkout commit for the detailed IDF version
+execute_process(COMMAND git -C $ENV{IDF_PATH} rev-parse --short=7 HEAD
+                OUTPUT_VARIABLE XZG_IDF_REV OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 project(XZG_esp-idf)

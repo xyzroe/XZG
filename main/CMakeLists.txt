@@ -45,6 +45,5 @@ littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
 
 
 
-# Firmware version = build date (YYYYMMDD), overrides const/version.h
-string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
-target_compile_definitions(${COMPONENT_LIB} PRIVATE VERSION="${XZG_BUILD_DATE}")
+# Firmware version "YYYYMMDD (git)" = PROJECT_VER from the top-level CMakeLists, overrides const/version.h
+target_compile_definitions(${COMPONENT_LIB} PRIVATE VERSION="${PROJECT_VER}" XZG_IDF_REV="${XZG_IDF_REV}")
