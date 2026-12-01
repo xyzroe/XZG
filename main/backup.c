@@ -1,3 +1,4 @@
+#include "access.h"
 #include "backup.h"
 #include "api.h"
 #include "config.h"
@@ -114,6 +115,6 @@ esp_err_t backup_register(httpd_handle_t server)
 {
     static const httpd_uri_t get = {.uri = "/backup", .method = HTTP_GET, .handler = backup_get};
     static const httpd_uri_t post = {.uri = "/restore", .method = HTTP_POST, .handler = restore_post};
-    esp_err_t err = httpd_register_uri_handler(server, &get);
-    return err ? err : httpd_register_uri_handler(server, &post);
+    esp_err_t err = access_register(server, &get);
+    return err ? err : access_register(server, &post);
 }

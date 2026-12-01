@@ -8,6 +8,7 @@
 #include "freertos/task.h"
 
 #include "board.h"
+#include "zb_autodetect.h"
 #include "eth.h"
 
 static const char *TAG = "board";
@@ -376,6 +377,7 @@ void board_detect(ThisConfigStruct *cfg)
     cJSON *root = boards_load();
     cJSON *cands = cJSON_CreateArray();
     const cJSON *first = NULL;
+    uart_role_t detected_role = UART_ROLE_RAW;
 
     if (root)
     {
@@ -391,43 +393,122 @@ void board_detect(ThisConfigStruct *cfg)
         }
         release_pwr_pins(variants, varCnt);
 
+        // Pass 1: ETH + button candidates. Boards without Ethernet are only considered when the radio answers.
+        typedef struct { const cJSON *b; char name[32]; int tx, rx, rst, bsl; uart_role_t want; bool noEth; } cand_t;
+        cand_t *cl = calloc(40, sizeof(cand_t)); // heap: the main task stack is small
+        if (!cl)
+        {
+            goto done;
+        }
+        int cc = 0;
         const cJSON *b;
         cJSON_ArrayForEach(b, cJSON_GetObjectItem(root, "boards"))
         {
             ThisConfigStruct c;
             board_cfg_defaults(&c);
             board_cfg_from_json(&c, b);
-            if (c.eth.phyType == ETH_PHY_NONE)
+            bool noEth = c.eth.phyType == ETH_PHY_NONE;
+            if (!noEth)
             {
-                // Without Zigbee probing, boards without Ethernet can't be told apart
-                continue;
-            }
-
-            int idx = -1;
-            for (int i = 0; i < varCnt && idx < 0; i++)
-            {
-                if (eth_cfg_equal(&variants[i], &c.eth))
+                int idx = -1;
+                for (int i = 0; i < varCnt && idx < 0; i++)
                 {
-                    idx = i;
+                    if (eth_cfg_equal(&variants[i], &c.eth))
+                    {
+                        idx = i;
+                    }
+                }
+                if (idx < 0 || !result[idx])
+                {
+                    continue;
+                }
+                if (!button_ok(&c.mist))
+                {
+                    ESP_LOGI(TAG, "%s: button pin %d check failed", c.board, c.mist.btnPin);
+                    continue;
                 }
             }
-            if (idx < 0 || !result[idx])
+            if (cc < 40)
             {
-                continue;
-            }
-            if (!button_ok(&c.mist))
-            {
-                ESP_LOGI(TAG, "%s: button pin %d check failed", c.board, c.mist.btnPin);
-                continue;
-            }
-            ESP_LOGI(TAG, "Candidate: %s", c.board);
-            cJSON_AddItemToArray(cands, cJSON_CreateString(c.board));
-            if (!first)
-            {
-                first = b;
+                strlcpy(cl[cc].name, c.board, sizeof(cl[cc].name));
+                cl[cc].b = b;
+                cl[cc].tx = c.uart1.txPin;
+                cl[cc].rx = c.uart1.rxPin;
+                cl[cc].rst = c.uart1.rstPin;
+                cl[cc].bsl = c.uart1.bslPin;
+                cl[cc].want = c.uart1.uartRole; // explicit "role" in boards.json, else RAW (= any)
+                cl[cc].noEth = noEth;
+                cc++;
             }
         }
+
+        // Pass 2: Zigbee radio on the board's UART pins (ZNP / EZSP). Same pin pair = one probe.
+        int *ptx = calloc(40, sizeof(int)), *prx = calloc(40, sizeof(int));
+        uart_role_t *prole = calloc(40, sizeof(uart_role_t));
+        if (!ptx || !prx || !prole)
+        {
+            free(ptx);
+            free(prx);
+            free(prole);
+            free(cl);
+            goto done;
+        }
+        int pc = 0;
+        bool anyRadio = false;
+        detected_role = UART_ROLE_RAW;
+        for (int i = 0; i < cc; i++)
+        {
+            int k = 0;
+            while (k < pc && !(ptx[k] == cl[i].tx && prx[k] == cl[i].rx))
+            {
+                k++;
+            }
+            if (k == pc)
+            {
+                ptx[pc] = cl[i].tx;
+                prx[pc] = cl[i].rx;
+                prole[pc] = zb_autodetect_role(cl[i].tx, cl[i].rx, cl[i].rst, cl[i].bsl);
+                pc++;
+            }
+            anyRadio |= prole[k] != UART_ROLE_RAW;
+        }
+        for (int i = 0; i < cc; i++)
+        {
+            int k = 0;
+            while (!(ptx[k] == cl[i].tx && prx[k] == cl[i].rx))
+            {
+                k++;
+            }
+            uart_role_t got = prole[k];
+            bool keep = true;
+            if (anyRadio)
+            {
+                // some radio answered somewhere: keep only boards whose pins answer and whose role fits
+                keep = got != UART_ROLE_RAW && (cl[i].want == UART_ROLE_RAW || cl[i].want == got);
+            }
+            else
+            {
+                keep = !cl[i].noEth; // silent radio: ETH match only
+            }
+            if (!keep)
+            {
+                ESP_LOGI(TAG, "%s: dropped by Zigbee check (radio role %d, expected %d)", cl[i].name, got, cl[i].want);
+                continue;
+            }
+            ESP_LOGI(TAG, "Candidate: %s (radio role %d)", cl[i].name, got);
+            cJSON_AddItemToArray(cands, cJSON_CreateString(cl[i].name));
+            if (!first)
+            {
+                first = cl[i].b;
+                detected_role = got;
+            }
+        }
+        free(ptx);
+        free(prx);
+        free(prole);
+        free(cl);
     }
+done:
 
     int cnt = cJSON_GetArraySize(cands);
     uint8_t tempOffset = cfg->tempOffset;
@@ -436,6 +517,10 @@ void board_detect(ThisConfigStruct *cfg)
     if (cnt > 0)
     {
         board_cfg_from_json(cfg, first);
+        if (detected_role != UART_ROLE_RAW)
+        {
+            cfg->uart1.uartRole = detected_role;
+        }
         cfg->status = cnt == 1 ? HW_AUTO : HW_CONFIRM;
     }
     else

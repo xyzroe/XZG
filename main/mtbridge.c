@@ -7,6 +7,7 @@
 //   /gpio  - raw pin set for /gl-exported paths
 //   /gl    - exported control pin list for MT BSL/RST templates
 // Plain http only, no TLS anywhere (per project decision).
+#include "access.h"
 #include "mtbridge.h"
 
 #include "esp_http_server.h"
@@ -261,7 +262,7 @@ void mtbridge_start(void)
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++)
     {
-        if (httpd_register_uri_handler(server, &uris[i]) != ESP_OK)
+        if (access_register(server, &uris[i]) != ESP_OK)
         {
             ESP_LOGE(TAG, "register %s failed", uris[i].uri);
         }

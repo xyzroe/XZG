@@ -1,3 +1,4 @@
+#include "access.h"
 #include "captive.h"
 #include "api.h"
 #include "wg.h"
@@ -66,6 +67,7 @@ typedef struct
 
 */
 static const uri_filepath_map_t uri_filepath_map[] = {
+    {"/login", "/html/login.html"},
     // Images files
     /*{"/logo.svg", "/img/logo.svg"},
     {"/icons.svg", "/img/icons.svg"},*/
@@ -786,6 +788,7 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddBoolToObject(json, "hwBtnIs", vars.hwBtnIs);
         cJSON_AddBoolToObject(json, "hwLedUsbIs", vars.hwLedUsbIs);
         cJSON_AddBoolToObject(json, "hwLedPwrIs", vars.hwLedPwrIs);
+        serializeAccessConfigToJson(&accessCfg, json);
         break;
     case API_PAGE_NETWORK:
         json = cJSON_CreateObject();
@@ -1362,6 +1365,12 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         {
             restart = true;
         }
+        const char *accErr = access_update_from_form(form, access_req_ip(req));
+        if (accErr)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, accErr);
+        }
         cJSON *cfg = cJSON_CreateObject();
         serializeSystemConfigToJson(&systemCfg, cfg);
         // the page names the zone field timeZoneName; unchecked checkboxes are absent from the form
@@ -1500,23 +1509,24 @@ esp_err_t api_init(httpd_handle_t server)
     file_download.user_ctx = server_data;
     api_get_uri.user_ctx = server_data;
 
-    CHECK(httpd_register_uri_handler(server, &cors_options_uri));
+    CHECK(access_register_public(server, &cors_options_uri));
+    CHECK(access_init(server));
     CHECK(events_register(server));
     CHECK(netlog_register(server));
     CHECK(backup_register(server));
     CHECK(fsapi_register(server));
     CHECK(partmgr_register(server));
     CHECK(captive_register(server)); // before the catch-all file handler
-    CHECK(httpd_register_uri_handler(server, &api_get_uri));
-    CHECK(httpd_register_uri_handler(server, &save_params_uri));
+    CHECK(access_register(server, &api_get_uri));
+    CHECK(access_register(server, &save_params_uri));
     CHECK(ota_register(server));
     CHECK(mtproxy_register(server));
     CHECK(wsbridge_register(server));
-    CHECK(httpd_register_uri_handler(server, &file_download));
+    CHECK(access_register_public(server, &file_download));
 
-    // CHECK(httpd_register_uri_handler(server, &save_element));
-    // CHECK(httpd_register_uri_handler(server, &ota_firmware_update));
-    // CHECK(httpd_register_uri_handler(server, &save_config));
+    // CHECK(access_register(server, &save_element));
+    // CHECK(access_register(server, &ota_firmware_update));
+    // CHECK(access_register(server, &save_config));
 
     return ESP_OK;
 }

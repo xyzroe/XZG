@@ -1,3 +1,4 @@
+#include "access.h"
 #include <stdio.h>
 #include <string.h>
 #include "esp_log.h"
@@ -88,6 +89,7 @@ void app_main(void)
     loadMqttConfig(&mqttCfg);
     loadVpnConfig(&vpnCfg);
     loadLogConfig(&logCfg);
+    loadAccessConfig(&accessCfg);
     loadBleProxyConfig(&bleProxyCfg);
     make_device_id(); // before BLE: the ESPHome node name comes from it
     ble_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments

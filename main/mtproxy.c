@@ -1,3 +1,4 @@
+#include "access.h"
 #include "mtproxy.h"
 #include "mtbridge.h"
 #include "config.h"
@@ -142,10 +143,10 @@ static const httpd_uri_t mt_get_uri = {.uri = "/mt/*", .method = HTTP_GET, .hand
 
 esp_err_t mtproxy_register(httpd_handle_t server)
 {
-    if (httpd_register_uri_handler(server, &mdns_uri) != ESP_OK ||
-        httpd_register_uri_handler(server, &gl_uri) != ESP_OK)
+    if (access_register(server, &mdns_uri) != ESP_OK ||
+        access_register(server, &gl_uri) != ESP_OK)
     {
         return ESP_FAIL;
     }
-    return httpd_register_uri_handler(server, &mt_get_uri);
+    return access_register(server, &mt_get_uri);
 }

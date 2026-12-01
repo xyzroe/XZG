@@ -1,4 +1,5 @@
 #include "netlog.h"
+#include "access.h"
 #include "uarts.h"
 #include "per.h"
 #include "zb_ctl.h"
@@ -312,6 +313,11 @@ static void tcp_task(void *arg)
             struct sockaddr_in ca;
             socklen_t cl = sizeof(ca);
             int s = accept(ls, (struct sockaddr *)&ca, &cl);
+            if (s >= 0 && !access_fd_allowed(s, ACC_SVC_BRIDGE))
+            {
+                close(s);
+                s = -1;
+            }
             if (s >= 0)
             {
                 if (s_exclusive && uarts_clients() > 0)

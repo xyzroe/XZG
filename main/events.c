@@ -1,3 +1,4 @@
+#include "access.h"
 #include "esp_heap_caps.h"
 #include "events.h"
 #include "config.h"
@@ -193,5 +194,5 @@ esp_err_t events_register(httpd_handle_t server)
         s_lock = xSemaphoreCreateMutex();
     if (!s_task)
         xTaskCreate(events_task, "events", 4096, NULL, 4, &s_task);
-    return httpd_register_uri_handler(server, &events_uri);
+    return access_register(server, &events_uri);
 }

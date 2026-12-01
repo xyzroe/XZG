@@ -130,6 +130,24 @@
           "du": "Disable"
         },
         "ai": "Auto install updates (ESP32 and Zigbee)"
+      },
+      "auth": {
+        "desc": "Web login",
+        "en": "Require login for the web interface",
+        "pass": "New password (empty = keep)",
+        "hint": "Browser form or HTTP Basic (curl -u user:pass). Saving signs all sessions out."
+      },
+      "acl": {
+        "desc": "IP access lists",
+        "en": "Enable access lists",
+        "allow": "Whitelist (only these may connect; empty = everybody)",
+        "deny": "Blacklist (always blocked)",
+        "svc": "Applies to services:",
+        "web": "Web interface, API, OTA",
+        "bridge": "TCP serial bridge ports",
+        "ws": "WebSocket / XZG-MT endpoints",
+        "ble": "Bluetooth proxy API (ESPHome)",
+        "hint": "IPv4 addresses or CIDR (192.168.1.0/24), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
       }
     },
     "ne": {

@@ -1,3 +1,4 @@
+#include "access.h"
 #include "captive.h"
 #include "config.h"
 #include "esp_log.h"
@@ -101,7 +102,7 @@ esp_err_t captive_register(httpd_handle_t server)
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++)
     {
         httpd_uri_t u = {.uri = uris[i], .method = HTTP_GET, .handler = probe_handler};
-        esp_err_t err = httpd_register_uri_handler(server, &u);
+        esp_err_t err = access_register_public(server, &u);
         if (err != ESP_OK)
         {
             return err;

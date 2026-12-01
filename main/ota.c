@@ -1,3 +1,4 @@
+#include "access.h"
 #include <string.h>
 #include "ota.h"
 #include "esp_log.h"
@@ -177,5 +178,5 @@ static esp_err_t update_handler(httpd_req_t *req)
 esp_err_t ota_register(httpd_handle_t server)
 {
     static const httpd_uri_t uri = {.uri = "/update", .method = HTTP_POST, .handler = update_handler};
-    return httpd_register_uri_handler(server, &uri);
+    return access_register(server, &uri);
 }

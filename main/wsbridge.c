@@ -1,3 +1,4 @@
+#include "access.h"
 #include "wsbridge.h"
 #include "uarts.h"
 #include "mtbridge.h"
@@ -181,5 +182,5 @@ static const httpd_uri_t ws_uri = {
 
 esp_err_t wsbridge_register(httpd_handle_t server)
 {
-    return httpd_register_uri_handler(server, &ws_uri);
+    return access_register(server, &ws_uri);
 }

@@ -1,3 +1,4 @@
+#include "access.h"
 #include "partmgr.h"
 #include "api.h"
 #include "cJSON.h"
@@ -236,7 +237,7 @@ esp_err_t partmgr_register(httpd_handle_t server)
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++)
     {
-        esp_err_t err = httpd_register_uri_handler(server, &uris[i]);
+        esp_err_t err = access_register(server, &uris[i]);
         if (err != ESP_OK)
         {
             return err;

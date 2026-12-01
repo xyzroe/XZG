@@ -4076,3 +4076,18 @@ function blePoll() {
     .catch(() => {})
     .finally(() => setTimeout(blePoll, 2000));
 }
+
+// Login (access.c): a 401 from any request sends the browser to the login form
+(function () {
+  const toLogin = () => {
+    if (!window.location.pathname.startsWith("/login")) window.location.href = "/login";
+  };
+  if (window.jQuery) $(document).ajaxError((e, xhr) => xhr.status === 401 && toLogin());
+  const origFetch = window.fetch;
+  window.fetch = (...a) => origFetch(...a).then((r) => (r.status === 401 && toLogin(), r));
+  $(function () {
+    if (window.location.pathname.startsWith("/login") && /[?&]e=1/.test(window.location.search)) {
+      setTimeout(() => $("#messageTxt").text(i18next.t("p.lo.mwc")), 600);
+    }
+  });
+})();

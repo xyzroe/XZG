@@ -8,6 +8,7 @@
 //  - MQTT reuses the device client (mqtt.c), SSE runs on the existing httpd (GET /log-stream);
 //  - lines a sink task logs itself never go back into that sink (no feedback loops).
 
+#include "access.h"
 #include <string.h>
 #include <stdatomic.h>
 #include <fcntl.h>
@@ -730,7 +731,7 @@ static const httpd_uri_t sse_uri = {.uri = "/log-stream", .method = HTTP_GET, .h
 
 esp_err_t netlog_register(httpd_handle_t server)
 {
-    return httpd_register_uri_handler(server, &sse_uri);
+    return access_register(server, &sse_uri);
 }
 
 // ---------- control ----------

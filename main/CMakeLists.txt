@@ -14,6 +14,8 @@ idf_component_register(
         zb_ctl.c
         chip.c
         zbprobe.c
+        access.c
+        zb_autodetect.c
         zbprobe_ezsp.c
         zb_bsl_ti.c
         radio_info.c

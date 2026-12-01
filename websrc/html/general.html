@@ -118,6 +118,34 @@
                     </div>
                 </div>
             </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#gear" /></svg><span data-i18n="p.ge.auth.desc"></span></div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3"><input class="form-check-input" id="accAuth" type="checkbox" name="accAuth"> <label class="form-check-label" for="accAuth" data-i18n="p.ge.auth.en"></label></div>
+                        <div class="mb-2"><input class="form-control" id="accUser" type="text" name="accUser" maxlength="32" autocomplete="off" data-i18n="c.user[placeholder]"></div>
+                        <div class="mb-2"><input class="form-control" id="accPass" type="password" name="accPass" maxlength="32" autocomplete="new-password" data-i18n="p.ge.auth.pass[placeholder]"></div>
+                        <div class="text-muted small" data-i18n="p.ge.auth.hint"></div>
+                        <div class="mt-2"><a href="/logout" data-i18n="l.lo"></a></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#globe2" /></svg><span data-i18n="p.ge.acl.desc"></span></div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3"><input class="form-check-input" id="accListEn" type="checkbox" name="accListEn"> <label class="form-check-label" for="accListEn" data-i18n="p.ge.acl.en"></label></div>
+                        <div class="mb-2"><label class="form-label" for="accAllow" data-i18n="p.ge.acl.allow"></label><input class="form-control" id="accAllow" type="text" name="accAllow" maxlength="255" placeholder="192.168.1.0/24, 10.0.0.5"></div>
+                        <div class="mb-2"><label class="form-label" for="accDeny" data-i18n="p.ge.acl.deny"></label><input class="form-control" id="accDeny" type="text" name="accDeny" maxlength="255" placeholder="203.0.113.7"></div>
+                        <div class="mb-1"><span data-i18n="p.ge.acl.svc"></span></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcWeb" type="checkbox" name="accSvcWeb"> <label class="form-check-label" for="accSvcWeb" data-i18n="p.ge.acl.web"></label></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcBridge" type="checkbox" name="accSvcBridge"> <label class="form-check-label" for="accSvcBridge" data-i18n="p.ge.acl.bridge"></label></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcWs" type="checkbox" name="accSvcWs"> <label class="form-check-label" for="accSvcWs" data-i18n="p.ge.acl.ws"></label></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcBle" type="checkbox" name="accSvcBle"> <label class="form-check-label" for="accSvcBle" data-i18n="p.ge.acl.ble"></label></div>
+                        <div class="text-muted small mt-2" data-i18n="p.ge.acl.hint"></div>
+                    </div>
+                </div>
+            </div>
             <div class="col-12 d-flex justify-content-center mb-4"><button type="submit"
                     class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
         </div>
