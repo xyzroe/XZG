@@ -694,6 +694,10 @@ function extractTime(dateStr) {
   }
 }
 
+// Ethernet PHY / clock-mode enums from the firmware (DP83848/RTL8201 have never been mapped here)
+const PHY_NAMES = { 0: "LAN8720", 1: "TLK110", 3: "IP101" };
+const CLK_MODES = { 0: "0_IN", 1: "0_OUT", 2: "16_OUT", 3: "17_OUT" };
+
 // RFC 5952 compression: lowercase hex, longest run of zero groups replaced with "::".
 function compressIPv6(addr) {
   if (typeof addr !== "string" || !addr.includes(":")) return addr;
@@ -723,13 +727,8 @@ function dataReplace(values, navOnly = false) {
     showCardDrawIcon(property, values);
     let $elements = navOnly ? $("nav.navbar [id='" + property + "'], .live-stats [id='" + property + "']") : $("[id='" + property + "']");
     if (property == "zbRole") {
-      if (values[property] == 1) {
-        document.querySelectorAll(".zfs_coordinator").forEach((card) => card.classList.add("selected"));
-      } else if (values[property] == 2) {
-        document.querySelectorAll(".zfs_router").forEach((card) => card.classList.add("selected"));
-      } else if (values[property] == 3) {
-        document.querySelectorAll(".zfs_thread").forEach((card) => card.classList.add("selected"));
-      }
+      const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
+      if (roleCls) document.querySelectorAll(roleCls).forEach((card) => card.classList.add("selected"));
     }
     if (property == "deviceId" && values[property]) {
       hostName = values[property];
@@ -749,50 +748,26 @@ function dataReplace(values, navOnly = false) {
     if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
       pinLive(property, values[property]); // SSE root_update, ~1 s
     }
-    if (property === "mqConnect") {
-      showDivById("ttMq");
-    }
-    if (property == "ethIPv6") {
-      showDivById("ethIPv6Row");
-    }
-    if (property == "u2cln") {
-      showDivById("u2box"); // second UART bridge exists
-    }
-    if (property == "espUpdAvail" && values[property] == 1) {
-      toastConstructor("espUpdAvail");
-    }
-    if (property == "rcpUpdAvail" && values[property] == 1) {
-      toastConstructor("rcpUpdAvail");
-    }
-    if (property == "zbFwSaved" && values[property] == 1) {
-      $('td[id="zigbeeFwRev"]').addClass("fst-italic");
-    }
-    if (property == "boardArray") {
-      // && values[property].startsWith("Multi")) {
-      modalConstructor("multiCfg", values[property]);
-    }
-    if (property == "no_eth" && values[property] == 1) {
-      $("#ethCfg").hide();
-    }
+    if (property == "ethIPv6") showDivById("ethIPv6Row");
+    if (property == "u2cln") showDivById("u2box"); // second UART bridge exists
+    if ((property == "espUpdAvail" || property == "rcpUpdAvail") && values[property] == 1) toastConstructor(property);
+    if (property == "zbFwSaved" && values[property] == 1) $('td[id="zigbeeFwRev"]').addClass("fst-italic");
+    if (property == "boardArray") modalConstructor("multiCfg", values[property]);
+    if (property == "no_eth" && values[property] == 1) $("#ethCfg").hide();
     $elements.map(function () {
       const elemType = $(this).prop("nodeName").toLowerCase();
       let valueToSet = values[property];
 
       const isIpValue = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(valueToSet);
-      const isMaskInPropertyName = property.toLowerCase().includes("mask");
-      let asHtml = isIpValue && !isMaskInPropertyName;
+      let asHtml = isIpValue && !property.toLowerCase().includes("mask");
 
-      if (isIpValue && !isMaskInPropertyName) {
+      if (asHtml) {
         valueToSet = '<a href="http://' + valueToSet + '">' + valueToSet + "</a>";
       }
 
       switch (property) {
         case "connectedSocketStatus": //clients
-          if (valueToSet) {
-            valueToSet = i18next.t("p.st.zbc.sccy", { count: valueToSet });
-          } else {
-            valueToSet = i18next.t("p.st.zbc.sccn");
-          }
+          valueToSet = valueToSet ? i18next.t("p.st.zbc.sccy", { count: valueToSet }) : i18next.t("p.st.zbc.sccn");
           break;
         case "espCpu":
           updateProgressBar("prgCpu", valueToSet, 0, 100);
@@ -815,14 +790,12 @@ function dataReplace(values, navOnly = false) {
           break;
         case "wifiRssi":
           updateProgressBar("prgRssi", valueToSet, -105, 0);
-          valueToSet = valueToSet + " " + "dBm";
+          valueToSet = valueToSet + " dBm";
           break;
         case "connectedSocket": // socket time
           valueToSet = getReadableTime(values.uptime - valueToSet);
           break;
         case "mqConnectTime": // uptime (ms) of the MQTT connect, 0 = offline
-          valueToSet = valueToSet > 0 ? getReadableTime(values.uptime - valueToSet) : "-";
-          break;
         case "u1time":
         case "u2time": // uptime (ms) at which the first client connected, 0 = nobody
           valueToSet = valueToSet > 0 ? getReadableTime(values.uptime - valueToSet) : "-";
@@ -831,147 +804,44 @@ function dataReplace(values, navOnly = false) {
           valueToSet = getReadableTime(valueToSet);
           break;
         case "ethSpd":
-          if (valueToSet != "noConn") {
-            valueToSet = valueToSet + " " + "Mbps";
-          }
+          if (valueToSet != "noConn") valueToSet = valueToSet + " Mbps";
           break;
-
         case "phyType":
-          switch (valueToSet) {
-            case 0:
-              valueToSet = "LAN8720";
-              break;
-            case 1:
-              valueToSet = "TLK110";
-              break;
-            case 2:
-              vvalueToSet = "DP83848";
-              break;
-            case 3:
-              valueToSet = "IP101";
-              break;
-            case 3:
-              valueToSet = "RTL8201";
-              break;
-            default:
-              break;
-          }
+          valueToSet = PHY_NAMES[valueToSet] ?? valueToSet;
           break;
         case "clkMode":
-          switch (valueToSet) {
-            case 0:
-              valueToSet = "0_IN";
-              break;
-            case 1:
-              valueToSet = "0_OUT";
-              break;
-            case 2:
-              valueToSet = "16_OUT";
-              break;
-            case 3:
-              valueToSet = "17_OUT";
-              break;
-            default:
-              break;
-          }
+          valueToSet = CLK_MODES[valueToSet] ?? valueToSet;
           break;
         case "espFlashType":
           updateValues[property] = values[property];
-          switch (valueToSet) {
-            case 1:
-              valueToSet = i18next.t("p.st.dic.efti");
-              break;
-            case 2:
-              valueToSet = i18next.t("p.st.dic.efte");
-              break;
-          }
+          valueToSet = { 1: i18next.t("p.st.dic.efti"), 2: i18next.t("p.st.dic.efte") }[valueToSet] ?? valueToSet;
           break;
         case "operationalMode":
           updateValues[property] = values[property];
-          switch (valueToSet) {
-            case 0:
-              valueToSet = i18next.t("p.st.zbc.opn");
-              break;
-            case 1:
-              valueToSet = i18next.t("p.st.zbc.opu");
-              break;
-          }
+          valueToSet = { 0: i18next.t("p.st.zbc.opn"), 1: i18next.t("p.st.zbc.opu") }[valueToSet] ?? valueToSet;
           break;
         case "zbRole":
           updateValues[property] = values[property];
-          switch (valueToSet) {
-            case 1:
-              valueToSet = i18next.t("p.st.zr.c");
-              break;
-            case 2:
-              valueToSet = i18next.t("p.st.zr.r");
-              break;
-            case 2:
-              valueToSet = i18next.t("p.st.zr.t");
-              break;
-            default:
-              break;
-          }
+          valueToSet = { 1: i18next.t("p.st.zr.c"), 2: i18next.t("p.st.zr.r") }[valueToSet] ?? valueToSet;
           break;
         case "ethDhcp":
         case "wifiDhcp":
-          if (valueToSet) {
-            valueToSet = i18next.t("c.en");
-          } else {
-            valueToSet = i18next.t("c.dis");
-          }
+          valueToSet = i18next.t(valueToSet ? "c.en" : "c.dis");
           break;
-
         case "ethConn":
         case "wifiConn":
         case "mqConnect":
         case "wgConnect":
-          if (valueToSet) {
-            valueToSet = i18next.t("c.conn");
-          } else {
-            valueToSet = i18next.t("c.disconn");
-          }
-
+          valueToSet = i18next.t(valueToSet ? "c.conn" : "c.disconn");
           break;
-
         case "apState":
           valueToSet = i18next.t(valueToSet == 2 ? "p.ne.apBr" : "p.ne.apOn");
           break;
-
         case "wifiMode":
-          switch (valueToSet) {
-            case 0: // Error
-              valueToSet = i18next.t("c.err");
-              break;
-            case 1:
-              valueToSet = i18next.t("p.st.wc.mcl");
-              break;
-            case 2:
-              valueToSet = i18next.t("p.st.wc.map");
-              break;
-          }
+          valueToSet = { 0: i18next.t("c.err"), 1: i18next.t("p.st.wc.mcl"), 2: i18next.t("p.st.wc.map") }[valueToSet] ?? valueToSet;
           break;
-
-        case "wifiConn": //rename to wifiStatus
-          switch (valueToSet) {
-            case 0: // Error
-              valueToSet = i18next.t("c.err");
-              break;
-            case 1: // Connecting / Not Started
-              valueToSet = i18next.t("c.connecting");
-              break;
-            case 2: // Connected / Started
-              valueToSet = i18next.t("c.conn");
-              break;
-          }
-          break;
-
         case "wgInit":
-          if (valueToSet) {
-            valueToSet = i18next.t("c.init");
-          } else {
-            valueToSet = i18next.t("c.err");
-          }
+          valueToSet = i18next.t(valueToSet ? "c.init" : "c.err");
           break;
 
         case "ethIPv6":
@@ -981,7 +851,7 @@ function dataReplace(values, navOnly = false) {
             // (link-local fe80::/ULA fc00::/7 cannot be opened from a browser)
             const compressed = compressIPv6(valueToSet);
             $(this).attr("title", compressed);
-            if (/^2/i.test(compressed) || /^3/i.test(compressed)) {
+            if (/^[23]/.test(compressed)) {
               valueToSet = '<a href="http://[' + compressed + ']">' + compressed + "</a>";
               asHtml = true;
             } else {
@@ -997,7 +867,6 @@ function dataReplace(values, navOnly = false) {
 
       switch (elemType) {
         case "input":
-        //case "select":
         case "textarea":
           const type = $(this).prop("type").toLowerCase();
           if (elemType == "input" && (type == "checkbox" || type == "radio")) {
@@ -1008,24 +877,15 @@ function dataReplace(values, navOnly = false) {
           break;
         case "select":
           const selectElement = $(this);
-          const options = selectElement.find("option");
-          options.each(function () {
-            if ($(this).val() == valueToSet) {
-              $(this).prop("selected", true);
-            } else {
-              $(this).prop("selected", false);
-            }
+          selectElement.find("option").each(function () {
+            $(this).prop("selected", $(this).val() == valueToSet);
           });
           break;
         case "option":
           $(this).prop("selected", true);
           break;
         default:
-          if (asHtml) {
-            $(this).html(valueToSet);
-          } else {
-            $(this).text(valueToSet);
-          }
+          asHtml ? $(this).html(valueToSet) : $(this).text(valueToSet);
           break;
       }
     });
