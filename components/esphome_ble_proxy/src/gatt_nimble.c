@@ -89,7 +89,7 @@ static void oput(uint8_t kind, uint64_t addr, uint16_t handle, int v, uint16_t m
     bool ok = s_on < OUTQ_N;
     if (ok) { s_out[(s_oh + s_on) % OUTQ_N] = e; s_on++; }
     portEXIT_CRITICAL(&s_mux);
-    if (!ok) { ESP_LOGW(TAG, "out queue full, event %u dropped", kind); free(e.data); }
+    if (!ok) { ESP_LOGW(TAG, "evq full, drop %u", kind); free(e.data); }
 }
 static void oput_svc(uint64_t addr, api_gatt_service_t *svc) { oput(E_SVC, addr, 0, 0, 0, (const uint8_t *)svc, 0); }
 
@@ -190,7 +190,7 @@ static void disc_next_service(link_t *l)
 {
     if (l->isvc >= l->nsvc) { disc_finish(l, 0); return; }
     if (esp_get_free_heap_size() < SVC_ALLOC_MIN || heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < sizeof(api_gatt_service_t) + 2048) {
-        ESP_LOGW(TAG, "low heap during discovery"); disc_finish(l, BLE_HS_ENOMEM); return;
+        ESP_LOGW(TAG, "low heap in disc"); disc_finish(l, BLE_HS_ENOMEM); return;
     }
     l->cur = calloc(1, sizeof(api_gatt_service_t));
     if (!l->cur) { disc_finish(l, BLE_HS_ENOMEM); return; }
@@ -516,7 +516,7 @@ static int connect_(void *c, uint64_t addr, uint8_t type, bool cache)
     (void)c; (void)cache;
     if (!esphome_ble_proxy_is_running()) return GATT_ERR_FAIL;
     if (esp_get_free_heap_size() < HEAP_MIN_FREE || heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < HEAP_MIN_BLOCK) {
-        ESP_LOGW(TAG, "connect refused: low heap (free %u, largest %u)", (unsigned)esp_get_free_heap_size(),
+        ESP_LOGW(TAG, "connect: low heap free=%u max=%u", (unsigned)esp_get_free_heap_size(),
                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
         return GATT_ERR_FAIL;
     }
