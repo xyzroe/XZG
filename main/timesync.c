@@ -18,7 +18,7 @@ size_t tz_count(void) { return sizeof(timeZones) / sizeof(timeZones[0]); }
 
 const char *tz_name(size_t i) { return i < tz_count() ? timeZones[i].zone : NULL; }
 
-const char *tz_posix_for_zone(const char *name)
+static const char *tz_posix_for_zone(const char *name)
 {
     if (!name)
         return NULL;

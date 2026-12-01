@@ -8,7 +8,6 @@
 
 // TI Z-Stack ZNP (MT) requests on UART idx (0 = uart1, 1 = uart2). The caller must own the UART
 // (uarts_probe_begin) - radio_info.c does that. Returns the SRSP payload length or -1 on timeout.
-int znp_request(int idx, uint8_t cmd0, uint8_t cmd1, uint8_t *payload, size_t max, int timeout_ms);
 bool znp_ping(int idx, uint16_t *cap, int *rtt);               // SYS_PING
 bool znp_version(int idx, znp_version_t *v, int *rtt);         // SYS_VERSION
 

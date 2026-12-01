@@ -11,7 +11,6 @@ void per_led_set(LED_t led, LEDMode mode);
 void per_apply_config(void);               // re-read disableLedUSB/disableLedPwr from systemCfg
 void per_night(bool active);               // night mode: all LEDs off
 void per_socket_clients(int n);            // power LED shows bridge client presence
-bool per_leds_enabled(void);               // LEDs not disabled by click / night mode
 bool per_night_active(void);
 bool per_led_on(LED_t led);                // level actually driven (after disable/night)
 

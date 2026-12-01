@@ -10,7 +10,7 @@
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 
-int znp_request(int idx, uint8_t cmd0, uint8_t cmd1, uint8_t *payload, size_t max, int timeout_ms)
+static int znp_request(int idx, uint8_t cmd0, uint8_t cmd1, uint8_t *payload, size_t max, int timeout_ms)
 {
     uint8_t f[5] = {0xFE, 0x00, cmd0, cmd1, 0};
     f[4] = mt_fcs(f + 1, 3);

@@ -29,7 +29,7 @@ static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
-bool per_leds_enabled(void) { return !s_click_off && !s_night; }
+static bool per_leds_enabled(void) { return !s_click_off && !s_night; }
 bool per_night_active(void) { return s_night; }
 bool per_led_on(LED_t l) { return (l == POWER_LED || l == MODE_LED) && s_led[l].pin != GPIO_NUM_NC && s_led[l].on; }
 

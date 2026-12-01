@@ -19,11 +19,6 @@ static volatile bool s_ws_run;
 static volatile int s_ws_probe_idx;
 static TaskHandle_t s_uart_task;
 
-int wsbridge_active(void)
-{
-    return s_ws_active;
-}
-
 // Send one unmasked WS frame (server -> client frames are never masked) in a single send().
 // `data` must have 4 spare bytes in front of it (data[-4..-1]) for the header.
 static bool ws_send_frame(int fd, int opcode, uint8_t *data, size_t len)
