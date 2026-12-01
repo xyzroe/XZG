@@ -1,15 +1,4 @@
-input.swFx {
-  border: 1px solid rgba(0, 0, 0, .25) !important;
-}
 
-input.swFx:checked {
-  background-color: #303fa1 !important;
-  border-color: #303fa1 !important;
-}
-
-label.swFx {
-  color: black !important;
-}
 
 /* Preloader  */
 .xzg-loader {
@@ -36,15 +25,6 @@ label.swFx {
   height: 100px;
 }
 
-.card-disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.card-disabled>* {
-  pointer-events: none;
-}
-
 @media (min-width: 576px) {
   .nav {
     padding-left: 8px;
@@ -57,7 +37,6 @@ label.swFx {
     position: fixed;
     left: -250px;
     transition: all 0.3s ease-out;
-    /*top: -1px !important;*/
   }
 
   .nav-link {
@@ -70,15 +49,6 @@ label.swFx {
     z-index: 99;
   }
 
-  /*#pagenamePC {
-    display: none;
-  }*/
-}
-
-@media (min-width: 767px) {
-  .navbar-toggler-icon {
-    display: none !important;
-  }
 }
 
 .navbar>.container {
@@ -132,25 +102,6 @@ label.swFx {
   white-space: nowrap;
 }
 
-.logo-wrapper {
-  padding-left: 8px;
-  padding-right: 8px;
-  margin-bottom: 10px;
-}
-
-.logo-wrapper span {
-  padding-left: 6px;
-  vertical-align: middle;
-}
-
-.app-main-content {
-  padding-top: 0px;
-}
-
-.cardPadding {
-  padding-bottom: 20px;
-}
-
 .nav-active {
   background-color: #0000003d;
 }
@@ -174,7 +125,6 @@ label.swFx {
   border-bottom: none !important;
 }
 
-
 .file-inputFW {
   padding: 0;
   border: 1px solid #ddd;
@@ -189,37 +139,9 @@ label.swFx {
   background-color: var(--background-color) !important;
 }
 
-
-.file-input-css {
-  padding: 0;
-  border: 1px solid #ddd;
-  line-height: 2.5em;
-  /* text-align: center; */
-  display: block;
-  cursor: pointer;
-  height: 2.5em;
-   border-radius: 0.4em; 
-   padding-left: 0.8em;
-  /* margin: 1em; */
-  font-size: 15px;
-  background-color: var(--background-color) !important;
-}
-
 .selected-device {
   border: 2px solid #007bff !important;
   background-color: #e9f5ff !important;
-}
-
-.prgbarFW {
-  background-color: var(--card-background-color) !important;
-  border-radius: 10px
-}
-
-.barFW {
-  background-color: var(--link-color);
-  border-radius: 10px;
-  width: 0%;
-  height: 10px
 }
 
 .fw_form {
@@ -231,12 +153,6 @@ label.swFx {
 
 h2 {
   text-align: center
-}
-
-div#update_info {
-  max-width: 55%;
-  margin: auto;
-  margin-bottom: 25px;
 }
 
 div#main {
@@ -311,16 +227,6 @@ body {
   color: var(--link-color) !important;
 }
 
-.file_icon {
-  height: 2em !important;
-  width: 2em !important;
-  color: var(--link-color);
-}
-
-.del_icon {
-  color: red;
-}
-
 .status_icon {
   width: 25px;
   height: 25px;
@@ -371,7 +277,6 @@ body {
   padding-right: 0.25em !important;
   margin-top: 1em;
 }
-
 
 .form-check-input:checked {
   background-color: var(--link-color) !important;
@@ -491,14 +396,6 @@ body {
 }
 
 /*Login page*/
-#LoginForm {
-  display: flex;
-  height: 100vh;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  background-color: #f5f5f5;
-}
 
 .form-signin {
   width: 100%;
@@ -572,7 +469,6 @@ body {
   background-color: #fff !important;
 }
 
-
 .cmd_btn {
   flex: 0 0 auto;
   width: auto !important;
@@ -589,66 +485,6 @@ body {
   --bs-modal-width: 600px !important;
 }
 
-.zb_cards {
-  --thread-color: 0, 0, 255;
-  --router-color: 0, 255, 0;
-  --coordinator-color: 255, 0, 0;
-  --default-opacity: 0.25;
-  --selected-opacity: 1.0;
-  margin: 0 auto !important;
-  max-width: 700px !important;
-}
-
-.selectable-card {
-  cursor: pointer;
-  width: 100%;
-  padding-bottom: 100%;
-  position: relative;
-  border: 3px solid var(--card-background-color) !important;
-  border-radius: 1.2em !important;
-  transition: background-color 0.5s, border-color 0.25s;
-}
-
-.selectable-card .card-body {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.large-icon {
-  width: 3em;
-  height: 3em;
-  margin-bottom: 1em;
-}
-
-.card-label {
-  display: block;
-  font-size: 1.2em;
-  font-weight: bolder;
-}
-
-@media (max-width: 768px) {
-  .card-label {
-    font-size: 1em;
-  }
-
-  .large-icon {
-    width: 2em;
-    height: 2em;
-  }
-}
-
-@media (max-width: 576px) {
-  .card-label {
-    font-size: 0.7em;
-  }
-}
-
-.selectable-card.selected, .selectable-card:hover {
-  border: 3px solid var(--text-color) !important;
-}
-
 .cfgTable {
   vertical-align: middle !important;
 }
@@ -660,7 +496,6 @@ body {
 .cfgTable td:first-child {
   width: 25% !important; 
 }
-
 
 .large-height {
   height: 2em; 
