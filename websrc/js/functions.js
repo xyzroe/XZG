@@ -894,123 +894,46 @@ function dataReplace(values, navOnly = false) {
 }
 
 function tglPassView(button) {
-  var passwordInput = button.previousElementSibling;
-  var svgUseElement = button.querySelector("svg use");
-  if (passwordInput.type === "password") {
-    passwordInput.type = "text";
-    svgUseElement.setAttribute("xlink:href", "/img/icons.svg#eye-slash-fill");
-  } else {
-    passwordInput.type = "password";
-    svgUseElement.setAttribute("xlink:href", "/img/icons.svg#eye-fill");
-  }
+  const passwordInput = button.previousElementSibling;
+  const show = passwordInput.type === "password";
+  passwordInput.type = show ? "text" : "password";
+  button.querySelector("svg use").setAttribute("xlink:href", "/img/icons.svg#" + (show ? "eye-slash-fill" : "eye-fill"));
 }
 
 function showPreloader(state) {
-  if (state) {
-    $("#xzgPreloader").removeClass(classHide);
-  } else {
-    $("#xzgPreloader").addClass(classHide);
-  }
+  $("#xzgPreloader").toggleClass(classHide, !state);
 }
+
+// Toast definitions: header/body i18n keys + buttons [class, text, click]
+const _aHideToast = () => $(".toast").toast("hide");
+const _aToastClose = ["btn btn-outline-primary", () => i18next.t("c.cl"), _aHideToast];
+const _aToastMore = (modal) => ["btn btn-warning", () => i18next.t("c.more"), () => { _aHideToast(); modalConstructor(modal); }];
+const _aToastLater = ["btn btn-outline-success", () => i18next.t("c.ltr"), _aHideToast];
+const TOASTS = {
+  espUpdAvail: { tt: "ts.esp.upd.tt", msg: "ts.esp.upd.msg", btns: [_aToastMore("fetchGitReleases"), _aToastLater] },
+  rcpUpdAvail: { tt: "ts.zb.upd.tt", msg: "ts.zb.upd.msg", btns: [_aToastMore("flashZB"), _aToastLater] },
+  espBetaFb: {
+    tt: "ts.esp.beta.tt",
+    msg: "ts.esp.beta.msg",
+    btns: [
+      ["btn btn-warning", () => i18next.t("ts.esp.beta.cnt"), () => window.open("https://t.me/xzg_fw", "_blank")],
+      ["btn btn-outline-primary", () => i18next.t("c.cl"), () => { _aHideToast(); localStorage.setItem("beta_feedback", 1); }],
+    ],
+  },
+  anyNetEnbl: { tt: "ts.esp.ane.tt", msg: "ts.esp.ane.msg", btns: [_aToastClose] },
+  noZbFw: { tt: "ts.zb.nzfa.tt", btns: [_aToastClose], autoHide: 10000 },
+};
 
 function toastConstructor(params, text) {
   $("#toastButtons").html("");
   $("#toastHeaderText").text("");
   $("#toastBody").text("");
-  switch (params) {
-    case "espUpdAvail":
-      $("#toastHeaderText").text(i18next.t("ts.esp.upd.tt"));
-      $("#toastBody").text(i18next.t("ts.esp.upd.msg"));
-      $("<button>", {
-        type: "button",
-        class: "btn btn-warning",
-        text: i18next.t("c.more"),
-        click: function () {
-          $(".toast").toast("hide");
-          modalConstructor("fetchGitReleases");
-        },
-      }).appendTo("#toastButtons");
-      $("<button>", {
-        type: "button",
-        class: "btn btn-outline-success",
-        text: i18next.t("c.ltr"),
-        click: function () {
-          $(".toast").toast("hide");
-        },
-      }).appendTo("#toastButtons");
-      break;
-    case "rcpUpdAvail":
-      $("#toastHeaderText").text(i18next.t("ts.zb.upd.tt"));
-      $("#toastBody").text(i18next.t("ts.zb.upd.msg"));
-      $("<button>", {
-        type: "button",
-        class: "btn btn-warning",
-        text: i18next.t("c.more"),
-        click: function () {
-          $(".toast").toast("hide");
-          modalConstructor("flashZB");
-        },
-      }).appendTo("#toastButtons");
-      $("<button>", {
-        type: "button",
-        class: "btn btn-outline-success",
-        text: i18next.t("c.ltr"),
-        click: function () {
-          $(".toast").toast("hide");
-        },
-      }).appendTo("#toastButtons");
-      break;
-    case "espBetaFb":
-      $("#toastHeaderText").text(i18next.t("ts.esp.beta.tt"));
-      $("#toastBody").text(i18next.t("ts.esp.beta.msg"));
-      $("<button>", {
-        type: "button",
-        class: "btn btn-warning",
-        text: i18next.t("ts.esp.beta.cnt"),
-        click: function () {
-          var url = "https://t.me/xzg_fw";
-          window.open(url, "_blank");
-        },
-      }).appendTo("#toastButtons");
-      $("<button>", {
-        type: "button",
-        class: "btn btn-outline-primary",
-        text: i18next.t("c.cl"),
-        click: function () {
-          $(".toast").toast("hide");
-          localStorage.setItem("beta_feedback", 1);
-        },
-      }).appendTo("#toastButtons");
-      break;
-    case "anyNetEnbl":
-      $("#toastHeaderText").text(i18next.t("ts.esp.ane.tt"));
-      $("#toastBody").text(i18next.t("ts.esp.ane.msg"));
-      $("<button>", {
-        type: "button",
-        class: "btn btn-outline-primary",
-        text: i18next.t("c.cl"),
-        click: function () {
-          $(".toast").toast("hide");
-        },
-      }).appendTo("#toastButtons");
-      break;
-    case "noZbFw":
-      $("#toastHeaderText").text(i18next.t("ts.zb.nzfa.tt"));
-      $("#toastBody").text(text);
-      $("<button>", {
-        type: "button",
-        class: "btn btn-outline-primary",
-        text: i18next.t("c.cl"),
-        click: function () {
-          $(".toast").toast("hide");
-        },
-      }).appendTo("#toastButtons");
-      setTimeout(function () {
-        $(".toast").toast("hide");
-      }, 10000);
-      break;
-    default:
-      break;
+  const t = TOASTS[params];
+  if (t) {
+    $("#toastHeaderText").text(i18next.t(t.tt));
+    $("#toastBody").text(t.msg ? i18next.t(t.msg) : text);
+    t.btns.forEach(([cls, label, click]) => $("<button>", { type: "button", class: cls, text: label(), click }).appendTo("#toastButtons"));
+    if (t.autoHide) setTimeout(_aHideToast, t.autoHide);
   }
   $(".toast").toast("show");
 }
@@ -1020,33 +943,17 @@ function closeModal() {
 }
 
 function restartWait() {
-  setTimeout(function () {
-    modalConstructor("restartWait");
-  }, 1000);
-}
-
-function extractVersionFromReleaseTag(url) {
-  const regex = /\/releases\/download\/([\d.]+)\//;
-  const match = url.match(regex);
-  if (match) {
-    return match[1];
-  } else {
-    return null;
-  }
+  setTimeout(() => modalConstructor("restartWait"), 1000);
 }
 
 function espFlashGitWait(params) {
-
   setTimeout(function () {
-    if (typeof params !== "undefined" && params !== null && typeof params.link !== "undefined") {
-      let version = extractVersionFromReleaseTag(params.link);
-      $.get(
-        apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&url=" + params.link,
-        function (data) {}
-      );
-      $("#bar").html(i18next.t("md.esp.fu.vgds", { ver: version }));
+    if (params && typeof params.link !== "undefined") {
+      const m = params.link.match(/\/releases\/download\/([\d.]+)\//);
+      $.get(apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&url=" + params.link);
+      $("#bar").html(i18next.t("md.esp.fu.vgds", { ver: m ? m[1] : null }));
     } else {
-      $.get(apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&type=ota", function (data) {});
+      $.get(apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&type=ota");
       $("#bar").html(i18next.t("md.esp.fu.lgds"));
     }
   }, 500);
@@ -1083,32 +990,22 @@ function connectEvents() {
   }
 
   if (retryCount >= maxRetries) {
-    console.log(i18next.t("c.cerp"));
     alert(i18next.t("c.cerp"));
     return;
   }
 
-  
   sourceEvents = new EventSource(deviceIp + "/events", { withCredentials: false, timeout: 200 });
-  
 
-  sourceEvents.addEventListener(
-    "open",
-    function (e) {
-            retryCount = 0;
-    },
-    false
-  );
+  sourceEvents.addEventListener("open", () => (retryCount = 0), false);
 
   sourceEvents.addEventListener(
     "error",
     function (e) {
       if (e.target.readyState != EventSource.OPEN) {
-        console.log("events retry");
         retryCount++;
         setTimeout(function () {
           sourceEvents.close();
-          connectEvents(); //callback);
+          connectEvents();
         }, 250);
       }
     },
@@ -1173,18 +1070,13 @@ function connectEvents() {
   sourceEvents.addEventListener(
     "zb.ff",
     function (e) {
-      let fileName = fileFromUrl(e.data);
+      const fileName = fileFromUrl(e.data);
+      let data;
       if (fileName) {
         data = i18next.t("md.zg.fu.f", { file: fileName });
       } else {
-        let ver = "Unknown";
-        if (e.data != 0) {
-          ver = e.data;
-        }
-        data = i18next.t("md.zg.fu.nv", { ver: ver });
-        setTimeout(function () {
-          restartWait();
-        }, 1250);
+        data = i18next.t("md.zg.fu.nv", { ver: e.data != 0 ? e.data : "Unknown" });
+        setTimeout(restartWait, 1250);
       }
       $("#zbFlshPgsTxt").html(data);
     },
@@ -1215,9 +1107,7 @@ function connectEvents() {
         setTimeout(function () {
           $("#bar").html(i18next.t("md.esp.fu.ucr")).css("color", "green");
 
-          setTimeout(function () {
-            restartWait();
-          }, 1000);
+          setTimeout(restartWait, 1000);
         }, 500);
       }
     },
@@ -1228,10 +1118,7 @@ function connectEvents() {
 
 function fileFromUrl(url) {
   const urlParts = url.split("/");
-  if (urlParts.length > 1) {
-    return urlParts[urlParts.length - 1];
-  }
-  return null;
+  return urlParts.length > 1 ? urlParts[urlParts.length - 1] : null;
 }
 
 function modalAddSpiner() {
@@ -1246,8 +1133,7 @@ function modalAddSpiner() {
 
 
 function startZbFlash(link) {
-  $.get(apiCmdUrl + api.commands.CMD_DNS_CHECK, function (data) {
-
+  $.get(apiCmdUrl + api.commands.CMD_DNS_CHECK, function () {
     $(modalBtns).html("");
     $(modalBody).html("");
 
@@ -1256,9 +1142,8 @@ function startZbFlash(link) {
       class: "my-1 text-sm-center text-danger",
     }).appendTo(modalBody);
 
-    let fileName = fileFromUrl(link);
     $("<div>", {
-      text: fileName,
+      text: fileFromUrl(link),
       class: "my-1 text-sm-center",
     }).appendTo(modalBody);
 
@@ -1291,11 +1176,7 @@ function startZbFlash(link) {
     }).appendTo(modalBtns);
 
     let checkSourceEventsInterval = setInterval(function () {
-      if (sourceEvents) {
-        flashButton.prop("disabled", false);
-      } else {
-        flashButton.prop("disabled", true);
-      }
+      flashButton.prop("disabled", !sourceEvents);
     }, 100);
 
     $(modal).on("hidden.bs.modal", function () {
@@ -1304,52 +1185,27 @@ function startZbFlash(link) {
   });
 }
 
+function _aModalBtn(label, click) {
+  $("<button>", { type: "button", class: "btn btn-primary", text: i18next.t(label), click }).appendTo(modalBtns);
+}
+
 function modalAddClose() {
-  $("<button>", {
-    type: "button",
-    class: "btn btn-primary",
-    text: i18next.t("c.cl"),
-    click: function () {
-      closeModal();
-    },
-  }).appendTo(modalBtns);
+  _aModalBtn("c.cl", closeModal);
 }
 
 function modalAddCancel() {
-  $("<button>", {
-    type: "button",
-    class: "btn btn-primary",
-    text: i18next.t("c.cancel"),
-    click: function () {
-      closeModal();
-    },
-  }).appendTo(modalBtns);
+  _aModalBtn("c.cancel", closeModal);
 }
 
 function updateProgressBar(id, current, min, max) {
-  var progressBar = document.getElementById(id);
-  var width = ((current - min) / (max - min)) * 100;
+  const progressBar = document.getElementById(id);
+  const width = ((current - min) / (max - min)) * 100;
   progressBar.style.width = width + "%";
 
-  var cssVarColorOk = getComputedStyle(document.documentElement).getPropertyValue("--bs-success").trim();
-  var cssVarColorWarn = getComputedStyle(document.documentElement).getPropertyValue("--bs-warning").trim();
-  var cssVarColorErr = getComputedStyle(document.documentElement).getPropertyValue("--bs-danger").trim();
-
-  var invert = false;
-  if (id == "prgRssi") {
-    invert = true;
-  }
-
-  if ((invert && width > 65) || (!invert && width < 50)) {
-    progressBar.style.backgroundColor = cssVarColorOk;
-  } else if ((invert && width > 30) || (!invert && width < 80)) {
-    progressBar.style.backgroundColor = cssVarColorWarn;
-  } else {
-    progressBar.style.backgroundColor = cssVarColorErr;
-  }
-
-  //progressBar.setAttribute("aria-valuenow", current);
-  //progressBar.textContent = width.toFixed(0) + '%';  // Отображаем проценты внутри прогресс бара
+  const css = getComputedStyle(document.documentElement);
+  const invert = id == "prgRssi"; // RSSI: higher is better
+  const level = invert ? (width > 65 ? "success" : width > 30 ? "warning" : "danger") : width < 50 ? "success" : width < 80 ? "warning" : "danger";
+  progressBar.style.backgroundColor = css.getPropertyValue("--bs-" + level).trim();
 }
 
 function findAllVersionsSorted(data, chip) {
