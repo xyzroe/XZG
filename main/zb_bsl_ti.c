@@ -144,6 +144,16 @@ static void fmt_ieee(const uint8_t *b, bool reverse, char *out, size_t size)
     }
 }
 
+// Reads the 8 IEEE bytes at lo_addr / hi_addr (CC26xx layout: lo first, wire order reversed).
+static void read_ieee_le(int idx, uint32_t lo_addr, uint32_t hi_addr, char *ieee, size_t isize)
+{
+    uint8_t a[8];
+    if (mem_read32(idx, lo_addr, false, a) && mem_read32(idx, hi_addr, false, a + 4))
+    {
+        fmt_ieee(a, true, ieee, isize);
+    }
+}
+
 static bool identify(int idx, char *model, size_t msize, char *ieee, size_t isize)
 {
     static const uint8_t sync[2] = {0x55, 0x55};
@@ -180,13 +190,7 @@ static bool identify(int idx, char *model, size_t msize, char *ieee, size_t isiz
             return false;
         }
         ti_m33_model(dev, w, model, msize);
-        if (mem_read32(idx, 0x50000800 + 0x2f0, false, lo) && mem_read32(idx, 0x50000800 + 0x2f4, false, hi))
-        {
-            uint8_t a[8];
-            memcpy(a, lo, 4);
-            memcpy(a + 4, hi, 4);
-            fmt_ieee(a, true, ieee, isize);
-        }
+        read_ieee_le(idx, 0x50000800 + 0x2f0, 0x50000800 + 0x2f4, ieee, isize);
         return true;
     default:
         if (!mem_read32(idx, 0x50001318, false, dev) || !mem_read32(idx, 0x00057fb4, false, w))
@@ -194,13 +198,7 @@ static bool identify(int idx, char *model, size_t msize, char *ieee, size_t isiz
             return false;
         }
         ti_chip_model(id, ti_wafer_id(dev), ti_pg_rev(dev), w[1], model, msize);
-        if (mem_read32(idx, 0x500012f0, false, lo) && mem_read32(idx, 0x500012f4, false, hi))
-        {
-            uint8_t a[8];
-            memcpy(a, lo, 4);
-            memcpy(a + 4, hi, 4);
-            fmt_ieee(a, true, ieee, isize);
-        }
+        read_ieee_le(idx, 0x500012f0, 0x500012f4, ieee, isize);
         return true;
     }
 }
