@@ -37,57 +37,8 @@ typedef struct
     const char *filepath;
 } uri_filepath_map_t;
 
-// Обновляем структуру клиента
-
-// Initialize the mapping
-
-/*
-
-    serverWeb.on("/lg/zh.json", []()
-                 { sendGzipFromFS("/json/zh.json.gz", contTypeJson); });
-    serverWeb.on("/lg/es.json", []()
-                 { sendGzipFromFS("/json/es.json.gz", contTypeJson); });
-    serverWeb.on("/lg/pt.json", []()
-                 { sendGzipFromFS("/json/pt.json.gz", contTypeJson); });
-    serverWeb.on("/lg/ru.json", []()
-                 { sendGzipFromFS("/json/ru.json.gz", contTypeJson); });
-    serverWeb.on("/lg/fr.json", []()
-                 { sendGzipFromFS("/json/fr.json.gz", contTypeJson); });
-    serverWeb.on("/lg/de.json", []()
-                 { sendGzipFromFS("/json/de.json.gz", contTypeJson); });
-    serverWeb.on("/lg/ja.json", []()
-                 { sendGzipFromFS("/json/ja.json.gz", contTypeJson); });
-    serverWeb.on("/lg/tr.json", []()
-                 { sendGzipFromFS("/json/tr.json.gz", contTypeJson); });
-    serverWeb.on("/lg/it.json", []()
-                 { sendGzipFromFS("/json/it.json.gz", contTypeJson); });
-    serverWeb.on("/lg/pl.json", []()
-                 { sendGzipFromFS("/json/pl.json.gz", contTypeJson); });
-    serverWeb.on("/lg/cz.json", []()
-                 { sendGzipFromFS("/json/cz.json.gz", contTypeJson); })
-
-*/
 static const uri_filepath_map_t uri_filepath_map[] = {
     {"/login", "/html/login.html"},
-    // Images files
-    /*{"/logo.svg", "/img/logo.svg"},
-    {"/icons.svg", "/img/icons.svg"},*/
-    // Language files
-    /*{"/lg/en.json", "/json/en.json"},
-    {"/lg/de.json", "/json/de.json"},
-    {"/lg/uk.json", "/json/uk.json"},
-    {"/lg/ru.json", "/json/ru.json"},
-    {"/lg/zh.json", "/json/zh.json"},
-    {"/lg/es.json", "/json/es.json"},
-    {"/lg/pt.json", "/json/pt.json"},
-    {"/lg/fr.json", "/json/fr.json"},
-    {"/lg/ja.json", "/json/ja.json"},
-    {"/lg/tr.json", "/json/tr.json"},
-    {"/lg/it.json", "/json/it.json"},
-    {"/lg/pl.json", "/json/pl.json"},
-    {"/lg/cz.json", "/json/cz.json"},
-
-    {"/js/i18nextHttpBackend.min.js", "/js/i18nextHttp.min.js"}*/
 };
 
 extern SysVarsStruct vars;
@@ -160,8 +111,6 @@ static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filena
         {".svg", "image/svg+xml"},
     };
 
-    ESP_LOGD(TAG_web, "filename: %s", filename);
-
     bool is_gz = IS_FILE_EXT(filename, ".gz");
     char *base_filename = NULL;
     if (is_gz)
@@ -169,35 +118,24 @@ static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filena
         base_filename = strndup(filename, strlen(filename) - 3);
         if (!base_filename)
         {
-            ESP_LOGE(TAG_web, "Failed to allocate memory for base filename");
+            ESP_LOGE(TAG_web, "no mem for base name");
             return ESP_ERR_NO_MEM;
         }
         filename = base_filename;
     }
 
+    const char *type = "text/plain";
     for (size_t i = 0; i < sizeof(content_types) / sizeof(content_types[0]); ++i)
     {
         if (IS_FILE_EXT(filename, content_types[i].ext))
         {
-            httpd_resp_set_type(req, content_types[i].type);
-            if (is_gz)
-            {
-                free(base_filename);
-                return httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
-            }
-            free(base_filename);
-            return ESP_OK;
+            type = content_types[i].type;
+            break;
         }
     }
-
-    httpd_resp_set_type(req, "text/plain");
-    if (is_gz)
-    {
-        free(base_filename);
-        return httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
-    }
+    httpd_resp_set_type(req, type);
     free(base_filename);
-    return ESP_OK;
+    return is_gz ? httpd_resp_set_hdr(req, "Content-Encoding", "gzip") : ESP_OK;
 }
 
 static const char *get_path_from_uri(char *dest, const char *base_path, const char *uri, size_t destsize)
@@ -242,11 +180,10 @@ static bool has_extension(const char *path)
 
 static esp_err_t send_file(httpd_req_t *req, const char *filepath)
 {
-    // ESP_LOGI(TAG_web, "Opening file: %s", filepath);
     FILE *fd = fopen(filepath, "r");
     if (!fd)
     {
-        ESP_LOGE(TAG_web, "Failed to open file: %s", filepath);
+        ESP_LOGE(TAG_web, "open failed: %s", filepath);
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to open file");
         return ESP_FAIL;
     }
@@ -254,7 +191,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
     struct stat file_stat;
     if (stat(filepath, &file_stat) == -1)
     {
-        ESP_LOGE(TAG_web, "Failed to stat file: %s", filepath);
+        ESP_LOGE(TAG_web, "stat failed: %s", filepath);
         fclose(fd);
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to stat file");
         return ESP_FAIL;
@@ -265,7 +202,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
     struct file_server_data *server_data = (struct file_server_data *)req->user_ctx;
     if (!server_data)
     {
-        ESP_LOGE(TAG_web, "Server data is NULL");
+        ESP_LOGE(TAG_web, "no server data");
         fclose(fd);
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Server data is NULL");
         return ESP_FAIL;
@@ -274,7 +211,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
     char *chunk = malloc(SCRATCH_BUFSIZE);
     if (!chunk)
     {
-        ESP_LOGE(TAG_web, "Scratch buffer is NULL");
+        ESP_LOGE(TAG_web, "no scratch buf");
         fclose(fd);
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Scratch buffer is NULL");
         return ESP_FAIL;
@@ -290,7 +227,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
             {
                 free(chunk);
                 fclose(fd);
-                ESP_LOGE(TAG_web, "File sending failed!");
+                ESP_LOGE(TAG_web, "send failed");
                 httpd_resp_sendstr_chunk(req, NULL);
                 httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to send file");
                 return ESP_FAIL;
@@ -301,15 +238,12 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
     free(chunk);
     fclose(fd);
     httpd_resp_send_chunk(req, NULL, 0);
-    // ESP_LOGI(TAG_web, "File sending complete: %s", filepath);
     return ESP_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 static esp_err_t download_get_handler(httpd_req_t *req)
 {
-
-    ESP_LOGD(TAG_web, "File GET %s", req->uri);
 
     char filepath[FILE_PATH_MAX];
     struct stat file_stat;
@@ -326,8 +260,7 @@ static esp_err_t download_get_handler(httpd_req_t *req)
                                              uri, sizeof(filepath));
     if (!filename)
     {
-        ESP_LOGE(TAG_web, "Filename is too long");
-        /* Respond with 500 Internal Server Error */
+        ESP_LOGE(TAG_web, "path too long");
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Filename too long");
         return ESP_FAIL;
     }
@@ -343,7 +276,6 @@ static esp_err_t download_get_handler(httpd_req_t *req)
         strcat(filepath, ".gz");
         if (stat(filepath, &file_stat) == -1)
         {
-            /* Respond with 404 Not Found */
             httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "File does not exist");
             return ESP_FAIL;
         }
@@ -358,7 +290,7 @@ static httpd_uri_t file_download = {
     .handler = download_get_handler,
     .user_ctx = NULL};
 
-esp_err_t cors_handler(httpd_req_t *req)
+static esp_err_t cors_handler(httpd_req_t *req)
 {
     httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
@@ -366,15 +298,12 @@ esp_err_t cors_handler(httpd_req_t *req)
 
     if (req->method == HTTP_OPTIONS)
     {
-        char *resp = HTTPD_200;
-        httpd_resp_send(req, resp, strlen(resp));
-        return ESP_OK;
+        httpd_resp_send(req, HTTPD_200, HTTPD_RESP_USE_STRLEN);
     }
-
     return ESP_OK;
 }
 
-httpd_uri_t cors_options_uri = {
+static httpd_uri_t cors_options_uri = {
     .uri = "/*",
     .method = HTTP_OPTIONS,
     .handler = cors_handler};
@@ -388,11 +317,9 @@ cJSON *getRootData(bool update_only)
     if (!update_only)
     {
         cJSON_AddStringToObject(json, "hwRev", hwConfig.board);
-        // Получение информации о чипе
         const char *chip_model = get_chip_model();
         cJSON_AddStringToObject(json, "espModel", chip_model);
 
-        // Получение информации о чипе
         esp_chip_info_t chip_info;
         esp_chip_info(&chip_info);
 
@@ -400,20 +327,11 @@ cJSON *getRootData(bool update_only)
 
         cJSON_AddNumberToObject(json, "espFreq", esp_clk_cpu_freq() / 1000000);
 
-        // Получение информации о флеш-памяти
         uint32_t flash_size;
         esp_flash_get_size(NULL, &flash_size);
-        cJSON_AddNumberToObject(json, "espFlashSize", flash_size / (1024 * 1024)); // Преобразование в мегабайты
+        cJSON_AddNumberToObject(json, "espFlashSize", flash_size / (1024 * 1024));
 
-        const char *flash_type = "espFlashType";
-        if (chip_info.features & CHIP_FEATURE_EMB_FLASH)
-        {
-            cJSON_AddNumberToObject(json, flash_type, 1);
-        }
-        else
-        {
-            cJSON_AddNumberToObject(json, flash_type, 2);
-        }
+        cJSON_AddNumberToObject(json, "espFlashType", (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? 1 : 2);
     }
     // Ethernet variables
     if (networkCfg.ethEnable)
@@ -436,11 +354,12 @@ cJSON *getRootData(bool update_only)
         }
         else
         {
-            cJSON_AddStringToObject(json, ethIpKey, networkCfg.ethDhcp ? noConn : getEthIpAddress());
-            cJSON_AddStringToObject(json, ethMaskKey, networkCfg.ethDhcp ? noConn : getEthSubnetMask());
-            cJSON_AddStringToObject(json, ethGateKey, networkCfg.ethDhcp ? noConn : getEthGateway());
-            cJSON_AddStringToObject(json, ethDns1Key, networkCfg.ethDhcp ? noConn : getEthDns1());
-            cJSON_AddStringToObject(json, ethDns2Key, networkCfg.ethDhcp ? noConn : getEthDns2());
+            const bool d = networkCfg.ethDhcp;
+            cJSON_AddStringToObject(json, ethIpKey, d ? noConn : getEthIpAddress());
+            cJSON_AddStringToObject(json, ethMaskKey, d ? noConn : getEthSubnetMask());
+            cJSON_AddStringToObject(json, ethGateKey, d ? noConn : getEthGateway());
+            cJSON_AddStringToObject(json, ethDns1Key, d ? noConn : getEthDns1());
+            cJSON_AddStringToObject(json, ethDns2Key, d ? noConn : getEthDns2());
             cJSON_AddStringToObject(json, "ethIPv6", noConn);
         }
     }
@@ -489,17 +408,15 @@ cJSON *getRootData(bool update_only)
         {
             cJSON_AddStringToObject(json, "wifiRssi", noConn);
 
-            cJSON_AddStringToObject(json, wifiIpKey, networkCfg.wifiDhcp ? noConn : getWifiIpAddress());
-            cJSON_AddStringToObject(json, wifiMaskKey, networkCfg.wifiDhcp ? noConn : getWifiSubnetMask());
-            cJSON_AddStringToObject(json, wifiGateKey, networkCfg.wifiDhcp ? noConn : getWifiGateway());
-            cJSON_AddStringToObject(json, wifiDns1Key, networkCfg.wifiDhcp ? noConn : getWifiDns1());
+            const bool d = networkCfg.wifiDhcp;
+            cJSON_AddStringToObject(json, wifiIpKey, d ? noConn : getWifiIpAddress());
+            cJSON_AddStringToObject(json, wifiMaskKey, d ? noConn : getWifiSubnetMask());
+            cJSON_AddStringToObject(json, wifiGateKey, d ? noConn : getWifiGateway());
+            cJSON_AddStringToObject(json, wifiDns1Key, d ? noConn : getWifiDns1());
             cJSON_AddStringToObject(json, "wifiIPv6", noConn);
         }
     }
 
-    //;
-
-    // Добавляем uptime и температуру чипа
     cJSON_AddNumberToObject(json, "uptime", esp_timer_get_time() / 1000);
 
     char temp_str[10];
@@ -512,15 +429,13 @@ cJSON *getRootData(bool update_only)
 
     cJSON_AddNumberToObject(json, "espCpu", chip_cpu_load());
 
-    // Получение информации о heap
-    int heapSize = heap_caps_get_total_size(MALLOC_CAP_DEFAULT) / 1024; // Преобразование в килобайты
-    int heapFree = esp_get_free_heap_size() / 1024;                     // Преобразование в килобайты
+    int heapSize = heap_caps_get_total_size(MALLOC_CAP_DEFAULT) / 1024;
+    int heapFree = esp_get_free_heap_size() / 1024;                    
     int heapUsed = heapSize - heapFree;
 
     cJSON_AddNumberToObject(json, "espHeapSize", heapSize);
     cJSON_AddNumberToObject(json, "espHeapUsed", heapUsed);
 
-    // Получение информации о файловой системе
     unsigned int totalFs = 0;
     unsigned int usedFs = 0;
     get_fs_info(&totalFs, &usedFs);
@@ -638,6 +553,8 @@ void schedule_restart(void)
 
 // ---------- Hardware (flat keys = element ids of hardware.html) ----------
 
+static const char *const HW_UART_PINS[6] = {"Rx", "Tx", "Rts", "Cts", "Rst", "Bsl"};
+
 static cJSON *hw_to_flat(const ThisConfigStruct *c)
 {
     cJSON *o = cJSON_CreateObject();
@@ -665,18 +582,12 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     char key[16];
     for (int i = 0; i < 2; i++)
     {
-        snprintf(key, sizeof(key), "%duartRx", i + 1);
-        cJSON_AddNumberToObject(o, key, u[i]->rxPin);
-        snprintf(key, sizeof(key), "%duartTx", i + 1);
-        cJSON_AddNumberToObject(o, key, u[i]->txPin);
-        snprintf(key, sizeof(key), "%duartRts", i + 1);
-        cJSON_AddNumberToObject(o, key, u[i]->rtsPin);
-        snprintf(key, sizeof(key), "%duartCts", i + 1);
-        cJSON_AddNumberToObject(o, key, u[i]->ctsPin);
-        snprintf(key, sizeof(key), "%duartRst", i + 1);
-        cJSON_AddNumberToObject(o, key, u[i]->rstPin);
-        snprintf(key, sizeof(key), "%duartBsl", i + 1);
-        cJSON_AddNumberToObject(o, key, u[i]->bslPin);
+        const int pins[] = {u[i]->rxPin, u[i]->txPin, u[i]->rtsPin, u[i]->ctsPin, u[i]->rstPin, u[i]->bslPin};
+        for (int k = 0; k < 6; k++)
+        {
+            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
+            cJSON_AddNumberToObject(o, key, pins[k]);
+        }
     }
     cJSON_AddItemToObject(o, "hwCand", board_candidates());
     return o;
@@ -738,18 +649,12 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     char key[16];
     for (int i = 0; i < 2; i++)
     {
-        snprintf(key, sizeof(key), "%duartRx", i + 1);
-        FORM_SET(key, u[i]->rxPin);
-        snprintf(key, sizeof(key), "%duartTx", i + 1);
-        FORM_SET(key, u[i]->txPin);
-        snprintf(key, sizeof(key), "%duartRts", i + 1);
-        FORM_SET(key, u[i]->rtsPin);
-        snprintf(key, sizeof(key), "%duartCts", i + 1);
-        FORM_SET(key, u[i]->ctsPin);
-        snprintf(key, sizeof(key), "%duartRst", i + 1);
-        FORM_SET(key, u[i]->rstPin);
-        snprintf(key, sizeof(key), "%duartBsl", i + 1);
-        FORM_SET(key, u[i]->bslPin);
+        gpio_num_t *const pp[] = {&u[i]->rxPin, &u[i]->txPin, &u[i]->rtsPin, &u[i]->ctsPin, &u[i]->rstPin, &u[i]->bslPin};
+        for (int k = 0; k < 6; k++)
+        {
+            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
+            FORM_SET(key, *pp[k]);
+        }
         // pins decide whether the port exists: both RX/TX set -> bridge on, otherwise UART2 off
         bool pins = u[i]->rxPin != GPIO_NUM_NC && u[i]->txPin != GPIO_NUM_NC;
         if (pins && u[i]->uartLink == OFF)
@@ -954,7 +859,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         }
         else
         {
-            ESP_LOGW(TAG_web, "baud %d is not a 9600 multiple: runtime only, not persisted", baud);
+            ESP_LOGW(TAG_web, "baud %d not 9600x: not saved", baud);
         }
         return httpd_resp_sendstr(req, "ok");
     }
@@ -978,7 +883,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         return httpd_resp_sendstr(req, "ok");
     }
     case CMD_ESP_FAC_RES:
-        ESP_LOGW(TAG_web, "Factory reset");
+        ESP_LOGW(TAG_web, "factory reset");
         nvs_flash_erase();
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
@@ -1193,6 +1098,18 @@ static void overlay_form(cJSON *cfg, const cJSON *form)
     }
 }
 
+// Unchecked checkboxes are absent from the form: default them to "0".
+static void default_unchecked(cJSON *form, const char *const *checks, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+    {
+        if (!cJSON_GetObjectItem(form, checks[i]))
+        {
+            cJSON_AddStringToObject(form, checks[i], "0");
+        }
+    }
+}
+
 static cJSON *parse_form(char *body)
 {
     cJSON *form = cJSON_CreateObject();
@@ -1217,34 +1134,32 @@ static cJSON *parse_form(char *body)
 // (unchecked checkboxes default to 0), deserialize back and persist.
 static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
 {
-    static const char *const mqtt_checks[] = {"mqttEnable", "mqttDiscovery", "mqttHomed", NULL};
-    static const char *const vpn_checks[] = {"wgEnable", "wgMakeDefault", NULL};
-    static const char *const log_checks[] = {"logStdout", "logUdpEn", "logTcpEn", "logHttpEn", "logMqttEn", "logSseEn", NULL};
+    static const char *const mqtt_checks[] = {"mqttEnable", "mqttDiscovery", "mqttHomed"};
+    static const char *const vpn_checks[] = {"wgEnable", "wgMakeDefault"};
+    static const char *const log_checks[] = {"logStdout", "logUdpEn", "logTcpEn", "logHttpEn", "logMqttEn", "logSseEn"};
     cJSON *cfg = cJSON_CreateObject();
     const char *const *checks;
+    size_t n;
 
     if (page == API_PAGE_MQTT)
     {
         serializeMqttConfigToJson(&mqttCfg, cfg, mqttSuffixKey);
         checks = mqtt_checks;
+        n = sizeof(mqtt_checks) / sizeof(*checks);
     }
     else if (page == API_PAGE_LOGS)
     {
         serializeLogConfigToJson(&logCfg, cfg);
         checks = log_checks;
+        n = sizeof(log_checks) / sizeof(*checks);
     }
     else // API_PAGE_VPN
     {
         serializeVpnConfigToJson(&vpnCfg, cfg, NULL);
         checks = vpn_checks;
+        n = sizeof(vpn_checks) / sizeof(*checks);
     }
-    for (size_t i = 0; checks[i]; i++)
-    {
-        if (!cJSON_GetObjectItem(form, checks[i]))
-        {
-            cJSON_AddStringToObject(form, checks[i], "0");
-        }
-    }
+    default_unchecked(form, checks, n);
     overlay_form(cfg, form);
     if (page == API_PAGE_MQTT)
     {
@@ -1381,13 +1296,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
             cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
         }
         static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns"};
-        for (size_t i = 0; i < sizeof(checks) / sizeof(checks[0]); i++)
-        {
-            if (!cJSON_GetObjectItem(form, checks[i]))
-            {
-                cJSON_AddStringToObject(form, checks[i], "0");
-            }
-        }
+        default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
         overlay_form(cfg, form);
         deserializeSystemConfigFromJson(&systemCfg, cfg);
         cJSON_Delete(cfg);
@@ -1437,12 +1346,10 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         break;
     case API_PAGE_BLE:
     {
-        static const char *const ble_checks[] = {"bleEnbl", NULL};
+        static const char *const ble_checks[] = {"bleEnbl"};
         cJSON *cfg = cJSON_CreateObject();
         serializeBleProxyConfigToJson(&bleProxyCfg, cfg);
-        for (size_t i = 0; ble_checks[i]; i++)
-            if (!cJSON_GetObjectItem(form, ble_checks[i]))
-                cJSON_AddStringToObject(form, ble_checks[i], "0");
+        default_unchecked(form, ble_checks, 1);
         overlay_form(cfg, form);
         deserializeBleProxyConfigFromJson(&bleProxyCfg, cfg);
         saveBleProxyConfig(&bleProxyCfg);
@@ -1483,29 +1390,23 @@ static httpd_uri_t save_params_uri = {
     .handler = save_params_handler,
     .user_ctx = NULL};
 
-
 esp_err_t api_init(httpd_handle_t server)
 {
     const char *base_path = "/fs_data";
     static struct file_server_data *server_data = NULL;
     if (server_data)
     {
-        ESP_LOGE(TAG_web, "File server already started");
+        ESP_LOGE(TAG_web, "already started");
         return ESP_ERR_INVALID_STATE;
     }
     server_data = calloc(1, sizeof(struct file_server_data));
     if (!server_data)
     {
-        ESP_LOGE(TAG_web, "Failed to allocate memory for server data");
+        ESP_LOGE(TAG_web, "no mem for server data");
         return ESP_ERR_NO_MEM;
     }
     strlcpy(server_data->base_path, base_path,
             sizeof(server_data->base_path));
-
-    // Set user context for next handlers
-    // save_element.user_ctx = server_data;
-    // ota_firmware_update.user_ctx = server_data;
-    // save_config.user_ctx = server_data;
 
     file_download.user_ctx = server_data;
     api_get_uri.user_ctx = server_data;
@@ -1524,10 +1425,6 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(mtproxy_register(server));
     CHECK(wsbridge_register(server));
     CHECK(access_register_public(server, &file_download));
-
-    // CHECK(access_register(server, &save_element));
-    // CHECK(access_register(server, &ota_firmware_update));
-    // CHECK(access_register(server, &save_config));
 
     return ESP_OK;
 }

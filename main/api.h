@@ -24,13 +24,9 @@
 #include "esp_app_format.h"
 
 #include "cJSON.h"
-#include "api.h"
-// #include <led_strip.h>
 #include <lwip/ip_addr.h>
-// #include "../settings.h"
 #include "esp_flash.h"
 #include "esp_private/esp_clk.h"
-#include "esp_flash.h"
 #include "esp_chip_info.h"
 #include "esp_heap_caps.h"
 
@@ -50,7 +46,6 @@
 #include "radio_info.h"
 #include "wsbridge.h"
 #include "mtproxy.h"
-#include "mtproxy.h" // keep single include; globals come from config.h/api.h
 #include "zb_ctl.h"
 #include "timesync.h"
 #include "uarts.h"
@@ -60,9 +55,7 @@
 #include <dirent.h>
 #include <ctype.h>
 
-esp_err_t
-api_init(httpd_handle_t server);
-esp_err_t cors_handler(httpd_req_t *req);
+esp_err_t api_init(httpd_handle_t server);
 
 enum API_PAGE_t
 {
@@ -113,10 +106,6 @@ enum API_CMD_t
     CMD_UART_ROLE = 19, // &uart=1&role=0|1|2 (raw / Z-Stack / EZSP), persisted
     CMD_UART_PIN = 20,  // &uart=1&pin=rst|bsl&level=0|1: manual control line level, runtime only
 };
-
-// void send_sse_message(const char *event, const char *message);
-
-// void sendEvents(void *pvParameters);
 
 void schedule_restart(void); // reboot ~1 s later, after the HTTP response is out
 
