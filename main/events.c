@@ -121,6 +121,27 @@ static void events_task(void *arg)
             }
             continue;
         }
+        /* who needs what: new clients get the full state once, the others only changes */
+        bool need_full = false, need_diff = false;
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        for (int i = 0; i < MAX_SSE; i++)
+        {
+            if (!s_c[i].req)
+                continue;
+            if (s_c[i].full)
+                need_full = true;
+            else
+                need_diff = true;
+        }
+        xSemaphoreGive(s_lock);
+
+        /* low memory: skip this tick instead of fragmenting/crashing the heap further */
+        if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < 12 * 1024)
+        {
+            ESP_LOGW(TAG, "low memory, skip tick");
+            continue;
+        }
+
         cJSON *cur = getRootData(true);
         if (!cur)
             continue;
@@ -129,13 +150,19 @@ static void events_task(void *arg)
         size_t dl = 0, fl = 0;
         for (cJSON *it = cur->child; it; it = it->next)
         {
-            append_pair(&full, &fl, it->string, it);
-            cJSON *old = s_last ? cJSON_GetObjectItem(s_last, it->string) : NULL;
-            if (!old || !cJSON_Compare(old, it, true))
-                append_pair(&diff, &dl, it->string, it);
+            if (need_full)
+                append_pair(&full, &fl, it->string, it);
+            if (need_diff)
+            {
+                cJSON *old = s_last ? cJSON_GetObjectItem(s_last, it->string) : NULL;
+                if (!old || !cJSON_Compare(old, it, true))
+                    append_pair(&diff, &dl, it->string, it);
+            }
         }
-        add_finish(&full, &fl);
-        add_finish(&diff, &dl);
+        if (need_full)
+            add_finish(&full, &fl);
+        if (need_diff)
+            add_finish(&diff, &dl);
 
         xSemaphoreTake(s_lock, portMAX_DELAY);
         for (int i = 0; i < MAX_SSE; i++)
