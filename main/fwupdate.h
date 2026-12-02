@@ -1,0 +1,48 @@
+#ifndef FWUPDATE_H
+#define FWUPDATE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "cJSON.h"
+
+// GitHub firmware/filesystem updater. Design + contract: docs/OTA_UPDATE.md
+
+typedef enum
+{
+    FWU_IDLE,
+    FWU_CHECKING,
+    FWU_DOWNLOADING_FW,
+    FWU_DOWNLOADING_FS,
+    FWU_REBOOTING,
+    FWU_ERROR
+} fwu_state_t;
+
+typedef struct
+{
+    fwu_state_t state;
+    uint8_t progress;   // 0..100 of the current phase
+    bool available;     // a release newer than the running build exists
+    bool fsStale;       // /fs_data/fsrev.txt != XZG_FS_REV
+    uint32_t checked;   // unix time of the last successful check, 0 = never
+    char latest[40];    // manifest "version"
+    char tag[40];
+    char url[128];
+    char notes[208];
+    char error[80];     // last error, "" = none
+} fwu_status_t;
+
+void fwu_init(void);                       // from app_main, after the web server: starts the worker task
+void fwu_check(void);                      // async check now
+// async install of the available release; false + *why (static string) when refused
+bool fwu_install(const char **why);
+void fwu_status(fwu_status_t *out);
+cJSON *fwu_json(void);                     // GET /api?param=update, caller frees
+const char *fwu_state_name(fwu_state_t s);
+// called from the updater task on every visible change (state/progress/availability); keep it short, no blocking
+void fwu_set_listener(void (*cb)(void));
+bool fwu_busy(void);                       // check/download in progress
+void fwu_mark_valid_if_pending(void);      // rollback: mark the running app valid (internal timer, safe to call twice)
+
+void fwu_add_root(cJSON *json);            // root JSON: updAvail, updLatest, updState, updProgress, fsStale
+
+#endif

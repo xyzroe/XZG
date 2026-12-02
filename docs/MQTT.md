@@ -15,6 +15,9 @@
 | `<topic>/cmd/night` | in | `ON`/`OFF`: night mode enabled (saved) |
 | `<topic>/cmd/ledpwr` | in | `ON`/`OFF`: power LED disabled (saved) |
 | `<topic>/cmd/ledusb` | in | `ON`/`OFF`: USB LED disabled (saved) |
+| `<topic>/cmd/updcheck` | in | check GitHub for a new firmware (any payload) |
+| `<topic>/cmd/update` | in | payload `INSTALL` (case-insensitive) installs the available release; refused (warning in log) when none or busy |
+| `<topic>/update` | out | JSON for the HA update entity: `installed_version`, `latest_version` (= installed when no update), `title`, `release_summary`, `release_url`, `in_progress`, `update_percentage` (null outside a download); on connect, every state publish, after checks, on state change and during download (max 1/s, on % change) |
 
 Commands are ignored in flash mode; radio commands are refused when the sequence is missing for the UART role or busy (same checks as the web UI). Switch payloads also accept `true`/`false`/`1`/`0`. A switch command republishes `state` at once.
 
@@ -27,7 +30,8 @@ Commands are ignored in flash mode; radio commands are refused when the sequence
 Retained configs `<ha>/<component>/<deviceId>/<id>/config`, all under one device (`ids`=deviceId, manufacturer/model from the board, `sw`=firmware, `cu`=web UI). Published on connect once per boot and again when `<ha>/status` says `online` (HA restart).
 
 - Sensors: Temperature, CPU load, Free heap, Uptime, Wi-Fi signal, IP address, Firmware, Radio firmware (diagnostic), Bridge clients.
-- Buttons: Restart radio, Router rejoin, Enter bootloader (config), Restart ESP (config).
+- Buttons: Restart radio, Router rejoin, Enter bootloader (config), Restart ESP (config), Check for updates (config).
+- Update: `update/<deviceId>/fw` (device_class firmware, state `<topic>/update`, command `<topic>/cmd/update`, payload_install `INSTALL`).
 - Switches (config): Night mode, Power LED off, USB LED off.
 
 Note: HA keeps the entity ids of a previously registered `unique_id`; after an upgrade from the old two-sensor discovery delete the old entities (or republish an empty retained config) to get the new names.

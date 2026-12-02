@@ -389,6 +389,7 @@ function loadPage(url) {
     [api.pages.API_PAGE_TOOLS.str]: () => {
       partsPageInit();
       fbList(FB_ROOT);
+      fwuInit();
     },
     [api.pages.API_PAGE_HARDWARE.str]: hardwarePageInit,
     [api.pages.API_PAGE_LOGS.str]: logStatRefresh,
@@ -748,6 +749,7 @@ function dataReplace(values, navOnly = false) {
     if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
       pinLive(property, values[property]); // SSE root_update, ~1 s
     }
+    if (property == "updAvail" || property == "updLatest" || property == "fsStale") updNoticeSet(property, values[property]);
     if (property == "ethIPv6") showDivById("ethIPv6Row");
     if (property == "u2cln") showDivById("u2box"); // second UART bridge exists
     if ((property == "espUpdAvail" || property == "rcpUpdAvail") && values[property] == 1) toastConstructor(property);
@@ -2905,3 +2907,62 @@ function blePoll() {
     }
   });
 })();
+
+// ---- main page: update notice badge (root JSON updAvail / updLatest / fsStale) ----
+const updNotice = { updAvail: false, updLatest: "", fsStale: false };
+function updNoticeSet(key, val) {
+  updNotice[key] = val;
+  const text = updNotice.updAvail ? i18next.t("p.st.fu.a", { v: updNotice.updLatest }) : updNotice.fsStale ? i18next.t("p.st.fu.fs") : "";
+  $("#updBadge").text(text);
+  $("#updRow").prop("hidden", !text);
+}
+
+// ---- Tools page: firmware update from GitHub (/api?action=1&param=update, cmd 21 = check, 22 = install) ----
+let fwuTimer = null;
+let fwuRebooting = false;
+const fwuSt = (s) => i18next.t("p.to.fu.st." + s, { defaultValue: s });
+function fwuRender(u) {
+  const busy = !["idle", "error"].includes(u.state);
+  $("#fwuCur").text(u.current);
+  $("#fwuLat").text(u.latest || "-");
+  $("#fwuChk").text(u.checked ? new Date(u.checked * 1000).toLocaleString() : i18next.t("p.to.fu.never"));
+  const dl = u.state === "downloading_fw" || u.state === "downloading_fs";
+  $("#fwuBarWrap").prop("hidden", !dl);
+  $("#fwuBar").css("width", u.progress + "%").text(u.progress + "%");
+  $("#fwuState").text(u.state !== "idle" ? fwuSt(u.state) : u.available ? i18next.t("p.to.fu.avail") : u.checked ? i18next.t("p.to.fu.uptd") : "");
+  $("#fwuNotes").prop("hidden", !u.url).attr("href", u.url || "#").attr("title", u.notes || "");
+  $("#fwuErr").prop("hidden", !u.error).text(u.error ? i18next.t("p.to.fu.err") + ": " + u.error : "");
+  $("#fwuFs").prop("hidden", !u.fsStale);
+  $("#fwuCheck").prop(disbl, busy);
+  $("#fwuInstall").prop(disbl, busy || !u.available).data("latest", u.latest);
+  setTimeout(relayoutMasonry, 0);
+}
+function fwuPoll() {
+  clearTimeout(fwuTimer);
+  if (!$("#fwuCard").length) return; // left the page
+  $.getJSON(apiParamUrl + "update")
+    .done((u) => {
+      if (fwuRebooting && u.state !== "rebooting") return location.reload();
+      fwuRender(u);
+      if (u.state === "rebooting") fwuRebooting = true;
+      fwuTimer = setTimeout(fwuPoll, ["idle", "error"].includes(u.state) ? 30000 : 1000);
+    })
+    .fail(() => {
+      if (fwuRebooting) $("#fwuState").text(i18next.t("p.to.fu.rbt"));
+      fwuTimer = setTimeout(fwuPoll, fwuRebooting ? 2000 : 30000);
+    });
+}
+function fwuCmd(cmd) {
+  $("#fwuCheck, #fwuInstall").prop(disbl, true);
+  $.get(apiCmdUrl + cmd)
+    .fail((x) => $("#fwuErr").prop("hidden", false).text(x.responseText || i18next.t("p.to.fu.fail")))
+    .always(() => setTimeout(fwuPoll, 500));
+}
+function fwuInit() {
+  fwuRebooting = false;
+  $("#fwuCheck").on("click", () => fwuCmd(21));
+  $("#fwuInstall").on("click", function () {
+    if (confirm(i18next.t("p.to.fu.conf", { v: $(this).data("latest") }))) fwuCmd(22);
+  });
+  fwuPoll();
+}

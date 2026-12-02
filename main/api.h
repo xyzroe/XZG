@@ -40,6 +40,7 @@
 #include "eth.h"
 #include "board.h"
 #include "ota.h"
+#include "fwupdate.h"
 #include "events.h"
 #include "per.h"
 #include "chip.h"
@@ -105,6 +106,8 @@ enum API_CMD_t
     CMD_UART_BAUD = 18, // &uart=1&baud=115200: runtime change, persisted when baud % 9600 == 0
     CMD_UART_ROLE = 19, // &uart=1&role=0|1|2 (raw / Z-Stack / EZSP), persisted
     CMD_UART_PIN = 20,  // &uart=1&pin=rst|bsl&level=0|1: manual control line level, runtime only
+    CMD_UPD_CHECK = 21,   // release check (async)
+    CMD_UPD_INSTALL = 22, // install the available release, 409 + reason when refused
 };
 
 void schedule_restart(void); // reboot ~1 s later, after the HTTP response is out

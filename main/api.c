@@ -438,7 +438,10 @@ cJSON *getRootData(bool update_only)
 
     unsigned int totalFs = 0;
     unsigned int usedFs = 0;
-    get_fs_info(&totalFs, &usedFs);
+    if (!ota_fs_offline())
+    {
+        get_fs_info(&totalFs, &usedFs);
+    }
     cJSON_AddNumberToObject(json, "espFsSize", totalFs);
     cJSON_AddNumberToObject(json, "espFsUsed", usedFs);
 
@@ -492,6 +495,7 @@ cJSON *getRootData(bool update_only)
         }
     }
     cJSON_AddStringToObject(json, "VERSION", VERSION);
+    fwu_add_root(json);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
     cJSON_AddStringToObject(json, "idfVersion", chip_idf_info());
     cJSON_AddStringToObject(json, "gccVersion", chip_gcc_version());
@@ -921,6 +925,20 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
+    case CMD_UPD_CHECK:
+        fwu_check();
+        return httpd_resp_sendstr(req, "ok");
+    case CMD_UPD_INSTALL:
+    {
+        const char *why = "";
+        if (!fwu_install(&why))
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            httpd_resp_set_type(req, HTTPD_TYPE_TEXT);
+            return httpd_resp_sendstr(req, why);
+        }
+        return httpd_resp_sendstr(req, "ok");
+    }
     default:
         return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Command not implemented");
     }
@@ -980,6 +998,8 @@ static esp_err_t api_get_handler(httpd_req_t *req)
             }
             return send_json(req, r);
         }
+        if (strcmp(val, "update") == 0)
+            return send_json(req, fwu_json());
         if (strcmp(val, "ble") == 0)
             return send_json(req, ble_proxy_status_json());
         if (strcmp(val, "pinState") == 0)
@@ -1295,7 +1315,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         {
             cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
         }
-        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns"};
+        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns", "updAutoCheck"};
         default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
         overlay_form(cfg, form);
         deserializeSystemConfigFromJson(&systemCfg, cfg);

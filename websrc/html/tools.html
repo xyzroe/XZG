@@ -68,6 +68,26 @@
                     </div>
                 </div>
                 <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card" id="fwuCard">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#cloud-download" /></svg><span data-i18n="p.to.fu.h"></span></div>
+                        <div class="card-body">
+                            <table class="table table-sm mb-2"><tbody>
+                                <tr><td data-i18n="p.to.fu.cur"></td><td id="fwuCur" class="text-end"></td></tr>
+                                <tr><td data-i18n="p.to.fu.lat"></td><td id="fwuLat" class="text-end"></td></tr>
+                                <tr><td data-i18n="p.to.fu.chk"></td><td id="fwuChk" class="text-end"></td></tr>
+                            </tbody></table>
+                            <div class="progress mb-2" id="fwuBarWrap" hidden><div class="progress-bar" id="fwuBar" role="progressbar" style="width:0%">0%</div></div>
+                            <div class="text-center mb-2"><span id="fwuState"></span> <a id="fwuNotes" href="#" target="_blank" rel="noopener" hidden data-i18n="p.to.fu.rn"></a></div>
+                            <div class="text-danger text-center mb-2" id="fwuErr" hidden></div>
+                            <div class="text-warning text-center mb-2" id="fwuFs" hidden data-i18n="p.to.fu.fsw"></div>
+                            <div class="row cmd_row">
+                                <button type="button" id="fwuCheck" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fu.bc"></button>
+                                <button type="button" id="fwuInstall" class="btn btn-warning cmd_btn" data-i18n="p.to.fu.bi" disabled></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
                     <div class="card card-update">
                         <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#upload" /></svg><span data-i18n="p.to.efu"></span></div>
                         <div class="card-body card-body-update" style="padding: 0 !important;">

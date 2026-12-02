@@ -24,6 +24,40 @@ set(PROJECT_VER "${XZG_BUILD_DATE} (${XZG_GIT_REV})")
 execute_process(COMMAND git -C $ENV{IDF_PATH} rev-parse --short=7 HEAD
                 OUTPUT_VARIABLE XZG_IDF_REV OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 
+# Update metadata (docs/OTA_UPDATE.md): commit identity, commit time, FS revision (last commit touching websrc/), release tag
+execute_process(COMMAND git rev-parse --short=7 HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git show -s --format=%ct HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_COMMIT_TS OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git show -s --format=%cd --date=format:%Y%m%d HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_COMMIT_DATE OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git log -1 --format=%h --abbrev=7 -- websrc WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_FS_REV OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git status --porcelain -- websrc WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_WEB_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git status --porcelain --untracked-files=no -- . ":(exclude)dependencies.lock" ":(exclude)tools/web/yarn.lock" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_TREE_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT XZG_COMMIT)
+    set(XZG_COMMIT "nogit")
+    set(XZG_COMMIT_TS "0")
+    set(XZG_COMMIT_DATE "00000000")
+    set(XZG_FS_REV "nogit")
+endif()
+if(NOT XZG_COMMIT_TS)
+    set(XZG_COMMIT_TS "0")
+endif()
+if(XZG_TREE_DIRTY)
+    set(XZG_COMMIT "${XZG_COMMIT}-dirty")
+endif()
+if(XZG_WEB_DIRTY)
+    set(XZG_FS_REV "${XZG_FS_REV}-dirty")
+endif()
+set(XZG_RELEASE_TAG "v${XZG_COMMIT_DATE}-${XZG_COMMIT}")
+# FS image revision marker, read at runtime (fwupdate.c); written after the web build above, picked up by the littlefs image
+file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/fs_data)
+file(WRITE ${CMAKE_SOURCE_DIR}/fs_data/fsrev.txt "${XZG_FS_REV}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/.git/HEAD)
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 project(XZG_esp-idf)

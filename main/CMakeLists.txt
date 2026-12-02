@@ -33,6 +33,7 @@ idf_component_register(
         net_mdns.c
         temp1w.c
         ota.c
+        fwupdate.c
         ble_proxy_glue.c
         utils/fs.c
         utils/common.c
@@ -46,4 +47,5 @@ littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
 
 
 # Firmware version "YYYYMMDD (git)" = PROJECT_VER from the top-level CMakeLists, overrides const/version.h
-target_compile_definitions(${COMPONENT_LIB} PRIVATE VERSION="${PROJECT_VER}" XZG_IDF_REV="${XZG_IDF_REV}")
+target_compile_definitions(${COMPONENT_LIB} PRIVATE VERSION="${PROJECT_VER}" XZG_IDF_REV="${XZG_IDF_REV}"
+    XZG_COMMIT="${XZG_COMMIT}" XZG_COMMIT_TS=${XZG_COMMIT_TS}UL XZG_FS_REV="${XZG_FS_REV}" XZG_RELEASE_TAG="${XZG_RELEASE_TAG}")

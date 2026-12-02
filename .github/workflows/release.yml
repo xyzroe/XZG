@@ -1,0 +1,36 @@
+# Builds firmware + LittleFS and publishes a GitHub Release for tags v*.
+# The tag must be pushed on the exact commit that is built (v<YYYYMMDD>-<hash7>, see docs/OTA_UPDATE.md).
+# Manual local alternative: idf.py build && tools/release/make_release.py --repo owner/name --publish
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Project uses ESP-IDF v6.1.1; tag assumed to exist, fall back to espressif/idf:latest if it does not.
+    container: espressif/idf:v6.1.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: CMake/make_release use git log for metadata
+      - name: Git safe directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20  # gulp web build
+      - name: Build
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py build
+      - name: Assemble release
+        run: python3 tools/release/make_release.py --repo "$GITHUB_REPOSITORY" --out dist --notes "Release of ${GITHUB_SHA::7}"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

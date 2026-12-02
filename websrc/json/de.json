@@ -151,6 +151,10 @@
           "du": "Deaktivieren"
         },
         "h": "Neue Firmware-Prüfzeit"
+      },
+      "fu": {
+        "ac": "Automatische Update-Prüfung",
+        "repo": "Update-Repository (Besitzer/Name)"
       }
     },
     "lo": {
@@ -282,6 +286,10 @@
         "c": "Koordinator",
         "r": "Router",
         "t": "OpenTread"
+      },
+      "fu": {
+        "a": "Update verfügbar: {{v}}",
+        "fs": "Dateien der Weboberfläche sind veraltet"
       }
     },
     "to": {
@@ -339,7 +347,32 @@
       "ap_pending": "wartet auf Bestätigung",
       "ap_invalid": "ungültig",
       "ap_aborted": "abgebrochen",
-      "ap_undefined": "ohne Status"
+      "ap_undefined": "ohne Status",
+      "fu": {
+        "h": "Firmware-Update",
+        "cur": "Installierte Version",
+        "lat": "Neueste Version",
+        "chk": "Letzte Prüfung",
+        "never": "nie",
+        "bc": "Prüfen",
+        "bi": "Installieren",
+        "rn": "Versionshinweise",
+        "fsw": "Die Dateien der Weboberfläche sind veraltet; sie werden beim nächsten Start aktualisiert.",
+        "conf": "Version {{v}} installieren? Das Gerät lädt sie herunter und startet neu.",
+        "rbt": "Gerät startet neu…",
+        "uptd": "Auf dem neuesten Stand",
+        "avail": "Update verfügbar",
+        "err": "Fehler",
+        "fail": "Anfrage fehlgeschlagen",
+        "st": {
+          "idle": "Bereit",
+          "checking": "Prüfe…",
+          "downloading_fw": "Firmware wird geladen…",
+          "downloading_fs": "Weboberfläche wird geladen…",
+          "rebooting": "Neustart…",
+          "error": "Fehler"
+        }
+      }
     },
     "zi": {
       "cfg": {

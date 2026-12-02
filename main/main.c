@@ -14,6 +14,7 @@
 #include "mqtt.h"
 #include "wg.h"
 #include "webserver.h"
+#include "fwupdate.h"
 #include "net_mdns.h"
 #include "ble_proxy_glue.h"
 #include "mtbridge.h"
@@ -111,6 +112,7 @@ void app_main(void)
     wifi_schedule_ap_fallback();
 
     webserver_start();
+    fwu_init(); // release check, forced FS update, app rollback confirmation
     net_mdns_start();
     temp1w_start(hwConfig.mist.oneWirePin);
     timesync_start();

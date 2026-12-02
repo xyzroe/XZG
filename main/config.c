@@ -2,6 +2,7 @@
 #include "config.h"
 #include "board.h"
 #include "const/keys.h"
+#include "fwupdate_logic.h"
 
 nvs_handle_t preferences;
 
@@ -123,6 +124,8 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     cJSON_AddStringToObject(obj, updCheckTimeKey, config->updCheckTime);
     cJSON_AddStringToObject(obj, updCheckDayKey, config->updCheckDay);
     cJSON_AddBoolToObject(obj, updAutoInstKey, config->updAutoInst);
+    cJSON_AddBoolToObject(obj, updAutoCheckKey, config->updAutoCheck);
+    cJSON_AddStringToObject(obj, updRepoKey, config->updRepo);
 }
 
 #define KEY(k) formatKey(k, suffix, keyBuffer, sizeof(keyBuffer))
@@ -225,6 +228,9 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     strlcpy(config->updCheckTime, getStringFromJson(obj, updCheckTimeKey, UPD_CHK_TIME), sizeof(config->updCheckTime));
     strlcpy(config->updCheckDay, getStringFromJson(obj, updCheckDayKey, UPD_CHK_DAY), sizeof(config->updCheckDay));
     config->updAutoInst = getBoolFromJson(obj, updAutoInstKey, false);
+    config->updAutoCheck = getBoolFromJson(obj, updAutoCheckKey, false);
+    const char *repo = getStringFromJson(obj, updRepoKey, FWU_DEFAULT_REPO);
+    strlcpy(config->updRepo, fwul_repo_valid(repo, sizeof(config->updRepo)) ? repo : FWU_DEFAULT_REPO, sizeof(config->updRepo));
 }
 
 void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj, const char *suffix)

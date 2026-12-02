@@ -9,6 +9,7 @@
 #include "radio_info.h"
 #include "wifi.h"
 #include "eth.h"
+#include "fwupdate.h"
 
 #define TAG "mqtt"
 
@@ -29,8 +30,10 @@ static char s_client_id[64];                   // <deviceId>-mqtt
 static char s_topic_status[64];                // <topic>/status (availability, retained)
 static char s_topic_state[64];                 // <topic>/state
 static char s_topic_cmd[64];                   // <topic>/cmd/+
+static char s_topic_update[64];                // <topic>/update (JSON for the HA update entity)
 
 static void publish_state(void);
+static void publish_update(bool force);
 static bool s_discovery_sent, s_homed_sent; // HA discovery: retained, once per boot (+ again on HA birth message)
 static char s_topic_hastatus[MAX_DEV_ID_LONG + 40]; // <ha_prefix>/status
 static uint32_t s_connects;
@@ -94,7 +97,7 @@ static void publish_json(esp_mqtt_client_handle_t c, const char *topic, cJSON *o
     }
 }
 
-typedef enum { CMD_RST, CMD_BSL, CMD_REJOIN, CMD_RESTART, CMD_NIGHT, CMD_LEDPWR, CMD_LEDUSB } cmd_t;
+typedef enum { CMD_RST, CMD_BSL, CMD_REJOIN, CMD_RESTART, CMD_NIGHT, CMD_LEDPWR, CMD_LEDUSB, CMD_UPDATE, CMD_UPDCHECK } cmd_t;
 
 // One row = one HA entity (and, for buttons/switches, one <topic>/cmd/<cmd> topic).
 // sensors: fld = key of the state JSON; switches: fld = bool key of the state JSON
@@ -115,6 +118,7 @@ static const struct
     {"button", "rejoin", "Router rejoin", NULL, "rejoin", NULL, NULL, NULL, "mdi:router-wireless"},
     {"button", "bsl", "Enter bootloader", NULL, "bsl", NULL, NULL, "config", "mdi:flash"},
     {"button", "restart", "Restart ESP", NULL, "restart", NULL, "restart", "config", NULL},
+    {"button", "updcheck", "Check for updates", NULL, "updcheck", NULL, NULL, "config", "mdi:update"},
     {"switch", "night", "Night mode", "night", "night", NULL, NULL, "config", "mdi:weather-night"},
     {"switch", "ledpwr", "Power LED off", "ledPwr", "ledpwr", NULL, NULL, "config", "mdi:led-off"},
     {"switch", "ledusb", "USB LED off", "ledUsb", "ledusb", NULL, NULL, "config", "mdi:led-off"},
@@ -122,7 +126,8 @@ static const struct
 #define N_ENTS (sizeof(s_ents) / sizeof(s_ents[0]))
 
 static const char *const s_cmds[] = {[CMD_RST] = "rst", [CMD_BSL] = "bsl", [CMD_REJOIN] = "rejoin", [CMD_RESTART] = "restart",
-                                     [CMD_NIGHT] = "night", [CMD_LEDPWR] = "ledpwr", [CMD_LEDUSB] = "ledusb"};
+                                     [CMD_NIGHT] = "night", [CMD_LEDPWR] = "ledpwr", [CMD_LEDUSB] = "ledusb",
+                                     [CMD_UPDATE] = "update", [CMD_UPDCHECK] = "updcheck"};
 
 static const char *ip_now(void) { return vars.connectedEther ? getEthIpAddress() : getWifiIpAddress(); }
 
@@ -192,6 +197,26 @@ static void publish_discovery(esp_mqtt_client_handle_t c)
         publish_json(c, topic, o, 1);
         cJSON_Delete(o);
     }
+
+    // HA update entity: everything comes from the JSON on <topic>/update, install = payload INSTALL
+    cJSON *o = cJSON_CreateObject();
+    if (o == NULL)
+    {
+        return;
+    }
+    snprintf(buf, sizeof(buf), "%s-fw", systemCfg.deviceId);
+    cJSON_AddStringToObject(o, "name", "Firmware update");
+    cJSON_AddStringToObject(o, "uniq_id", buf);
+    cJSON_AddStringToObject(o, "avty_t", s_topic_status);
+    cJSON_AddStringToObject(o, "dev_cla", "firmware");
+    cJSON_AddStringToObject(o, "stat_t", s_topic_update);
+    snprintf(buf, sizeof(buf), "%s/cmd/update", mqttCfg.topic);
+    cJSON_AddStringToObject(o, "cmd_t", buf);
+    cJSON_AddStringToObject(o, "pl_inst", "INSTALL");
+    cJSON_AddItemToObject(o, "dev", device_block());
+    snprintf(topic, sizeof(topic), "%s/update/%s/fw/config", mqttCfg.haPrefix, systemCfg.deviceId);
+    publish_json(c, topic, o, 1);
+    cJSON_Delete(o);
 }
 
 static bool payload_on(const esp_mqtt_event_handle_t ev)
@@ -218,6 +243,11 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
         }
     }
     ESP_LOGI(TAG, "cmd %d", cmd);
+    if (cmd == CMD_UPDATE && !(event->data_len == 7 && strncasecmp(event->data, "INSTALL", 7) == 0))
+    {
+        ESP_LOGW(TAG, "update cmd ignored, payload must be INSTALL");
+        return;
+    }
     switch (cmd)
     {
     case CMD_RST:
@@ -240,6 +270,18 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
     case CMD_RESTART:
         schedule_restart();
         break;
+    case CMD_UPDCHECK:
+        fwu_check();
+        break;
+    case CMD_UPDATE:
+    {
+        const char *why = "";
+        if (!fwu_install(&why))
+        {
+            ESP_LOGW(TAG, "update refused: %s", why);
+        }
+        break;
+    }
     case CMD_NIGHT:
     case CMD_LEDPWR:
     case CMD_LEDUSB:
@@ -294,6 +336,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             publish_discovery(client); // retained, broker keeps it
             s_discovery_sent = true;
         }
+        publish_update(true);
         if (mqttCfg.homed && !s_homed_sent)
         {
             publish_homed_discovery(client);
@@ -378,7 +421,64 @@ static void publish_state(void)
 
     publish_json(s_client, s_topic_state, o, 0);
     cJSON_Delete(o);
+    publish_update(true);
 }
+
+// <topic>/update for the HA update entity. Called from the updater task (listener) and from MQTT/periodic
+// context. Progress-only changes go out at most once a second; any other change at once.
+static void publish_update(bool force)
+{
+    static fwu_state_t last_state = FWU_IDLE;
+    static bool last_avail;
+    static int last_pct = -1;
+    static int64_t last_ms;
+    esp_mqtt_client_handle_t c = s_client;
+    if (c == NULL || !vars.mqttConn || s_suspended)
+    {
+        return;
+    }
+    fwu_status_t st;
+    fwu_status(&st);
+    bool dl = st.state == FWU_DOWNLOADING_FW || st.state == FWU_DOWNLOADING_FS;
+    int pct = dl ? st.progress : -1;
+    int64_t now = esp_timer_get_time() / 1000;
+    if (!force)
+    {
+        bool same = st.state == last_state && st.available == last_avail;
+        if (same && (pct == last_pct || now - last_ms < 1000))
+        {
+            return;
+        }
+    }
+    last_state = st.state;
+    last_avail = st.available;
+    last_pct = pct;
+    last_ms = now;
+
+    cJSON *o = cJSON_CreateObject();
+    if (o == NULL)
+    {
+        return;
+    }
+    cJSON_AddStringToObject(o, "installed_version", VERSION);
+    cJSON_AddStringToObject(o, "latest_version", st.available && st.latest[0] ? st.latest : VERSION);
+    cJSON_AddStringToObject(o, "title", "XZG firmware");
+    cJSON_AddStringToObject(o, "release_summary", st.notes);
+    cJSON_AddStringToObject(o, "release_url", st.url);
+    cJSON_AddBoolToObject(o, "in_progress", dl || st.state == FWU_REBOOTING);
+    if (dl)
+    {
+        cJSON_AddNumberToObject(o, "update_percentage", pct);
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "update_percentage");
+    }
+    publish_json(c, s_topic_update, o, 0);
+    cJSON_Delete(o);
+}
+
+static void update_listener(void) { publish_update(false); }
 
 static void mqtt_periodic_task(void *arg)
 {
@@ -491,6 +591,8 @@ void mqtt_start(void)
     snprintf(s_client_id, sizeof(s_client_id), "%s-mqtt", systemCfg.deviceId);
     snprintf(s_topic_status, sizeof(s_topic_status), "%s/status", mqttCfg.topic);
     snprintf(s_topic_state, sizeof(s_topic_state), "%s/state", mqttCfg.topic);
+    snprintf(s_topic_update, sizeof(s_topic_update), "%s/update", mqttCfg.topic);
+    fwu_set_listener(update_listener);
 
     snprintf(s_topic_cmd, sizeof(s_topic_cmd), "%s/cmd/+", mqttCfg.topic);
     snprintf(s_topic_hastatus, sizeof(s_topic_hastatus), "%s/status", mqttCfg.haPrefix);

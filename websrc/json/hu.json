@@ -60,6 +60,10 @@
         "c": "Koordinátor",
         "r": "Router",
         "t": "OpenThread"
+      },
+      "fu": {
+        "a": "Update available: {{v}}",
+        "fs": "Web interface files are outdated"
       }
     },
     "ge": {
@@ -105,6 +109,10 @@
           "du": "Kikapcsolva"
         },
         "ai": "Automatikus frissítések (ESP32 and Zigbee) telepítése"
+      },
+      "fu": {
+        "ac": "Automatic update check",
+        "repo": "Update repository (owner/name)"
       }
     },
     "ne": {
@@ -218,7 +226,32 @@
       "efu": "ESP32 kézi flashelése",
       "cf": "Válassz firmware fájlt...",
       "ilfg": "Legfrissebb telepítése",
-      "saf": "Elérhető mutatása..."
+      "saf": "Elérhető mutatása...",
+      "fu": {
+        "h": "Firmware update",
+        "cur": "Installed version",
+        "lat": "Latest version",
+        "chk": "Last check",
+        "never": "never",
+        "bc": "Check",
+        "bi": "Install",
+        "rn": "Release notes",
+        "fsw": "Web interface files are outdated; they will be updated on the next start.",
+        "conf": "Install version {{v}}? The device will download it and restart.",
+        "rbt": "Device is restarting…",
+        "uptd": "Up to date",
+        "avail": "Update available",
+        "err": "Error",
+        "fail": "Request failed",
+        "st": {
+          "idle": "Idle",
+          "checking": "Checking…",
+          "downloading_fw": "Downloading firmware…",
+          "downloading_fs": "Downloading web interface…",
+          "rebooting": "Restarting…",
+          "error": "Error"
+        }
+      }
     },
     "lo": {
       "pt": "XZG - Belépés",
