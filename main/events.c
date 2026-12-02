@@ -91,7 +91,18 @@ static void add_finish(char **buf, size_t *len)
 {
     if (!*buf)
         return;
-    *buf = realloc(*buf, *len + sizeof(FINISH));
+    char *nb = realloc(*buf, *len + sizeof(FINISH));
+    if (!nb)
+    {
+        /* OOM: drop the partial payload instead of writing through NULL (crashed with StoreProhibited at 0x<len>) */
+        free(*buf);
+        *buf = NULL;
+        *len = 0;
+        ESP_LOGW(TAG, "finish realloc failed, free=%u max=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
+                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        return;
+    }
+    *buf = nb;
     memcpy(*buf + *len, FINISH, sizeof(FINISH));
     *len += sizeof(FINISH) - 1;
 }
@@ -111,6 +122,8 @@ static void events_task(void *arg)
             continue;
         }
         cJSON *cur = getRootData(true);
+        if (!cur)
+            continue;
 
         char *diff = NULL, *full = NULL;
         size_t dl = 0, fl = 0;
@@ -131,9 +144,10 @@ static void events_task(void *arg)
                 continue;
             if (s_c[i].full)
             {
+                if (!full)
+                    continue; /* OOM: keep the full flag, retry next tick */
                 s_c[i].full = false;
-                if (full)
-                    send_to(i, full, fl);
+                send_to(i, full, fl);
             }
             else if (diff)
             {
