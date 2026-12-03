@@ -91,6 +91,20 @@
       },
       "fu": {
         "ac": "Automatic update check"
+      },
+      "u": {
+        "h": "Új firmware ellenőrzés ideje",
+        "d": {
+          "tt": "A hét napján",
+          "ev": "Mindennap",
+          "mn": "Hétfő",
+          "tu": "Kedd",
+          "wd": "Szerda",
+          "th": "Csütörtök",
+          "fr": "Péntek",
+          "sa": "Szombat",
+          "su": "Vasárnap"
+        }
       }
     },
     "ne": {

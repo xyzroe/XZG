@@ -81,6 +81,9 @@ const char *nmStartHourKey = "startHour";
 const char *nmEndHourKey = "endHour";
 const char *nmEnableKey = "nightMode";
 
+const char *updCheckTimeKey = "updHour";
+const char *updCheckDayKey = "updDays";
+const char *updAutoInstKey = "autoIns";
 const char *updAutoCheckKey = "updAutoCheck";
 
 const char *systemVarsKey = "system-vars";

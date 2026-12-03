@@ -120,10 +120,24 @@
         "hint": "IPv4 addresses or CIDR (192.168.1.0/24), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
       },
       "fu": {
-        "ac": "Automatic update check",
-        "src": "Releases are read from github.com/xyzroe/XZG."
+        "ac": "Automatic update check"
       },
-      "dev": "Device"
+      "dev": "Device",
+      "u": {
+        "h": "New firmware check time",
+        "d": {
+          "tt": "Day of week",
+          "ev": "Everyday",
+          "mn": "Monday",
+          "tu": "Tuesday",
+          "wd": "Wednesday",
+          "th": "Thursday",
+          "fr": "Friday",
+          "sa": "Saturday",
+          "su": "Sunday"
+        },
+        "ai": "Install updates automatically"
+      }
     },
     "ne": {
       "descEth": "Ethernet",

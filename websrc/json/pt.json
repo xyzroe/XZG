@@ -127,6 +127,20 @@
       },
       "fu": {
         "ac": "Automatic update check"
+      },
+      "u": {
+        "d": {
+          "ev": "Diariamente",
+          "fr": "Sexta-feira",
+          "mn": "Segunda-feira",
+          "sa": "Sábado",
+          "su": "Domingo",
+          "th": "Quinta-feira",
+          "tt": "Dia da semana",
+          "tu": "Terça-feira",
+          "wd": "Quarta-feira"
+        },
+        "h": "Tempo de verificação do novo firmware"
       }
     },
     "lo": {

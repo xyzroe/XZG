@@ -127,6 +127,20 @@
       },
       "fu": {
         "ac": "Automatic update check"
+      },
+      "u": {
+        "d": {
+          "ev": "Her gün",
+          "fr": "Cuma",
+          "mn": "Pazartesi",
+          "sa": "Cumartesi",
+          "su": "Pazar",
+          "th": "Perşembe",
+          "tt": "Haftanın günü",
+          "tu": "Salı",
+          "wd": "Çarşamba"
+        },
+        "h": "Yeni ürün yazılımı kontrol zamanı"
       }
     },
     "lo": {

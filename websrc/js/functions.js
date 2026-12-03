@@ -27,10 +27,10 @@ const statusFail = $("<span>", {
 
 const zbFwInfoUrl = "https://raw.githubusercontent.com/xyzroe/XZG/zb_fws/ti/manifest.json";
 
-const headerText = ".modal-title";
-const headerBtnClose = ".modal-btn-close";
-const modalBody = ".modal-body";
-const modalBtns = ".modal-footer";
+const headerText = "#modal .modal-title";
+const headerBtnClose = "#modal .modal-btn-close";
+const modalBody = "#modal .modal-body";
+const modalBtns = "#modal .modal-footer";
 
 const pages = {
   API_PAGE_ROOT: { num: 0, str: "/", file: "root.html.gz" },
@@ -1300,22 +1300,22 @@ function createReleaseBlock(file, deviceType) {
 }
 
 function _bModalBtn(cls, text, click) {
-  return $("<button>", { type: "button", class: "btn " + cls, text, click }).appendTo(".modal-footer");
+  return $("<button>", { type: "button", class: "btn " + cls, text, click }).appendTo("#modal .modal-footer");
 }
 
 // replace the modal content by the "please wait" bar
 function _bModalWait() {
-  $(".modal-footer").html("");
+  $("#modal .modal-footer").html("");
   modalAddSpiner();
-  $(".modal-body").html("");
-  $("<div>", { id: "bar", text: i18next.t("md.esp.fu.wdm"), class: "mb-2 text-sm-center" }).appendTo(".modal-body");
+  $("#modal .modal-body").html("");
+  $("<div>", { id: "bar", text: i18next.t("md.esp.fu.wdm"), class: "mb-2 text-sm-center" }).appendTo("#modal .modal-body");
 }
 
 function modalConstructor(type, params) {
-  const headerText = ".modal-title";
-  const headerBtnClose = ".modal-btn-close";
-  const modalBody = ".modal-body";
-  const modalBtns = ".modal-footer";
+  const headerText = "#modal .modal-title";
+  const headerBtnClose = "#modal .modal-btn-close";
+  const modalBody = "#modal .modal-body";
+  const modalBtns = "#modal .modal-footer";
   $(headerText).text("").css("color", "");
   $(modalBody).empty().css({ color: "", maxHeight: "500px", overflowY: "auto" });
 
@@ -1434,8 +1434,8 @@ function modalConstructor(type, params) {
           modalAddClose();
 
           [["coordinator", 1, "md.zb.ncf"], ["router", 2, "md.zb.nrf"], ["thread", 3, "md.zb.ntf"]].forEach(([k, type, none]) => {
-            if (fw[k] && fw[k].length > 0) fw[k].forEach((file) => createReleaseBlock(file, type).appendTo(".modal-body"));
-            else $("<div>", { text: i18next.t(none), class: "alert alert-warning" }).appendTo(".modal-body");
+            if (fw[k] && fw[k].length > 0) fw[k].forEach((file) => createReleaseBlock(file, type).appendTo("#modal .modal-body"));
+            else $("<div>", { text: i18next.t(none), class: "alert alert-warning" }).appendTo("#modal .modal-body");
           });
         })
         .fail((error) => {
@@ -1621,9 +1621,9 @@ function modalConstructor(type, params) {
           html: typeof marked !== "undefined" ? marked.parse(body) : $("<pre>").text(body),
         }).appendTo(releaseBlock);
         $("<hr>").appendTo(releaseBlock);
-        releaseBlock.appendTo(".modal-body");
+        releaseBlock.appendTo("#modal .modal-body");
       });
-      if (!params.releases.length) $("<div>", { class: "text-muted", text: i18next.t("p.to.fu.norel") }).appendTo(".modal-body");
+      if (!params.releases.length) $("<div>", { class: "text-muted", text: i18next.t("p.to.fu.norel") }).appendTo("#modal .modal-body");
       modalAddClose();
       break;
     case "restartWait":

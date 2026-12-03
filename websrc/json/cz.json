@@ -91,6 +91,20 @@
       },
       "fu": {
         "ac": "Automatic update check"
+      },
+      "u": {
+        "d": {
+          "ev": "Každý den",
+          "fr": "Pátek",
+          "mn": "Pondělí",
+          "sa": "Sobota",
+          "su": "Neděle",
+          "th": "Čtvrtek",
+          "tt": "Den v týdnu",
+          "tu": "Čtvrtek",
+          "wd": "Středa"
+        },
+        "h": "Čas kontroly nového firmwaru"
       }
     },
     "ne": {

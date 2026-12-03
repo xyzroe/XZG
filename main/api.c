@@ -1322,7 +1322,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         {
             cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
         }
-        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "updAutoCheck"};
+        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns", "updAutoCheck"};
         default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
         overlay_form(cfg, form);
         deserializeSystemConfigFromJson(&systemCfg, cfg);

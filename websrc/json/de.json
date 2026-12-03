@@ -129,6 +129,20 @@
       },
       "fu": {
         "ac": "Automatische Update-Prüfung"
+      },
+      "u": {
+        "d": {
+          "ev": "Täglich",
+          "fr": "Freitag",
+          "mn": "Montag",
+          "sa": "Samstag",
+          "su": "Sonntag",
+          "th": "Donnerstag",
+          "tt": "Wochentag",
+          "tu": "Dienstag",
+          "wd": "Mittwoch"
+        },
+        "h": "Neue Firmware-Prüfzeit"
       }
     },
     "lo": {

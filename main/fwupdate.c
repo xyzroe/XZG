@@ -616,7 +616,7 @@ static void job_check(manifest_t *m)
         unlock();
         ESP_LOGI(TAG, "latest release %s%s", m->tag, avail ? " (newer)" : "");
     }
-    s_next_check = up_s() + (r == RES_OK ? CHECK_PERIOD_S : CHECK_RETRY_S) + esp_random() % 1800;
+    s_next_check = r == RES_OK ? INT64_MAX : up_s() + CHECK_RETRY_S + esp_random() % 1800;
     set_state(r == RES_OK ? FWU_IDLE : FWU_ERROR, err);
 }
 
@@ -873,6 +873,53 @@ static bool net_up(void)
     return n && esp_netif_get_ip_info(n, &ip) == ESP_OK && ip.ip.addr;
 }
 
+// Scheduled check: the configured day (* = every day, 1..7 = Mon..Sun) and local time, once per day.
+// A failed check is retried after CHECK_RETRY_S. With updAutoInst an available release is installed after the check.
+static int s_sched_yday = -1;
+static bool s_auto_pending;
+
+static bool start_scheduled(int64_t now)
+{
+    if (!timesync_valid())
+    {
+        return false;
+    }
+    time_t t = time(NULL);
+    struct tm lt;
+    localtime_r(&t, &lt);
+    int hh = 1, mm = 0;
+    sscanf(systemCfg.updCheckTime, "%d:%d", &hh, &mm);
+    bool dayOk = systemCfg.updCheckDay[0] == '*' || atoi(systemCfg.updCheckDay) % 7 == lt.tm_wday;
+    bool retry = s_next_check != INT64_MAX && now >= s_next_check;
+    bool due = dayOk && lt.tm_yday != s_sched_yday && lt.tm_hour * 60 + lt.tm_min >= hh * 60 + mm;
+    if (!(due || retry) || !start(JOB_CHECK))
+    {
+        return false;
+    }
+    s_sched_yday = lt.tm_yday;
+    s_next_check = INT64_MAX;
+    s_auto_pending = true;
+    return true;
+}
+
+static void auto_install(void)
+{
+    if (!s_auto_pending)
+    {
+        return;
+    }
+    s_auto_pending = false;
+    const char *why;
+    lock();
+    bool go = s_st.state == FWU_IDLE && s_st.available;
+    unlock();
+    if (go && systemCfg.updAutoInst)
+    {
+        ESP_LOGW(TAG, "auto install");
+        fwu_install(&why);
+    }
+}
+
 static void tick(void *arg)
 {
     static bool marked, netSeen;
@@ -889,13 +936,13 @@ static void tick(void *arg)
     if (!netSeen)
     {
         netSeen = true;
-        s_next_check = now + CHECK_DELAY_S + esp_random() % 60;
         s_next_fs = s_fs_want ? now + FS_DELAY_S : INT64_MAX;
     }
     if (fwu_busy() || ota_busy())
     {
         return;
     }
+    auto_install();
     if (now >= s_next_fs)
     {
         if (start(JOB_FS))
@@ -903,9 +950,8 @@ static void tick(void *arg)
             s_next_fs = now + 60;
         }
     }
-    else if (systemCfg.updAutoCheck && now >= s_next_check && start(JOB_CHECK))
+    else if (systemCfg.updAutoCheck && start_scheduled(now))
     {
-        s_next_check = now + 600;
     }
 }
 
