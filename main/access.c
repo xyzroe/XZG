@@ -308,8 +308,12 @@ const char *access_update_from_form(const cJSON *form, uint32_t reqIp)
         strlcpy(n.allow, a, sizeof(n.allow));
     if (d)
         strlcpy(n.deny, d, sizeof(n.deny));
-    n.svc = (fchk(form, "accSvcWeb") ? ACC_SVC_WEB : 0) | (fchk(form, "accSvcBridge") ? ACC_SVC_BRIDGE : 0) |
-            (fchk(form, "accSvcWs") ? ACC_SVC_WS : 0) | (fchk(form, "accSvcBle") ? ACC_SVC_BLE : 0);
+    if (fstr(form, "accSvcWeb") || fstr(form, "accSvcBridge") || fstr(form, "accSvcWs") || fstr(form, "accSvcBle") || n.listEn)
+    {
+        // the checkboxes are disabled (absent from the form) while the list is off: keep the stored selection then
+        n.svc = (fchk(form, "accSvcWeb") ? ACC_SVC_WEB : 0) | (fchk(form, "accSvcBridge") ? ACC_SVC_BRIDGE : 0) |
+                (fchk(form, "accSvcWs") ? ACC_SVC_WS : 0) | (fchk(form, "accSvcBle") ? ACC_SVC_BLE : 0);
+    }
 
     rule_t al[MAX_RULES], de[MAX_RULES];
     char bad[40] = "";
