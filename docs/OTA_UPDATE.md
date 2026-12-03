@@ -35,9 +35,9 @@ URLs: latest manifest `https://github.com/<repo>/releases/latest/download/manife
 - `GET /api?action=1&param=update` → `fwu_json()`:
   `{"state":"idle","progress":0,"available":false,"checked":0,"current":"<VERSION>","latest":"","tag":"","url":"","notes":"","fsStale":false,"fsRev":"<XZG_FS_REV>","fsCur":"<file or ''>","error":"","auto":false,"repo":"xyzroe/XZG_esp-idf"}`
   (`checked` = unix time of the last successful check, 0 = never).
-- `GET /api?action=8&cmd=21` check now (async, returns `ok`); `cmd=22` install (409 + reason text when refused).
+- `GET /api?action=8&cmd=21[&tag=<tag>]` check now (async, returns `ok`; with `tag` it checks that release, e.g. one picked in the web release list, and it is installable when it differs from the running build); `cmd=22` install (409 + reason text when refused).
 - Root JSON (`getRootData`) gets `updAvail` (bool), `updLatest`, `updState`, `updProgress`, `fsStale`.
-- Settings on General (`/saveParams`, system config): `updAutoCheck` (bool, default off), `updRepo` (string). Existing `updCheckTime/updCheckDay/updAutoInst` stay untouched/unused.
+- Settings on General (`/saveParams`, system config): `updAutoCheck` (bool, default off). The repository is fixed (`FWU_DEFAULT_REPO` = `xyzroe/XZG`), not configurable. Existing `updCheckTime/updCheckDay/updAutoInst` stay untouched/unused.
 
 ## MQTT / Home Assistant (`update` platform)
 - Discovery `<haPrefix>/update/<deviceId>/fw/config`: `device_class firmware`, `state_topic <topic>/update` (JSON), `command_topic <topic>/cmd/update`, `payload_install "INSTALL"`, `latest_version_topic`-less (everything from the JSON), availability = `<topic>/status`, same device block.

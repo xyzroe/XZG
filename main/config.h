@@ -18,8 +18,6 @@
 #define NETWORK_ZERO "0.0.0.0"
 #define NM_START_TIME "23:00"
 #define NM_END_TIME "07:00"
-#define UPD_CHK_TIME "01:00"
-#define UPD_CHK_DAY "*"
 
 #define MAX_SOCKET_CLIENTS 5
 
@@ -381,11 +379,7 @@ typedef struct
   // ZB_ROLE_t zbRole;
   // char zbFw[30];
 
-  char updCheckTime[6];
-  char updCheckDay[3];
-  bool updAutoInst;
   bool updAutoCheck; // daily release check (fwupdate.c)
-  char updRepo[48];  // GitHub "owner/name" with the releases
   // Device ID: name of the device everywhere (mDNS, DHCP, AP, MQTT, HA, ...). Empty = XZG-XXXX from the MAC at boot
   char deviceId[MAX_DEV_ID_LONG];
 } SystemConfigStruct;

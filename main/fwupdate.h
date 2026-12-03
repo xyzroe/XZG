@@ -32,7 +32,8 @@ typedef struct
 } fwu_status_t;
 
 void fwu_init(void);                       // from app_main, after the web server: starts the worker task
-void fwu_check(void);                      // async check now
+void fwu_check(void);                      // async check now (latest release)
+void fwu_check_tag(const char *tag);       // async check of that release (any tag; installable = differs from the running build)
 // async install of the available release; false + *why (static string) when refused
 bool fwu_install(const char **why);
 void fwu_status(fwu_status_t *out);

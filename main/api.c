@@ -7,6 +7,7 @@
 #include "fsapi.h"
 #include "partmgr.h"
 #include "ble_proxy_glue.h"
+#include "fwupdate_logic.h"
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -926,8 +927,19 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         schedule_restart();
         return ESP_OK;
     case CMD_UPD_CHECK:
+    {
+        // optional tag = check that release (web release list), else the latest one
+        char tb[48];
+        if (httpd_query_key_value(query, "tag", tb, sizeof(tb)) == ESP_OK)
+        {
+            if (!fwul_pick_tag_valid(tb, 40))
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad tag");
+            fwu_check_tag(tb);
+            return httpd_resp_sendstr(req, "ok");
+        }
         fwu_check();
         return httpd_resp_sendstr(req, "ok");
+    }
     case CMD_UPD_INSTALL:
     {
         const char *why = "";
@@ -1310,7 +1322,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         {
             cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
         }
-        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns", "updAutoCheck"};
+        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "updAutoCheck"};
         default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
         overlay_form(cfg, form);
         deserializeSystemConfigFromJson(&systemCfg, cfg);

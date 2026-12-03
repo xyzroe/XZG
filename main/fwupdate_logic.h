@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#define FWU_DEFAULT_REPO "xyzroe/XZG_esp-idf"
+#define FWU_DEFAULT_REPO "xyzroe/XZG"
 
 // [A-Za-z0-9_.-]+ of `n` characters
 static inline bool fwul_name_n(const char *s, size_t n)
@@ -40,6 +40,12 @@ static inline bool fwul_ends_dirty(const char *s)
 static inline bool fwul_tag_valid(const char *s, size_t size)
 {
     return s && s[0] == 'v' && strlen(s) < size && fwul_name_n(s, strlen(s)) && !fwul_ends_dirty(s);
+}
+
+// Any GitHub release tag picked by the user in the web release list (not only our v<date>-<hash>)
+static inline bool fwul_pick_tag_valid(const char *s, size_t size)
+{
+    return s && strlen(s) < size && fwul_name_n(s, strlen(s));
 }
 
 // Plain git hash (not "nogit", not "-dirty")

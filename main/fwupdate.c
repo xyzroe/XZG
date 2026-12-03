@@ -86,6 +86,7 @@ typedef struct
 static SemaphoreHandle_t s_lock; // s_st, s_job, s_app
 static fwu_status_t s_st;
 static job_t s_job;
+static char s_want_tag[40]; // release to check on the next JOB_CHECK, "" = latest
 static asset_t s_app; // app asset of the available release
 static char s_fs_cur[48];
 static void (*volatile s_listener)(void);
@@ -180,7 +181,7 @@ cJSON *fwu_json(void)
     cJSON_AddStringToObject(o, "error", s_st.error);
     unlock();
     cJSON_AddBoolToObject(o, "auto", systemCfg.updAutoCheck);
-    cJSON_AddStringToObject(o, "repo", systemCfg.updRepo);
+    cJSON_AddStringToObject(o, "repo", FWU_DEFAULT_REPO);
     return o;
 }
 
@@ -395,11 +396,11 @@ static void release_url(char *out, size_t size, const char *tag, const char *fil
 {
     if (tag)
     {
-        snprintf(out, size, "https://github.com/%s/releases/download/%s/%s", systemCfg.updRepo, tag, file);
+        snprintf(out, size, "https://github.com/%s/releases/download/%s/%s", FWU_DEFAULT_REPO, tag, file);
     }
     else
     {
-        snprintf(out, size, "https://github.com/%s/releases/latest/download/%s", systemCfg.updRepo, file);
+        snprintf(out, size, "https://github.com/%s/releases/latest/download/%s", FWU_DEFAULT_REPO, file);
     }
 }
 
@@ -408,11 +409,6 @@ static res_t manifest_fetch(const char *tag, manifest_t *m, char *err, size_t er
 {
     char url[192];
     memset(m, 0, sizeof(*m));
-    if (!fwul_repo_valid(systemCfg.updRepo, sizeof(systemCfg.updRepo)))
-    {
-        strlcpy(err, "bad repository name", errSize);
-        return RES_BAD;
-    }
     release_url(url, sizeof(url), tag, "manifest.json");
     esp_http_client_handle_t hc;
     int64_t len;
@@ -595,11 +591,21 @@ static void job_check(manifest_t *m)
     char err[80] = "";
     set_state(FWU_CHECKING, "");
     notify();
-    res_t r = manifest_fetch(NULL, m, err, sizeof(err));
+    char want[40];
+    lock();
+    strlcpy(want, s_want_tag, sizeof(want));
+    s_want_tag[0] = '\0';
+    unlock();
+    res_t r = manifest_fetch(want[0] ? want : NULL, m, err, sizeof(err));
+    if (r != RES_OK && strcmp(err, "HTTP 404") == 0)
+    {
+        strlcpy(err, want[0] ? "this release has no firmware (manifest.json)" : "no release with a firmware manifest", sizeof(err));
+    }
     if (r == RES_OK)
     {
         lock();
-        s_st.available = fwul_newer(m->ts, m->tag, XZG_COMMIT_TS, XZG_RELEASE_TAG);
+        // a release picked by the user may also be an older one; the latest one must be newer
+        s_st.available = want[0] ? strcmp(m->tag, XZG_RELEASE_TAG) != 0 : fwul_newer(m->ts, m->tag, XZG_COMMIT_TS, XZG_RELEASE_TAG);
         s_st.checked = timesync_valid() ? (uint32_t)time(NULL) : 0;
         strlcpy(s_st.latest, m->version, sizeof(s_st.latest));
         strlcpy(s_st.tag, m->tag, sizeof(s_st.tag));
@@ -803,6 +809,21 @@ void fwu_check(void)
         s_next_fs = up_s();
     }
     start(JOB_CHECK);
+}
+
+void fwu_check_tag(const char *tag)
+{
+    if (!s_lock || !tag || !fwul_pick_tag_valid(tag, sizeof(s_want_tag)))
+    {
+        return;
+    }
+    lock();
+    bool idle = s_job == JOB_NONE;
+    if (idle)
+        strlcpy(s_want_tag, tag, sizeof(s_want_tag));
+    unlock();
+    if (idle)
+        fwu_check();
 }
 
 bool fwu_install(const char **why)
