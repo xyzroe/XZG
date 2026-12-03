@@ -8,34 +8,34 @@
                         <div class="mb-2 switches-container">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" id="ethEnbl" type="checkbox" role="switch"
-                                    name="ethEnbl" onclick="EthEnbl(this.checked)">
+                                    name="ethEnbl">
                                 <label class="form-check-label" for="ethEnbl" data-i18n="c.enable"></label>
                             </div>
                             <div class="form-check form-switch">
-                                <input class="form-check-input" id="ethDhcp" type="checkbox" role="switch"
-                                    name="ethDhcp" onclick="EthDhcpDsbl(this.checked)">
+                                <input class="form-check-input" id="ethDhcp" data-dep="#ethEnbl" type="checkbox" role="switch"
+                                    name="ethDhcp">
                                 <label class="form-check-label" for="ethDhcp" data-i18n="p.ne.dhcp"></label>
                             </div>
                         </div>
                         <div class="mb-2">
                             <label for="ethIp" data-i18n="p.ne.ip"></label>
-                            <input class="form-control" id="ethIp" name="ethIp" placeholder="192.168.x.x">
+                            <input class="form-control" id="ethIp" data-dep="#ethEnbl,!#ethDhcp" name="ethIp" placeholder="192.168.x.x">
                         </div>
                         <div class="mb-2">
                             <label for="ethMask" data-i18n="p.ne.mask"></label>
-                            <input class="form-control" id="ethMask" name="ethMask" placeholder="255.255.255.0">
+                            <input class="form-control" id="ethMask" data-dep="#ethEnbl,!#ethDhcp" name="ethMask" placeholder="255.255.255.0">
                         </div>
                         <div class="mb-2">
                             <label for="ethGate" data-i18n="p.ne.gw"></label>
-                            <input class="form-control" id="ethGate" name="ethGate" placeholder="192.168.x.x">
+                            <input class="form-control" id="ethGate" data-dep="#ethEnbl,!#ethDhcp" name="ethGate" placeholder="192.168.x.x">
                         </div>
                         <div class="mb-2">
                             <label for="ethDns1"><span data-i18n="p.ne.dns"></span> 1</label>
-                            <input class="form-control" id="ethDns1" name="ethDns1" placeholder="X.X.X.X">
+                            <input class="form-control" id="ethDns1" data-dep="#ethEnbl,!#ethDhcp" name="ethDns1" placeholder="X.X.X.X">
                         </div>
                         <div class="mb-2">
                             <label for="ethDns2"><span data-i18n="p.ne.dns"></span> 2</label>
-                            <input class="form-control" id="ethDns2" name="ethDns2" placeholder="X.X.X.X">
+                            <input class="form-control" id="ethDns2" data-dep="#ethEnbl,!#ethDhcp" name="ethDns2" placeholder="X.X.X.X">
                         </div>
                     </div>
                 </div>
@@ -70,18 +70,18 @@
                                 <div class="mb-2 switches-container">
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" id="wifiEnbl" type="checkbox" role="switch"
-                                            name="wifiEnbl" onclick="WifiEnbl(this.checked)">
+                                            name="wifiEnbl">
                                         <label class="form-check-label" for="wifiEnbl" data-i18n="c.enable"></label>
                                     </div>
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" id="wifiDhcp" type="checkbox" role="switch"
-                                            name="wifiDhcp" onclick="WifiDhcpDsbl(this.checked)">
+                                        <input class="form-check-input" id="wifiDhcp" data-dep="#wifiEnbl" type="checkbox" role="switch"
+                                            name="wifiDhcp">
                                         <label class="form-check-label" for="wifiDhcp" data-i18n="p.ne.dhcp"></label>
                                     </div>
                                 </div>
                                 <!--
                             <div class="mb-2"><label for="wifiMode" data-i18n="p.ne.wifi.mode"></label> <select
-                                class="form-select" id="wifiMode" name="wifiMode">
+                                class="form-select" id="wifiMode" data-dep="#wifiEnbl" name="wifiMode">
                                 <option  value="1">11B</option>
                                 <option  value="2">11G</option>
                                 <option  value="4">11N</option>
@@ -90,24 +90,24 @@
                             -->
                                 <div class="mb-2">
                                     <label for="wifiIp" data-i18n="p.ne.ip"></label>
-                                    <input class="form-control" id="wifiIp" name="wifiIp" placeholder="192.168.x.x">
+                                    <input class="form-control" id="wifiIp" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiIp" placeholder="192.168.x.x">
                                 </div>
                                 <div class="mb-2">
                                     <label for="wifiMask" data-i18n="p.ne.mask"></label>
-                                    <input class="form-control" id="wifiMask" name="wifiMask"
+                                    <input class="form-control" id="wifiMask" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiMask"
                                         placeholder="255.255.255.0">
                                 </div>
                                 <div class="mb-2">
                                     <label for="wifiGate" data-i18n="p.ne.gw"></label>
-                                    <input class="form-control" id="wifiGate" name="wifiGate" placeholder="192.168.x.x">
+                                    <input class="form-control" id="wifiGate" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiGate" placeholder="192.168.x.x">
                                 </div>
                                 <div class="mb-2">
                                     <label for="wifiDns1"><span data-i18n="p.ne.dns"></span> 1</label>
-                                    <input class="form-control" id="wifiDns1" name="wifiDns1" placeholder="X.X.X.X">
+                                    <input class="form-control" id="wifiDns1" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiDns1" placeholder="X.X.X.X">
                                 </div>
                                 <div class="mb-2">
                                     <label for="wifiDns2"><span data-i18n="p.ne.dns"></span> 2</label>
-                                    <input class="form-control" id="wifiDns2" name="wifiDns2" placeholder="X.X.X.X">
+                                    <input class="form-control" id="wifiDns2" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiDns2" placeholder="X.X.X.X">
                                 </div>
                             </div><br>
                             <div class="mb-2 col-sm-12 col-md-6">
@@ -139,7 +139,7 @@
                                                 </div>
                                                 <div class="row my-3 mx-3 justify-content-md-center"><button
                                                         type="button" class="btn btn-outline-warning col-sm-12 col-md-6"
-                                                        onclick="showWifiCreds();WifiEnbl(true);"
+                                                        onclick="showWifiCreds();$('#wifiEnbl').prop('checked', true);applyDeps();"
                                                         data-i18n="p.ne.wifi.btn.man"></button></div>
                                             </td>
                                         </tr>
@@ -149,13 +149,13 @@
                                     <div class="card card-body">
                                         <div class="mb-2">
                                             <label for="wifiSsid" data-i18n="p.ne.wifi.ssid"></label>
-                                            <input class="form-control" name="wifiSsid" id="wifiSsid" value=""
+                                            <input class="form-control" name="wifiSsid" id="wifiSsid" data-dep="#wifiEnbl" value=""
                                                 minlength="2" maxlength="50" required>
                                         </div>
                                         <div class="mb-2">
                                             <label for="wifiPass" data-i18n="c.pass"></label>
                                             <div class="input-group mb-3">
-                                                <input type="password" id="wifiPass" class="form-control"
+                                                <input type="password" id="wifiPass" data-dep="#wifiEnbl" class="form-control"
                                                     placeholder="Password" aria-label="Password"
                                                     aria-describedby="tglPassViewVisibility" name="wifiPass"
                                                     minlength="8" maxlength="80" required>

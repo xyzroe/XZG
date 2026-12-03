@@ -373,14 +373,9 @@ function loadPage(url) {
   const pageInit = {
     [api.pages.API_PAGE_BLE.str]: blePoll,
     [api.pages.API_PAGE_NETWORK.str]: () => {
-      const chk = (id, fn) => fn(!$(id).prop(chck));
-      chk("#ethEnbl", EthEnbl);
-      chk("#ethDhcp", EthDhcpDsbl);
       if ($("#wifiSsid").val().length > 1) {
         setTimeout(() => $("#collapseWifiPass").collapse("show"), 500);
       }
-      chk("#wifiEnbl", WifiEnbl);
-      chk("#wifiDhcp", WifiDhcpDsbl);
     },
     [api.pages.API_PAGE_SECURITY.str]: () => {
       if ($("#webAuth").prop(chck)) SeqInputDsbl(false);
@@ -1702,7 +1697,8 @@ function getWifiList() {
   $("#collapseWifiPass").collapse("hide");
   $("#wifiScanPreloader").removeClass(classHide);
   $("#wifiScanButton").addClass(classHide);
-  WifiEnbl(true);
+  $("#wifiEnbl").prop(chck, true);
+  applyDeps();
   $.get(apiLink + api.actions.API_STARTWIFISCAN, function () {
     const tmrUpdWifi = setInterval(function () {
       $.get(apiLink + api.actions.API_WIFISCANSTATUS, function (data) {
@@ -1774,42 +1770,19 @@ function setupSwipeHandler() {
 }
 
 
-// enable/disable the static-IP fields of a net form (pfx "eth"/"wifi"); DHCP on keeps them locked
-function _bNetEnbl(pfx, off) {
-  const dhcp = $("#" + pfx + "Dhcp").is(":checked");
-  $("#" + pfx + "Dhcp").prop(disbl, off);
-  _bNetIp(pfx, dhcp || off);
-}
-
-function _bNetIp(pfx, off) {
-  ["Ip", "Mask", "Gate", "Dns1", "Dns2"].forEach((k) => $("#" + pfx + k).prop(disbl, off));
-}
-
-function EthEnbl(state) {
-  _bNetEnbl("eth", !state);
-}
-
-function WifiEnbl(state) {
-  $("#wifiEnbl").prop(chck, state);
-  $("#wifiSsid, #wifiPass").prop(disbl, !state);
-  _bNetEnbl("wifi", !state);
-}
-
-function WifiDhcpDsbl(state) {
-  _bNetIp("wifi", state);
-}
-
-function EthDhcpDsbl(state) {
-  _bNetIp("eth", state);
-}
-
-// Generic enable-groups: any control with data-dep="#checkbox" is disabled while that checkbox is off
-// (or itself disabled), so chains (broker -> Home Assistant -> prefix) work. Disabled fields are not submitted.
+// Generic enable-groups: any control with data-dep="#checkbox[,#other,!#third]" is disabled unless every listed
+// checkbox is on ("!" = must be off, e.g. static IP fields: "#ethEnbl,!#ethDhcp") and enabled itself, so chains
+// (broker -> Home Assistant -> prefix) work. Disabled fields are not submitted.
 function applyDeps() {
   for (let pass = 0; pass < 3; pass++) {
     $("[data-dep]").each(function () {
-      const c = $($(this).data("dep"));
-      $(this).prop(disbl, !c.prop(chck) || c.prop(disbl));
+      const ok = String($(this).data("dep")).split(",").every((t) => {
+        t = t.trim();
+        const neg = t[0] === "!";
+        const c = $(neg ? t.slice(1) : t);
+        return c.length && (neg ? !c.prop(chck) : c.prop(chck) && !c.prop(disbl));
+      });
+      $(this).prop(disbl, !ok);
     });
   }
 }
