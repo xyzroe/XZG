@@ -234,6 +234,13 @@ body {
   margin-left: 4px;
 }
 
+.sb-i,
+#clock {
+  color: var(--sb-fg);
+  background: var(--sb-bg);
+  box-shadow: inset 0 0 0 1px var(--sb-ring);
+}
+
 .sb-i {
   position: relative;
   display: inline-flex;
@@ -244,9 +251,6 @@ body {
   height: 32px;
   padding: 0 6px;
   border-radius: 10px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
   cursor: pointer;
   user-select: none;
   transition: background 0.25s, box-shadow 0.25s;
@@ -279,21 +283,34 @@ body {
   height: 10px;
   border-radius: 50%;
   border: 2px solid var(--link-color);
-  background: #9aa5a3;
+  background: var(--sb-idle);
 }
 
-.sb-i[data-s="ok"]::after { background: #3ddc84; }
-.sb-i[data-s="warn"]::after { background: #ffc107; }
-.sb-i[data-s="err"]::after { background: #ff5252; animation: sb-pulse 1.4s infinite; }
-.sb-i[data-s="idle"]::after { background: #8fb7d9; }
-.sb-i[data-s="busy"]::after { background: #b388ff; animation: sb-pulse 0.9s infinite; }
-.sb-i[data-s="info"]::after { background: #40c4ff; animation: sb-pulse 1.8s infinite; }
+.sb-i[data-s="ok"]::after { background: rgb(var(--sb-ok)); }
+.sb-i[data-s="warn"]::after { background: rgb(var(--sb-warn)); }
+.sb-i[data-s="err"]::after { background: rgb(var(--sb-err)); animation: sb-pulse 1.4s infinite; }
+.sb-i[data-s="busy"]::after { background: rgb(var(--sb-busy)); animation: sb-pulse 0.9s infinite; }
+.sb-i[data-s="info"]::after { background: rgb(var(--sb-info)); animation: sb-pulse 1.8s infinite; }
 
-.sb-i[data-s="ok"] { background: rgba(61, 220, 132, 0.28); box-shadow: inset 0 0 0 1px rgba(61, 220, 132, 0.55); }
-.sb-i[data-s="warn"] { background: rgba(255, 193, 7, 0.28); box-shadow: inset 0 0 0 1px rgba(255, 193, 7, 0.6); }
-.sb-i[data-s="err"] { background: rgba(255, 82, 82, 0.32); box-shadow: inset 0 0 0 1px rgba(255, 82, 82, 0.65); }
-.sb-i[data-s="busy"] { background: rgba(179, 136, 255, 0.3); box-shadow: inset 0 0 0 1px rgba(179, 136, 255, 0.6); }
-.sb-i[data-s="info"] { background: rgba(64, 196, 255, 0.28); box-shadow: inset 0 0 0 1px rgba(64, 196, 255, 0.6); }
+.sb-i[data-s="ok"] { background: rgba(var(--sb-ok), 0.3); box-shadow: inset 0 0 0 1px rgba(var(--sb-ok), 0.65); }
+.sb-i[data-s="warn"] { background: rgba(var(--sb-warn), 0.3); box-shadow: inset 0 0 0 1px rgba(var(--sb-warn), 0.7); }
+.sb-i[data-s="err"] { background: rgba(var(--sb-err), 0.32); box-shadow: inset 0 0 0 1px rgba(var(--sb-err), 0.75); }
+.sb-i[data-s="busy"] { background: rgba(var(--sb-busy), 0.3); box-shadow: inset 0 0 0 1px rgba(var(--sb-busy), 0.7); }
+.sb-i[data-s="info"] { background: rgba(var(--sb-info), 0.3); box-shadow: inset 0 0 0 1px rgba(var(--sb-info), 0.7); }
+
+#clock {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  cursor: default;
+}
 
 @keyframes sb-pulse {
   50% { opacity: 0.35; }
@@ -350,13 +367,6 @@ body {
   border-color: var(--link-color) !important;
 }
 
-#clock {
-  border-color: var(--card-background-color);
-  color: var(--card-background-color);
-  --bs-btn-padding-y: 0.05rem !important;
-  --bs-btn-padding-x: 0.3rem !important;
-  border-width: revert;
-}
 
 .tooltip {
   --bs-tooltip-color: var(--card-background-color) !important;
@@ -389,6 +399,16 @@ body {
   --form-disabled-background-color: #e9ecef;
   --link-color: #047cc3;
   --link-hover-color: #04d5ec;
+  /* header status bar + clock: light = white on the blue header, dark = black on the orange one */
+  --sb-fg: #fff;
+  --sb-bg: rgba(255, 255, 255, 0.15);
+  --sb-ring: rgba(255, 255, 255, 0.24);
+  --sb-ok: 61, 220, 132;
+  --sb-warn: 255, 193, 7;
+  --sb-err: 255, 82, 82;
+  --sb-busy: 179, 136, 255;
+  --sb-info: 64, 196, 255;
+  --sb-idle: #8fb7d9;
   /* cssnano (merge-longhand) mangles this var out of bootstrap's :root into 'border:...', so define it here, away from other border-* vars */
   --bs-border-color-translucent: rgba(0, 0, 0, 0.175);
 }
@@ -404,6 +424,15 @@ body {
   --form-disabled-background-color: #303030;
   --link-color: #ff9200;
   --link-hover-color: #ffc33c;
+  --sb-fg: #1b1b1b;
+  --sb-bg: rgba(0, 0, 0, 0.13);
+  --sb-ring: rgba(0, 0, 0, 0.26);
+  --sb-ok: 20, 128, 62;
+  --sb-warn: 140, 95, 0;
+  --sb-err: 200, 25, 25;
+  --sb-busy: 98, 56, 200;
+  --sb-info: 0, 110, 170;
+  --sb-idle: #5d6f80;
 }
 
 /*==================== Dark Light Button Implementation ====================*/
