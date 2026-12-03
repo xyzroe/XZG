@@ -15,30 +15,35 @@
                             <label for="timeZoneId" data-i18n="p.ge.ntp.zone"></label>
                             <select id="timeZoneId" class="form-select" name="timeZoneName"></select>
                         </div>
-                        <div class="form-check form-switch">
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#cloud-download" /></svg><span data-i18n="p.ge.upd"></span></div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3">
                             <input class="form-check-input" id="updAutoCheck" type="checkbox" role="switch" name="updAutoCheck">
                             <label class="form-check-label" for="updAutoCheck" data-i18n="p.ge.fu.ac"></label>
                         </div>
-                        <div class="row mt-3">
-                            <div class="col-6">
-                                <label for="updHour" data-i18n="p.ge.u.h"></label>
-                                <input type="time" class="form-control" id="updHour" name="updHour" data-dep="#updAutoCheck">
-                            </div>
-                            <div class="col-6">
-                                <label for="updDays" data-i18n="p.ge.u.d.tt"></label>
-                                <select id="updDays" class="form-select" name="updDays" data-dep="#updAutoCheck">
-                                    <option value="*" data-i18n="p.ge.u.d.ev"></option>
-                                    <option value="1" data-i18n="p.ge.u.d.mn"></option>
-                                    <option value="2" data-i18n="p.ge.u.d.tu"></option>
-                                    <option value="3" data-i18n="p.ge.u.d.wd"></option>
-                                    <option value="4" data-i18n="p.ge.u.d.th"></option>
-                                    <option value="5" data-i18n="p.ge.u.d.fr"></option>
-                                    <option value="6" data-i18n="p.ge.u.d.sa"></option>
-                                    <option value="7" data-i18n="p.ge.u.d.su"></option>
-                                </select>
-                            </div>
+                        <div class="mb-3">
+                            <label for="updHour" data-i18n="p.ge.u.h"></label>
+                            <input type="time" class="form-control" id="updHour" name="updHour" data-dep="#updAutoCheck">
                         </div>
-                        <div class="form-check form-switch mt-3">
+                        <div class="mb-3">
+                            <label for="updDays" data-i18n="p.ge.u.d.tt"></label>
+                            <select id="updDays" class="form-select" name="updDays" data-dep="#updAutoCheck">
+                                <option value="*" data-i18n="p.ge.u.d.ev"></option>
+                                <option value="1" data-i18n="p.ge.u.d.mn"></option>
+                                <option value="2" data-i18n="p.ge.u.d.tu"></option>
+                                <option value="3" data-i18n="p.ge.u.d.wd"></option>
+                                <option value="4" data-i18n="p.ge.u.d.th"></option>
+                                <option value="5" data-i18n="p.ge.u.d.fr"></option>
+                                <option value="6" data-i18n="p.ge.u.d.sa"></option>
+                                <option value="7" data-i18n="p.ge.u.d.su"></option>
+                            </select>
+                        </div>
+                        <div class="form-check form-switch">
                             <input class="form-check-input" id="autoIns" type="checkbox" role="switch" name="autoIns" data-dep="#updAutoCheck">
                             <label class="form-check-label" for="autoIns" data-i18n="p.ge.u.ai"></label>
                         </div>

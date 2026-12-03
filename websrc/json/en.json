@@ -137,7 +137,8 @@
           "su": "Sunday"
         },
         "ai": "Install updates automatically"
-      }
+      },
+      "upd": "Firmware update"
     },
     "ne": {
       "descEth": "Ethernet",

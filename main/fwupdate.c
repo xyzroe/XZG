@@ -880,25 +880,25 @@ static bool s_auto_pending;
 
 static bool start_scheduled(int64_t now)
 {
-    if (!timesync_valid())
-    {
-        return false;
-    }
+    bool tv = timesync_valid();
     time_t t = time(NULL);
     struct tm lt;
     localtime_r(&t, &lt);
     int hh = 1, mm = 0;
     sscanf(systemCfg.updCheckTime, "%d:%d", &hh, &mm);
     bool dayOk = systemCfg.updCheckDay[0] == '*' || atoi(systemCfg.updCheckDay) % 7 == lt.tm_wday;
-    bool retry = s_next_check != INT64_MAX && now >= s_next_check;
-    bool due = dayOk && lt.tm_yday != s_sched_yday && lt.tm_hour * 60 + lt.tm_min >= hh * 60 + mm;
+    bool retry = tv && s_next_check != INT64_MAX && now >= s_next_check;
+    bool due = tv && dayOk && lt.tm_yday != s_sched_yday && lt.tm_hour * 60 + lt.tm_min >= hh * 60 + mm;
     if (!(due || retry) || !start(JOB_CHECK))
     {
         return false;
     }
-    s_sched_yday = lt.tm_yday;
+    if (due)
+    {
+        s_sched_yday = lt.tm_yday;
+        s_auto_pending = true; // only the scheduled check installs by itself
+    }
     s_next_check = INT64_MAX;
-    s_auto_pending = true;
     return true;
 }
 
@@ -936,6 +936,7 @@ static void tick(void *arg)
     if (!netSeen)
     {
         netSeen = true;
+        s_next_check = now + CHECK_DELAY_S + esp_random() % 60; // check at start (and retry after a failure)
         s_next_fs = s_fs_want ? now + FS_DELAY_S : INT64_MAX;
     }
     if (fwu_busy() || ota_busy())
