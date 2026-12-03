@@ -132,10 +132,6 @@
         },
         "zone": "Zeitzone"
       },
-      "refresh": {
-        "n": "Webaktualisierungsintervall",
-        "ph": "in Sekunden"
-      },
       "u": {
         "ai": "Automatische Installation von Updates (ESP32 und Zigbee)",
         "d": {

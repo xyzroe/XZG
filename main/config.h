@@ -367,8 +367,6 @@ typedef struct
   bool disableLedUSB;
   bool disableLedPwr;
 
-  uint16_t refreshLogs;
-
   char timeZone[50];
   // char ntpServ1[50];
   // char ntpServ2[50];

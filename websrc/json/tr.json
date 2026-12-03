@@ -130,10 +130,6 @@
         },
         "zone": "Saat dilimi"
       },
-      "refresh": {
-        "n": "Web yenileme aralığı",
-        "ph": "saniyeler içinde"
-      },
       "u": {
         "ai": "Otomatik yükleme güncellemeleri (ESP32 ve Zigbee)",
         "d": {

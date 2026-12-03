@@ -130,10 +130,6 @@
         },
         "zone": "Zona horaria"
       },
-      "refresh": {
-        "n": "Intervalo de actualización web",
-        "ph": "en segundos"
-      },
       "u": {
         "ai": "Actualizaciones de instalación automática (ESP32 y Zigbee)",
         "d": {

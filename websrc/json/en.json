@@ -85,10 +85,6 @@
         "ph": "Access device over network using this name.local",
         "tt": "Latin letters and numbers, no spaces"
       },
-      "refresh": {
-        "n": "Web refresh interval",
-        "ph": "in seconds"
-      },
       "kw": "Keep network & web server",
       "led": {
         "desc": "LED configuration",

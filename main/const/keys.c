@@ -74,7 +74,6 @@ const char *tempOffsetKey = "tempOffset";
 const char *disableLedUSBKey = "disableLedUSB";
 const char *disableLedPwrKey = "disableLedPwr";
 const char *disableLedsKey = "disableLeds";
-const char *refreshLogsKey = "refreshLogs";
 const char *timeZoneKey = "timeZone";
 const char *ntpServ1Key = "ntpServ1";
 const char *ntpServ2Key = "ntpServ2";

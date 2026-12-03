@@ -1052,11 +1052,6 @@ static esp_err_t api_get_handler(httpd_req_t *req)
         }
         if (strcmp(val, "logStat") == 0)
             return send_json(req, netlog_status());
-        if (strcmp(val, "refreshLogs") == 0)
-        {
-            snprintf(val, sizeof(val), "%d", systemCfg.refreshLogs);
-            return httpd_resp_sendstr(req, val);
-        }
         return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Unknown param");
     case API_STARTWIFISCAN:
         return httpd_resp_sendstr(req, wifi_scan_start() == ESP_OK ? "ok" : "error");

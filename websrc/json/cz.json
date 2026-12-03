@@ -73,10 +73,6 @@
         "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",
         "tt": "Písmena latinky a číslice bez mezer"
       },
-      "refresh": {
-        "n": "Interval obnovování webu",
-        "ph": "v sekundách"
-      },
       "kw": "Udržovat síť a webový server",
       "led": {
         "desc": "Konfigurace LED",

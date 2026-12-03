@@ -73,10 +73,6 @@
         "ph": "Az eszköz elérése a name.local néven",
         "tt": "Latin betűk és számok, szóköz nélkül"
       },
-      "refresh": {
-        "n": "Web frissítési időköz",
-        "ph": "másodpercekben"
-      },
       "kw": "Hálózat és webszerver megtartása",
       "led": {
         "desc": "LED beállítások",

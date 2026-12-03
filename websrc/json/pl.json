@@ -130,10 +130,6 @@
         },
         "zone": "Strefa czasowa"
       },
-      "refresh": {
-        "n": "Interwał odświeżania sieci",
-        "ph": "w sekundy"
-      },
       "u": {
         "ai": "Automatyczna instalacja aktualizacji (ESP32 i Zigbee)",
         "d": {
