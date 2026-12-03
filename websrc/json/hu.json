@@ -67,7 +67,6 @@
       }
     },
     "ge": {
-      "desc": "Beállítások",
       "host": {
         "n": "Hostnév",
         "ph": "Az eszköz elérése a name.local néven",
@@ -90,25 +89,8 @@
           "tt": "Adjon érvényes domain nevet"
         }
       },
-      "u": {
-        "h": "Új firmware ellenőrzés ideje",
-        "d": {
-          "tt": "A hét napján",
-          "ev": "Mindennap",
-          "mn": "Hétfő",
-          "tu": "Kedd",
-          "wd": "Szerda",
-          "th": "Csütörtök",
-          "fr": "Péntek",
-          "sa": "Szombat",
-          "su": "Vasárnap",
-          "du": "Kikapcsolva"
-        },
-        "ai": "Automatikus frissítések (ESP32 and Zigbee) telepítése"
-      },
       "fu": {
-        "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
+        "ac": "Automatic update check"
       }
     },
     "ne": {
@@ -218,11 +200,8 @@
       "czc": "Zigbee csatlakozás ellenőrzése",
       "czv": "Zigbee verzió ellenőrzése",
       "fb": "Fájlböngésző",
-      "egu": "ESP32",
       "efu": "ESP32 kézi flashelése",
       "cf": "Válassz firmware fájlt...",
-      "ilfg": "Legfrissebb telepítése",
-      "saf": "Elérhető mutatása...",
       "fu": {
         "h": "Firmware update",
         "cur": "Installed version",
@@ -343,13 +322,9 @@
       "fu": {
         "tt": "XZG FIRMWARE FRISSÍTÉS",
         "lfm": "Frissítés helyi fájlból.",
-        "gvm": "Frissítés GitHub-ról {{ver}} kiadásra.",
-        "glm": "Frissítés a legfrissebb GitHub kiadásra.",
         "wm": "MINDEN socket kapcsolat meg fog szakadni",
         "wdm": "Várakozás az eszközre...",
         "fri": "Firmware információk letöltése...",
-        "lgds": "Legfrissebb GitHub kiadás letöltése...",
-        "vgds": "{{ver}} kiadás letöltése GitHub-ról...",
         "ucr": "Frissítés kész! Újraindítás!",
         "prgs": "Frissítés: {{per}}%",
         "gvt": "GitHub kiadások"

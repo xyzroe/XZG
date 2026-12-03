@@ -44,15 +44,11 @@
       },
       "fu": {
         "fri": "Firmware-Informationen werden abgerufen...",
-        "glm": "Aktualisierung auf die neueste GitHub-Version.",
-        "gvm": "Aktualisierung auf {{ver}} GitHub-Version.",
         "gvt": "GitHub-Veröffentlichungen",
         "lfm": "Aktualisierung von lokaler Datei.",
-        "lgds": "Laden Sie die neueste GitHub-Version herunter...",
         "prgs": "Aktualisierung: {{per}} %",
         "tt": "XZG-Firmware-Update",
         "ucr": "Aktualisierung abgeschlossen! \nNeustart!",
-        "vgds": "Veröffentlichung {{ver}} wird von GitHub heruntergeladen...",
         "wdm": "Warten auf Gerät...",
         "wm": "Dadurch werden ALLE Socket-Verbindungen getrennt"
       },
@@ -109,7 +105,6 @@
   },
   "p": {
     "ge": {
-      "desc": "Allgemeine Einstellungen",
       "host": {
         "n": "Device ID",
         "ph": "Zugriff zum Gerät über das Netzwerk mit name.local",
@@ -132,25 +127,8 @@
         },
         "zone": "Zeitzone"
       },
-      "u": {
-        "ai": "Automatische Installation von Updates (ESP32 und Zigbee)",
-        "d": {
-          "ev": "Täglich",
-          "fr": "Freitag",
-          "mn": "Montag",
-          "sa": "Samstag",
-          "su": "Sonntag",
-          "th": "Donnerstag",
-          "tt": "Wochentag",
-          "tu": "Dienstag",
-          "wd": "Mittwoch",
-          "du": "Deaktivieren"
-        },
-        "h": "Neue Firmware-Prüfzeit"
-      },
       "fu": {
-        "ac": "Automatische Update-Prüfung",
-        "repo": "Update-Repository (Besitzer/Name)"
+        "ac": "Automatische Update-Prüfung"
       }
     },
     "lo": {
@@ -294,7 +272,6 @@
       "czv": "Überprüfen Sie die Zigbee-Version",
       "dt": "Debug-Tools",
       "efu": "ESP32-Datei update",
-      "egu": "Git ESP32 update",
       "fb": "Dateimanager",
       "fbu": "Hochladen",
       "fbn": "Neuer Ordner",
@@ -308,7 +285,6 @@
       "fbs": "{{u}} von {{t}} belegt ({{f}} frei)",
       "fm": "Flash-Modus",
       "fr": "Werkseinstellungen zurückgesetzt",
-      "ilfg": "Neueste Version installieren",
       "lb": "blinkt...",
       "ls": "startet...",
       "lt": "LEDs wechseln",
@@ -317,7 +293,6 @@
       "rr": "Router erneut verbinden",
       "rst": "Neustart",
       "sc": "Systemkontrolle",
-      "saf": "Verfügbare Firmwares anzeigen",
       "cd": "Absturzdump",
       "cdn": "Kein Absturzdump gespeichert",
       "cdp": "Absturzdump vorhanden",

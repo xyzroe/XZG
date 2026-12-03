@@ -43,15 +43,11 @@
       },
       "fu": {
         "fri": "Buscando informações de firmware...",
-        "glm": "Atualizando para a versão mais recente do GitHub.",
-        "gvm": "Atualizando para a versão {{ver}} do GitHub.",
         "gvt": "Lançamentos do GitHub",
         "lfm": "Atualizando do arquivo local.",
-        "lgds": "Baixando a versão mais recente do GitHub...",
         "prgs": "Atualização: {{per}}%",
         "tt": "ATUALIZAÇÃO DE FIRMWARE XZG",
         "ucr": "Atualização completa! \nReiniciando!",
-        "vgds": "Baixando a versão {{ver}} do GitHub...",
         "wdm": "Aguardando dispositivo...",
         "wm": "Isso desconectará TODAS as conexões de soquete"
       },
@@ -107,7 +103,6 @@
   },
   "p": {
     "ge": {
-      "desc": "Configurações Gerais",
       "host": {
         "n": "nome de anfitrião",
         "ph": "Acesse o dispositivo pela rede usando este nome.local",
@@ -130,25 +125,8 @@
         },
         "zone": "Fuso horário"
       },
-      "u": {
-        "ai": "Atualizações de instalação automática (ESP32 e Zigbee)",
-        "d": {
-          "ev": "Diariamente",
-          "fr": "Sexta-feira",
-          "mn": "Segunda-feira",
-          "sa": "Sábado",
-          "su": "Domingo",
-          "th": "Quinta-feira",
-          "tt": "Dia da semana",
-          "tu": "Terça-feira",
-          "wd": "Quarta-feira",
-          "du": "Desativar"
-        },
-        "h": "Tempo de verificação do novo firmware"
-      },
       "fu": {
-        "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
+        "ac": "Automatic update check"
       }
     },
     "lo": {
@@ -282,11 +260,9 @@
       "czv": "Verifique a versão do Zigbee",
       "dt": "Ferramentas de depuração",
       "efu": "Atualização do arquivo ESP32",
-      "egu": "Atualização do Git ESP32",
       "fb": "Navegador de arquivos",
       "fm": "Modo de flash",
       "fr": "Restauração de fábrica",
-      "ilfg": "Instalar mais recente",
       "lb": "piscando...",
       "ls": "iniciando...",
       "lt": "LEDs alternam",
@@ -295,7 +271,6 @@
       "rr": "Reconectar roteador",
       "rst": "Reiniciar",
       "sc": "Controle de sistema",
-      "saf": "Mostrar firmwares disponíveis",
       "fu": {
         "h": "Firmware update",
         "cur": "Installed version",

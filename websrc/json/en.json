@@ -79,7 +79,6 @@
       }
     },
     "ge": {
-      "desc": "Settings",
       "host": {
         "n": "Device ID",
         "ph": "Access device over network using this name.local",
@@ -102,22 +101,6 @@
           "tt": "Enter valid domain name"
         }
       },
-      "u": {
-        "h": "New firmware check time",
-        "d": {
-          "tt": "Day of week",
-          "ev": "Everyday",
-          "mn": "Monday",
-          "tu": "Tuesday",
-          "wd": "Wednesday",
-          "th": "Thursday",
-          "fr": "Friday",
-          "sa": "Saturday",
-          "su": "Sunday",
-          "du": "Disable"
-        },
-        "ai": "Auto install updates (ESP32 and Zigbee)"
-      },
       "auth": {
         "desc": "Web login",
         "en": "Require login for the web interface",
@@ -138,8 +121,9 @@
       },
       "fu": {
         "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
-      }
+        "src": "Releases are read from github.com/xyzroe/XZG."
+      },
+      "dev": "Device"
     },
     "ne": {
       "descEth": "Ethernet",
@@ -282,11 +266,8 @@
       "fbm": "Folder name",
       "fbe": "File operation failed",
       "fbs": "{{u}} used of {{t}} ({{f}} free)",
-      "egu": "ESP32 update: cloud",
       "efu": "ESP32 update: local file",
       "cf": "Select firmware file...",
-      "ilfg": "Install latest",
-      "saf": "Show available...",
       "cs": "Select device config",
       "bk": "Settings backup",
       "bkd": "Download backup",
@@ -342,7 +323,11 @@
           "downloading_fs": "Downloading web interface…",
           "rebooting": "Restarting…",
           "error": "Error"
-        }
+        },
+        "rel": "Releases and versions…",
+        "pre": "pre-release",
+        "nofw": "no firmware for this device",
+        "norel": "No releases found"
       }
     },
     "lo": {
@@ -633,13 +618,9 @@
       "fu": {
         "tt": "XZG FIRMWARE UPDATE",
         "lfm": "Updating from local file.",
-        "gvm": "Updating to {{ver}} GitHub release.",
-        "glm": "Updating to latest GitHub release.",
         "wm": "It will disconnect ALL socket connections",
         "wdm": "Waiting for device...",
         "fri": "Fetching firmware info...",
-        "lgds": "Downloading latest GitHub release...",
-        "vgds": "Downloading release {{ver}} from GitHub...",
         "ucr": "Update complete! Rebooting!",
         "prgs": "Update: {{per}}%",
         "gvt": "GitHub releases"

@@ -67,7 +67,6 @@
       }
     },
     "ge": {
-      "desc": "Nastavení",
       "host": {
         "n": "Název hostitele",
         "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",
@@ -90,25 +89,8 @@
           "tt": "Zadejte platný název domény"
         }
       },
-      "u": {
-        "ai": "Automatická instalace aktualizací (ESP32 a Zigbee)",
-        "d": {
-          "ev": "Každý den",
-          "fr": "Pátek",
-          "mn": "Pondělí",
-          "sa": "Sobota",
-          "su": "Neděle",
-          "th": "Čtvrtek",
-          "tt": "Den v týdnu",
-          "tu": "Čtvrtek",
-          "wd": "Středa",
-          "du": "Nekontrolovat"
-        },
-        "h": "Čas kontroly nového firmwaru"
-      },
       "fu": {
-        "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
+        "ac": "Automatic update check"
       }
     },
     "ne": {
@@ -218,11 +200,8 @@
       "czc": "Zkontrolovat připojení Zigbee",
       "czv": "Zkontrolovat verzi Zigbee",
       "fb": "Prohlížeč souborů",
-      "egu": "ESP32",
       "efu": "Ruční flashování ESP32",
       "cf": "Vybrat soubor s firmwarem...",
-      "ilfg": "Nainstalovat nejnovější",
-      "saf": "Zobrazit dostupné",
       "fu": {
         "h": "Firmware update",
         "cur": "Installed version",
@@ -343,13 +322,9 @@
       "fu": {
         "tt": "AKTUALIZACE FIRMWARU XZG",
         "lfm": "Aktualizace z místního souboru.",
-        "gvm": "Aktualizace na {{ver}} vydání z GitHubu.",
-        "glm": "Aktualizovat na nejnovější verzi z GitHubu.",
         "wm": "Odpojí VŠECHNA socket připojení",
         "wdm": "Čekání na zařízení...",
         "fri": "Načítání informací o firmwaru...",
-        "lgds": "Stahování nejnovější verze z GitHubu...",
-        "vgds": "Stahování vydání {{ver}} z GitHubu...",
         "ucr": "Aktualizace dokončena! ",
         "prgs": "Aktualizace: {{per}}%",
         "gvt": "Vydání na GitHubu"

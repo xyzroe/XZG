@@ -43,15 +43,11 @@
       },
       "fu": {
         "fri": "Ürün yazılımı bilgileri alınıyor...",
-        "glm": "En son GitHub sürümüne güncelleniyor.",
-        "gvm": "{{ver}} GitHub sürümüne güncelleniyor.",
         "gvt": "GitHub sürümleri",
         "lfm": "Yerel dosyadan güncelleniyor.",
-        "lgds": "En son GitHub sürümü indiriliyor...",
         "prgs": "Güncelleme: %{{per}}",
         "tt": "XZG YAZILIM GÜNCELLEMESİ",
         "ucr": "Güncelleme tamamlandı! \nYeniden başlatılıyor!",
-        "vgds": "GitHub'dan {{ver}} sürümü indiriliyor...",
         "wdm": "Cihaz için bekliyor...",
         "wm": "TÜM soket bağlantılarını kesecek"
       },
@@ -107,7 +103,6 @@
   },
   "p": {
     "ge": {
-      "desc": "Genel Ayarlar",
       "host": {
         "n": "Ana makine adı",
         "ph": "Bu adı kullanarak ağ üzerinden cihaza erişin.yerel",
@@ -130,25 +125,8 @@
         },
         "zone": "Saat dilimi"
       },
-      "u": {
-        "ai": "Otomatik yükleme güncellemeleri (ESP32 ve Zigbee)",
-        "d": {
-          "ev": "Her gün",
-          "fr": "Cuma",
-          "mn": "Pazartesi",
-          "sa": "Cumartesi",
-          "su": "Pazar",
-          "th": "Perşembe",
-          "tt": "Haftanın günü",
-          "tu": "Salı",
-          "wd": "Çarşamba",
-          "du": "Devre dışı bırakmak"
-        },
-        "h": "Yeni ürün yazılımı kontrol zamanı"
-      },
       "fu": {
-        "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
+        "ac": "Automatic update check"
       }
     },
     "lo": {
@@ -282,11 +260,9 @@
       "czv": "Zigbee sürümünü kontrol edin",
       "dt": "Hata ayıklama araçları",
       "efu": "Dosya ESP32 güncellemesi",
-      "egu": "Git ESP32 güncellemesi",
       "fb": "Dosya tarayıcısı",
       "fm": "Flaş Modu",
       "fr": "Fabrika ayarları",
-      "ilfg": "En son sürümü yükle",
       "lb": "yanıp sönüyor...",
       "ls": "Başlangıç...",
       "lt": "LED'ler geçiş yapar",
@@ -295,7 +271,6 @@
       "rr": "Yönlendiriciyi Yeniden Bağlama",
       "rst": "Tekrar başlat",
       "sc": "Sistem kontrolü",
-      "saf": "Mevcut ürün yazılımlarını göster",
       "fu": {
         "h": "Firmware update",
         "cur": "Installed version",

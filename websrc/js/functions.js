@@ -948,19 +948,6 @@ function restartWait() {
   setTimeout(() => modalConstructor("restartWait"), 1000);
 }
 
-function espFlashGitWait(params) {
-  setTimeout(function () {
-    if (params && typeof params.link !== "undefined") {
-      const m = params.link.match(/\/releases\/download\/([\d.]+)\//);
-      $.get(apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&url=" + params.link);
-      $("#bar").html(i18next.t("md.esp.fu.vgds", { ver: m ? m[1] : null }));
-    } else {
-      $.get(apiCmdUrl + api.commands.CMD_ESP_UPD_URL + "&type=ota");
-      $("#bar").html(i18next.t("md.esp.fu.lgds"));
-    }
-  }, 500);
-}
-
 // SSE client (enabled)
 let retryCount = 0;
 const maxRetries = 30;
@@ -1376,17 +1363,7 @@ function modalConstructor(type, params) {
       break;
     case "flashESP":
       $(headerText).text(i18next.t("md.esp.fu.tt")).css("color", "red");
-      let action = 0;
-      if (params instanceof FormData) {
-        action = 1;
-        $(modalBody).html(i18next.t("md.esp.fu.lfm"));
-      } else if (params && "link" in params && typeof params.link === "string" && /^https?:\/\/.*/.test(params.link)) {
-        action = 2;
-        $(modalBody).html(i18next.t("md.esp.fu.gvm", { ver: params.ver }));
-      } else {
-        action = 3;
-        $(modalBody).html(i18next.t("md.esp.fu.glm"));
-      }
+      $(modalBody).html(i18next.t("md.esp.fu.lfm"));
       $("<div>", {
         text: i18next.t("md.esp.fu.wm"),
         class: "my-1 text-sm-center text-danger",
@@ -1408,20 +1385,14 @@ function modalConstructor(type, params) {
               style: "width: 100%; background-color: var(--link-color);",
             }),
           }).appendTo(modalBody);
-          if (action == 1) {
-            $.ajax({
-              url: "/update",
-              type: "POST",
-              data: params.get("update"),
-              contentType: "application/octet-stream",
-              processData: false,
-              error: (x, t, err) => console.log("Error:", err),
-            });
-          } else if (action == 2) {
-            espFlashGitWait(params);
-          } else if (action == 3) {
-            espFlashGitWait();
-          }
+          $.ajax({
+            url: "/update",
+            type: "POST",
+            data: params.get("update"),
+            contentType: "application/octet-stream",
+            processData: false,
+            error: (x, t, err) => console.log("Error:", err),
+          });
         },
       }).appendTo(modalBtns);
       break;
@@ -1621,49 +1592,39 @@ function modalConstructor(type, params) {
       $(headerText).text(i18next.t("md.esp.fu.gvt"));
       params.releases.forEach((release) => {
         const releaseBlock = $("<div>", { class: "release-block", style: "margin-bottom: 20px;" });
-        const headerAndButtonContainer = $("<div>", {
-          class: "d-flex justify-content-between align-items-start",
-        }).appendTo(releaseBlock);
-        $("<h5>", {
-          class: "mb-0",
-          text: release.tag_name,
-        }).appendTo(headerAndButtonContainer);
-
-        const buttonContainer = $("<div>", {
-          class: "d-flex align-items-start",
-        }).appendTo(headerAndButtonContainer);
-
-        if (release.assets.length > 0) {
-          const otaAsset = release.assets.find((asset) => asset.browser_download_url.endsWith(".ota.bin"));
-          if (otaAsset) {
-            const downloadLink = otaAsset.browser_download_url;
-            $("<a>", {
-              class: "btn btn-outline-warning",
-              click: function () {
-                var params = {};
-                params["link"] = downloadLink;
-                params["ver"] = release.tag_name;
-                modalConstructor("flashESP", params);
-              },
-              "data-bs-toggle": "tooltip",
-              title: i18next.t("c.inst") + " " + release.tag_name,
-              text: i18next.t("c.inst"),
-              role: "button",
-            })
-              .css("white-space", "nowrap")
-              .appendTo(buttonContainer);
-          }
+        const head = $("<div>", { class: "d-flex justify-content-between align-items-start" }).appendTo(releaseBlock);
+        const title = $("<div>").appendTo(head);
+        $("<h5>", { class: "mb-0 d-inline", text: release.tag_name }).appendTo(title);
+        if (release.prerelease) $("<span>", { class: "badge bg-secondary ms-2", text: i18next.t("p.to.fu.pre") }).appendTo(title);
+        if (release.published_at) $("<div>", { class: "small text-muted", text: new Date(release.published_at).toLocaleDateString() }).appendTo(title);
+        // only a release with a manifest.json carries a firmware this updater can install
+        const ok = (release.assets || []).some((x) => x.name === "manifest.json");
+        if (ok) {
+          $("<button>", {
+            type: "button",
+            class: "btn btn-outline-warning",
+            text: i18next.t("c.inst"),
+            title: i18next.t("c.inst") + " " + release.tag_name,
+            click: () => {
+              closeModal();
+              fwuPick(release.tag_name);
+            },
+          })
+            .css("white-space", "nowrap")
+            .appendTo(head);
+        } else {
+          $("<span>", { class: "small text-muted text-end", text: i18next.t("p.to.fu.nofw") }).appendTo(head);
         }
-        const releaseDescriptionHtml = marked.parse(release.body);
+        const body = release.body || "";
         $("<div>", {
           class: "mt-2 release-description",
-          html: releaseDescriptionHtml,
+          html: typeof marked !== "undefined" ? marked.parse(body) : $("<pre>").text(body),
         }).appendTo(releaseBlock);
         $("<hr>").appendTo(releaseBlock);
         releaseBlock.appendTo(".modal-body");
       });
+      if (!params.releases.length) $("<div>", { class: "text-muted", text: i18next.t("p.to.fu.norel") }).appendTo(".modal-body");
       modalAddClose();
-      _bModalBtn("btn-warning", i18next.t("p.to.ilfg"), () => modalConstructor("flashESP"));
       break;
     case "restartWait":
       $(headerText).text(i18next.t("md.esp.rst.tt"));
@@ -2668,7 +2629,7 @@ function sub_esp(t) {
 
 
 async function fetchReleaseData() {
-  var t = await fetch("https://api.github.com/repos/xyzroe/XZG/releases");
+  var t = await fetch("https://api.github.com/repos/xyzroe/XZG/releases?per_page=30");
   if (t.ok) return await t.json();
   throw new Error("GitHub API request failed: " + t.statusText);
 }
@@ -2714,11 +2675,7 @@ function handleClicks() {
     modalConstructor("flashESP", formData);
   });
 
-  $(document).on("click", "#upd_esp_git", () => modalConstructor("flashESP"));
-
-  $(document).on("click", "#info_esp_git", function () {
-    modalConstructor("fetchGitReleases");
-  });
+  $(document).on("click", "#fwuReleases", () => modalConstructor("fetchGitReleases"));
 
   $(document).on("submit", "#upload_form_zb", (e) => e.preventDefault());
 
@@ -2929,7 +2886,8 @@ function fwuRender(u) {
   const dl = u.state === "downloading_fw" || u.state === "downloading_fs";
   $("#fwuBarWrap").prop("hidden", !dl);
   $("#fwuBar").css("width", u.progress + "%").text(u.progress + "%");
-  $("#fwuState").text(u.state !== "idle" ? fwuSt(u.state) : u.available ? i18next.t("p.to.fu.avail") : u.checked ? i18next.t("p.to.fu.uptd") : "");
+  $("#fwuState").text(u.state === "error" ? "" : u.state !== "idle" ? fwuSt(u.state) : u.available ? i18next.t("p.to.fu.avail") : u.checked ? i18next.t("p.to.fu.uptd") : "");
+  $("#fwuNotesTxt").text(u.notes || "").prop("hidden", !u.notes);
   $("#fwuNotes").prop("hidden", !u.url).attr("href", u.url || "#").attr("title", u.notes || "");
   $("#fwuErr").prop("hidden", !u.error).text(u.error ? i18next.t("p.to.fu.err") + ": " + u.error : "");
   $("#fwuFs").prop("hidden", !u.fsStale);
@@ -2957,6 +2915,26 @@ function fwuCmd(cmd) {
   $.get(apiCmdUrl + cmd)
     .fail((x) => $("#fwuErr").prop("hidden", false).text(x.responseText || i18next.t("p.to.fu.fail")))
     .always(() => setTimeout(fwuPoll, 500));
+}
+// Install a release chosen in the releases list: the device checks that tag's manifest, then installs it
+function fwuPick(tag) {
+  if (!confirm(i18next.t("p.to.fu.conf", { v: tag }))) return;
+  $("#fwuCheck, #fwuInstall, #fwuReleases").prop(disbl, true);
+  $("#fwuErr").prop("hidden", true);
+  $.get(apiCmdUrl + "21&tag=" + encodeURIComponent(tag))
+    .fail((x) => $("#fwuErr").prop("hidden", false).text(x.responseText || i18next.t("p.to.fu.fail")))
+    .done(() => {
+      let tries = 0;
+      const wait = () => {
+        $.getJSON(apiParamUrl + "update").done((u) => {
+          if (u.state === "checking" || (u.state === "idle" && u.tag !== tag && ++tries < 15)) return setTimeout(wait, 1000);
+          fwuRender(u);
+          if (u.state === "idle" && u.available && u.tag === tag) fwuCmd(22);
+          else fwuPoll();
+        });
+      };
+      setTimeout(wait, 700);
+    });
 }
 function fwuInit() {
   fwuRebooting = false;

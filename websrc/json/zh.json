@@ -43,15 +43,11 @@
       },
       "fu": {
         "fri": "正在获取固件信息...",
-        "glm": "更新到最新的 GitHub 版本。",
-        "gvm": "更新至 {{ver}} GitHub 版本。",
         "gvt": "GitHub 发布",
         "lfm": "从本地文件更新。",
-        "lgds": "正在下载最新的 GitHub 版本...",
         "prgs": "更新：{{per}}%",
         "tt": "XZG固件更新",
         "ucr": "更新完成！\n重启！",
-        "vgds": "正在从 GitHub 下载版本 {{ver}}...",
         "wdm": "正在等待设备...",
         "wm": "它将断开所有接口连接"
       },
@@ -107,7 +103,6 @@
   },
   "p": {
     "ge": {
-      "desc": "常规设置",
       "host": {
         "n": "主机名",
         "ph": "使用此 name.local 通过网络访问设备",
@@ -130,25 +125,8 @@
         },
         "zone": "时区"
       },
-      "u": {
-        "ai": "自动安装更新（ESP32 和 Zigbee）",
-        "d": {
-          "ev": "每天",
-          "fr": "星期五",
-          "mn": "星期一",
-          "sa": "星期六",
-          "su": "星期日",
-          "th": "星期四",
-          "tt": "星期几",
-          "tu": "星期二",
-          "wd": "星期三",
-          "du": "禁用"
-        },
-        "h": "新固件检查时间"
-      },
       "fu": {
-        "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
+        "ac": "Automatic update check"
       }
     },
     "lo": {
@@ -282,11 +260,9 @@
       "czv": "检查 Zigbee 版本",
       "dt": "调试工具",
       "efu": "ESP32 本地升级",
-      "egu": "ESP32 在线升级",
       "fb": "文件浏览器",
       "fm": "刷写模式",
       "fr": "恢复出厂设置",
-      "ilfg": "安装最新版本",
       "lb": "闪烁……",
       "ls": "开始...",
       "lt": "LED 切换",
@@ -295,7 +271,6 @@
       "rr": "路由器重新连接",
       "rst": "重启模块",
       "sc": "系统控制",
-      "saf": "显示可用固件",
       "fu": {
         "h": "Firmware update",
         "cur": "Installed version",

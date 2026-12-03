@@ -43,15 +43,11 @@
       },
       "fu": {
         "fri": "Pobieram informacje o oprogramowaniu sprzętowym...",
-        "glm": "Aktualizacja do najnowszej wersji GitHub.",
-        "gvm": "Aktualizuję do wersji {{ver}} GitHub.",
         "gvt": "Wydania GitHuba",
         "lfm": "Aktualizacja z pliku lokalnego.",
-        "lgds": "Pobieram najnowszą wersję GitHub...",
         "prgs": "Aktualizacja: {{per}}%",
         "tt": "AKTUALIZACJA OPROGRAMOWANIA XZG",
         "ucr": "Aktualizacja zakończona! \nPonowne uruchamianie!",
-        "vgds": "Pobieram wersję {{ver}} z GitHub...",
         "wdm": "Oczekiwanie na urządzenie...",
         "wm": "Spowoduje to rozłączenie WSZYSTKICH połączeń gniazd"
       },
@@ -107,7 +103,6 @@
   },
   "p": {
     "ge": {
-      "desc": "Ustawienia główne",
       "host": {
         "n": "Nazwa hosta",
         "ph": "Uzyskaj dostęp do urządzenia przez sieć, używając tej nazwy.local",
@@ -130,25 +125,8 @@
         },
         "zone": "Strefa czasowa"
       },
-      "u": {
-        "ai": "Automatyczna instalacja aktualizacji (ESP32 i Zigbee)",
-        "d": {
-          "ev": "Codziennie",
-          "fr": "Piątek",
-          "mn": "Poniedziałek",
-          "sa": "Sobota",
-          "su": "Niedziela",
-          "th": "Czwartek",
-          "tt": "Dzień tygodnia",
-          "tu": "Wtorek",
-          "wd": "Środa",
-          "du": "Wyłączyć"
-        },
-        "h": "Czas sprawdzania nowego oprogramowania sprzętowego"
-      },
       "fu": {
-        "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
+        "ac": "Automatic update check"
       }
     },
     "lo": {
@@ -282,11 +260,9 @@
       "czv": "Sprawdź wersję Zigbee",
       "dt": "Narzędzia do debugowania",
       "efu": "Plik aktualizacji ESP32",
-      "egu": "ESP32",
       "fb": "Przeglądarka plików",
       "fm": "Tryb flash",
       "fr": "Przywrócenie ustawień fabrycznych",
-      "ilfg": "Zainstaluj najnowsze",
       "lb": "migający...",
       "ls": "startowy...",
       "lt": "Diody LED przełączane",
@@ -295,7 +271,6 @@
       "rr": "Ponowne połączenie z routerem",
       "rst": "Uruchom ponownie",
       "sc": "Sterowanie systemem",
-      "saf": "Pokaż dostępne oprogramowanie sprzętowe",
       "fu": {
         "h": "Firmware update",
         "cur": "Installed version",

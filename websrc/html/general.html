@@ -3,59 +3,23 @@
         <div class="row masonry">
             <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#globe2" /></svg><span data-i18n="c.host"></span></div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#globe2" /></svg><span data-i18n="p.ge.dev"></span></div>
                     <div class="card-body">
-                        <div class="mb-2">
+                        <div class="mb-3">
                             <label for="deviceId" data-i18n="p.ge.host.n"></label>
                             <input class="form-control" id="deviceId" name="deviceId" minlength="3" maxlength="50"
                                 pattern="^[a-zA-Z0-9]+([\-]?[a-zA-Z0-9]+)*$"
                                 data-i18n="p.ge.host.ph[placeholder];p.ge.host.tt[title]" required>
                         </div>
-                    </div>
-                </div>
-            </div>
-
-
-            <div class="col-sm-12 col-md-6 mb-4">
-                <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#gear" /></svg><span data-i18n="p.ge.desc"></span></div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-sm-12 col-md-6 mb-3">
-                                <div class="row">
-                                    <div class="mb-2"><label for="timezone" data-i18n="p.ge.ntp.zone"></label> <select
-                                            id="timeZoneId" class="form-control" name="timeZoneName"></select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-sm-12 col-md-6 mb-3">
-                                <div class="row">
-                                    <div class="mb-2"><label for="updHour" data-i18n="p.ge.u.h"></label> <input
-                                            type="time" class="form-control" id="updHour" name="updHour"></div>
-                                    <div class="mb-2"><label for="updDays" data-i18n="p.ge.u.d.tt"></label> <select
-                                            id="updDays" class="form-control" name="updDays">
-                                            <option value="0" data-i18n="p.ge.u.d.du"></option>
-                                            <option value="*" data-i18n="p.ge.u.d.ev"></option>
-                                            <option value="1" data-i18n="p.ge.u.d.mn"></option>
-                                            <option value="2" data-i18n="p.ge.u.d.tu"></option>
-                                            <option value="3" data-i18n="p.ge.u.d.wd"></option>
-                                            <option value="4" data-i18n="p.ge.u.d.th"></option>
-                                            <option value="5" data-i18n="p.ge.u.d.fr"></option>
-                                            <option value="6" data-i18n="p.ge.u.d.sa"></option>
-                                            <option value="7" data-i18n="p.ge.u.d.su"></option>
-                                        </select></div>
-                                    <div class="form-check pt-2 form-switch two_cols_switch"><input
-                                            class="form-check-input" id="autoIns" type="checkbox" role="switch"
-                                            name="autoIns">
-                                        <label class="form-check-label" for="autoIns" data-i18n="p.ge.u.ai"></label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-sm-12 col-md-6 mb-3">
-                                <div class="form-check form-switch mb-2"><input class="form-check-input" id="updAutoCheck" type="checkbox" role="switch" name="updAutoCheck"> <label class="form-check-label" for="updAutoCheck" data-i18n="p.ge.fu.ac"></label></div>
-                                <label for="updRepo" data-i18n="p.ge.fu.repo"></label> <input class="form-control" id="updRepo" type="text" name="updRepo" maxlength="80" placeholder="xyzroe/XZG" data-dep="#updAutoCheck">
-                            </div>
+                        <div class="mb-3">
+                            <label for="timeZoneId" data-i18n="p.ge.ntp.zone"></label>
+                            <select id="timeZoneId" class="form-select" name="timeZoneName"></select>
                         </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" id="updAutoCheck" type="checkbox" role="switch" name="updAutoCheck">
+                            <label class="form-check-label" for="updAutoCheck" data-i18n="p.ge.fu.ac"></label>
+                        </div>
+                        <div class="form-text" data-i18n="p.ge.fu.src"></div>
                     </div>
                 </div>
             </div>

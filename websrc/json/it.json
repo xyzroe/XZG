@@ -43,15 +43,11 @@
       },
       "fu": {
         "fri": "Recupero informazioni firmware...",
-        "glm": "Aggiornamento all'ultima versione di GitHub.",
-        "gvm": "Aggiornamento alla versione GitHub di {{ver}}.",
         "gvt": "Rilasci GitHub",
         "lfm": "Aggiornamento da file locale.",
-        "lgds": "Download dell'ultima versione di GitHub in corso...",
         "prgs": "Aggiornamento: {{per}}%",
         "tt": "AGGIORNAMENTO FIRMWARE XZG",
         "ucr": "Aggiornamento completato! \nRiavvio!",
-        "vgds": "Download della versione {{ver}} da GitHub in corso...",
         "wdm": "In attesa del dispositivo...",
         "wm": "Disconnetterà TUTTE le connessioni socket"
       },
@@ -107,7 +103,6 @@
   },
   "p": {
     "ge": {
-      "desc": "Impostazioni generali",
       "host": {
         "n": "Nome host",
         "ph": "Accedi al dispositivo sulla rete utilizzando questo nome.local",
@@ -130,25 +125,8 @@
         },
         "zone": "Fuso orario"
       },
-      "u": {
-        "ai": "Aggiornamenti con installazione automatica (ESP32 e Zigbee)",
-        "d": {
-          "ev": "Ogni giorno",
-          "fr": "Venerdì",
-          "mn": "Lunedi",
-          "sa": "Sabato",
-          "su": "Domenica",
-          "th": "Giovedì",
-          "tt": "Giorno della settimana",
-          "tu": "Martedì",
-          "wd": "Mercoledì",
-          "du": "Disabilita"
-        },
-        "h": "Orario di verifica del nuovo firmware"
-      },
       "fu": {
-        "ac": "Automatic update check",
-        "repo": "Update repository (owner/name)"
+        "ac": "Automatic update check"
       }
     },
     "lo": {
@@ -282,11 +260,9 @@
       "czv": "Controlla la versione di Zigbee",
       "dt": "Strumenti di debug",
       "efu": "Aggiornamento del file ESP32",
-      "egu": "Aggiornamento Git ESP32",
       "fb": "Navigatore di file",
       "fm": "Modalità flash",
       "fr": "Ripristino delle impostazioni di fabbrica",
-      "ilfg": "Installa l'ultima versione",
       "lb": "lampeggiante...",
       "ls": "di partenza...",
       "lt": "I LED si attivano/disattivano",
@@ -295,7 +271,6 @@
       "rr": "Riconnessione del router",
       "rst": "Riavvia",
       "sc": "Controllo del sistema",
-      "saf": "Mostra i firmware disponibili",
       "fu": {
         "h": "Firmware update",
         "cur": "Installed version",
