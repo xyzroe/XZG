@@ -7,6 +7,7 @@
 #include "fsapi.h"
 #include "partmgr.h"
 #include "ble_proxy_glue.h"
+#include "netlog.h"
 #include "fwupdate_logic.h"
 #include "driver/gpio.h"
 
@@ -507,6 +508,16 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "mqConnectTime", mq.connected_ms); // uptime ms of the connect, 0 = offline
     cJSON_AddNumberToObject(json, "mqPublished", mq.published);
     cJSON_AddNumberToObject(json, "mqReceived", mq.received);
+    cJSON_AddNumberToObject(json, "wgEn", vpnCfg.wgEnable ? 1 : 0);
+    cJSON_AddNumberToObject(json, "bleOn", bleProxyCfg.bleEnbl ? 1 : 0);
+    if (bleProxyCfg.bleEnbl)
+        cJSON_AddNumberToObject(json, "bleCln", ble_proxy_clients());
+    {
+        int on, bad;
+        netlog_summary(&on, &bad);
+        cJSON_AddNumberToObject(json, "logOn", on);
+        cJSON_AddNumberToObject(json, "logBad", bad);
+    }
     if (vpnCfg.wgEnable)
     {
         wg_stats_t wg;

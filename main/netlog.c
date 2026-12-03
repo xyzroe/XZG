@@ -826,6 +826,19 @@ void netlog_init(void)
     netlog_apply();
 }
 
+void netlog_summary(int *on, int *bad)
+{
+    *on = *bad = 0;
+    for (int i = 0; i < S_NUM; i++)
+    {
+        if (i == S_SSE || !s_sink[i].task)
+            continue;
+        (*on)++;
+        if (s_sink[i].err[0])
+            (*bad)++;
+    }
+}
+
 cJSON *netlog_status(void)
 {
     cJSON *o = cJSON_CreateObject();

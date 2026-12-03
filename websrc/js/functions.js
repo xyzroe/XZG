@@ -339,18 +339,6 @@ serial:
   $("#generatedFile").val(result);
 }
 
-const ICON_GLOW = { [IconsStatusCodes.ERROR]: "#fc0500", [IconsStatusCodes.WARN]: "#e9cf01", [IconsStatusCodes.OK]: "#01b464" };
-
-function setIconGlow(iconId, state, show = true) {
-  const icon = document.getElementById(iconId);
-  if (!icon) return;
-  const color = ICON_GLOW[state] || "#000000";
-  icon.style.filter = `drop-shadow(0 0 1px ${color}) drop-shadow(0 0 2px ${color}) drop-shadow(0 0 4px ${color})`;
-  icon.style.backgroundColor = color;
-  icon.style.border = `2px solid ${color}`;
-  icon.classList.toggle(classHide, !show);
-}
-
 // MT page: spinner stays until the iframe has loaded (it is fetched through the device from the web)
 let holdPreloader = false;
 function mtReady() {
@@ -613,55 +601,75 @@ function setTitleAndActivateTooltip(element, newTitle) {
   }
 }
 
-function showCardDrawIcon(property, values) {
-  const v = values[property];
-  const S = IconsStatusCodes;
-  switch (property) {
-    case "ethConn":
-      showDivById("ttEt");
-      setIconGlow("ethIcon", v === 1 ? S.OK : S.ERROR);
-      break;
-    case "apState":
-      showDivById("ttAp");
-      break;
-    case "wifiMode":
-      showDivById("ttWi");
-      break;
-    case "wifiConn":
-      setIconGlow("wifiIcon", values.wifiMode != 1 && values.wifiMode != 2 ? S.ERROR : v == 1 ? S.OK : v == 2 ? S.WARN : S.ERROR);
-      break;
-    case "connectedSocketStatus":
-      setIconGlow("socketIcon", v > 0 ? S.OK : S.ERROR);
-      break;
-    case "mqConnect":
-      showDivById("ttMq");
-      setIconGlow("mqttIcon", v ? S.OK : S.WARN);
-      break;
-    case "wgInit":
-      showDivById("ttWg");
-      setIconGlow("vpnIcon", v === 1 && values.wgConnect === 1 ? S.OK : S.WARN);
-      break;
-  }
+function showCardDrawIcon(property) {
+  const card = { ethConn: "ttEt", apState: "ttAp", wifiMode: "ttWi", mqConnect: "ttMq", wgInit: "ttWg" }[property];
+  if (card) showDivById(card);
 }
 
-// Icon tooltip: bold "connected/disconnected" + optional detail lines
-function _aIconTip(id, connected, ...details) {
-  const text = connected ? [i18next.t("c.conn"), ...details].join("") : i18next.t("c.disconn");
-  setTitleAndActivateTooltip(document.getElementById(id), "<b>" + text + "</b>");
+// ---------- header status bar ----------
+// Only services that are enabled in the settings (or present on the device) get an icon; the colour is the state:
+// ok = working / connected, warn = enabled but not (yet) connected, err = failed, idle = running, nobody connected,
+// busy = in progress (flashing, updating), info = something to look at (update available).
+const sbT = (k, o) => i18next.t(k, o);
+const SB_ITEMS = [
+  { id: "eth", icon: "ethernet", href: "/network", on: (v) => v.ethEnbl, st: (v) => (v.ethConn ? "ok" : "err"),
+    tip: (v) => [sbT("sb.eth"), v.ethConn ? sbT("c.conn") + " \u00b7 " + v.ethSpd + " Mbps" : sbT("c.disconn"), v.ethConn && v.ethIp] },
+  { id: "wifi", icon: "wifi", href: "/network", on: (v) => v.wifiEnbl, st: (v) => (v.wifiConn == 1 ? "ok" : v.wifiConn == 2 ? "warn" : "err"),
+    tip: (v) => [sbT("sb.wifi"), v.wifiConn == 1 ? sbT("c.conn") : v.wifiConn == 2 ? sbT("sb.wait") : sbT("c.disconn"), v.wifiConn == 1 && v.wifiSsid, v.wifiConn == 1 && v.wifiIp, v.wifiConn == 1 && v.wifiRssi] },
+  { id: "ap", icon: "broadcast-pin", href: "/network", on: (v) => v.apState > 0, st: (v) => (v.apCli > 0 ? "ok" : "idle"),
+    tip: (v) => [sbT("sb.ap"), v.apName, sbT("sb.cl", { n: v.apCli || 0 })] },
+  { id: "mqtt", icon: "mqtt", href: "/mqtt", on: (v) => v.mqBroker && v.mqBroker !== "-", st: (v) => (v.mqConnect ? "ok" : "warn"),
+    tip: (v) => [sbT("sb.mqtt"), v.mqConnect ? sbT("c.conn") : sbT("sb.wait"), v.mqBroker, v.mqConnect && "\u2191" + v.mqPublished + " \u2193" + v.mqReceived] },
+  { id: "vpn", icon: "vpn", href: "/vpn", on: (v) => v.wgEn, st: (v) => (v.wgInit && v.wgConnect ? "ok" : "warn"),
+    tip: (v) => [sbT("sb.vpn"), v.wgInit && v.wgConnect ? sbT("c.conn") : sbT("sb.wait"), v.wgRemoteAddr, v.wgDeviceAddr] },
+  { id: "ble", icon: "bluetooth", href: "/ble", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
+    tip: (v) => [sbT("sb.ble"), sbT("sb.cl", { n: v.bleCln || 0 })] },
+  { id: "u1", icon: "zigbee", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
+    tip: (v) => [sbT("sb.u", { n: 1 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u1cln }), "\u2191" + v.u1tx + " kB \u2193" + v.u1rx + " kB"] },
+  { id: "u2", icon: "zigbee", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
+    tip: (v) => [sbT("sb.u", { n: 2 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u2cln }), "\u2191" + v.u2tx + " kB \u2193" + v.u2rx + " kB"] },
+  { id: "log", icon: "terminal", href: "/logs", on: (v) => v.logOn > 0, st: (v) => (v.logBad ? "err" : "ok"),
+    tip: (v) => [sbT("sb.log"), sbT("sb.sinks", { on: v.logOn, bad: v.logBad })] },
+  { id: "upd", icon: "cloud-download", href: "/tools",
+    on: (v) => v.updAvail || /^downloading/.test(v.updState) || v.fsStale,
+    st: (v) => (/^downloading/.test(v.updState) ? "busy" : "info"),
+    tip: (v) => [/^downloading/.test(v.updState) ? sbT("sb.updp") + " " + v.updProgress + "%" : v.updAvail ? sbT("sb.upd") : sbT("sb.fs"), v.updAvail && v.updLatest] },
+  { id: "sys", icon: "cpu", href: "/", on: (v) => sbSysBad(v) > 0, st: (v) => (sbSysBad(v) > 1 ? "err" : "warn"),
+    tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"] },
+];
+function sbSysBad(v) {
+  const t = parseFloat(v.deviceTemp), h = v.espHeapSize ? v.espHeapUsed / v.espHeapSize : 0;
+  return (t >= 80 ? 2 : t >= 70 ? 1 : 0) + (h >= 0.95 ? 2 : h >= 0.9 ? 1 : 0);
+}
+function sbRender(v) {
+  const bar = document.getElementById("statusBar");
+  if (!bar || !v || v.uptime === undefined) return;
+  SB_ITEMS.forEach((it) => {
+    let el = document.getElementById("sb-" + it.id);
+    if (!el) {
+      el = document.createElement("span");
+      el.id = "sb-" + it.id;
+      el.className = "sb-i";
+      el.dataset.bsToggle = "tooltip";
+      el.dataset.bsHtml = "true";
+      el.hidden = true;
+      el.innerHTML = '<svg viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#' + it.icon + '"></use></svg>' + (it.sub ? "<b>" + it.sub + "</b>" : "");
+      el.addEventListener("click", () => $("a.nav-link[href='" + it.href + "']").first().trigger("click"));
+      bar.appendChild(el);
+    }
+    const on = !!it.on(v);
+    el.hidden = !on;
+    if (!on) return;
+    el.dataset.s = it.st(v);
+    const lines = it.tip(v).filter((x) => x !== undefined && x !== false && x !== "" && x !== null);
+    setTitleAndActivateTooltip(el, "<b>" + lines[0] + "</b>" + lines.slice(1).map((l) => "<br><i>" + l + "</i>").join(""));
+  });
 }
 
 function updateTooltips() {
   const u = updateValues;
-  let valueToSet = u.connectedSocketStatus > 0 ? i18next.t("p.st.zbc.sccy", { count: u.connectedSocketStatus }) : i18next.t("p.st.zbc.sccn");
-  valueToSet += "<br><i>" + getReadableTime(u.uptime - u.connectedSocket) + "</i>";
-  setTitleAndActivateTooltip(document.getElementById("socketIcon"), "<b>" + valueToSet + "</b>");
-
-  _aIconTip("ethIcon", u.ethConn, "<br><i>" + u.ethIp + "</i>");
-  _aIconTip("wifiIcon", u.wifiConn, "<br><i>" + u.wifiIp + "</i>", "<br>" + u.wifiSsid);
-  _aIconTip("mqttIcon", u.mqConnect, "<br><i>" + u.mqBroker + "</i>");
-  _aIconTip("vpnIcon", u.wgConnect);
-
-  valueToSet = i18next.t("p.st.dic.du") + "<br><i>" + getReadableTime(u.uptime) + "</i>";
+  sbRender(u);
+  const valueToSet = i18next.t("p.st.dic.du") + "<br><i>" + getReadableTime(u.uptime) + "</i>";
   setTitleAndActivateTooltip(document.getElementById("clock"), "<b>" + valueToSet + "</b>");
 }
 
@@ -720,7 +728,7 @@ function dataReplace(values, navOnly = false) {
   }
 
   for (const property in values) {
-    showCardDrawIcon(property, values);
+    showCardDrawIcon(property);
     let $elements = navOnly ? $("nav.navbar [id='" + property + "'], .live-stats [id='" + property + "']") : $("[id='" + property + "']");
     if (property == "zbRole") {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];

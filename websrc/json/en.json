@@ -705,5 +705,24 @@
         "msg": "A newer version of firmware for the RCP module has been found"
       }
     }
+  },
+  "sb": {
+    "eth": "Ethernet",
+    "wifi": "Wi-Fi",
+    "ap": "Access point",
+    "mqtt": "MQTT",
+    "vpn": "VPN (WireGuard)",
+    "ble": "BLE proxy",
+    "u": "UART{{n}} bridge",
+    "log": "Remote logs",
+    "upd": "Update available",
+    "updp": "Updating",
+    "fs": "Web files outdated",
+    "sys": "System",
+    "heap": "Memory",
+    "wait": "connecting…",
+    "flash": "firmware flashing",
+    "cl": "Clients: {{n}}",
+    "sinks": "{{on}} active, {{bad}} with errors"
   }
 }

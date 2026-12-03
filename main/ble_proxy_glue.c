@@ -341,6 +341,11 @@ void ble_proxy_glue_start(void)
     api_glue_start();
 }
 
+int ble_proxy_clients(void)
+{
+    return s_srv ? (int)api_server_client_count(s_srv) : 0;
+}
+
 cJSON *ble_proxy_status_json(void)
 {
     static uint32_t prev_seen, prev_ms;

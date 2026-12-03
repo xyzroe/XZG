@@ -12,6 +12,7 @@ void netlog_init(void);   // install the vprintf hook, apply level and start the
 void netlog_apply(void);  // re-apply logCfg at runtime: level, stdout, start/stop/reconfigure sinks (no reboot)
 void netlog_stdout_block(bool on); // USB mode: UART0 carries the radio bridge, never write logs to it
 esp_err_t netlog_register(httpd_handle_t server); // GET /log-stream
+void netlog_summary(int *on, int *bad); // network sinks (UDP/TCP/HTTP/MQTT) running / with an error, for the header icon
 cJSON *netlog_status(void); // logStat JSON (caller deletes)
 
 #endif // NETLOG_H
