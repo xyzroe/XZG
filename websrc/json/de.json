@@ -101,7 +101,10 @@
     "st": "Status",
     "to": "Werkzeuge",
     "vp": "VPN",
-    "bl": "BLE-Proxy"
+    "bl": "BLE-Proxy",
+    "zb": "Zigbee",
+    "in": "Integrationen",
+    "sy": "System"
   },
   "p": {
     "ge": {

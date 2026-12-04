@@ -13,7 +13,10 @@
     "hw": "Hardware",
     "lg": "Logs",
     "mt": "MT",
-    "bl": "BLE proxy"
+    "bl": "BLE proxy",
+    "zb": "Zigbee",
+    "in": "Integrations",
+    "sy": "System"
   },
   "p": {
     "st": {

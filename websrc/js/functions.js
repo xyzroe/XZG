@@ -95,26 +95,50 @@ const IconsStatusCodes = {
 
 let updateValues = {};
 
-function applyScale(baseScale) {
-  const switchScale = 0.8 + baseScale * 0.4; // 0.8 min > 1.2 max > 0.4 diff
-  const selectScale = 0.7 + baseScale * 0.3; // 0.7 min > 1.0 max > 0.3 diff
-
-  document.querySelectorAll('label[for="toggleBtn"]').forEach(function (element) {
-    element.style.transform = `scale(${switchScale})`;
+let langFlagOnly = null;
+function setLangLabels(flagOnly) {
+  if (flagOnly === langFlagOnly) return;
+  langFlagOnly = flagOnly;
+  $("#langSel option").each(function () {
+    const l = languages.find((x) => x.value === this.value);
+    if (l) this.text = flagOnly ? l.text.split(" ")[0] : l.text;
   });
+}
 
-  const langSelect = document.getElementById("langSel");
-  if (langSelect) {
-    langSelect.style.transform = `scale(${selectScale})`;
+// Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
+function navSetActive(url) {
+  $("#menu .nav-active").removeClass("nav-active");
+  let pages = null;
+  $("#menu li[data-pages]").each(function () {
+    const list = this.dataset.pages.split(",");
+    if (list.includes(url)) {
+      $(this).addClass("nav-active");
+      pages = list;
+    }
+  });
+  const $t = $("#pageTabs").empty();
+  if (pages && pages.length > 1) {
+    pages.forEach((u) => {
+      $t.append(
+        $('<li class="nav-item" role="presentation"></li>').append(
+          $('<button type="button" class="nav-link"></button>').toggleClass("active", u === url).attr("data-href", u).attr("data-i18n", PAGE_TITLE_KEY[u])
+        )
+      );
+    });
+    $t.prop("hidden", false).find("[data-i18n]").each(function () {
+      $(this).text(i18next.t($(this).attr("data-i18n")));
+    });
+  } else {
+    $t.prop("hidden", true);
   }
+  document.body.classList.toggle("has-tabs", !!(pages && pages.length > 1));
 }
 
 function handleResize() {
   const narrow = window.innerWidth <= 767;
-  applyScale(narrow ? 0.8 : 1.0);
   $(".ui_set").toggleClass("vstack", narrow).toggleClass("hstack", !narrow);
-  $(".switch-container").css("margin-left", narrow ? "" : "0.3em");
   $("#pageName").toggle(!narrow);
+  setLangLabels(window.innerWidth <= 575);
 }
 
 window.addEventListener("resize", handleResize);
@@ -262,9 +286,6 @@ function identifyLed(event, element, led) {
 
 $(document).ready(function () {
   //handle active nav
-  $("a[href='" + document.location.pathname + "']")
-    .parent()
-    .addClass("nav-active"); //handle sidenav page selection on first load
   loadPage(document.location.pathname);
 
   if (isMobile()) {
@@ -274,7 +295,7 @@ $(document).ready(function () {
       localStorage.setItem("shv_sdnv_frst_t", 1);
     }
     setupSwipeHandler();
-    $("#pageContent").removeClass("container"); //no containers for mobile
+    $("#pageContent,#pageTabsWrap").removeClass("container"); //no containers for mobile
   }
 
   handleResize();
@@ -353,6 +374,7 @@ function loadPage(url) {
   if (window.location.pathname !== url) {
     window.history.pushState("", document.title, url);
   }
+  navSetActive(url);
 
 
 
@@ -654,7 +676,7 @@ function sbRender(v) {
       el.dataset.bsHtml = "true";
       el.hidden = true;
       el.innerHTML = '<svg viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#' + it.icon + '"></use></svg>' + (it.sub ? "<b>" + it.sub + "</b>" : "");
-      el.addEventListener("click", () => $("a.nav-link[href='" + it.href + "']").first().trigger("click"));
+      el.addEventListener("click", () => loadPage(it.href));
       bar.appendChild(el);
     }
     const on = !!it.on(v);
@@ -2526,6 +2548,8 @@ $(document).ready(() => {
   $dropdown.empty();
 
   languages.forEach(({ text, value }) => $dropdown.append(new Option(text, value)));
+  langFlagOnly = null;
+  setLangLabels(window.innerWidth <= 575);
 
   const savedLang = localStorage.getItem("selected-lang");
   const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
@@ -2631,9 +2655,11 @@ function handleClicks() {
       return;
     }
     loadPage(url);
-    $(".nav-active").removeClass("nav-active");
-    $(this).parent().addClass("nav-active");
     if (isMobile()) sidenavAutoclose(true);
+  });
+
+  $(document).on("click", "#pageTabs button[data-href]", function () {
+    loadPage($(this).attr("data-href"));
   });
 
   $("#logo").click(function () {

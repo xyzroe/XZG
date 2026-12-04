@@ -67,79 +67,31 @@
                 <div class="d-flex flex-column align-items-center align-items-sm-start text-white min-vh-100">
                     <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start"
                         id="menu">
-                        <li class="nav-item"><a href="/" class="nav-link align-middle" onclick=""><svg width="25"
-                                    height="25" fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#house"></use>
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.st"></span></a></li>
-                        <li class="nav-item"><a href="/uarts" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#activity" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ua"></span></a></li>
-                        <li class="nav-item"><a href="/general" class="nav-link align-middle"><svg width="25"
-                                    height="25" fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#hdd-stack" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ge"></span></a></li>
-                        <li class="nav-item"><a href="/network" class="nav-link align-middle"><svg width="25"
-                                    height="25" fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#ethernet" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ne"></span></a></li>
-                        <li class="nav-item"><a href="/hardware" class="nav-link align-middle"><svg width="25"
-                                    height="25" fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#cpu" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.hw"></span></a></li>
-
-                        <li class="nav-item"><a href="/mqtt" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#mqtt" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.mq"></span></a></li>
-                        <li class="nav-item"><a href="/vpn" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#vpn" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.vp"></span></a></li>
-                        <li class="nav-item"><a href="/ble" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#broadcast-pin" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.bl"></span></a></li>
-                        <li class="nav-item"><a href="/logs" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#terminal" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.lg"></span></a></li>
-
-                        <li class="nav-item"><a href="/mt" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#zigbee" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.mt"></span></a></li>
-
-                        <li class="nav-item"><a href="/tools" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#systemTools" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.to"></span></a></li>
-                        <li class="nav-item"><a href="/about" class="nav-link align-middle"><svg width="25" height="25"
-                                    fill="currentColor" viewBox="0 0 16 16">
-                                    <use xlink:href="/img/icons.svg#info-square" />
-                                </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ab"></span></a></li>
+                        <li class="nav-item" data-pages="/"><a href="/" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#house" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.st"></span></a></li>
+                        <li class="nav-sep" aria-hidden="true"></li>
+                        <li class="nav-item" data-pages="/uarts,/mt"><a href="/uarts" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.zb"></span></a></li>
+                        <li class="nav-item" data-pages="/network,/vpn"><a href="/network" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ne"></span></a></li>
+                        <li class="nav-item" data-pages="/mqtt,/ble"><a href="/mqtt" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.in"></span></a></li>
+                        <li class="nav-sep" aria-hidden="true"></li>
+                        <li class="nav-item" data-pages="/general,/hardware"><a href="/general" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#cpu" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.sy"></span></a></li>
+                        <li class="nav-item" data-pages="/tools,/logs"><a href="/tools" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#systemTools" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.to"></span></a></li>
+                        <li class="nav-sep" aria-hidden="true"></li>
+                        <li class="nav-item" data-pages="/about"><a href="/about" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#info-square" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ab"></span></a></li>
                         <li class="nav-item logoutLink visually-hidden"><a href="/logout"
                                 class="nav-link align-middle"><svg width="25" height="25" fill="currentColor"
                                     viewBox="0 0 16 16">
                                     <use xlink:href="/img/icons.svg#door-open" />
                                 </svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.lo"></span></a></li>
                         <li class="nav-item class ui_set hstack">
-                            <div class="switch-container"><input type="checkbox" class="checkbox" id="toggleBtn"> <label
-                                    class="switch" for="toggleBtn"><svg class="bi bi-moon" viewBox="0 0 16 16">
-                                        <use xlink:href="/img/icons.svg#moon" />
-                                    </svg> <svg class="bi bi-sun" viewBox="0 0 16 16">
-                                        <use xlink:href="/img/icons.svg#sun" />
-                                    </svg>
-                                    <div class="ball"></div>
-                                </label></div>
-                            <div><select class="form-select rounded-pill lang_select" id="langSel"
-                                    aria-label="Language"></select></div>
+                            <div class="switch-container"><input type="checkbox" class="checkbox" id="toggleBtn"> <label class="theme-switch" for="toggleBtn" aria-label="Theme"><svg class="bi ts-sun" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sun" /></svg> <svg class="bi ts-moon" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#moon" /></svg><span class="ts-thumb"></span></label></div>
+                            <div><select class="form-select lang_select" id="langSel" aria-label="Language"></select></div>
                         </li>
                     </ul>
                     <hr>
                 </div>
             </div>
             <div class="col py-4">
+                <div id="pageTabsWrap" class="container"><ul id="pageTabs" class="nav nav-tabs mb-3" role="tablist" hidden></ul></div>
                 <div id="pageContent" class="container"></div>
                 <h6 class="fixed-bottom" id="credits"><span data-i18n="c.proj"></span> <a href="https://xyzroe.cc/"
                         target="_blank">xyzroe</a> © 2024-<span class="curYear">2026</span></h6>
