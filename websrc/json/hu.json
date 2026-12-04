@@ -167,7 +167,8 @@
         "tt": "Az MQTT frissítési intervallum (másodpercben)"
       },
       "disc": {
-        "tt": "💡 Bekapcsolása szükséges a Home Assistant MQTT autodiscoveryhez"
+        "tt": "💡 Bekapcsolása szükséges a Home Assistant MQTT autodiscoveryhez",
+        "n": "Bekapcsolás Auto Discovery"
       },
       "user": {
         "ph": "Felhasználónév",
@@ -181,6 +182,9 @@
         "n": "Újracsatlakozás",
         "ph": "Újracsatlakozási időköz másodpercben",
         "tt": "Az MQTT újracsatlakozási időköz megadása szükséges (másodpercben)"
+      },
+      "hd": {
+        "n": "Bekapcsolás Auto Custom"
       }
     },
     "vp": {

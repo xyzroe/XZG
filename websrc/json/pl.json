@@ -159,7 +159,8 @@
       },
       "desc": "Konfiguracja MQTT",
       "disc": {
-        "tt": "💡 Włącz tę opcję dla funkcji wykrywania MQTT Home Assistant"
+        "tt": "💡 Włącz tę opcję dla funkcji wykrywania MQTT Home Assistant",
+        "n": "Włącz Auto Discovery"
       },
       "enb": "Włącz tę opcję, aby aktywować MQTT",
       "interval": {
@@ -189,6 +190,9 @@
         "n": "Połącz ponownie",
         "ph": "Odstęp ponownego połączenia w sekundach",
         "tt": "Wprowadź szybką próbę ponownego połączenia z brokerem (w sekundach)"
+      },
+      "hd": {
+        "n": "Włącz Auto Custom"
       }
     },
     "ne": {

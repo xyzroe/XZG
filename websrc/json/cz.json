@@ -167,7 +167,8 @@
         "tt": "Zadejte jak často se mají odesílat aktualizace (v sekundách)"
       },
       "disc": {
-        "tt": "💡 Povolte to pro funkci zjišťování MQTT Home Assistentem"
+        "tt": "💡 Povolte to pro funkci zjišťování MQTT Home Assistentem",
+        "n": "Povolit Auto Discovery"
       },
       "user": {
         "ph": "Uživatelské jméno",
@@ -181,6 +182,9 @@
         "n": "Opětovné připojení",
         "ph": "Interval opětovného připojení v sekundách",
         "tt": "Zadejte rychlý pokus o opětovné připojení serveru MQTT (v sekundách)"
+      },
+      "hd": {
+        "n": "Povolit Auto Custom"
       }
     },
     "vp": {

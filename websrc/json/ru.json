@@ -182,7 +182,7 @@
       },
       "desc": "MQTT брокер",
       "disc": {
-        "n": "Включить автообнаружение",
+        "n": "Включить Auto Discovery",
         "tt": "💡 Включите это для функции обнаружения MQTT в Home Assistant."
       },
       "hap": {
@@ -221,7 +221,9 @@
       },
       "hat": "Home Assistant",
       "hdt": "HOMEd",
-      "hd": { "n": "Включить Auto Custom" },
+      "hd": {
+        "n": "Включить Auto Custom"
+      },
       "hp": {
         "n": "Префикс топиков HOMEd"
       }

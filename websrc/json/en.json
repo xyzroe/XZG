@@ -235,7 +235,9 @@
       },
       "hat": "Home Assistant",
       "hdt": "HOMEd",
-      "hd": { "n": "Enable Auto Custom" },
+      "hd": {
+        "n": "Enable Auto Custom"
+      },
       "hp": {
         "n": "HOMEd topic prefix"
       }

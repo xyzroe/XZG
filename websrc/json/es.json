@@ -159,7 +159,8 @@
       },
       "desc": "Configuración MQTT",
       "disc": {
-        "tt": "💡 Habilite esto para la función de descubrimiento MQTT de Home Assistant"
+        "tt": "💡 Habilite esto para la función de descubrimiento MQTT de Home Assistant",
+        "n": "Permitir Auto Discovery"
       },
       "enb": "Habilite esto para activar MQTT",
       "interval": {
@@ -189,6 +190,9 @@
         "n": "Reconectar",
         "ph": "Intervalo de reconexión en segundos",
         "tt": "Ingrese un intento rápido para volver a conectarse al broker (en segundos)"
+      },
+      "hd": {
+        "n": "Permitir Auto Custom"
       }
     },
     "ne": {

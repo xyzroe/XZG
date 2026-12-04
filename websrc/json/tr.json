@@ -159,7 +159,8 @@
       },
       "desc": "MQTT yapılandırması",
       "disc": {
-        "tt": "💡 Ev Asistanının MQTT keşif özelliği için bunu etkinleştirin"
+        "tt": "💡 Ev Asistanının MQTT keşif özelliği için bunu etkinleştirin",
+        "n": "Olanak vermek Auto Discovery"
       },
       "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
       "interval": {
@@ -189,6 +190,9 @@
         "n": "Yeniden bağlan",
         "ph": "Saniye cinsinden yeniden bağlanma aralığı",
         "tt": "Hızlı bir şekilde girin ve komisyoncuya yeniden bağlanmayı deneyin (saniyeler içinde)"
+      },
+      "hd": {
+        "n": "Olanak vermek Auto Custom"
       }
     },
     "ne": {

@@ -159,7 +159,8 @@
       },
       "desc": "MQTT 配置",
       "disc": {
-        "tt": "💡 为 Home Assistant 的 MQTT 发现功能启用此功能"
+        "tt": "💡 为 Home Assistant 的 MQTT 发现功能启用此功能",
+        "n": "启用 Auto Discovery"
       },
       "enb": "启用此选项以激活 MQTT",
       "interval": {
@@ -189,6 +190,9 @@
         "n": "重新连接",
         "ph": "重新连接间隔（以秒为单位）",
         "tt": "输入快速尝试重新连接代理（以秒为单位）"
+      },
+      "hd": {
+        "n": "启用 Auto Custom"
       }
     },
     "ne": {
