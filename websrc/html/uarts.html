@@ -1,6 +1,59 @@
 <div id="main">
     <div class="row masonry">
 
+        <div class="col-sm-12 col-md-6 mb-4 live-stats">
+            <div class="card">
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bar-chart-line" /></svg><span data-i18n="c.cst"></span></div>
+                <div class="card-body">
+                    <table class="table">
+                        <tbody>
+                            <tr><th colspan="2" data-i18n="p.uart.u1"></th></tr>
+
+                            <tr>
+                                <td data-i18n="p.st.zbc.scc"></td>
+                                <td id="u1cln"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.st.zbc.su"></td>
+                                <td id="u1time"></td>
+                            </tr>
+
+                            <tr>
+                                <td data-i18n="p.uart.traffic"></td>
+                                <td>
+                                    ⬆️ <span id="u1tx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span> /
+                                    ⬇️ <span id="u1rx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span>
+                                </td>
+                            </tr>
+
+                            </tbody>
+                        <tbody id="u2box" hidden>
+                            <tr><th colspan="2" data-i18n="p.uart.u2"></th></tr>
+                            <tr>
+                                <td data-i18n="p.st.zbc.scc"></td>
+                                <td id="u2cln"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.st.zbc.su"></td>
+                                <td id="u2time"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.uart.traffic"></td>
+                                <td>
+                                    ⬆️ <span id="u2tx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span> /
+                                    ⬇️ <span id="u2rx"></span>
+                                    <span data-i18n="p.st.dic.kb"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <div class="col-sm-12 col-md-6 mb-4 radio-card" id="radioCard1" data-uart="1" hidden>
             <div class="card">
                 <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.uart.u1"></span></div>
@@ -53,59 +106,6 @@
                         <button type="button" class="btn btn-outline-warning cmd_btn ri-zs" onclick="radioIdentify(1, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
                     </div>
                     <div id="ri1res" class="text-center mt-2"></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-sm-12 col-md-6 mb-4 live-stats">
-            <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bar-chart-line" /></svg><span data-i18n="c.cst"></span></div>
-                <div class="card-body">
-                    <table class="table">
-                        <tbody>
-                            <tr><th colspan="2" data-i18n="p.uart.u1"></th></tr>
-
-                            <tr>
-                                <td data-i18n="p.st.zbc.scc"></td>
-                                <td id="u1cln"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.st.zbc.su"></td>
-                                <td id="u1time"></td>
-                            </tr>
-
-                            <tr>
-                                <td data-i18n="p.uart.traffic"></td>
-                                <td>
-                                    ⬆️ <span id="u1tx"></span>
-                                    <span data-i18n="p.st.dic.kb"></span> /
-                                    ⬇️ <span id="u1rx"></span>
-                                    <span data-i18n="p.st.dic.kb"></span>
-                                </td>
-                            </tr>
-
-                            </tbody>
-                        <tbody id="u2box" hidden>
-                            <tr><th colspan="2" data-i18n="p.uart.u2"></th></tr>
-                            <tr>
-                                <td data-i18n="p.st.zbc.scc"></td>
-                                <td id="u2cln"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.st.zbc.su"></td>
-                                <td id="u2time"></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="p.uart.traffic"></td>
-                                <td>
-                                    ⬆️ <span id="u2tx"></span>
-                                    <span data-i18n="p.st.dic.kb"></span> /
-                                    ⬇️ <span id="u2rx"></span>
-                                    <span data-i18n="p.st.dic.kb"></span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
             </div>
         </div>

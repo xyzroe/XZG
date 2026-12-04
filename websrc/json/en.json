@@ -14,9 +14,8 @@
     "lg": "Logs",
     "mt": "MT",
     "bl": "BLE proxy",
-    "zb": "Zigbee",
     "in": "Integrations",
-    "sy": "System"
+    "sy": "Settings"
   },
   "p": {
     "st": {

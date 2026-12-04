@@ -46,6 +46,7 @@ const pages = {
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
   API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
   API_PAGE_BLE: { num: 12, str: "/ble", file: "ble.html.gz" },
+  API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
 };
 
 const commands = {
@@ -105,6 +106,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/ble": "bluetooth", "/general": "gear", "/hardware": "cpu", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -121,7 +123,10 @@ function navSetActive(url) {
     pages.forEach((u) => {
       $t.append(
         $('<li class="nav-item" role="presentation"></li>').append(
-          $('<button type="button" class="nav-link"></button>').toggleClass("active", u === url).attr("data-href", u).attr("data-i18n", PAGE_TITLE_KEY[u])
+          $('<button type="button" class="nav-link"></button>')
+            .toggleClass("active", u === url)
+            .attr("data-href", u)
+            .html('<svg class="card_icon" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#' + TAB_ICON[u] + '" /></svg> <span class="align-middle" data-i18n="' + PAGE_TITLE_KEY[u] + '"></span>')
         )
       );
     });
@@ -391,10 +396,10 @@ function loadPage(url) {
       if ($("#webAuth").prop(chck)) SeqInputDsbl(false);
       if ($("#fwEnabled").prop(chck)) SeqInputDsblFw(false);
     },
-    [api.pages.API_PAGE_TOOLS.str]: () => {
+    [api.pages.API_PAGE_TOOLS.str]: fwuInit,
+    [api.pages.API_PAGE_DEBUG.str]: () => {
       partsPageInit();
       fbList(FB_ROOT);
-      fwuInit();
     },
     [api.pages.API_PAGE_HARDWARE.str]: hardwarePageInit,
     [api.pages.API_PAGE_LOGS.str]: logStatRefresh,
@@ -420,7 +425,8 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_VPN.str]: "l.vp",
   [api.pages.API_PAGE_BLE.str]: "l.bl",
   [api.pages.API_PAGE_SECURITY.str]: "l.se",
-  [api.pages.API_PAGE_TOOLS.str]: "l.to",
+  [api.pages.API_PAGE_TOOLS.str]: "p.to.sc",
+  [api.pages.API_PAGE_DEBUG.str]: "p.to.dt",
   [api.pages.API_PAGE_ABOUT.str]: "l.ab",
   [api.pages.API_PAGE_HARDWARE.str]: "l.hw",
   [api.pages.API_PAGE_LOGS.str]: "l.lg",
