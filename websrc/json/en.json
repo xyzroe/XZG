@@ -212,6 +212,7 @@
         "tt": "Enter how often to send updates (in seconds)"
       },
       "disc": {
+        "n": "Enable Auto Discovery",
         "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
       },
       "hap": {
@@ -233,7 +234,8 @@
         "tt": "Enter fast try to reconnect MQTT server (in seconds)"
       },
       "hat": "Home Assistant",
-      "hdt": "HOMEd Custom",
+      "hdt": "HOMEd",
+      "hd": { "n": "Enable Auto Custom" },
       "hp": {
         "n": "HOMEd topic prefix"
       }
