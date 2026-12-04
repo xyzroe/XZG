@@ -445,6 +445,35 @@
         "ledPwr": 14,
         "ledPwrPlr": 0
       }
+    },
+    {
+      "name": "Sonoff Dongle-M",
+      "vendor": "",
+      "logo": "",
+      "css": "",
+      "eth": {
+        "phy": "IP101",
+        "addr": 1,
+        "mdc": 23,
+        "mdio": 18,
+        "clk": "0_IN",
+        "pwr": 5
+      },
+      "uart1": {
+        "tx": 17,
+        "rx": 13,
+        "rst": 15,
+        "bsl": 12,
+        "role": 2
+      },
+      "misc": {
+        "btn": 34,
+        "btnPlr": 1,
+        "ledMode": 4,
+        "ledModePlr": 1,
+        "ledPwr": 14,
+        "ledPwrPlr": 1
+      }
     }
   ]
 }
