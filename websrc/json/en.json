@@ -27,6 +27,7 @@
         "cs": "cores",
         "mhz": "MHz",
         "efs": "Memory",
+        "psr": "PSRAM",
         "mb": "Mb",
         "ehs": "Heap",
         "kb": "KiB",

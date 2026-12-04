@@ -329,9 +329,15 @@ cJSON *getRootData(bool update_only)
 
         cJSON_AddNumberToObject(json, "espFreq", esp_clk_cpu_freq() / 1000000);
 
-        uint32_t flash_size;
-        esp_flash_get_size(NULL, &flash_size);
+        uint32_t flash_size = 0;
+        if (esp_flash_get_physical_size(NULL, &flash_size) != ESP_OK || flash_size == 0)
+        {
+            esp_flash_get_size(NULL, &flash_size); // image-header size when the chip cannot tell
+        }
         cJSON_AddNumberToObject(json, "espFlashSize", flash_size / (1024 * 1024));
+        // In-package PSRAM (ESP32-D0WDR2-V3, PICO-V3-02) from the chip features: 2 MB, reported even though the firmware
+        // does not enable it (its CS/CLK are GPIO16/17, used by the radio UART / ETH clock on some boards)
+        cJSON_AddNumberToObject(json, "espPsram", (chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? 2 : 0);
 
         cJSON_AddNumberToObject(json, "espFlashType", (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? 1 : 2);
     }

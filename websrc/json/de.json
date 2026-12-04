@@ -237,6 +237,7 @@
         "dm": "Gerätemodell",
         "ef": "Prozessor",
         "efs": "Arbeitspeicher",
+        "psr": "PSRAM",
         "ehs": "Aktuell verwendeter Speicher",
         "et": "Temperatur",
         "kb": "KiB",

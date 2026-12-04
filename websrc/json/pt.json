@@ -223,6 +223,7 @@
         "dm": "Modelo do dispositivo",
         "ef": "Processador",
         "efs": "Memória",
+        "psr": "PSRAM",
         "ehs": "Pilha",
         "et": "Temperatura",
         "kb": "KiB",

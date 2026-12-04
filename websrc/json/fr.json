@@ -223,6 +223,7 @@
         "dm": "Modèle d'appareil",
         "ef": "Processeur",
         "efs": "Mémoire",
+        "psr": "PSRAM",
         "ehs": "Tas",
         "et": "Température",
         "kb": "Kio",

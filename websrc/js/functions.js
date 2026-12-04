@@ -851,6 +851,13 @@ function dataReplace(values, navOnly = false) {
         case "clkMode":
           valueToSet = CLK_MODES[valueToSet] ?? valueToSet;
           break;
+        case "espPsram":
+          updateValues[property] = values[property];
+          {
+            const psr = document.getElementById("espPsramRow");
+            if (psr) psr.hidden = !valueToSet;
+          }
+          break;
         case "espFlashType":
           updateValues[property] = values[property];
           valueToSet = { 1: i18next.t("p.st.dic.efti"), 2: i18next.t("p.st.dic.efte") }[valueToSet] ?? valueToSet;
