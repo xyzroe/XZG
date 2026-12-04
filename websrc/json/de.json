@@ -441,7 +441,7 @@
       }
     },
     "bl": {
-      "desc": "BLE-Proxy-Einstellungen",
+      "desc": "Einstellungen",
       "enb": "BLE-Advertisement-Proxy aktivieren",
       "mode": {
         "n": "Scan-Modus",

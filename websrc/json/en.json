@@ -516,7 +516,7 @@
       "cand": "Matching boards: {{list}}"
     },
     "bl": {
-      "desc": "BLE proxy settings",
+      "desc": "Settings",
       "enb": "Enable the Bluetooth LE advertisement proxy",
       "mode": {
         "n": "Scan mode",
