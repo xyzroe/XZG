@@ -158,6 +158,8 @@ typedef struct
   uint16_t tcpPort;
   uart_link_t uartLink;
   uart_role_t uartRole;
+  uint8_t rstPlr; // active level of the RST line (0 = active low, the default)
+  uint8_t bslPlr; // active level of the BSL/BTL line (1 on boards where HIGH enters the bootloader, e.g. Sonoff Dongle-M)
 
 } UartConfig;
 

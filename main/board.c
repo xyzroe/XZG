@@ -100,6 +100,7 @@ static const fld_t uart_flds[] = {
     FLD(UartConfig, baudRate, "baud", 0), FLD(UartConfig, dataBits, "dataBits", 0), FLD(UartConfig, parity, "parity", 0),
     FLD(UartConfig, stopBits, "stopBits", 0), FLD(UartConfig, flowCtrl, "flowCtrl", 0), FLD(UartConfig, tcpPort, "tcpPort", 0),
     FLD(UartConfig, uartLink, "link", 0), FLD(UartConfig, uartRole, "role", 0),
+    FLD(UartConfig, rstPlr, "rstPlr", 0), FLD(UartConfig, bslPlr, "bslPlr", 0),
 };
 static const fld_t misc_flds[] = {
     FLD(MistConfig, btnPin, "btn", GPIO_NUM_NC), FLD(MistConfig, btnPlr, "btnPlr", 1),
@@ -389,7 +390,8 @@ void board_detect(ThisConfigStruct *cfg)
     cJSON *cands = cJSON_CreateArray();
     const cJSON *first = NULL;
     uart_role_t detected_role = UART_ROLE_RAW;
-    int first_rst = -1, first_bsl = -1;
+    int first_rst = -1, first_bsl = -1, first_rstAct = 0, first_bslAct = 0;
+    zb_detect_t detected = {.role = UART_ROLE_RAW};
 
     if (root)
     {
@@ -406,7 +408,7 @@ void board_detect(ThisConfigStruct *cfg)
         release_pwr_pins(variants, varCnt);
 
         // Pass 1: ETH + button candidates. Boards without Ethernet are only considered when the radio answers.
-        typedef struct { const cJSON *b; char name[32]; int tx, rx, rst, bsl; uart_role_t want; bool noEth; } cand_t;
+        typedef struct { const cJSON *b; char name[32]; int tx, rx, rst, bsl, rstAct, bslAct, baud; uart_role_t want; bool noEth; } cand_t;
         cand_t *cl = calloc(40, sizeof(cand_t)); // heap: the main task stack is small
         if (!cl)
         {
@@ -448,6 +450,9 @@ void board_detect(ThisConfigStruct *cfg)
                 cl[cc].rx = c.uart1.rxPin;
                 cl[cc].rst = c.uart1.rstPin;
                 cl[cc].bsl = c.uart1.bslPin;
+                cl[cc].rstAct = c.uart1.rstPlr;
+                cl[cc].bslAct = c.uart1.bslPlr;
+                cl[cc].baud = c.uart1.baudRate * 9600;
                 cl[cc].want = c.uart1.uartRole; // explicit "role" in boards.json, else RAW (= any)
                 cl[cc].noEth = noEth;
                 cc++;
@@ -456,12 +461,13 @@ void board_detect(ThisConfigStruct *cfg)
 
         // Pass 2: Zigbee radio on the board's UART pins (ZNP / EZSP). Same pin pair = one probe.
         int *ptx = calloc(40, sizeof(int)), *prx = calloc(40, sizeof(int));
-        uart_role_t *prole = calloc(40, sizeof(uart_role_t)), *pwant = calloc(40, sizeof(uart_role_t));
-        if (!ptx || !prx || !prole || !pwant)
+        uart_role_t *pwant = calloc(40, sizeof(uart_role_t));
+        zb_detect_t *pres = calloc(40, sizeof(zb_detect_t));
+        if (!ptx || !prx || !pres || !pwant)
         {
             free(ptx);
             free(prx);
-            free(prole);
+            free(pres);
             free(pwant);
             free(cl);
             goto done;
@@ -481,10 +487,13 @@ void board_detect(ThisConfigStruct *cfg)
                 ptx[pc] = cl[i].tx;
                 prx[pc] = cl[i].rx;
                 pwant[pc] = cl[i].want;
-                prole[pc] = zb_autodetect_role(cl[i].tx, cl[i].rx, cl[i].rst, cl[i].bsl, cl[i].want);
+                zb_detect_cfg_t dc = {.tx = cl[i].tx, .rx = cl[i].rx, .rst = cl[i].rst, .bsl = cl[i].bsl,
+                                      .rstAct = cl[i].rstAct, .bslAct = cl[i].bslAct, .prefBaud = cl[i].baud,
+                                      .want = cl[i].want, .mayReset = !cl[i].noEth && cl[i].want == UART_ROLE_EZSP};
+                zb_autodetect(&dc, &pres[pc]);
                 pc++;
             }
-            anyRadio |= prole[k] != UART_ROLE_RAW;
+            anyRadio |= pres[k].role != UART_ROLE_RAW;
         }
         for (int i = 0; i < cc; i++)
         {
@@ -493,7 +502,7 @@ void board_detect(ThisConfigStruct *cfg)
             {
                 k++;
             }
-            uart_role_t got = prole[k];
+            uart_role_t got = pres[k].role;
             bool keep = true;
             if (anyRadio)
             {
@@ -515,18 +524,21 @@ void board_detect(ThisConfigStruct *cfg)
             {
                 first = cl[i].b;
                 detected_role = got;
+                detected = pres[k];
                 first_rst = cl[i].rst;
                 first_bsl = cl[i].bsl;
+                first_rstAct = cl[i].rstAct;
+                first_bslAct = cl[i].bslAct;
             }
         }
         free(ptx);
         free(prx);
-        free(prole);
+        free(pres);
         free(pwant);
         free(cl);
         if (first && detected_role == UART_ROLE_ZSTACK)
         {
-            zb_autodetect_restore(first_rst, first_bsl);
+            zb_autodetect_restore(first_rst, first_rstAct, first_bsl, first_bslAct);
         }
     }
 done:
@@ -541,6 +553,11 @@ done:
         if (detected_role != UART_ROLE_RAW)
         {
             cfg->uart1.uartRole = detected_role;
+            if (detected.baud >= 9600 && detected.baud % 9600 == 0 && detected.baud / 9600 < 256)
+            {
+                cfg->uart1.baudRate = detected.baud / 9600; // the baud the radio really answered at
+            }
+            cfg->uart1.bslPlr = detected.bslAct ? 1 : 0;
         }
         cfg->status = cnt == 1 ? HW_AUTO : HW_CONFIRM;
     }

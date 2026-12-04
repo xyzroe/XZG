@@ -11,6 +11,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static const char *TAG = "ezsp";
@@ -22,6 +23,8 @@ static const char *TAG = "ezsp";
 #define EZSP_ID_GET_VALUE 0x00AA
 #define EZSP_VALUE_VERSION_INFO 0x11
 #define EZSP_MFG_BOARD_NAME 0x02
+#define EZSP_MFG_STRING 0x01
+#define EZSP_ID_GET_BL_VERSION 0x0091
 
 typedef struct
 {
@@ -100,7 +103,7 @@ static int ash_read_frame(ezsp_ctx_t *c, uint8_t *buf, size_t max, int64_t deadl
     return -1;
 }
 
-static bool ash_reset(ezsp_ctx_t *c)
+static bool ash_reset(ezsp_ctx_t *c, int wait_ms)
 {
     uint8_t pre[33];
     memset(pre, ASH_CANCEL, sizeof(pre));
@@ -109,7 +112,7 @@ static bool ash_reset(ezsp_ctx_t *c)
     uint8_t rst = 0xC0;
     ash_send(c, &rst, 1);
     uint8_t f[ASH_MAX];
-    int64_t dl = now_ms() + 4000;
+    int64_t dl = now_ms() + wait_ms;
     int n;
     while ((n = ash_read_frame(c, f, sizeof(f), dl)) >= 0)
     {
@@ -204,6 +207,26 @@ static int ezsp_cmd(ezsp_ctx_t *c, uint16_t id, const uint8_t *pl, size_t pn, bo
     return -1;
 }
 
+// MFG token as printable text (the NCP pads with 0x00 / 0xFF).
+static void mfg_token(ezsp_ctx_t *c, uint8_t id, bool legacy, char *dst, size_t dsz)
+{
+    uint8_t r[48];
+    dst[0] = 0;
+    int n = ezsp_cmd(c, EZSP_ID_GET_MFG_TOKEN, &id, 1, legacy, r, sizeof(r), 1500);
+    if (n <= 1)
+    {
+        return;
+    }
+    int len = r[0] < n - 1 ? r[0] : n - 1;
+    int k = 0;
+    for (; k < len && k < (int)dsz - 1; k++)
+    {
+        if (r[1 + k] < 0x20 || r[1 + k] > 0x7e) { break; }
+        dst[k] = (char)r[1 + k];
+    }
+    dst[k] = 0;
+}
+
 // version: legacy frame first (understood by every NCP), extended as in XZG-MT as a fallback.
 static bool ezsp_version(ezsp_ctx_t *c, uint8_t want, ezsp_info_t *out)
 {
@@ -229,7 +252,7 @@ bool ezsp_probe(int idx, ezsp_info_t *out, int *rtt)
     out->build = -1;
     ezsp_ctx_t c = {.idx = idx, .proto = 4};
     int64_t t0 = now_ms();
-    if (!ash_reset(&c))
+    if (!ash_reset(&c, 4000))
     {
         ESP_LOGW(TAG, "uart%d: no RSTACK (not an EZSP NCP?)", idx + 1);
         return false;
@@ -264,19 +287,69 @@ bool ezsp_probe(int idx, ezsp_info_t *out, int *rtt)
             o += sprintf(o, i ? ":%02X" : "%02X", r[7 - i]); // little-endian on the wire
         }
     }
-    uint8_t tok = EZSP_MFG_BOARD_NAME;
-    if ((n = ezsp_cmd(&c, EZSP_ID_GET_MFG_TOKEN, &tok, 1, legacy, r, sizeof(r), 1500)) > 1)
+    mfg_token(&c, EZSP_MFG_BOARD_NAME, legacy, out->board, sizeof(out->board));
+    mfg_token(&c, EZSP_MFG_STRING, legacy, out->mfg, sizeof(out->mfg));
+    // Bootloader version + platform / micro / phy: the chip family without touching the bootloader.
+    out->bl_ver = 0xFFFF;
+    if ((n = ezsp_cmd(&c, EZSP_ID_GET_BL_VERSION, NULL, 0, legacy, r, sizeof(r), 1500)) >= 5)
     {
-        int len = r[0] < n - 1 ? r[0] : n - 1;
-        int k = 0;
-        for (; k < len && k < (int)sizeof(out->board) - 1; k++)
+        out->have_bl = true;
+        out->bl_ver = (uint16_t)(r[0] | (r[1] << 8));
+        out->plat = r[2];
+        out->micro = r[3];
+        out->phy = r[4];
+        if (out->plat == 4 && out->micro >= 20 && out->micro <= 29)
         {
-            if (r[1 + k] == 0 || r[1 + k] < 0x20 || r[1 + k] > 0x7e) { break; }
-            out->board[k] = (char)r[1 + k];
+            snprintf(out->chip, sizeof(out->chip), "EFR32MG%u", out->micro); // Zigbee-capable Series 2 (MG21/22/24/26...)
         }
-        out->board[k] = 0;
+        else if (out->plat == 4)
+        {
+            snprintf(out->chip, sizeof(out->chip), "EFR32 (micro %u)", out->micro);
+        }
     }
     ESP_LOGI(TAG, "uart%d: EZSP v%u, stack type %u, stack 0x%04x build %d", idx + 1, out->proto, out->stack_type,
              out->stack_ver, out->build);
     return true;
+}
+
+void ezsp_bl_ver_str(uint16_t v, char *out, size_t size)
+{
+    if (v == 0xFFFF || v == 0)
+    {
+        out[0] = 0;
+        return;
+    }
+    snprintf(out, size, "%u.%02u.%02u", (v >> 12) & 0xF, (v >> 8) & 0xF, v & 0xFF);
+}
+
+bool ezsp_ping(int idx, int wait_ms)
+{
+    ezsp_ctx_t c = {.idx = idx, .proto = 4};
+    return ash_reset(&c, wait_ms);
+}
+
+bool ezsp_bl_menu(int idx, char *ver, size_t vsize)
+{
+    static const uint8_t cr = '\r';
+    uint8_t b[160];
+    int n = 0;
+    uarts_probe_write(idx, &cr, 1);
+    int64_t dl = now_ms() + 700;
+    while (now_ms() < dl && n < (int)sizeof(b))
+    {
+        int r = uarts_probe_read(idx, b + n, sizeof(b) - n, 30);
+        if (r > 0) { n += r; }
+    }
+    static const char key[] = "Bootloader v";
+    for (int i = 0; i + (int)sizeof(key) < n; i++)
+    {
+        if (memcmp(b + i, key, sizeof(key) - 1) == 0)
+        {
+            int j = i + (int)sizeof(key) - 1, k = 0;
+            while (j < n && k < (int)vsize - 1 && ((b[j] >= '0' && b[j] <= '9') || b[j] == '.')) { ver[k++] = (char)b[j++]; }
+            ver[k] = 0;
+            return true;
+        }
+    }
+    return false;
 }

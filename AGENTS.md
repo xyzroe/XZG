@@ -88,7 +88,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `main/captive.{c,h}` — captive-portal DNS + redirect on the AP; `main/timesync.c` SNTP + time zones; `main/events.c` SSE `/events`; `main/per.c` button/LEDs/night mode.
 - `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp + `devserver.mjs` (see Web UI work).
 - `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.
-- Add a board: append to `websrc/boards/boards.json` (pins -1/absent = unused, `logo`/`css` = LittleFS path or URL).
+- Add a board: append to `websrc/boards/boards.json` (pins -1/absent = unused, `logo`/`css` = LittleFS path or URL). `uart1.baud` = speed/9600 (probed first), `uart1.rstPlr`/`bslPlr` = active level of the RST/BSL line (default 0; Sonoff Dongle-M has `bslPlr` 1: HIGH enters the Gecko bootloader). Autodetect (`zb_autodetect.c`) scans ZNP/EZSP bauds, recognises the Gecko bootloader menu and finds an inverted BSL by itself; the NCP answers an ASH RST only ~1.2 s after its restart (long probe window).
 
 ## Conventions
 - C, ESP-IDF APIs only (no Arduino). Log with `ESP_LOGx`; `LOG_TAG()` macro gives `task | func`.

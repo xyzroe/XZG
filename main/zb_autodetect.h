@@ -2,15 +2,40 @@
 #define ZB_AUTODETECT_H
 
 #include "config.h"
+#include <stdbool.h>
 
-// Board autodetect helper, runs BEFORE uarts_start(): listens on a raw UART1 for a live radio on the given
-// pins. Z-Stack ZNP (SYS_PING) at 115200, then EZSP (ASH RST -> RSTACK) at 115200 / 460800. No line is toggled.
-// Returns UART_ROLE_ZSTACK / UART_ROLE_EZSP or UART_ROLE_RAW when nothing answered.
-// rst / bsl (active low) are held at their idle level (high) during the probe so a radio that sits in reset or in
-// the bootloader because of floating lines can answer; they are released again afterwards. -1 = not wired.
-// want = the role the board entry declares (ZSTACK / EZSP): only that protocol is probed; RAW = try both.
-uart_role_t zb_autodetect_role(int tx, int rx, int rst, int bsl, uart_role_t want);
-// Puts the radio of the chosen board back into normal application mode (BSL idle, one reset pulse, lines stay idle).
-void zb_autodetect_restore(int rst, int bsl);
+// Board autodetect helper, runs BEFORE uarts_start(): listens on a raw UART1 for a live radio on the given pins.
+//   Z-Stack ZNP (SYS_PING) at 115200; EZSP (ASH RST -> RSTACK) at the board's baud first, then 115200 / 460800 / 921600 /
+//   230400 / 57600. The Gecko bootloader menu ("Gecko Bootloader vX.Y.Z ... BL >") is recognised too, at any probe.
+// Line handling (rst / bsl, "act" = the active level, 0 = active low):
+//   1. both lines at their idle level, probe;
+//   2. nothing answered (and mayReset): one reset pulse (bsl idle), probe again (a hung radio);
+//   3. the Gecko bootloader answered: reset with bsl ASSERTED vs idle - if the application answers at the other level the
+//      bsl polarity of this board is inverted (bslAct is flipped in the result); if nothing answers there the chip is
+//      "bootloader only" (no application image);
+//   4. still nothing (EZSP/RAW): enter the bootloader (bsl asserted during reset) and look for the menu at 115200.
+// -1 pin = not wired. The lines are released again afterwards.
+typedef struct
+{
+    int tx, rx, rst, bsl;
+    int rstAct, bslAct; // active levels from the board entry
+    int prefBaud;       // the board's own baud, probed first (0 = none)
+    uart_role_t want;   // role declared by the board entry (ZSTACK / EZSP) - only that protocol is probed; RAW = both
+    bool mayReset;      // the pins may be pulsed (the board's Ethernet matched): reset / bootloader entry only then
+} zb_detect_cfg_t;
+
+typedef struct
+{
+    uart_role_t role; // RAW = nothing answered
+    int baud;         // baud of the answering application (0 unknown)
+    int bslAct;       // bsl active level that was found to work (equals the input unless the polarity was flipped)
+    bool bootOnly;    // only the Gecko bootloader menu answered: the chip has no application image
+    bool bootSeen;    // the Gecko bootloader menu was seen at least once
+    char blVer[16];   // Gecko bootloader version, "" unknown
+} zb_detect_t;
+
+void zb_autodetect(const zb_detect_cfg_t *c, zb_detect_t *out);
+// Puts the radio of the chosen board back into normal application mode (bsl idle, one reset pulse, lines stay idle).
+void zb_autodetect_restore(int rst, int rstAct, int bsl, int bslAct);
 
 #endif

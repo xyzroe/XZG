@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Board table for autodetect. Same entry shape is stored in NVS as hw-config. Pins: -1/absent = not used. *Plr: active level for LEDs/uartSel, idle (not pressed) level for btn. clk: <gpio>_IN|_OUT. logo/css: file in LittleFS (e.g. /img/vendor/x.svg) or URL, empty = default.",
+  "comment": "Board table for autodetect. Same entry shape is stored in NVS as hw-config. Pins: -1/absent = not used. *Plr: active level for LEDs/uartSel, idle (not pressed) level for btn. clk: <gpio>_IN|_OUT. logo/css: file in LittleFS (e.g. /img/vendor/x.svg) or URL, empty = default. uart1 rstPlr/bslPlr: active level of the RST/BSL line (default 0 = active low; Sonoff Dongle-M bslPlr 1: HIGH enters the bootloader). baud: UART speed / 9600 (96 = 921600), probed first by autodetect.",
   "boards": [
     {
       "name": "SLS-classic",
@@ -464,7 +464,9 @@
         "rx": 13,
         "rst": 15,
         "bsl": 12,
-        "role": 2
+        "role": 2,
+        "baud": 96,
+        "bslPlr": 1
       },
       "misc": {
         "btn": 34,

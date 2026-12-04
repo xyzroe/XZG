@@ -9,7 +9,10 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
+#include <stdio.h>
 #include <string.h>
+
+extern ThisConfigStruct hwConfig;
 
 static const char *TAG = "radio";
 
@@ -33,6 +36,10 @@ typedef struct
     int rtt;
     int build;         // EZSP VERSION_INFO build
     char board[33];    // EZSP MFG_BOARD_NAME
+    char mfg[33];      // EZSP MFG_STRING
+    char bl[16];       // Gecko bootloader version "2.04.02"
+    bool boot_only;    // only the Gecko bootloader answers: no application image
+    int baud;          // baud the radio answered at (0 = not measured)
     int64_t ts_ms;     // uptime of the last successful update
     int64_t model_ts_ms;
 } ri_t;
@@ -108,27 +115,100 @@ static bool probe_zstack(int idx, ri_t *t)
     return true;
 }
 
-static bool probe_ezsp(int idx, ri_t *t)
+static const int s_scan_bauds[] = {115200, 460800, 921600, 230400, 57600};
+
+static int cfg_baud(int idx) { return (idx == 0 ? hwConfig.uart1.baudRate : hwConfig.uart2.baudRate) * 9600; }
+
+static void ezsp_fill(ri_t *t, const ezsp_info_t *e, int rtt)
+{
+    char sv[20];
+    ezsp_stack_str(e->stack_ver, sv, sizeof(sv));
+    if (e->build >= 0)
+        snprintf(t->fw, sizeof(t->fw), "%s build %d", sv, e->build);
+    else
+        snprintf(t->fw, sizeof(t->fw), "%s", sv);
+    snprintf(t->proto, sizeof(t->proto), "EZSP v%u", e->proto);
+    t->product = e->stack_type;
+    t->build = e->build;
+    t->rtt = rtt;
+    snprintf(t->ieee, sizeof(t->ieee), "%s", e->eui64);
+    snprintf(t->board, sizeof(t->board), "%s", e->board);
+    snprintf(t->mfg, sizeof(t->mfg), "%s", e->mfg);
+    ezsp_bl_ver_str(e->bl_ver, t->bl, sizeof(t->bl));
+    if (e->chip[0])
+    {
+        snprintf(t->model, sizeof(t->model), "%s", e->chip);
+        t->model_err[0] = 0;
+        t->model_ts_ms = now_ms();
+    }
+    t->boot_only = false;
+}
+
+// No answer at the configured baud: try the usual NCP bauds (cheap ASH RST), and the Gecko bootloader menu at 115200.
+// A baud that works is kept (runtime + config), the original one is restored when nothing answers.
+static bool ezsp_scan(int idx, ri_t *t)
+{
+    int cur = cfg_baud(idx);
+    bool ok = false;
+    for (unsigned i = 0; i < sizeof(s_scan_bauds) / sizeof(s_scan_bauds[0]) && !ok; i++)
+    {
+        int b = s_scan_bauds[i];
+        if (b != cur && !uarts_set_baud(idx, b))
+        {
+            continue;
+        }
+        if (b != cur && ezsp_ping(idx, 2000))
+        {
+            ezsp_info_t e;
+            int rtt = 0;
+            if (ezsp_probe(idx, &e, &rtt))
+            {
+                ezsp_fill(t, &e, rtt);
+                t->baud = b;
+                ESP_LOGW(TAG, "uart%d: EZSP found at %d baud (configured %d), keeping it", idx + 1, b, cur);
+                if (b / 9600 <= 255 && b % 9600 == 0)
+                {
+                    (idx == 0 ? &hwConfig.uart1 : &hwConfig.uart2)->baudRate = b / 9600;
+                    saveHwConfig(&hwConfig);
+                }
+                ok = true;
+                break;
+            }
+        }
+        if (b == 115200)
+        {
+            char ver[16] = "";
+            if (ezsp_bl_menu(idx, ver, sizeof(ver)))
+            {
+                snprintf(t->bl, sizeof(t->bl), "%s", ver);
+                snprintf(t->fw, sizeof(t->fw), "bootloader only");
+                snprintf(t->proto, sizeof(t->proto), "Gecko bootloader");
+                t->boot_only = true;
+                t->baud = b;
+                ESP_LOGW(TAG, "uart%d: only the Gecko bootloader v%s answers (no application)", idx + 1, ver);
+                ok = true;
+                break;
+            }
+        }
+    }
+    if (!ok)
+    {
+        uarts_set_baud(idx, cur);
+    }
+    return ok;
+}
+
+static bool probe_ezsp(int idx, ri_t *t, bool scan)
 {
     ezsp_info_t e;
     int rtt = 0;
-    if (!ezsp_probe(idx, &e, &rtt))
+    if (ezsp_probe(idx, &e, &rtt))
     {
-        return false;
+        ezsp_fill(t, &e, rtt);
+        t->baud = cfg_baud(idx);
+        return true;
     }
-    char sv[20];
-    ezsp_stack_str(e.stack_ver, sv, sizeof(sv));
-    if (e.build >= 0)
-        snprintf(t->fw, sizeof(t->fw), "%s build %d", sv, e.build);
-    else
-        snprintf(t->fw, sizeof(t->fw), "%s", sv);
-    snprintf(t->proto, sizeof(t->proto), "EZSP v%u", e.proto);
-    t->product = e.stack_type;
-    t->build = e.build;
-    t->rtt = rtt;
-    snprintf(t->ieee, sizeof(t->ieee), "%s", e.eui64);
-    snprintf(t->board, sizeof(t->board), "%s", e.board);
-    return true;
+    return scan && ezsp_scan(idx, t);
 }
 
 // One probe of UART idx. identify: TI BSL chip model first (disruptive). Returns NULL or the failure reason.
@@ -184,7 +264,7 @@ static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms
     }
     else
     {
-        ok = probe_ezsp(idx, &t);
+        ok = probe_ezsp(idx, &t, from_boot);
     }
     uarts_probe_end(idx);
     xSemaphoreGive(s_probe);
@@ -222,6 +302,13 @@ static void boot_fill(int idx)
     for (int attempt = 0; attempt < 8; attempt++)
     {
         const char *r = run_probe(idx, identify && s_ri[idx].role == UART_ROLE_ZSTACK, true, 5000);
+        if (!r && s_ri[idx].role == UART_ROLE_EZSP && !s_ri[idx].ieee[0] && !s_ri[idx].boot_only && attempt < 2)
+        {
+            // version answered but the follow-up commands timed out (busy ESP at boot): one more full pass
+            ESP_LOGW(TAG, "uart%d: partial EZSP identity, retrying", idx + 1);
+            vTaskDelay(pdMS_TO_TICKS(1500));
+            continue;
+        }
         if (!r || !strcmp(r, "raw") || !strcmp(r, "off"))
         {
             return;
@@ -404,6 +491,10 @@ cJSON *radio_info_json(int idx, radio_op_t op)
         cJSON_AddNumberToObject(o, "stackType", t.product);
         cJSON_AddNumberToObject(o, "build", t.build);
         cJSON_AddStringToObject(o, "board", t.board);
+        cJSON_AddStringToObject(o, "mfg", t.mfg);
+        cJSON_AddStringToObject(o, "bootloader", t.bl);
+        cJSON_AddBoolToObject(o, "bootOnly", t.boot_only);
+        cJSON_AddNumberToObject(o, "baud", t.baud);
     }
     cJSON_AddNumberToObject(o, "rtt", t.rtt);
     cJSON_AddNumberToObject(o, "updated", (double)t.ts_ms);
