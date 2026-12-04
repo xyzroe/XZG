@@ -652,9 +652,9 @@ const SB_ITEMS = [
     tip: (v) => [sbT("sb.vpn"), v.wgInit && v.wgConnect ? sbT("c.conn") : sbT("sb.wait"), v.wgRemoteAddr, v.wgDeviceAddr] },
   { id: "ble", icon: "bluetooth", href: "/ble", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.ble"), sbT("sb.cl", { n: v.bleCln || 0 })] },
-  { id: "u1", icon: "zigbee", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
+  { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 1 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u1cln }), "\u2191" + v.u1tx + " kB \u2193" + v.u1rx + " kB"] },
-  { id: "u2", icon: "zigbee", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
+  { id: "u2", icon: "activity", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 2 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u2cln }), "\u2191" + v.u2tx + " kB \u2193" + v.u2rx + " kB"] },
   { id: "log", icon: "terminal", href: "/logs", on: (v) => v.logOn > 0, st: (v) => (v.logBad ? "err" : "ok"),
     tip: (v) => [sbT("sb.log"), sbT("sb.sinks", { on: v.logOn, bad: v.logBad })] },
@@ -665,6 +665,11 @@ const SB_ITEMS = [
   { id: "sys", icon: "cpu", href: "/", on: (v) => sbSysBad(v) > 0, st: (v) => (sbSysBad(v) > 1 ? "err" : "warn"),
     tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"] },
 ];
+function uartCardsLayout() {
+  const n = $(".radio-card:not([hidden])").length; // one enabled UART: its card takes the full width
+  $(".radio-card").toggleClass("col-md-6", n > 1).toggleClass("col-12", n <= 1);
+  relayoutMasonry();
+}
 function sbSysBad(v) {
   const t = parseFloat(v.deviceTemp), h = v.espHeapSize ? v.espHeapUsed / v.espHeapSize : 0;
   return (t >= 80 ? 2 : t >= 70 ? 1 : 0) + (h >= 0.95 ? 2 : h >= 0.9 ? 1 : 0);
@@ -687,6 +692,7 @@ function sbRender(v) {
     }
     const on = !!it.on(v);
     el.hidden = !on;
+    if (it.sub) el.querySelector("b").hidden = !(v.u1cln !== undefined && v.u2cln !== undefined); // a single UART needs no number
     if (!on) return;
     el.dataset.s = it.st(v);
     const lines = it.tip(v).filter((x) => x !== undefined && x !== false && x !== "" && x !== null);
@@ -768,7 +774,7 @@ function dataReplace(values, navOnly = false) {
     if (property === "uart1On" || property === "uart2On") {
       $("#uart" + property[4] + "TcpPort").prop(disbl, !values[property]); // UART not configured -> no port
       $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
-      setTimeout(relayoutMasonry, 0);
+      setTimeout(uartCardsLayout, 0);
     }
     if (property === "uart1Role" || property === "uart2Role") {
       const n = parseInt(property[4], 10); // page data arrives after the page callback
