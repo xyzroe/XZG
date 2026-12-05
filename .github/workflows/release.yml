@@ -30,7 +30,10 @@ jobs:
           idf.py build
       - name: Assemble release
         run: python3 tools/release/make_release.py --repo "$GITHUB_REPOSITORY" --out dist --notes "Release of ${GITHUB_SHA::7}"
+      - name: Translators block
+        run: tools/release/translators.sh > translators.md || true
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          body_path: translators.md
           generate_release_notes: true
