@@ -695,11 +695,9 @@ body.mt-full #credits { display: none; }
 #pageTabsWrap { padding-bottom: 0; }
 #pageTabs[hidden] { display: none !important; }
 #pageTabs .nav-link { padding: 0.5rem 1rem !important; }
-body.mt-full #pageTabsWrap { max-width: none; padding: 0.5rem 0.75rem 0; }
 body.mt-full #pageTabs { margin-bottom: 0 !important; }
 /* keep the same top gap above the tabs as on the other pages (.py-4 = 1.5rem) */
 body.mt-full.has-tabs .col.py-4 { padding-top: 1.5rem !important; }
-body.mt-full.has-tabs #pageTabsWrap { padding: 0 0.75rem; }
 body.mt-full.has-tabs #mtFrame { height: calc(100vh - 56px - 40px - 1.5rem); }
 #pageTabs { flex-wrap: nowrap !important; }
 #pageTabs .nav-item { width: auto; }
