@@ -1,5 +1,5 @@
 idf_component_register(SRCS "bridge_main.c" "legacy_import.c" "flash_plan.c" "flash_writer.c" "legacy_lfs.c"
-                            "manifest.c" "bridge_sm.c" "net.c" "fetch.c" "web.c"
+                            "manifest.c" "bridge_sm.c" "recovery.c" "net.c" "fetch.c" "web.c"
                        INCLUDE_DIRS "."
                        EMBED_FILES "../payload/bootloader.bin" "../payload/partition_table.bin"
                        REQUIRES esp_hal_wdt nvs_flash spi_flash esp_partition app_update bootloader_support esp_rom mbedtls joltwallet__littlefs

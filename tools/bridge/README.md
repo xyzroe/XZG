@@ -184,3 +184,7 @@ release-assets/objects.githubusercontent.com, DigiCert spare), TLS 1.2 client on
 **Size: 0xE3800 (931,840 B), limit FP_BRIDGE_MAX 0x100000 (owner decision 2026-12-05; was 0xC0000).** Wi-Fi libs ~300 KB + PSA/TLS ~130 KB;
 mbedTLS/Wi-Fi/libc trims in sdkconfig.defaults saved ~80 KB; no further Kconfig-only cuts without behaviour loss. Headroom to the
 0x100000 limit: 0x1C800 (~114 KB). `fp_make_plan` rejects bridges > FP_BRIDGE_MAX; the build fails above it (size_gate.cmake).
+
+## WP3g: rollback recovery
+
+See MIGRATION.md "After migration: rollback and recovery" (`main/recovery.c`, `test/test_recovery.c`, NVS `bridge/bounce`, `POST /reinstall`, `POST /retry`).

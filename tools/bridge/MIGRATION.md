@@ -50,3 +50,28 @@ RTS, which stops the chip like a power loss (flash writes in flight are cut the 
 The whole finisher (table, bootloader, otadata) takes about 0.6 s; that is the only unrecoverable window, nothing before
 it loses data or cannot be resumed. Recovery for a board that fell into it: USB flash of the old firmware image or of the
 new full image (settings in NVS at 0x9000 are not touched by the finisher, so a USB flash without erasing NVS keeps them).
+
+## After migration: rollback and recovery
+
+The new bootloader has app rollback enabled. If the new firmware in app1 (0x1A0000) resets before it marked itself valid
+(first ~30 s), the bootloader falls back to app0, which still holds the bridge, now running on the TARGET table
+(hardware log `test/hw` / `/tmp/bridge/hw/t3_rollback.log`). Before WP3g the bridge failed its precheck there and re-selected
+app1 as VALID, so a firmware that crashed on every start looped forever.
+
+Now (`main/recovery.c`, pure `br_rec_decide`, host test `test/test_recovery.c`), right after the finisher-resume check:
+
+- Not post-rollback (legacy table, running slot not app0, or journal SAFE_SET..BOOTLOADER = interrupted finisher): normal flow.
+- NVS `bridge/bounce` (u8) < 2: increment it, otadata -> app1 with state NEW (not VALID, so the bootloader keeps its rollback
+  accounting), log `rollback detected, trying the main firmware again (n/2)`, restart.
+- bounce >= 2: RECOVERY mode. Network from the `storage` blobs (as when the import is skipped), status page (EN/RU) "main
+  firmware failed to start twice; recovery mode" with two buttons:
+  - **Download and reinstall main firmware** (`POST /reinstall`): manifest -> size probe -> otadata -> app0 (bridge) VALID ->
+    stream the app image ONLY into app1 (per-sector erase/write/read-back, SHA-256 + size + header vs manifest). No table,
+    bootloader or legacy work. Then bounce = 0, otadata -> app1 NEW, restart.
+  - **Try main firmware again** (`POST /retry`): bounce = 0, otadata -> app1 NEW, restart.
+  - `/?manifest=<url>` override is accepted in this mode (tests); the bridge restarts into recovery mode again.
+- Resumability: until the image is written and verified, otadata points to app0, so a power loss mid-write returns to
+  recovery mode; the reinstall simply runs again (idempotent).
+- Dry run: no NVS counter write, no otadata change, no flash write (download is verified only); it goes straight to the page.
+- Known limit: the counter is only reset by the bridge (buttons). A main firmware that later rolls back again starts at the
+  stored value; the main firmware may erase `bridge/bounce` after it marked itself valid.

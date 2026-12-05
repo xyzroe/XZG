@@ -31,3 +31,7 @@ cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main test
 cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
    test_manifest.c ../main/manifest.c ../main/bridge_sm.c "$OUT.cjson.o" -o "$OUT.manifest"
 "$OUT.manifest"
+
+# post-rollback recovery decision + reinstall plan (pure)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main test_recovery.c ../main/recovery.c ../main/flash_plan.c "$OUT.crc.o" -o "$OUT.recovery"
+"$OUT.recovery"

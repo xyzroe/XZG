@@ -15,6 +15,9 @@ struct br_status {
     char manifest_url[256];
     char version[48];
     char *imported;                /* masked JSON summary (malloc) */
+    bool recovery;                 /* post-rollback recovery mode (main firmware failed to start twice) */
+    volatile int req;              /* enum br_rec_req from the recovery page */
+    volatile bool busy;            /* recovery reinstall running */
 };
 extern struct br_status g_br;
 

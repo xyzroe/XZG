@@ -23,6 +23,7 @@
 #include "fetch.h"
 #include "net.h"
 #include "bridge.h"
+#include "recovery.h"
 
 #ifdef CONFIG_BRIDGE_DRY_RUN
 #define DRY 1
@@ -212,6 +213,103 @@ static void try_resume(void)
     printf("bridge: resume finisher failed: %s\n", esp_err_to_name(e));
 }
 
+/* ---- post-rollback recovery (migration finished, new fw in app1 reset before it was marked valid -> bootloader chose app0) ---- */
+static void bounce_store(uint8_t v)
+{
+    nvs_handle_t h;
+    if (nvs_open("bridge", NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_u8(h, "bounce", v);
+    nvs_commit(h);
+    nvs_close(h);
+}
+
+static uint8_t bounce_load(void)
+{
+    nvs_handle_t h;
+    uint8_t v = 0;
+    if (nvs_open("bridge", NVS_READONLY, &h) == ESP_OK) { nvs_get_u8(h, "bounce", &v); nvs_close(h); }
+    return v;
+}
+
+/* bounce reset + otadata -> app1 NEW + restart (real mode); dry run: only logs. Returns only on failure / dry run. */
+static void boot_main(enum br_rec_req req)
+{
+    struct br_rec_out o;
+    br_rec_after(req, &o);
+    if (DRY) { msg("DRY RUN: would set bounce=%u and boot the main firmware (app1, NEW)", o.bounce); return; }
+    bounce_store(o.bounce);
+    esp_err_t e = fw_otadata_select(o.slot, o.ota_state);
+    msg("booting the main firmware (app1 0x%x): %s", FP_DEST, esp_err_to_name(e));
+    if (e == ESP_OK) { vTaskDelay(pdMS_TO_TICKS(1500)); esp_restart(); }
+}
+
+/* download -> verify -> write ONLY the app image into app1 (no table/bootloader/legacy work). Idempotent: otadata keeps
+   pointing to app0 (= this bridge) until the image is written and SHA-256 verified, so a power loss returns here. */
+static void reinstall(void)
+{
+    static struct br_manifest m;
+    static struct fp_plan p;
+    static char app_url[512], e[120];
+    bool ovr;
+    uint32_t crc = 0;
+    get_manifest_url(g_br.manifest_url, sizeof g_br.manifest_url, &ovr);
+    if (!net_wait_time(30000) && !ovr) printf("bridge: no SNTP time yet (TLS may fail)\n");
+    msg("fetching manifest %s%s", g_br.manifest_url, ovr ? " (runtime override)" : "");
+    if (fetch_manifest(g_br.manifest_url, ovr, &m, e, sizeof e) != ESP_OK) { msg("manifest: %s", e); return; }
+    if (br_app_url(g_br.manifest_url, &m, app_url, sizeof app_url)) { msg("app URL too long"); return; }
+    if (br_rec_plan(m.app_size, &p) != FP_OK) { msg("image %lu B does not fit app1", (unsigned long)m.app_size); return; }
+    strlcpy(g_br.version, m.version, sizeof g_br.version);
+    if (fetch_probe_app(app_url, ovr, &m, e, sizeof e) != ESP_OK) { msg("app: %s", e); return; }
+    if (!DRY) {
+        esp_err_t oe = fw_otadata_select(0, FP_OTA_IMG_VALID);   /* app0 = bridge while app1 is incomplete */
+        if (oe != ESP_OK) { msg("otadata -> bridge failed: %s", esp_err_to_name(oe)); return; }
+    }
+    msg("downloading %s (%lu B) -> app1 0x%x%s", app_url, (unsigned long)m.app_size, FP_DEST, DRY ? " [dry run: verify only, no flash write]" : "");
+    if (fetch_app(app_url, ovr, &m, DRY ? NULL : &p, &crc, e, sizeof e) != ESP_OK) { msg("app: %s", e); return; }
+    msg("image %s verified (SHA-256, size, header, read-back)%s", m.version, DRY ? " [dry run]" : ", written to app1");
+    boot_main(BR_REQ_REINSTALL);
+}
+
+/* called before the migration flow; returns when this is not a post-rollback start */
+static void recovery_check(void)
+{
+    static uint8_t tbl[FP_TABLE_LEN];
+    const esp_partition_t *run = esp_ota_get_running_partition();
+    uint32_t running = run ? run->address : 0;
+    if (esp_flash_read(NULL, tbl, FP_TABLE_ADDR, FP_TABLE_LEN) != ESP_OK) return;
+    uint8_t b = bounce_load(), nb = b;
+    enum br_rec_act a = br_rec_decide(fp_table_classify(tbl, FP_TABLE_LEN), running, s_j.state, b, &nb);
+    if (a == BR_REC_NONE) return;
+    if (a == BR_REC_RETRY_MAIN) {
+        msg("rollback detected, trying the main firmware again (%u/%d)", nb, BR_REC_MAX_BOUNCE);
+        if (DRY) printf("bridge: DRY RUN: bounce not stored, otadata untouched; entering recovery mode instead\n");
+        else {
+            bounce_store(nb);
+            esp_err_t e = fw_otadata_select(1, FP_OTA_IMG_NEW);
+            if (e == ESP_OK) { vTaskDelay(pdMS_TO_TICKS(1000)); esp_restart(); }
+            msg("otadata -> app1 failed (%s); recovery mode", esp_err_to_name(e));
+        }
+    } else msg("main firmware failed to start twice; recovery mode");
+    /* RECOVERY: network from the storage blobs, page with reinstall / try again; never returns */
+    g_br.recovery = true;
+    g_br.legacy_ok = false;
+    skip_import();   /* network/hw blobs from storage; overwrites g_br.msg */
+    msg("%s", a == BR_REC_STAY ? "main firmware failed to start twice; recovery mode" : "recovery mode (retry could not be started)");
+    bool ovr;
+    get_manifest_url(g_br.manifest_url, sizeof g_br.manifest_url, &ovr);
+    net_start(s_net, s_hw);
+    web_start();
+    while (!net_wait_ip(10000)) printf("bridge: recovery: waiting for network\n");
+    for (;;) {
+        int r = g_br.req;
+        if (r == BR_REQ_RETRY) { g_br.busy = true; boot_main(BR_REQ_RETRY); }
+        else if (r == BR_REQ_REINSTALL) { g_br.busy = true; reinstall(); }
+        g_br.busy = false;
+        g_br.req = BR_REQ_NONE;
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+}
+
 /* app1 bridge: copy itself to app0 (journal SELFCOPYING -> SELFCOPIED), otadata -> app0, restart. Returns only on failure. */
 static esp_err_t self_copy(const struct fp_plan *p, uint32_t size)
 {
@@ -257,6 +355,7 @@ void app_main(void)
     try_resume();
     int jidx;
     if (fw_journal_read(&s_j, &jidx) != ESP_OK) s_j.state = FP_ST_NONE;
+    recovery_check();   /* post-rollback (target table, running app0): retry main fw / recovery mode; returns otherwise */
 
     /* BOOT: precheck (table A, 4 MB, running slot) and point otadata at the bridge so a power loss reboots it */
     err = fw_precheck(&s_slot, &s_bsize);
