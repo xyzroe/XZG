@@ -1,0 +1,4 @@
+dependencies:
+  idf:
+    version: ">=6.1.0"
+  espressif/cjson: "^1.7.19"
