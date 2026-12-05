@@ -13,6 +13,8 @@
 #include "esp_app_format.h"
 #include "esp_image_format.h"
 #include "esp_private/cache_utils.h"
+#include "hal/wdt_hal.h"
+#include "soc/timer_group_struct.h"
 #include "psa/crypto.h"
 #include "sdkconfig.h"
 
@@ -201,6 +203,54 @@ static DRAM_ATTR struct {
     int from;
 } f;
 
+/* Watchdogs. With caches + interrupts off for seconds (0x96000 B overlap = 150 sectors, see README) nothing can feed
+   the interrupt WDT (TG1 MWDT, 300 ms, fed from the tick ISR), the task WDT (TG0 MWDT) or the RTC WDT (left armed by the
+   bootloader, CONFIG_BOOTLOADER_WDT_TIME_MS). First hardware run: TG1WDT_SYS_RESET right after "caches off now".
+   Choice: DISABLE all three before the finisher (feeding alone needs a per-sector bound we cannot guarantee: one ROM erase
+   can take up to ~400 ms > 300 ms int-WDT), and additionally feed between overlap chunks (harmless when disabled, and a
+   safety net should anything re-arm them). wdt_hal_* are in wdt_hal_iram.o, placed in IRAM by esp_hal_wdt/linker.lf
+   (noflash; verified with the map file). The contexts are DRAM data built here, no flash-resident wdt_hal_init.
+   Success path never re-enables (ROM software reset at the end). Failure path: fw_finish re-enables the MWDTs that were
+   running before (RTC WDT stays off, the bridge loop does not feed it). */
+static DRAM_ATTR wdt_hal_context_t f_wdt[3] = {
+    {.inst = WDT_MWDT0, .mwdt_dev = &TIMERG0},
+    {.inst = WDT_MWDT1, .mwdt_dev = &TIMERG1},
+    RWDT_HAL_CONTEXT_DEFAULT(),
+};
+static DRAM_ATTR bool f_wdt_was_on[3];
+#define FIN_CHUNK_SECTORS 16   /* overlap copy: feed the WDTs at least every 64 KB */
+
+static IRAM_ATTR void f_wdt_feed(void)
+{
+    for (int i = 0; i < 3; i++) {
+        wdt_hal_write_protect_disable(&f_wdt[i]);
+        wdt_hal_feed(&f_wdt[i]);
+        wdt_hal_write_protect_enable(&f_wdt[i]);
+    }
+}
+
+static IRAM_ATTR void f_wdt_off(void)
+{
+    for (int i = 0; i < 3; i++) {
+        f_wdt_was_on[i] = wdt_hal_is_enabled(&f_wdt[i]);
+        wdt_hal_write_protect_disable(&f_wdt[i]);
+        wdt_hal_feed(&f_wdt[i]);
+        wdt_hal_disable(&f_wdt[i]);
+        wdt_hal_write_protect_enable(&f_wdt[i]);
+    }
+}
+
+static void f_wdt_restore_mwdt(void)   /* failure path only, task context, caches on */
+{
+    for (int i = 0; i < 2; i++) {
+        if (!f_wdt_was_on[i]) continue;
+        wdt_hal_write_protect_disable(&f_wdt[i]);
+        wdt_hal_feed(&f_wdt[i]);
+        wdt_hal_enable(&f_wdt[i]);
+        wdt_hal_write_protect_enable(&f_wdt[i]);
+    }
+}
+
 static IRAM_ATTR int f_erase(uint32_t addr, uint32_t len)
 {
     for (uint32_t a = addr; a < addr + len; a += SEC)
@@ -241,7 +291,8 @@ static IRAM_ATTR __attribute__((noinline)) int finisher(void)
     if (f.from < FP_ST_COPIED) {
         if (f.ov_len) {
             uint32_t crc = 0;
-            for (uint32_t o = 0; o < f.ov_len; o += SEC) {
+            for (uint32_t o = 0, n = 0; o < f.ov_len; o += SEC, n++) {
+                if (n % FIN_CHUNK_SECTORS == 0) f_wdt_feed();
                 uint32_t k = f.ov_len - o < SEC ? f.ov_len - o : SEC;
                 if (esp_rom_spiflash_read(f.ov_src + o, f_buf, SEC) != ESP_ROM_SPIFLASH_RESULT_OK) return -1;
                 if (f_erase(f.ov_dst + o, SEC) || f_write_verify(f.ov_dst + o, f_buf, (k + 3) & ~3u)) return -1;
@@ -251,10 +302,12 @@ static IRAM_ATTR __attribute__((noinline)) int finisher(void)
         }
         f_journal(0);
     }
+    f_wdt_feed();
     if (f.from < FP_ST_TABLE) {
         if (f_region(FP_TABLE_ADDR, f_tbl_new, FP_TABLE_LEN, SEC, f_tbl_old)) return -3;
         f_journal(1);
     }
+    f_wdt_feed();
     if (f.from < FP_ST_BOOTLOADER) {
         if (f_region(FP_BOOT_ADDR, f_bl_new, f.bl_len, FP_BOOT_MAX, f_bl_old)) return -4;
         f_journal(2);
@@ -269,6 +322,17 @@ static IRAM_ATTR __attribute__((noinline)) int finisher(void)
     f_journal(3);
     esp_rom_software_reset_system();
     return 0;
+}
+
+/* The whole caches-off window lives in IRAM: no instruction after the cache disable may be fetched from flash
+   (before this, fw_finish (flash) itself continued after the disable call). */
+static IRAM_ATTR __attribute__((noinline)) int finisher_run(void)
+{
+    spi_flash_disable_interrupts_caches_and_other_cpu();
+    f_wdt_off();
+    int rc = finisher();
+    spi_flash_enable_interrupts_caches_and_other_cpu();
+    return rc;
 }
 
 esp_err_t fw_finish(const struct fp_plan *p, enum fp_state from, uint32_t staged_crc, const uint8_t *new_table,
@@ -323,9 +387,8 @@ esp_err_t fw_finish(const struct fp_plan *p, enum fp_state from, uint32_t staged
     }
     ESP_LOGW(TAG, "finisher: overlap 0x%lx B, bootloader %u B, otadata sector %d; caches off now",
              (unsigned long)f.ov_len, (unsigned)bl_len, ni);
-    spi_flash_disable_interrupts_caches_and_other_cpu();
-    int rc = finisher();
-    spi_flash_enable_interrupts_caches_and_other_cpu();
+    int rc = finisher_run();
+    f_wdt_restore_mwdt();
     ESP_LOGE(TAG, "finisher failed at step %d", rc);
     return ESP_FAIL;
 }

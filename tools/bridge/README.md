@@ -64,6 +64,30 @@ written back if 3 retries fail.
 | otadata (DONE) | either entry: final image (state NEW) or previous selection | same |
 | final image fails first boot | new 6.1.1 rollback bootloader returns to the previous otadata entry | same |
 
+### Watchdogs and duration of the finisher (WP3d, first hardware run)
+First real run (bridge in app1, overlap 0x96000 B) reset with `rst:0x8 (TG1WDT_SYS_RESET)` right after
+"caches off now", then the device boot-looped (legacy app0 partly overwritten). Causes and fixes:
+- Interrupt WDT (TG1 MWDT, 300 ms) is fed from the tick ISR, impossible with interrupts off; task WDT (TG0) and the
+  RTC WDT (armed by the bootloader, `CONFIG_BOOTLOADER_WDT_TIME_MS` = 9 s) are not fed either.
+- Fix: `finisher_run()` (IRAM) disables caches, then **disables TG0, TG1 and RTC WDT** via `wdt_hal_*`
+  (`wdt_hal_iram.o`, `noflash` in `esp_hal_wdt/linker.lf`, verified at 0x4008xxxx with nm/objdump; contexts are DRAM
+  data, no `wdt_hal_init`). Disable instead of feed-only, because a single ROM sector erase may exceed 300 ms.
+  The overlap copy still feeds all three every 16 sectors (64 KB) and after each phase, as a safety net.
+  Success: never re-enabled (ROM software reset). Failure (returns to the bridge): TG0/TG1 re-enabled if they were on;
+  RTC WDT stays off (the bridge never fed it).
+- Also fixed: the cache-off window ran partly in flash code (`fw_finish` after `spi_flash_disable_...`); everything
+  between cache disable and enable is now one IRAM function.
+- Duration estimate per 4 KB sector: erase 45 ms typ / 400 ms max, program 16 pages x 0.7 ms typ / 3 ms max, read-back
+  and CRC < 1 ms. 0x96000 B = 150 sectors: **~9 s typical, ~70 s worst case**; table + bootloader + otadata add < 2 s.
+  Unmeasured on hardware (add a timestamp to the next UART log).
+
+### Reset inside the finisher
+- **Bridge in app0** (bridge intact): the journal still says SAFE_SET/COPIED/TABLE/BOOTLOADER, the bridge boots,
+  `try_resume()` classifies the flash and calls `fw_finish` from that state, i.e. it retries automatically.
+- **Bridge in app1** (overlap copy overwrites the bridge, as in the first run): otadata points to the safe target, legacy
+  app0, which is partly overwritten during the copy; it either fails the image check (reboot loop) or boots with a damaged
+  FS/settings. No automatic recovery; USB flashing is needed. The status page now says this in EN/RU.
+
 ## Status / not done
 Not covered: flashing on a real legacy device (everything is unverified on hardware), CI size gate, the image size limit (see WP3b). size gate.
 

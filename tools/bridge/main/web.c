@@ -75,7 +75,7 @@ static esp_err_t h_root(httpd_req_t *r)
     if (g_br.st < BR_STAGE) {   /* before staging the legacy firmware is intact: cancel is always safe */
         httpd_resp_sendstr_chunk(r, "</p><form method=post action=/cancel><button>Cancel / Отмена (boot back to the old firmware, nothing changed)</button></form>");
     } else if (g_br.st <= BR_FINISH) {
-        httpd_resp_sendstr_chunk(r, "</p><p class=w>POINT OF NO RETURN - do not power off / ТОЧКА НЕВОЗВРАТА - не выключайте питание</p>");
+        httpd_resp_sendstr_chunk(r, "</p><p class=w>POINT OF NO RETURN - do not power off (the final step can take up to ~1 min). If it is interrupted anyway, the device may end in a reboot loop or boot the old firmware with lost settings; recovery is then by USB flashing. / ТОЧКА НЕВОЗВРАТА - не выключайте питание (последний шаг может длиться до ~1 мин). Если он всё же прервётся, возможны циклические перезагрузки или запуск старой прошивки без настроек; восстановление - прошивка по USB.</p>");
     }
     httpd_resp_sendstr_chunk(r, "<h3>Imported settings (secrets masked)</h3><pre>");
     esc(r, g_br.imported ? g_br.imported : "-");
