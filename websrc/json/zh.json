@@ -1,0 +1,412 @@
+{
+    "c": {
+        "cancel": "取消",
+        "cc": "复制到剪贴板",
+        "conn": "已连接",
+        "csp": "连接速度",
+        "cst": "连接状态",
+        "drm": "不提醒",
+        "enable": "启用",
+        "ercn": "错误。\n检查您的网络",
+        "erss": "保存设置时出错。\n检查您的网络",
+        "host": "主机名",
+        "init": "已初始化",
+        "inst": "安装",
+        "ltr": "之后",
+        "mac": "MAC地址",
+        "mode": "模式",
+        "pass": "密码",
+        "proj": "由 ❤️ 创建",
+        "save": "保存",
+        "sure": "确定",
+        "user": "用户名",
+        "ok": "好的",
+        "connecting": "正在连接",
+        "dis": "已关闭",
+        "disconn": "已断开连接",
+        "en": "启用",
+        "err": "错误",
+        "nc": "无连接",
+        "cl": "关闭",
+        "t": {
+            "e": "时间结束",
+            "s": "开始时间"
+        },
+        "cerp": "已达到事件重新连接最大重试次数。\n刷新页面以继续。",
+        "more": "更多信息"
+    },
+    "md": {
+        "esp": {
+            "fr": {
+                "msg": "这将删除所有设置。",
+                "tt": "恢复出厂设置警告"
+            },
+            "fu": {
+                "fri": "正在获取固件信息...",
+                "gvt": "GitHub 发布",
+                "lfm": "从本地文件更新。",
+                "prgs": "更新：{{per}}%",
+                "tt": "XZG固件更新",
+                "ucr": "更新完成！\n重启！",
+                "wdm": "正在等待设备...",
+                "wm": "它将断开所有接口连接"
+            },
+            "rst": {
+                "msg": "等待重启。\n会自动关闭。",
+                "nrps": "没有反应;\n检查IP或USB模式是否改变。",
+                "tt": "重启设备"
+            },
+            "mc": {
+                "mi": "支持不止一台与您的配置完全相同的设备。\n您需要选择您的设备。",
+                "tt": "选择您的设备型号"
+            }
+        },
+        "zb": {
+            "dtc": "协调器",
+            "dtr": "路由器",
+            "efr": "获取固件信息时出错<br>检查您的网络！",
+            "ncf": "没有可用的协调器固件。",
+            "nrf": "没有可用的路由器固件。",
+            "ot": "Zigbee OTA 更新",
+            "rfm": "正在获取固件信息...",
+            "dtt": "Open Thread",
+            "ntf": "Thread 固件丢失。",
+            "cte": "点击展开信息"
+        },
+        "kw": {
+            "msg": "此功能允许您保持通信通道之一处于活动状态并有权访问 Web 界面。\n设备本身会根据优先级选择可用通道：WIFI、ETHERNET、WIFI AP"
+        },
+        "ss": {
+            "msg": "新参数已保存。",
+            "tt": "设置已保存"
+        },
+        "zg": {
+            "fu": {
+                "f": "即将刷入：{{file}}",
+                "fn": "刷机成功！",
+                "nv": "新版本：{{ver}}",
+                "st": "CC2652固件开始刷入...",
+                "er": "擦除完毕"
+            }
+        }
+    },
+    "l": {
+        "ab": "关于",
+        "ge": "常规",
+        "lo": "退出",
+        "mq": "MQTT",
+        "ne": "网络",
+        "se": "安全",
+        "st": "状态",
+        "to": "工具",
+        "vp": "VPN",
+        "ua": "串口 (UART)"
+    },
+    "p": {
+        "ge": {
+            "host": {
+                "n": "主机名",
+                "ph": "使用此 name.local 通过网络访问设备",
+                "tt": "拉丁字母和数字，无空格"
+            },
+            "kw": "保持网络",
+            "led": {
+                "desc": "LED 配置",
+                "dis": "完全禁用",
+                "mode": "工作模式指示灯",
+                "night": "夜间模式 - 基于时间的 LED 控制",
+                "pwr": "电源指示灯"
+            },
+            "ntp": {
+                "desc": "NTP配置",
+                "server": {
+                    "n": "NTP服务器",
+                    "ph": "pool.ntp.org",
+                    "tt": "输入有效域名"
+                },
+                "zone": "时区"
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "u": {
+                "d": {
+                    "ev": "每天",
+                    "fr": "星期五",
+                    "mn": "星期一",
+                    "sa": "星期六",
+                    "su": "星期日",
+                    "th": "星期四",
+                    "tt": "星期几",
+                    "tu": "星期二",
+                    "wd": "星期三"
+                },
+                "h": "新固件检查时间"
+            }
+        },
+        "lo": {
+            "btn": "登录",
+            "lbl": "请登录",
+            "pt": "登录-XZG",
+            "mlo": "退出成功",
+            "mnl": "需要登录",
+            "mwc": "用户名或者密码错误"
+        },
+        "mq": {
+            "broker": {
+                "n": "服务器",
+                "ph": "域名或IP地址",
+                "tt": "输入有效的域名或IP"
+            },
+            "desc": "MQTT 配置",
+            "disc": {
+                "tt": "💡 为 Home Assistant 的 MQTT 发现功能启用此功能",
+                "n": "启用 Auto Discovery"
+            },
+            "enb": "启用此选项以激活 MQTT",
+            "interval": {
+                "n": "间隔",
+                "ph": "更新间隔（秒）",
+                "tt": "输入发送更新的频率（以秒为单位）"
+            },
+            "pass": {
+                "ph": "MQTT 密码",
+                "tt": "输入密码"
+            },
+            "port": {
+                "n": "端口",
+                "ph": "MQTT 端口号",
+                "tt": "输入端口号（通常是1883）"
+            },
+            "topic": {
+                "n": "主题",
+                "ph": "MQTT 主题",
+                "tt": "输入设备 X/Y/Z 或 X/Y 或 X 的 MQTT 主题。无空格。"
+            },
+            "user": {
+                "ph": "MQTT 用户名",
+                "tt": "输入您的用户名"
+            },
+            "reconnect": {
+                "n": "重新连接",
+                "ph": "重新连接间隔（以秒为单位）",
+                "tt": "输入快速尝试重新连接代理（以秒为单位）"
+            },
+            "hd": {
+                "n": "启用 Auto Custom"
+            }
+        },
+        "ne": {
+            "descEth": "以太网配置",
+            "descWifi": "无线网络配置",
+            "dhcp": "DHCP服务",
+            "dns": "DNS服务器",
+            "gw": "网关",
+            "ip": "IP地址",
+            "mask": "子网掩码",
+            "wifi": {
+                "btn": {
+                    "man": "手动输入",
+                    "scan": "扫描 Wi-Fi 网络"
+                },
+                "ch": "信道",
+                "rssi": "信号强度",
+                "sc": "安全",
+                "ssid": "SSID",
+                "nnf": "未找到 WiFi 网络",
+                "mode": "模式"
+            },
+            "ipv6": "IPv6"
+        },
+        "st": {
+            "dic": {
+                "cs": "核心",
+                "dm": "设备型号",
+                "ef": "处理器",
+                "efs": "内存",
+                "psr": "PSRAM",
+                "ehs": "堆",
+                "et": "温度",
+                "kb": "Kb",
+                "mb": "MB",
+                "mhz": "兆赫兹",
+                "tt": "设备信息",
+                "efte": "外部的",
+                "efti": "内部的",
+                "efss": "文件系统",
+                "ens": "NV存储",
+                "ent": "条目",
+                "du": "设备运行时间",
+                "lt": "本地时间",
+                "et1": "1W温度"
+            },
+            "te": "以太网",
+            "tw": "无线上网",
+            "wgc": {
+                "ed": "端点地址",
+                "lip": "本地IP地址",
+                "tt": "WireGuard"
+            },
+            "wc": {
+                "map": "AP",
+                "mcl": "客户端"
+            },
+            "zbc": {
+                "op": "运作模式",
+                "opn": "Zigbee-网络",
+                "opu": "Zigbee-USB",
+                "scc": "接口已连接",
+                "sccn": "无连接",
+                "su": "连接时间",
+                "sccy": "已连接，{{count}} 个客户端"
+            },
+            "c": {
+                "fv": "固件版本",
+                "hv": "硬件版本"
+            },
+            "zr": {
+                "c": "协调器",
+                "r": "路由器",
+                "t": "OpenTread"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            }
+        },
+        "to": {
+            "cf": "选择文件...",
+            "czc": "检查 Zigbee 连接",
+            "czv": "检查 Zigbee 版本",
+            "dt": "调试工具",
+            "efu": "ESP32 本地升级",
+            "fb": "文件浏览器",
+            "fm": "刷写模式",
+            "fr": "恢复出厂设置",
+            "lb": "闪烁……",
+            "ls": "开始...",
+            "lt": "LED 切换",
+            "mode": "模式",
+            "pwr": "电源",
+            "rr": "路由器重新连接",
+            "rst": "重启模块",
+            "sc": "系统控制",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error"
+                }
+            }
+        },
+        "vp": {
+            "wg": {
+                "ea": "对端IP/域名",
+                "ep": "对端端口",
+                "epk": "对端公钥",
+                "lip": "本地IP地址",
+                "lpk": "本地私钥",
+                "tt": "WireGuard 配置",
+                "aip": "允许目标IP",
+                "am": "允许目标掩码",
+                "lsn": "本地掩码",
+                "md": "使默认",
+                "psk": "预共享密钥",
+                "lp": "监听端口"
+            }
+        },
+        "zi": {
+            "cfg": {
+                "alarm": "XZG 似乎工作在接入点模式（IP 192.168.1.1）。\n连接到以太网或 Wi-Fi 后 IP 地址会发生变化，之后需要重新生成配置。",
+                "dp": "这里填写设备路径",
+                "dzl": "禁用 Zigbee led？",
+                "ha": "对于家庭助理：转到“设置”→“系统”→“硬件”→选择右上角的三点菜单→“所有硬件”→滚动到 ttyUSB 并找到您的适配器→复制设备路径，例如“/dev/ \nttyUSB0\"",
+                "lin": "列出 Linux 上的 USB 设备： ls /dev/ttyUSB*",
+                "lxzg": "XZG位置",
+                "sel": "生成配置",
+                "sopm": "将输出功率设置为最大 20",
+                "ss": "串口配置",
+                "tt": "配置生成器"
+            }
+        },
+        "ab": {
+            "c": {
+                "l": "项目库",
+                "m": "与我们一起改进翻译、增强文档或编写新功能。 \n💻",
+                "t": "贡献"
+            },
+            "cm": {
+                "l": "加入Telegram群",
+                "m": "您的见解、反馈和协作对我们来说非常宝贵🤝",
+                "t": "社区",
+                "d": "加入Discord社区"
+            },
+            "f": {
+                "l": "联系作者",
+                "m": "如果您有任何想法、建议或希望以其他方式提供帮助，请随时：📬",
+                "t": "反馈"
+            },
+            "l1": "XZG 固件结合了来自",
+            "l2": "以前的 Zigbee 网关项目，整合为单一、全面的解决方案。",
+            "l3": "通过将社区的努力集中在增强一款产品上，XZG 旨在简化开发，从而提高 Zigbee 网关的功能和效率。 \n🌍",
+            "r": {
+                "l": "打开一个问题",
+                "m": "要报告错误或请求功能，请：🐞",
+                "t": "报告"
+            },
+            "s": {
+                "m": "通过以下方式之一支持该项目：💖",
+                "t": "支持"
+            },
+            "w": {
+                "l": "官方维基",
+                "m": "要了解有关 XZG 固件项目的更多信息，请访问我们的：📘",
+                "t": "维基百科"
+            }
+        }
+    },
+    "ts": {
+        "esp": {
+            "ane": {
+                "msg": "没有启用网络接口。\n请激活至少一个界面才能继续。",
+                "tt": "网络配置错误"
+            },
+            "beta": {
+                "cnt": "联系方式🧧",
+                "msg": "感谢您测试新版本！🎢\n别忘了提供反馈 💌",
+                "tt": "固件测试版反馈"
+            },
+            "upd": {
+                "msg": "已找到较新版本的 XZG 固件",
+                "tt": "ESP32 更新可用🚀"
+            }
+        },
+        "zb": {
+            "nzfa": {
+                "tt": "未找到固件"
+            },
+            "upd": {
+                "tt": "发现新的 Zigbee 固件 🌟",
+                "msg": "已找到 RCP 模块的更新版本固件"
+            }
+        }
+    }
+}

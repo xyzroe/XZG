@@ -1,0 +1,412 @@
+{
+    "c": {
+        "cancel": "Anulować",
+        "cc": "Skopiuj do schowka",
+        "conn": "Połączony",
+        "csp": "Prędkość połączenia",
+        "cst": "Status połączenia",
+        "drm": "Nie przypominaj",
+        "enable": "Włącz",
+        "ercn": "Błąd. \nSprawdź swoją sieć",
+        "erss": "Błąd podczas zapisywania ustawień. \nSprawdź swoją sieć",
+        "host": "Nazwa hosta",
+        "init": "Zainicjowano",
+        "inst": "Zainstaluj",
+        "ltr": "Później",
+        "mac": "Adres MAC",
+        "mode": "Tryb",
+        "pass": "Hasło",
+        "proj": "Utworzono z ❤️ przez",
+        "save": "Zapisz",
+        "sure": "Jestem pewien",
+        "user": "Nazwa użytkownika",
+        "ok": "OK",
+        "connecting": "Złączony",
+        "dis": "Wyłączony",
+        "disconn": "Bezładny",
+        "en": "Włączony",
+        "err": "Błąd",
+        "nc": "Brak połączenia",
+        "cl": "Zamknij",
+        "t": {
+            "e": "Koniec czasu",
+            "s": "Czas rozpoczęcia"
+        },
+        "cerp": "Osiągnięto maksymalną liczbę ponownych prób ponownego połączenia zdarzeń. \nOdśwież stronę, aby kontynuować.",
+        "more": "Więcej informacji"
+    },
+    "md": {
+        "esp": {
+            "fr": {
+                "msg": "Spowoduje to usunięcie WSZYSTKICH ustawień.",
+                "tt": "OSTRZEŻENIE RESETOWANIA DO USTAWIEŃ FABRYCZNYCH"
+            },
+            "fu": {
+                "fri": "Pobieram informacje o oprogramowaniu sprzętowym...",
+                "gvt": "Wydania GitHuba",
+                "lfm": "Aktualizacja z pliku lokalnego.",
+                "prgs": "Aktualizacja: {{per}}%",
+                "tt": "AKTUALIZACJA OPROGRAMOWANIA XZG",
+                "ucr": "Aktualizacja zakończona! \nPonowne uruchamianie!",
+                "wdm": "Oczekiwanie na urządzenie...",
+                "wm": "Spowoduje to rozłączenie WSZYSTKICH połączeń gniazd"
+            },
+            "rst": {
+                "msg": "Czekając na ponowne uruchomienie. \nZamknie się automatycznie.",
+                "nrps": "Brak odpowiedzi; \nsprawdź, czy zmienił się tryb IP lub USB.",
+                "tt": "URUCHOM PONOWNIE URZĄDZENIE"
+            },
+            "mc": {
+                "mi": "Obsługiwane jest więcej niż jedno urządzenie o dokładnie takiej konfiguracji. \nMusisz wybrać swoje urządzenie.",
+                "tt": "Wybierz model swojego urządzenia"
+            }
+        },
+        "zb": {
+            "dtc": "Koordynator",
+            "dtr": "Routera",
+            "efr": "Błąd podczas pobierania informacji o oprogramowaniu sprzętowym<br>Sprawdź swoją sieć!",
+            "ncf": "Brak dostępnego oprogramowania sprzętowego koordynatora.",
+            "nrf": "Brak dostępnego oprogramowania sprzętowego routera.",
+            "ot": "Aktualizacja Zigbee OTA",
+            "rfm": "Pobieram informacje o oprogramowaniu sprzętowym...",
+            "dtt": "Otwórz wątek",
+            "ntf": "Brak oprogramowania sprzętowego Thread.",
+            "cte": "Kliknij, aby rozwinąć informacje"
+        },
+        "kw": {
+            "msg": "Dzięki tej funkcji możesz pozostawić jeden z kanałów komunikacji aktywnym i mieć dostęp do interfejsu WWW. \nUrządzenie samo wybierze dostępny kanał według priorytetu: WIFI, ETHERNET, WIFI AP"
+        },
+        "ss": {
+            "msg": "Nowe parametry zostały zapisane.",
+            "tt": "USTAWIENIA ZAPISANE"
+        },
+        "zg": {
+            "fu": {
+                "f": "Zamierzam flashować: {{file}}",
+                "fn": "Flashowanie pomyślnie!",
+                "nv": "Nowa wersja: {{ver}}",
+                "st": "Uruchamianie lampy błyskowej CC2652...",
+                "er": "Wymazywanie zakończone"
+            }
+        }
+    },
+    "l": {
+        "ab": "O",
+        "ge": "Ogólny",
+        "lo": "Wyloguj",
+        "mq": "MQTT",
+        "ne": "Sieć",
+        "se": "Bezpieczeństwo",
+        "st": "Status",
+        "to": "Narzędzia",
+        "vp": "VPN",
+        "ua": "UART-y"
+    },
+    "p": {
+        "ge": {
+            "host": {
+                "n": "Nazwa hosta",
+                "ph": "Uzyskaj dostęp do urządzenia przez sieć, używając tej nazwy.local",
+                "tt": "Litery i cyfry łacińskie, bez spacji"
+            },
+            "kw": "Zachowaj sieć i serwer WWW",
+            "led": {
+                "desc": "Konfiguracja diody LED",
+                "dis": "Całkowite wyłączenie",
+                "mode": "Dioda trybu pracy",
+                "night": "Tryb nocny – sterowanie diodami LED w oparciu o czas",
+                "pwr": "Dioda zasilania"
+            },
+            "ntp": {
+                "desc": "Konfiguracja NTP",
+                "server": {
+                    "n": "Serwer NTP",
+                    "ph": "basen.ntp.org",
+                    "tt": "Wprowadź prawidłową nazwę domeny"
+                },
+                "zone": "Strefa czasowa"
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "u": {
+                "d": {
+                    "ev": "Codziennie",
+                    "fr": "Piątek",
+                    "mn": "Poniedziałek",
+                    "sa": "Sobota",
+                    "su": "Niedziela",
+                    "th": "Czwartek",
+                    "tt": "Dzień tygodnia",
+                    "tu": "Wtorek",
+                    "wd": "Środa"
+                },
+                "h": "Czas sprawdzania nowego oprogramowania sprzętowego"
+            }
+        },
+        "lo": {
+            "btn": "Witać śpiewem",
+            "lbl": "proszę, zaloguj się",
+            "pt": "Zaloguj się - XZG",
+            "mlo": "Wylogowanie zakończone sukcesem",
+            "mnl": "Musisz się zalogować",
+            "mwc": "Błędne dane uwierzytelniające"
+        },
+        "mq": {
+            "broker": {
+                "n": "Pośrednik",
+                "ph": "Nazwa domeny lub adres IP",
+                "tt": "Wprowadź prawidłową domenę lub adres IP"
+            },
+            "desc": "Konfiguracja MQTT",
+            "disc": {
+                "tt": "💡 Włącz tę opcję dla funkcji wykrywania MQTT Home Assistant",
+                "n": "Włącz Auto Discovery"
+            },
+            "enb": "Włącz tę opcję, aby aktywować MQTT",
+            "interval": {
+                "n": "Interwał",
+                "ph": "Interwał aktualizacji w sekundach",
+                "tt": "Wprowadź częstotliwość wysyłania aktualizacji (w sekundach)"
+            },
+            "pass": {
+                "ph": "Hasło MQTT",
+                "tt": "Wprowadź hasło otrzymane od brokera"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "Numer portu MQTT",
+                "tt": "Wprowadź numer portu (zwykle 1883)"
+            },
+            "topic": {
+                "n": "Temat",
+                "ph": "Temat MQTT",
+                "tt": "Wprowadź temat MQTT urządzenia X/Y/Z lub X/Y lub X. Bez spacji."
+            },
+            "user": {
+                "ph": "Nazwa użytkownika MQTT",
+                "tt": "Wprowadź nazwę użytkownika otrzymaną od brokera"
+            },
+            "reconnect": {
+                "n": "Połącz ponownie",
+                "ph": "Odstęp ponownego połączenia w sekundach",
+                "tt": "Wprowadź szybką próbę ponownego połączenia z brokerem (w sekundach)"
+            },
+            "hd": {
+                "n": "Włącz Auto Custom"
+            }
+        },
+        "ne": {
+            "descEth": "Konfiguracja Ethernetu",
+            "descWifi": "Konfiguracja Wi-Fi",
+            "dhcp": "DHCP",
+            "dns": "Serwer DNS",
+            "gw": "Brama",
+            "ip": "IP",
+            "mask": "Maska",
+            "wifi": {
+                "btn": {
+                    "man": "Wprowadź ręcznie",
+                    "scan": "Skanuj w poszukiwaniu sieci Wi-Fi"
+                },
+                "ch": "Kanał",
+                "rssi": "RSSI",
+                "sc": "Bezpieczeństwo",
+                "ssid": "SSID",
+                "nnf": "Nie znaleziono sieci Wi-Fi",
+                "mode": "Tryb"
+            },
+            "ipv6": "IPv6"
+        },
+        "st": {
+            "dic": {
+                "cs": "rdzenie",
+                "dm": "Model urządzenia",
+                "ef": "Procesor",
+                "efs": "Pamięć",
+                "psr": "PSRAM",
+                "ehs": "Sterta",
+                "et": "Temperatura",
+                "kb": "KiB",
+                "mb": "Mb",
+                "mhz": "MHz",
+                "tt": "Informacje o urządzeniu",
+                "efte": "zewnętrzny",
+                "efti": "wewnętrzny",
+                "efss": "System plików",
+                "ens": "Magazyn NV",
+                "ent": "wpisy",
+                "du": "Czas pracy urządzenia",
+                "lt": "Czas lokalny",
+                "et1": "Temperatura 1 W"
+            },
+            "te": "Ethernet",
+            "tw": "WiFi",
+            "wgc": {
+                "ed": "Adres punktu końcowego",
+                "lip": "Lokalny adres IP",
+                "tt": "WireGuard"
+            },
+            "wc": {
+                "map": "AP",
+                "mcl": "Klient"
+            },
+            "zbc": {
+                "op": "Tryb działania",
+                "opn": "Sieć Zigbee",
+                "opu": "Zigbee-USB",
+                "scc": "Klienci podłączeni do gniazda",
+                "sccn": "Brak połączenia",
+                "su": "Czas połączenia",
+                "sccy": "Tak, {{count}} klientów"
+            },
+            "c": {
+                "fv": "Wersja oprogramowania sprzętowego",
+                "hv": "Wersja sprzętowa"
+            },
+            "zr": {
+                "c": "Koordynator",
+                "r": "Routera",
+                "t": "OtwórzTread"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            }
+        },
+        "to": {
+            "cf": "Wybierz plik...",
+            "czc": "Sprawdź połączenie Zigbee",
+            "czv": "Sprawdź wersję Zigbee",
+            "dt": "Narzędzia do debugowania",
+            "efu": "Plik aktualizacji ESP32",
+            "fb": "Przeglądarka plików",
+            "fm": "Tryb flash",
+            "fr": "Przywrócenie ustawień fabrycznych",
+            "lb": "migający...",
+            "ls": "startowy...",
+            "lt": "Diody LED przełączane",
+            "mode": "Tryb",
+            "pwr": "Zasilanie",
+            "rr": "Ponowne połączenie z routerem",
+            "rst": "Uruchom ponownie",
+            "sc": "Sterowanie systemem",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error"
+                }
+            }
+        },
+        "vp": {
+            "wg": {
+                "ea": "Adres równorzędnego punktu końcowego",
+                "ep": "Port równorzędnego punktu końcowego",
+                "epk": "Klucz publiczny punktu końcowego",
+                "lip": "Adres IP interfejsu lokalnego",
+                "lpk": "Klucz prywatny interfejsu lokalnego",
+                "tt": "Konfiguracja WireGuarda",
+                "aip": "Dozwolone adresy IP",
+                "am": "Dozwolona maska",
+                "lsn": "Podsieć lokalna",
+                "md": "Ustaw jako domyślne",
+                "psk": "Wstępnie udostępniony klucz",
+                "lp": "Port lokalny"
+            }
+        },
+        "zi": {
+            "cfg": {
+                "alarm": "Wygląda na to, że XZG działa w trybie punktu dostępowego (IP 192.168.1.1). \nAdres IP zmieni się po podłączeniu do sieci Ethernet lub Wi-Fi, po czym należy ponownie wygenerować konfigurację.",
+                "dp": "INSERT_DEVICE_PATCH_HERE",
+                "dzl": "Wyłączyć diodę Zigbee?",
+                "ha": "W przypadku Home Assistant: Przejdź do „Ustawienia” → „System” → „Sprzęt” → Wybierz menu z trzema kropkami w prawym górnym rogu → „Cały sprzęt” → Przewiń do ttyUSB i znajdź swój adapter → Skopiuj ścieżkę urządzenia, np. „/dev/ \nttyUSB0\"",
+                "lin": "Lista urządzeń USB w systemie Linux: ls /dev/ttyUSB*",
+                "lxzg": "Lokalizacja XZG",
+                "sel": "Wygeneruj konfigurację dla",
+                "sopm": "Ustaw moc wyjściową na maksymalnie 20",
+                "ss": "Konfiguracja szeregowa",
+                "tt": "Generator konfiguracji"
+            }
+        },
+        "ab": {
+            "c": {
+                "l": "Repozytorium projektu",
+                "m": "Dołącz do nas w ulepszaniu tłumaczenia, ulepszaniu dokumentacji lub kodowaniu nowych funkcji. \n💻",
+                "t": "Brać w czymś udział"
+            },
+            "cm": {
+                "l": "Dołącz do grupy na Telegramie",
+                "m": "Twoje spostrzeżenia, opinie i współpraca są dla nas bezcenne 🤝",
+                "t": "Wspólnota",
+                "d": "Dołącz do społeczności Discord"
+            },
+            "f": {
+                "l": "Skontaktuj się z autorem",
+                "m": "Jeśli masz jakieś pomysły, sugestie lub chcesz pomóc w inny sposób, nie wahaj się: 📬",
+                "t": "Informacja zwrotna"
+            },
+            "l1": "XZG Firmware łączy najlepsze innowacje z",
+            "l2": "poprzednie projekty bramek Zigbee w jedno, kompleksowe rozwiązanie.",
+            "l3": "Koncentrując wysiłki społeczności na udoskonalaniu jednego produktu, XZG ma na celu usprawnienie rozwoju, poprawiając w ten sposób możliwości i wydajność bramek Zigbee. \n🌍",
+            "r": {
+                "l": "Otwórz problem",
+                "m": "Aby zgłosić błąd lub poprosić o funkcję, prosimy: 🐞",
+                "t": "Raport"
+            },
+            "s": {
+                "m": "Wesprzyj ten projekt na jeden z poniższych sposobów: 💖",
+                "t": "Wsparcie"
+            },
+            "w": {
+                "l": "Oficjalna Wiki",
+                "m": "Aby dowiedzieć się więcej o projekcie oprogramowania sprzętowego XZG, odwiedź naszą stronę: 📘",
+                "t": "Wiki"
+            }
+        }
+    },
+    "ts": {
+        "esp": {
+            "ane": {
+                "msg": "Żadne interfejsy sieciowe nie są włączone. \nAby kontynuować, aktywuj co najmniej jeden interfejs.",
+                "tt": "Błąd konfiguracji sieci"
+            },
+            "beta": {
+                "cnt": "Skontaktuj się 🧧",
+                "msg": "Dziękujemy za przetestowanie nowej wersji! 🎢\nNie zapomnij podzielić się swoją opinią 💌",
+                "tt": "Opinia o wersji beta FW"
+            },
+            "upd": {
+                "msg": "Znaleziono nowszą wersję oprogramowania XZG",
+                "tt": "Dostępna aktualizacja ESP32 🚀"
+            }
+        },
+        "zb": {
+            "nzfa": {
+                "tt": "Nie znaleziono oprogramowania sprzętowego"
+            },
+            "upd": {
+                "tt": "Znaleziono nowe oprogramowanie Zigbee 🌟",
+                "msg": "Znaleziono nowszą wersję oprogramowania modułu RCP"
+            }
+        }
+    }
+}

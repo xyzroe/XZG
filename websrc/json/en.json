@@ -1,0 +1,735 @@
+{
+    "l": {
+        "st": "Status",
+        "ge": "General",
+        "ne": "Network",
+        "mq": "MQTT",
+        "vp": "VPN",
+        "se": "Security",
+        "to": "Tools",
+        "ab": "About",
+        "lo": "Logout",
+        "ua": "UARTs",
+        "hw": "Hardware",
+        "lg": "Logs",
+        "mt": "MT",
+        "bl": "BLE proxy",
+        "in": "Integrations",
+        "sy": "Settings"
+    },
+    "p": {
+        "st": {
+            "dic": {
+                "tt": "Device",
+                "dm": "Model",
+                "et": "Temperature",
+                "ef": "Processor",
+                "cs": "cores",
+                "mhz": "MHz",
+                "efs": "Memory",
+                "psr": "PSRAM",
+                "mb": "Mb",
+                "ehs": "Heap",
+                "kb": "KiB",
+                "efti": "internal",
+                "efte": "external",
+                "ens": "NV storage",
+                "ent": "entries",
+                "efss": "File system",
+                "du": "Operating time",
+                "lt": "Local time",
+                "et1": "1W Temperature",
+                "idf": "ESP-IDF version",
+                "gcc": "GCC version",
+                "cpu": "CPU load"
+            },
+            "te": "Ethernet",
+            "tw": "WiFi",
+            "mq": {
+                "since": "Connected for",
+                "traffic": "Messages sent / received"
+            },
+            "wgc": {
+                "tt": "WireGuard",
+                "lip": "Local IP address",
+                "ed": "Endpoint address"
+            },
+            "wc": {
+                "mcl": "Client",
+                "map": "AP"
+            },
+            "zbc": {
+                "op": "Mode",
+                "opn": "Zigbee-Network",
+                "opu": "Zigbee-USB",
+                "scc": "Socket",
+                "sccn": "No connection",
+                "sccy": "{{count}} clients",
+                "su": "Connection time"
+            },
+            "c": {
+                "fv": "Firmware",
+                "hv": "Hardware"
+            },
+            "zr": {
+                "c": "Coordinator",
+                "r": "Router",
+                "t": "OpenTread"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            }
+        },
+        "ge": {
+            "host": {
+                "n": "Device ID",
+                "ph": "Access device over network using this name.local",
+                "tt": "Latin letters and numbers, no spaces"
+            },
+            "kw": "Keep network & web server",
+            "led": {
+                "desc": "LED configuration",
+                "dis": "Full disable",
+                "pwr": "Power LED",
+                "mode": "Work mode LED",
+                "night": "Night mode"
+            },
+            "ntp": {
+                "desc": "NTP",
+                "zone": "Timezone",
+                "server": {
+                    "n": "NTP server",
+                    "ph": "pool.ntp.org",
+                    "tt": "Enter valid domain name"
+                }
+            },
+            "auth": {
+                "desc": "Web login",
+                "en": "Require login for the web interface",
+                "pass": "New password (empty = keep)",
+                "hint": "Browser form or HTTP Basic (curl -u user:pass). Saving signs all sessions out."
+            },
+            "acl": {
+                "desc": "IP access lists",
+                "en": "Enable access lists",
+                "allow": "Whitelist (only these may connect; empty = everybody)",
+                "deny": "Blacklist (always blocked)",
+                "svc": "Applies to services:",
+                "web": "Web interface, API, OTA",
+                "bridge": "TCP serial bridge ports",
+                "ws": "WebSocket / XZG-MT endpoints",
+                "ble": "Bluetooth proxy API (ESPHome)",
+                "hint": "IPv4 addresses or CIDR (192.168.1.0/24), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "dev": "Device",
+            "u": {
+                "h": "New firmware check time",
+                "d": {
+                    "tt": "Day of week",
+                    "ev": "Everyday",
+                    "mn": "Monday",
+                    "tu": "Tuesday",
+                    "wd": "Wednesday",
+                    "th": "Thursday",
+                    "fr": "Friday",
+                    "sa": "Saturday",
+                    "su": "Sunday"
+                },
+                "ai": "Install updates automatically"
+            },
+            "upd": "Firmware update"
+        },
+        "ne": {
+            "descEth": "Ethernet",
+            "dhcp": "DHCP",
+            "ip": "IPv4",
+            "mask": "Subnet",
+            "gw": "Gateway",
+            "dns": "DNS",
+            "descWifi": "Wi-Fi",
+            "ap": "Access point",
+            "apMode": "Mode",
+            "apFb": "Fallback only (no network)",
+            "apOn": "Always on, own network",
+            "apBr": "Always on, bridged to Ethernet",
+            "apSsid": "Network name (empty = device ID)",
+            "apPass": "Password (8+ characters, empty = open)",
+            "apCh": "Channel",
+            "apNote": "Bridge needs Ethernet; clients get addresses from your LAN router. Saving restarts the device.",
+            "apCli": "Clients",
+            "wifi": {
+                "btn": {
+                    "scan": "Scan for Wi-Fi networks",
+                    "man": "Enter manually"
+                },
+                "rssi": "RSSI",
+                "ssid": "SSID",
+                "sc": "Security",
+                "ch": "Channel",
+                "nnf": "WiFi networks not found",
+                "mode": "Mode"
+            },
+            "ipv6": "IPv6"
+        },
+        "zi": {
+            "cfg": {
+                "tt": "Configuration generator",
+                "sel": "Generate for",
+                "alarm": "XZG is operating in access point mode (IP 192.168.1.1). The IP address will change after connecting to Ethernet or Wi-Fi, after which you will need to regenerate the configuration.",
+                "ss": "Serial settings",
+                "lxzg": "Location of XZG",
+                "dzl": "Disable Zigbee led?",
+                "sopm": "Set output power to max 20",
+                "ha": "For Home Assistant: Go to \"Settings\"→\"System\"→\"Hardware\"→Select the 3 dot menu in the upper right corner→\"All Hardware\"→Scroll to ttyUSB and find your adapter→Copy Device path like \"/dev/ttyUSB0\"",
+                "lin": "List of USB devices in Linux: ls  /dev/ttyUSB*",
+                "dp": "INSERT_DEVICE_PATCH_HERE"
+            }
+        },
+        "mq": {
+            "enb": "Enable this to activate MQTT settings",
+            "desc": "MQTT broker",
+            "broker": {
+                "n": "Server",
+                "ph": "Domain name or IP address",
+                "tt": "Enter valid domain or IP"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "MQTT port number",
+                "tt": "Enter the port number (usually 1883)"
+            },
+            "topic": {
+                "n": "Base topic",
+                "ph": "MQTT topic",
+                "tt": "Enter the MQTT topic of device X/Y/Z or X/Y or X. No spaces."
+            },
+            "interval": {
+                "n": "Publish interval",
+                "ph": "Update interval in seconds",
+                "tt": "Enter how often to send updates (in seconds)"
+            },
+            "disc": {
+                "n": "Enable Auto Discovery",
+                "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
+            },
+            "hap": {
+                "n": "Discovery prefix"
+            },
+            "user": {
+                "ph": "Username",
+                "tt": "Enter username from your MQTT server",
+                "n": "Username"
+            },
+            "pass": {
+                "ph": "Password",
+                "tt": "Enter password from your MQTT server",
+                "n": "Password"
+            },
+            "reconnect": {
+                "n": "Reconnect interval",
+                "ph": "Reconnect interval in seconds",
+                "tt": "Enter fast try to reconnect MQTT server (in seconds)"
+            },
+            "hat": "Home Assistant",
+            "hdt": "HOMEd",
+            "hd": {
+                "n": "Enable Auto Custom"
+            },
+            "hp": {
+                "n": "HOMEd topic prefix"
+            }
+        },
+        "vp": {
+            "wg": {
+                "tt": "WireGuard Interface Settings",
+                "lip": "IP address of the local interface",
+                "lpk": "Private key of the local interface",
+                "ea": "Address of the endpoint peer",
+                "epk": "Public key of the endpoint peer",
+                "ep": "Port of the endpoint peer",
+                "lsn": "Local Subnet",
+                "aip": "Allowed IPs",
+                "am": "Allowed Subnet",
+                "md": "Make default",
+                "psk": "Pre-shared key",
+                "lp": "Local port",
+                "peer": "Peer (server)",
+                "kp": "Keepalive, s",
+                "imp": "Import .conf",
+                "iface": "Interface"
+            }
+        },
+        "to": {
+            "sc": "System",
+            "dt": "Debug",
+            "rst": "Restart",
+            "fm": "Flash Mode",
+            "rr": "Router Reconnect",
+            "fr": "Factory reset",
+            "lt": "LEDs toggle",
+            "ls": "starting...",
+            "lb": "blinking...",
+            "pwr": "Power",
+            "mode": "Mode",
+            "czc": "Check Zigbee connect",
+            "czv": "Check Zigbee version",
+            "fb": "File manager",
+            "fbu": "Upload",
+            "fbn": "New folder",
+            "fbr": "Refresh",
+            "fbv": "View",
+            "fbx": "Delete",
+            "fbd": "Delete {{n}}?",
+            "fbw": "{{n}} is part of the web interface. Deleting it can break the UI until the filesystem is flashed again. Delete anyway?",
+            "fbm": "Folder name",
+            "fbe": "File operation failed",
+            "fbs": "{{u}} used of {{t}} ({{f}} free)",
+            "efu": "ESP32 update: local file",
+            "cf": "Select firmware file...",
+            "cs": "Select device config",
+            "bk": "Settings backup",
+            "bkd": "Download backup",
+            "bkr": "Restore from file",
+            "bkh": "All device settings as one JSON file. Contains passwords and keys - keep it private. The device reboots after a restore.",
+            "bkf": "Restore failed",
+            "cd": "Crash dump",
+            "cdn": "No crash dump saved",
+            "cdp": "Crash dump present",
+            "cdt": "task",
+            "cdl": "Last reset",
+            "cdd": "Download",
+            "cdr": "Report issue",
+            "cdc": "Clear",
+            "cdq": "Delete the saved crash dump?",
+            "cdi": "Download coredump.bin first and attach it to the issue. Decode with: idf.py coredump-info -c coredump.bin",
+            "cdf": "Crash dump request failed",
+            "ap": "Firmware slots",
+            "apr": "running",
+            "apb": "next boot",
+            "ape": "empty",
+            "apg": "Boot from this",
+            "apq": "Boot from slot {{l}} and restart the device?",
+            "apf": "Slot switch failed",
+            "apv": "Version",
+            "apd": "Built",
+            "ap_valid": "valid",
+            "ap_new": "new",
+            "ap_pending": "pending verify",
+            "ap_invalid": "invalid",
+            "ap_aborted": "aborted",
+            "ap_undefined": "no state",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error"
+                },
+                "rel": "Releases and versions…",
+                "pre": "pre-release",
+                "nofw": "no firmware for this device",
+                "norel": "No releases found"
+            }
+        },
+        "lo": {
+            "pt": "Login - XZG",
+            "lbl": "Please sign in",
+            "btn": "Sign in",
+            "mnl": "Need to login",
+            "mwc": "Wrong credentials",
+            "mlo": "Logged out success"
+        },
+        "ab": {
+            "l1": "XZG Firmware unifies the best innovations from",
+            "l2": "previous Zigbee gateway projects into a single, comprehensive solution.",
+            "l3": "By focusing the community's efforts on enhancing one product, XZG aims to streamline development, thereby improving the capabilities and efficiency of your Zigbee Gateways. 🌍",
+            "w": {
+                "t": "Wiki",
+                "m": "To learn more about the XZG firmware project, visit our: 📘",
+                "l": "Official Wiki"
+            },
+            "f": {
+                "t": "Feedback",
+                "m": "If you have any ideas, suggestions, or wish to help in other ways, please don't hesitate to: 📬",
+                "l": "Contact the author"
+            },
+            "s": {
+                "m": "Support this project through one of the following ways: 💖",
+                "t": "Support"
+            },
+            "c": {
+                "t": "Contribute",
+                "m": "Join us in improving translating, enhancing documentation, or coding new features. 💻",
+                "l": "Project Repository"
+            },
+            "r": {
+                "t": "Report",
+                "m": "To report a bug or request a feature, please: 🐞",
+                "l": "Open an Issue"
+            },
+            "cm": {
+                "m": "Your insights, feedback, and collaboration are invaluable to us 🤝",
+                "t": "Community",
+                "l": "Join Telegram group",
+                "d": "Join Discord community"
+            }
+        },
+        "lg": {
+            "desc": "System log",
+            "stdout": {
+                "n": "UART0 console",
+                "tt": "Keep ESP_LOG output on the UART0 console"
+            },
+            "level": {
+                "n": "Level",
+                "tt": "Global esp_log_level level for all tags"
+            },
+            "l0": "None",
+            "l1": "Error",
+            "l2": "Warning",
+            "l3": "Info",
+            "l4": "Debug",
+            "l5": "Verbose",
+            "udp": {
+                "n": "UDP"
+            },
+            "tcp": {
+                "n": "TCP (client)"
+            },
+            "http": {
+                "n": "HTTP POST"
+            },
+            "mqtt": {
+                "n": "MQTT"
+            },
+            "sse": {
+                "n": "SSE (browser stream)"
+            },
+            "host": {
+                "n": "Host",
+                "ph": "IP address or hostname",
+                "tt": "IPv4, broadcast, multicast or mDNS hostname"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "Port number",
+                "tt": "TCP/UDP port number"
+            },
+            "url": {
+                "n": "URL",
+                "ph": "http://host:8000",
+                "tt": "HTTP POST endpoint URL"
+            },
+            "topic": {
+                "n": "Topic",
+                "ph": "",
+                "tt": "Empty = <base topic>/log"
+            },
+            "stat": "Status",
+            "heap": "Heap free",
+            "viewer": "Live log viewer",
+            "start": "Start",
+            "stop": "Stop",
+            "mqtthint": "Publishes log lines through the device MQTT connection (MQTT page must be enabled). Empty topic = <base topic>/log.",
+            "ssehint": "Streams the log to browsers: after Enable + Save it is available at http://<device-ip>/log-stream (curl -N or any SSE client). The Live log viewer above uses it.",
+            "viewerhint": "Needs the SSE sink enabled and saved below. Only new log lines appear; a quiet device may show nothing for a while.",
+            "sseconn": "Connecting...",
+            "sseoff": "Cannot connect: enable the SSE sink below and press Save (max 2 viewers at a time).",
+            "stopped": "Stopped",
+            "live": "Live",
+            "clear": "Clear"
+        },
+        "uart": {
+            "u1": "UART 1",
+            "u2": "UART 2",
+            "tcp": {
+                "n": "TCP port",
+                "ph": "1..65535",
+                "tt": "TCP port of the UART bridge (1..65535)"
+            },
+            "same": "UART TCP ports must differ",
+            "traffic": "Traffic",
+            "rc": {
+                "role": "Role",
+                "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+                "raw": "Raw (bridge only)",
+                "zs": "Z-Stack (TI)",
+                "ez": "EZSP (Silabs)",
+                "model": "Chip model",
+                "fw": "Firmware",
+                "proto": "Protocol",
+                "ieee": "IEEE address",
+                "upd": "Updated",
+                "boot": "at boot",
+                "ago": "{{s}} s ago",
+                "unk": "unknown",
+                "nd": "Not detected",
+                "busy": "Busy: a client uses the radio",
+                "wait": "Working…",
+                "idf": "Identify chip",
+                "idtt": "Reads the chip model through the bootloader (the radio restarts)",
+                "idc": "The radio restarts for about 2 seconds to read the chip model through the bootloader. Continue?",
+                "man": "Manual control",
+                "pintt": "Drive this line by hand (on = High, off = Low); runtime only",
+                "act": "active (asserted)",
+                "idle": "idle (released)",
+                "pbusy": "Lines busy: a sequence or flash mode owns them",
+                "nsv": "Save first: the device still uses the stored role",
+                "svid": "Save to identify"
+            }
+        },
+        "hw": {
+            "brd": "Board",
+            "sel": "Board from list",
+            "apply": "Apply",
+            "name": "Name",
+            "vendor": "Vendor",
+            "logo": "Logo (file or URL)",
+            "css": "Custom CSS (file or URL)",
+            "det": "Re-run autodetect",
+            "eth": "Ethernet",
+            "misc": "Buttons, LEDs, sensors",
+            "uart": "UART pins",
+            "plr": "Active level",
+            "btn": "Button",
+            "ledp": "Power LED",
+            "ledm": "Mode LED",
+            "usel": "UART select",
+            "confirm": "Several boards match this hardware. The first one is applied — check the list and confirm or choose another.",
+            "manual": "The board was not recognised. Select it from the list or set the pins manually and save.",
+            "cand": "Matching boards: {{list}}"
+        },
+        "bl": {
+            "desc": "Settings",
+            "enb": "Enable the Bluetooth LE advertisement proxy",
+            "mode": {
+                "n": "Scan mode",
+                "p": "Passive",
+                "a": "Active"
+            },
+            "si": {
+                "n": "Scan interval",
+                "tt": "Scan interval, 0.625 ms units"
+            },
+            "sw": {
+                "n": "Scan window",
+                "tt": "Scan window, 0.625 ms units"
+            },
+            "mc": {
+                "n": "Max connections",
+                "tt": "BLE connections 1..4"
+            },
+            "mcl": {
+                "n": "Max API clients",
+                "tt": "API clients 1..4"
+            },
+            "rssi": {
+                "n": "Min RSSI",
+                "tt": "Drop adverts weaker than this, dBm"
+            },
+            "dd": {
+                "n": "Dedup, ms",
+                "tt": "Suppress identical adverts within this time"
+            },
+            "rate": {
+                "n": "Max rate",
+                "tt": "Max adverts per second"
+            },
+            "bm": {
+                "n": "Batch, ms",
+                "tt": "Batch window; 0 = off"
+            },
+            "allow": {
+                "n": "Allow list",
+                "tt": "MAC allow list, comma separated"
+            },
+            "deny": {
+                "n": "Deny list",
+                "tt": "MAC deny list, comma separated"
+            },
+            "key": {
+                "n": "Noise key",
+                "tt": "Noise key (base64), empty = plaintext",
+                "ph": "Empty = plaintext"
+            },
+            "st": {
+                "t": "Status",
+                "advRate": "Advert rate",
+                "advDropped": "Dropped adverts",
+                "clients": "API clients",
+                "connUsed": "Connections used",
+                "heapMin": "Min free heap, bytes"
+            },
+            "dev": {
+                "mac": "MAC",
+                "name": "Name",
+                "age": "Age"
+            }
+        }
+    },
+    "c": {
+        "user": "Username",
+        "pass": "Password",
+        "save": "Save",
+        "enable": "Enable",
+        "en": "Enabled",
+        "dis": "Disabled",
+        "cancel": "Cancel",
+        "sure": "I'm sure",
+        "ltr": "Later",
+        "drm": "Don't remind",
+        "err": "Error",
+        "ok": "OK",
+        "mode": "Mode",
+        "cst": "Status",
+        "csp": "Speed",
+        "mac": "MAC",
+        "conn": "Connected",
+        "connecting": "Connecting",
+        "disconn": "Disconnected",
+        "init": "Initialized",
+        "host": "Device ID",
+        "inst": "Install",
+        "cc": "Copy to clipboard",
+        "erss": "Error saving settings. Check your network",
+        "ercn": "Error. Check your network",
+        "proj": "Created with ❤️ by",
+        "nc": "No connection",
+        "cl": "Close",
+        "t": {
+            "e": "End time",
+            "s": "Start time"
+        },
+        "cerp": "Events reconnection max retries reached. Refresh page to continue.",
+        "more": "More info",
+        "apply": "Apply",
+        "unsaved": "Unsaved changes"
+    },
+    "md": {
+        "esp": {
+            "rst": {
+                "tt": "RESTART DEVICE",
+                "msg": "Waiting for reboot. Will close automatically.",
+                "nrps": "No response; check if IP or USB mode changed."
+            },
+            "fr": {
+                "tt": "FACTORY RESET WARNING",
+                "msg": "This will erase ALL settings."
+            },
+            "fu": {
+                "tt": "XZG FIRMWARE UPDATE",
+                "lfm": "Updating from local file.",
+                "wm": "It will disconnect ALL socket connections",
+                "wdm": "Waiting for device...",
+                "fri": "Fetching firmware info...",
+                "ucr": "Update complete! Rebooting!",
+                "prgs": "Update: {{per}}%",
+                "gvt": "GitHub releases"
+            },
+            "mc": {
+                "tt": "Select your device model",
+                "mi": "More than one device with exactly your configuration is supported. You need to select your device."
+            }
+        },
+        "zb": {
+            "dtc": "Coordinator",
+            "dtr": "Router",
+            "efr": "Error while retrieving firmware information<br>Check the network!",
+            "ncf": "The coordinator firmware is missing.",
+            "nrf": "The router firmware is missing.",
+            "ot": "Zigbee OTA update",
+            "rfm": "Getting information about the firmware...",
+            "ntf": "The Thread firmware is missing.",
+            "dtt": "OpenThread",
+            "cte": "Click to expand info"
+        },
+        "ss": {
+            "tt": "SETTINGS SAVED",
+            "msg": "New parameters saved."
+        },
+        "kw": {
+            "msg": "This function allows you to leave one of the communication channels active and have access to the web interface. The device itself will select an available channel according to priority: WIFI, ETHERNET, WIFI AP"
+        },
+        "zg": {
+            "fu": {
+                "f": "Going to flash: {{file}}",
+                "fn": "The firmware was successfully installed!",
+                "nv": "New version: {{ver}}",
+                "st": "CC2652 flash is starting...",
+                "er": "Erase finished"
+            }
+        },
+        "dev": {
+            "by": "by "
+        },
+        "devices": {
+            "gallery": "Select your device"
+        }
+    },
+    "ts": {
+        "esp": {
+            "upd": {
+                "tt": "ESP32 update available 🚀",
+                "msg": "A newer version of XZG firmware has been found"
+            },
+            "beta": {
+                "tt": "FW beta feedback",
+                "msg": "Thanks for testing new version! 🎢\nDon't forget to give feedback 💌",
+                "cnt": "Contact 🧧"
+            },
+            "ane": {
+                "tt": "Network Config Error",
+                "msg": "No network interfaces are enabled. Please activate at least one interface to continue."
+            }
+        },
+        "zb": {
+            "nzfa": {
+                "tt": "No firmware found"
+            },
+            "upd": {
+                "tt": "New Zigbee firmware found 🌟",
+                "msg": "A newer version of firmware for the RCP module has been found"
+            }
+        }
+    },
+    "sb": {
+        "eth": "Ethernet",
+        "wifi": "Wi-Fi",
+        "ap": "Access point",
+        "mqtt": "MQTT",
+        "vpn": "VPN (WireGuard)",
+        "ble": "BLE proxy",
+        "u": "UART{{n}} bridge",
+        "log": "Remote logs",
+        "upd": "Update available",
+        "updp": "Updating",
+        "fs": "Web files outdated",
+        "sys": "System",
+        "heap": "Memory",
+        "wait": "connecting…",
+        "flash": "firmware flashing",
+        "cl": "Clients: {{n}}",
+        "sinks": "{{on}} active, {{bad}} with errors"
+    }
+}

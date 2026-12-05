@@ -1,0 +1,412 @@
+{
+    "c": {
+        "cancel": "Cancelar",
+        "cc": "Copiar para área de transferência",
+        "conn": "Conectado",
+        "csp": "Velocidade de conexão",
+        "cst": "Status da conexão",
+        "drm": "Não lembre",
+        "enable": "Habilitar",
+        "ercn": "Erro. \nVerifique sua rede",
+        "erss": "Erro ao salvar as configurações. \nVerifique sua rede",
+        "host": "nome de anfitrião",
+        "init": "Inicializado",
+        "inst": "Instalar",
+        "ltr": "Mais tarde",
+        "mac": "Endereço MAC",
+        "mode": "Modo",
+        "pass": "Senha",
+        "proj": "Criado com ❤️ por",
+        "save": "Salvar",
+        "sure": "Tenho certeza",
+        "user": "Nome de usuário",
+        "ok": "OK",
+        "connecting": "Conectando",
+        "dis": "Desabilitado",
+        "disconn": "Desconectado",
+        "en": "Habilitado",
+        "err": "Erro",
+        "nc": "Sem conexão",
+        "cl": "Fechar",
+        "t": {
+            "e": "Fim do tempo",
+            "s": "Hora de início"
+        },
+        "cerp": "Máximo de tentativas de reconexão de eventos atingido. \nAtualize a página para continuar.",
+        "more": "Mais informações"
+    },
+    "md": {
+        "esp": {
+            "fr": {
+                "msg": "Isso apagará TODAS as configurações.",
+                "tt": "AVISO DE REINICIALIZAÇÃO DE FÁBRICA"
+            },
+            "fu": {
+                "fri": "Buscando informações de firmware...",
+                "gvt": "Lançamentos do GitHub",
+                "lfm": "Atualizando do arquivo local.",
+                "prgs": "Atualização: {{per}}%",
+                "tt": "ATUALIZAÇÃO DE FIRMWARE XZG",
+                "ucr": "Atualização completa! \nReiniciando!",
+                "wdm": "Aguardando dispositivo...",
+                "wm": "Isso desconectará TODAS as conexões de soquete"
+            },
+            "rst": {
+                "msg": "Esperando a reinicialização. \nFechará automaticamente.",
+                "nrps": "Nenhuma resposta; \nverifique se o modo IP ou USB mudou.",
+                "tt": "DISPOSITIVO DE REINÍCIO"
+            },
+            "mc": {
+                "mi": "Mais de um dispositivo com exatamente a sua configuração é suportado. \nVocê precisa selecionar seu dispositivo.",
+                "tt": "Selecione o modelo do seu dispositivo"
+            }
+        },
+        "zb": {
+            "dtc": "Coordenador",
+            "dtr": "Roteador",
+            "efr": "Erro ao buscar informações de firmware<br>Verifique sua rede!",
+            "ncf": "Nenhum firmware de coordenador disponível.",
+            "nrf": "Nenhum firmware de roteador disponível.",
+            "ot": "Atualização Zigbee OTA",
+            "rfm": "Buscando informações de firmware...",
+            "dtt": "OpenThread",
+            "ntf": "O firmware do Thread está faltando.",
+            "cte": "Clique para expandir as informações"
+        },
+        "kw": {
+            "msg": "Esta função permite deixar um dos canais de comunicação ativo e ter acesso à interface web. \nO próprio dispositivo selecionará um canal disponível de acordo com a prioridade: WIFI, ETHERNET, WIFI AP"
+        },
+        "ss": {
+            "msg": "Novos parâmetros salvos.",
+            "tt": "CONFIGURAÇÕES SALVAS"
+        },
+        "zg": {
+            "fu": {
+                "f": "Indo piscar: {{file}}",
+                "fn": "Piscou com sucesso!",
+                "nv": "Nova versão: {{ver}}",
+                "st": "Flash CC2652 iniciando...",
+                "er": "Apagar concluído"
+            }
+        }
+    },
+    "l": {
+        "ab": "Sobre",
+        "ge": "Em geral",
+        "lo": "Sair",
+        "mq": "MQTT",
+        "ne": "Rede",
+        "se": "Segurança",
+        "st": "Status",
+        "to": "Ferramentas",
+        "vp": "VPN",
+        "ua": "UARTs"
+    },
+    "p": {
+        "ge": {
+            "host": {
+                "n": "nome de anfitrião",
+                "ph": "Acesse o dispositivo pela rede usando este nome.local",
+                "tt": "Letras e números latinos, sem espaços"
+            },
+            "kw": "Manter rede",
+            "led": {
+                "desc": "Configuração de LED",
+                "dis": "Desativação total",
+                "mode": "LED de modo de trabalho",
+                "night": "Modo noturno - controle de LEDs baseado em tempo",
+                "pwr": "LED de força"
+            },
+            "ntp": {
+                "desc": "Configuração NTP",
+                "server": {
+                    "n": "Servidor NTP",
+                    "ph": "pool.ntp.org",
+                    "tt": "Insira um nome de domínio válido"
+                },
+                "zone": "Fuso horário"
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "u": {
+                "d": {
+                    "ev": "Diariamente",
+                    "fr": "Sexta-feira",
+                    "mn": "Segunda-feira",
+                    "sa": "Sábado",
+                    "su": "Domingo",
+                    "th": "Quinta-feira",
+                    "tt": "Dia da semana",
+                    "tu": "Terça-feira",
+                    "wd": "Quarta-feira"
+                },
+                "h": "Tempo de verificação do novo firmware"
+            }
+        },
+        "lo": {
+            "btn": "Cante",
+            "lbl": "Por favor, inscreva-se",
+            "pt": "Entrar - XZG",
+            "mlo": "Desconectado com sucesso",
+            "mnl": "Precisa fazer login",
+            "mwc": "Credenciais erradas"
+        },
+        "mq": {
+            "broker": {
+                "n": "Corretor",
+                "ph": "Nome de domínio ou endereço IP",
+                "tt": "Insira um domínio ou IP válido"
+            },
+            "desc": "Configuração MQTT",
+            "disc": {
+                "tt": "💡 Habilite isto para o recurso de descoberta MQTT do Home Assistant",
+                "n": "Habilitar Auto Discovery"
+            },
+            "enb": "Habilite isto para ativar o MQTT",
+            "interval": {
+                "n": "Intervalo",
+                "ph": "Intervalo de atualização em segundos",
+                "tt": "Insira com que frequência enviar atualizações (em segundos)"
+            },
+            "pass": {
+                "ph": "Senha MQTT",
+                "tt": "Digite a senha do seu corretor"
+            },
+            "port": {
+                "n": "Porta",
+                "ph": "Número da porta MQTT",
+                "tt": "Digite o número da porta (geralmente 1883)"
+            },
+            "topic": {
+                "n": "Tema",
+                "ph": "Tópico MQTT",
+                "tt": "Insira o tópico MQTT do dispositivo X/Y/Z ou X/Y ou X. Sem espaços."
+            },
+            "user": {
+                "ph": "Nome de usuário MQTT",
+                "tt": "Digite o nome de usuário do seu corretor"
+            },
+            "reconnect": {
+                "n": "Reconectar",
+                "ph": "Intervalo de reconexão em segundos",
+                "tt": "Digite rápido, tente reconectar o corretor (em segundos)"
+            },
+            "hd": {
+                "n": "Habilitar Auto Custom"
+            }
+        },
+        "ne": {
+            "descEth": "Configuração Ethernet",
+            "descWifi": "Configuração de Wi-Fi",
+            "dhcp": "DHCP",
+            "dns": "Servidor dns",
+            "gw": "Porta de entrada",
+            "ip": "PI",
+            "mask": "mascarar",
+            "wifi": {
+                "btn": {
+                    "man": "Entre manualmente",
+                    "scan": "Procure redes Wi-Fi"
+                },
+                "ch": "Canal",
+                "rssi": "RSSI",
+                "sc": "Segurança",
+                "ssid": "SSID",
+                "nnf": "Redes WiFi não encontradas",
+                "mode": "Modo"
+            },
+            "ipv6": "IPv6"
+        },
+        "st": {
+            "dic": {
+                "cs": "núcleos",
+                "dm": "Modelo do dispositivo",
+                "ef": "Processador",
+                "efs": "Memória",
+                "psr": "PSRAM",
+                "ehs": "Pilha",
+                "et": "Temperatura",
+                "kb": "KiB",
+                "mb": "MB",
+                "mhz": "MHz",
+                "tt": "Informação de dispositivo",
+                "efte": "externo",
+                "efti": "interno",
+                "efss": "Sistema de arquivo",
+                "ens": "Armazenamento NV",
+                "ent": "entradas",
+                "du": "Tempo de atividade do dispositivo",
+                "lt": "Horário local",
+                "et1": "Temperatura 1W"
+            },
+            "te": "Ethernet",
+            "tw": "Wi-fi",
+            "wgc": {
+                "ed": "Endereço do terminal",
+                "lip": "Endereço IP local",
+                "tt": "WireGuard"
+            },
+            "wc": {
+                "map": "PA",
+                "mcl": "Cliente"
+            },
+            "zbc": {
+                "op": "Modo operacional",
+                "opn": "Rede Zigbee",
+                "opu": "Zigbee-USB",
+                "scc": "Cliente de soquete conectado",
+                "sccn": "Sem conexão",
+                "su": "Tempo de conexão",
+                "sccy": "Sim, {{count}} clientes"
+            },
+            "c": {
+                "fv": "Revisão do firmware",
+                "hv": "Versão HW"
+            },
+            "zr": {
+                "c": "Coordenador",
+                "r": "Roteador",
+                "t": "OpenTread"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            }
+        },
+        "to": {
+            "cf": "Escolher arquivo...",
+            "czc": "Verifique a conexão Zigbee",
+            "czv": "Verifique a versão do Zigbee",
+            "dt": "Ferramentas de depuração",
+            "efu": "Atualização do arquivo ESP32",
+            "fb": "Navegador de arquivos",
+            "fm": "Modo de flash",
+            "fr": "Restauração de fábrica",
+            "lb": "piscando...",
+            "ls": "iniciando...",
+            "lt": "LEDs alternam",
+            "mode": "Modo",
+            "pwr": "Poder",
+            "rr": "Reconectar roteador",
+            "rst": "Reiniciar",
+            "sc": "Controle de sistema",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error"
+                }
+            }
+        },
+        "vp": {
+            "wg": {
+                "ea": "Endereço do ponto final",
+                "ep": "Porta do ponto final",
+                "epk": "Chave pública do ponto final",
+                "lip": "Endereço IP da interface local",
+                "lpk": "Chave privada da interface local",
+                "tt": "Configuração do WireGuard",
+                "aip": "IPs permitidos",
+                "am": "Máscara permitida",
+                "lsn": "Sub-rede local",
+                "md": "Tornar padrão",
+                "psk": "Chave Pré-Compartilhada",
+                "lp": "Porta local"
+            }
+        },
+        "zi": {
+            "cfg": {
+                "alarm": "Parece que o XZG funciona em modo ponto de acesso (IP 192.168.1.1). \nO endereço IP mudará após a conexão com Ethernet ou Wi-Fi, após isso a configuração precisará ser gerada novamente.",
+                "dp": "INSERT_DEVICE_PATCH_HERE",
+                "dzl": "Desativar led Zigbee?",
+                "ha": "Para Home Assistant: Vá para \"Configurações\"→\"Sistema\"→\"Hardware\"→Selecione o menu de 3 pontos no canto superior direito→\"Todo o Hardware\"→Role até ttyUSB e encontre seu adaptador→Copiar caminho do dispositivo como \"/dev/ \nttyUSB0\"",
+                "lin": "Listar dispositivos USB no Linux: ls /dev/ttyUSB*",
+                "lxzg": "Localização do XZG",
+                "sel": "Gerar configuração para",
+                "sopm": "Defina a potência de saída para no máximo 20",
+                "ss": "Configuração serial",
+                "tt": "Gerador de configuração"
+            }
+        },
+        "ab": {
+            "c": {
+                "l": "Repositório de Projetos",
+                "m": "Junte-se a nós para melhorar a tradução, aprimorar a documentação ou codificar novos recursos. \n💻",
+                "t": "Contribuir"
+            },
+            "cm": {
+                "l": "Junte-se ao grupo Telegram",
+                "m": "Seus insights, feedback e colaboração são inestimáveis ​​para nós 🤝",
+                "t": "Comunidade",
+                "d": "Junte-se à comunidade Discord"
+            },
+            "f": {
+                "l": "Entre em contato com o autor",
+                "m": "Se você tiver alguma ideia, sugestão ou quiser ajudar de outra forma, não hesite em: 📬",
+                "t": "Opinião"
+            },
+            "l1": "Firmware XZG unifica as melhores inovações de",
+            "l2": "projetos anteriores de gateway Zigbee em uma solução única e abrangente.",
+            "l3": "Ao concentrar os esforços da comunidade no aprimoramento de um produto, a XZG visa agilizar o desenvolvimento, melhorando assim as capacidades e a eficiência dos seus Zigbee Gateways. \n🌍",
+            "r": {
+                "l": "Abra um problema",
+                "m": "Para relatar um bug ou solicitar um recurso, por favor: 🐞",
+                "t": "Relatório"
+            },
+            "s": {
+                "m": "Apoie este projeto de uma das seguintes formas: 💖",
+                "t": "Apoiar"
+            },
+            "w": {
+                "l": "Wiki Oficial",
+                "m": "Para saber mais sobre o projeto de firmware XZG, visite nosso: 📘",
+                "t": "Wikipédia"
+            }
+        }
+    },
+    "ts": {
+        "esp": {
+            "ane": {
+                "msg": "Nenhuma interface de rede está habilitada. \nAtive pelo menos uma interface para continuar.",
+                "tt": "Erro de configuração de rede"
+            },
+            "beta": {
+                "cnt": "Contato 🧧",
+                "msg": "Obrigado por testar a nova versão! 🎢\nNão se esqueça de dar feedback 💌",
+                "tt": "Feedback beta do firmware"
+            },
+            "upd": {
+                "msg": "Uma versão mais recente do firmware XZG foi encontrada",
+                "tt": "Atualização ESP32 disponível 🚀"
+            }
+        },
+        "zb": {
+            "nzfa": {
+                "tt": "Nenhum firmware encontrado"
+            },
+            "upd": {
+                "tt": "Novo firmware Zigbee encontrado 🌟",
+                "msg": "Uma versão mais recente do firmware para o módulo RCP foi encontrada"
+            }
+        }
+    }
+}
