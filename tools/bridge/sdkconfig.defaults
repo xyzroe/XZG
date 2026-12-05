@@ -83,3 +83,6 @@ CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 # TLS handshakes (GitHub chain) run on the main task for several seconds; IDLE0 starvation is expected and harmless
 CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=30
+
+# TLS handshake and the download loop run on the main task: the default 3.5 KB stack overflowed on the first HTTPS request (found on hardware)
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=10240

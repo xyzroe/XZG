@@ -14,6 +14,7 @@ ap.add_argument("--bin", default=os.path.expanduser("~/xzg_development/XZG_esp-i
 ap.add_argument("--port", type=int, default=8080)
 ap.add_argument("--bind", default="0.0.0.0")
 ap.add_argument("--project", default="XZG_esp-idf")
+ap.add_argument("--corrupt-at", type=int, default=-1, help="flip one byte of the served image at this offset (manifest keeps the good SHA-256), for the bad-image test")
 a = ap.parse_args()
 
 data = open(a.bin, "rb").read()
@@ -24,6 +25,10 @@ manifest = {"schema": 1, "chip": "esp32", "ts": int(time.time()), "version": ver
             "app": {"file": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()},
             "fs": {"rev": "none", "file": "littlefs.bin", "size": 8192, "sha256": "0" * 64}}
 mbody = json.dumps(manifest, indent=1).encode()
+served = bytearray(data)
+if a.corrupt_at >= 0:
+    served[a.corrupt_at] ^= 0xFF
+served = bytes(served)
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -32,7 +37,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if path.endswith("/manifest.json"):
             body, ctype = mbody, "application/json"
         elif path.endswith("/" + name):
-            body, ctype = data, "application/octet-stream"
+            body, ctype = served, "application/octet-stream"
         else:
             self.send_error(404)
             return

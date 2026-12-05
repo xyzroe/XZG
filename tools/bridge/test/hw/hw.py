@@ -10,7 +10,7 @@ BR=os.path.expanduser('~/xzg_development/wt-bridge/tools/bridge/build_real/xzg_b
 LEG='/tmp/bridge/hw/XZG_20240914.ota.bin'
 ap=argparse.ArgumentParser(); ap.add_argument('name'); ap.add_argument('--legacy-first',action='store_true')
 ap.add_argument('--cut-regex'); ap.add_argument('--cut-delay',type=float,default=0); ap.add_argument('--no-restore',action='store_true')
-ap.add_argument('--bridge',default=BR); ap.add_argument('--max-min',type=float,default=14); a=ap.parse_args()
+ap.add_argument('--bridge',default=BR); ap.add_argument('--max-min',type=float,default=14); ap.add_argument('--manifest',default=f'http://{LAN}:8099/manifest.json'); a=ap.parse_args()
 LOG=f'/tmp/bridge/hw/{a.name}.log'; T0=time.time()
 def say(m): print(f'[{time.time()-T0:6.0f}s] {m}',flush=True)
 def sh(c,t=900): return subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t)
@@ -48,7 +48,7 @@ if a.legacy_first:
     upload(LEG,'legacy-ota'); wait_http(lambda r:'"VERSION":"20240914"' in r,150,'legacy after ota'); time.sleep(20)
 upload(a.bridge,'bridge')
 for i in range(90):
-    r=http(f'/?manifest=http://{LAN}:8099/manifest.json',2)
+    r=http('/?manifest='+a.manifest,2)
     if r and 'bridge' in r.lower(): say('manifest override sent'); break
     time.sleep(1.5)
 end=time.time()+a.max_min*60; res='timeout'
