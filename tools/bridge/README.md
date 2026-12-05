@@ -9,13 +9,16 @@ is used for that size gate only.
 - `main/legacy_import.{c,h}`: pure mapping layer. `legacy_import_to_json(ops, out)` reads the legacy Preferences namespaces
   (`network-config`, `system-config`, `mqtt-config`, `vpn-config`, `hw-config`) through `struct legacy_kv_ops` and builds the IDF JSON
   blobs (same keys as `main/config.c` / `main/board.c`; absent keys get the IDF defaults). Secrets are never logged:
-  `legacy_import_print_masked()` replaces them with `***`. `legacy_erase_legacy_namespaces()` exists but is NOT called yet.
+  `legacy_import_print_masked()` replaces them with `***`. `legacy_erase_legacy_namespaces()` is called by the bridge once, right before the finisher; `legacy_import_allowed()` is the marker guard (see `MIGRATION.md`).
 - `main/bridge_main.c`: inits NVS, dry-run import, prints the masked JSON, idles. No network, no writes.
 - Mapping notes: IANA `timeZone` is copied as is (IDF `timesync.c` converts); ntpServ1/2 move to network-config; dropped: hostname,
   refreshLogs, upd*/autoIns, zbRole/zbFw, wifiPwr/wifiMode/IPv6, hn*; web login/password is mapped 1:1 (harmless, not required).
   hw-config: board name, eth pins/phy/clk, uart1 pins, baud = serialSpeed/9600, tcpPort = socketPort, role raw, misc pins.
   status 4 if `board_known` callback says the name is in boards.json, else 3 (UI asks to confirm). Legacy phyType index ->
   IDF name (Arduino enum order: LAN8720, TLK110, RTL8201, DP83848, DM9051, KSZ8041, KSZ8081) is **unverified** (no Arduino headers here).
+
+## Settings migration
+See [MIGRATION.md](MIGRATION.md): import guard (`storage/migrated`), one-shot erase of the legacy namespaces before the finisher.
 
 ## Build
     . ~/esp/idf_env_x64.sh
