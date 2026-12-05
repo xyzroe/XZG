@@ -188,6 +188,7 @@ div#main {
   background-color: var(--modal-background-color) !important;
 }
 
+html { scrollbar-gutter: stable; } /* pages with a scrollbar and the full-height MT page (none) centre the container identically */
 body {
   color: var(--text-color) !important;
   background-color: var(--background-color) !important;
