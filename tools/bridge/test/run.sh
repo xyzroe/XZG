@@ -26,3 +26,8 @@ IDF="${IDF_PATH:-$HOME/esp/v6.1.1}"
 cc -std=c11 -w -g -c -I"$IDF/components/esp_rom/include" "$IDF/components/esp_rom/linux/esp_rom_crc.c" -o "$OUT.crc.o"
 cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main test_plan.c ../main/flash_plan.c "$OUT.crc.o" -o "$OUT.plan"
 "$OUT.plan"
+
+# manifest parsing, URL rules, image header checks, state machine (pure)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_manifest.c ../main/manifest.c ../main/bridge_sm.c "$OUT.cjson.o" -o "$OUT.manifest"
+"$OUT.manifest"

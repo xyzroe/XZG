@@ -3,3 +3,4 @@ dependencies:
     version: ">=6.1.0"
   espressif/cjson: "^1.7.19"
   joltwallet/littlefs: "^1.23.1"
+  espressif/lan87xx: "^1.1.0"

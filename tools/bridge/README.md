@@ -1,4 +1,4 @@
-# XZG migration bridge (skeleton)
+# XZG migration bridge
 
 Standalone ESP-IDF project (not part of the normal firmware build). Purpose: OTA migration of legacy XZG (Arduino) devices to
 XZG_esp-idf. Only legacy **layout A** is targeted (nvs 0x9000/0x5000, app0 0x10000/0x140000, app1 0x150000/0x140000,
@@ -65,7 +65,7 @@ written back if 3 retries fail.
 | final image fails first boot | new 6.1.1 rollback bootloader returns to the previous otadata entry | same |
 
 ## Status / not done
-Not covered: WP3 network/stream source, calling `fw_*` from `app_main`, reading `/lfs2/configHw.json` (20240914 file-based hw config), flashing on a real legacy device (all unverified on hardware), CI size gate.
+Not covered: flashing on a real legacy device (everything is unverified on hardware), CI size gate, the image size limit (see WP3b). size gate.
 
 ## WP3a: legacy hardware config (LittleFS) and real-device fixture
 - Legacy 20240914 devices have **no `hw-config` NVS namespace**; the board lives only in LittleFS `/configHw.json`
@@ -81,3 +81,54 @@ Not covered: WP3 network/stream source, calling `fw_*` from `app_main`, reading 
 - Extracting fixtures from a dump: NVS = small python page parser (nvs_tool.py needs py>=3.10); LittleFS = `littlefs-python`
   (`LittleFS(block_size=4096, block_count=size/4096)`, load image into `fs.context.buffer`, mount) in a venv outside the repo.
   Legacy LittleFS: block 4096, volume label /lfs2 (Arduino), littlefs v2.
+
+## WP3b: orchestration (network, HTTPS download, staging, countdown, dry run)
+
+    legacy web "update" -> bridge in the other legacy slot -> reboot
+    BOOT      fw_precheck (table A, 4 MB) -> otadata = bridge slot (power loss reboots the bridge) -> journal PRECHECKED
+    IMPORT    legacy NVS (+ LittleFS /configHw.json, read-only) -> NVS "storage" blobs network-/system-/mqtt-/vpn-/hw-config,
+              each read back; legacy namespaces stay intact (the main fw erases them later)
+    NET       ETH (hw-config eth{}: LAN8720 driver, other PHYs generic; clk 0_IN/0_OUT/16_OUT/17_OUT) and/or Wi-Fi STA,
+              DHCP or static as imported; open AP XZG-BRIDGE-XXXX (192.168.4.1) after 60 s without IP; SNTP; status page on :80
+    FETCH     manifest (schema 1, esp32, app size <= 0x190000, sha256) -> plan -> app streamed: header checks (0xE9, chip esp32,
+              app desc 0xABCD5432, project_name = manifest "project" or XZG_esp-idf), SHA-256 + size vs manifest;
+              real: fw_stage per plan (journal STAGING/STAGED); dry: nothing written. 3 tries, 30 s apart, then FAILED
+    COUNTDOWN marker storage/migrated=<unix ts>; big RU/EN warning (page + UART); 30 s (CONFIG_BRIDGE_COUNTDOWN_S); Cancel
+    FINISH    otadata -> legacy app0 if it survives, journal SAFE_SET, fw_finish (IRAM; table + bootloader from payload/) -> reset
+    terminal  FAILED / CANCELLED / DRY_DONE: legacy intact -> otadata = legacy slot + reboot; else stay in the bridge (reset retries)
+
+Pure logic in `main/manifest.c` (parse, app URL, URL policy, header check) and `main/bridge_sm.c` (transitions); host test
+`test/test_manifest.c` (in `test/run.sh`). ESP files: `net.c`, `fetch.c` (esp_http_client, manual redirect loop, https only
+unless override), `web.c` (GET /, POST /cancel, GET /?manifest=), `bridge_main.c`. Resume: a journal state SAFE_SET..BOOTLOADER
+at boot re-enters `fw_finish` via `fp_resume` (real mode only; `reserved[0]` of the journal record stores the bridge size).
+
+**Cancel:** allowed until the finisher starts. Bridge in app0 overwrites legacy app1 while staging (real mode) -> Cancel then
+keeps the bridge running (page says so). Bridge in app1: legacy app0 survives, but the scratch area 0x330000.. is inside the
+legacy LittleFS (0x290000..0x3F0000), so legacy boots with a damaged FS after a real-mode cancel.
+
+**Dry run** (`CONFIG_BRIDGE_DRY_RUN=y`, default in sdkconfig.defaults; mandatory for the first hardware test): everything runs
+(precheck, otadata -> bridge, import + "storage" blobs + marker, network, manifest, plan print, full download + SHA/header
+checks, warning + countdown) but **no flash write to app/scratch/journal** (deviation from the brief "stage into scratch":
+scratch overlaps the legacy LittleFS, writing it would break the legacy fallback). Then it logs `DRY RUN: would finish` and
+sets otadata back to the legacy slot + reboots. A rejected plan (e.g. bridge too big) is logged and the dry run continues.
+Real run: `idf.py menuconfig` -> XZG migration bridge -> uncheck dry run.
+
+**Manifest URL:** Kconfig `BRIDGE_MANIFEST_URL` (default `https://github.com/xyzroe/XZG_esp-idf/releases/latest/download/manifest.json`;
+"latest" is pinned to `releases/download/<tag>/<file>` for the app). Runtime override (plain http allowed only here): NVS
+namespace `bridge`, key `manifest_url` (string), or open `http://<bridge-ip>/?manifest=http://<host>:8080/manifest.json`
+(saved to NVS, bridge restarts; empty value clears). Local server for the hardware test:
+`tools/bridge/test/serve.py [--bin ../../build/XZG_esp-idf.bin] [--port 8080]` (fake manifest with the real size/sha256).
+Note 2026-12-05: the GitHub `latest/download/manifest.json` URL still returns 404 (no release with a manifest yet).
+
+**TLS:** custom bundle `certs/github_roots.pem` (USERTrust/Sectigo for github.com, ISRG X1/X2 for
+release-assets/objects.githubusercontent.com, DigiCert spare), TLS 1.2 client only; regenerate when GitHub changes CAs.
+
+**Payload:** `tools/bridge/gen_payload.sh [<main build dir>]` copies the target bootloader and partition table into
+`payload/` (embedded via EMBED_FILES). Current (main repo build of 2026-12-02):
+- `bootloader.bin` 25984 B sha256 `cb8b8b3f8d983fa6b977b9c3e7bf9c0f98430c66626aac8b92cf3a4ca192da65`
+- `partition_table.bin` 3072 B sha256 `a48319c64c05d7787cfcc07ade4acb3d335b713fb84126ae43d39d40c70b6290`
+
+**Size: 0xE3600 (931,328 B) - OVER the 0xC0000 design limit** (fits the 0x140000 slot). Wi-Fi libs ~300 KB + PSA/TLS ~130 KB;
+mbedTLS/Wi-Fi/libc trims in sdkconfig.defaults saved ~80 KB, not enough. `fp_make_plan` rejects bridges > FP_BRIDGE_MAX, so a
+real run stops at FETCH. Options (owner decision): raise FP_BRIDGE_MAX to 0x100000 (overlap = 0xB0000 = scratch size exactly;
+needs the WP2 plan/tests re-checked), or drop Wi-Fi STA (ETH-only devices), or drop TLS (browser upload, design V1).
