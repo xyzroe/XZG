@@ -47,6 +47,10 @@ RTS, which stops the chip like a power loss (flash writes in flight are cut the 
 | Finisher reset at +0.55 s (end of bootloader / otadata write) | NO BOOT: RTCWDT reset loop. USB needed |
 | Finisher reset at +0.70 s and later | the finisher had already finished: migrated |
 
+| Corrupted image on the server (one byte flipped, manifest keeps the good SHA-256) | bridge refuses three times (`SHA-256 mismatch`), stays on its status page, nothing destructive was done |
+| HTTPS to github.com (TLS chain, redirect to the CDN) | works after the main task stack was raised to 10 KB (the 3.5 KB default overflowed on the first TLS handshake) |
+| New firmware resets 3x right after start (simulated crash loop, reset 5 s after boot) | bridge retries twice, on the third start it stays in recovery mode (EN/RU page); "Download and reinstall main firmware" restores the app in about 40 s without touching table/bootloader/NVS |
+
 The whole finisher (table, bootloader, otadata) takes about 0.6 s; that is the only unrecoverable window, nothing before
 it loses data or cannot be resumed. Recovery for a board that fell into it: USB flash of the old firmware image or of the
 new full image (settings in NVS at 0x9000 are not touched by the finisher, so a USB flash without erasing NVS keeps them).
@@ -75,3 +79,11 @@ Now (`main/recovery.c`, pure `br_rec_decide`, host test `test/test_recovery.c`),
 - Dry run: no NVS counter write, no otadata change, no flash write (download is verified only); it goes straight to the page.
 - Known limit: the counter is only reset by the bridge (buttons). A main firmware that later rolls back again starts at the
   stored value; the main firmware may erase `bridge/bounce` after it marked itself valid.
+
+### Not covered by the hardware tests
+
+- A full run against a real GitHub release (no release with a `manifest.json` for this repo exists yet; the TLS/redirect path
+  was exercised against an existing legacy release URL and the plain-http LAN manifest server).
+- Ethernet-less / Wi-Fi-only boards, and boards other than the Olizig (the imported pins come from `/configHw.json` or NVS `hw-config`).
+- A legacy device that had `autoIns` or Wi-Fi-only settings; the Olizig test unit had default network, no MQTT.
+- Flash with a different size than 4 MB, ESP32-Solo, secure boot / flash encryption (the bridge checks the chip and table and refuses otherwise).
