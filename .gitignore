@@ -5,3 +5,5 @@ fs_data/*
 bin/*
 managed_components/*
 managed_components
+.openclaw/
+__pycache__/
