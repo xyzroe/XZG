@@ -6,6 +6,7 @@
 #include "freertos/task.h"
 #include "nvs_flash.h"
 #include "legacy_import.h"
+#include "legacy_lfs.h"
 
 static const char *TAG = "bridge";
 
@@ -34,7 +35,21 @@ void app_main(void)
             dump("system-config", r.system);
             dump("mqtt-config", r.mqtt);
             dump("vpn-config", r.vpn);
-            dump("hw-config", r.hw);
+            if (r.hw) {
+                dump("hw-config", r.hw);
+            } else {
+                // 20240914 and older keep the board only in LittleFS /configHw.json
+                static char hwtxt[1024];
+                int n = legacy_lfs_read_hw(hwtxt, sizeof(hwtxt));
+                if (n > 0) {
+                    printf("bridge: no hw-config in NVS, read /configHw.json (%d bytes)\n", n);
+                    cJSON *hw = legacy_hw_from_json(hwtxt, legacy_nvs_ops());
+                    dump("hw-config (from configHw.json)", hw);
+                    cJSON_Delete(hw);
+                } else {
+                    printf("bridge: hw-config: absent in NVS, configHw.json unavailable (%d) -> IDF autodetect\n", n);
+                }
+            }
             legacy_import_free(&r);
         }
     }

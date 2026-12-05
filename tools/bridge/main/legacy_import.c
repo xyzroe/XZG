@@ -319,6 +319,77 @@ static cJSON *map_hw(const struct legacy_kv_ops *ops, struct legacy_import_resul
     return o;
 }
 
+// configHw.json (legacy LittleFS file, 20240914 shape: flat keys identical to the old hw-config NVS keys) -> IDF hw-config.
+// Serves the hw-config namespace from the parsed JSON; every other namespace (system-config: serialSpeed, socketPort,
+// tempOffset) is delegated to base (may be NULL -> defaults).
+struct hwjson_ctx {
+    const cJSON *j;
+    const struct legacy_kv_ops *base;
+};
+
+static const cJSON *hj_item(struct hwjson_ctx *c, const char *key)
+{
+    return cJSON_GetObjectItemCaseSensitive((cJSON *)c->j, key);
+}
+
+static int hj_str(void *x, const char *ns, const char *k, char *o, size_t n)
+{
+    struct hwjson_ctx *c = x;
+    if (strcmp(ns, LEGACY_NS_HW)) return c->base ? c->base->get_str(c->base->ctx, ns, k, o, n) : -1;
+    const cJSON *it = hj_item(c, k);
+    if (!cJSON_IsString(it) || !it->valuestring) return -1;
+    strncpy(o, it->valuestring, n - 1);
+    o[n - 1] = 0;
+    return 0;
+}
+
+static int hj_i32(void *x, const char *ns, const char *k, int32_t *o)
+{
+    struct hwjson_ctx *c = x;
+    if (strcmp(ns, LEGACY_NS_HW)) return c->base ? c->base->get_i32(c->base->ctx, ns, k, o) : -1;
+    const cJSON *it = hj_item(c, k);
+    if (!cJSON_IsNumber(it)) return -1;
+    *o = (int32_t)it->valuedouble;
+    return 0;
+}
+
+static int hj_u8(void *x, const char *ns, const char *k, uint8_t *o)
+{
+    struct hwjson_ctx *c = x;
+    return (strcmp(ns, LEGACY_NS_HW) && c->base) ? c->base->get_u8(c->base->ctx, ns, k, o) : -1;
+}
+
+static int hj_u32(void *x, const char *ns, const char *k, uint32_t *o)
+{
+    struct hwjson_ctx *c = x;
+    return (strcmp(ns, LEGACY_NS_HW) && c->base) ? c->base->get_u32(c->base->ctx, ns, k, o) : -1;
+}
+
+static int hj_ns(void *x, const char *ns)
+{
+    struct hwjson_ctx *c = x;
+    return strcmp(ns, LEGACY_NS_HW) ? (c->base ? c->base->ns_exists(c->base->ctx, ns) : 0) : 1;
+}
+
+static int hj_known(void *x, const char *b)
+{
+    struct hwjson_ctx *c = x;
+    return c->base && c->base->board_known && c->base->board_known(c->base->ctx, b);
+}
+
+cJSON *legacy_hw_from_json(const char *json, const struct legacy_kv_ops *base)
+{
+    if (!json) return NULL;
+    cJSON *j = cJSON_Parse(json);
+    if (!j) return NULL;
+    struct hwjson_ctx c = {j, base};
+    struct legacy_kv_ops ops = {&c, hj_str, hj_u8, hj_i32, hj_u32, hj_ns, hj_known};
+    struct legacy_import_result dummy = {0};
+    cJSON *hw = map_hw(&ops, &dummy);
+    cJSON_Delete(j);
+    return hw;
+}
+
 void legacy_import_free(struct legacy_import_result *r)
 {
     if (!r) return;
@@ -343,7 +414,7 @@ int legacy_import_to_json(const struct legacy_kv_ops *ops, struct legacy_import_
     return 0;
 }
 
-static const char *secret_keys[] = {"wifiPass", "apPass", "webPass", "pass", "wgLocalPrivKey", "wgPreSharedKey"};
+static const char *secret_keys[] = {"wifiPass", "apPass", "webPass", "pass", "wgLocalPrivKey", "wgPreSharedKey", "hnJoinCode"};
 
 char *legacy_import_print_masked(const cJSON *blob)
 {

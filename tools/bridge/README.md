@@ -66,3 +66,18 @@ written back if 3 retries fail.
 
 ## Status / not done
 Not covered: WP3 network/stream source, calling `fw_*` from `app_main`, reading `/lfs2/configHw.json` (20240914 file-based hw config), flashing on a real legacy device (all unverified on hardware), CI size gate.
+
+## WP3a: legacy hardware config (LittleFS) and real-device fixture
+- Legacy 20240914 devices have **no `hw-config` NVS namespace**; the board lives only in LittleFS `/configHw.json`
+  (flat keys = the old hw-config NVS keys: `board`, `addr`, `pwrPin`, `mdcPin`, `mdiPin`, `phyType`, `clkMode`, `zb*Pin`, `btn*`, `led*`, `uartSel*`).
+- `legacy_hw_from_json(json, base_ops)` (legacy_import.c): same mapping/status rules as the NVS path; `base_ops` supplies
+  system-config values (serialSpeed/socketPort/tempOffset) and `board_known`; NULL -> defaults. Empty board / bad JSON -> NULL (IDF autodetect).
+- `main/legacy_lfs.{c,h}`: `legacy_lfs_read_hw(out, max)` mounts partition label `spiffs` (subtype 0x82) **read-only**
+  (`joltwallet/littlefs`, `read_only=true`, `format_if_mount_failed=false`), reads `/configHw.json`, unmounts. `bridge_main.c` uses it
+  when NVS has no hw-config. Bridge size 0x298C0 (limit 0xC0000).
+- Fixtures `test/fixtures/` (Olizig test device, legacy 20240914; secrets already `***`): `olizig87_nvs.json` (app namespaces only),
+  `olizig87_configHw.json`. `test/test_fixture.c` runs them through the importer (run via `test/run.sh`). Finding: this device has only
+  `system-config` and `vpn-config` in NVS (no network-config/mqtt-config/hw-config); the network blob is still produced from system-config keys.
+- Extracting fixtures from a dump: NVS = small python page parser (nvs_tool.py needs py>=3.10); LittleFS = `littlefs-python`
+  (`LittleFS(block_size=4096, block_count=size/4096)`, load image into `fs.context.buffer`, mount) in a venv outside the repo.
+  Legacy LittleFS: block 4096, volume label /lfs2 (Arduino), littlefs v2.

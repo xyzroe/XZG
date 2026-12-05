@@ -16,6 +16,11 @@ cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$
    test_import.c ../main/legacy_import.c "$OUT.cjson.o" -o "$OUT"
 "$OUT"
 
+# real-device fixture (sanitized Olizig .87 NVS + configHw.json)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_fixture.c ../main/legacy_import.c "$OUT.cjson.o" -o "$OUT.fixture"
+"$OUT.fixture"
+
 # flash plan (pure); otadata CRC checked against IDF's host esp_rom_crc32_le
 IDF="${IDF_PATH:-$HOME/esp/v6.1.1}"
 cc -std=c11 -w -g -c -I"$IDF/components/esp_rom/include" "$IDF/components/esp_rom/linux/esp_rom_crc.c" -o "$OUT.crc.o"

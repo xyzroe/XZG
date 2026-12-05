@@ -42,6 +42,11 @@ struct legacy_import_result {
 int legacy_import_to_json(const struct legacy_kv_ops *ops, struct legacy_import_result *out);
 void legacy_import_free(struct legacy_import_result *r);
 
+// Legacy configHw.json text (LittleFS /configHw.json, used when NVS has no hw-config namespace) -> IDF hw-config blob.
+// base: optional kv ops for system-config values (serialSpeed/socketPort/tempOffset) and board_known; NULL -> defaults.
+// Returns a new cJSON (free with cJSON_Delete) or NULL (bad JSON / empty board name -> IDF autodetect).
+cJSON *legacy_hw_from_json(const char *json, const struct legacy_kv_ops *base);
+
 // Printable copy (malloc, caller frees) with secrets (passwords, private/preshared keys) replaced by "***".
 char *legacy_import_print_masked(const cJSON *blob);
 

@@ -1,0 +1,212 @@
+{
+ "system-config/autoIns": {
+  "ns": "system-config",
+  "type": "u8",
+  "value": 0
+ },
+ "system-config/disableLedPwr": {
+  "ns": "system-config",
+  "type": "u8",
+  "value": 0
+ },
+ "system-config/disableLedUSB": {
+  "ns": "system-config",
+  "type": "u8",
+  "value": 0
+ },
+ "system-config/disableWeb": {
+  "ns": "system-config",
+  "type": "u8",
+  "value": 0
+ },
+ "system-config/endHour": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "07:00"
+ },
+ "system-config/fwEnabled": {
+  "ns": "system-config",
+  "type": "u8",
+  "value": 0
+ },
+ "system-config/fwIp": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "0.0.0.0"
+ },
+ "system-config/hostname": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "XZG"
+ },
+ "system-config/nightMode": {
+  "ns": "system-config",
+  "type": "u8",
+  "value": 0
+ },
+ "system-config/ntpServ1": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "pool.ntp.org"
+ },
+ "system-config/ntpServ2": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "time.google.com"
+ },
+ "system-config/refreshLogs": {
+  "ns": "system-config",
+  "type": "i32",
+  "value": 1
+ },
+ "system-config/serialSpeed": {
+  "ns": "system-config",
+  "type": "i32",
+  "value": 115200
+ },
+ "system-config/socketPort": {
+  "ns": "system-config",
+  "type": "i32",
+  "value": 6638
+ },
+ "system-config/startHour": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "23:00"
+ },
+ "system-config/tempOffset": {
+  "ns": "system-config",
+  "type": "i32",
+  "value": 16
+ },
+ "system-config/timeZone": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "Europe/Berlin"
+ },
+ "system-config/updDays": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "*"
+ },
+ "system-config/updHour": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "01:00"
+ },
+ "system-config/webAuth": {
+  "ns": "system-config",
+  "type": "u8",
+  "value": 0
+ },
+ "system-config/webPass": {
+  "ns": "system-config",
+  "type": "str",
+  "value": ""
+ },
+ "system-config/webUser": {
+  "ns": "system-config",
+  "type": "str",
+  "value": ""
+ },
+ "system-config/workMode": {
+  "ns": "system-config",
+  "type": "i32",
+  "value": 0
+ },
+ "system-config/zbFw": {
+  "ns": "system-config",
+  "type": "str",
+  "value": "20240710"
+ },
+ "system-config/zbRole": {
+  "ns": "system-config",
+  "type": "i32",
+  "value": 1
+ },
+ "vpn-config/hnDashUrl": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "default"
+ },
+ "vpn-config/hnEnable": {
+  "ns": "vpn-config",
+  "type": "u8",
+  "value": 0
+ },
+ "vpn-config/hnHostName": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "XZG-C45B"
+ },
+ "vpn-config/hnJoinCode": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": ""
+ },
+ "vpn-config/wgAllowedIP": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "0.0.0.0"
+ },
+ "vpn-config/wgAllowedMask": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "0.0.0.0"
+ },
+ "vpn-config/wgEnable": {
+  "ns": "vpn-config",
+  "type": "u8",
+  "value": 0
+ },
+ "vpn-config/wgEndAddr": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "141.144.201.9"
+ },
+ "vpn-config/wgEndPort": {
+  "ns": "vpn-config",
+  "type": "i32",
+  "value": 51820
+ },
+ "vpn-config/wgEndPubKey": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "***"
+ },
+ "vpn-config/wgLocalGateway": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "0.0.0.0"
+ },
+ "vpn-config/wgLocalIP": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "10.8.0.2"
+ },
+ "vpn-config/wgLocalPort": {
+  "ns": "vpn-config",
+  "type": "i32",
+  "value": 33333
+ },
+ "vpn-config/wgLocalPrivKey": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "***"
+ },
+ "vpn-config/wgLocalSubnet": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "255.255.255.0"
+ },
+ "vpn-config/wgMakeDefault": {
+  "ns": "vpn-config",
+  "type": "u8",
+  "value": 1
+ },
+ "vpn-config/wgPreSharedKey": {
+  "ns": "vpn-config",
+  "type": "str",
+  "value": "***"
+ }
+}
