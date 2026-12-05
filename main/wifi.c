@@ -38,6 +38,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
         {
             esp_wifi_connect();
         }
+        wifi_schedule_ap_fallback(); // STA lost while Ethernet is down too: fallback AP after the grace period
         break;
     case WIFI_EVENT_SCAN_DONE:
         scan_running = false;
@@ -250,6 +251,11 @@ void wifi_schedule_ap_fallback(void)
 {
     const esp_timer_create_args_t args = {.callback = ap_fallback_cb, .name = "ap_fallback"};
     if (!ap_timer && esp_timer_create(&args, &ap_timer) != ESP_OK)
+    {
+        return;
+    }
+    // called at boot and on every link loss at runtime; one pending timer is enough
+    if (vars.apStarted || esp_timer_is_active(ap_timer))
     {
         return;
     }
