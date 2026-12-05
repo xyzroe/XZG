@@ -152,6 +152,7 @@ static cJSON *map_network(const struct legacy_kv_ops *ops, struct legacy_import_
     add_ip(o, &r, "ethDns1", D_DNS1);
     add_ip(o, &r, "ethDns2", D_DNS2);
     acc(out, &r);
+    out->net_found += r.found;
 
     // ntpServ1/2 live in legacy system-config, in IDF network-config
     struct rd s = {ops, LEGACY_NS_SYSTEM, 0, 0};
@@ -165,6 +166,7 @@ static cJSON *map_network(const struct legacy_kv_ops *ops, struct legacy_import_
     add_ip(o, &s, "fwIp", D_ZERO);
     add_ip(o, &s, "fwMask", D_NETWORK_MASK); // fwMask is new in 20261115
     acc(out, &s);
+    out->sys_found += s.found;
     return o;
 }
 
@@ -183,6 +185,7 @@ static cJSON *map_system(const struct legacy_kv_ops *ops, struct legacy_import_r
     // legacy WORK_MODE_NETWORK=0, WORK_MODE_USB=1 == IDF workMode
     cJSON_AddNumberToObject(o, "workMode", rd_i32(&r, "workMode", 0, NULL) ? 1 : 0);
     acc(out, &r);
+    out->sys_found += r.found;
     return o;
 }
 
@@ -405,13 +408,42 @@ int legacy_import_to_json(const struct legacy_kv_ops *ops, struct legacy_import_
 {
     if (!ops || !out) return -1;
     memset(out, 0, sizeof(*out));
+    // A blob is kept only when at least one legacy key was really read for it: otherwise it would be pure defaults
+    // and must never overwrite an existing storage/* blob.
+    int f0;
     // network blob also needs system-config (ntp, web, fw), so build it when either exists
+    f0 = out->keys_found;
     if (has_ns(ops, LEGACY_NS_NETWORK) || has_ns(ops, LEGACY_NS_SYSTEM)) out->network = map_network(ops, out);
+    if (out->net_found + out->sys_found == 0) { cJSON_Delete(out->network); out->network = NULL; }
+    f0 = out->keys_found;
     if (has_ns(ops, LEGACY_NS_SYSTEM)) out->system = map_system(ops, out);
+    if (out->sys_found == 0) { cJSON_Delete(out->system); out->system = NULL; }
+    f0 = out->keys_found;
     if (has_ns(ops, LEGACY_NS_MQTT)) out->mqtt = map_mqtt(ops, out);
+    if (out->keys_found == f0) { cJSON_Delete(out->mqtt); out->mqtt = NULL; }
+    f0 = out->keys_found;
     if (has_ns(ops, LEGACY_NS_VPN)) out->vpn = map_vpn(ops, out);
+    if (out->keys_found == f0) { cJSON_Delete(out->vpn); out->vpn = NULL; }
+    // hw: kept whenever a board name was found (map_hw returns NULL otherwise)
     if (has_ns(ops, LEGACY_NS_HW)) out->hw = map_hw(ops, out);
     return 0;
+}
+
+int legacy_import_allowed(int marker_present)
+{
+    return !marker_present;
+}
+
+int legacy_erase_namespaces(const struct legacy_kv_ops *ops, int (*erase)(void *ctx, const char *ns), void *ctx)
+{
+    static const char *ns[] = {LEGACY_NS_NETWORK, LEGACY_NS_SYSTEM, LEGACY_NS_MQTT, LEGACY_NS_VPN, LEGACY_NS_HW};
+    int n = 0;
+    for (size_t i = 0; i < sizeof(ns) / sizeof(*ns); i++) {
+        if (!has_ns(ops, ns[i])) continue;   // never touch (or create) absent namespaces
+        if (erase(ctx, ns[i]) != 0) return -1;
+        n++;
+    }
+    return n;
 }
 
 static const char *secret_keys[] = {"wifiPass", "apPass", "webPass", "pass", "wgLocalPrivKey", "wgPreSharedKey", "hnJoinCode"};
@@ -493,19 +525,19 @@ const struct legacy_kv_ops *legacy_nvs_ops(void)
     return &nvs_ops;
 }
 
+static int nv_erase_ns(void *c, const char *ns)
+{
+    (void)c;
+    nvs_handle_t h;
+    if (nvs_open(ns, NVS_READWRITE, &h) != ESP_OK) return -1;
+    esp_err_t e = nvs_erase_all(h);
+    if (e == ESP_OK) e = nvs_commit(h);
+    nvs_close(h);
+    return e == ESP_OK ? 0 : -1;
+}
+
 int legacy_erase_legacy_namespaces(void)
 {
-    static const char *ns[] = {LEGACY_NS_NETWORK, LEGACY_NS_SYSTEM, LEGACY_NS_MQTT, LEGACY_NS_VPN, LEGACY_NS_HW};
-    int rc = 0;
-    for (size_t i = 0; i < sizeof(ns) / sizeof(*ns); i++) {
-        nvs_handle_t h;
-        if (nvs_open(ns[i], NVS_READWRITE, &h) != ESP_OK) {
-            rc = -1;
-            continue;
-        }
-        if (nvs_erase_all(h) != ESP_OK || nvs_commit(h) != ESP_OK) rc = -1;
-        nvs_close(h);
-    }
-    return rc;
+    return legacy_erase_namespaces(&nvs_ops, nv_erase_ns, NULL) < 0 ? -1 : 0;   // probes with NVS_READONLY (nv_ns), idempotent
 }
 #endif

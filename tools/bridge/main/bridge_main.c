@@ -85,8 +85,54 @@ static int put_blob(nvs_handle_t h, const char *key, const cJSON *j, char **summ
     return rc;
 }
 
+/* marker present (storage/migrated, u32) -> the migration already ran: legacy namespaces may be erased */
+static bool marker_present(void)
+{
+    nvs_handle_t h;
+    uint32_t v;
+    bool ok = false;
+    if (nvs_open("storage", NVS_READONLY, &h) == ESP_OK) {
+        ok = nvs_get_u32(h, "migrated", &v) == ESP_OK;
+        nvs_close(h);
+    }
+    return ok;
+}
+
+static cJSON *load_blob(nvs_handle_t h, const char *key)
+{
+    size_t len = 0;
+    if (nvs_get_blob(h, key, NULL, &len) != ESP_OK || len < 2) return NULL;
+    char *b = malloc(len);
+    cJSON *j = NULL;
+    if (b && nvs_get_blob(h, key, b, &len) == ESP_OK) j = cJSON_Parse(b);
+    free(b);
+    return j;
+}
+
+/* import skipped: take the network/hw blobs for the bring-up from storage (already migrated) */
+static bool skip_import(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("storage", NVS_READONLY, &h) == ESP_OK) {
+        s_net = load_blob(h, LEGACY_NS_NETWORK);
+        s_hw = load_blob(h, LEGACY_NS_HW);
+        nvs_close(h);
+    }
+    msg("import skipped (already migrated)");
+    return true;
+}
+
+/* one-shot cleanup right before the finisher (legacy is unusable here; idempotent after a reset) */
+static void erase_legacy(void)
+{
+    int n = legacy_erase_legacy_namespaces();
+    msg("legacy settings erase: %s", n ? "FAILED (continuing, harmless leftovers)" : "done");
+    printf("bridge: ERASE_LEGACY %s\n", n ? "failed" : "ok");
+}
+
 static bool do_import(void)
 {
+    if (!legacy_import_allowed(marker_present())) return skip_import();
     struct legacy_import_result r;
     if (legacy_import_to_json(legacy_nvs_ops(), &r) != 0) { msg("legacy import failed"); return false; }
     if (!r.hw) {   /* 20240914 and older: board only in LittleFS /configHw.json (read-only mount) */
@@ -161,6 +207,7 @@ static void try_resume(void)
     printf("bridge: resume from state %d\n", from);
     if (from < FP_ST_SAFE_SET) return;
     warn_uart();
+    erase_legacy();
     esp_err_t e = fw_finish(&p, from, j.staged_crc, tbl_start, bl_start, bl_end - bl_start);
     printf("bridge: resume finisher failed: %s\n", esp_err_to_name(e));
 }
@@ -297,7 +344,6 @@ void app_main(void)
     if (br_sm_terminal(s_sm.st)) terminal();
 
     /* COUNTDOWN with the big warning: the last moment to cancel (legacy firmware is still fully intact) */
-    write_marker();
     warn_uart();
     for (int s = COUNTDOWN_S; s > 0 && !g_br.cancel && s_sm.st == BR_COUNTDOWN; s--) {
         g_br.countdown = s;
@@ -321,6 +367,7 @@ void app_main(void)
 
     /* STAGE: POINT OF NO RETURN (cancel is ignored from here). Real mode with the bridge in app0 overwrites legacy app1. */
     msg("POINT OF NO RETURN: do not power off");
+    if (!DRY) write_marker();   /* blobs are written+verified; marker only at the point of no return (a cancelled run re-imports) */
     while (s_sm.st == BR_STAGE) {
         g_br.cancel = false;
         if (!DRY) {
@@ -346,6 +393,7 @@ void app_main(void)
 
     /* FINISH: safe otadata target, then the IRAM finisher (does not return on success) */
     warn_uart();
+    erase_legacy();   /* image staged+verified, blobs+marker written: erase legacy settings right before the finisher */
     err = plan.fallback_slot ? fw_otadata_select(0, FP_OTA_IMG_VALID) : ESP_OK;   /* legacy app0 while the bridge is overwritten */
     if (err == ESP_OK) {
         journal(FP_ST_SAFE_SET, m.app_size, crc);

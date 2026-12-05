@@ -75,6 +75,10 @@ static struct legacy_kv_ops mk(struct fake *f)
     return o;
 }
 
+struct erlog { const char *ns[8]; int n; int fail_at; };
+static int do_erase(void *c, const char *ns)
+{ struct erlog *l = c; if (l->n == l->fail_at) return -1; l->ns[l->n++] = ns; return 0; }
+
 int main(void)
 {
     // ---- 20240914-style: four namespaces, no hw-config
@@ -146,6 +150,26 @@ int main(void)
     struct fake f4 = {NULL, 0};
     struct legacy_kv_ops o4 = mk(&f4);
     assert(legacy_import_to_json(&o4, &r) == 0);
+    assert(!r.network && !r.system && !r.mqtt && !r.vpn && !r.hw);
+    legacy_import_free(&r);
+
+    // ---- erase: only existing namespaces, never `storage`, idempotent
+    struct erlog lg = {{0}, 0, -1};
+    assert(legacy_erase_namespaces(&o1, do_erase, &lg) == 4);   // t2024: no hw-config
+    for (int i = 0; i < lg.n; i++) assert(strcmp(lg.ns[i], "storage") && strcmp(lg.ns[i], "hw-config"));
+    struct erlog lg4 = {{0}, 0, -1};
+    assert(legacy_erase_namespaces(&o4, do_erase, &lg4) == 0 && lg4.n == 0);   // nothing exists -> nothing erased/created
+    struct erlog lgf = {{0}, 0, 1};
+    assert(legacy_erase_namespaces(&o1, do_erase, &lgf) == -1);
+
+    // ---- marker guard
+    assert(legacy_import_allowed(0) == 1 && legacy_import_allowed(1) == 0);
+
+    // ---- namespace present but no readable key -> no blob (must not overwrite storage/* with defaults)
+    static const struct ent tjunk[] = { B("mqtt-config", "unknownKey", 1), B("vpn-config", "other", 1) };
+    struct fake fj = {tjunk, 2};
+    struct legacy_kv_ops oj = mk(&fj);
+    assert(legacy_import_to_json(&oj, &r) == 0);
     assert(!r.network && !r.system && !r.mqtt && !r.vpn && !r.hw);
     legacy_import_free(&r);
 

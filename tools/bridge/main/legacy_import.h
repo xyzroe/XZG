@@ -36,6 +36,8 @@ struct legacy_import_result {
     cJSON *hw;       // "hw-config" (only when a legacy board name was found)
     int keys_found;  // number of legacy keys that were read
     int keys_total;  // number of legacy keys that were looked up
+    int net_found;   // keys read from network-config
+    int sys_found;   // keys read from system-config (by the network and system mappings)
 };
 
 // Reads the legacy namespaces through ops and builds the IDF blobs. Never writes anything. Returns 0 on success.
@@ -50,11 +52,19 @@ cJSON *legacy_hw_from_json(const char *json, const struct legacy_kv_ops *base);
 // Printable copy (malloc, caller frees) with secrets (passwords, private/preshared keys) replaced by "***".
 char *legacy_import_print_masked(const cJSON *blob);
 
+// Import guard: 0 when the migration marker (storage/migrated) already exists (legacy namespaces may be erased, the
+// import would only produce defaults and overwrite good storage/* blobs).
+int legacy_import_allowed(int marker_present);
+
+// Erases (via erase callback, 0 = ok) only the legacy namespaces that exist according to ops->ns_exists. Returns the
+// number erased, -1 on the first failure. Idempotent. Never touches `storage`.
+int legacy_erase_namespaces(const struct legacy_kv_ops *ops, int (*erase)(void *ctx, const char *ns), void *ctx);
+
 #ifdef ESP_PLATFORM
 // kv ops over the real default NVS partition (read-only).
 const struct legacy_kv_ops *legacy_nvs_ops(void);
-// Erases the legacy namespaces (network/system/mqtt/vpn/hw-config). NOT called by the bridge yet:
-// call only after the IDF blobs were written and verified.
+// Erases the existing legacy namespaces (network/system/mqtt/vpn/hw-config) in the default NVS partition.
+// The bridge calls it right before the finisher, after the IDF blobs were written+verified and the image staged+verified.
 int legacy_erase_legacy_namespaces(void);
 #endif
 
