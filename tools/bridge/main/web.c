@@ -35,7 +35,7 @@ static esp_err_t h_root(httpd_req_t *r)
         }
         dec[j] = 0;
         nvs_handle_t n;
-        if (g_br.st >= BR_STAGE && g_br.st != BR_FAILED) {
+        if (g_br.st >= BR_SELFCOPY && g_br.st != BR_FAILED) {
             httpd_resp_sendstr(r, "too late: staging started (point of no return)");
             return ESP_OK;
         }
@@ -72,7 +72,9 @@ static esp_err_t h_root(httpd_req_t *r)
     httpd_resp_sendstr_chunk(r, "</p><p><b>Firmware:</b> "); esc(r, g_br.version);
     httpd_resp_sendstr_chunk(r, " &nbsp; <b>Manifest:</b> "); esc(r, g_br.manifest_url);
     httpd_resp_sendstr_chunk(r, "</p><p><b>Plan:</b> "); esc(r, g_br.plan);
-    if (g_br.st < BR_STAGE) {   /* before staging the legacy firmware is intact: cancel is always safe */
+    if (g_br.st == BR_SELFCOPY)
+        httpd_resp_sendstr_chunk(r, "</p><p class=w>Copying the bridge to app0 - do not power off (a power loss here only repeats the copy). / Копирование моста в app0 - не выключайте питание.");
+    if (g_br.st <= BR_COUNTDOWN && g_br.legacy_ok) {   /* before the point of no return the legacy firmware is intact */
         httpd_resp_sendstr_chunk(r, "</p><form method=post action=/cancel><button>Cancel / Отмена (boot back to the old firmware, nothing changed)</button></form>");
     } else if (g_br.st <= BR_FINISH) {
         httpd_resp_sendstr_chunk(r, "</p><p class=w>POINT OF NO RETURN - do not power off (the final step can take up to ~1 min). If it is interrupted anyway, the device may end in a reboot loop or boot the old firmware with lost settings; recovery is then by USB flashing. / ТОЧКА НЕВОЗВРАТА - не выключайте питание (последний шаг может длиться до ~1 мин). Если он всё же прервётся, возможны циклические перезагрузки или запуск старой прошивки без настроек; восстановление - прошивка по USB.</p>");
@@ -85,7 +87,7 @@ static esp_err_t h_root(httpd_req_t *r)
 
 static esp_err_t h_cancel(httpd_req_t *r)
 {
-    if (g_br.st < BR_STAGE) g_br.cancel = true;   /* ignored once staging started */
+    if (g_br.st <= BR_COUNTDOWN) g_br.cancel = true;   /* ignored after the point of no return */
     httpd_resp_set_status(r, "303 See Other");
     httpd_resp_set_hdr(r, "Location", "/");
     return httpd_resp_send(r, NULL, 0);

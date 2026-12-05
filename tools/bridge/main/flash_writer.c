@@ -16,6 +16,8 @@
 #include "hal/wdt_hal.h"
 #include "soc/timer_group_struct.h"
 #include "psa/crypto.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "fw";
@@ -130,6 +132,52 @@ esp_err_t fw_stage(const struct fp_plan *p, fw_read_cb cb, void *ctx, const uint
     if (off != p->image_size || ps != PSA_SUCCESS) return ESP_ERR_INVALID_SIZE;
     if (expect_sha && memcmp(sha, expect_sha, 32)) return ESP_ERR_INVALID_CRC;
     return fw_staged_crc(p, out_crc);
+}
+
+static esp_err_t sha_region(uint32_t addr, uint32_t len, uint8_t out[32])
+{
+    psa_crypto_init();
+    psa_hash_operation_t h = PSA_HASH_OPERATION_INIT;
+    if (psa_hash_setup(&h, PSA_ALG_SHA_256) != PSA_SUCCESS) return ESP_FAIL;
+    esp_err_t e = ESP_OK;
+    for (uint32_t o = 0; o < len && e == ESP_OK; o += SEC) {
+        e = esp_flash_read(NULL, s_rb, addr + o, SEC);
+        if (e == ESP_OK) psa_hash_update(&h, s_rb, SEC);
+    }
+    size_t sl = 0;
+    if (psa_hash_finish(&h, out, 32, &sl) != PSA_SUCCESS && e == ESP_OK) e = ESP_FAIL;
+    return e;
+}
+
+esp_err_t fw_selfcopy_check(const struct fp_plan *p, bool *equal)
+{
+    uint8_t a[32], b[32];
+    *equal = false;
+    if (!p->self_copy || !p->bridge_extent || p->bridge_extent > FP_LEG_SLOT_SIZE) return ESP_ERR_INVALID_ARG;
+    esp_err_t e = sha_region(p->orig_slot, p->bridge_extent, a);
+    if (e == ESP_OK) e = sha_region(FP_LEG_APP0, p->bridge_extent, b);
+    if (e == ESP_OK) *equal = !memcmp(a, b, 32);
+    return e;
+}
+
+esp_err_t fw_selfcopy_to_app0(const struct fp_plan *p)
+{
+    bool eq = false;
+    esp_err_t e = fw_selfcopy_check(p, &eq);
+    if (e != ESP_OK) return e;
+    if (eq) { ESP_LOGI(TAG, "self-copy: app0 already holds the bridge (%lu B)", (unsigned long)p->bridge_extent); return ESP_OK; }
+    uint32_t len = p->bridge_extent;
+    ESP_LOGW(TAG, "self-copy: 0x%lx -> 0x%x, %lu B (legacy app0 is overwritten now)", (unsigned long)p->orig_slot, FP_LEG_APP0, (unsigned long)len);
+    for (uint32_t o = 0; o < len; o += SEC) {
+        if (esp_flash_read(NULL, s_buf, p->orig_slot + o, SEC) != ESP_OK) return ESP_FAIL;
+        if ((e = esp_flash_erase_region(NULL, FP_LEG_APP0 + o, SEC)) != ESP_OK) return e;
+        if ((e = write_verify(FP_LEG_APP0 + o, s_buf, SEC)) != ESP_OK) return e;
+        if (o % 0x40000 == 0) ESP_LOGI(TAG, "self-copy: %lu / %lu KB", (unsigned long)(o >> 10), (unsigned long)(len >> 10));
+        if (o % 0x10000 == 0) vTaskDelay(1);   /* let the web server / idle task run */
+    }
+    if ((e = fw_selfcopy_check(p, &eq)) != ESP_OK) return e;
+    ESP_LOGI(TAG, "self-copy: SHA-256 %s", eq ? "equal" : "MISMATCH");
+    return eq ? ESP_OK : ESP_ERR_INVALID_CRC;
 }
 
 esp_err_t fw_otadata_select(int slot, uint32_t state)
@@ -381,7 +429,7 @@ esp_err_t fw_finish(const struct fp_plan *p, enum fp_state from, uint32_t staged
     f.j_addr = FP_JOURNAL + next * FP_JREC_SIZE;
     const enum fp_state js[4] = {FP_ST_COPIED, FP_ST_TABLE, FP_ST_BOOTLOADER, FP_ST_DONE};
     for (int i = 0; i < 4; i++) {
-        struct fp_jrec r = {.state = js[i], .seq = last.seq + 1 + i, .running_slot = p->running_slot,
+        struct fp_jrec r = {.state = js[i], .seq = last.seq + 1 + i, .running_slot = p->orig_slot,
                             .image_size = p->image_size, .staged_crc = staged_crc};
         fp_jrec_encode(&r, (uint8_t *)f_jrec[i]);
     }

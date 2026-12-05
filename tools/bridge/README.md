@@ -33,12 +33,24 @@ is used for that size gate only.
 - **Scratch** = 0x330000..0x3E0000 (target littlefs, 0xB0000): never overlaps dest (0x1A0000..0x330000) nor the journal.
   Only the part of the final image overlapping the *running bridge* is staged; the bridge extent is its image size rounded to
   4 KB (limit 0x100000 -> max staged 0xB0000 = scratch size exactly: S-0x50000 <= 0xB0000). Bridge in app0: no overlap, nothing staged, but staging overwrites legacy app1.
-  Bridge in app1 (0x150000): image bytes 0..0x70000 go to scratch, the rest direct; legacy app0 stays intact as fallback.
+  Bridge in app1 (0x150000): since WP3e it first **copies itself to app0** (see "Self-copy" below) and then follows the
+  app0 plan, so nothing is staged via scratch for either slot (the scratch path stays in the code but is unused). Reason
+  (S2 hardware run): a reset inside the finisher with the bridge in app1 left neither a resumable bridge (dest 0x1A0000..
+  overwrites it) nor a working legacy app0 (damaged LittleFS, board-detect reset loop) -> USB only.
   The main firmware must (re)format littlefs on first boot (scratch content is garbage for it).
 - **Journal**: sector 0x3F0000 (legacy coredump; inside target coredump, which the main fw erases when needed). Append-only 32-byte
   records (magic, state, seq, slot, image size, staged CRC, CRC32); last valid wins; torn records skipped. States:
-  NONE, PRECHECKED, STAGING, STAGED, SAFE_SET, COPIED, TABLE, BOOTLOADER, DONE. Flash truth (table kind, bootloader bytes,
+  NONE, PRECHECKED, SELFCOPYING, SELFCOPIED (app1 only), STAGING, STAGED, SAFE_SET, COPIED, TABLE, BOOTLOADER, DONE. Flash truth (table kind, bootloader bytes,
   staged CRC) overrides the journal in `fp_resume`; unknown table -> nothing is ever written.
+
+### Self-copy (bridge in legacy app1, WP3e)
+After the countdown (point of no return) and before staging: journal SELFCOPYING -> `fw_selfcopy_to_app0()` (bridge
+extent = image size rounded to 4 KB, per-sector erase/write/read-back via esp_flash, caches on, then SHA-256 of 0x150000..
+vs 0x10000.. compared) -> journal SELFCOPIED -> otadata -> app0 -> restart. The copy in app0 boots, sees SELFCOPIED (or a
+later state) and resumes **without countdown** (legacy app0 is gone): import, network, manifest, then staging and the
+finisher exactly as for an app0 bridge (staged 0 B, dest never overlaps app0, finisher resumable via the journal).
+Limits: app0 + extent must stay below dest (0x1A0000) and within the legacy slot (0x140000); FP_BRIDGE_MAX 0x100000 is
+kept as product limit (current bridge 0xE5CA0 dry / 0xE6050 real). Status page: "copying bridge to app0, do not power off".
 
 ### Finisher order: copy -> table -> bootloader -> otadata
 The finisher runs `spi_flash_disable_interrupts_caches_and_other_cpu()` (IRAM, cache_utils.c:122) and then only ROM/IRAM code:
@@ -55,11 +67,14 @@ written back if 3 retries fail.
 ### Power-loss table (what boots if power is lost during the step)
 | step | bridge in app0 | bridge in app1 |
 |---|---|---|
-| precheck, staging, staged | bridge (re-plan, restart stream) | bridge |
-| set safe target | bridge | legacy app0 or bridge (both valid) |
-| overlap copy (COPIED) | n/a (nothing staged) | legacy app0 (bridge is being overwritten) |
+| precheck | bridge (countdown again, legacy intact) | bridge (legacy intact) |
+| self-copy (SELFCOPYING) | n/a | bridge in app1 (otadata unchanged); app0 half-written -> copy redone at once, no countdown |
+| SELFCOPIED, before otadata switch | n/a | bridge in app1: SHA equal -> only otadata switch + restart, else copy redone |
+| after otadata -> app0 | n/a | bridge copy in app0: resumes, no countdown |
+| staging, staged | bridge (re-stage, no countdown) | bridge in app0 (same as left column) |
+| set safe target, finisher copy (no-op) | bridge | bridge in app0 |
 | **table write (~50 ms)** | **brick, USB** | **brick, USB** |
-| after table | bridge (= new app0 0x10000), resumes at TABLE/BOOTLOADER | legacy image in new app0 (FS gone); re-upload bridge |
+| after table | bridge (= new app0 0x10000), resumes at TABLE/BOOTLOADER | same (bridge copy is in app0) |
 | **bootloader write (~150 ms)** | **brick, USB** | **brick, USB** |
 | otadata (DONE) | either entry: final image (state NEW) or previous selection | same |
 | final image fails first boot | new 6.1.1 rollback bootloader returns to the previous otadata entry | same |
@@ -84,9 +99,8 @@ First real run (bridge in app1, overlap 0x96000 B) reset with `rst:0x8 (TG1WDT_S
 ### Reset inside the finisher
 - **Bridge in app0** (bridge intact): the journal still says SAFE_SET/COPIED/TABLE/BOOTLOADER, the bridge boots,
   `try_resume()` classifies the flash and calls `fw_finish` from that state, i.e. it retries automatically.
-- **Bridge in app1** (overlap copy overwrites the bridge, as in the first run): otadata points to the safe target, legacy
-  app0, which is partly overwritten during the copy; it either fails the image check (reboot loop) or boots with a damaged
-  FS/settings. No automatic recovery; USB flashing is needed. The status page now says this in EN/RU.
+- **Bridge in app1**: obsolete since WP3e: the bridge self-copies to app0 before staging, so the finisher always runs
+  from app0 and resumes like the case above. Only the table (~50 ms) and bootloader (~150 ms) windows remain brick windows.
 
 ## Status / not done
 Not covered: flashing on a real legacy device (everything is unverified on hardware), CI size gate, the image size limit (see WP3b). size gate.
@@ -134,11 +148,13 @@ at boot re-enters `fw_finish` via `fp_resume` (real mode only; `reserved[0]` of 
 | State | Cancel | What happens |
 |---|---|---|
 | BOOT, IMPORT, NET, CHECK | yes | nothing written (only otadata/NVS "storage"); boot legacy |
-| COUNTDOWN (30 s) | yes | same: no staging yet, legacy intact (also with the bridge in app0); boot legacy |
-| STAGE | no (ignored) | point of no return. Bridge in app0: legacy app1 is overwritten; failure after 3 tries -> stays in the bridge (reset retries). Bridge in app1: legacy app0 survives, failure -> boot legacy, but the scratch area 0x330000.. lies in the legacy LittleFS (0x290000..0x3F0000), so legacy boots with a damaged FS |
+| COUNTDOWN (30 s) | yes | same: no staging yet, legacy intact (both slots); boot legacy |
+| SELFCOPY (app1 only) | no (ignored) | point of no return: legacy app0 is overwritten by the bridge copy; failure -> stays in the bridge, reset redoes the copy |
+| STAGE | no (ignored) | legacy gone (app1 overwritten by staging, or app0 by the self-copy); failure after 3 tries -> stays in the bridge (reset retries, no countdown) |
 | FINISH | no | IRAM finisher, see the power-loss table |
 
-Journal states are unchanged (PRECHECKED, STAGING, STAGED, SAFE_SET, ...): STAGING is now written only after the countdown.
+STAGING (and for app1 SELFCOPYING) is written only after the countdown. A boot with a journal state SELFCOPYING..COPIED
+resumes without countdown and without "boot legacy" (cancel button hidden); a mismatching journal/slot starts over.
 
 **Dry run** (`CONFIG_BRIDGE_DRY_RUN=y`, default in sdkconfig.defaults; mandatory for the first hardware test): everything runs
 (precheck, otadata -> bridge, import + "storage" blobs + marker, network, manifest, plan print, full download + SHA/header

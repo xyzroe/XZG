@@ -95,6 +95,19 @@ static void t_sm(void)
     CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED);                              /* precheck */
     br_sm_init(&s, 0); s.st = BR_IMPORT;
     CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED);
+    /* app1 bridge: countdown -> self-copy (no cancel) -> stage; failure -> idle (legacy app0 gone) */
+    br_sm_init(&s, 0); s.st = BR_COUNTDOWN; s.self_copy = 1;
+    CHECK(br_sm_step(&s, BR_EV_OK) == BR_SELFCOPY && br_sm_step(&s, BR_EV_CANCEL) == BR_SELFCOPY);
+    CHECK(br_sm_step(&s, BR_EV_OK) == BR_STAGE && !s.legacy_ok);
+    br_sm_init(&s, 0); s.st = BR_SELFCOPY;
+    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED && br_sm_action(&s) == BR_ACT_IDLE);
+    br_sm_init(&s, 1); s.st = BR_COUNTDOWN; s.self_copy = 1;   /* dry run never self-copies */
+    CHECK(br_sm_step(&s, BR_EV_OK) == BR_STAGE);
+    /* resumed after the point of no return: CHECK ok -> STAGE directly (no countdown) */
+    br_sm_init(&s, 0); s.st = BR_CHECK; s.resumed = 1; s.legacy_ok = 0;
+    CHECK(br_sm_step(&s, BR_EV_OK) == BR_STAGE);
+    br_sm_init(&s, 0); s.st = BR_IMPORT;
+    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED);
     CHECK(br_sm_action(&s) == BR_ACT_BOOT_LEGACY && !strcmp(br_sm_name(BR_COUNTDOWN), "countdown") && !strncmp(br_sm_name(BR_STAGE), "stage", 5));
 }
 

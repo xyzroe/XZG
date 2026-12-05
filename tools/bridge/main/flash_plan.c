@@ -12,10 +12,14 @@ int fp_make_plan(uint32_t slot, uint32_t bridge_size, uint32_t image_size, struc
     if (slot != FP_LEG_APP0 && slot != FP_LEG_APP1) return FP_E_SLOT;
     if (bridge_size == 0 || bridge_size > FP_BRIDGE_MAX) return FP_E_BRIDGE;
     if (image_size < 0x100 || image_size > FP_DEST_MAX) return FP_E_SIZE;
+    p->orig_slot = slot;
+    p->self_copy = slot == FP_LEG_APP1;
+    slot = FP_LEG_APP0;                     /* staging always runs from app0 (app1 bridge copies itself there first) */
     p->running_slot = slot;
     p->bridge_extent = up(bridge_size);
     p->image_size = image_size;
-    p->fallback_slot = slot == FP_LEG_APP0 ? 0 : FP_LEG_APP0;   /* app0 bridge: staging destroys legacy app1 */
+    if (p->bridge_extent > FP_LEG_SLOT_SIZE || FP_LEG_APP0 + p->bridge_extent > FP_DEST) return FP_E_BRIDGE;
+    p->fallback_slot = 0;                   /* app0 bridge: staging destroys legacy app1; app1 bridge: self-copy destroyed app0 */
     uint32_t d_lo = FP_DEST, d_hi = FP_DEST + up(image_size), b_lo = slot, b_hi = slot + p->bridge_extent;
     uint32_t lo = d_lo > b_lo ? d_lo : b_lo, hi = d_hi < b_hi ? d_hi : b_hi;
     if (lo < hi) { p->overlap_lo = lo; p->overlap_hi = hi; } else { p->overlap_lo = p->overlap_hi = 0; }
@@ -38,6 +42,8 @@ int fp_make_plan(uint32_t slot, uint32_t bridge_size, uint32_t image_size, struc
     enum fp_boot after_tbl = p->fallback_slot ? FP_BOOT_LEGACY : FP_BOOT_BRIDGE;
     const struct fp_step s[] = {
         {FP_ST_PRECHECKED, keep, keep, 0},
+        {FP_ST_SELFCOPYING, keep, keep, 0},   /* otadata still -> app1 bridge during the copy */
+        {FP_ST_SELFCOPIED, keep, keep, 0},    /* afterwards otadata -> app0 (= bridge copy) */
         {FP_ST_STAGING, keep, keep, 0},
         {FP_ST_STAGED, keep, keep, 0},
         {FP_ST_SAFE_SET, keep, fin, 0},
@@ -46,8 +52,10 @@ int fp_make_plan(uint32_t slot, uint32_t bridge_size, uint32_t image_size, struc
         {FP_ST_BOOTLOADER, FP_BOOT_NONE, after_tbl, 1},
         {FP_ST_DONE, FP_BOOT_FINAL_OR_PREV, FP_BOOT_FINAL_OR_PREV, 1},
     };
-    p->n_steps = (int)(sizeof(s) / sizeof(s[0]));
-    memcpy(p->steps, s, sizeof(s));
+    for (unsigned i = 0; i < sizeof(s) / sizeof(s[0]); i++) {
+        if (!p->self_copy && (s[i].done == FP_ST_SELFCOPYING || s[i].done == FP_ST_SELFCOPIED)) continue;
+        p->steps[p->n_steps++] = s[i];
+    }
     return FP_OK;
 }
 
@@ -102,6 +110,20 @@ int fp_resume(enum fp_state j, const struct fp_plan *p, const struct fp_observed
     }
     /* legacy table A still active: everything up to and incl. the copy is repeatable */
     if (j >= FP_ST_TABLE) return FP_E_STATE;                       /* journal says table written but it is not: corrupt */
+    if (!p->self_copy && (j == FP_ST_SELFCOPYING || j == FP_ST_SELFCOPIED)) return FP_E_STATE;
+    if (p->self_copy) {
+        if (j <= FP_ST_PRECHECKED) return o->running_slot == FP_LEG_APP1 ? (int)j : FP_E_STATE;
+        if (o->running_slot == FP_LEG_APP1) {
+            /* otadata is switched only after SELFCOPIED: app1 still runs while j is SELFCOPYING/SELFCOPIED */
+            if (j > FP_ST_SELFCOPIED) return FP_E_STATE;
+            return j == FP_ST_SELFCOPIED && o->selfcopy_ok ? FP_ST_SELFCOPIED : FP_ST_PRECHECKED;   /* mid-copy: redo */
+        }
+        if (o->running_slot != FP_LEG_APP0 || j == FP_ST_SELFCOPYING) return FP_E_STATE;
+        if (j == FP_ST_SELFCOPIED) return FP_ST_SELFCOPIED;           /* running copy in app0: stage next */
+        if (j == FP_ST_STAGING || (j >= FP_ST_STAGED && !o->staged_crc_ok)) return FP_ST_SELFCOPIED;
+        if (j == FP_ST_COPIED) return FP_ST_SAFE_SET;
+        return (int)j;
+    }
     if (o->running_slot != p->running_slot) return FP_E_STATE;
     if (j == FP_ST_STAGING) return FP_ST_PRECHECKED;               /* restart the stream from offset 0 */
     if (j >= FP_ST_STAGED && !o->staged_crc_ok) return FP_ST_PRECHECKED;

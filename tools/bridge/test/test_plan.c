@@ -53,37 +53,38 @@ static void test_plans(void)
         for (unsigned i = 0; i < sizeof(sizes) / 4; i++) {
             CHECK(fp_make_plan(slot, 0xBF000, sizes[i], &p) == FP_OK);
             check_cover(&p);
-            if (slot == FP_LEG_APP0) { CHECK(p.n_staged == 0 && p.fallback_slot == 0); }
-            else CHECK(p.fallback_slot == FP_LEG_APP0);
-            /* brick windows: only table + bootloader */
-            int none = 0;
-            for (int k = 0; k < p.n_steps; k++) none += p.steps[k].during == FP_BOOT_NONE;
-            CHECK(none == 2);
+            /* both slots: staging from app0, nothing staged via scratch, legacy gone after the point of no return */
+            CHECK(p.n_staged == 0 && p.fallback_slot == 0 && p.running_slot == FP_LEG_APP0 && p.orig_slot == slot);
+            CHECK(p.self_copy == (slot == FP_LEG_APP1) && p.overlap_lo == p.overlap_hi);
+            int none = 0, sc = 0;
+            for (int k = 0; k < p.n_steps; k++) {
+                none += p.steps[k].during == FP_BOOT_NONE;   /* brick windows: only table + bootloader */
+                sc += p.steps[k].done == FP_ST_SELFCOPYING || p.steps[k].done == FP_ST_SELFCOPIED;
+                if (k) CHECK(p.steps[k].done > p.steps[k - 1].done);
+                if (p.steps[k].done <= FP_ST_SELFCOPIED) CHECK(p.steps[k].during == FP_BOOT_BRIDGE && p.steps[k].after == FP_BOOT_BRIDGE);
+            }
+            CHECK(none == 2 && sc == (s ? 2 : 0) && p.n_steps == (s ? 10 : 8));
+            CHECK(p.steps[s ? 3 : 1].done == FP_ST_STAGING);   /* self-copy strictly before staging */
         }
         CHECK(fp_make_plan(slot, 0xBF000, 0x190001, &p) == FP_E_SIZE);
         CHECK(fp_make_plan(slot, FP_BRIDGE_MAX + 1, 1478464, &p) == FP_E_BRIDGE);
+        CHECK(fp_make_plan(slot, 0, 1478464, &p) == FP_E_BRIDGE);
     }
     CHECK(fp_make_plan(0x1A0000, 0x1000, 0x1000, &p) == FP_E_SLOT);
-    fp_make_plan(FP_LEG_APP1, FP_BRIDGE_MAX, 1478464, &p);
-    CHECK(p.overlap_lo == FP_DEST && p.overlap_hi == FP_LEG_APP1 + FP_BRIDGE_MAX);
-    CHECK(p.staged[0].len == 0xB0000 && p.direct[0].img_off == 0xB0000);   /* overlap == scratch size exactly */
-    /* size boundaries: current 0xE3600, limit 0x100000 ok, +1 rejected; scratch never overlaps dest/journal */
-    CHECK(FP_BRIDGE_MAX == 0x100000u && FP_BRIDGE_MAX - 0x50000u == FP_SCRATCH_LEN);   /* arithmetic behind the limit */
-    CHECK(fp_make_plan(FP_LEG_APP1, 0xE3600, 1478464, &p) == FP_OK && p.staged[0].len == 0x94000 && p.overlap_hi - p.overlap_lo <= FP_SCRATCH_LEN);
-    CHECK(fp_make_plan(FP_LEG_APP1, 0x100000, 0x190000, &p) == FP_OK && p.staged[0].len == FP_SCRATCH_LEN);
+    /* size boundaries: limit 0x100000 ok, +1 rejected for both slots; the app0 copy never reaches dest */
+    CHECK(FP_LEG_APP0 + FP_BRIDGE_MAX <= FP_DEST && FP_BRIDGE_MAX <= FP_LEG_SLOT_SIZE);
+    CHECK(fp_make_plan(FP_LEG_APP1, 0x100000, 0x190000, &p) == FP_OK && p.n_staged == 0 && p.bridge_extent == 0x100000);
+    CHECK(fp_make_plan(FP_LEG_APP1, 0xE3601, 1478464, &p) == FP_OK && p.bridge_extent == 0xE4000);   /* 4 KB rounding */
     CHECK(fp_make_plan(FP_LEG_APP1, 0x100001, 1478464, &p) == FP_E_BRIDGE);
     CHECK(fp_make_plan(FP_LEG_APP0, 0x100000, 0x190000, &p) == FP_OK && p.n_staged == 0);
     CHECK(FP_DEST + FP_DEST_MAX <= FP_SCRATCH && FP_SCRATCH + FP_SCRATCH_LEN <= FP_JOURNAL);
-    for (uint32_t bs = 0x1000; bs <= 0x100000; bs += 0xFF1) {   /* every accepted size: overlap fits scratch, staged within it */
+    for (uint32_t bs = 0x1000; bs <= 0x100000; bs += 0xFF1)
         for (int sl = 0; sl < 2; sl++) {
-            uint32_t slot = sl ? FP_LEG_APP1 : FP_LEG_APP0;
-            if (fp_make_plan(slot, bs, 0x190000, &p) != FP_OK) { CHECK(0); continue; }
-            CHECK(p.n_staged == 0 || (p.staged[0].len <= FP_SCRATCH_LEN && p.staged[0].flash_addr == FP_SCRATCH));
+            if (fp_make_plan(sl ? FP_LEG_APP1 : FP_LEG_APP0, bs, 0x190000, &p) != FP_OK) { CHECK(0); continue; }
+            CHECK(p.n_staged == 0 && FP_LEG_APP0 + p.bridge_extent <= FP_DEST);
+            check_cover(&p);
         }
-    }
-    fp_make_plan(FP_LEG_APP1, 0xBF000, 0x40000, &p);   /* image smaller than the overlap */
-    CHECK(p.n_direct == 0 && p.staged[0].len == 0x40000);
-    printf("plans ok: app1 bridge stages 0x%x B, real image %u B\n", 0xB0000, 1478464);
+    printf("plans ok: app1 bridge self-copies to app0, staged 0 B for both slots\n");
 }
 
 static void test_table(void)
@@ -98,31 +99,58 @@ static void test_table(void)
 
 static void test_resume(void)
 {
-    for (int s = 0; s < 2; s++) {
-        struct fp_plan p;
-        uint32_t slot = s ? FP_LEG_APP1 : FP_LEG_APP0;
-        fp_make_plan(slot, 0xBF000, 1478464, &p);
-        for (int j = FP_ST_NONE; j < FP_ST_COUNT; j++) {
-            for (int ok = 0; ok < 2; ok++) {
-                struct fp_observed o = {FP_TABLE_LEGACY_A, 0, (uint8_t)ok, slot};
-                int r = fp_resume((enum fp_state)j, &p, &o);
-                if (j >= FP_ST_TABLE) CHECK(r == FP_E_STATE);
-                else if (j == FP_ST_STAGING || (j >= FP_ST_STAGED && !ok)) CHECK(r == FP_ST_PRECHECKED);
-                else if (j == FP_ST_COPIED) CHECK(r == FP_ST_SAFE_SET);
-                else CHECK(r == j);
-                CHECK(r < FP_ST_TABLE);   /* with table A nothing past the copy is ever skipped */
-                o.table = FP_TABLE_UNKNOWN; CHECK(fp_resume((enum fp_state)j, &p, &o) == FP_E_TABLE);
-                o.table = FP_TABLE_TARGET; o.bootloader_is_new = 0;
-                r = fp_resume((enum fp_state)j, &p, &o);
-                if (slot == FP_LEG_APP0 && ok) CHECK(r == FP_ST_TABLE); else CHECK(r == FP_E_STATE);
-                o.bootloader_is_new = 1;
-                r = fp_resume((enum fp_state)j, &p, &o);
-                if (slot == FP_LEG_APP0 && ok) CHECK(r == FP_ST_BOOTLOADER); else CHECK(r == FP_E_STATE);
-            }
+    /* app0 plan: unchanged rules; self-copy states are invalid */
+    struct fp_plan p;
+    fp_make_plan(FP_LEG_APP0, 0xBF000, 1478464, &p);
+    for (int j = FP_ST_NONE; j < FP_ST_COUNT; j++) {
+        for (int ok = 0; ok < 2; ok++) {
+            struct fp_observed o = {FP_TABLE_LEGACY_A, 0, (uint8_t)ok, FP_LEG_APP0, 0};
+            int r = fp_resume((enum fp_state)j, &p, &o);
+            if (j >= FP_ST_TABLE || j == FP_ST_SELFCOPYING || j == FP_ST_SELFCOPIED) CHECK(r == FP_E_STATE);
+            else if (j == FP_ST_STAGING || (j >= FP_ST_STAGED && !ok)) CHECK(r == FP_ST_PRECHECKED);
+            else if (j == FP_ST_COPIED) CHECK(r == FP_ST_SAFE_SET);
+            else CHECK(r == j);
+            o.table = FP_TABLE_UNKNOWN; CHECK(fp_resume((enum fp_state)j, &p, &o) == FP_E_TABLE);
+            o.table = FP_TABLE_TARGET; o.bootloader_is_new = 0;
+            CHECK(fp_resume((enum fp_state)j, &p, &o) == (ok ? FP_ST_TABLE : FP_E_STATE));
+            o.bootloader_is_new = 1;
+            CHECK(fp_resume((enum fp_state)j, &p, &o) == (ok ? FP_ST_BOOTLOADER : FP_E_STATE));
         }
-        struct fp_observed o = {FP_TABLE_LEGACY_A, 0, 1, slot ^ (FP_LEG_APP0 ^ FP_LEG_APP1)};
-        CHECK(fp_resume(FP_ST_STAGED, &p, &o) == FP_E_STATE);   /* different running slot than the journal plan */
     }
+    struct fp_observed x = {FP_TABLE_LEGACY_A, 0, 1, FP_LEG_APP1, 0};
+    CHECK(fp_resume(FP_ST_STAGED, &p, &x) == FP_E_STATE);   /* different running slot than the journal plan */
+
+    /* app1 plan (self-copy): every journal state x running slot x copy/staged verification */
+    fp_make_plan(FP_LEG_APP1, 0xBF000, 1478464, &p);
+    for (int j = FP_ST_NONE; j < FP_ST_COUNT; j++)
+        for (int run = 0; run < 2; run++)
+            for (int ok = 0; ok < 2; ok++)
+                for (int sc = 0; sc < 2; sc++) {
+                    uint32_t slot = run ? FP_LEG_APP1 : FP_LEG_APP0;
+                    struct fp_observed o = {FP_TABLE_LEGACY_A, 0, (uint8_t)ok, slot, (uint8_t)sc};
+                    int r = fp_resume((enum fp_state)j, &p, &o), want;
+                    if (j >= FP_ST_TABLE) want = FP_E_STATE;
+                    else if (j <= FP_ST_PRECHECKED) want = run ? j : FP_E_STATE;         /* app0 only after the copy */
+                    else if (run) /* still in app1: otadata not switched yet */
+                        want = j > FP_ST_SELFCOPIED ? FP_E_STATE : (j == FP_ST_SELFCOPIED && sc ? FP_ST_SELFCOPIED : FP_ST_PRECHECKED);
+                    else if (j == FP_ST_SELFCOPYING) want = FP_E_STATE;                 /* app0 half-written never booted */
+                    else if (j == FP_ST_SELFCOPIED || j == FP_ST_STAGING || (j >= FP_ST_STAGED && !ok)) want = FP_ST_SELFCOPIED;
+                    else if (j == FP_ST_COPIED) want = FP_ST_SAFE_SET;
+                    else want = j;
+                    if (r != want) printf("  app1 plan j=%d run=%d ok=%d sc=%d: got %d want %d\n", j, run, ok, sc, r, want);
+                    CHECK(r == want);
+                    /* target table: only the app0 copy can be alive; finisher continues from flash truth */
+                    o.table = FP_TABLE_TARGET; o.bootloader_is_new = 1;
+                    r = fp_resume((enum fp_state)j, &p, &o);
+                    CHECK(r == (!run && ok ? FP_ST_BOOTLOADER : FP_E_STATE));
+                }
+    /* mid-copy power loss: journal SELFCOPYING, app1 boots again (otadata untouched) -> redo copy from PRECHECKED */
+    struct fp_observed m = {FP_TABLE_LEGACY_A, 0, 0, FP_LEG_APP1, 0};
+    CHECK(fp_resume(FP_ST_SELFCOPYING, &p, &m) == FP_ST_PRECHECKED);
+    m.selfcopy_ok = 1;   /* SHA mismatch vs match after SELFCOPIED */
+    CHECK(fp_resume(FP_ST_SELFCOPIED, &p, &m) == FP_ST_SELFCOPIED);
+    m.selfcopy_ok = 0;
+    CHECK(fp_resume(FP_ST_SELFCOPIED, &p, &m) == FP_ST_PRECHECKED);
 }
 
 static void test_journal(void)
@@ -138,8 +166,8 @@ static void test_journal(void)
     }
     /* torn write of the next record: half written -> ignored, slot not reused */
     uint8_t tmp[FP_JREC_SIZE]; r.state = 1; fp_jrec_encode(&r, tmp);
-    memcpy(sec + 8 * FP_JREC_SIZE, tmp, 12);
-    CHECK(fp_journal_scan(sec, &last) == 9 && last.state == FP_ST_DONE);
+    memcpy(sec + (FP_ST_COUNT - 1) * FP_JREC_SIZE, tmp, 12);
+    CHECK(fp_journal_scan(sec, &last) == FP_ST_COUNT && last.state == FP_ST_DONE);
 }
 
 static void test_ota(void)

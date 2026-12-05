@@ -39,6 +39,7 @@ extern const uint8_t tbl_end[] asm("_binary_partition_table_bin_end");
 struct br_status g_br = {.countdown = -1, .legacy_ok = true};
 static struct br_sm s_sm;
 static uint32_t s_slot, s_bsize;
+static struct fp_jrec s_j;          /* journal at boot */
 static cJSON *s_net, *s_hw;
 
 static void msg(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -164,6 +165,25 @@ static void try_resume(void)
     printf("bridge: resume finisher failed: %s\n", esp_err_to_name(e));
 }
 
+/* app1 bridge: copy itself to app0 (journal SELFCOPYING -> SELFCOPIED), otadata -> app0, restart. Returns only on failure. */
+static esp_err_t self_copy(const struct fp_plan *p, uint32_t size)
+{
+    esp_err_t e = ESP_OK;
+    bool eq = false;
+    if (s_j.state != FP_ST_SELFCOPIED || fw_selfcopy_check(p, &eq) != ESP_OK || !eq) {
+        journal(FP_ST_SELFCOPYING, size, 0);
+        s_sm.legacy_ok = g_br.legacy_ok = false;
+        msg("copying the bridge to app0 (%lu B) - do not power off", (unsigned long)p->bridge_extent);
+        if ((e = fw_selfcopy_to_app0(p)) != ESP_OK) return e;
+        journal(FP_ST_SELFCOPIED, size, 0);
+    }
+    if ((e = fw_otadata_select(0, FP_OTA_IMG_VALID)) != ESP_OK) return e;
+    msg("bridge copied to app0, restarting from there");
+    vTaskDelay(pdMS_TO_TICKS(500));
+    esp_restart();
+    return ESP_FAIL;
+}
+
 static void terminal(void)
 {
     enum br_act a = br_sm_action(&s_sm);
@@ -188,13 +208,42 @@ void app_main(void)
     if (err != ESP_OK) { msg("nvs_flash_init: %s", esp_err_to_name(err)); s_sm.st = BR_FAILED; terminal(); }
 
     try_resume();
+    int jidx;
+    if (fw_journal_read(&s_j, &jidx) != ESP_OK) s_j.state = FP_ST_NONE;
 
     /* BOOT: precheck (table A, 4 MB, running slot) and point otadata at the bridge so a power loss reboots it */
     err = fw_precheck(&s_slot, &s_bsize);
-    if (err == ESP_OK) err = fw_otadata_select(slot_idx(s_slot), FP_OTA_IMG_VALID);
-    if (err == ESP_OK && !DRY) journal(FP_ST_PRECHECKED, 0, 0);
+    /* past the point of no return (self-copy started or staging started)? then legacy is gone: resume without countdown */
+    bool past = !DRY && err == ESP_OK && s_j.state >= FP_ST_SELFCOPYING && s_j.state < FP_ST_SAFE_SET;
+    if (past && s_j.running_slot == FP_LEG_APP1) {
+        struct fp_plan sp;
+        struct fp_observed o = {.table = FP_TABLE_LEGACY_A, .running_slot = s_slot};
+        int from = FP_E_STATE;
+        if (fp_make_plan(FP_LEG_APP1, s_j.reserved[0], s_j.image_size ? s_j.image_size : 0x100, &sp) == FP_OK) {
+            bool eq = false;
+            o.selfcopy_ok = s_slot == FP_LEG_APP1 && fw_selfcopy_check(&sp, &eq) == ESP_OK && eq;
+            from = fp_resume((enum fp_state)s_j.state, &sp, &o);
+        }
+        printf("bridge: journal %lu (self-copy plan), running 0x%lx -> resume from %d\n", (unsigned long)s_j.state, (unsigned long)s_slot, from);
+        if (from < 0) { past = false; msg("journal/slot mismatch (%d): starting over", from); }
+        else if (s_slot == FP_LEG_APP1) {       /* interrupted copy or otadata switch: redo now, no countdown */
+            s_sm.legacy_ok = g_br.legacy_ok = false;
+            err = self_copy(&sp, s_j.image_size);
+            msg("self-copy redo failed: %s", esp_err_to_name(err));
+            s_sm.st = BR_FAILED; terminal();
+        } else s_bsize = s_j.reserved[0];      /* app0 copy: keep the journal's bridge size and original slot */
+    }
+    if (past) {
+        s_sm.resumed = 1;
+        s_sm.legacy_ok = g_br.legacy_ok = false;
+        if (s_j.running_slot == FP_LEG_APP1) s_slot = FP_LEG_APP1;   /* plan = self-copy plan (staging from app0) */
+        printf("bridge: resuming after the point of no return (journal %lu): no countdown\n", (unsigned long)s_j.state);
+    }
+    if (err == ESP_OK) err = fw_otadata_select(past ? 0 : slot_idx(s_slot), FP_OTA_IMG_VALID);
+    if (err == ESP_OK && !DRY && !past) journal(FP_ST_PRECHECKED, 0, 0);
     if (err != ESP_OK) {
         s_slot = esp_ota_get_running_partition()->address;
+        s_sm.legacy_ok = g_br.legacy_ok = !past;
         msg("precheck failed (%s): nothing written", esp_err_to_name(err));
     }
     g_br.st = br_sm_step(&s_sm, err == ESP_OK ? BR_EV_OK : BR_EV_FAIL);
@@ -234,9 +283,10 @@ void app_main(void)
             if (pe != FP_OK) printf("bridge: DRY RUN: plan REJECTED (%d, bridge %lu B > limit 0x%x?) - a real run would stop here\n",
                                     pe, (unsigned long)s_bsize, FP_BRIDGE_MAX);
             strlcpy(g_br.version, m.version, sizeof g_br.version);
-            snprintf(g_br.plan, sizeof g_br.plan, "bridge 0x%lx (%lu B), image %lu B -> 0x%x, staged %lu B via scratch 0x%x, legacy fallback %s",
-                     (unsigned long)s_slot, (unsigned long)s_bsize, (unsigned long)m.app_size, FP_DEST,
-                     (unsigned long)(plan.n_staged ? plan.staged[0].len : 0), FP_SCRATCH, plan.fallback_slot ? "kept" : "overwritten by staging");
+            snprintf(g_br.plan, sizeof g_br.plan, "bridge 0x%lx (%lu B)%s, image %lu B -> 0x%x, staged %lu B via scratch, legacy %s",
+                     (unsigned long)s_slot, (unsigned long)s_bsize, plan.self_copy ? " -> self-copy to app0 first" : "",
+                     (unsigned long)m.app_size, FP_DEST, (unsigned long)(plan.n_staged ? plan.staged[0].len : 0),
+                     plan.self_copy ? "app0 overwritten by the self-copy" : "app1 overwritten by staging");
             printf("bridge: plan: %s\n", g_br.plan);
             if (fetch_probe_app(app_url, ovr, &m, e, sizeof e) != ESP_OK) msg("app: %s", e);
             else { ok = true; msg("image %s found (%lu B), plan ok; nothing written yet", m.version, (unsigned long)m.app_size); }
@@ -249,14 +299,25 @@ void app_main(void)
     /* COUNTDOWN with the big warning: the last moment to cancel (legacy firmware is still fully intact) */
     write_marker();
     warn_uart();
-    for (int s = COUNTDOWN_S; s > 0 && !g_br.cancel; s--) {
+    for (int s = COUNTDOWN_S; s > 0 && !g_br.cancel && s_sm.st == BR_COUNTDOWN; s--) {
         g_br.countdown = s;
         if (s % 5 == 0 || s <= 5) printf("bridge: POINT OF NO RETURN in %d s - cancel now to keep the old firmware  (%s)\n", s, BR_WARN_EN);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
-    g_br.countdown = -1;
-    g_br.st = br_sm_step(&s_sm, g_br.cancel ? BR_EV_CANCEL : BR_EV_OK);
-    if (br_sm_terminal(s_sm.st)) terminal();
+    if (s_sm.st == BR_COUNTDOWN) {
+        s_sm.self_copy = plan.self_copy;
+        g_br.countdown = -1;
+        g_br.st = br_sm_step(&s_sm, g_br.cancel ? BR_EV_CANCEL : BR_EV_OK);
+        if (br_sm_terminal(s_sm.st)) terminal();
+    }
+
+    /* SELFCOPY (bridge in legacy app1): copy to app0, otadata -> app0, restart; the copy resumes with journal SELFCOPIED */
+    if (s_sm.st == BR_SELFCOPY) {
+        err = self_copy(&plan, m.app_size);
+        msg("self-copy failed (%s): legacy app0 is gone, reset to retry", esp_err_to_name(err));
+        g_br.st = br_sm_step(&s_sm, BR_EV_FAIL);
+        terminal();
+    }
 
     /* STAGE: POINT OF NO RETURN (cancel is ignored from here). Real mode with the bridge in app0 overwrites legacy app1. */
     msg("POINT OF NO RETURN: do not power off");

@@ -19,8 +19,10 @@
 #define FP_SCRATCH       0x330000u /* target littlefs area: free until the main fw formats it; never overlaps DEST */
 #define FP_SCRATCH_LEN   0xB0000u
 #define FP_JOURNAL       0x3F0000u /* legacy coredump sector 0x3F0000 (inside target coredump 0x3E0000..0x400000) */
-#define FP_BRIDGE_MAX    0x100000u /* limit of the bridge image; whole extent treated as live code. Bridge in app1 (0x150000):
-                                      overlap with dest 0x1A0000 = S-0x50000 <= scratch 0xB0000  <=>  S <= 0x100000 (tight) */
+#define FP_BRIDGE_MAX    0x100000u /* limit of the bridge image; whole extent treated as live code. Since WP3e a bridge in app1
+                                      first copies itself to app0 (0x10000..0x110000), so staging always runs from app0 and the
+                                      real limits are app0 + extent <= FP_DEST (S <= 0x190000) and S <= FP_LEG_SLOT_SIZE (0x140000);
+                                      0x100000 is kept as a conservative product limit, no longer the scratch arithmetic */
 
 enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_SCRATCH = -4, FP_E_TABLE = -5, FP_E_STATE = -6 };
 
@@ -28,6 +30,8 @@ enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_
 enum fp_state {
     FP_ST_NONE = 0,      /* nothing done */
     FP_ST_PRECHECKED,    /* table A verified, otadata -> bridge */
+    FP_ST_SELFCOPYING,   /* app1 bridge only: copy of itself to app0 started (legacy app0 is being destroyed) */
+    FP_ST_SELFCOPIED,    /* app1 bridge only: app0 == bridge (SHA-256 read-back); next: otadata -> app0, restart */
     FP_ST_STAGING,       /* image stream started (dest/scratch partially written) */
     FP_ST_STAGED,        /* SHA-256 ok, read-back CRC32 of dest+scratch stored in the journal */
     FP_ST_SAFE_SET,      /* otadata -> safe target for the finisher (legacy app0 when the bridge is overwritten) */
@@ -51,7 +55,9 @@ struct fp_step {
 };
 
 struct fp_plan {
-    uint32_t running_slot, bridge_extent, image_size;
+    uint32_t orig_slot;                     /* slot the bridge was started from (journal running_slot) */
+    uint32_t running_slot, bridge_extent, image_size;   /* running_slot: slot the bridge stages from (app0 after self-copy) */
+    uint8_t self_copy;                      /* 1 = orig_slot app1: copy the bridge to app0 before staging */
     uint32_t fallback_slot;                 /* legacy slot that still holds the legacy fw (0 = destroyed by staging) */
     uint32_t overlap_lo, overlap_hi;        /* dest flash range that overlaps the running bridge (lo==hi: none) */
     int n_direct; struct fp_range direct[2];/* streamed straight to dest */
@@ -59,7 +65,8 @@ struct fp_plan {
     int n_steps; struct fp_step steps[FP_ST_COUNT];
 };
 
-/* running_slot: 0x10000 or 0x150000 (bridge's own partition); bridge_size: running image size (<= FP_BRIDGE_MAX) */
+/* running_slot: 0x10000 or 0x150000 (bridge's own partition at start); bridge_size: image size (<= FP_BRIDGE_MAX).
+   app1: plan = self-copy to app0, then the same staging as for app0 (nothing staged, dest never overlaps the bridge). */
 int fp_make_plan(uint32_t running_slot, uint32_t bridge_size, uint32_t image_size, struct fp_plan *p);
 /* map an image offset to its staging flash address (dest or scratch); 0 on out-of-range */
 uint32_t fp_stage_addr(const struct fp_plan *p, uint32_t img_off);
@@ -76,8 +83,10 @@ struct fp_observed {
     uint8_t bootloader_is_new;  /* bytes at 0x1000 == embedded bootloader */
     uint8_t staged_crc_ok;      /* dest+scratch CRC32 == journal crc */
     uint32_t running_slot;
+    uint8_t selfcopy_ok;        /* app0 holds the bridge image (SHA-256 of both extents equal); only used for self_copy */
 };
-/* returns the journal state to resume FROM (i.e. the next step is the one whose done == ret+1), or FP_E_* */
+/* returns the journal state to resume FROM (the next step is the first plan step whose done > ret), or FP_E_*.
+   Self-copy plan: ret == FP_ST_SELFCOPIED while running from app1 means "only switch otadata to app0 and restart". */
 int fp_resume(enum fp_state journal, const struct fp_plan *p, const struct fp_observed *o);
 
 /* ---- journal: 32-byte append-only records in the FP_JOURNAL sector, last valid record wins ---- */

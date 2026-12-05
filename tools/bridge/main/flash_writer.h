@@ -1,6 +1,7 @@
 // ESP-only flash writer for the migration bridge. Non-destructive staging uses esp_flash_*; the destructive part
 // (overlap copy, table, bootloader, otadata) is one IRAM finisher using ROM esp_rom_spiflash_* with caches off.
 #pragma once
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "esp_err.h"
@@ -20,6 +21,12 @@ esp_err_t fw_journal_append(const struct fp_jrec *r);
 esp_err_t fw_stage(const struct fp_plan *p, fw_read_cb cb, void *ctx, const uint8_t expect_sha[32], uint32_t *out_crc);
 /* CRC32 of the staged image read back from dest/scratch (resume check) */
 esp_err_t fw_staged_crc(const struct fp_plan *p, uint32_t *out_crc);
+/* self-copy (app1 bridge, after the countdown): SHA-256 of the running bridge extent (orig_slot) vs app0 */
+esp_err_t fw_selfcopy_check(const struct fp_plan *p, bool *equal);
+/* copy the running bridge extent (p->bridge_extent, 4 KB rounded) from 0x150000 to app0 0x10000: per sector erase,
+   write, read-back memcmp, then SHA-256 of both extents compared. Skips the write when app0 already equals the bridge
+   (idempotent redo after a power loss). Task context, esp_flash, caches on. Does NOT touch otadata. */
+esp_err_t fw_selfcopy_to_app0(const struct fp_plan *p);
 /* otadata: select ota slot (0/1) of the CURRENT table with `state`; both sectors stay valid (new + previous). */
 esp_err_t fw_otadata_select(int slot, uint32_t state);
 /* standalone writers (esp_flash; used by tests/tools, NOT by the migration which uses the finisher) */
