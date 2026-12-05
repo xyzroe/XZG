@@ -40,6 +40,7 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
     case ETHERNET_EVENT_DISCONNECTED:
         vars.connectedEther = false;
         ESP_LOGI(__func__, "link down");
+        wifi_schedule_ap_fallback(); // cable pulled at runtime: bring the fallback AP up if Wi-Fi is not connected either
         break;
     default:
         break;
