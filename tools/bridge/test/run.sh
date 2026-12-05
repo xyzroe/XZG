@@ -15,3 +15,9 @@ cc -std=c11 -w -g -c -I"$CJ" "$CJ/cJSON.c" -o "$OUT.cjson.o"   # third-party: no
 cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
    test_import.c ../main/legacy_import.c "$OUT.cjson.o" -o "$OUT"
 "$OUT"
+
+# flash plan (pure); otadata CRC checked against IDF's host esp_rom_crc32_le
+IDF="${IDF_PATH:-$HOME/esp/v6.1.1}"
+cc -std=c11 -w -g -c -I"$IDF/components/esp_rom/include" "$IDF/components/esp_rom/linux/esp_rom_crc.c" -o "$OUT.crc.o"
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main test_plan.c ../main/flash_plan.c "$OUT.crc.o" -o "$OUT.plan"
+"$OUT.plan"
