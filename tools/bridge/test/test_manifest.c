@@ -67,24 +67,35 @@ static void t_sm(void)
     struct br_sm s;
     br_sm_init(&s, 1);   /* dry run: full path ends in DRY_DONE, legacy boot */
     CHECK(br_sm_step(&s, BR_EV_OK) == BR_IMPORT && br_sm_step(&s, BR_EV_OK) == BR_NET);
-    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_NET && br_sm_step(&s, BR_EV_OK) == BR_FETCH);
-    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FETCH && br_sm_step(&s, BR_EV_OK) == BR_COUNTDOWN && s.fetch_fails == 0);
+    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_NET && br_sm_step(&s, BR_EV_OK) == BR_CHECK);
+    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_CHECK && br_sm_step(&s, BR_EV_OK) == BR_COUNTDOWN && s.fetch_fails == 0);
+    CHECK(br_sm_step(&s, BR_EV_OK) == BR_STAGE && br_sm_step(&s, BR_EV_CANCEL) == BR_STAGE);   /* point of no return: no cancel */
     CHECK(br_sm_step(&s, BR_EV_OK) == BR_DRY_DONE && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
     CHECK(br_sm_step(&s, BR_EV_OK) == BR_DRY_DONE);                             /* terminal is sticky */
-    br_sm_init(&s, 0);   /* real: countdown -> finish; finisher failure -> failed */
+    br_sm_init(&s, 0);   /* real: countdown -> stage -> finish; finisher failure -> failed */
     s.st = BR_COUNTDOWN;
-    CHECK(br_sm_step(&s, BR_EV_OK) == BR_FINISH && br_sm_step(&s, BR_EV_CANCEL) == BR_FINISH); /* no cancel in finisher */
+    CHECK(br_sm_step(&s, BR_EV_OK) == BR_STAGE && br_sm_step(&s, BR_EV_OK) == BR_FINISH && br_sm_step(&s, BR_EV_CANCEL) == BR_FINISH);
     CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED);
-    br_sm_init(&s, 0); s.st = BR_COUNTDOWN; s.legacy_ok = 0;
-    CHECK(br_sm_step(&s, BR_EV_CANCEL) == BR_CANCELLED && br_sm_action(&s) == BR_ACT_IDLE);  /* legacy overwritten */
-    br_sm_init(&s, 0); s.st = BR_FETCH;
-    for (int i = 0; i < BR_FETCH_TRIES - 1; i++) CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FETCH);
+    /* cancel in CHECK/COUNTDOWN: nothing was written, legacy intact -> boot legacy */
+    br_sm_init(&s, 0); s.st = BR_COUNTDOWN;
+    CHECK(br_sm_step(&s, BR_EV_CANCEL) == BR_CANCELLED && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
+    br_sm_init(&s, 0); s.st = BR_CHECK;
+    CHECK(br_sm_step(&s, BR_EV_CANCEL) == BR_CANCELLED && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
+    /* STAGE failures: retried, then failed; app0 bridge (legacy overwritten) -> idle, app1 bridge -> legacy */
+    br_sm_init(&s, 0); s.st = BR_STAGE; s.legacy_ok = 0;
+    for (int i = 0; i < BR_FETCH_TRIES - 1; i++) CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_STAGE);
+    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED && br_sm_action(&s) == BR_ACT_IDLE);
+    br_sm_init(&s, 0); s.st = BR_STAGE;
+    for (int i = 0; i < BR_FETCH_TRIES; i++) br_sm_step(&s, BR_EV_FAIL);
+    CHECK(s.st == BR_FAILED && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
+    br_sm_init(&s, 0); s.st = BR_CHECK;
+    for (int i = 0; i < BR_FETCH_TRIES - 1; i++) CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_CHECK);
     CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
     br_sm_init(&s, 0);
     CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED);                              /* precheck */
     br_sm_init(&s, 0); s.st = BR_IMPORT;
     CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED);
-    CHECK(br_sm_action(&s) == BR_ACT_BOOT_LEGACY && !strcmp(br_sm_name(BR_COUNTDOWN), "countdown"));
+    CHECK(br_sm_action(&s) == BR_ACT_BOOT_LEGACY && !strcmp(br_sm_name(BR_COUNTDOWN), "countdown") && !strncmp(br_sm_name(BR_STAGE), "stage", 5));
 }
 
 int main(void)

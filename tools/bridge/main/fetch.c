@@ -63,6 +63,21 @@ esp_err_t fetch_manifest(const char *url, bool allow_http, struct br_manifest *m
     return ESP_OK;
 }
 
+esp_err_t fetch_probe_app(const char *url, bool allow_http, const struct br_manifest *m, char *err, int errlen)
+{
+    err[0] = 0;
+    int64_t len = 0;
+    esp_http_client_handle_t h = open_url(url, allow_http, &len, err, errlen);
+    if (!h) return ESP_FAIL;
+    esp_http_client_close(h);
+    esp_http_client_cleanup(h);
+    if (len > 0 && len != m->app_size) {
+        SET_ERR("Content-Length %lld != manifest size %lu", (long long)len, (unsigned long)m->app_size);
+        return ESP_ERR_INVALID_SIZE;
+    }
+    return ESP_OK;
+}
+
 struct rd {
     esp_http_client_handle_t h;
     psa_hash_operation_t sha;

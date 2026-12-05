@@ -1,0 +1,5 @@
+file(SIZE "${BIN}" S)
+if(S GREATER MAX)
+    message(FATAL_ERROR "bridge image ${S} B exceeds FP_BRIDGE_MAX ${MAX} B (0x100000)")
+endif()
+message(STATUS "bridge image ${S} B <= ${MAX} B (FP_BRIDGE_MAX)")

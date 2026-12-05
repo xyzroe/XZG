@@ -1,7 +1,8 @@
-// Bridge state machine (pure, host-testable). bridge_main.c performs the actions; this decides the transitions.
+// Bridge state machine (pure, host-testable). Order: BOOT, IMPORT, NET, CHECK (manifest + size probe, no flash writes),
+// COUNTDOWN (last point to cancel), STAGE (download+write: POINT OF NO RETURN), FINISH (IRAM finisher). bridge_main.c performs the actions; this decides the transitions.
 #pragma once
 
-enum br_st { BR_BOOT, BR_IMPORT, BR_NET, BR_FETCH, BR_COUNTDOWN, BR_FINISH, BR_DRY_DONE, BR_CANCELLED, BR_FAILED, BR_ST_N };
+enum br_st { BR_BOOT, BR_IMPORT, BR_NET, BR_CHECK, BR_COUNTDOWN, BR_STAGE, BR_FINISH, BR_DRY_DONE, BR_CANCELLED, BR_FAILED, BR_ST_N };
 enum br_ev { BR_EV_OK, BR_EV_FAIL, BR_EV_CANCEL };
 enum br_act { BR_ACT_NONE, BR_ACT_BOOT_LEGACY, BR_ACT_IDLE };
 
@@ -9,7 +10,7 @@ enum br_act { BR_ACT_NONE, BR_ACT_BOOT_LEGACY, BR_ACT_IDLE };
 
 struct br_sm {
     enum br_st st;
-    int dry;          /* CONFIG_BRIDGE_DRY_RUN: COUNTDOWN ok -> DRY_DONE instead of FINISH */
+    int dry;          /* CONFIG_BRIDGE_DRY_RUN: STAGE ok -> DRY_DONE instead of FINISH */
     int legacy_ok;    /* legacy firmware still intact (cleared when real staging overwrote it) */
     int fetch_fails;
 };

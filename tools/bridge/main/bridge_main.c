@@ -1,4 +1,5 @@
-// Migration bridge: boot_point_to_safe -> import settings -> network -> fetch+stage+verify -> warning + countdown -> finisher.
+// Migration bridge: boot_point_to_safe -> import settings -> network -> manifest + size check (no writes) -> warning + countdown (cancel ok)
+// -> download+stage+verify (POINT OF NO RETURN) -> finisher.
 // CONFIG_BRIDGE_DRY_RUN: no flash write except otadata/NVS "storage"; after the countdown it boots back to the legacy slot.
 #include <stdarg.h>
 #include <stdio.h>
@@ -212,14 +213,14 @@ void app_main(void)
     }
     g_br.st = br_sm_step(&s_sm, BR_EV_OK);
 
-    /* FETCH: manifest -> plan -> app stream (real: staged per plan; dry: verify only) */
+    /* CHECK: manifest -> plan -> size probe. NO flash writes: cancel/failure here leaves the legacy firmware untouched */
     bool ovr;
     get_manifest_url(g_br.manifest_url, sizeof g_br.manifest_url, &ovr);
     static struct br_manifest m;
     static struct fp_plan plan;
     static char app_url[512], e[120];
     uint32_t crc = 0;
-    while (s_sm.st == BR_FETCH) {
+    while (s_sm.st == BR_CHECK) {
         if (g_br.cancel) { g_br.st = br_sm_step(&s_sm, BR_EV_CANCEL); break; }
         if (!net_wait_time(30000) && !ovr) printf("bridge: no SNTP time yet (TLS may fail)\n");
         bool ok = false;
@@ -237,33 +238,45 @@ void app_main(void)
                      (unsigned long)s_slot, (unsigned long)s_bsize, (unsigned long)m.app_size, FP_DEST,
                      (unsigned long)(plan.n_staged ? plan.staged[0].len : 0), FP_SCRATCH, plan.fallback_slot ? "kept" : "overwritten by staging");
             printf("bridge: plan: %s\n", g_br.plan);
-            if (!DRY) {
-                journal(FP_ST_STAGING, m.app_size, 0);
-                if (!plan.fallback_slot) s_sm.legacy_ok = g_br.legacy_ok = false;
-            }
-            msg("downloading %s (%lu B)%s", app_url, (unsigned long)m.app_size, DRY ? " [dry run: verify only, no flash write]" : "");
-            if (fetch_app(app_url, ovr, &m, DRY ? NULL : &plan, &crc, e, sizeof e) != ESP_OK) msg("app: %s", e);
-            else {
-                ok = true;
-                if (!DRY) journal(FP_ST_STAGED, m.app_size, crc);
-                msg("image %s verified (SHA-256, size, header)%s", m.version, DRY ? "" : ", staged");
-            }
+            if (fetch_probe_app(app_url, ovr, &m, e, sizeof e) != ESP_OK) msg("app: %s", e);
+            else { ok = true; msg("image %s found (%lu B), plan ok; nothing written yet", m.version, (unsigned long)m.app_size); }
         }
         g_br.st = br_sm_step(&s_sm, ok ? BR_EV_OK : BR_EV_FAIL);
-        if (s_sm.st == BR_FETCH) vTaskDelay(pdMS_TO_TICKS(30000));
+        if (s_sm.st == BR_CHECK) vTaskDelay(pdMS_TO_TICKS(30000));
     }
     if (br_sm_terminal(s_sm.st)) terminal();
 
-    /* COUNTDOWN with the big warning */
+    /* COUNTDOWN with the big warning: the last moment to cancel (legacy firmware is still fully intact) */
     write_marker();
     warn_uart();
     for (int s = COUNTDOWN_S; s > 0 && !g_br.cancel; s--) {
         g_br.countdown = s;
-        if (s % 5 == 0 || s <= 5) printf("bridge: %s in %d s  (%s)\n", DRY ? "DRY RUN end" : "FINAL STEP", s, BR_WARN_EN);
+        if (s % 5 == 0 || s <= 5) printf("bridge: POINT OF NO RETURN in %d s - cancel now to keep the old firmware  (%s)\n", s, BR_WARN_EN);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
     g_br.countdown = -1;
     g_br.st = br_sm_step(&s_sm, g_br.cancel ? BR_EV_CANCEL : BR_EV_OK);
+    if (br_sm_terminal(s_sm.st)) terminal();
+
+    /* STAGE: POINT OF NO RETURN (cancel is ignored from here). Real mode with the bridge in app0 overwrites legacy app1. */
+    msg("POINT OF NO RETURN: do not power off");
+    while (s_sm.st == BR_STAGE) {
+        g_br.cancel = false;
+        if (!DRY) {
+            journal(FP_ST_STAGING, m.app_size, 0);
+            if (!plan.fallback_slot) s_sm.legacy_ok = g_br.legacy_ok = false;
+        }
+        msg("downloading %s (%lu B)%s", app_url, (unsigned long)m.app_size, DRY ? " [dry run: verify only, no flash write]" : "");
+        bool ok = false;
+        if (fetch_app(app_url, ovr, &m, DRY ? NULL : &plan, &crc, e, sizeof e) != ESP_OK) msg("app: %s", e);
+        else {
+            ok = true;
+            if (!DRY) journal(FP_ST_STAGED, m.app_size, crc);
+            msg("image %s verified (SHA-256, size, header)%s", m.version, DRY ? "" : ", staged");
+        }
+        g_br.st = br_sm_step(&s_sm, ok ? BR_EV_OK : BR_EV_FAIL);
+        if (s_sm.st == BR_STAGE) vTaskDelay(pdMS_TO_TICKS(10000));
+    }
     if (s_sm.st == BR_DRY_DONE) {
         printf("bridge: DRY RUN: would finish (plan above; table %u B, bootloader %u B embedded)\n",
                (unsigned)(tbl_end - tbl_start), (unsigned)(bl_end - bl_start));

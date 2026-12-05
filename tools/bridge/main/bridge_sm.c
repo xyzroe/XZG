@@ -11,20 +11,24 @@ enum br_st br_sm_step(struct br_sm *s, enum br_ev ev)
 {
     enum br_st st = s->st, n = st;
     if (br_sm_terminal(st)) return st;
-    if (ev == BR_EV_CANCEL) {   /* allowed until the finisher starts; never after */
-        if (st != BR_FINISH) n = BR_CANCELLED;
+    if (ev == BR_EV_CANCEL) {   /* allowed only before staging (BOOT..COUNTDOWN); STAGE/FINISH are the point of no return */
+        if (st < BR_STAGE) n = BR_CANCELLED;
         return s->st = n;
     }
     int ok = ev == BR_EV_OK;
     switch (st) {
     case BR_BOOT:      n = ok ? BR_IMPORT : BR_FAILED; break;   /* precheck failed: nothing was written */
     case BR_IMPORT:    n = ok ? BR_NET : BR_FAILED; break;      /* settings matter: no migration without them */
-    case BR_NET:       n = ok ? BR_FETCH : BR_NET; break;       /* keep waiting (AP fallback runs meanwhile) */
-    case BR_FETCH:
+    case BR_NET:       n = ok ? BR_CHECK : BR_NET; break;       /* keep waiting (AP fallback runs meanwhile) */
+    case BR_CHECK:     /* manifest + plan + size probe: nothing is written, so retry freely */
         if (ok) { n = BR_COUNTDOWN; s->fetch_fails = 0; }
-        else n = ++s->fetch_fails >= BR_FETCH_TRIES ? BR_FAILED : BR_FETCH;
+        else n = ++s->fetch_fails >= BR_FETCH_TRIES ? BR_FAILED : BR_CHECK;
         break;
-    case BR_COUNTDOWN: n = ok ? (s->dry ? BR_DRY_DONE : BR_FINISH) : BR_FAILED; break;
+    case BR_COUNTDOWN: n = ok ? BR_STAGE : BR_FAILED; break;
+    case BR_STAGE:     /* app1 bridge keeps legacy app0; app0 bridge already lost legacy app1 (legacy_ok = 0) */
+        if (ok) { n = s->dry ? BR_DRY_DONE : BR_FINISH; s->fetch_fails = 0; }
+        else n = ++s->fetch_fails >= BR_FETCH_TRIES ? BR_FAILED : BR_STAGE;
+        break;
     case BR_FINISH:    n = BR_FAILED; break;   /* fw_finish returns only on (rolled back) failure */
     default: break;
     }
@@ -39,6 +43,6 @@ enum br_act br_sm_action(const struct br_sm *s)
 
 const char *br_sm_name(enum br_st st)
 {
-    static const char *n[BR_ST_N] = {"boot", "import", "network", "fetch", "countdown", "finish", "dry-run done", "cancelled", "failed"};
+    static const char *n[BR_ST_N] = {"boot", "import", "network", "check", "countdown", "stage (point of no return)", "finish", "dry-run done", "cancelled", "failed"};
     return st < BR_ST_N ? n[st] : "?";
 }

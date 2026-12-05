@@ -61,15 +61,29 @@ static void test_plans(void)
             CHECK(none == 2);
         }
         CHECK(fp_make_plan(slot, 0xBF000, 0x190001, &p) == FP_E_SIZE);
-        CHECK(fp_make_plan(slot, 0xC1000, 1478464, &p) == FP_E_BRIDGE);
+        CHECK(fp_make_plan(slot, FP_BRIDGE_MAX + 1, 1478464, &p) == FP_E_BRIDGE);
     }
     CHECK(fp_make_plan(0x1A0000, 0x1000, 0x1000, &p) == FP_E_SLOT);
     fp_make_plan(FP_LEG_APP1, FP_BRIDGE_MAX, 1478464, &p);
-    CHECK(p.overlap_lo == FP_DEST && p.overlap_hi == FP_LEG_APP1 + 0xC0000);
-    CHECK(p.staged[0].len == 0x70000 && p.direct[0].img_off == 0x70000);
+    CHECK(p.overlap_lo == FP_DEST && p.overlap_hi == FP_LEG_APP1 + FP_BRIDGE_MAX);
+    CHECK(p.staged[0].len == 0xB0000 && p.direct[0].img_off == 0xB0000);   /* overlap == scratch size exactly */
+    /* size boundaries: current 0xE3600, limit 0x100000 ok, +1 rejected; scratch never overlaps dest/journal */
+    CHECK(FP_BRIDGE_MAX == 0x100000u && FP_BRIDGE_MAX - 0x50000u == FP_SCRATCH_LEN);   /* arithmetic behind the limit */
+    CHECK(fp_make_plan(FP_LEG_APP1, 0xE3600, 1478464, &p) == FP_OK && p.staged[0].len == 0x94000 && p.overlap_hi - p.overlap_lo <= FP_SCRATCH_LEN);
+    CHECK(fp_make_plan(FP_LEG_APP1, 0x100000, 0x190000, &p) == FP_OK && p.staged[0].len == FP_SCRATCH_LEN);
+    CHECK(fp_make_plan(FP_LEG_APP1, 0x100001, 1478464, &p) == FP_E_BRIDGE);
+    CHECK(fp_make_plan(FP_LEG_APP0, 0x100000, 0x190000, &p) == FP_OK && p.n_staged == 0);
+    CHECK(FP_DEST + FP_DEST_MAX <= FP_SCRATCH && FP_SCRATCH + FP_SCRATCH_LEN <= FP_JOURNAL);
+    for (uint32_t bs = 0x1000; bs <= 0x100000; bs += 0xFF1) {   /* every accepted size: overlap fits scratch, staged within it */
+        for (int sl = 0; sl < 2; sl++) {
+            uint32_t slot = sl ? FP_LEG_APP1 : FP_LEG_APP0;
+            if (fp_make_plan(slot, bs, 0x190000, &p) != FP_OK) { CHECK(0); continue; }
+            CHECK(p.n_staged == 0 || (p.staged[0].len <= FP_SCRATCH_LEN && p.staged[0].flash_addr == FP_SCRATCH));
+        }
+    }
     fp_make_plan(FP_LEG_APP1, 0xBF000, 0x40000, &p);   /* image smaller than the overlap */
     CHECK(p.n_direct == 0 && p.staged[0].len == 0x40000);
-    printf("plans ok: app1 bridge stages 0x%x B, real image %u B\n", 0x70000, 1478464);
+    printf("plans ok: app1 bridge stages 0x%x B, real image %u B\n", 0xB0000, 1478464);
 }
 
 static void test_table(void)

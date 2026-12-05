@@ -2,7 +2,7 @@
 
 Standalone ESP-IDF project (not part of the normal firmware build). Purpose: OTA migration of legacy XZG (Arduino) devices to
 XZG_esp-idf. Only legacy **layout A** is targeted (nvs 0x9000/0x5000, app0 0x10000/0x140000, app1 0x150000/0x140000,
-spiffs 0x290000/0x160000). The bridge must fit an A slot (hard limit 0x140000, design limit 0xC0000); `partitions_legacyA.csv`
+spiffs 0x290000/0x160000). The bridge must fit an A slot (hard limit 0x140000; plan limit FP_BRIDGE_MAX = 0x100000, CI size gate in CMake/`size_gate.cmake`); `partitions_legacyA.csv`
 is used for that size gate only.
 
 ## What exists (WP1)
@@ -32,7 +32,7 @@ is used for that size gate only.
   (standalone, 3 retries, restore old on failure), `fw_finish` -> IRAM `finisher()`.
 - **Scratch** = 0x330000..0x3E0000 (target littlefs, 0xB0000): never overlaps dest (0x1A0000..0x330000) nor the journal.
   Only the part of the final image overlapping the *running bridge* is staged; the bridge extent is its image size rounded to
-  4 KB (design limit 0xC0000 -> max staged 0x70000). Bridge in app0: no overlap, nothing staged, but staging overwrites legacy app1.
+  4 KB (limit 0x100000 -> max staged 0xB0000 = scratch size exactly: S-0x50000 <= 0xB0000). Bridge in app0: no overlap, nothing staged, but staging overwrites legacy app1.
   Bridge in app1 (0x150000): image bytes 0..0x70000 go to scratch, the rest direct; legacy app0 stays intact as fallback.
   The main firmware must (re)format littlefs on first boot (scratch content is garbage for it).
 - **Journal**: sector 0x3F0000 (legacy coredump; inside target coredump, which the main fw erases when needed). Append-only 32-byte
@@ -74,7 +74,7 @@ Not covered: flashing on a real legacy device (everything is unverified on hardw
   system-config values (serialSpeed/socketPort/tempOffset) and `board_known`; NULL -> defaults. Empty board / bad JSON -> NULL (IDF autodetect).
 - `main/legacy_lfs.{c,h}`: `legacy_lfs_read_hw(out, max)` mounts partition label `spiffs` (subtype 0x82) **read-only**
   (`joltwallet/littlefs`, `read_only=true`, `format_if_mount_failed=false`), reads `/configHw.json`, unmounts. `bridge_main.c` uses it
-  when NVS has no hw-config. Bridge size 0x298C0 (limit 0xC0000).
+  when NVS has no hw-config. Bridge size 0x298C0 (limit 0x100000).
 - Fixtures `test/fixtures/` (Olizig test device, legacy 20240914; secrets already `***`): `olizig87_nvs.json` (app namespaces only),
   `olizig87_configHw.json`. `test/test_fixture.c` runs them through the importer (run via `test/run.sh`). Finding: this device has only
   `system-config` and `vpn-config` in NVS (no network-config/mqtt-config/hw-config); the network blob is still produced from system-config keys.
@@ -90,10 +90,13 @@ Not covered: flashing on a real legacy device (everything is unverified on hardw
               each read back; legacy namespaces stay intact (the main fw erases them later)
     NET       ETH (hw-config eth{}: LAN8720 driver, other PHYs generic; clk 0_IN/0_OUT/16_OUT/17_OUT) and/or Wi-Fi STA,
               DHCP or static as imported; open AP XZG-BRIDGE-XXXX (192.168.4.1) after 60 s without IP; SNTP; status page on :80
-    FETCH     manifest (schema 1, esp32, app size <= 0x190000, sha256) -> plan -> app streamed: header checks (0xE9, chip esp32,
-              app desc 0xABCD5432, project_name = manifest "project" or XZG_esp-idf), SHA-256 + size vs manifest;
-              real: fw_stage per plan (journal STAGING/STAGED); dry: nothing written. 3 tries, 30 s apart, then FAILED
-    COUNTDOWN marker storage/migrated=<unix ts>; big RU/EN warning (page + UART); 30 s (CONFIG_BRIDGE_COUNTDOWN_S); Cancel
+    CHECK     manifest (schema 1, esp32, app size <= 0x190000, sha256) -> plan -> size probe of the app URL (status 200, Content-Length
+              == manifest size; no body, NO flash writes). 3 tries, 30 s apart, then FAILED (legacy boots, nothing changed)
+    COUNTDOWN marker storage/migrated=<unix ts>; big RU/EN warning (page + UART); 30 s (CONFIG_BRIDGE_COUNTDOWN_S);
+              Cancel is possible until the countdown ends: legacy firmware still fully intact -> boot back to it
+    STAGE     POINT OF NO RETURN ("do not power off"; cancel ignored): journal STAGING, app streamed through fw_stage per plan
+              (header checks 0xE9, chip esp32, app desc 0xABCD5432, project_name; SHA-256 + size vs manifest; journal STAGED).
+              Dry run: download + verify only, nothing written. 3 tries, then FAILED
     FINISH    otadata -> legacy app0 if it survives, journal SAFE_SET, fw_finish (IRAM; table + bootloader from payload/) -> reset
     terminal  FAILED / CANCELLED / DRY_DONE: legacy intact -> otadata = legacy slot + reboot; else stay in the bridge (reset retries)
 
@@ -102,9 +105,16 @@ Pure logic in `main/manifest.c` (parse, app URL, URL policy, header check) and `
 unless override), `web.c` (GET /, POST /cancel, GET /?manifest=), `bridge_main.c`. Resume: a journal state SAFE_SET..BOOTLOADER
 at boot re-enters `fw_finish` via `fp_resume` (real mode only; `reserved[0]` of the journal record stores the bridge size).
 
-**Cancel:** allowed until the finisher starts. Bridge in app0 overwrites legacy app1 while staging (real mode) -> Cancel then
-keeps the bridge running (page says so). Bridge in app1: legacy app0 survives, but the scratch area 0x330000.. is inside the
-legacy LittleFS (0x290000..0x3F0000), so legacy boots with a damaged FS after a real-mode cancel.
+**Cancel limits** (staging used to run before the countdown and could destroy the legacy firmware, now it runs after it):
+
+| State | Cancel | What happens |
+|---|---|---|
+| BOOT, IMPORT, NET, CHECK | yes | nothing written (only otadata/NVS "storage"); boot legacy |
+| COUNTDOWN (30 s) | yes | same: no staging yet, legacy intact (also with the bridge in app0); boot legacy |
+| STAGE | no (ignored) | point of no return. Bridge in app0: legacy app1 is overwritten; failure after 3 tries -> stays in the bridge (reset retries). Bridge in app1: legacy app0 survives, failure -> boot legacy, but the scratch area 0x330000.. lies in the legacy LittleFS (0x290000..0x3F0000), so legacy boots with a damaged FS |
+| FINISH | no | IRAM finisher, see the power-loss table |
+
+Journal states are unchanged (PRECHECKED, STAGING, STAGED, SAFE_SET, ...): STAGING is now written only after the countdown.
 
 **Dry run** (`CONFIG_BRIDGE_DRY_RUN=y`, default in sdkconfig.defaults; mandatory for the first hardware test): everything runs
 (precheck, otadata -> bridge, import + "storage" blobs + marker, network, manifest, plan print, full download + SHA/header
@@ -128,7 +138,6 @@ release-assets/objects.githubusercontent.com, DigiCert spare), TLS 1.2 client on
 - `bootloader.bin` 25984 B sha256 `cb8b8b3f8d983fa6b977b9c3e7bf9c0f98430c66626aac8b92cf3a4ca192da65`
 - `partition_table.bin` 3072 B sha256 `a48319c64c05d7787cfcc07ade4acb3d335b713fb84126ae43d39d40c70b6290`
 
-**Size: 0xE3600 (931,328 B) - OVER the 0xC0000 design limit** (fits the 0x140000 slot). Wi-Fi libs ~300 KB + PSA/TLS ~130 KB;
-mbedTLS/Wi-Fi/libc trims in sdkconfig.defaults saved ~80 KB, not enough. `fp_make_plan` rejects bridges > FP_BRIDGE_MAX, so a
-real run stops at FETCH. Options (owner decision): raise FP_BRIDGE_MAX to 0x100000 (overlap = 0xB0000 = scratch size exactly;
-needs the WP2 plan/tests re-checked), or drop Wi-Fi STA (ETH-only devices), or drop TLS (browser upload, design V1).
+**Size: 0xE3800 (931,840 B), limit FP_BRIDGE_MAX 0x100000 (owner decision 2026-12-05; was 0xC0000).** Wi-Fi libs ~300 KB + PSA/TLS ~130 KB;
+mbedTLS/Wi-Fi/libc trims in sdkconfig.defaults saved ~80 KB; no further Kconfig-only cuts without behaviour loss. Headroom to the
+0x100000 limit: 0x1C800 (~114 KB). `fp_make_plan` rejects bridges > FP_BRIDGE_MAX; the build fails above it (size_gate.cmake).

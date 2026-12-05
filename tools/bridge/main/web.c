@@ -35,8 +35,8 @@ static esp_err_t h_root(httpd_req_t *r)
         }
         dec[j] = 0;
         nvs_handle_t n;
-        if (g_br.st >= BR_COUNTDOWN && g_br.st != BR_FAILED) {
-            httpd_resp_sendstr(r, "too late: the image is already staged; cancel first");
+        if (g_br.st >= BR_STAGE && g_br.st != BR_FAILED) {
+            httpd_resp_sendstr(r, "too late: staging started (point of no return)");
             return ESP_OK;
         }
         if (nvs_open("bridge", NVS_READWRITE, &n) == ESP_OK) {
@@ -60,7 +60,7 @@ static esp_err_t h_root(httpd_req_t *r)
     snprintf(b, sizeof b, "<p><b>State:</b> %s%s &nbsp; <b>Network:</b> ", br_sm_name(g_br.st), g_br.dry ? " (DRY RUN: nothing is overwritten)" : "");
     httpd_resp_sendstr_chunk(r, b); esc(r, ip);
     if (g_br.countdown >= 0) {
-        snprintf(b, sizeof b, "<p class=w>Final step in %d s</p>", g_br.countdown);
+        snprintf(b, sizeof b, "<p class=w>Point of no return in %d s - cancel now to keep the old firmware / Точка невозврата через %d с</p>", g_br.countdown, g_br.countdown);
         httpd_resp_sendstr_chunk(r, b);
     }
     if (g_fetch_total) {
@@ -72,10 +72,10 @@ static esp_err_t h_root(httpd_req_t *r)
     httpd_resp_sendstr_chunk(r, "</p><p><b>Firmware:</b> "); esc(r, g_br.version);
     httpd_resp_sendstr_chunk(r, " &nbsp; <b>Manifest:</b> "); esc(r, g_br.manifest_url);
     httpd_resp_sendstr_chunk(r, "</p><p><b>Plan:</b> "); esc(r, g_br.plan);
-    if (g_br.st < BR_FINISH) {
-        httpd_resp_sendstr_chunk(r, g_br.legacy_ok
-            ? "</p><form method=post action=/cancel><button>Cancel / Отмена (boot back to the old firmware)</button></form>"
-            : "</p><form method=post action=/cancel><button>Cancel / Отмена (old firmware already overwritten: stays in the bridge)</button></form>");
+    if (g_br.st < BR_STAGE) {   /* before staging the legacy firmware is intact: cancel is always safe */
+        httpd_resp_sendstr_chunk(r, "</p><form method=post action=/cancel><button>Cancel / Отмена (boot back to the old firmware, nothing changed)</button></form>");
+    } else if (g_br.st <= BR_FINISH) {
+        httpd_resp_sendstr_chunk(r, "</p><p class=w>POINT OF NO RETURN - do not power off / ТОЧКА НЕВОЗВРАТА - не выключайте питание</p>");
     }
     httpd_resp_sendstr_chunk(r, "<h3>Imported settings (secrets masked)</h3><pre>");
     esc(r, g_br.imported ? g_br.imported : "-");
@@ -85,7 +85,7 @@ static esp_err_t h_root(httpd_req_t *r)
 
 static esp_err_t h_cancel(httpd_req_t *r)
 {
-    g_br.cancel = true;
+    if (g_br.st < BR_STAGE) g_br.cancel = true;   /* ignored once staging started */
     httpd_resp_set_status(r, "303 See Other");
     httpd_resp_set_hdr(r, "Location", "/");
     return httpd_resp_send(r, NULL, 0);

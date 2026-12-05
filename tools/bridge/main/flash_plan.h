@@ -19,7 +19,8 @@
 #define FP_SCRATCH       0x330000u /* target littlefs area: free until the main fw formats it; never overlaps DEST */
 #define FP_SCRATCH_LEN   0xB0000u
 #define FP_JOURNAL       0x3F0000u /* legacy coredump sector 0x3F0000 (inside target coredump 0x3E0000..0x400000) */
-#define FP_BRIDGE_MAX    0xC0000u  /* design limit of the bridge image; whole extent treated as live code */
+#define FP_BRIDGE_MAX    0x100000u /* limit of the bridge image; whole extent treated as live code. Bridge in app1 (0x150000):
+                                      overlap with dest 0x1A0000 = S-0x50000 <= scratch 0xB0000  <=>  S <= 0x100000 (tight) */
 
 enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_SCRATCH = -4, FP_E_TABLE = -5, FP_E_STATE = -6 };
 
