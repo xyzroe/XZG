@@ -61,9 +61,12 @@
                     <table class="table cfgTable">
                         <tbody>
                             <tr>
-                                <td><label for="uart1TcpPort" data-i18n="p.uart.tcp.n"></label></td>
-                                <td><input class="form-control" id="uart1TcpPort" type="number" name="uart1TcpPort" form="uartCfg"
-                                        min="1" max="65535" placeholder="6638" data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
+                                <td><label for="uart1Role" data-i18n="p.uart.rc.role"></label></td>
+                                <td><select class="form-select" id="uart1Role" name="uart1Role" form="uartCfg" onchange="radioApplyRole(1, parseInt(this.value, 10))" data-i18n="p.uart.rc.rtt[title]">
+                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
+                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
+                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
+                                    </select></td>
                             </tr>
                             <tr>
                                 <td><label for="uart1Baud" data-i18n="p.uart.baud"></label></td>
@@ -74,12 +77,9 @@
                                 <td><select class="form-select" id="uart1Usb" onchange="uartUsbSet(1, this.value)"><option value="0" data-i18n="p.uart.usb0"></option><option value="1" data-i18n="p.uart.usb1"></option></select></td>
                             </tr>
                             <tr>
-                                <td><label for="uart1Role" data-i18n="p.uart.rc.role"></label></td>
-                                <td><select class="form-select" id="uart1Role" name="uart1Role" form="uartCfg" onchange="radioApplyRole(1, parseInt(this.value, 10))" data-i18n="p.uart.rc.rtt[title]">
-                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
-                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
-                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
-                                    </select></td>
+                                <td><label for="uart1TcpPort" data-i18n="p.uart.tcp.n"></label></td>
+                                <td><input class="form-control" id="uart1TcpPort" type="number" name="uart1TcpPort" form="uartCfg"
+                                        min="1" max="65535" placeholder="6638" data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
                             </tr>
                         </tbody>
                         <tbody id="ri1box" hidden>
@@ -125,9 +125,12 @@
                     <table class="table cfgTable">
                         <tbody>
                             <tr>
-                                <td><label for="uart2TcpPort" data-i18n="p.uart.tcp.n"></label></td>
-                                <td><input class="form-control" id="uart2TcpPort" type="number" name="uart2TcpPort" form="uartCfg"
-                                        min="1" max="65535" placeholder="6639" data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
+                                <td><label for="uart2Role" data-i18n="p.uart.rc.role"></label></td>
+                                <td><select class="form-select" id="uart2Role" name="uart2Role" form="uartCfg" onchange="radioApplyRole(2, parseInt(this.value, 10))" data-i18n="p.uart.rc.rtt[title]">
+                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
+                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
+                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
+                                    </select></td>
                             </tr>
                             <tr>
                                 <td><label for="uart2Baud" data-i18n="p.uart.baud"></label></td>
@@ -138,12 +141,9 @@
                                 <td><select class="form-select" id="uart2Usb" onchange="uartUsbSet(2, this.value)"><option value="0" data-i18n="p.uart.usb0"></option><option value="1" data-i18n="p.uart.usb1"></option></select></td>
                             </tr>
                             <tr>
-                                <td><label for="uart2Role" data-i18n="p.uart.rc.role"></label></td>
-                                <td><select class="form-select" id="uart2Role" name="uart2Role" form="uartCfg" onchange="radioApplyRole(2, parseInt(this.value, 10))" data-i18n="p.uart.rc.rtt[title]">
-                                        <option value="0" data-i18n="p.uart.rc.raw"></option>
-                                        <option value="1" data-i18n="p.uart.rc.zs"></option>
-                                        <option value="2" data-i18n="p.uart.rc.ez"></option>
-                                    </select></td>
+                                <td><label for="uart2TcpPort" data-i18n="p.uart.tcp.n"></label></td>
+                                <td><input class="form-control" id="uart2TcpPort" type="number" name="uart2TcpPort" form="uartCfg"
+                                        min="1" max="65535" placeholder="6639" data-i18n="p.uart.tcp.ph[placeholder];p.uart.tcp.tt[title]"></td>
                             </tr>
                         </tbody>
                         <tbody id="ri2box" hidden>

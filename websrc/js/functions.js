@@ -776,6 +776,7 @@ function dataReplace(values, navOnly = false) {
       $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
       setTimeout(uartCardsLayout, 0);
     }
+    if (/^uart[12]Usb$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] == 1); // USB bridge: no TCP socket
     if (/^uart[12]Baud$/.test(property) && !$("#" + property + " option[value='" + values[property] + "']").length) {
       $("#" + property).append(new Option(values[property], values[property])); // non-standard baud still shown
     }
@@ -2105,8 +2106,10 @@ function uartBaudSet(n, baud) {
 }
 function uartUsbSet(n, on) {
   const other = 3 - n;
+  $("#uart" + n + "TcpPort").prop("disabled", on === "1");
   if (on === "1") {
     $("#uart" + other + "Usb").val("0");
+    $("#uart" + other + "TcpPort").prop("disabled", false);
     $.get(apiCmdUrl + api.commands.CMD_ADAP_USB + "&uart=" + n);
   } else if ($("#uart" + other + "Usb").val() !== "1") {
     $.get(apiCmdUrl + api.commands.CMD_ADAP_LAN); // only when no other UART holds the USB port
