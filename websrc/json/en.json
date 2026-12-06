@@ -461,6 +461,10 @@
             "clear": "Clear"
         },
         "uart": {
+            "baud": "Baud rate",
+            "usb": "Port",
+            "usb0": "Network",
+            "usb1": "USB",
             "u1": "UART 1",
             "u2": "UART 2",
             "tcp": {
@@ -512,12 +516,7 @@
             "misc": "Buttons, LEDs, sensors",
             "uart": "UART pins",
             "plr": "Active level",
-            "toff": "Chip temperature offset, °C (shown = sensor + offset)",
-            "baud": "Baud rate",
-            "wm": "USB port bridge",
-            "wm0": "Off (network only)",
-            "wm1": "USB ↔ UART 1",
-            "wm2": "USB ↔ UART 2",
+            "toff": "Temp offset",
             "btn": "Button",
             "ledp": "Power LED",
             "ledm": "Mode LED",

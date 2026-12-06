@@ -776,6 +776,9 @@ function dataReplace(values, navOnly = false) {
       $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
       setTimeout(uartCardsLayout, 0);
     }
+    if (/^uart[12]Baud$/.test(property) && !$("#" + property + " option[value='" + values[property] + "']").length) {
+      $("#" + property).append(new Option(values[property], values[property])); // non-standard baud still shown
+    }
     if (property === "uart1Role" || property === "uart2Role") {
       const n = parseInt(property[4], 10); // page data arrives after the page callback
       radioSavedRole[n] = parseInt(values[property], 10) || 0;
@@ -2096,6 +2099,20 @@ function radioUnsaved(n) {
   return radioCurRole(n) !== radioSavedRole[n];
 }
 
+// baud: applied at once, saved when a multiple of 9600. USB: the one UART bridged to the USB port (restart)
+function uartBaudSet(n, baud) {
+  $.get(apiCmdUrl + api.commands.CMD_UART_BAUD + "&uart=" + n + "&baud=" + baud);
+}
+function uartUsbSet(n, on) {
+  const other = 3 - n;
+  if (on === "1") {
+    $("#uart" + other + "Usb").val("0");
+    $.get(apiCmdUrl + api.commands.CMD_ADAP_USB + "&uart=" + n);
+  } else if ($("#uart" + other + "Usb").val() !== "1") {
+    $.get(apiCmdUrl + api.commands.CMD_ADAP_LAN); // only when no other UART holds the USB port
+  }
+}
+
 function radioApplyRole(n, role) {
   if (role === undefined) role = radioCurRole(n);
   const $c = $("#radioCard" + n);
@@ -2811,17 +2828,6 @@ function hardwarePageInit() {
   $.get(apiParamUrl + "hw", function (hw) {
     // gpio selects are filled asynchronously by makeGPIOs()
     setTimeout(() => setFormValues(hw), 150);
-    // baud per UART (applied at once, saved when a multiple of 9600) + USB bridge mode (restarts)
-    const bauds = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
-    $(".baud-select").each(function () {
-      const cur = hw[this.dataset.uart + "uartBaud"];
-      (bauds.includes(cur) ? bauds : [...bauds, cur].sort((a, b) => a - b)).forEach((b) => $(this).append(new Option(b, b, false, b === cur)));
-    }).on("change", function () {
-      $.get(apiCmdUrl + api.commands.CMD_UART_BAUD + "&uart=" + this.dataset.uart + "&baud=" + this.value);
-    });
-    $("#workMode").val(hw.workMode).on("change", function () {
-      $.get(apiCmdUrl + (this.value === "0" ? api.commands.CMD_ADAP_LAN : api.commands.CMD_ADAP_USB + "&uart=" + this.value));
-    });
     const cand = hw.hwCand || [];
     if (hw.hwStatus == 2 || hw.hwStatus == 3) {
       let text = i18next.t(hw.hwStatus == 2 ? "p.hw.confirm" : "p.hw.manual");

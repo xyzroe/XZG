@@ -602,9 +602,6 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
     cJSON_AddNumberToObject(o, "oneWire", c->mist.oneWirePin);
     cJSON_AddNumberToObject(o, "tempOffset", (int8_t)c->tempOffset);
-    cJSON_AddNumberToObject(o, "1uartBaud", 9600 * c->uart1.baudRate);
-    cJSON_AddNumberToObject(o, "2uartBaud", 9600 * c->uart2.baudRate);
-    cJSON_AddNumberToObject(o, "workMode", systemCfg.workMode); // 0 network, 1|2 = USB bridge on UART1|2
     const UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -756,6 +753,10 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
         cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole);
         cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
+        cJSON_AddNumberToObject(json, "uart1Baud", 9600 * hwConfig.uart1.baudRate);
+        cJSON_AddNumberToObject(json, "uart2Baud", 9600 * hwConfig.uart2.baudRate);
+        cJSON_AddNumberToObject(json, "uart1Usb", systemCfg.workMode == 1);
+        cJSON_AddNumberToObject(json, "uart2Usb", systemCfg.workMode == 2);
         break;
     case API_PAGE_TOOLS:
     case API_PAGE_MT:
