@@ -373,6 +373,7 @@ function mtReady() {
 }
 
 function loadPage(url) {
+  if (typeof dashStop === "function") dashStop();
   delete updateValues.zbRole;
   holdPreloader = url === api.pages.API_PAGE_MT.str;
 
@@ -384,9 +385,11 @@ function loadPage(url) {
 
 
   document.body.classList.toggle("mt-full", url === api.pages.API_PAGE_MT.str); // MT iframe: edge-to-edge
+  document.body.classList.toggle("dash-full", url === api.pages.API_PAGE_ROOT.str); // dashboard: edge-to-edge
 
   const pageInit = {
     [api.pages.API_PAGE_BLE.str]: blePoll,
+    [api.pages.API_PAGE_ROOT.str]: () => dashInit(),
     [api.pages.API_PAGE_NETWORK.str]: () => {
       if ($("#wifiSsid").val().length > 1) {
         setTimeout(() => $("#collapseWifiPass").collapse("show"), 500);
@@ -756,6 +759,7 @@ function compressIPv6(addr) {
 }
 
 function dataReplace(values, navOnly = false) {
+  if (typeof dashFeed === "function") dashFeed(values); // main page dashboard (dash.js)
   var clockButton = document.getElementById("clock");
   if (clockButton) {
     clockButton.textContent = extractTime(values.localTime);
