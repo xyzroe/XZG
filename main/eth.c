@@ -50,7 +50,7 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
 static void got_ip_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
-    ESP_LOGI(__func__, "ETH IP " IPSTR ", gw " IPSTR, IP2STR(&event->ip_info.ip), IP2STR(&event->ip_info.gw));
+    ESP_LOGI(__func__, "ip " IPSTR " gw " IPSTR, IP2STR(&event->ip_info.ip), IP2STR(&event->ip_info.gw));
     print_routing_table();
 }
 
@@ -243,7 +243,7 @@ bool eth_start(const EthConfig *cfg)
         ESP_ERROR_CHECK(esp_netif_attach(eth_netif, glue));
         bool promisc = true; // the lwIP bridge forwards by MAC, so the MAC must pass everything
         esp_eth_ioctl(eth_handle, ETH_CMD_S_PROMISCUOUS, &promisc);
-        ESP_LOGI(__func__, "bridged with AP");
+        ESP_LOGI(__func__, "bridge mode");
     }
     else
     {
@@ -268,7 +268,7 @@ bool eth_start(const EthConfig *cfg)
     {
         strlcpy(vars.ethMac, mac_str, sizeof(vars.ethMac));
     }
-    ESP_LOGI(__func__, "started, MAC %s", vars.ethMac);
+    ESP_LOGI(__func__, "up mac %s", vars.ethMac);
     return true;
 }
 
