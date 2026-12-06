@@ -4,7 +4,7 @@
 const MAP={wsta:"sb.wifi",wap:"sb.ap",chan:"p.ne.apCh",auth:"p.ne.wifi.sc",ip:"p.ne.ip",mask:"p.ne.mask",gw:"p.ne.gw",dns:"p.ne.dns",mac:"c.mac",speed:"c.csp",ipv6:"p.ne.ipv6",ssid:"p.ne.wifi.ssid",signal:"p.ne.wifi.rssi",apcl:"p.ne.apCli",
  broker:"p.mq.desc",since:"p.st.mq.since",traffic:"p.st.mq.traffic",laddr:"p.st.wgc.lip",raddr:"p.st.wgc.ed",adv:"p.bl.st.advRate",clients:"p.bl.st.clients",conns:"p.bl.st.connUsed",socket:"p.st.zbc.scc",
  role:"p.uart.rc.role",radio:"p.uart.rc.model",fw:"p.uart.rc.fw",ieee:"p.uart.rc.ieee",up:"p.st.dic.du",cpu:"p.st.dic.cpu",heap:"p.st.dic.ehs",fs:"p.st.dic.efss",temp:"p.st.dic.et",ver:"p.st.c.fv",idf:"p.st.dic.idf",
- chip:"p.st.c.hv",time:"p.st.dic.lt",hw:"p.hw.brd",host:"c.host",nvs:"p.st.dic.ens",psram:"p.st.dic.psr",temp1w:"p.st.dic.et1",gcc:"p.st.dic.gcc",dhcp:"p.ne.dhcp",disc:"c.disconn",linkdown:"c.nc",err:"p.uart.rc.nd",raw:"p.uart.rc.raw"},LIT={tx:"TX",rx:"RX",rtt:"RTT",flash:"Flash"};
+ chip:"p.st.c.hv",time:"p.st.dic.lt",hw:"p.hw.brd",host:"c.host",nvs:"p.st.dic.ens",psram:"p.st.dic.psr",temp1w:"p.st.dic.et1",gcc:"p.st.dic.gcc",dhcp:"p.ne.dhcp",disc:"c.disconn",linkdown:"c.nc",err:"p.uart.rc.nd",raw:"p.uart.rc.raw"},LIT={usb:"USB",tx:"TX",rx:"RX",rtt:"RTT",flash:"Flash"};
 const t=k=>MAP[k]?i18next.t(MAP[k]):(LIT[k]||k);
 const $=s=>document.querySelector(s);
 // ---------- state ----------
@@ -32,12 +32,12 @@ function model(){
   if(ok(r.mqBroker)){const on=!!r.mqConnect;c.push({id:"mqtt",name:"MQTT",col:"--c-mqtt",s:on?"ok":"warn",
    sum:on?r.mqBroker:t("disc"),sum2:on?`↑${r.mqPublished||0}  ↓${r.mqReceived||0}`:r.mqBroker,rows:[row("broker",r.mqBroker),row("since",on&&r.mqConnectTime?dur(U-r.mqConnectTime):null),row("traffic",`${r.mqPublished||0} / ${r.mqReceived||0}`)]})}
   const roleN={zstack:"Z-Stack",ezsp:"EZSP",raw:"RAW",lora:"LoRa"};
-  [1,2].forEach(n=>{const ri=st.radio.find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;
+  [1,2].forEach(n=>{const ri=st.radio.find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;const usb=r.workMode===n;/* this UART is bridged to the USB port (no TCP clients then) */
    const s=raw?(cl?"ok":"idle"):ri.busy?"warn":ri.ok?"ok":"err";
    c.push({id:"u"+n,name:"UART"+" "+n,col:"--c-u"+n,s,uart:n,radio:ri.model||"",
-    sum:raw?t("raw")+(cl?` · ${cl}`:""):ri.ok?`${roleN[role]||role} · ${ri.model||""}`:t("err"),
+    sum:(usb?"USB · ":"")+(raw?t("raw")+(cl?` · ${cl}`:""):ri.ok?`${roleN[role]||role} · ${ri.model||""}`:t("err")),
     sum2:ri.ok&&!raw?`${ri.rtt!==undefined?ri.rtt+" ms · ":""}↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:(raw&&cl?`↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:""),
-    rows:[row("role",roleN[role]||role),row("radio",ri.model),row("fw",ri.fw&&(ri.fw+(ri.proto?" / "+ri.proto:""))),row("ieee",ri.ieee),row("rtt",ri.rtt!==undefined&&ri.ok?ri.rtt+" ms":null),row("socket",cl),row("since",r["u"+n+"time"]?dur(U-r["u"+n+"time"]):null),row("tx",r["u"+n+"tx"]!==undefined?r["u"+n+"tx"]+" KB":null),row("rx",r["u"+n+"rx"]!==undefined?r["u"+n+"rx"]+" KB":null)]})});
+    rows:[row("usb",usb?"✓":null),row("role",roleN[role]||role),row("radio",ri.model),row("fw",ri.fw&&(ri.fw+(ri.proto?" / "+ri.proto:""))),row("ieee",ri.ieee),row("rtt",ri.rtt!==undefined&&ri.ok?ri.rtt+" ms":null),row("socket",cl),row("since",r["u"+n+"time"]?dur(U-r["u"+n+"time"]):null),row("tx",r["u"+n+"tx"]!==undefined?r["u"+n+"tx"]+" KB":null),row("rx",r["u"+n+"rx"]!==undefined?r["u"+n+"rx"]+" KB":null)]})});
   if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BLE",col:"--c-ble",s:"ok",
    sum:i18next.t("p.st.zbc.sccy",{count:r.bleCln||0}),sum2:b?`${b.connUsed}/${b.connMax} · ${b.advRate}/s`:"",
    rows:[row("clients",r.bleCln||0),b?row("conns",`${b.connUsed}/${b.connMax}`):null,b?row("adv",b.advRate+"/s"):null]})}
