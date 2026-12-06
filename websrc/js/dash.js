@@ -80,7 +80,7 @@ function layout(W,H,m){
   const Ld={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out};addRad(Ld,m,out,W);return Ld}
 // ---------- render ----------
 function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("dz-cmp",m===2);e.style.setProperty("--w",(m===1?Math.min(440,W-24):m===2?Math.min(226,W-16):Math.min(260,W-16))+"px")}
-let lastScene="",cardEls={};
+let lastScene="",cardEls={},colH={};
 function paint(force){requestAnimationFrame(()=>render(force))}
 function render(force){
   const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+80+Math.ceil(nl/2)*50+130:560),H=Hb;sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
@@ -99,7 +99,7 @@ function render(force){
   // cards
   const cont=$("#dzCards"),seen=new Set();
   const put=(id,cls,col,style,html)=>{let e=cardEls[id];if(!e){e=cardEls[id]=document.createElement("div");e.onclick=ev=>{ev.stopPropagation();if(open.has(id)&&!ev.target.closest(".dz-hd")){open.delete(id);open.add(id)}else open.has(id)?open.delete(id):open.add(id);render()};cont.appendChild(e)}
-   seen.add(id);e.className="dz-card "+cls.split(" ").map(x=>"dz-"+x).join(" ")+(open.has(id)?" dz-open":"");e.style.cssText=style+`;--c:var(${col})`;if(e._h!==html){e.innerHTML=html;e._h=html}};
+   seen.add(id);e.className="dz-card "+cls.split(" ").map(x=>"dz-"+x).join(" ")+(open.has(id)?" dz-open":"");e.style.cssText=style+`;--c:var(${col})`;if(e._h!==html){e.innerHTML=html;e._h=html}if(!open.has(id))colH[id]=e.offsetHeight};
   const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}</div>`;
   for(const o of L.out){const c=o.c,op=open.has(c.id),w=op?Math.min(270,o.s<0?o.card.x-8:W-o.card.x-8):(o.noline?o.rw:Math.min(L.cw,o.s<0?o.card.x-8:W-o.card.x-8));
    put(c.id,c.s+(o.noline?" rad":""),c.col,`left:${o.card.x}px;top:${o.card.y}px;--w:${w}px;--tx:${o.s<0?"-100%":o.noline?"-50%":"0"}`,body(c))}
@@ -107,7 +107,7 @@ function render(force){
   cardEls.sys.classList.add("dz-below");
   // opened cards float above everything: fixed anchor (their line), may cover each other and other elements, the last opened is on top,
   // but they never leave the stage
-  {let z=10;const so=sg.getBoundingClientRect();for(const id of open){const e=cardEls[id];if(!e)continue;setMode(e,W<560?2:0,W);if(id==="sys")e.style.setProperty("--w",Math.min(340,W-16)+"px");e.style.zIndex=z++;
+  {let z=10;const so=sg.getBoundingClientRect(),oo={};L.out.forEach(q=>oo[q.c.id]=q);for(const id of open){const e=cardEls[id];if(!e)continue;setMode(e,W<560?2:0,W);const q=oo[id];if(q){/* always grows downward from the top edge of its collapsed card */e.style.transform=`translate(${q.s<0?"-100%":q.noline?"-50%":"0"},0)`;e.style.top=(q.card.y-(colH[id]||48))+"px"}if(id==="sys")e.style.setProperty("--w",Math.min(340,W-16)+"px");e.style.zIndex=z++;
     const r=e.getBoundingClientRect(),x=r.left-so.left,y=r.top-so.top;let dx=0,dy=0;
     if(x<6)dx=6-x;else if(x+r.width>W-6)dx=W-6-(x+r.width);
     if(y<6)dy=6-y;else if(y+r.height>H-6)dy=H-6-(y+r.height);
