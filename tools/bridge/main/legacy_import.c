@@ -287,7 +287,8 @@ static cJSON *map_hw(const struct legacy_kv_ops *ops, struct legacy_import_resul
     cJSON_AddNumberToObject(o, "status", known ? 4 : 3);
 
     struct rd s = {ops, LEGACY_NS_SYSTEM, 0, 0};
-    cJSON_AddNumberToObject(o, "tempOffset", rd_i32(&s, "tempOffset", 0, NULL));
+    // legacy shows raw - tempOffset, IDF shows raw + tempOffset -> invert the sign
+    cJSON_AddNumberToObject(o, "tempOffset", -rd_i32(&s, "tempOffset", 0, NULL));
     int32_t speed = rd_i32(&s, "serialSpeed", 115200, NULL);
     int32_t tcp = rd_i32(&s, "socketPort", 6638, NULL);
     acc(out, &s);
@@ -307,7 +308,7 @@ static cJSON *map_hw(const struct legacy_kv_ops *ops, struct legacy_import_resul
     put_pin(u, &r, "zbBslPin", "bsl");
     cJSON_AddNumberToObject(u, "baud", speed >= 9600 ? speed / 9600 : 12); // IDF baud = multiplier of 9600
     cJSON_AddNumberToObject(u, "tcpPort", (tcp > 0 && tcp < 65536) ? tcp : 6638);
-    cJSON_AddNumberToObject(u, "role", 0); // raw
+    cJSON_AddNumberToObject(u, "role", 1); // Z-Stack (all legacy XZG radios were driven as ZNP)
 
     cJSON *m = cJSON_AddObjectToObject(o, "misc");
     put_pin(m, &r, "btnPin", "btn");

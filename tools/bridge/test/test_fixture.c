@@ -96,13 +96,13 @@ int main(void)
     show("hw", hw);
     assert(!strcmp(js(hw, "name"), "Olizig"));
     assert(jn(hw, "status") == 4); // known to boards.json -> HW_USER
-    assert(jn(hw, "tempOffset") == 16);
+    assert(jn(hw, "tempOffset") == -16);
     const cJSON *eth = cJSON_GetObjectItem(hw, "eth");
     assert(!strcmp(js(eth, "phy"), "LAN8720") && jn(eth, "addr") == 0 && jn(eth, "pwr") == 12);
     assert(jn(eth, "mdc") == 23 && jn(eth, "mdio") == 18 && !strcmp(js(eth, "clk"), "17_OUT"));
     const cJSON *u = cJSON_GetObjectItem(hw, "uart1");
     assert(jn(u, "tx") == 4 && jn(u, "rx") == 36 && jn(u, "rst") == 16 && jn(u, "bsl") == 32);
-    assert(jn(u, "baud") == 12 && jn(u, "tcpPort") == 6638 && jn(u, "role") == 0);
+    assert(jn(u, "baud") == 12 && jn(u, "tcpPort") == 6638 && jn(u, "role") == 1);
     const cJSON *m = cJSON_GetObjectItem(hw, "misc");
     assert(jn(m, "btn") == -1 && jn(m, "btnPlr") == 0 && jn(m, "ledPwr") == -1);
     cJSON_Delete(hw);

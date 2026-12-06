@@ -126,12 +126,12 @@ int main(void)
     EQB(r.network, "ethEnbl", 1); EQS(r.network, "wifiMask", "255.255.255.0"); EQS(r.network, "ethDns1", "1.1.1.1");
     EQB(r.network, "fwEnabled", 1); EQS(r.network, "fwIp", "10.1.1.1"); EQS(r.network, "fwMask", "255.255.0.0");
     EQS(r.system, "timeZone", "Europe/Berlin"); EQN(r.system, "workMode", 0); EQB(r.system, "nightMode", 0);
-    EQS(r.hw, "name", "XZG-ZB-GW"); EQN(r.hw, "status", 4); EQN(r.hw, "tempOffset", -3);
+    EQS(r.hw, "name", "XZG-ZB-GW"); EQN(r.hw, "status", 4); EQN(r.hw, "tempOffset", 3);
     const cJSON *eth = cJSON_GetObjectItem(r.hw, "eth");
     EQS(eth, "phy", "LAN8720"); EQN(eth, "addr", 1); EQN(eth, "pwr", 12); EQN(eth, "mdc", 23); EQN(eth, "mdio", 18); EQS(eth, "clk", "17_OUT");
     const cJSON *u = cJSON_GetObjectItem(r.hw, "uart1");
     EQN(u, "tx", 4); EQN(u, "rx", 36); EQN(u, "rst", 5); assert(!cJSON_GetObjectItem(u, "bsl")); // absent -> board.c default -1
-    EQN(u, "baud", 24); EQN(u, "tcpPort", 6639); EQN(u, "role", 0);
+    EQN(u, "baud", 24); EQN(u, "tcpPort", 6639); EQN(u, "role", 1);
     const cJSON *mi = cJSON_GetObjectItem(r.hw, "misc");
     EQN(mi, "btn", 35); EQN(mi, "btnPlr", 0); EQN(mi, "ledPwr", 2); EQN(mi, "ledPwrPlr", 1); // -1 polarity -> IDF default 1
     assert(!cJSON_GetObjectItem(mi, "uartSel"));
