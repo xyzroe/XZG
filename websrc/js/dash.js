@@ -51,12 +51,13 @@ function model(){
 function rp(p,r=9){let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length-1;i++){const[x0,y0]=p[i-1],[x1,y1]=p[i],[x2,y2]=p[i+1],l1=Math.hypot(x1-x0,y1-y0),l2=Math.hypot(x2-x1,y2-y1),k=Math.min(r,l1/2,l2/2);
  d+=`L${x1+(x0-x1)/l1*k} ${y1+(y0-y1)/l1*k}Q${x1} ${y1} ${x1+(x2-x1)/l2*k} ${y1+(y2-y1)/l2*k}`}return d+`L${p.at(-1)[0]} ${p.at(-1)[1]}`}
 function antPos(L,m){const items=[{rad:true},...m.uarts],n=items.length,sp=n===2?(L.mobile?58:104):(L.mobile?40:70);return items.map((it,i)=>({it,x:L.cx+(i-(n-1)/2)*sp}))}
-function addRad(L,m,out,W){const rx=antPos(L,m)[0].x,cw=Math.min(190,W-16),cxr=Math.max(cw/2+8,Math.min(W-cw/2-8,rx));m.rad.forEach((c,i)=>{out.push({c,noline:true,s:0,sp:1,pts:[[rx,L.top-104],[rx,6]],ex:rx,py:L.top,card:{x:cxr,y:L.top-104-i*46,s:0,rad:true}})})}
+function addRad(L,m,out,W){const rx=antPos(L,m)[0].x,n=m.rad.length,cw=Math.min(190,(W-28)/Math.max(1,n)),tot=n*cw+(n-1)*8,gc=Math.max(tot/2+8,Math.min(W-tot/2-8,rx));
+  m.rad.forEach((c,i)=>{out.push({c,noline:true,s:0,sp:1,pts:[[rx,L.top-104],[rx,6]],ex:rx,py:L.top,rw:cw,card:{x:gc-tot/2+cw/2+i*(cw+8),y:L.top-104,s:0,rad:true}})})}
 function layoutMobile(W,H,m){
   const bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
   const left=["vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=50,cw=190;
   // ports spread along the bottom edge (never in the corners); every group is a staircase: the outermost port gets the shallowest lane
-  const grp=(ids,s,y0)=>ids.forEach((id,i)=>{const k=ids.length,d=Math.min(36,(bw/2-30)/Math.max(1,k-1)),x=s<0?cx-14-(k-1-i)*d:cx+14+(k-1-i)*d,y=bot+36+y0+i*gap,
+  const grp=(ids,s,y0)=>ids.forEach((id,i)=>{const k=ids.length,d=Math.min(36,(bw/2-30)/Math.max(1,k-1)),x=s<0?cx-14-(k-1-i)*d:cx+14+(k-1-i)*d,y=bot+56+y0+i*gap,
     edge=s<0?-12:W+12;out.push({c:by[id],sp:1.2+i*.5+(s>0?.3:0),pts:[[x,bot],[x,y],[edge,y]],s,ex:x,py:bot,card:{x:x+s*6,y:y-4,s}})});
   grp(left,-1,0);grp(right,1,26);
   const Lm={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:true};addRad(Lm,m,out,W);return Lm}
@@ -72,7 +73,7 @@ function layout(W,H,m){
   for(const side of["L","R"]){const s=side==="L"?-1:1,ex=side==="L"?bx0:bx1,ids=ORDER.filter(i=>by[i]&&STY[i].side===side),
     up=ids.filter(i=>STY[i].g==="up"),dn=ids.filter(i=>STY[i].g==="dn"),all=[...up,...dn],n=all.length;
    all.forEach((id,i)=>{const sty=STY[id],isUp=sty.g==="up",grp=isUp?up:dn,j=isUp?up.indexOf(id):dn.length-1-dn.indexOf(id),k=grp.length-1-j,
-     py=top+16+sty.fy*(bh-32)+(n>1?0:0),xa=ex+s*(XOFF[j]),lane=40+k*G*GJ[j%3]+(sty.exit==="h"?(j?10:0):0),
+     py=top+16+sty.fy*(bh-32)+(n>1?0:0),xa=ex+s*(XOFF[j]),lane=54+k*G*GJ[j%3]+(sty.exit==="h"?(j?10:0):0),
      ya=isUp?top-lane:bot+lane,edge=s<0?-12:W+12,pts=[[ex,py],[xa,py],[xa,ya]];
      if(sty.exit==="v"){let xv=xa+s*(cw+34+Math.max(0,sty.xv||0));xv=s<0?Math.max(26,xv):Math.min(W-26,xv);pts.push([xv,ya],[xv,isUp?-12:H+12])}else pts.push([edge,ya]);
      out.push({c:by[id],sp:sty.sp,pts,s,ex,py,card:{x:xa+s*14,y:ya-5,s}})})}
@@ -82,7 +83,7 @@ function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("
 let lastScene="",cardEls={};
 function paint(force){requestAnimationFrame(()=>render(force))}
 function render(force){
-  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+60+Math.ceil(nl/2)*58+130:560),H=Hb+(W<760?Math.min(open.size,3)*240:Math.max(0,open.size-3)*140);sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
+  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+80+Math.ceil(nl/2)*50+130:560),H=Hb;sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
   // lines
   for(const o of L.out.filter(q=>!q.noline))svg+=`<g class="dz-${o.c.s}${open.has(o.c.id)?" dz-sel":""}" style="color:var(${o.c.col})"><path class="dz-base" stroke="currentColor" d="${rp(o.pts)}"/>${o.c.s==="ok"?`<path class="dz-flow" style="animation-duration:${o.sp||1.6}s" stroke="currentColor" d="${rp(o.pts)}"/>`:""}<circle cx="${o.ex}" cy="${o.py}" r="3.5" fill="currentColor"/></g>`;
   // gateway + antennas
@@ -97,34 +98,20 @@ function render(force){
   if(svg!==lastScene){$("#dzScene").innerHTML=svg;lastScene=svg}
   // cards
   const cont=$("#dzCards"),seen=new Set();
-  const put=(id,cls,col,style,html)=>{let e=cardEls[id];if(!e){e=cardEls[id]=document.createElement("div");e.onclick=ev=>{ev.stopPropagation();open.has(id)?open.delete(id):open.add(id);render()};cont.appendChild(e)}
+  const put=(id,cls,col,style,html)=>{let e=cardEls[id];if(!e){e=cardEls[id]=document.createElement("div");e.onclick=ev=>{ev.stopPropagation();if(open.has(id)&&!ev.target.closest(".dz-hd")){open.delete(id);open.add(id)}else open.has(id)?open.delete(id):open.add(id);render()};cont.appendChild(e)}
    seen.add(id);e.className="dz-card "+cls.split(" ").map(x=>"dz-"+x).join(" ")+(open.has(id)?" dz-open":"");e.style.cssText=style+`;--c:var(${col})`;if(e._h!==html){e.innerHTML=html;e._h=html}};
   const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}</div>`;
-  for(const o of L.out){const c=o.c,op=open.has(c.id),w=op?Math.min(270,o.s<0?o.card.x-8:W-o.card.x-8):(o.noline?Math.min(190,W-24):Math.min(L.cw,o.s<0?o.card.x-8:W-o.card.x-8));
+  for(const o of L.out){const c=o.c,op=open.has(c.id),w=op?Math.min(270,o.s<0?o.card.x-8:W-o.card.x-8):(o.noline?o.rw:Math.min(L.cw,o.s<0?o.card.x-8:W-o.card.x-8));
    put(c.id,c.s+(o.noline?" rad":""),c.col,`left:${o.card.x}px;top:${o.card.y}px;--w:${w}px;--tx:${o.s<0?"-100%":o.noline?"-50%":"0"}`,body(c))}
   const sy=m.sys;put("sys",sy.s+" sys","--dz-fg",L.mobile?`left:${L.cx}px;top:${L.top+50}px;--w:${L.bw-12}px;--tx:-50%`:`left:${L.cx}px;top:${L.bot+16}px;--w:300px;--tx:-50%`,body(sy,sy.bars.map(b=>`<div class="dz-r"><span>${esc(b[0])}</span><span>${esc(b[3])}</span></div><div class="dz-bar"><i style="width:${Math.min(100,b[1]/b[2]*100)}%"></i></div>`).join("")));
   cardEls.sys.classList.add("dz-below");
-  // opened cards (any number): each one is placed touching its own line (sliding along the route) at the nearest spot that
-  // does not cover a collapsed card, another open card, the gateway, the toolbar or leave the screen
-  if(open.size){const so=sg.getBoundingClientRect(),R=x=>{const r=x.getBoundingClientRect();return{x:r.left-so.left,y:r.top-so.top,w:r.width,h:r.height}},hit=(a,b)=>a.x<b.x+b.w+6&&b.x-6<a.x+a.w&&a.y<b.y+b.h+6&&b.y-6<a.y+a.h,
-   inb=r=>r.x>=6&&r.y>=8&&r.x+r.w<=W-6&&r.y+r.h<=H-6,ob=[{x:L.bx0-10,y:L.top-110,w:L.bw+20,h:L.bh+112}];
-   for(const k in cardEls)if(!open.has(k))ob.push(R(cardEls[k]));
-   const put2=(e,x,y)=>{e.style.left=x+"px";e.style.top=y+"px";e.style.transform="none"};
-   if(open.has("sys")){const e=cardEls.sys,me=R(e);let r={x:L.cx-me.w/2,y:L.bot+16,w:me.w,h:me.h};
-    if(!inb(r)||ob.some(q=>hit(r,q))){let bd=1e12;for(let x=8;x<=W-8-me.w;x+=12)for(let y=8;y<=H-8-me.h;y+=12){const c={x,y,w:me.w,h:me.h};if(!inb(c)||ob.some(q=>hit(c,q)))continue;const d=Math.hypot(x-r.x,y-r.y);if(d<bd){bd=d;r=c}}}
-    put2(e,r.x,r.y);ob.push(r)}
-   for(const o of L.out){if(!open.has(o.c.id))continue;const e=cardEls[o.c.id],pts=o.pts;let pref=14;for(let i=0;i<Math.min(2,pts.length-1);i++)pref+=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);
-    let best=null,bs=1e12,bm=0;
-    for(const mode of(o.c.rows.length>4&&W>=560?[0,2,1]:[0,2])){setMode(e,mode,W);const me=R(e),w=me.w,h=me.h;let acc=0;
-     for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
-      for(let t=0;t<=len;t+=14){const x=a[0]+(b[0]-a[0])*t/len,y=a[1]+(b[1]-a[1])*t/len,d=Math.abs(acc+t-pref),cs=[];
-       if(a[1]===b[1]){for(const lx of[x,x-w])for(const ty of[y-6-h,y+6])cs.push([lx,ty])}else for(const ty of[y,y-h])for(const lx of[x+8,x-8-w])cs.push([lx,ty]);
-       for(const[lx,ty]of cs)for(let k=0;k<=9;k++)for(const sg of(k?[-1,1]:[0])){const r={x:lx,y:ty+sg*k*22,w,h};if(!inb(r))continue;const sc=d/14+mode*3+k*2.5+ob.filter(q=>hit(r,q)).length*400;if(sc<bs){bs=sc;best=r;bm=mode}}}
-      acc+=len}}
-    if(bs>=400){/* nothing free next to the line: nearest free spot anywhere */let gd=1e12;for(const mode of(W>=560?[0,2,1]:[0,2])){setMode(e,mode,W);const me=R(e);
-      for(let x=6;x<=W-6-me.w;x+=12)for(let y=8;y<=H-6-me.h;y+=12){const r={x,y,w:me.w,h:me.h};if(ob.some(q=>hit(r,q)))continue;const d=Math.hypot(x-o.card.x,y-o.card.y)+mode*40;if(d<gd){gd=d;best=r;bm=mode}}}}
-    setMode(e,bm,W);
-    if(best){put2(e,best.x,best.y);ob.push(best)}}}
+  // opened cards float above everything: fixed anchor (their line), may cover each other and other elements, the last opened is on top,
+  // but they never leave the stage
+  {let z=10;const so=sg.getBoundingClientRect();for(const id of open){const e=cardEls[id];if(!e)continue;setMode(e,W<560?2:0,W);e.style.zIndex=z++;
+    const r=e.getBoundingClientRect(),x=r.left-so.left,y=r.top-so.top;let dx=0,dy=0;
+    if(x<6)dx=6-x;else if(x+r.width>W-6)dx=W-6-(x+r.width);
+    if(y<6)dy=6-y;else if(y+r.height>H-6)dy=H-6-(y+r.height);
+    if(dx||dy){e.style.left=(parseFloat(e.style.left)+dx)+"px";e.style.top=(parseFloat(e.style.top)+dy)+"px"}}}
   for(const k in cardEls)if(!seen.has(k)){cardEls[k].remove();delete cardEls[k]}
 }
 
