@@ -39,7 +39,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "listening\n");
     int fd = accept(ls, NULL, NULL);
     noise_t n;
-    noise_init(&n, &noise_crypto_openssl, psk);
+    noise_session_init(&n, &noise_crypto_openssl, psk);
     int l = rframe(fd, buf, sizeof buf);              /* client hello: empty */
     if (l != 0) return 3;
     int sl = noise_server_hello(&n, "testnode", "AA:BB:CC:DD:EE:FF", out, sizeof out);

@@ -1,4 +1,4 @@
-#include "esphome_ble_proxy.h"
+#include "ble_scan.h"
 #include <string.h>
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -17,8 +17,8 @@ void ble_store_config_init(void);
 static const char *TAG = "ble_scan";
 
 static bf_ctx_t s_bf;
-static esphome_ble_proxy_cfg_t s_cfg;
-static esphome_ble_proxy_stats_t s_st;
+static ble_scan_cfg_t s_cfg;
+static ble_scan_stats_t s_st;
 static volatile bool s_running, s_synced;
 static SemaphoreHandle_t s_sync_sem;
 static uint8_t s_own_addr_type;
@@ -83,7 +83,7 @@ static void host_task(void *arg)
     nimble_port_freertos_deinit();
 }
 
-esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_cfg_t *cfg)
+esp_err_t ble_scan_start(const ble_scan_cfg_t *cfg)
 {
     if (s_running) return ESP_ERR_INVALID_STATE;
     if (!cfg) return ESP_ERR_INVALID_ARG;
@@ -111,13 +111,13 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_cfg_t *cfg)
     s_running = true;
     if (xSemaphoreTake(s_sync_sem, pdMS_TO_TICKS(5000)) != pdTRUE) {
         ESP_LOGE(TAG, "sync timeout");
-        esphome_ble_proxy_stop();
+        ble_scan_stop();
         return ESP_ERR_TIMEOUT;
     }
     return ESP_OK;
 }
 
-esp_err_t esphome_ble_proxy_stop(void)
+esp_err_t ble_scan_stop(void)
 {
     if (!s_running) return ESP_ERR_INVALID_STATE;
     if (s_synced) ble_gap_disc_cancel();
@@ -127,15 +127,15 @@ esp_err_t esphome_ble_proxy_stop(void)
     return nimble_port_deinit();   /* host+controller heap freed; restart is possible */
 }
 
-esp_err_t esphome_ble_proxy_release_memory(void)
+esp_err_t ble_scan_release_memory(void)
 {
     if (s_running) return ESP_ERR_INVALID_STATE;
     return esp_bt_mem_release(ESP_BT_MODE_BTDM);  /* BLE+classic static RAM, irreversible until reboot */
 }
 
-bool esphome_ble_proxy_is_running(void) { return s_running; }
+bool ble_scan_is_running(void) { return s_running; }
 
-void esphome_ble_proxy_get_stats(esphome_ble_proxy_stats_t *out)
+void ble_scan_get_stats(ble_scan_stats_t *out)
 {
     *out = s_st;
     out->filter = s_bf.cnt;
@@ -143,12 +143,12 @@ void esphome_ble_proxy_get_stats(esphome_ble_proxy_stats_t *out)
 
 /* Host task only: pause/resume the scan around a connect attempt (NimBLE refuses to connect while scanning). */
 static bool s_paused;
-void esphome_ble_scan_pause(void)
+void ble_scan_pause(void)
 {
     if (!s_running || !s_synced) return;
     if (ble_gap_disc_active()) { ble_gap_disc_cancel(); s_paused = true; }
 }
-void esphome_ble_scan_resume(void)
+void ble_scan_resume(void)
 {
     if (!s_paused) return;
     s_paused = false;

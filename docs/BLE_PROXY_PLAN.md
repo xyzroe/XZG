@@ -79,7 +79,7 @@ Release of BT RAM is irreversible until reboot: saving the BLE page restarts the
 - `ble_proxy_glue.c`: one task `bleapi` (7 KB stack, 9 KB with Noise) runs `api_server_poll`; adverts go from the NimBLE callback through a 16-entry ring to the task (server is single-threaded). `api_server_t` is heap allocated: 9.2 KB (`API_SERVER_MAX_CLIENTS=2`, `API_SERVER_TX_CAP=3072`, set in the component CMake). Start of API costs ~24 KB (struct + stack); free heap 172 KB -> 148 KB at API start, 29-32 KB after full boot, min 18-22 KB with HA connected.
 - Feature flags 0x61 (passive scan, raw adverts, scanner state/mode); connections: limit 0 / free 0 until the GATT backend lands.
 - mDNS `_esphomelib._tcp` :6053, instance = node name (`bleName`, sanitised), TXT friendly_name/version/mac/platform/board/network (+api_encryption with a key). Only when `bleEnbl`.
-- `noise_init` is renamed (`-Dnoise_init=xzg_noise_init`) because libphy exports the same symbol.
+- The Noise session init is named `noise_session_init` because libphy exports `noise_init`.
 - Verified: py_test check_basic/adverts/entities PASS on the board; Home Assistant discovers (zeroconf flow `discovery_confirm`), entry loads, scanner source + 8 entities live, adverts arrive.
 
 ## Status (2026-11-30)

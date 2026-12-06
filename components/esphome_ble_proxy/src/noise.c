@@ -47,7 +47,7 @@ static int mix_key_and_hash(noise_t *s, const uint8_t *ikm, size_t il) {
     return 0;
 }
 
-void noise_init(noise_t *n, const noise_crypto_t *c, const uint8_t psk[32]) {
+void noise_session_init(noise_t *n, const noise_crypto_t *c, const uint8_t psk[32]) {
     memset(n, 0, sizeof *n);
     n->c = c;
     memcpy(n->psk, psk, 32);

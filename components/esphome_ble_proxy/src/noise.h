@@ -48,7 +48,7 @@ typedef struct {
 
 enum { NOISE_OK = 0, NOISE_ERR_ARG = -1, NOISE_ERR_CRYPTO = -2, NOISE_ERR_HANDSHAKE = -3, NOISE_ERR_DECRYPT = -4, NOISE_ERR_SPACE = -5 };
 
-void noise_init(noise_t *n, const noise_crypto_t *c, const uint8_t psk[32]);
+void noise_session_init(noise_t *n, const noise_crypto_t *c, const uint8_t psk[32]);
 
 /* Server hello frame: 01 len16 | 01 name\0 mac\0. Returns frame length or <0. */
 int noise_server_hello(const noise_t *n, const char *name, const char *mac, uint8_t *out, size_t cap);

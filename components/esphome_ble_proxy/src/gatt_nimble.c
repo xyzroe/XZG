@@ -13,7 +13,7 @@
 #include "nimble/nimble_port.h"
 #include "host/ble_hs.h"
 #include "host/ble_gatt.h"
-#include "esphome_ble_proxy.h"
+#include "ble_scan.h"
 
 static const char *TAG = "gatt_nimble";
 
@@ -112,7 +112,7 @@ static void lfree(link_t *l)
 static void connecting_done(link_t *l)
 {
     if (l->connecting) { l->connecting = false; if (s_connecting) s_connecting--; }
-    if (!s_connecting) esphome_ble_scan_resume();
+    if (!s_connecting) ble_scan_resume();
 }
 
 static void next_op(link_t *l);
@@ -446,7 +446,7 @@ static void cmd_run(struct ble_npl_event *e)
     link_t *l = lfind(c->addr);
     switch (c->kind) {
     case C_CONNECT: {
-        if (l || !esphome_ble_proxy_is_running()) { conn_err(c->addr, l ? GATT_ERR_BUSY : GATT_ERR_FAIL); break; }
+        if (l || !ble_scan_is_running()) { conn_err(c->addr, l ? GATT_ERR_BUSY : GATT_ERR_FAIL); break; }
         unsigned n = used_count();
         if (n < s_limit) for (int i = 0; i < GATT_MAX_CONN; i++) if (!s_l[i].used) { l = &s_l[i]; break; }
         if (!l) { conn_err(c->addr, GATT_ERR_BUSY); break; }
@@ -454,7 +454,7 @@ static void cmd_run(struct ble_npl_event *e)
         l->used = true; l->addr = c->addr; l->addr_type = c->addr_type; l->conn = BLE_HS_CONN_HANDLE_NONE;
         l->connecting = true; s_connecting++;
         s_used = n + 1;
-        esphome_ble_scan_pause();
+        ble_scan_pause();
         int rc = ble_hs_id_infer_auto(0, &s_own_type);
         if (!rc) rc = do_connect(l);
         if (rc) conn_failed(l, rc);
@@ -507,7 +507,7 @@ static unsigned limit_(void *c) { (void)c; return s_limit; }
 static int connect_(void *c, uint64_t addr, uint8_t type, bool cache)
 {
     (void)c; (void)cache;
-    if (!esphome_ble_proxy_is_running()) return GATT_ERR_FAIL;
+    if (!ble_scan_is_running()) return GATT_ERR_FAIL;
     if (esp_get_free_heap_size() < HEAP_MIN_FREE || heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < HEAP_MIN_BLOCK) {
         ESP_LOGW(TAG, "low heap %u/%u", (unsigned)esp_get_free_heap_size(),
                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
@@ -555,7 +555,7 @@ static void reset_links(void)
 static void poll_(void *c, uint32_t now)
 {
     (void)c; (void)now;
-    if (!esphome_ble_proxy_is_running() && s_used) reset_links();
+    if (!ble_scan_is_running() && s_used) reset_links();
     for (;;) {
         oev_t e;
         portENTER_CRITICAL(&s_mux);

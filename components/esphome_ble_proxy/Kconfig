@@ -4,6 +4,40 @@ menu "ESPHome BLE proxy"
         default y
         depends on BT_NIMBLE_ENABLED
         help
-            Builds the NimBLE observer used by the ESPHome Bluetooth proxy.
-            The stack is started at runtime only.
+            Builds the ESPHome Bluetooth proxy (NimBLE scanner + ESPHome native API server).
+            Nothing runs until the application calls esphome_ble_proxy_start().
+
+    config ESPHOME_BLE_PROXY_MAX_CLIENTS
+        int "Maximum simultaneous API clients"
+        range 1 4
+        default 2
+        depends on ESPHOME_BLE_PROXY
+        help
+            Home Assistant opens one connection per proxy; extra slots serve other tools.
+            Each client costs about 4.5 KB of RAM (heap, allocated when the proxy starts).
+
+    config ESPHOME_BLE_PROXY_TX_QUEUE
+        int "Per-client transmit queue size (bytes)"
+        range 1024 16384
+        default 3072
+        depends on ESPHOME_BLE_PROXY
+
+    config ESPHOME_BLE_PROXY_TASK_STACK
+        int "API task stack size (bytes)"
+        range 4096 16384
+        default 7168
+        depends on ESPHOME_BLE_PROXY
+        help
+            With Noise encryption the task needs about 2 KB more (added automatically).
+
+    config ESPHOME_BLE_PROXY_TASK_PRIORITY
+        int "API task priority"
+        range 1 20
+        default 4
+        depends on ESPHOME_BLE_PROXY
+
+    config ESPHOME_BLE_PROXY_MDNS
+        bool "mDNS advertisement support (needs espressif/mdns)"
+        default y
+        depends on ESPHOME_BLE_PROXY
 endmenu

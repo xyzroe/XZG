@@ -13,8 +13,8 @@ const gatt_backend_t *gatt_nimble_get(unsigned max_conn);
 unsigned gatt_nimble_used(void);
 unsigned gatt_nimble_limit(void);
 /* Scan helpers implemented in ble_scan.c (host task only). */
-void esphome_ble_scan_pause(void);
-void esphome_ble_scan_resume(void);
+void ble_scan_pause(void);
+void ble_scan_resume(void);
 
 #ifdef __cplusplus
 }

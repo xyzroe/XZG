@@ -31,6 +31,7 @@ extern "C" {
 typedef struct {
     uint32_t (*now_ms)(void *ctx);                 /* required, monotonic */
     void (*log)(void *ctx, const char *msg);       /* optional */
+    bool (*accept)(void *ctx, int fd);             /* optional: return false to drop a just-accepted connection */
     void *ctx;
 } api_platform_t;
 

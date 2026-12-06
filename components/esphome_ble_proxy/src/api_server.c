@@ -681,13 +681,11 @@ static void client_read(api_server_t *s, api_client_t *c) {
     }
 }
 
-extern bool access_fd_allowed(int fd, unsigned svc) __attribute__((weak));
-
 static void accept_all(api_server_t *s) {
     for (;;) {
         int fd = accept(s->listen_fd, NULL, NULL);
         if (fd < 0) return;
-        if (access_fd_allowed && !access_fd_allowed(fd, 8u)) { close(fd); continue; } /* firmware IP filter (weak hook) */
+        if (s->cfg.plat.accept && !s->cfg.plat.accept(s->cfg.plat.ctx, fd)) { close(fd); continue; }
         api_client_t *c = NULL;
         unsigned used = 0;
         for (int i = 0; i < API_SERVER_MAX_CLIENTS; i++) {
@@ -705,7 +703,7 @@ static void accept_all(api_server_t *s) {
         c->fd = fd;
         c->used = true;
         c->last_rx_ms = c->start_ms = now(s);
-        if (s->cfg.noise_psk) noise_init(&c->noise, s->cfg.noise_crypto, s->cfg.noise_psk);
+        if (s->cfg.noise_psk) noise_session_init(&c->noise, s->cfg.noise_crypto, s->cfg.noise_psk);
         frame_rx_init(&c->rx, c->rx_buf, sizeof c->rx_buf, sizeof c->rx_buf);
         s->stats.accepted++;
         logf_(s, "api: client +%d", (int)used + 1, 0);
