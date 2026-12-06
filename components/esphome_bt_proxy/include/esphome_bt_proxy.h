@@ -6,11 +6,11 @@
  * active GATT connections (read/write/notify/pair/unpair/clear-cache).
  *
  * The component has no UI, storage or network-stack policy of its own: the application provides
- * a configuration struct (from NVS, Kconfig, a web page, ...) and calls esphome_ble_proxy_start()
+ * a configuration struct (from NVS, Kconfig, a web page, ...) and calls esphome_bt_proxy_start()
  * once the network stack is up.
  */
-#ifndef ESPHOME_BLE_PROXY_H
-#define ESPHOME_BLE_PROXY_H
+#ifndef ESPHOME_BT_PROXY_H
+#define ESPHOME_BT_PROXY_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -22,10 +22,10 @@ extern "C" {
 #endif
 
 /* Version of the ESPHome native API this component implements (Home Assistant compares it to its minimum). */
-#define ESPHOME_BLE_PROXY_API_VERSION "2026.5.1"
+#define ESPHOME_BT_PROXY_API_VERSION "2026.5.1"
 
 /* ESPHome BluetoothProxyFeature flags that are advertised to Home Assistant by default. */
-#define ESPHOME_BLE_PROXY_DEFAULT_FEATURES 0x7Fu
+#define ESPHOME_BT_PROXY_DEFAULT_FEATURES 0x7Fu
 
 typedef struct {
     /* --- identity (all optional; NULL -> default) -------------------------------------------- */
@@ -60,10 +60,10 @@ typedef struct {
     uint16_t batch_ms;            /* batching window, 0 -> 100 */
     const char *allow;            /* comma/space separated MAC allow list ("AA:BB:..."), NULL/"" = all */
     const char *deny;             /* comma/space separated MAC deny list */
-} esphome_ble_proxy_config_t;
+} esphome_bt_proxy_config_t;
 
 /* All-zero configuration: every field means "use the default". */
-#define ESPHOME_BLE_PROXY_CONFIG_DEFAULT() { 0 }
+#define ESPHOME_BT_PROXY_CONFIG_DEFAULT() { 0 }
 
 typedef struct {
     bool scanning;
@@ -72,31 +72,31 @@ typedef struct {
     uint8_t clients;              /* connected Home Assistant API clients */
     uint8_t conn_used, conn_max;  /* GATT connections */
     uint32_t heap_free, heap_min, heap_largest;
-} esphome_ble_proxy_status_t;
+} esphome_bt_proxy_status_t;
 
 typedef struct {
     uint8_t mac[6];
     int8_t rssi;
     uint32_t age_ms;
-} esphome_ble_proxy_device_t;
+} esphome_bt_proxy_device_t;
 
 /* Starts the NimBLE host, the scanner and the API server task (which waits for the network by retrying).
  * Call once, after the network stack (netif/lwIP) is initialised. Copies the configuration. */
-esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_config_t *cfg);
-bool esphome_ble_proxy_is_running(void);
+esp_err_t esphome_bt_proxy_start(const esphome_bt_proxy_config_t *cfg);
+bool esphome_bt_proxy_is_running(void);
 
 /* Registers "_esphomelib._tcp" in mDNS so Home Assistant discovers the proxy. Call after mdns_init()
- * and after esphome_ble_proxy_start(). Safe to call when the proxy is not running (no-op). */
-esp_err_t esphome_ble_proxy_mdns_register(void);
+ * and after esphome_bt_proxy_start(). Safe to call when the proxy is not running (no-op). */
+esp_err_t esphome_bt_proxy_mdns_register(void);
 
 /* Permanently gives the Bluetooth controller DRAM back to the heap (~100 KB on ESP32). Only valid when
  * the proxy has NOT been started since boot; Bluetooth cannot be used again until the next reboot.
  * Call early in app_main() when the feature is disabled. */
-esp_err_t esphome_ble_proxy_release_memory(void);
+esp_err_t esphome_bt_proxy_release_memory(void);
 
-void esphome_ble_proxy_get_status(esphome_ble_proxy_status_t *out);
+void esphome_bt_proxy_get_status(esphome_bt_proxy_status_t *out);
 /* Most recently seen devices (newest first); returns how many entries were written (<= max). */
-size_t esphome_ble_proxy_get_devices(esphome_ble_proxy_device_t *out, size_t max);
+size_t esphome_bt_proxy_get_devices(esphome_bt_proxy_device_t *out, size_t max);
 
 #ifdef __cplusplus
 }

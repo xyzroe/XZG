@@ -1,4 +1,4 @@
-# usage: make -f host_test/Makefile.frame test   (run from components/esphome_ble_proxy)
+# usage: make -f host_test/Makefile.frame test   (run from components/esphome_bt_proxy)
 test:
 	cc -std=c99 -Wall -Wextra -Werror -o /tmp/test_frame host_test/test_frame.c src/frame.c
 	/tmp/test_frame

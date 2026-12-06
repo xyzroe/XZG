@@ -1,6 +1,6 @@
 # BLE proxy component plan (ESPHome Native API, NimBLE)
 
-Goal: IDF component `components/esphome_ble_proxy` that makes the board look like an ESPHome Bluetooth proxy to Home Assistant
+Goal: IDF component `components/esphome_bt_proxy` that makes the board look like an ESPHome Bluetooth proxy to Home Assistant
 (raw advertisements + GATT connections), with settings card, filters and a live web dashboard. Feature level close to
 fl4p/nimble-ble-proxy-esphome.
 
@@ -16,9 +16,9 @@ fl4p/nimble-ble-proxy-esphome.
 
 ## Layout
 ```
-components/esphome_ble_proxy/
+components/esphome_bt_proxy/
   CMakeLists.txt Kconfig idf_component.yml LICENSE README.md
-  include/esphome_ble_proxy.h      public API
+  include/esphome_bt_proxy.h      public API
   src/pb.[ch]                      protobuf wire codec (varint, fixed, length-delimited), bounded
   src/api_msgs.[ch]                encode/decode of the used messages (ids/fields from api.proto)
   src/frame.[ch]                   plaintext framing 0x00|len|type|body ; noise frames 0x01

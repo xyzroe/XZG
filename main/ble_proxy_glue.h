@@ -1,4 +1,4 @@
-// BLE proxy glue: config (NVS key "bleCfg"), start/stop, status JSON. Component: components/esphome_ble_proxy
+// BLE proxy glue: config (NVS key "bleCfg"), start/stop, status JSON. Component: components/esphome_bt_proxy
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

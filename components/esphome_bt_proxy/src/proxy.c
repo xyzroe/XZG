@@ -1,5 +1,5 @@
 /* ESPHome BLE proxy: service layer (config -> scanner + API server task + entities + mDNS). */
-#include "esphome_ble_proxy.h"
+#include "esphome_bt_proxy.h"
 #include <stdio.h>
 #include <string.h>
 #include "esp_heap_caps.h"
@@ -13,7 +13,7 @@
 #include "ble_scan.h"
 #include "entities.h"
 #include "gatt_nimble.h"
-#if CONFIG_ESPHOME_BLE_PROXY_MDNS
+#if CONFIG_ESPHOME_BT_PROXY_MDNS
 #include "mdns.h"
 #endif
 
@@ -24,7 +24,7 @@ static const char *TAG = "ble_proxy";
 
 typedef struct { uint64_t addr; int8_t rssi; uint32_t ts; } dev_slot_t;
 
-static esphome_ble_proxy_config_t s_cfg;           /* string pointers point into s_str below */
+static esphome_bt_proxy_config_t s_cfg;           /* string pointers point into s_str below */
 static struct {
     char node[32], server_info[32], project_name[48], project_version[32], model[32], manufacturer[32], network[12];
     char allow[201], deny[201], psk_b64[48];
@@ -243,7 +243,7 @@ static void api_task(void *arg)
 }
 
 /* ---------------------------------------------------------------- public API */
-esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_config_t *cfg)
+esp_err_t esphome_bt_proxy_start(const esphome_bt_proxy_config_t *cfg)
 {
     if (!cfg) return ESP_ERR_INVALID_ARG;
     if (s_started) return ESP_ERR_INVALID_STATE;
@@ -315,12 +315,12 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_config_t *cfg)
     c->server_info = s_str.server_info;
     c->mac_address = s_str.mac;
     c->bluetooth_mac_address = s_str.btmac;
-    c->esphome_version = ESPHOME_BLE_PROXY_API_VERSION;
+    c->esphome_version = ESPHOME_BT_PROXY_API_VERSION;
     c->project_name = s_str.project_name;
     c->project_version = s_str.project_version;
     c->model = s_str.model;
     c->manufacturer = s_str.manufacturer;
-    c->bluetooth_proxy_feature_flags = ESPHOME_BLE_PROXY_DEFAULT_FEATURES;
+    c->bluetooth_proxy_feature_flags = ESPHOME_BT_PROXY_DEFAULT_FEATURES;
     c->gatt = gatt_nimble_get(cfg->max_connections ? cfg->max_connections : 2);
     c->plat.now_ms = cb_now;
     c->plat.log = cb_log;
@@ -338,8 +338,8 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_config_t *cfg)
         .scanner_running = e_scanning, .now_ms = cb_now, .push = e_push };
     entities_init(&s_ent, &ec);
 
-    uint32_t stack = CONFIG_ESPHOME_BLE_PROXY_TASK_STACK + (s_has_psk ? 2048 : 0);
-    if (xTaskCreate(api_task, "ble_proxy", stack, NULL, CONFIG_ESPHOME_BLE_PROXY_TASK_PRIORITY, NULL) != pdPASS) {
+    uint32_t stack = CONFIG_ESPHOME_BT_PROXY_TASK_STACK + (s_has_psk ? 2048 : 0);
+    if (xTaskCreate(api_task, "ble_proxy", stack, NULL, CONFIG_ESPHOME_BT_PROXY_TASK_PRIORITY, NULL) != pdPASS) {
         ESP_LOGE(TAG, "api task failed");
         ble_scan_stop();
         heap_caps_free(s_srv);
@@ -350,9 +350,9 @@ esp_err_t esphome_ble_proxy_start(const esphome_ble_proxy_config_t *cfg)
     return ESP_OK;
 }
 
-bool esphome_ble_proxy_is_running(void) { return s_started; }
+bool esphome_bt_proxy_is_running(void) { return s_started; }
 
-esp_err_t esphome_ble_proxy_release_memory(void)
+esp_err_t esphome_bt_proxy_release_memory(void)
 {
     if (s_started) return ESP_ERR_INVALID_STATE;
     log_heap("release pre");
@@ -361,15 +361,15 @@ esp_err_t esphome_ble_proxy_release_memory(void)
     return e;
 }
 
-esp_err_t esphome_ble_proxy_mdns_register(void)
+esp_err_t esphome_bt_proxy_mdns_register(void)
 {
-#if CONFIG_ESPHOME_BLE_PROXY_MDNS
+#if CONFIG_ESPHOME_BT_PROXY_MDNS
     if (!s_started) return ESP_OK;
     char mac[13];
     snprintf(mac, sizeof mac, "%02x%02x%02x%02x%02x%02x", s_str.mac_raw[0], s_str.mac_raw[1], s_str.mac_raw[2],
              s_str.mac_raw[3], s_str.mac_raw[4], s_str.mac_raw[5]);
     mdns_txt_item_t txt[] = {
-        {"friendly_name", s_str.node}, {"version", ESPHOME_BLE_PROXY_API_VERSION}, {"mac", mac},
+        {"friendly_name", s_str.node}, {"version", ESPHOME_BT_PROXY_API_VERSION}, {"mac", mac},
         {"platform", "ESP32"}, {"board", "esp32dev"}, {"network", s_str.network},
         {"api_encryption", "Noise_NNpsk0_25519_ChaChaPoly_SHA256"},
     };
@@ -382,7 +382,7 @@ esp_err_t esphome_ble_proxy_mdns_register(void)
 #endif
 }
 
-void esphome_ble_proxy_get_status(esphome_ble_proxy_status_t *o)
+void esphome_bt_proxy_get_status(esphome_bt_proxy_status_t *o)
 {
     memset(o, 0, sizeof *o);
     ble_scan_stats_t st;
@@ -399,7 +399,7 @@ void esphome_ble_proxy_get_status(esphome_ble_proxy_status_t *o)
     o->heap_largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
 }
 
-size_t esphome_ble_proxy_get_devices(esphome_ble_proxy_device_t *out, size_t max)
+size_t esphome_bt_proxy_get_devices(esphome_bt_proxy_device_t *out, size_t max)
 {
     dev_slot_t copy[DEV_MAX];
     portENTER_CRITICAL(&s_mux);
