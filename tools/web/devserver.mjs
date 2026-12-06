@@ -14,7 +14,7 @@ const rd = (p) => fs.readFileSync(path.join(root, p));
 
 // device switcher (dev only): any gateway by alias/IP, or virtual data from tools/web/mock-fixtures.json
 //   http://localhost:3000/?dev=89 | ?dev=192.168.168.5 | ?dev=mock-full (full|minimal|degraded|s3)  - sticky via the dxdev cookie
-const ALIAS = { 86: "192.168.168.86", 87: "192.168.168.87", 88: "192.168.168.88", 89: "192.168.168.89" };
+const ALIAS = { 82: "192.168.168.82", 86: "192.168.168.86", 87: "192.168.168.87", 88: "192.168.168.88", 89: "192.168.168.89" };
 const fixtures = () => JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "mock-fixtures.json")));
 function pick(req) {
   const m = /(?:^|; )dxdev=([^;]+)/.exec(req.headers.cookie || ""), v = m ? decodeURIComponent(m[1]) : "";
@@ -59,7 +59,7 @@ http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   if (u.pathname === "/__devices") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify([{ id: "", name: "default " + device }, ...Object.keys(ALIAS).map((k) => ({ id: k, name: ALIAS[k] })), ...Object.keys(fixtures()).map((k) => ({ id: "mock-" + k, name: "virtual data" }))]));
+    return res.end(JSON.stringify([...(Object.values(ALIAS).includes(device) ? [] : [{ id: "", name: "default " + device }]), ...Object.keys(ALIAS).map((k) => ({ id: k, name: ALIAS[k] })), ...Object.keys(fixtures()).map((k) => ({ id: "mock-" + k, name: "virtual data" }))]));
   }
   if (u.searchParams.has("dev")) { // /?dev=89 -> sticky cookie, then back to the clean URL
     u.searchParams.delete("dev");

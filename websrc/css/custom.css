@@ -378,11 +378,6 @@ body {
     0 0 4px var(--form-disabled-background-color);
 }
 
-.progress-div {
-  position: relative;
-  background: var(--card-background-color) !important;
-}
-
 /*========== Variables Light theme (default) ==========*/
 :root {
   --background-color: #fff;
@@ -548,10 +543,6 @@ body {
 
 .cfgTable td:first-child {
   width: 25% !important; 
-}
-
-.large-height {
-  height: 2em; 
 }
 
 .zfs_thread {

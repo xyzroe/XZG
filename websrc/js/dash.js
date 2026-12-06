@@ -20,10 +20,10 @@ function model(){
   // only what is enabled in the device config is shown; dashed line = enabled but broken / no link
   if(r.ethEnbl){const on=!!r.ethConn;c.push({id:"lan",name:"LAN",col:"--c-lan",s:on?"ok":"warn",
    sum:on?`${r.ethIp} · ${r.ethSpd} Mb/s`:t("linkdown"),sum2:on?`${t("gw")} ${r.ethGate||"-"}`:"",
-   rows:[row("ip",r.ethIp),row("mask",r.ethMask),row("gw",r.ethGate),row("dns",ok(r.ethDns1)?r.ethDns1:null),row("mac",r.ethMac),row("speed",on?r.ethSpd+" Mb/s":null),row("ipv6",ok(r.ethIPv6)?r.ethIPv6:null),[t("dhcp"),i18next.t(r.ethDhcp?"c.en":"c.dis")]]})}
+   rows:[row("ip",r.ethIp),row("mask",r.ethMask),row("gw",r.ethGate),row("dns",ok(r.ethDns1)?r.ethDns1:null),row("mac",r.ethMac),row("speed",on?r.ethSpd+" Mb/s":null),row("ipv6",ok(r.ethIPv6)?compressIPv6(r.ethIPv6):null),[t("dhcp"),i18next.t(r.ethDhcp?"c.en":"c.dis")]]})}
   if(r.wifiEnbl){const on=!!r.wifiConn;c.push({id:"wlan",rad:true,name:t("wsta"),col:"--c-wlan",s:on?"ok":"warn",
    sum:on?`${r.wifiSsid} · ${r.wifiRssi} dBm`:t("disc"),sum2:on?r.wifiIp:(r.wifiSsid||""),
-   rows:[row("ssid",r.wifiSsid),row("signal",on?r.wifiRssi+" dBm":null),row("ip",r.wifiIp),row("gw",r.wifiGate),row("dns",ok(r.wifiDns1)?r.wifiDns1:null),row("mac",r.wifiMac),[t("dhcp"),i18next.t(r.wifiDhcp?"c.en":"c.dis")]]})}
+   rows:[row("ssid",r.wifiSsid),row("signal",on?r.wifiRssi+" dBm":null),row("ip",r.wifiIp),row("gw",r.wifiGate),row("dns",ok(r.wifiDns1)?r.wifiDns1:null),row("mac",r.wifiMac),row("ipv6",ok(r.wifiIPv6)?compressIPv6(r.wifiIPv6):null),[t("dhcp"),i18next.t(r.wifiDhcp?"c.en":"c.dis")]]})}
   if(r.apState){c.push({id:"ap",rad:true,name:t("wap"),col:"--c-ap",s:"ok",
    sum:`${r.apName} · ${i18next.t("p.st.zbc.sccy",{count:r.apCli||0})}`,sum2:"",
    rows:[row("ssid",r.apName),row("chan",r.apChan),row("auth",r.apAuth),row("apcl",r.apCli||0),row("ip",r.apAddr)]})}
@@ -50,40 +50,26 @@ function model(){
 // ---------- layout ----------
 function rp(p,r=9){let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length-1;i++){const[x0,y0]=p[i-1],[x1,y1]=p[i],[x2,y2]=p[i+1],l1=Math.hypot(x1-x0,y1-y0),l2=Math.hypot(x2-x1,y2-y1),k=Math.min(r,l1/2,l2/2);
  d+=`L${x1+(x0-x1)/l1*k} ${y1+(y0-y1)/l1*k}Q${x1} ${y1} ${x1+(x2-x1)/l2*k} ${y1+(y2-y1)/l2*k}`}return d+`L${p.at(-1)[0]} ${p.at(-1)[1]}`}
-function antPos(L,m){const n=m.uarts.length+1,items=n===3?[m.uarts[0],{rad:true},m.uarts[1]]:[{rad:true},...m.uarts],sp=n===2?(L.mobile?84:160):(L.mobile?58:118);return items.map((it,i)=>({it,x:L.cx+(i-(n-1)/2)*sp}))}
+function antPos(L,m){const n=m.uarts.length+1,items=n===3?[m.uarts[0],{rad:true},m.uarts[1]]:[{rad:true},...m.uarts],sp=n===2?(L.mobile?84:130):(L.mobile?56:78);return items.map((it,i)=>({it,x:L.cx+(i-(n-1)/2)*sp}))}
 function addRad(L,m,out,W){const rx=antPos(L,m).find(a=>a.it.rad).x,n=m.rad.length,cw=Math.min(190,(W-28)/Math.max(1,n)),tot=n*cw+(n-1)*8,gc=Math.max(tot/2+8,Math.min(W-tot/2-8,rx));
   m.rad.forEach((c,i)=>{out.push({c,noline:true,s:0,sp:1,pts:[[rx,L.top-104],[rx,6]],ex:rx,py:L.top,rw:cw,card:{x:gc-tot/2+cw/2+i*(cw+8),y:L.top-104,s:0,rad:true}})})}
-function layoutMobile(W,H,m){
-  const bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
-  const left=["vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=50,cw=190;
-  // ports spread along the bottom edge (never in the corners); every group is a staircase: the outermost port gets the shallowest lane
-  const grp=(ids,s,y0)=>ids.forEach((id,i)=>{const k=ids.length,d=Math.min(36,(bw/2-30)/Math.max(1,k-1)),x=s<0?cx-14-(k-1-i)*d:cx+14+(k-1-i)*d,y=bot+56+y0+i*gap,
-    edge=s<0?-12:W+12;out.push({c:by[id],sp:1.2+i*.5+(s>0?.3:0),pts:[[x,bot],[x,y],[edge,y]],s,ex:x,py:bot,card:{x:x+s*6,y:y-4,s}})});
-  grp(left,-1,0);grp(right,1,26);
-  const Lm={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:true};addRad(Lm,m,out,W);return Lm}
-// per-line route style: g = which way the lane goes (up/down), exit = v (3 corners, leaves through top/bottom) or h (2 corners, leaves sideways),
-// xv = extra length of the horizontal run before a vertical exit. Within a group the 'v' line must come first (staircase = no crossings).
-const STY={lan:{side:"L",g:"up",exit:"v",xv:10,fy:.14,sp:1.9},vpn:{side:"L",g:"dn",exit:"h",fy:.62,sp:2.3},mqtt:{side:"L",g:"dn",exit:"v",xv:240,fy:.92,sp:1.7},
- u1:{side:"R",g:"up",exit:"v",xv:150,fy:.18,sp:1.4},u2:{side:"R",g:"up",exit:"h",fy:.62,sp:2.1},ble:{side:"R",g:"dn",exit:"v",xv:40,fy:.9,sp:2.6}};
-const ORDER=["lan","vpn","mqtt","u1","u2","ble"],XOFF=[26,118,190],GJ=[1,.72,1.2];
+// One layout for every width: the gateway box with the status inside, lines leave through the bottom edge (a staircase, no crossings)
+// and run out to the left/right edge of the screen; every second line gets an extra jog for variety.
 function layout(W,H,m){
-  if(W<760)return layoutMobile(W,H,m);
-  const bw=230,bh=130,cx=W/2,top0=Math.max(H*.5-bh/2,240),top=Math.min(top0,H-bh-170),bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,cw=Math.min(220,Math.max(160,W/5)),by={};
-  m.c.forEach(x=>by[x.id]=x);const out=[],G=Math.min(84,Math.max(66,(top-80)/2));
-  for(const side of["L","R"]){const s=side==="L"?-1:1,ex=side==="L"?bx0:bx1,ids=ORDER.filter(i=>by[i]&&STY[i].side===side),
-    up=ids.filter(i=>STY[i].g==="up"),dn=ids.filter(i=>STY[i].g==="dn"),all=[...up,...dn],n=all.length;
-   all.forEach((id,i)=>{const sty=STY[id],isUp=sty.g==="up",grp=isUp?up:dn,j=isUp?up.indexOf(id):dn.length-1-dn.indexOf(id),k=grp.length-1-j,
-     py=top+16+sty.fy*(bh-32)+(n>1?0:0),xa=ex+s*(XOFF[j]),lane=54+k*G*GJ[j%3]+(sty.exit==="h"?(j?10:0):0),
-     ya=isUp?top-lane:bot+lane,edge=s<0?-12:W+12,pts=[[ex,py],[xa,py],[xa,ya]];
-     if(sty.exit==="v"){let xv=xa+s*(cw+34+Math.max(0,sty.xv||0));xv=s<0?Math.max(26,xv):Math.min(W-26,xv);pts.push([xv,ya],[xv,isUp?-12:H+12])}else pts.push([edge,ya]);
-     out.push({c:by[id],sp:sty.sp,pts,s,ex,py,card:{x:xa+s*14,y:ya-5,s}})})}
-  const Ld={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out};addRad(Ld,m,out,W);return Ld}
+  const mob=W<760,bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
+  const left=["vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=mob?50:64,cw=mob?190:215;
+  const grp=(ids,s,y0)=>ids.forEach((id,i)=>{const k=ids.length,d=Math.min(36,(bw/2-30)/Math.max(1,k-1)),x=s<0?cx-14-(k-1-i)*d:cx+14+(k-1-i)*d,y=bot+56+y0+i*gap,
+    edge=s<0?-12:W+12,jog=!mob&&i%2===0,pts=[[x,bot],[x,y]];
+    if(jog){let xm=x+s*(cw+36+(i*53+k*17)%80);xm=s<0?Math.max(24,xm):Math.min(W-24,xm);const y2=y+(i%4===0?-1:1)*gap*.3;pts.push([xm,y],[xm,y2],[edge,y2])}else pts.push([edge,y]);
+    out.push({c:by[id],sp:1.2+i*.5+(s>0?.3:0),pts,s,ex:x,py:bot,card:{x:x+s*6,y:y-4,s}})});
+  grp(left,-1,0);grp(right,1,mob?26:14);
+  const Lm={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:mob};addRad(Lm,m,out,W);return Lm}
 // ---------- render ----------
 function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("dz-cmp",m===2);e.style.setProperty("--w",(m===1?Math.min(440,W-24):m===2?Math.min(226,W-16):Math.min(260,W-16))+"px")}
 let lastScene="",cardEls={},colH={};
 function paint(force){requestAnimationFrame(()=>render(force))}
 function render(force){
-  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+80+Math.ceil(nl/2)*50+130:560),H=Hb;sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
+  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+80+Math.ceil(nl/2)*50+130:620),H=Hb;sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
   // lines
   for(const o of L.out.filter(q=>!q.noline))svg+=`<g class="dz-${o.c.s}${open.has(o.c.id)?" dz-sel":""}" style="color:var(${o.c.col})"><path class="dz-base" stroke="currentColor" d="${rp(o.pts)}"/>${o.c.s==="ok"?`<path class="dz-flow" style="animation-duration:${o.sp||1.6}s" stroke="currentColor" d="${rp(o.pts)}"/>`:""}<circle cx="${o.ex}" cy="${o.py}" r="3.5" fill="currentColor"/></g>`;
   // gateway + antennas
@@ -94,7 +80,7 @@ function render(force){
    const u=it;svg+=`<g class="${u.s==="ok"?"dz-live":""}" style="color:var(${u.col})"><line class="dz-ant" stroke="currentColor" x1="${x}" y1="${L.top}" x2="${x}" y2="${y1}"/><circle cx="${x}" cy="${y1}" r="4" fill="currentColor"/>
    <path class="dz-wave" stroke="currentColor" d="M${x-9} ${y1-6}Q${x} ${y1-15} ${x+9} ${y1-6}"/><path class="dz-wave" stroke="currentColor" d="M${x-15} ${y1-9}Q${x} ${y1-24} ${x+15} ${y1-9}"/>
    <text class="dz-antl" x="${x}" y="${y1-30}">${L.mobile?"":esc(u.radio)}</text></g>`});
-  svg+=`<rect class="dz-gw" x="${L.bx0}" y="${L.top}" width="${L.bw}" height="${L.bh}" rx="16"/><text class="dz-gwt" x="${L.cx}" y="${L.mobile?L.top+38:L.cy+8}">XZG</text>${L.mobile?"":`<text class="dz-gws" x="${L.cx}" y="${L.cy+32}">${esc(m.hw)}</text>`}`;
+  svg+=`<rect class="dz-gw" x="${L.bx0}" y="${L.top}" width="${L.bw}" height="${L.bh}" rx="16"/><text class="dz-gwt" x="${L.cx}" y="${L.top+38}">XZG</text>`;
   if(svg!==lastScene){$("#dzScene").innerHTML=svg;lastScene=svg}
   // cards
   const cont=$("#dzCards"),seen=new Set();
@@ -103,7 +89,7 @@ function render(force){
   const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}</div>`;
   for(const o of L.out){const c=o.c,op=open.has(c.id),w=op?Math.min(270,o.s<0?o.card.x-8:W-o.card.x-8):(o.noline?o.rw:Math.min(L.cw,o.s<0?o.card.x-8:W-o.card.x-8));
    put(c.id,c.s+(o.noline?" rad":""),c.col,`left:${o.card.x}px;top:${o.card.y}px;--w:${w}px;--tx:${o.s<0?"-100%":o.noline?"-50%":"0"}`,body(c))}
-  const sy=m.sys;put("sys",sy.s+" sys","--dz-fg",L.mobile?`left:${L.cx}px;top:${L.top+50}px;--w:${L.bw-12}px;--tx:-50%`:`left:${L.cx}px;top:${L.bot+16}px;--w:300px;--tx:-50%`,body(sy,sy.bars.map(b=>`<div class="dz-r"><span>${esc(b[0])}</span><span>${esc(b[3])}</span></div><div class="dz-bar"><i style="width:${Math.min(100,b[1]/b[2]*100)}%"></i></div>`).join("")));
+  const sy=m.sys;put("sys",sy.s+" sys","--dz-fg",`left:${L.cx}px;top:${L.top+50}px;--w:${L.bw-12}px;--tx:-50%`,body(sy,sy.bars.map(b=>`<div class="dz-r"><span>${esc(b[0])}</span><span>${esc(b[3])}</span></div><div class="dz-bar"><i style="width:${Math.min(100,b[1]/b[2]*100)}%"></i></div>`).join("")));
   cardEls.sys.classList.add("dz-below");
   // opened cards float above everything: fixed anchor (their line), may cover each other and other elements, the last opened is on top,
   // but they never leave the stage
