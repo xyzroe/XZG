@@ -8,7 +8,12 @@ firmware has **no migration code**; it just reads `storage/*` like on a fresh in
    (default NVS partition, read only) are mapped to the IDF JSON blobs in namespace `storage` (same keys). Each blob is
    written and read back. A blob is written only when at least one legacy key of its namespace was really read;
    a namespace without readable keys never overwrites an existing `storage/*` blob with defaults.
-   The bridge cannot read `boards.json`, so the hardware status is stored as `HW_MANUAL` (3); the UI asks to confirm.
+   `boards.json` is embedded in the bridge (`legacy_boards.c`, `legacy_hw_resolve`): a board name known to it -> status `HW_USER` (4),
+   vendor/logo/css copied. The legacy firmware invents `Multi_<n>` when several boards share the same pins; such a name is
+   unknown, so every board with identical eth/uart1/misc pins becomes a candidate (`storage/hw-cand`): one -> `HW_AUTO` (1),
+   several -> `HW_CONFIRM` (2) with the first one applied (the UI shows the same pick list as after autodetect); none -> `HW_MANUAL` (3).
+   Other mapping rules: `tempOffset` is imported with the opposite sign (legacy shows `raw - offset`, the new firmware `raw + offset`);
+   UART1 `role` is Z-Stack (1).
 2. **Point of no return**: marker `storage/migrated` (u32 time) is written (not in a dry run). A run cancelled during
    the countdown leaves no marker, so the next run imports again from the (possibly edited) legacy settings.
 3. **Stage + verify** the new image (legacy app slot / LittleFS are destroyed from here on).
@@ -88,3 +93,11 @@ Now (`main/recovery.c`, pure `br_rec_decide`, host test `test/test_recovery.c`),
 - Ethernet-less / Wi-Fi-only boards, and boards other than the Olizig (the imported pins come from `/configHw.json` or NVS `hw-config`).
 - A legacy device that had `autoIns` or Wi-Fi-only settings; the Olizig test unit had default network, no MQTT.
 - Flash with a different size than 4 MB, ESP32-Solo, secure boot / flash encryption (the bridge checks the chip and table and refuses otherwise).
+
+### Round 2 (bridge 1ecdef8: Multi_N candidates, tempOffset sign, role Z-Stack), short runs on both boards, legacy 20240914 and 20261115
+| Board | Result |
+|---|---|
+| Olizig (.87) | both migrated; MQTT/time zone/NTP/socket port carried over; board `Olizig` status 4, no candidates; role 1; temperature legacy vs new within 0.1 C (offset -20 / -19) |
+| UZG-01 (.88) | both migrated; settings identical; board `UZG-01` status 2 with candidates UZG-01, CZC-1.0, HG POE Plus, WGNETZG (no `Multi_*` left); role 1; temperature 29.6 vs 28.4 C (20240914) and 28.6 vs 34.1 C (20261115, single readings, sensor noise); TCP socket closed because legacy `workMode`=USB is carried over (by design) |
+Not carried over (as designed): hostname, refreshLogs.
+
