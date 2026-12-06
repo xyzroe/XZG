@@ -460,7 +460,8 @@ bool uarts_set_baud(int idx, int baud)
     }
     if (s_br[idx].link == USB)
     {
-        uart_set_baudrate(UART_NUM_0, baud); // the USB side follows (the USB-UART chip just forwards bits)
+        if (uart_set_baudrate(UART_NUM_0, baud) != ESP_OK) // the USB side follows (the USB-UART chip just forwards bits)
+            ESP_LOGW("bridge", "USB baud %d failed", baud);
     }
     ESP_LOGI("bridge", "UART%d baud %d", s_br[idx].uart, baud);
     return true;

@@ -404,7 +404,8 @@ static void publish_state(void)
     if (cJSON_IsTrue(rv) && cJSON_IsString(rf) && rf->valuestring[0])
     {
         char rb[64];
-        snprintf(rb, sizeof(rb), "%s %s", cJSON_IsString(rt) ? rt->valuestring : "", rf->valuestring);
+        const char *ty = cJSON_IsString(rt) ? rt->valuestring : "";
+        snprintf(rb, sizeof(rb), "%s%s%s", ty, ty[0] ? " " : "", rf->valuestring);
         cJSON_AddStringToObject(o, "radio", rb);
     }
     else
