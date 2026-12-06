@@ -136,6 +136,9 @@ static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filena
         }
     }
     httpd_resp_set_type(req, type);
+    // web UI files change between firmware releases; without this header browsers keep serving a
+    // stale copy from their heuristic cache (dashboard updates only after a manual page reload)
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
     free(base_filename);
     return is_gz ? httpd_resp_set_hdr(req, "Content-Encoding", "gzip") : ESP_OK;
 }

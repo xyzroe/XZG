@@ -1,5 +1,45 @@
 <div id="main">
             <div class="row masonry">
+                <div class="col-sm-12 col-md-6 mb-4 live-stats">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-stack" /></svg><span data-i18n="p.st.dic.tt"></span></div>
+                        <div class="card-body">
+                            <table class="table">
+                                <tbody>
+                                    <tr><td data-i18n="p.st.dic.dm"></td><td id="hwRev"></td></tr>
+                                    <tr><td data-i18n="p.st.c.fv"></td><td id="VERSION"></td></tr>
+                                    <tr id="updRow" hidden><td colspan="2"><a href="/tools" class="badge text-bg-warning text-decoration-none" id="updBadge"></a></td></tr>
+                                    <tr><td data-i18n="p.st.dic.idf"></td><td id="idfVersion"></td></tr>
+                                    <tr><td data-i18n="p.st.dic.gcc"></td><td id="gccVersion"></td></tr>
+                                    <tr><td data-i18n="p.st.c.hv"></td><td id="espModel"></td></tr>
+                                    <tr><td data-i18n="p.st.dic.et"></td><td>
+                                        <div class="progress progress-div"><div id="prgTemp" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="deviceTemp"></span> °C</div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.ef"></td><td><span id="espCores"></span> <span data-i18n="p.st.dic.cs"></span> @ <span id="espFreq"></span> <span data-i18n="p.st.dic.mhz"></span></td></tr>
+                                    <tr><td data-i18n="p.st.dic.ehs"></td><td>
+                                        <div class="progress progress-div"><div id="prgHeap" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espHeapUsed"></span> / <span id="espHeapSize"></span> <span data-i18n="p.st.dic.kb"></span></div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.cpu"></td><td>
+                                        <div class="progress progress-div"><div id="prgCpu" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espCpu"></span> %</div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.efs"></td><td><span id="espFlashSize"></span> <span data-i18n="p.st.dic.mb"></span>, <span id="espFlashType"></span></td></tr>
+                                    <tr id="espPsramRow" hidden><td data-i18n="p.st.dic.psr"></td><td><span id="espPsram"></span> <span data-i18n="p.st.dic.mb"></span>, <span data-i18n="p.st.dic.efti"></span></td></tr>
+                                    <tr><td data-i18n="p.st.dic.ens"></td><td>
+                                        <div class="progress progress-div"><div id="prgNvs" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espNvsUsed"></span> / <span id="espNvsSize"></span> <span data-i18n="p.st.dic.ent"></span></div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.efss"></td><td>
+                                        <div class="progress progress-div"><div id="prgFs" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espFsUsed"></span> / <span id="espFsSize"></span> <span data-i18n="p.st.dic.kb"></span></div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.du"></td><td id="uptime"></td></tr>
+                                    <tr><td data-i18n="p.st.dic.lt"></td><td id="localTime"></td></tr>
+                                    <tr id="1wBar" hidden><td data-i18n="p.st.dic.et1"></td><td>
+                                        <div class="progress progress-div"><div id="prgTemp1w" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="1wTemp"></span> °C</div></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
                 <div class="col-sm-12 col-md-6 mb-4">
                     <div class="card">
                         <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#gear" /></svg><span data-i18n="p.to.sc"></span></div>

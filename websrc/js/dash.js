@@ -73,13 +73,15 @@ function layout(W,H,m){
   const Lm={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:mob};addRad(Lm,m,out,W);return Lm}
 // ---------- render ----------
 function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("dz-cmp",m===2);e.style.setProperty("--w",(m===1?Math.min(440,W-24):m===2?Math.min(226,W-16):Math.min(260,W-16))+"px")}
-let lastScene="",cardEls={},colH={},drawT0=performance.now();const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let lastScene="",cardEls={},colH={},drawT0=performance.now(),lineBorn={};const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function paint(force){requestAnimationFrame(()=>render(force))}
 function render(force){
   const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+80+Math.ceil(nl/2)*58+130:660),H=Hb;sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
   // lines (on load every line is drawn like a snake: a mask grows along the path, a bright head runs in front)
-  const el=(performance.now()-drawT0)/1000,anim=el<5&&!RM;let defs="",heads="",ln=0;
+  let defs="",heads="",ln=0;
   for(const o of L.out.filter(q=>!q.noline)){const d=rp(o.pts),n=ln++;let g=`<g class="dz-${o.c.s}${open.has(o.c.id)?" dz-sel":""}" style="color:var(${o.c.col})"`;
+   if(lineBorn[o.c.id]===undefined)lineBorn[o.c.id]=performance.now(); // a line snakes in whenever it appears, not only on page load
+   const el=(performance.now()-lineBorn[o.c.id])/1000,anim=el<3&&!RM;
    if(anim){let len=0;for(let i=1;i<o.pts.length;i++)len+=Math.hypot(o.pts[i][0]-o.pts[i-1][0],o.pts[i][1]-o.pts[i-1][1]);const du=(1.2+len/650).toFixed(2),dl=(n*.3-el).toFixed(2),sv=`--du:${du}s;--dl:${dl}s`;
     defs+=`<mask id="dzm${n}" maskUnits="userSpaceOnUse" x="-30" y="-30" width="${W+60}" height="${H+60}"><path class="dz-mk" pathLength="1" style="${sv}" d="${d}"/></mask>`;
     heads+=`<path class="dz-hn" pathLength="1" style="color:var(${o.c.col});${sv}" d="${d}"/>`;g+=` mask="url(#dzm${n})"`}
@@ -122,7 +124,7 @@ function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=j;paint()}).catch(()=>{});
   if(st.root.bleOn)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
-window.dashInit=function(){window.dashStop();drawT0=performance.now();open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;
+window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;
   stg.onclick=e=>{if(e.target===stg||e.target.id==="dzScene"||e.target.id==="dzCards"){open.clear();render()}};
   fetch(apiParamUrl+"chip").then(r=>r.json()).then(j=>{st.chip=j}).catch(()=>{});
   poll();timers.push(setInterval(poll,10000),setInterval(()=>paint(),1000));addEventListener("resize",onRes);i18next.on("languageChanged",onLang);paint()};
