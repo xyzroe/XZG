@@ -3,9 +3,12 @@ menu "ESPHome BLE proxy"
         bool "Enable ESPHome BLE proxy component"
         default y
         depends on BT_NIMBLE_ENABLED
+        select MBEDTLS_CHACHA20_C
+        select MBEDTLS_CHACHAPOLY_C
         help
             Builds the ESPHome Bluetooth proxy (NimBLE scanner + ESPHome native API server).
             Nothing runs until the application calls esphome_bt_proxy_start().
+            Selects ChaCha20-Poly1305 in mbedTLS (needed by the Noise-encrypted API).
 
     config ESPHOME_BT_PROXY_MAX_CLIENTS
         int "Maximum simultaneous API clients"

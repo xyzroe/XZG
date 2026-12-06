@@ -51,7 +51,7 @@ Connection filter (IP allow lists, ...): `cfg.accept_cb`.
 
 ## Known limitations
 
-- Noise (encrypted API) is host-verified only; on the ESP32 PSA backend the handshake currently fails (`noise hs fail -3`).
+- Noise on ESP32 needs mbedTLS ChaCha20-Poly1305 (selected by Kconfig); verified on hardware with aioesphomeapi.
 - Pairing is untested on real peripherals.
 - The ESPHome API level in `ESPHOME_BT_PROXY_API_VERSION` has to be raised when Home Assistant raises its minimum.
 
