@@ -69,7 +69,7 @@ function layout(W,H,m){
     else if(kind==="jog"){const y2=y+(s<0?1:-1)*gap*.34;pts.push([xm,y],[xm,y2],[edge,y2])}
     else pts.push([edge,y]);
     out.push({c:by[id],sp:1.2+i*.5+(s>0?.3:0),pts,s,ex:x,py:bot,card:{x:x+s*6,y:y-4,s}})});
-  grp(left,-1,0);grp(right,1,mob?26:30);
+  grp(left,-1,mob?18:26);grp(right,1,mob?26:30);
   const Lm={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:mob};addRad(Lm,m,out,W);return Lm}
 // ---------- render ----------
 function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("dz-cmp",m===2);e.style.setProperty("--w",(m===1?Math.min(440,W-24):m===2?Math.min(226,W-16):Math.min(260,W-16))+"px")}
