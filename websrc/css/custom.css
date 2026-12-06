@@ -748,7 +748,7 @@ body.dash-full #credits { display: none; }
 .dz-sm, .dz-sm2 { color: var(--dz-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dz-sm { font-size: 12px; }
 .dz-sm2 { font-size: 11px; opacity: .8; }
-.dz-open .dz-sm, .dz-open .dz-sm2, .dz-rad .dz-sm2 { display: none; }
+.dz-open .dz-sm, .dz-open .dz-sm2, .dz-rad .dz-sm2, .dz-m .dz-sm2 { display: none; }
 .dz-rows { display: none; margin-top: 8px; border-top: 1px solid var(--dz-faint); padding-top: 6px; }
 .dz-open .dz-rows { display: block; }
 .dz-wide .dz-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
