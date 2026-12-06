@@ -711,7 +711,7 @@ static void job_fs(manifest_t *m)
         if (r == RES_OK)
         {
             fs_tries_set(0);
-            ESP_LOGW(TAG, "filesystem %s written", XZG_FS_REV);
+            ESP_LOGW(TAG, "fs %s written", XZG_FS_REV);
             reboot();
         }
     }
@@ -749,7 +749,6 @@ static void worker(void *arg)
         job_fs(m);
     }
     free(m);
-    ESP_LOGD(TAG, "stack left %u", (unsigned)uxTaskGetStackHighWaterMark(NULL));
     lock();
     s_job = JOB_NONE;
     unlock();
@@ -862,7 +861,7 @@ void fwu_mark_valid_if_pending(void)
     // With another boot partition already selected the call would confirm that one instead
     if (esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY && esp_ota_get_boot_partition() == run)
     {
-        ESP_LOGI(TAG, "firmware confirmed: %s", esp_err_to_name(esp_ota_mark_app_valid_cancel_rollback()));
+        ESP_LOGI(TAG, "confirmed: %s", esp_err_to_name(esp_ota_mark_app_valid_cancel_rollback()));
     }
 }
 
@@ -977,8 +976,8 @@ void fwu_init(void)
     s_fs_want = s_st.fsStale && fwul_rev_valid(XZG_FS_REV); // development builds have no release to fetch from
     if (s_st.fsStale)
     {
-        ESP_LOGW(TAG, "filesystem is %s, expected %s%s", s_fs_cur[0] ? s_fs_cur : "unknown", XZG_FS_REV,
-                 s_fs_want ? "" : " (development build: no automatic update)");
+        ESP_LOGW(TAG, "fs %s, want %s%s", s_fs_cur[0] ? s_fs_cur : "unknown", XZG_FS_REV,
+                 s_fs_want ? "" : " (dev build: no auto update)");
     }
     // A deliberate restart (settings, /app/boot ...) in the first seconds is not a failed boot; panics skip this hook
     esp_register_shutdown_handler(fwu_mark_valid_if_pending);
