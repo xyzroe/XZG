@@ -49,6 +49,11 @@ void legacy_import_free(struct legacy_import_result *r);
 // Returns a new cJSON (free with cJSON_Delete) or NULL (bad JSON / empty board name -> IDF autodetect).
 cJSON *legacy_hw_from_json(const char *json, const struct legacy_kv_ops *base);
 
+// Resolves board name/status of an imported hw blob against boards.json (root with "boards"): known name -> status 4;
+// unknown (legacy "Multi_N") -> boards with identical pins: 1 -> status 1, several -> status 2 + first applied; none -> unchanged (3).
+// Returns the candidate names (caller frees) or NULL.
+cJSON *legacy_hw_resolve(cJSON *hw, const cJSON *boards_root);
+
 // Printable copy (malloc, caller frees) with secrets (passwords, private/preshared keys) replaced by "***".
 char *legacy_import_print_masked(const cJSON *blob);
 

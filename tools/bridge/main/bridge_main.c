@@ -140,14 +140,23 @@ static bool do_import(void)
         static char hwtxt[1024];
         if (legacy_lfs_read_hw(hwtxt, sizeof hwtxt) > 0) r.hw = legacy_hw_from_json(hwtxt, legacy_nvs_ops());
     }
+    cJSON *cand = NULL;
+    if (r.hw) {   /* name unknown to boards.json (legacy "Multi_N"): pin-matching boards become candidates */
+        extern const char boards_json_start[] asm("_binary_boards_json_start");
+        cJSON *bj = cJSON_Parse(boards_json_start);
+        cand = legacy_hw_resolve(r.hw, bj);
+        cJSON_Delete(bj);
+    }
     nvs_handle_t h;
-    if (nvs_open("storage", NVS_READWRITE, &h) != ESP_OK) { legacy_import_free(&r); msg("nvs storage open failed"); return false; }
+    if (nvs_open("storage", NVS_READWRITE, &h) != ESP_OK) { cJSON_Delete(cand); legacy_import_free(&r); msg("nvs storage open failed"); return false; }
     int bad = 0;
     bad |= put_blob(h, LEGACY_NS_NETWORK, r.network, &g_br.imported);
     bad |= put_blob(h, LEGACY_NS_SYSTEM, r.system, &g_br.imported);
     bad |= put_blob(h, LEGACY_NS_MQTT, r.mqtt, &g_br.imported);
     bad |= put_blob(h, LEGACY_NS_VPN, r.vpn, &g_br.imported);
     bad |= put_blob(h, LEGACY_NS_HW, r.hw, &g_br.imported);
+    bad |= put_blob(h, "hw-cand", cand, &g_br.imported);
+    cJSON_Delete(cand);
     nvs_close(h);
     msg("imported %d of %d legacy keys%s", r.keys_found, r.keys_total, bad ? ", WRITE FAILED" : "");
     s_net = r.network; s_hw = r.hw;     /* kept for the network bring-up */

@@ -19,6 +19,11 @@ cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$
 # real-device fixture (sanitized Olizig .87 NVS + configHw.json)
 cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
    test_fixture.c ../main/legacy_import.c "$OUT.cjson.o" -o "$OUT.fixture"
+
+# board resolve (Multi_N -> candidates)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_boards.c ../main/legacy_boards.c "$OUT.cjson.o" -o "$OUT.boards"
+"$OUT.boards"
 "$OUT.fixture"
 
 # flash plan (pure); otadata CRC checked against IDF's host esp_rom_crc32_le
