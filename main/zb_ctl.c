@@ -143,11 +143,21 @@ static void tr_task(void *arg)
     }
 }
 
+static bool s_usb[ZB_CTL_UARTS];
+
+// USB bridge: the USB-UART chip's RTS/DTR may drive the very same RST/BSL nets (or none) - so the idle level is
+// "released with a weak pull" instead of a hard drive; only an active step (web button / sequence) drives the pin.
 static void pin_drive(int idx, int line, int level)
 {
     gpio_num_t pin = s_line[idx][line].pin;
     if (pin != GPIO_NUM_NC)
     {
+        if (s_usb[idx])
+        {
+            bool idle = level == !s_line[idx][line].act;
+            gpio_set_pull_mode(pin, idle ? (level ? GPIO_PULLUP_ONLY : GPIO_PULLDOWN_ONLY) : GPIO_FLOATING);
+            gpio_set_direction(pin, idle ? GPIO_MODE_INPUT : GPIO_MODE_INPUT_OUTPUT);
+        }
         gpio_set_level(pin, level);
         tr_record(idx, line, level); // driven level (an immediate pad read-back can lag; the 1 s SSE tick reads the pad)
     }
@@ -183,6 +193,16 @@ void zb_ctl_init(const ThisConfigStruct *hw)
         }
         ESP_LOGI("zb_ctl", "uart%d: rst GPIO%d, bsl GPIO%d, role %d", i + 1, s_line[i][LINE_RST].pin,
                  s_line[i][LINE_BSL].pin, s_role[i]);
+    }
+}
+
+void zb_ctl_set_usb(int idx, bool on)
+{
+    if (idx_ok(idx))
+    {
+        s_usb[idx] = on;
+        pin_drive(idx, LINE_RST, !s_line[idx][LINE_RST].act); // release now
+        pin_drive(idx, LINE_BSL, !s_line[idx][LINE_BSL].act);
     }
 }
 

@@ -5,7 +5,7 @@
 #include "config.h"
 
 // Start UART<->TCP bridges from the hardware config. usb_mode: bridge UART1 to the USB (UART0) instead of TCP.
-void uarts_start(const ThisConfigStruct *hw, bool usb_mode);
+void uarts_start(const ThisConfigStruct *hw, int work_mode); // work_mode: 0 network, 1|2 USB bridge on UART1|2
 int uarts_clients(void); // currently connected TCP clients (all bridges)
 
 typedef struct

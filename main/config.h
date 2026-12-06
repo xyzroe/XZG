@@ -378,7 +378,7 @@ typedef struct
   char nmEnd[6];
 
   // WORK_MODE_t prevWorkMode; // for button // WORK_MODE_t
-  uint8_t workMode; // 0 = network (TCP bridge), 1 = USB bridge
+  uint8_t workMode; // 0 = network (TCP bridge), 1 / 2 = USB bridge on UART1 / UART2
 
   // ZB_ROLE_t zbRole;
   // char zbFw[30];

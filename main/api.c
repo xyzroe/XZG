@@ -502,6 +502,7 @@ cJSON *getRootData(bool update_only)
             cJSON_AddNumberToObject(json, key, zb_ctl_is_busy(i) || uarts_flash_mode());
         }
     }
+    cJSON_AddNumberToObject(json, "workMode", systemCfg.workMode);
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     fwu_add_root(json);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
@@ -600,6 +601,10 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "mistUartSel", c->mist.uartSelPin);
     cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
     cJSON_AddNumberToObject(o, "oneWire", c->mist.oneWirePin);
+    cJSON_AddNumberToObject(o, "tempOffset", (int8_t)c->tempOffset);
+    cJSON_AddNumberToObject(o, "1uartBaud", 9600 * c->uart1.baudRate);
+    cJSON_AddNumberToObject(o, "2uartBaud", 9600 * c->uart2.baudRate);
+    cJSON_AddNumberToObject(o, "workMode", systemCfg.workMode); // 0 network, 1|2 = USB bridge on UART1|2
     const UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -667,6 +672,8 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("mistUartSel", c->mist.uartSelPin);
     FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
     FORM_SET("oneWire", c->mist.oneWirePin);
+    if (form_int(f, "tempOffset", &v) && v >= -127 && v <= 127)
+        c->tempOffset = (uint8_t)(int8_t)v;
     UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -886,12 +893,25 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         return httpd_resp_sendstr(req, "ok");
     }
     case CMD_ADAP_LAN:
-    case CMD_ADAP_USB:
-        systemCfg.workMode = atoi(val) == CMD_ADAP_USB ? 1 : 0;
+    case CMD_ADAP_USB: // &uart=1|2: which UART is bridged to the USB port (default 1)
+    {
+        int wm = 0;
+        if (atoi(val) == CMD_ADAP_USB)
+        {
+            char ub[8];
+            wm = httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK ? atoi(ub) : 1;
+            const UartConfig *uc = wm == 2 ? &hwConfig.uart2 : &hwConfig.uart1;
+            if ((wm != 1 && wm != 2) || !uart_cfg_on(uc))
+            {
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "No such uart");
+            }
+        }
+        systemCfg.workMode = wm;
         saveSystemConfig(&systemCfg);
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
+    }
     case CMD_LED_ACT:
     {
         char led[8], act[8];

@@ -19,6 +19,7 @@ typedef enum
 // (zb_ctl.c table; RAW has none). Same code path for UART1 and UART2.
 void zb_ctl_init(const ThisConfigStruct *hw);
 void zb_ctl_set_role(int idx, uart_role_t role);
+void zb_ctl_set_usb(int idx, bool on); // UART is bridged to a USB-UART chip: idle RST/BSL = released (input + pull), never driven
 bool zb_ctl_run(int idx, zb_seq_t seq); // false: no such sequence for the role, or a needed pin is missing
 bool zb_ctl_has_seq(int idx, zb_seq_t seq);
 // Same, in a short-lived task: returns at once (false = no sequence / busy). Line transitions go out as SSE "pins".
