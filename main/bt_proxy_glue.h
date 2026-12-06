@@ -19,16 +19,16 @@ typedef struct
   uint16_t bleBatchMs;
   char bleAllow[201];
   char bleDeny[201];
-} BleProxyConfigStruct;
+} BtProxyConfigStruct;
 
-extern BleProxyConfigStruct bleProxyCfg;
+extern BtProxyConfigStruct btProxyCfg;
 
-void serializeBleProxyConfigToJson(const BleProxyConfigStruct *c, cJSON *obj);
-void deserializeBleProxyConfigFromJson(BleProxyConfigStruct *c, const cJSON *obj);
-void loadBleProxyConfig(BleProxyConfigStruct *c);
-void saveBleProxyConfig(const BleProxyConfigStruct *c);
+void serializeBtProxyConfigToJson(const BtProxyConfigStruct *c, cJSON *obj);
+void deserializeBtProxyConfigFromJson(BtProxyConfigStruct *c, const cJSON *obj);
+void loadBtProxyConfig(BtProxyConfigStruct *c);
+void saveBtProxyConfig(const BtProxyConfigStruct *c);
 
-void ble_proxy_glue_start(void); // call once at boot after the network is up; starts only when bleEnbl
-cJSON *ble_proxy_status_json(void);
-int ble_proxy_clients(void); // connected ESPHome API clients (0 when stopped)
-void ble_proxy_glue_mdns(void); // adds _esphomelib._tcp :6053 (only when bleEnbl); call after mdns_init
+void bt_proxy_glue_start(void); // call once at boot after the network is up; starts only when bleEnbl
+cJSON *bt_proxy_status_json(void);
+int bt_proxy_clients(void); // connected ESPHome API clients (0 when stopped)
+void bt_proxy_glue_mdns(void); // adds _esphomelib._tcp :6053 (only when bleEnbl); call after mdns_init

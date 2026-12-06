@@ -368,9 +368,16 @@ body {
   --bs-tooltip-max-width: 500px !important;
 }
 
+.progress-div {
+  position: relative;
+}
 .progress-text {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
+  line-height: 1rem;
+  white-space: nowrap;
   text-align: center;
   text-shadow:
     0 0 2px var(--form-disabled-background-color),
@@ -746,6 +753,7 @@ body.dash-full #credits { display: none; }
 .dz-r { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 .dz-r span:first-child { color: var(--dz-dim); }
 .dz-r span:last-child { text-align: right; word-break: break-all; }
+.dz-r span.dz-nw { white-space: nowrap; word-break: normal; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
 .dz-cmp .dz-r { padding: 0; font-size: 11.5px; gap: 8px; }
 .dz-cmp .dz-rows { margin-top: 5px; padding-top: 3px; }
 .dz-bar { height: 3px; background: var(--dz-faint); border-radius: 2px; margin: 1px 0 4px; overflow: hidden; }

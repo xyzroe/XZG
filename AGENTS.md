@@ -71,7 +71,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
   NVS `hw-cand`), 3 manual, 4 user. Status 2/3 → web UI redirects to `/hardware` until the user saves.
 - `main/ota.c` — `POST /update` raw body, app or LittleFS image detected by content. `main/net_mdns.c`, `main/temp1w.c`.
 - Device name: only `systemCfg.deviceId` (Device ID card on General). It is used by mDNS, DHCP hostname, AP SSID, MQTT/HA, BLE proxy node name. No `hostname` field exists. JSON keys come from the config serializers (no hand-written copies); no legacy/compat code: devices are re-flashed constantly.
-- `main/ble_proxy_glue.{c,h}` + `components/esphome_bt_proxy/` — optional ESPHome-compatible Bluetooth proxy (NimBLE observer + GATT client, API server :6053 plaintext or Noise, entities, filters), page `/ble`, off by default (`bleEnbl`). Spec/plan: `docs/BLE_PROXY_PLAN.md`, `docs/BLE_PROXY_PROTOCOL.md`; host tests in `components/esphome_bt_proxy/host_test` and `py_test` (aioesphomeapi venv, `setup.sh`).
+- `main/bt_proxy_glue.{c,h}` + `components/esphome_bt_proxy/` — optional ESPHome-compatible Bluetooth proxy (NimBLE observer + GATT client, API server :6053 plaintext or Noise, entities, filters), page `/bt`, off by default (`bleEnbl`). Spec/plan: `docs/BT_PROXY_PLAN.md`, `docs/BT_PROXY_PROTOCOL.md`; host tests in `components/esphome_bt_proxy/host_test` and `py_test` (aioesphomeapi venv, `setup.sh`).
 - `new-dash/` — dashboard prototypes (not built into the firmware).
 - `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
 - `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,

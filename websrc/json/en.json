@@ -13,7 +13,7 @@
         "hw": "Hardware",
         "lg": "Logs",
         "mt": "MT",
-        "bl": "BLE proxy",
+        "bl": "BT proxy",
         "in": "Integrations",
         "sy": "Settings"
     },
@@ -44,7 +44,7 @@
                 "cpu": "CPU load"
             },
             "te": "Ethernet",
-            "tw": "WiFi",
+            "tw": "Wi-Fi",
             "mq": {
                 "since": "Connected for",
                 "traffic": "Messages sent / received"
@@ -543,7 +543,7 @@
             },
             "mc": {
                 "n": "Max connections",
-                "tt": "BLE connections 1..4"
+                "tt": "BT connections 1..4"
             },
             "mcl": {
                 "n": "Max API clients",
@@ -724,7 +724,7 @@
         "ap": "Access point",
         "mqtt": "MQTT",
         "vpn": "VPN (WireGuard)",
-        "ble": "BLE proxy",
+        "ble": "BT proxy",
         "u": "UART{{n}} bridge",
         "log": "Remote logs",
         "upd": "Update available",

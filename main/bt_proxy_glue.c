@@ -1,4 +1,4 @@
-#include "ble_proxy_glue.h"
+#include "bt_proxy_glue.h"
 #include <string.h>
 #include <stdio.h>
 #include "esp_log.h"
@@ -14,10 +14,10 @@
 #include "lwip/sockets.h"
 #include "const/version.h"
 #include "access.h"
-static const char *TAG = "ble_glue";
-BleProxyConfigStruct bleProxyCfg;
+static const char *TAG = "bt_glue";
+BtProxyConfigStruct btProxyCfg;
 
-void serializeBleProxyConfigToJson(const BleProxyConfigStruct *c, cJSON *o)
+void serializeBtProxyConfigToJson(const BtProxyConfigStruct *c, cJSON *o)
 {
     cJSON_AddBoolToObject(o, "bleEnbl", c->bleEnbl);
     cJSON_AddStringToObject(o, "bleKey", c->bleKey);
@@ -36,7 +36,7 @@ void serializeBleProxyConfigToJson(const BleProxyConfigStruct *c, cJSON *o)
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-void deserializeBleProxyConfigFromJson(BleProxyConfigStruct *c, const cJSON *o)
+void deserializeBtProxyConfigFromJson(BtProxyConfigStruct *c, const cJSON *o)
 {
     c->bleEnbl = getBoolFromJson(o, "bleEnbl", false);
     strlcpy(c->bleKey, getStringFromJson(o, "bleKey", ""), sizeof c->bleKey);
@@ -54,19 +54,19 @@ void deserializeBleProxyConfigFromJson(BleProxyConfigStruct *c, const cJSON *o)
     strlcpy(c->bleDeny, getStringFromJson(o, "bleDeny", ""), sizeof c->bleDeny);
 }
 
-void saveBleProxyConfig(const BleProxyConfigStruct *c)
+void saveBtProxyConfig(const BtProxyConfigStruct *c)
 {
     cJSON *j = cJSON_CreateObject();
-    serializeBleProxyConfigToJson(c, j);
+    serializeBtProxyConfigToJson(c, j);
     saveJsonToNvs("bleCfg", j);
     cJSON_Delete(j);
 }
 
-void loadBleProxyConfig(BleProxyConfigStruct *c)
+void loadBtProxyConfig(BtProxyConfigStruct *c)
 {
     cJSON *j = loadJsonFromNvs("bleCfg");
     if (!j) j = cJSON_CreateObject();
-    deserializeBleProxyConfigFromJson(c, j);
+    deserializeBtProxyConfigFromJson(c, j);
     cJSON_Delete(j);
 }
 
@@ -85,9 +85,9 @@ static bool accept_cb(int fd, void *ctx)
     return access_fd_allowed(fd, 8u); // firmware IP allow/deny lists
 }
 
-void ble_proxy_glue_start(void)
+void bt_proxy_glue_start(void)
 {
-    if (!bleProxyCfg.bleEnbl) {
+    if (!btProxyCfg.bleEnbl) {
         // ESP32 reserves ~100 KB of DRAM for the BT controller whenever BT is linked; give it back when BLE is off
         // (irreversible until reboot, which is exactly what saving the BLE page does).
         log_heap("off pre");
@@ -108,37 +108,37 @@ void ble_proxy_glue_start(void)
     c.manufacturer = "xyzroe";
     c.network = "ethernet";
     c.mac = mac;
-    c.max_clients = bleProxyCfg.bleMaxCli;
-    c.max_connections = bleProxyCfg.bleMaxConn;
+    c.max_clients = btProxyCfg.bleMaxCli;
+    c.max_connections = btProxyCfg.bleMaxConn;
     c.accept_cb = accept_cb;
-    c.noise_psk_b64 = bleProxyCfg.bleKey;
-    c.active_scan = bleProxyCfg.bleMode == 1;
-    c.scan_interval_ms = bleProxyCfg.bleScanInt;
-    c.scan_window_ms = bleProxyCfg.bleScanWin;
-    c.rssi_min = bleProxyCfg.bleRssiMin;
-    c.dedupe_ms = bleProxyCfg.bleDedupMs;
-    c.rate_max = bleProxyCfg.bleRateMax;
-    c.batch_ms = bleProxyCfg.bleBatchMs;
-    c.allow = bleProxyCfg.bleAllow;
-    c.deny = bleProxyCfg.bleDeny;
+    c.noise_psk_b64 = btProxyCfg.bleKey;
+    c.active_scan = btProxyCfg.bleMode == 1;
+    c.scan_interval_ms = btProxyCfg.bleScanInt;
+    c.scan_window_ms = btProxyCfg.bleScanWin;
+    c.rssi_min = btProxyCfg.bleRssiMin;
+    c.dedupe_ms = btProxyCfg.bleDedupMs;
+    c.rate_max = btProxyCfg.bleRateMax;
+    c.batch_ms = btProxyCfg.bleBatchMs;
+    c.allow = btProxyCfg.bleAllow;
+    c.deny = btProxyCfg.bleDeny;
     esp_err_t e = esphome_bt_proxy_start(&c);
     if (e != ESP_OK) ESP_LOGE(TAG, "start failed: %s", esp_err_to_name(e));
 }
 
 // _esphomelib._tcp so Home Assistant discovers the proxy; net_mdns_start() calls this after mdns_init()
-void ble_proxy_glue_mdns(void)
+void bt_proxy_glue_mdns(void)
 {
-    if (bleProxyCfg.bleEnbl) esphome_bt_proxy_mdns_register();
+    if (btProxyCfg.bleEnbl) esphome_bt_proxy_mdns_register();
 }
 
-int ble_proxy_clients(void)
+int bt_proxy_clients(void)
 {
     esphome_bt_proxy_status_t st;
     esphome_bt_proxy_get_status(&st);
     return st.clients;
 }
 
-cJSON *ble_proxy_status_json(void)
+cJSON *bt_proxy_status_json(void)
 {
     cJSON *o = cJSON_CreateObject();
     esphome_bt_proxy_status_t st;
@@ -147,7 +147,7 @@ cJSON *ble_proxy_status_json(void)
     cJSON_AddNumberToObject(o, "advDropped", st.adv_dropped);
     cJSON_AddNumberToObject(o, "clients", st.clients);
     cJSON_AddNumberToObject(o, "connUsed", st.conn_used);
-    cJSON_AddNumberToObject(o, "connMax", bleProxyCfg.bleMaxConn);
+    cJSON_AddNumberToObject(o, "connMax", btProxyCfg.bleMaxConn);
     cJSON_AddNumberToObject(o, "heapMin", st.heap_min);
     cJSON_AddNumberToObject(o, "heapFree", st.heap_free);
     cJSON_AddNumberToObject(o, "heapLargest", st.heap_largest);

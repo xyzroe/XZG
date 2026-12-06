@@ -101,7 +101,7 @@
         "st": "Status",
         "to": "Werkzeuge",
         "vp": "VPN",
-        "bl": "BLE-Proxy",
+        "bl": "BT-Proxy",
         "in": "Integrationen",
         "sy": "Einstellungen",
         "ua": "UARTs"
@@ -448,7 +448,7 @@
         },
         "bl": {
             "desc": "Einstellungen",
-            "enb": "BLE-Advertisement-Proxy aktivieren",
+            "enb": "BT-Advertisement-Proxy aktivieren",
             "mode": {
                 "n": "Scan-Modus",
                 "p": "Passiv",
@@ -464,7 +464,7 @@
             },
             "mc": {
                 "n": "Max. Verbindungen",
-                "tt": "BLE-Verbindungen 1..4"
+                "tt": "BT-Verbindungen 1..4"
             },
             "mcl": {
                 "n": "Max. API-Clients",

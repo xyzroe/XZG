@@ -45,7 +45,7 @@ const pages = {
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
   API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
-  API_PAGE_BLE: { num: 12, str: "/ble", file: "ble.html.gz" },
+  API_PAGE_BT: { num: 12, str: "/bt", file: "bt.html.gz" },
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
 };
 
@@ -106,7 +106,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/ble": "bluetooth", "/general": "gear", "/hardware": "cpu", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -388,7 +388,7 @@ function loadPage(url) {
   document.body.classList.toggle("dash-full", url === api.pages.API_PAGE_ROOT.str); // dashboard: edge-to-edge
 
   const pageInit = {
-    [api.pages.API_PAGE_BLE.str]: blePoll,
+    [api.pages.API_PAGE_BT.str]: btPoll,
     [api.pages.API_PAGE_ROOT.str]: () => dashInit(),
     [api.pages.API_PAGE_NETWORK.str]: () => {
       if ($("#wifiSsid").val().length > 1) {
@@ -426,7 +426,7 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_UARTS.str]: "l.ua",
   [api.pages.API_PAGE_MQTT.str]: "l.mq",
   [api.pages.API_PAGE_VPN.str]: "l.vp",
-  [api.pages.API_PAGE_BLE.str]: "l.bl",
+  [api.pages.API_PAGE_BT.str]: "l.bl",
   [api.pages.API_PAGE_SECURITY.str]: "l.se",
   [api.pages.API_PAGE_TOOLS.str]: "p.to.sc",
   [api.pages.API_PAGE_DEBUG.str]: "p.to.dt",
@@ -498,7 +498,7 @@ function apiGetPage(page, doneCall, loader = true) {
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
-          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BT.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
@@ -632,9 +632,18 @@ function setTitleAndActivateTooltip(element, newTitle) {
   }
 }
 
-function showCardDrawIcon(property) {
+function showCardDrawIcon(property, values) {
   const card = { ethConn: "ttEt", apState: "ttAp", wifiMode: "ttWi" }[property];
   if (card) showDivById(card);
+  // feature stat cards (MQTT, VPN, BT proxy): visible only while the feature is on
+  const feat = { mqBroker: ["ttMq", (v) => !!v && v !== "-"], wgEn: ["ttVp", (v) => !!v], bleOn: ["ttBt", (v) => !!v] }[property];
+  if (feat) {
+    const el = document.getElementById(feat[0]);
+    if (el && el.hidden === feat[1](values[property])) {
+      el.hidden = !el.hidden;
+      setTimeout(relayoutMasonry, 0);
+    }
+  }
 }
 
 // ---------- header status bar ----------
@@ -653,7 +662,7 @@ const SB_ITEMS = [
     tip: (v) => [sbT("sb.mqtt"), v.mqConnect ? sbT("c.conn") : sbT("sb.wait"), v.mqBroker, v.mqConnect && "\u2191" + v.mqPublished + " \u2193" + v.mqReceived] },
   { id: "vpn", icon: "vpn", href: "/vpn", on: (v) => v.wgEn, st: (v) => (v.wgInit && v.wgConnect ? "ok" : "warn"),
     tip: (v) => [sbT("sb.vpn"), v.wgInit && v.wgConnect ? sbT("c.conn") : sbT("sb.wait"), v.wgRemoteAddr, v.wgDeviceAddr] },
-  { id: "ble", icon: "bluetooth", href: "/ble", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
+  { id: "ble", icon: "bluetooth", href: "/bt", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.ble"), sbT("sb.cl", { n: v.bleCln || 0 })] },
   { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 1 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u1cln }), "\u2191" + v.u1tx + " kB \u2193" + v.u1rx + " kB"] },
@@ -766,7 +775,7 @@ function dataReplace(values, navOnly = false) {
   }
 
   for (const property in values) {
-    showCardDrawIcon(property);
+    showCardDrawIcon(property, values);
     let $elements = navOnly ? $("nav.navbar [id='" + property + "'], .live-stats [id='" + property + "']") : $("[id='" + property + "']");
     if (property == "zbRole") {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
@@ -796,6 +805,7 @@ function dataReplace(values, navOnly = false) {
     }
     if (property == "updAvail" || property == "updLatest" || property == "fsStale") updNoticeSet(property, values[property]); // device card on tools
     if (property == "ethIPv6") showDivById("ethIPv6Row");
+    if (property == "wifiIPv6" && values[property] != "noConn") showDivById("wifiIPv6Row");
     if (property == "u2cln") showDivById("u2box"); // second UART bridge exists
     if ((property == "espUpdAvail" || property == "rcpUpdAvail") && values[property] == 1) toastConstructor(property);
     if (property == "zbFwSaved" && values[property] == 1) $('td[id="zigbeeFwRev"]').addClass("fst-italic");
@@ -895,7 +905,7 @@ function dataReplace(values, navOnly = false) {
           valueToSet = { 0: i18next.t("c.err"), 1: i18next.t("p.st.wc.mcl"), 2: i18next.t("p.st.wc.map") }[valueToSet] ?? valueToSet;
           break;
         case "wgInit":
-          valueToSet = i18next.t(valueToSet ? "c.init" : "c.err");
+          valueToSet = i18next.t(valueToSet ? "c.ok" : "c.err");
           break;
         case "ethIPv6":
         case "wifiIPv6":
@@ -2871,9 +2881,10 @@ function applyHwState() {
 $(document).ready(applyHwState);
 
 // BLE proxy live status: /api?action=1&param=ble, polled every 2 s while the page is open
-function blePoll() {
+function btPoll() {
   if (!document.getElementById("bleAdvRate")) return; // left the page
-  fetch(apiParamUrl + "ble")
+  if (document.getElementById("ttBt").hidden) return setTimeout(btPoll, 2000); // BT proxy off: nothing to poll
+  fetch(apiParamUrl + "bt")
     .then((r) => r.json())
     .then((d) => {
       $("#bleAdvRate").text(d.advRate + " /s");
@@ -2889,7 +2900,7 @@ function blePoll() {
       });
     })
     .catch(() => {})
-    .finally(() => setTimeout(blePoll, 2000));
+    .finally(() => setTimeout(btPoll, 2000));
 }
 
 // Login (access.c): a 401 from any request sends the browser to the login form

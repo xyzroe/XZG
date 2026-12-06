@@ -16,7 +16,7 @@
 #include "webserver.h"
 #include "fwupdate.h"
 #include "net_mdns.h"
-#include "ble_proxy_glue.h"
+#include "bt_proxy_glue.h"
 #include "mtbridge.h"
 #include "temp1w.h"
 #include "per.h"
@@ -91,9 +91,9 @@ void app_main(void)
     loadVpnConfig(&vpnCfg);
     loadLogConfig(&logCfg);
     loadAccessConfig(&accessCfg);
-    loadBleProxyConfig(&bleProxyCfg);
+    loadBtProxyConfig(&btProxyCfg);
     make_device_id(); // before BLE: the ESPHome node name comes from it
-    ble_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
+    bt_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
     netlog_init(); // log level + hook; sinks wait for the network themselves
 
     hardware_init();

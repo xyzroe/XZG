@@ -98,7 +98,7 @@
    "model": "ESP32-D0WDQ5",
    "uarts": 3
   },
-  "ble": {
+  "bt": {
    "advRate": 44,
    "clients": 1,
    "connUsed": 1,
@@ -179,7 +179,7 @@
    "model": "ESP32-D0WDQ5",
    "uarts": 3
   },
-  "ble": {
+  "bt": {
    "advRate": 44,
    "clients": 1,
    "connUsed": 1,
@@ -294,7 +294,7 @@
    "model": "ESP32-D0WDQ5",
    "uarts": 3
   },
-  "ble": {
+  "bt": {
    "advRate": 44,
    "clients": 1,
    "connUsed": 1,
@@ -397,7 +397,7 @@
    "model": "ESP32-S3",
    "uarts": 3
   },
-  "ble": {
+  "bt": {
    "advRate": 120,
    "clients": 1,
    "connUsed": 1,

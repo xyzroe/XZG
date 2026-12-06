@@ -71,15 +71,15 @@ http.createServer((req, res) => {
     const fx = fixtures()[sel.mock], q = u.searchParams;
     if (u.pathname === "/events") return mockSse(res, sel.mock);
     const body = u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx.root
-      : u.pathname === "/api" && q.get("action") === "1" && ["radioInfo", "chip", "ble"].includes(q.get("param")) ? fx[q.get("param")] === undefined ? undefined : fx[q.get("param") === "radioInfo" ? "radioInfo" : q.get("param")] : undefined;
+      : u.pathname === "/api" && q.get("action") === "1" && ["radioInfo", "chip", "bt"].includes(q.get("param")) ? fx[q.get("param")] === undefined ? undefined : fx[q.get("param") === "radioInfo" ? "radioInfo" : q.get("param")] : undefined;
     if (body !== undefined) { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(body)); }
   }
   // optional mock responses: XZG_MOCK=<dir> serves <dir>/<path>.json for GET (e.g. /partinfo -> <dir>/partinfo.json)
   const mock = process.env.XZG_MOCK && req.method === "GET" && path.join(process.env.XZG_MOCK, req.url.split("?")[0] + ".json");
   if (mock && fs.existsSync(mock)) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(fs.readFileSync(mock)); }
   // BLE proxy page: if the device firmware does not know it yet (non-200 / not JSON), answer with fake data
-  if (req.method === "GET" && /^\/api\?action=(0&page=12|1&param=ble)$/.test(req.url)) {
-    const fake = req.url.includes("param=ble")
+  if (req.method === "GET" && /^\/api\?action=(0&page=12|1&param=bt)$/.test(req.url)) {
+    const fake = req.url.includes("param=bt")
       ? { advRate: 42 + Math.floor(Math.random() * 10), advDropped: 3, clients: 1, connUsed: 1, connMax: 3, heapMin: 61440,
           devices: [{ mac: "A4:C1:38:12:34:56", name: "LYWSD03MMC", rssi: -61, age: 1 }, { mac: "58:2D:34:AB:CD:EF", name: "", rssi: -78, age: 4 }, { mac: "E7:2E:00:11:22:33", name: "Mi Band", rssi: -90, age: 9 }] }
       : { bleEnbl: true, bleKey: "", bleMode: 0, bleScanInt: 320, bleScanWin: 48, bleMaxConn: 3, bleMaxCli: 2, bleRssiMin: -95, bleDedupMs: 1000, bleRateMax: 50, bleAllow: "", bleDeny: "", bleBatchMs: 100 };

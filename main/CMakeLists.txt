@@ -34,7 +34,7 @@ idf_component_register(
         temp1w.c
         ota.c
         fwupdate.c
-        ble_proxy_glue.c
+        bt_proxy_glue.c
         utils/fs.c
         utils/common.c
         utils/json.c

@@ -16,7 +16,7 @@ const ok=v=>v&&v!=="noConn"&&v!=="-";
 // ---------- model ----------
 function model(){
   const r=Object.assign({},st.root),c=[];if(typeof r.uptime==="number")r.uptime+=Date.now()-st.upAt;const U=r.uptime||0;
-  const row=(k,v)=>v===undefined||v===null||v===""||v==="noConn"?null:[t(k),v];
+  const row=(k,v,nw)=>v===undefined||v===null||v===""||v==="noConn"?null:[nw?"IEEE":t(k),v,nw];
   // only what is enabled in the device config is shown; dashed line = enabled but broken / no link
   if(r.ethEnbl){const on=!!r.ethConn;c.push({id:"lan",name:"LAN",col:"--c-lan",s:on?"ok":"warn",
    sum:on?`${r.ethIp} · ${r.ethSpd} Mb/s`:t("linkdown"),sum2:on?`${t("gw")} ${r.ethGate||"-"}`:"",
@@ -37,8 +37,8 @@ function model(){
    c.push({id:"u"+n,name:"UART"+" "+n,col:"--c-u"+n,s,uart:n,radio:ri.model||"",
     sum:(usb?"USB · ":"")+(raw?t("raw")+(cl?` · ${cl}`:""):ri.ok?`${roleN[role]||role} · ${ri.model||""}`:t("err")),
     sum2:ri.ok&&!raw?`${ri.rtt!==undefined?ri.rtt+" ms · ":""}↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:(raw&&cl?`↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:""),
-    rows:[row("usb",usb?"✓":null),row("role",roleN[role]||role),row("radio",ri.model),row("fw",ri.fw&&(ri.fw+(ri.proto?" / "+ri.proto:""))),row("ieee",ri.ieee),row("rtt",ri.rtt!==undefined&&ri.ok?ri.rtt+" ms":null),row("socket",cl),row("since",r["u"+n+"time"]?dur(U-r["u"+n+"time"]):null),row("tx",r["u"+n+"tx"]!==undefined?r["u"+n+"tx"]+" KB":null),row("rx",r["u"+n+"rx"]!==undefined?r["u"+n+"rx"]+" KB":null)]})});
-  if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BLE",col:"--c-ble",s:"ok",
+    rows:[row("usb",usb?"✓":null),row("role",roleN[role]||role),row("radio",ri.model),row("fw",ri.fw&&(ri.fw+(ri.proto?" / "+ri.proto:""))),row("ieee",ri.ieee,1),row("rtt",ri.rtt!==undefined&&ri.ok?ri.rtt+" ms":null),row("socket",cl),row("since",r["u"+n+"time"]?dur(U-r["u"+n+"time"]):null),row("tx",r["u"+n+"tx"]!==undefined?r["u"+n+"tx"]+" KB":null),row("rx",r["u"+n+"rx"]!==undefined?r["u"+n+"rx"]+" KB":null)]})});
+  if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BT",col:"--c-ble",s:"ok",
    sum:i18next.t("p.st.zbc.sccy",{count:r.bleCln||0}),sum2:b?`${b.connUsed}/${b.connMax} · ${b.advRate}/s`:"",
    rows:[row("clients",r.bleCln||0),b?row("conns",`${b.connUsed}/${b.connMax}`):null,b?row("adv",b.advRate+"/s"):null]})}
   c.forEach(x=>x.rows=x.rows.filter(Boolean));
@@ -86,7 +86,7 @@ function render(force){
     defs+=`<mask id="dzm${n}" maskUnits="userSpaceOnUse" x="-30" y="-30" width="${W+60}" height="${H+60}"><path class="dz-mk" pathLength="1" style="${sv}" d="${d}"/></mask>`;
     heads+=`<path class="dz-hn" pathLength="1" style="color:var(${o.c.col});${sv}" d="${d}"/>`;g+=` mask="url(#dzm${n})"`}
    svg+=g+`><path class="dz-base" stroke="currentColor" d="${d}"/>${o.c.s==="ok"?`<path class="dz-flow" style="animation-duration:${o.sp||1.6}s" stroke="currentColor" d="${d}"/>`:""}<circle cx="${o.ex}" cy="${o.py}" r="3.5" fill="currentColor"/></g>`}
-  if(anim)svg=`<defs>${defs}</defs>`+svg+heads;
+  if(defs)svg=`<defs>${defs}</defs>`+svg+heads;
   // gateway + antennas
   const wl=m.rad.find(x=>x.id==="wlan"),ap=m.rad.find(x=>x.id==="ap"),bl=m.c.find(x=>x.id==="ble"),y1=L.top-52;
   antPos(L,m).forEach(({it,x})=>{
@@ -101,7 +101,7 @@ function render(force){
   const cont=$("#dzCards"),seen=new Set();
   const put=(id,cls,col,style,html)=>{let e=cardEls[id];if(!e){e=cardEls[id]=document.createElement("div");e.onclick=ev=>{ev.stopPropagation();if(open.has(id)&&!ev.target.closest(".dz-hd")){open.delete(id);open.add(id)}else open.has(id)?open.delete(id):open.add(id);render()};cont.appendChild(e)}
    seen.add(id);e.className="dz-card "+cls.split(" ").map(x=>"dz-"+x).join(" ")+(open.has(id)?" dz-open":"");e.style.cssText=style+`;--c:var(${col})`;if(e._h!==html){e.innerHTML=html;e._h=html}if(!open.has(id))colH[id]=e.offsetHeight};
-  const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}</div>`;
+  const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span${r[2]?' class="dz-nw"':""}>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}</div>`;
   for(const o of L.out){const c=o.c,op=open.has(c.id),w=op?Math.min(270,o.s<0?o.card.x-8:W-o.card.x-8):(o.noline?o.rw:Math.min(L.cw,o.s<0?o.card.x-8:W-o.card.x-8));
    put(c.id,c.s+(o.noline?" rad":""),c.col,`left:${o.card.x}px;top:${o.card.y}px;--w:${w}px;--tx:${o.s<0?"-100%":o.noline?"-50%":"0"}`,body(c))}
   const sy=m.sys;put("sys",sy.s+" sys","--dz-fg",`left:${L.cx}px;top:${L.top+50}px;--w:${L.bw-12}px;--tx:-50%`,body(sy,sy.bars.map(b=>`<div class="dz-r"><span>${esc(b[0])}</span><span>${esc(b[3])}</span></div><div class="dz-bar"><i style="width:${Math.min(100,b[1]/b[2]*100)}%"></i></div>`).join("")));
@@ -122,7 +122,7 @@ let timers=[];
 const onRes=()=>paint(),onLang=()=>paint();
 function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=j;paint()}).catch(()=>{});
-  if(st.root.bleOn)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
+  if(st.root.bleOn)fetch(apiParamUrl+"bt").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
 window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;
   stg.onclick=e=>{if(e.target===stg||e.target.id==="dzScene"||e.target.id==="dzCards"){open.clear();render()}};

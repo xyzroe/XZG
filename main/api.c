@@ -6,7 +6,7 @@
 #include "backup.h"
 #include "fsapi.h"
 #include "partmgr.h"
-#include "ble_proxy_glue.h"
+#include "bt_proxy_glue.h"
 #include "netlog.h"
 #include "fwupdate_logic.h"
 #include "driver/gpio.h"
@@ -519,9 +519,9 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "mqPublished", mq.published);
     cJSON_AddNumberToObject(json, "mqReceived", mq.received);
     cJSON_AddNumberToObject(json, "wgEn", vpnCfg.wgEnable ? 1 : 0);
-    cJSON_AddNumberToObject(json, "bleOn", bleProxyCfg.bleEnbl ? 1 : 0);
-    if (bleProxyCfg.bleEnbl)
-        cJSON_AddNumberToObject(json, "bleCln", ble_proxy_clients());
+    cJSON_AddNumberToObject(json, "bleOn", btProxyCfg.bleEnbl ? 1 : 0);
+    if (btProxyCfg.bleEnbl)
+        cJSON_AddNumberToObject(json, "bleCln", bt_proxy_clients());
     {
         int on, bad;
         netlog_summary(&on, &bad);
@@ -744,9 +744,9 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         json = cJSON_CreateObject();
         serializeLogConfigToJson(&logCfg, json);
         break;
-    case API_PAGE_BLE:
+    case API_PAGE_BT:
         json = cJSON_CreateObject();
-        serializeBleProxyConfigToJson(&bleProxyCfg, json);
+        serializeBtProxyConfigToJson(&btProxyCfg, json);
         break;
     case API_PAGE_UARTS:
         json = cJSON_CreateObject();
@@ -761,7 +761,9 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddNumberToObject(json, "uart1Usb", systemCfg.workMode == 1);
         cJSON_AddNumberToObject(json, "uart2Usb", systemCfg.workMode == 2);
         break;
-    case API_PAGE_TOOLS:
+    case API_PAGE_TOOLS: // Device card: static chip/firmware fields (the live SSE sends only the changing ones)
+        json = getRootData(false);
+        break;
     case API_PAGE_MT:
     case API_PAGE_ABOUT:
     case API_PAGE_SECURITY:
@@ -1053,8 +1055,8 @@ static esp_err_t api_get_handler(httpd_req_t *req)
         }
         if (strcmp(val, "update") == 0)
             return send_json(req, fwu_json());
-        if (strcmp(val, "ble") == 0)
-            return send_json(req, ble_proxy_status_json());
+        if (strcmp(val, "bt") == 0)
+            return send_json(req, bt_proxy_status_json());
         if (strcmp(val, "pinState") == 0)
         {
             char ub[4] = "";
@@ -1442,15 +1444,15 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     case API_PAGE_LOGS:
         err = save_cfg_page(page, form, &restart);
         break;
-    case API_PAGE_BLE:
+    case API_PAGE_BT:
     {
         static const char *const ble_checks[] = {"bleEnbl"};
         cJSON *cfg = cJSON_CreateObject();
-        serializeBleProxyConfigToJson(&bleProxyCfg, cfg);
+        serializeBtProxyConfigToJson(&btProxyCfg, cfg);
         default_unchecked(form, ble_checks, 1);
         overlay_form(cfg, form);
-        deserializeBleProxyConfigFromJson(&bleProxyCfg, cfg);
-        saveBleProxyConfig(&bleProxyCfg);
+        deserializeBtProxyConfigFromJson(&btProxyCfg, cfg);
+        saveBtProxyConfig(&btProxyCfg);
         cJSON_Delete(cfg);
         restart = true;
         break;
