@@ -82,7 +82,7 @@ function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("
 let lastScene="",cardEls={};
 function paint(force){requestAnimationFrame(()=>render(force))}
 function render(force){
-  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,H=open.size*(W<760?240:open.size>2?130:0)+Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+60+Math.ceil(nl/2)*58+130:560);sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,H,m),mk=["svg"];let svg="";
+  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+60+Math.ceil(nl/2)*58+130:560),H=Hb+(W<760?Math.min(open.size,3)*240:Math.max(0,open.size-3)*140);sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
   // lines
   for(const o of L.out.filter(q=>!q.noline))svg+=`<g class="dz-${o.c.s}${open.has(o.c.id)?" dz-sel":""}" style="color:var(${o.c.col})"><path class="dz-base" stroke="currentColor" d="${rp(o.pts)}"/>${o.c.s==="ok"?`<path class="dz-flow" style="animation-duration:${o.sp||1.6}s" stroke="currentColor" d="${rp(o.pts)}"/>`:""}<circle cx="${o.ex}" cy="${o.py}" r="3.5" fill="currentColor"/></g>`;
   // gateway + antennas
@@ -106,7 +106,7 @@ function render(force){
   cardEls.sys.classList.add("dz-below");
   // opened cards (any number): each one is placed touching its own line (sliding along the route) at the nearest spot that
   // does not cover a collapsed card, another open card, the gateway, the toolbar or leave the screen
-  if(open.size){const R=x=>{const r=x.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}},hit=(a,b)=>a.x<b.x+b.w+6&&b.x-6<a.x+a.w&&a.y<b.y+b.h+6&&b.y-6<a.y+a.h,
+  if(open.size){const so=sg.getBoundingClientRect(),R=x=>{const r=x.getBoundingClientRect();return{x:r.left-so.left,y:r.top-so.top,w:r.width,h:r.height}},hit=(a,b)=>a.x<b.x+b.w+6&&b.x-6<a.x+a.w&&a.y<b.y+b.h+6&&b.y-6<a.y+a.h,
    inb=r=>r.x>=6&&r.y>=8&&r.x+r.w<=W-6&&r.y+r.h<=H-6,ob=[{x:L.bx0-10,y:L.top-110,w:L.bw+20,h:L.bh+112}];
    for(const k in cardEls)if(!open.has(k))ob.push(R(cardEls[k]));
    const put2=(e,x,y)=>{e.style.left=x+"px";e.style.top=y+"px";e.style.transform="none"};
