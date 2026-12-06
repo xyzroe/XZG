@@ -101,3 +101,7 @@ Now (`main/recovery.c`, pure `br_rec_decide`, host test `test/test_recovery.c`),
 | UZG-01 (.88) | both migrated; settings identical; board `UZG-01` status 2 with candidates UZG-01, CZC-1.0, HG POE Plus, WGNETZG (no `Multi_*` left); role 1; temperature 29.6 vs 28.4 C (20240914) and 28.6 vs 34.1 C (20261115, single readings, sensor noise); TCP socket closed because legacy `workMode`=USB is carried over (by design) |
 Not carried over (as designed): hostname, refreshLogs.
 
+
+Harness for the short legacy -> bridge -> new-firmware check of one gateway: `test/hw/legacy_roundtrip.py` (flashes the legacy full image, posts
+settings through the legacy web API, runs `hw.py`, compares through `/backup`). The brief used for the parallel agent runs is
+`test/hw/legacy_roundtrip_brief.md`; raw results of the 2026-12-06 runs are in `test/hw/results/2026-12-06/`.
