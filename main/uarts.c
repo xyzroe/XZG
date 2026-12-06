@@ -229,7 +229,7 @@ static void uart_rx_task(void *arg)
                 int w = send(b->clients[i], buf + off, n - off, 0);
                 if (w <= 0)
                 {
-                    ESP_LOGW("bridge", "send err %d, drop client", errno);
+                    ESP_LOGW("bridge", "send %d, drop client", errno);
                     drop_client(b, i);
                     break;
                 }
@@ -271,7 +271,7 @@ static void tcp_task(void *arg)
     struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(b->port), .sin_addr.s_addr = htonl(INADDR_ANY)};
     if (bind(ls, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(ls, MAX_CONN) != 0)
     {
-        ESP_LOGE("bridge", "bind/listen %d err %d", b->port, errno);
+        ESP_LOGE("bridge", "listen %d err %d", b->port, errno);
         close(ls);
         vTaskDelete(NULL);
         return;
@@ -330,7 +330,7 @@ static void tcp_task(void *arg)
                 if (s_exclusive && uarts_clients() > 0)
                 {
                     // flash mode: the flashing client is already connected, refuse everyone else
-                    ESP_LOGW("bridge", "flash mode: refused %s:%d", ip, b->port);
+                    ESP_LOGW("bridge", "flash: refuse %s:%d", ip, b->port);
                 }
                 else
                 {
@@ -340,7 +340,7 @@ static void tcp_task(void *arg)
                     }
                     if (slot < 0)
                     {
-                        ESP_LOGW("bridge", "no free slot on port %d", b->port);
+                        ESP_LOGW("bridge", "no slot :%d", b->port);
                     }
                 }
                 if (slot >= 0)
@@ -352,7 +352,7 @@ static void tcp_task(void *arg)
                     if (uarts_clients() == 0)
                         b->connect_ms = now_ms();
                     b->clients[slot] = s;
-                    ESP_LOGI("bridge", "client %s on port %d (slot %d)", ip, b->port, slot);
+                    ESP_LOGI("bridge", "client %s :%d slot %d", ip, b->port, slot);
                     clients_changed();
                 }
                 else
@@ -373,7 +373,7 @@ static void tcp_task(void *arg)
             int n = recv(fd, buf, BUF_SIZE, 0);
             if (n <= 0)
             {
-                ESP_LOGI("bridge", "client closed (slot %d, :%d)", i, b->port);
+                ESP_LOGI("bridge", "closed slot %d :%d", i, b->port);
                 xSemaphoreTake(b->lock, portMAX_DELAY);
                 drop_client(b, i);
                 xSemaphoreGive(b->lock);
@@ -421,12 +421,12 @@ static bool start_one(const UartConfig *c, int uart_num, int work_mode)
                      c->flowCtrl ? c->rtsPin : UART_PIN_NO_CHANGE,
                      c->flowCtrl ? c->ctsPin : UART_PIN_NO_CHANGE) != ESP_OK)
     {
-        ESP_LOGE("bridge", "UART%d: bad pins tx %d rx %d, skipped", uart_num, c->txPin, c->rxPin);
+        ESP_LOGE("bridge", "UART%d bad pins %d/%d", uart_num, c->txPin, c->rxPin);
         uart_driver_delete(uart_num);
         s_nbr--;
         return false;
     }
-    ESP_LOGI("bridge", "UART%d tx %d rx %d baud %d, %s", uart_num, c->txPin, c->rxPin, cfg.baud_rate,
+    ESP_LOGI("bridge", "UART%d %d:%d baud %d %s", uart_num, c->txPin, c->rxPin, cfg.baud_rate,
              b->link == USB ? "USB" : "TCP");
 
     xTaskCreate(uart_rx_task, "uart_rx", 4096, b, 6, NULL);
@@ -462,7 +462,7 @@ bool uarts_set_baud(int idx, int baud)
     {
         uart_set_baudrate(UART_NUM_0, baud); // the USB side follows (the USB-UART chip just forwards bits)
     }
-    ESP_LOGI("bridge", "UART%d baud -> %d", s_br[idx].uart, baud);
+    ESP_LOGI("bridge", "UART%d baud %d", s_br[idx].uart, baud);
     return true;
 }
 
@@ -475,7 +475,7 @@ void uarts_exclusive(bool on)
     }
     s_exclusive = on;
     mqtt_suspend(on); // no publishes while a client owns the radio
-    ESP_LOGW("bridge", "flash mode %s", on ? "ON: new clients refused, MQTT paused" : "off");
+    ESP_LOGW("bridge", "flash mode %s", on ? "on" : "off");
 }
 
 bool uarts_flash_mode(void) { return s_exclusive; }
