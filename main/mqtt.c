@@ -245,7 +245,7 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
     ESP_LOGI(TAG, "cmd %d", cmd);
     if (cmd == CMD_UPDATE && !(event->data_len == 7 && strncasecmp(event->data, "INSTALL", 7) == 0))
     {
-        ESP_LOGW(TAG, "update cmd ignored, payload must be INSTALL");
+        ESP_LOGW(TAG, "update: payload must be INSTALL");
         return;
     }
     switch (cmd)
@@ -257,7 +257,7 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
         zb_seq_t seq = cmd == CMD_RST ? ZB_SEQ_RESET : cmd == CMD_BSL ? ZB_SEQ_BSL : ZB_SEQ_REJOIN;
         if (!zb_ctl_has_seq(0, seq) || zb_ctl_is_busy(0))
         {
-            ESP_LOGW(TAG, "cmd refused (no sequence / busy)");
+            ESP_LOGW(TAG, "refused: no sequence or busy");
             break;
         }
         if (seq == ZB_SEQ_BSL)
@@ -362,10 +362,9 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         }
         break;
     case MQTT_EVENT_ERROR:
-        ESP_LOGE(TAG, "error type %d", event->error_handle ? event->error_handle->error_type : -1);
+        ESP_LOGE(TAG, "error %d", event->error_handle ? event->error_handle->error_type : -1);
         break;
     default:
-        ESP_LOGD(TAG, "event %d", event_id);
         break;
     }
 }
@@ -599,7 +598,7 @@ void mqtt_start(void)
 
     if (s_client != NULL)
     {
-        ESP_LOGI(TAG, "restarting with new config");
+        ESP_LOGI(TAG, "restarting: config changed");
         esp_mqtt_client_stop(s_client);
         esp_mqtt_client_destroy(s_client);
         s_client = NULL;
