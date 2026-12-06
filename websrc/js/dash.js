@@ -66,7 +66,7 @@ function layout(W,H,m){
     const xm=cl(x+s*(cw+34+(i*47+k*13)%70),s);
     if(kind==="up")pts.push([cl(x+s*(cw+80+(i*31)%60),s),y],[cl(x+s*(cw+80+(i*31)%60),s),-12]);
     else if(kind==="down")pts.push([xm,y],[xm,H+12]);
-    else if(kind==="jog"){const y2=y+(s<0?1:-1)*gap*.34;pts.push([xm,y],[xm,y2],[edge,y2])}
+    else if(kind==="jog"){const y2=y+(s<0?1:-1)*gap*(s<0?.56:.44)+(i%2?6:0);pts.push([xm,y],[xm,y2],[edge,y2])}
     else pts.push([edge,y]);
     out.push({c:by[id],sp:1.2+i*.5+(s>0?.3:0),pts,s,ex:x,py:bot,card:{x:x+s*6,y:y-4,s}})});
   grp(left,-1,mob?18:26);grp(right,1,mob?26:30);
