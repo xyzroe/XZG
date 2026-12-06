@@ -461,6 +461,10 @@
             "clear": "Clear"
         },
         "uart": {
+            "baud": "Baud rate",
+            "usb": "Port",
+            "usb0": "Network",
+            "usb1": "USB",
             "u1": "UART 1",
             "u2": "UART 2",
             "tcp": {
@@ -512,6 +516,7 @@
             "misc": "Buttons, LEDs, sensors",
             "uart": "UART pins",
             "plr": "Active level",
+            "toff": "Temp offset",
             "btn": "Button",
             "ledp": "Power LED",
             "ledm": "Mode LED",

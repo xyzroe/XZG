@@ -389,7 +389,7 @@ static void tcp_task(void *arg)
     }
 }
 
-static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
+static bool start_one(const UartConfig *c, int uart_num, int work_mode)
 {
     if (c->txPin == GPIO_NUM_NC || c->rxPin == GPIO_NUM_NC || c->uartLink == OFF)
     {
@@ -398,7 +398,7 @@ static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
     bridge_t *b = &s_br[s_nbr++];
     b->uart = uart_num;
     b->port = c->tcpPort ? c->tcpPort : 6638;
-    b->link = (usb_mode && uart_num == UART_NUM_1) ? USB : LAN;
+    b->link = work_mode == uart_num ? USB : LAN; // workMode 1|2 = the UART bridged to the USB port
     b->lock = xSemaphoreCreateMutex();
     for (int i = 0; i < MAX_CONN; i++)
     {
@@ -437,6 +437,7 @@ static bool start_one(const UartConfig *c, int uart_num, bool usb_mode)
                                        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT};
         ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, BUF_SIZE * 2, BUF_SIZE * 2, 0, NULL, 0));
         ESP_ERROR_CHECK(uart_param_config(UART_NUM_0, &usb_cfg));
+        zb_ctl_set_usb(uart_num - 1, true); // RST/BSL idle = released, the USB-UART chip may drive the same nets
         netlog_stdout_block(true); // console logs would corrupt the USB bridge; network log sinks keep working
         xTaskCreate(usb_rx_task, "usb_rx", 4096, b, 6, NULL);
     }
@@ -457,6 +458,10 @@ bool uarts_set_baud(int idx, int baud)
     {
         return false;
     }
+    if (s_br[idx].link == USB)
+    {
+        uart_set_baudrate(UART_NUM_0, baud); // the USB side follows (the USB-UART chip just forwards bits)
+    }
     ESP_LOGI("bridge", "UART%d baud -> %d", s_br[idx].uart, baud);
     return true;
 }
@@ -475,11 +480,11 @@ void uarts_exclusive(bool on)
 
 bool uarts_flash_mode(void) { return s_exclusive; }
 
-void uarts_start(const ThisConfigStruct *hw, bool usb_mode)
+void uarts_start(const ThisConfigStruct *hw, int work_mode)
 {
     zb_ctl_init(hw);
-    start_one(&hw->uart1, UART_NUM_1, usb_mode);
+    start_one(&hw->uart1, UART_NUM_1, work_mode);
 #if SOC_UART_HP_NUM > 2
-    start_one(&hw->uart2, UART_NUM_2, false);
+    start_one(&hw->uart2, UART_NUM_2, work_mode);
 #endif
 }

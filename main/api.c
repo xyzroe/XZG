@@ -502,6 +502,7 @@ cJSON *getRootData(bool update_only)
             cJSON_AddNumberToObject(json, key, zb_ctl_is_busy(i) || uarts_flash_mode());
         }
     }
+    cJSON_AddNumberToObject(json, "workMode", systemCfg.workMode);
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     fwu_add_root(json);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
@@ -600,6 +601,7 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "mistUartSel", c->mist.uartSelPin);
     cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
     cJSON_AddNumberToObject(o, "oneWire", c->mist.oneWirePin);
+    cJSON_AddNumberToObject(o, "tempOffset", (int8_t)c->tempOffset);
     const UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -667,6 +669,8 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("mistUartSel", c->mist.uartSelPin);
     FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
     FORM_SET("oneWire", c->mist.oneWirePin);
+    if (form_int(f, "tempOffset", &v) && v >= -127 && v <= 127)
+        c->tempOffset = (uint8_t)(int8_t)v;
     UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -749,6 +753,10 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
         cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole);
         cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
+        cJSON_AddNumberToObject(json, "uart1Baud", 9600 * hwConfig.uart1.baudRate);
+        cJSON_AddNumberToObject(json, "uart2Baud", 9600 * hwConfig.uart2.baudRate);
+        cJSON_AddNumberToObject(json, "uart1Usb", systemCfg.workMode == 1);
+        cJSON_AddNumberToObject(json, "uart2Usb", systemCfg.workMode == 2);
         break;
     case API_PAGE_TOOLS:
     case API_PAGE_MT:
@@ -886,12 +894,25 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         return httpd_resp_sendstr(req, "ok");
     }
     case CMD_ADAP_LAN:
-    case CMD_ADAP_USB:
-        systemCfg.workMode = atoi(val) == CMD_ADAP_USB ? 1 : 0;
+    case CMD_ADAP_USB: // &uart=1|2: which UART is bridged to the USB port (default 1)
+    {
+        int wm = 0;
+        if (atoi(val) == CMD_ADAP_USB)
+        {
+            char ub[8];
+            wm = httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK ? atoi(ub) : 1;
+            const UartConfig *uc = wm == 2 ? &hwConfig.uart2 : &hwConfig.uart1;
+            if ((wm != 1 && wm != 2) || !uart_cfg_on(uc))
+            {
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "No such uart");
+            }
+        }
+        systemCfg.workMode = wm;
         saveSystemConfig(&systemCfg);
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
+    }
     case CMD_LED_ACT:
     {
         char led[8], act[8];
@@ -1261,6 +1282,36 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
             saveHwConfig(&hwConfig);
             zb_ctl_set_role(i, uc[i]->uartRole);
             radio_info_set_role(i, uc[i]->uartRole);
+        }
+    }
+    // baud (uartNBaud): saved and applied at once; USB bridge (uartNUsb) -> workMode, needs a restart
+    for (int i = 0; i < 2; i++)
+    {
+        char k[12];
+        snprintf(k, sizeof(k), "uart%dBaud", i + 1);
+        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
+            continue;
+        int bd = atoi(it->valuestring);
+        if (bd < 1200 || bd > 2000000)
+            return "Bad baud rate";
+        if (bd % 9600 == 0 && bd / 9600 <= 255 && uc[i]->baudRate != bd / 9600)
+        {
+            uc[i]->baudRate = bd / 9600;
+            saveHwConfig(&hwConfig);
+            uarts_set_baud(i, bd);
+        }
+    }
+    const cJSON *u1 = cJSON_GetObjectItem(form, "uart1Usb"), *u2 = cJSON_GetObjectItem(form, "uart2Usb");
+    if (u1 || u2)
+    {
+        int wm = cJSON_IsString(u1) && u1->valuestring[0] == '1' ? 1 : (cJSON_IsString(u2) && u2->valuestring[0] == '1' ? 2 : 0);
+        if (wm && !uart_cfg_on(uc[wm - 1]))
+            return "USB bridge: that UART is not configured";
+        if (wm != systemCfg.workMode)
+        {
+            systemCfg.workMode = wm;
+            saveSystemConfig(&systemCfg);
+            *restart = true;
         }
     }
     if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)

@@ -110,7 +110,7 @@ static bool pressed(void) { return gpio_get_level(s_m.btnPin) != (int)s_m.btnPlr
 
 static void usb_mode_toggle(void)
 {
-    systemCfg.workMode = systemCfg.workMode ? 0 : 1;
+    systemCfg.workMode = systemCfg.workMode ? 0 : 1; // the button toggles USB on UART1
     saveSystemConfig(&systemCfg);
     ESP_LOGW(TAG, "work mode -> %s, restart", systemCfg.workMode ? "USB" : "network");
     vTaskDelay(pdMS_TO_TICKS(300));
