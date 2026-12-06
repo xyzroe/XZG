@@ -45,13 +45,13 @@ function model(){
   const sys={id:"sys",name:r.deviceId||"XZG",s:r.espCpu>90||num(r.deviceTemp)>80||r.espHeapUsed/r.espHeapSize>.9?"warn":"ok",
    sum:`${t("up")} ${dur(U)}`+(r.deviceTemp?` · ${r.deviceTemp}°C`:""),
    bars:[[t("cpu"),r.espCpu,100,r.espCpu+"%"],[t("heap"),r.espHeapUsed,r.espHeapSize,`${r.espHeapUsed}/${r.espHeapSize} KB`],[t("fs"),r.espFsUsed,r.espFsSize,`${r.espFsUsed}/${r.espFsSize} KB`],[t("nvs"),r.espNvsUsed,r.espNvsSize,`${r.espNvsUsed}/${r.espNvsSize}`]].filter(b=>b[1]!==undefined&&b[2]>0),
-   rows:[row("host",r.deviceId),row("hw",r.hwRev),row("chip",r.espModel&&`${r.espModel} · ${r.espCores}× ${r.espFreq} MHz`),row("flash",r.espFlashSize&&`${r.espFlashSize} MB`+(r.espFlashType===1?" (int.)":"")),r.espPsram?row("psram",r.espPsram+" MB"):null,row("temp",r.deviceTemp&&r.deviceTemp+" °C"),row("temp1w",r["1wTemp"]&&r["1wTemp"]+" °C"),row("up",dur(U)),row("ver",r.VERSION),row("idf",r.idfVersion),row("gcc",r.gccVersion),row("time",r.localTime),r.updAvail?[i18next.t("p.st.fu.a",{v:r.updLatest}),""]:null].filter(Boolean)};
+   rows:[row("host",r.deviceId),row("hw",r.hwRev),row("chip",r.espModel&&`${r.espModel} · ${r.espCores}× ${r.espFreq} MHz`),row("flash",r.espFlashSize&&`${r.espFlashSize} MB`+(r.espFlashType===1?" (int.)":"")),r.espPsram?row("psram",r.espPsram+" MB"):null,r.espNvsSize?[t("nvs"),`${r.espNvsUsed} / ${r.espNvsSize} ${i18next.t("p.st.dic.ent")}`]:null,row("temp",r.deviceTemp&&r.deviceTemp+" °C"),row("temp1w",r["1wTemp"]&&r["1wTemp"]+" °C"),row("up",dur(U)),row("ver",r.VERSION),row("idf",r.idfVersion),row("gcc",r.gccVersion),row("time",r.localTime),r.updAvail?[i18next.t("p.st.fu.a",{v:r.updLatest}),""]:null].filter(Boolean)};
   return{c,sys,hw:r.hwRev||"",uarts:c.filter(x=>x.uart),rad:c.filter(x=>x.rad)}}
 // ---------- layout ----------
 function rp(p,r=9){let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length-1;i++){const[x0,y0]=p[i-1],[x1,y1]=p[i],[x2,y2]=p[i+1],l1=Math.hypot(x1-x0,y1-y0),l2=Math.hypot(x2-x1,y2-y1),k=Math.min(r,l1/2,l2/2);
  d+=`L${x1+(x0-x1)/l1*k} ${y1+(y0-y1)/l1*k}Q${x1} ${y1} ${x1+(x2-x1)/l2*k} ${y1+(y2-y1)/l2*k}`}return d+`L${p.at(-1)[0]} ${p.at(-1)[1]}`}
-function antPos(L,m){const items=[{rad:true},...m.uarts],n=items.length,sp=n===2?(L.mobile?58:104):(L.mobile?40:70);return items.map((it,i)=>({it,x:L.cx+(i-(n-1)/2)*sp}))}
-function addRad(L,m,out,W){const rx=antPos(L,m)[0].x,n=m.rad.length,cw=Math.min(190,(W-28)/Math.max(1,n)),tot=n*cw+(n-1)*8,gc=Math.max(tot/2+8,Math.min(W-tot/2-8,rx));
+function antPos(L,m){const n=m.uarts.length+1,items=n===3?[m.uarts[0],{rad:true},m.uarts[1]]:[{rad:true},...m.uarts],sp=n===2?(L.mobile?84:160):(L.mobile?58:118);return items.map((it,i)=>({it,x:L.cx+(i-(n-1)/2)*sp}))}
+function addRad(L,m,out,W){const rx=antPos(L,m).find(a=>a.it.rad).x,n=m.rad.length,cw=Math.min(190,(W-28)/Math.max(1,n)),tot=n*cw+(n-1)*8,gc=Math.max(tot/2+8,Math.min(W-tot/2-8,rx));
   m.rad.forEach((c,i)=>{out.push({c,noline:true,s:0,sp:1,pts:[[rx,L.top-104],[rx,6]],ex:rx,py:L.top,rw:cw,card:{x:gc-tot/2+cw/2+i*(cw+8),y:L.top-104,s:0,rad:true}})})}
 function layoutMobile(W,H,m){
   const bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
@@ -107,7 +107,7 @@ function render(force){
   cardEls.sys.classList.add("dz-below");
   // opened cards float above everything: fixed anchor (their line), may cover each other and other elements, the last opened is on top,
   // but they never leave the stage
-  {let z=10;const so=sg.getBoundingClientRect();for(const id of open){const e=cardEls[id];if(!e)continue;setMode(e,W<560?2:0,W);e.style.zIndex=z++;
+  {let z=10;const so=sg.getBoundingClientRect();for(const id of open){const e=cardEls[id];if(!e)continue;setMode(e,W<560?2:0,W);if(id==="sys")e.style.setProperty("--w",Math.min(340,W-16)+"px");e.style.zIndex=z++;
     const r=e.getBoundingClientRect(),x=r.left-so.left,y=r.top-so.top;let dx=0,dy=0;
     if(x<6)dx=6-x;else if(x+r.width>W-6)dx=W-6-(x+r.width);
     if(y<6)dy=6-y;else if(y+r.height>H-6)dy=H-6-(y+r.height);

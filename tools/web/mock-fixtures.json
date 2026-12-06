@@ -59,7 +59,12 @@
    "u2tx": "1.2",
    "u2rx": "0.3",
    "connectedSocketStatus": 2,
-   "localTime": "Sun Dec  6 11:20:00 2026"
+   "localTime": "Sun Dec  6 11:20:00 2026",
+   "gccVersion": "15.2.0",
+   "espNvsUsed": 186,
+   "espNvsSize": 630,
+   "espFlashSize": 4,
+   "espFlashType": 2
   },
   "radioInfo": [
    {
@@ -146,7 +151,12 @@
    "bleOn": 0,
    "mqBroker": "-",
    "mqConnect": false,
-   "localTime": "Sun Dec  6 11:20:00 2026"
+   "localTime": "Sun Dec  6 11:20:00 2026",
+   "gccVersion": "15.2.0",
+   "espNvsUsed": 186,
+   "espNvsSize": 630,
+   "espFlashSize": 4,
+   "espFlashType": 2
   },
   "radioInfo": [
    {
@@ -244,7 +254,12 @@
    "u2tx": "1.2",
    "u2rx": "0.3",
    "connectedSocketStatus": 2,
-   "localTime": "Sun Dec  6 11:20:00 2026"
+   "localTime": "Sun Dec  6 11:20:00 2026",
+   "gccVersion": "15.2.0",
+   "espNvsUsed": 186,
+   "espNvsSize": 630,
+   "espFlashSize": 4,
+   "espFlashType": 2
   },
   "radioInfo": [
    {
@@ -343,7 +358,12 @@
    "u2rx": "0.3",
    "connectedSocketStatus": 2,
    "ethEnbl": 0,
-   "localTime": "Sun Dec  6 11:20:00 2026"
+   "localTime": "Sun Dec  6 11:20:00 2026",
+   "gccVersion": "15.2.0",
+   "espNvsUsed": 186,
+   "espNvsSize": 630,
+   "espFlashSize": 4,
+   "espFlashType": 2
   },
   "radioInfo": [
    {
