@@ -30,6 +30,7 @@ extern "C" {
 typedef struct {
     /* --- identity (all optional; NULL -> default) -------------------------------------------- */
     const char *node_name;        /* ESPHome node/mDNS name; sanitised to [a-z0-9-], default "esphome-ble-proxy" */
+    const char *friendly_name;    /* human-readable name shown in Home Assistant; NULL -> node_name */
     const char *server_info;      /* default "ESPHome BLE proxy" */
     const char *project_name;     /* e.g. "vendor.product", default "" */
     const char *project_version;  /* default "" */

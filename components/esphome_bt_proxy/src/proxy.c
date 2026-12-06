@@ -27,6 +27,7 @@ typedef struct { uint64_t addr; int8_t rssi; uint32_t ts; } dev_slot_t;
 static esphome_bt_proxy_config_t s_cfg;           /* string pointers point into s_str below */
 static struct {
     char node[32], server_info[32], project_name[48], project_version[32], model[32], manufacturer[32], network[12];
+    char friendly_name[32];
     char allow[201], deny[201], psk_b64[48];
     char mac[18], btmac[18];
     uint8_t mac_raw[6];
@@ -251,6 +252,7 @@ esp_err_t esphome_bt_proxy_start(const esphome_bt_proxy_config_t *cfg)
     s_cfg = *cfg;
 #define CPY(dst, src, def) strlcpy(s_str.dst, (src) && *(src) ? (src) : (def), sizeof s_str.dst)
     make_node_name(s_str.node, sizeof s_str.node, cfg->node_name);
+    CPY(friendly_name, cfg->friendly_name, "");
     CPY(server_info, cfg->server_info, "ESPHome BLE proxy");
     CPY(project_name, cfg->project_name, "");
     CPY(project_version, cfg->project_version, "");
@@ -312,6 +314,7 @@ esp_err_t esphome_bt_proxy_start(const esphome_bt_proxy_config_t *cfg)
     c->port = cfg->port ? cfg->port : 6053;
     c->max_clients = maxc < API_SERVER_MAX_CLIENTS ? maxc : API_SERVER_MAX_CLIENTS;
     c->name = s_str.node;
+    c->friendly_name = s_str.friendly_name[0] ? s_str.friendly_name : NULL;
     c->server_info = s_str.server_info;
     c->mac_address = s_str.mac;
     c->bluetooth_mac_address = s_str.btmac;
@@ -369,7 +372,7 @@ esp_err_t esphome_bt_proxy_mdns_register(void)
     snprintf(mac, sizeof mac, "%02x%02x%02x%02x%02x%02x", s_str.mac_raw[0], s_str.mac_raw[1], s_str.mac_raw[2],
              s_str.mac_raw[3], s_str.mac_raw[4], s_str.mac_raw[5]);
     mdns_txt_item_t txt[] = {
-        {"friendly_name", s_str.node}, {"version", ESPHOME_BT_PROXY_API_VERSION}, {"mac", mac},
+        {"friendly_name", s_str.friendly_name[0] ? s_str.friendly_name : s_str.node}, {"version", ESPHOME_BT_PROXY_API_VERSION}, {"mac", mac},
         {"platform", "ESP32"}, {"board", "esp32dev"}, {"network", s_str.network},
         {"api_encryption", "Noise_NNpsk0_25519_ChaChaPoly_SHA256"},
     };

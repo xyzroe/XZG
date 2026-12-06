@@ -100,6 +100,7 @@ void ble_proxy_glue_start(void)
     esp_read_mac(mac, ESP_MAC_ETH); // keeps the device identity Home Assistant already knows
     esphome_bt_proxy_config_t c = ESPHOME_BT_PROXY_CONFIG_DEFAULT();
     c.node_name = systemCfg.deviceId;
+    c.friendly_name = systemCfg.deviceId; // keep "XZG-XXXX" upper-case in HA (node name is slugified for mDNS)
     c.server_info = "XZG BLE proxy";
     c.project_name = "xyzroe.XZG";
     c.project_version = VERSION;
