@@ -55,23 +55,36 @@ function addRad(L,m,out,W){const rx=antPos(L,m).find(a=>a.it.rad).x,n=m.rad.leng
   m.rad.forEach((c,i)=>{out.push({c,noline:true,s:0,sp:1,pts:[[rx,L.top-104],[rx,6]],ex:rx,py:L.top,rw:cw,card:{x:gc-tot/2+cw/2+i*(cw+8),y:L.top-104,s:0,rad:true}})})}
 // One layout for every width: the gateway box with the status inside, lines leave through the bottom edge (a staircase, no crossings)
 // and run out to the left/right edge of the screen; every second line gets an extra jog for variety.
+// Routes: every line leaves the gateway through the bottom edge (a staircase, no crossings) and ends at the screen edge. With enough width some
+// lines turn up (the shallowest one) or down (the deepest one) instead, others get one jog; the pattern differs per side. Narrow screens: plain L.
+const PAT={L:["up","jog","flat"],R:["jog","flat","down"]};
 function layout(W,H,m){
-  const mob=W<760,bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
-  const left=["vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=mob?50:64,cw=mob?190:215;
+  const mob=W<760,wide=W>=900,bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
+  const left=["vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=mob?58:88,cw=mob?190:215,cl=(v,s)=>s<0?Math.max(24,v):Math.min(W-24,v);
   const grp=(ids,s,y0)=>ids.forEach((id,i)=>{const k=ids.length,d=Math.min(36,(bw/2-30)/Math.max(1,k-1)),x=s<0?cx-14-(k-1-i)*d:cx+14+(k-1-i)*d,y=bot+56+y0+i*gap,
-    edge=s<0?-12:W+12,jog=!mob&&i%2===0,pts=[[x,bot],[x,y]];
-    if(jog){let xm=x+s*(cw+36+(i*53+k*17)%80);xm=s<0?Math.max(24,xm):Math.min(W-24,xm);const y2=y+(i%4===0?-1:1)*gap*.3;pts.push([xm,y],[xm,y2],[edge,y2])}else pts.push([edge,y]);
+    edge=s<0?-12:W+12,pts=[[x,bot],[x,y]];let kind=mob?"flat":(s<0?PAT.L[i]:PAT.R[3-k+i])||"flat";if(!wide&&(kind==="up"||kind==="down"))kind="jog";
+    const xm=cl(x+s*(cw+34+(i*47+k*13)%70),s);
+    if(kind==="up")pts.push([cl(x+s*(cw+80+(i*31)%60),s),y],[cl(x+s*(cw+80+(i*31)%60),s),-12]);
+    else if(kind==="down")pts.push([xm,y],[xm,H+12]);
+    else if(kind==="jog"){const y2=y+(s<0?1:-1)*gap*.34;pts.push([xm,y],[xm,y2],[edge,y2])}
+    else pts.push([edge,y]);
     out.push({c:by[id],sp:1.2+i*.5+(s>0?.3:0),pts,s,ex:x,py:bot,card:{x:x+s*6,y:y-4,s}})});
-  grp(left,-1,0);grp(right,1,mob?26:14);
+  grp(left,-1,0);grp(right,1,mob?26:30);
   const Lm={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:mob};addRad(Lm,m,out,W);return Lm}
 // ---------- render ----------
 function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("dz-cmp",m===2);e.style.setProperty("--w",(m===1?Math.min(440,W-24):m===2?Math.min(226,W-16):Math.min(260,W-16))+"px")}
-let lastScene="",cardEls={},colH={};
+let lastScene="",cardEls={},colH={},drawT0=performance.now();const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function paint(force){requestAnimationFrame(()=>render(force))}
 function render(force){
-  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+80+Math.ceil(nl/2)*50+130:620),H=Hb;sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
-  // lines
-  for(const o of L.out.filter(q=>!q.noline))svg+=`<g class="dz-${o.c.s}${open.has(o.c.id)?" dz-sel":""}" style="color:var(${o.c.col})"><path class="dz-base" stroke="currentColor" d="${rp(o.pts)}"/>${o.c.s==="ok"?`<path class="dz-flow" style="animation-duration:${o.sp||1.6}s" stroke="currentColor" d="${rp(o.pts)}"/>`:""}<circle cx="${o.ex}" cy="${o.py}" r="3.5" fill="currentColor"/></g>`;
+  const sg=$("#dzStage");if(!sg)return;const m=model(),W=Math.max(sg.parentElement.clientWidth,340),nl=m.c.filter(x=>!x.rad).length,Hb=Math.max(innerHeight-Math.round(sg.getBoundingClientRect().top+scrollY)-6,W<760?196+104+80+Math.ceil(nl/2)*58+130:660),H=Hb;sg.classList.toggle("dz-m",W<760);sg.style.width=W+"px";sg.style.height=H+"px";const L=layout(W,Hb,m),mk=["svg"];let svg="";
+  // lines (on load every line is drawn like a snake: a mask grows along the path, a bright head runs in front)
+  const el=(performance.now()-drawT0)/1000,anim=el<5&&!RM;let defs="",heads="",ln=0;
+  for(const o of L.out.filter(q=>!q.noline)){const d=rp(o.pts),n=ln++;let g=`<g class="dz-${o.c.s}${open.has(o.c.id)?" dz-sel":""}" style="color:var(${o.c.col})"`;
+   if(anim){let len=0;for(let i=1;i<o.pts.length;i++)len+=Math.hypot(o.pts[i][0]-o.pts[i-1][0],o.pts[i][1]-o.pts[i-1][1]);const du=(1.2+len/650).toFixed(2),dl=(n*.3-el).toFixed(2),sv=`--du:${du}s;--dl:${dl}s`;
+    defs+=`<mask id="dzm${n}" maskUnits="userSpaceOnUse" x="-30" y="-30" width="${W+60}" height="${H+60}"><path class="dz-mk" pathLength="1" style="${sv}" d="${d}"/></mask>`;
+    heads+=`<path class="dz-hn" pathLength="1" style="color:var(${o.c.col});${sv}" d="${d}"/>`;g+=` mask="url(#dzm${n})"`}
+   svg+=g+`><path class="dz-base" stroke="currentColor" d="${d}"/>${o.c.s==="ok"?`<path class="dz-flow" style="animation-duration:${o.sp||1.6}s" stroke="currentColor" d="${d}"/>`:""}<circle cx="${o.ex}" cy="${o.py}" r="3.5" fill="currentColor"/></g>`}
+  if(anim)svg=`<defs>${defs}</defs>`+svg+heads;
   // gateway + antennas
   const wl=m.rad.find(x=>x.id==="wlan"),ap=m.rad.find(x=>x.id==="ap"),bl=m.c.find(x=>x.id==="ble"),y1=L.top-52;
   antPos(L,m).forEach(({it,x})=>{
@@ -109,7 +122,7 @@ function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=j;paint()}).catch(()=>{});
   if(st.root.bleOn)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
-window.dashInit=function(){window.dashStop();open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;
+window.dashInit=function(){window.dashStop();drawT0=performance.now();open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;
   stg.onclick=e=>{if(e.target===stg||e.target.id==="dzScene"||e.target.id==="dzCards"){open.clear();render()}};
   fetch(apiParamUrl+"chip").then(r=>r.json()).then(j=>{st.chip=j}).catch(()=>{});
   poll();timers.push(setInterval(poll,10000),setInterval(()=>paint(),1000));addEventListener("resize",onRes);i18next.on("languageChanged",onLang);paint()};

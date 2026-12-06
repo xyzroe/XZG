@@ -755,3 +755,7 @@ body.dash-full #credits { display: none; }
 .dz-sys .dz-hd { justify-content: center; }
 .dz-sys .dz-sm { text-align: center; }
 .dz-sys .dz-chev { margin-left: 6px; }
+.dz-mk { fill: none; stroke: #fff; stroke-width: 10; stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: dz-dr var(--du) cubic-bezier(.4, .1, .3, 1) var(--dl) forwards; }
+@keyframes dz-dr { to { stroke-dashoffset: 0; } }
+.dz-hn { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-dasharray: .02 3; animation: dz-hd var(--du) cubic-bezier(.4, .1, .3, 1) var(--dl) both; }
+@keyframes dz-hd { 0% { stroke-dashoffset: 0; opacity: 1; } 96% { opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
