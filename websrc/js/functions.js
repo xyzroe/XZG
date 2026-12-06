@@ -373,6 +373,7 @@ function mtReady() {
 }
 
 function loadPage(url) {
+  if (typeof dashStop === "function") dashStop();
   delete updateValues.zbRole;
   holdPreloader = url === api.pages.API_PAGE_MT.str;
 
@@ -384,9 +385,11 @@ function loadPage(url) {
 
 
   document.body.classList.toggle("mt-full", url === api.pages.API_PAGE_MT.str); // MT iframe: edge-to-edge
+  document.body.classList.toggle("dash-full", url === api.pages.API_PAGE_ROOT.str); // dashboard: edge-to-edge
 
   const pageInit = {
     [api.pages.API_PAGE_BLE.str]: blePoll,
+    [api.pages.API_PAGE_ROOT.str]: () => dashInit(),
     [api.pages.API_PAGE_NETWORK.str]: () => {
       if ($("#wifiSsid").val().length > 1) {
         setTimeout(() => $("#collapseWifiPass").collapse("show"), 500);
@@ -629,11 +632,6 @@ function setTitleAndActivateTooltip(element, newTitle) {
   }
 }
 
-function showCardDrawIcon(property) {
-  const card = { ethConn: "ttEt", apState: "ttAp", wifiMode: "ttWi", mqConnect: "ttMq", wgInit: "ttWg" }[property];
-  if (card) showDivById(card);
-}
-
 // ---------- header status bar ----------
 // Only services that are enabled in the settings (or present on the device) get an icon; the colour is the state:
 // ok = working / connected, warn = enabled but not (yet) connected, err = failed, idle = running, nobody connected,
@@ -756,13 +754,13 @@ function compressIPv6(addr) {
 }
 
 function dataReplace(values, navOnly = false) {
+  if (typeof dashFeed === "function") dashFeed(values); // main page dashboard (dash.js)
   var clockButton = document.getElementById("clock");
   if (clockButton) {
     clockButton.textContent = extractTime(values.localTime);
   }
 
   for (const property in values) {
-    showCardDrawIcon(property);
     let $elements = navOnly ? $("nav.navbar [id='" + property + "'], .live-stats [id='" + property + "']") : $("[id='" + property + "']");
     if (property == "zbRole") {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
@@ -786,8 +784,6 @@ function dataReplace(values, navOnly = false) {
     if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
       pinLive(property, values[property]); // SSE root_update, ~1 s
     }
-    if (property == "updAvail" || property == "updLatest" || property == "fsStale") updNoticeSet(property, values[property]);
-    if (property == "ethIPv6") showDivById("ethIPv6Row");
     if (property == "u2cln") showDivById("u2box"); // second UART bridge exists
     if ((property == "espUpdAvail" || property == "rcpUpdAvail") && values[property] == 1) toastConstructor(property);
     if (property == "zbFwSaved" && values[property] == 1) $('td[id="zigbeeFwRev"]').addClass("fst-italic");
@@ -808,29 +804,6 @@ function dataReplace(values, navOnly = false) {
         case "connectedSocketStatus": //clients
           valueToSet = valueToSet ? i18next.t("p.st.zbc.sccy", { count: valueToSet }) : i18next.t("p.st.zbc.sccn");
           break;
-        case "espCpu":
-          updateProgressBar("prgCpu", valueToSet, 0, 100);
-          break;
-        case "espHeapSize":
-          updateProgressBar("prgHeap", values.espHeapUsed, 1, valueToSet);
-          break;
-        case "espNvsSize":
-          updateProgressBar("prgNvs", values.espNvsUsed, 0, valueToSet);
-          break;
-        case "espFsSize":
-          updateProgressBar("prgFs", values.espFsUsed, 0, valueToSet);
-          break;
-        case "deviceTemp":
-          updateProgressBar("prgTemp", valueToSet, 15, 100);
-          break;
-        case "1wTemp":
-          $("#1wBar").removeAttr("hidden");
-          updateProgressBar("prgTemp1w", valueToSet, 0, 100);
-          break;
-        case "wifiRssi":
-          updateProgressBar("prgRssi", valueToSet, -105, 0);
-          valueToSet = valueToSet + " dBm";
-          break;
         case "connectedSocket": // socket time
           valueToSet = getReadableTime(values.uptime - valueToSet);
           break;
@@ -839,28 +812,11 @@ function dataReplace(values, navOnly = false) {
         case "u2time": // uptime (ms) at which the first client connected, 0 = nobody
           valueToSet = valueToSet > 0 ? getReadableTime(values.uptime - valueToSet) : "-";
           break;
-        case "uptime": // device uptime
-          valueToSet = getReadableTime(valueToSet);
-          break;
-        case "ethSpd":
-          if (valueToSet != "noConn") valueToSet = valueToSet + " Mbps";
-          break;
         case "phyType":
           valueToSet = PHY_NAMES[valueToSet] ?? valueToSet;
           break;
         case "clkMode":
           valueToSet = CLK_MODES[valueToSet] ?? valueToSet;
-          break;
-        case "espPsram":
-          updateValues[property] = values[property];
-          {
-            const psr = document.getElementById("espPsramRow");
-            if (psr) psr.hidden = !valueToSet;
-          }
-          break;
-        case "espFlashType":
-          updateValues[property] = values[property];
-          valueToSet = { 1: i18next.t("p.st.dic.efti"), 2: i18next.t("p.st.dic.efte") }[valueToSet] ?? valueToSet;
           break;
         case "operationalMode":
           updateValues[property] = values[property];
@@ -880,30 +836,11 @@ function dataReplace(values, navOnly = false) {
         case "wgConnect":
           valueToSet = i18next.t(valueToSet ? "c.conn" : "c.disconn");
           break;
-        case "apState":
-          valueToSet = i18next.t(valueToSet == 2 ? "p.ne.apBr" : "p.ne.apOn");
-          break;
         case "wifiMode":
           valueToSet = { 0: i18next.t("c.err"), 1: i18next.t("p.st.wc.mcl"), 2: i18next.t("p.st.wc.map") }[valueToSet] ?? valueToSet;
           break;
         case "wgInit":
           valueToSet = i18next.t(valueToSet ? "c.init" : "c.err");
-          break;
-
-        case "ethIPv6":
-        case "wifiIPv6":
-          {
-            // RFC 5952 compressed form; link like IPv4 only when globally routable
-            // (link-local fe80::/ULA fc00::/7 cannot be opened from a browser)
-            const compressed = compressIPv6(valueToSet);
-            $(this).attr("title", compressed);
-            if (/^[23]/.test(compressed)) {
-              valueToSet = '<a href="http://[' + compressed + ']">' + compressed + "</a>";
-              asHtml = true;
-            } else {
-              valueToSet = compressed;
-            }
-          }
           break;
       }
 
@@ -1228,17 +1165,6 @@ function modalAddClose() {
 
 function modalAddCancel() {
   _aModalBtn("c.cancel", closeModal);
-}
-
-function updateProgressBar(id, current, min, max) {
-  const progressBar = document.getElementById(id);
-  const width = ((current - min) / (max - min)) * 100;
-  progressBar.style.width = width + "%";
-
-  const css = getComputedStyle(document.documentElement);
-  const invert = id == "prgRssi"; // RSSI: higher is better
-  const level = invert ? (width > 65 ? "success" : width > 30 ? "warning" : "danger") : width < 50 ? "success" : width < 80 ? "warning" : "danger";
-  progressBar.style.backgroundColor = css.getPropertyValue("--bs-" + level).trim();
 }
 
 function findAllVersionsSorted(data, chip) {
@@ -2890,15 +2816,6 @@ function blePoll() {
     }
   });
 })();
-
-// ---- main page: update notice badge (root JSON updAvail / updLatest / fsStale) ----
-const updNotice = { updAvail: false, updLatest: "", fsStale: false };
-function updNoticeSet(key, val) {
-  updNotice[key] = val;
-  const text = updNotice.updAvail ? i18next.t("p.st.fu.a", { v: updNotice.updLatest }) : updNotice.fsStale ? i18next.t("p.st.fu.fs") : "";
-  $("#updBadge").text(text);
-  $("#updRow").prop("hidden", !text);
-}
 
 // ---- Tools page: firmware update from GitHub (/api?action=1&param=update, cmd 21 = check, 22 = install) ----
 let fwuTimer = null;

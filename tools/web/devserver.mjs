@@ -12,11 +12,28 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../w
 const types = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 const rd = (p) => fs.readFileSync(path.join(root, p));
 
+// device switcher (dev only): any gateway by alias/IP, or virtual data from tools/web/mock-fixtures.json
+//   http://localhost:3000/?dev=89 | ?dev=192.168.168.5 | ?dev=mock-full (full|minimal|degraded|s3)  - sticky via the dxdev cookie
+const ALIAS = { 82: "192.168.168.82", 86: "192.168.168.86", 87: "192.168.168.87", 88: "192.168.168.88", 89: "192.168.168.89" };
+const fixtures = () => JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "mock-fixtures.json")));
+function pick(req) {
+  const m = /(?:^|; )dxdev=([^;]+)/.exec(req.headers.cookie || ""), v = m ? decodeURIComponent(m[1]) : "";
+  if (v.startsWith("mock-")) return { mock: v.slice(5), host: device };
+  return { host: ALIAS[v] || (/^\d+(\.\d+){3}$/.test(v) ? v : device) };
+}
+function mockSse(res, name) {
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+  res.write("retry: 2000\n: connected\n\n");
+  const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
+  const t0 = Date.now(); res.on("close", () => clearInterval(t));
+}
+const devSnippet = `<script>fetch("/__devices").then(r=>r.json()).then(d=>{const c=/(?:^|; )dxdev=([^;]+)/.exec(document.cookie),s=document.createElement("select");s.style.cssText="position:fixed;left:6px;bottom:6px;z-index:99999;opacity:.75;font-size:11px";s.innerHTML=d.map(x=>'<option value="'+x.id+'">'+x.id+' '+x.name+'</option>').join("");s.value=c?decodeURIComponent(c[1]):"";s.onchange=()=>{location.href="/?dev="+s.value};document.body.appendChild(s)})</script>`;
+
 // live reload
 const reloaders = new Set();
 let timer;
 fs.watch(root, { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(() => reloaders.forEach((r) => r.write("data: reload\n\n")), 150); });
-const reloadSnippet = `<script>new EventSource("/__reload").onmessage=()=>location.reload()</script>`;
+const reloadSnippet = `<script>new EventSource("/__reload").onmessage=()=>location.reload()</script>` + devSnippet;
 
 function local(url) {
   const p = decodeURIComponent(url.split("?")[0]);
@@ -39,6 +56,24 @@ http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
     res.write(": ok\n\n"); reloaders.add(res); req.on("close", () => reloaders.delete(res)); return;
   }
+  const u = new URL(req.url, "http://x");
+  if (u.pathname === "/__devices") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify([...(Object.values(ALIAS).includes(device) ? [] : [{ id: "", name: "default " + device }]), ...Object.keys(ALIAS).map((k) => ({ id: k, name: ALIAS[k] })), ...Object.keys(fixtures()).map((k) => ({ id: "mock-" + k, name: "virtual data" }))]));
+  }
+  if (u.searchParams.has("dev")) { // /?dev=89 -> sticky cookie, then back to the clean URL
+    u.searchParams.delete("dev");
+    res.writeHead(302, { "Set-Cookie": `dxdev=${encodeURIComponent(new URL(req.url, "http://x").searchParams.get("dev"))}; Path=/; SameSite=Lax`, Location: u.pathname + u.search });
+    return res.end();
+  }
+  const sel = pick(req);
+  if (sel.mock && req.method === "GET" && !local(req.url)) {
+    const fx = fixtures()[sel.mock], q = u.searchParams;
+    if (u.pathname === "/events") return mockSse(res, sel.mock);
+    const body = u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx.root
+      : u.pathname === "/api" && q.get("action") === "1" && ["radioInfo", "chip", "ble"].includes(q.get("param")) ? fx[q.get("param")] === undefined ? undefined : fx[q.get("param") === "radioInfo" ? "radioInfo" : q.get("param")] : undefined;
+    if (body !== undefined) { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(body)); }
+  }
   // optional mock responses: XZG_MOCK=<dir> serves <dir>/<path>.json for GET (e.g. /partinfo -> <dir>/partinfo.json)
   const mock = process.env.XZG_MOCK && req.method === "GET" && path.join(process.env.XZG_MOCK, req.url.split("?")[0] + ".json");
   if (mock && fs.existsSync(mock)) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(fs.readFileSync(mock)); }
@@ -60,7 +95,7 @@ http.createServer((req, res) => {
     if (hit) { res.writeHead(200, { "Content-Type": types[hit[1]] || "application/octet-stream", "Cache-Control": "no-store" }); return res.end(hit[0]); }
   } catch (e) { res.writeHead(500); return res.end(String(e)); }
   // everything else -> the device (streams, so SSE works)
-  const up = http.request({ host: device, port: 80, path: req.url, method: req.method, headers: { ...req.headers, host: device } }, (r) => {
+  const up = http.request({ host: sel.host, port: 80, path: req.url, method: req.method, headers: { ...req.headers, host: sel.host } }, (r) => {
     res.writeHead(r.statusCode, { ...r.headers, "Cache-Control": "no-store" }); r.pipe(res);
   });
   up.on("error", (e) => {
