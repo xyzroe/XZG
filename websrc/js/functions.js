@@ -2100,19 +2100,13 @@ function radioUnsaved(n) {
   return radioCurRole(n) !== radioSavedRole[n];
 }
 
-// baud: applied at once, saved when a multiple of 9600. USB: the one UART bridged to the USB port (restart)
-function uartBaudSet(n, baud) {
-  $.get(apiCmdUrl + api.commands.CMD_UART_BAUD + "&uart=" + n + "&baud=" + baud);
-}
-function uartUsbSet(n, on) {
+// USB bridge: one UART at most; no TCP socket on it (values are saved with the page form)
+function uartUsbUi(n, on) {
   const other = 3 - n;
   $("#uart" + n + "TcpPort").prop("disabled", on === "1");
   if (on === "1") {
     $("#uart" + other + "Usb").val("0");
     $("#uart" + other + "TcpPort").prop("disabled", false);
-    $.get(apiCmdUrl + api.commands.CMD_ADAP_USB + "&uart=" + n);
-  } else if ($("#uart" + other + "Usb").val() !== "1") {
-    $.get(apiCmdUrl + api.commands.CMD_ADAP_LAN); // only when no other UART holds the USB port
   }
 }
 

@@ -1284,6 +1284,36 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
             radio_info_set_role(i, uc[i]->uartRole);
         }
     }
+    // baud (uartNBaud): saved and applied at once; USB bridge (uartNUsb) -> workMode, needs a restart
+    for (int i = 0; i < 2; i++)
+    {
+        char k[12];
+        snprintf(k, sizeof(k), "uart%dBaud", i + 1);
+        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
+            continue;
+        int bd = atoi(it->valuestring);
+        if (bd < 1200 || bd > 2000000)
+            return "Bad baud rate";
+        if (bd % 9600 == 0 && bd / 9600 <= 255 && uc[i]->baudRate != bd / 9600)
+        {
+            uc[i]->baudRate = bd / 9600;
+            saveHwConfig(&hwConfig);
+            uarts_set_baud(i, bd);
+        }
+    }
+    const cJSON *u1 = cJSON_GetObjectItem(form, "uart1Usb"), *u2 = cJSON_GetObjectItem(form, "uart2Usb");
+    if (u1 || u2)
+    {
+        int wm = cJSON_IsString(u1) && u1->valuestring[0] == '1' ? 1 : (cJSON_IsString(u2) && u2->valuestring[0] == '1' ? 2 : 0);
+        if (wm && !uart_cfg_on(uc[wm - 1]))
+            return "USB bridge: that UART is not configured";
+        if (wm != systemCfg.workMode)
+        {
+            systemCfg.workMode = wm;
+            saveSystemConfig(&systemCfg);
+            *restart = true;
+        }
+    }
     if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)
     {
         hwConfig.uart1.tcpPort = p1;
