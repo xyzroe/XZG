@@ -165,7 +165,7 @@ static bool ezsp_scan(int idx, ri_t *t)
             {
                 ezsp_fill(t, &e, rtt);
                 t->baud = b;
-                ESP_LOGW(TAG, "uart%d: EZSP found at %d baud (configured %d), keeping it", idx + 1, b, cur);
+                ESP_LOGW(TAG, "uart%d: EZSP at %d baud (cfg %d)", idx + 1, b, cur);
                 if (b / 9600 <= 255 && b % 9600 == 0)
                 {
                     (idx == 0 ? &hwConfig.uart1 : &hwConfig.uart2)->baudRate = b / 9600;
@@ -185,7 +185,7 @@ static bool ezsp_scan(int idx, ri_t *t)
                 snprintf(t->proto, sizeof(t->proto), "Gecko bootloader");
                 t->boot_only = true;
                 t->baud = b;
-                ESP_LOGW(TAG, "uart%d: only the Gecko bootloader v%s answers (no application)", idx + 1, ver);
+                ESP_LOGW(TAG, "uart%d: only Gecko bootloader v%s", idx + 1, ver);
                 ok = true;
                 break;
             }
@@ -284,7 +284,7 @@ static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms
         s_ri[idx] = t;
     }
     xSemaphoreGive(s_data);
-    ESP_LOGI(TAG, "uart%d %s: %s model=%s fw=%s proto=%s", idx + 1, role_name(role), ok ? "ok" : "no answer",
+    ESP_LOGI(TAG, "uart%d %s: %s %s fw=%s proto=%s", idx + 1, role_name(role), ok ? "ok" : "no answer",
              t.model[0] ? t.model : "?", t.fw, t.proto);
     return ok ? NULL : "timeout";
 }
@@ -305,7 +305,7 @@ static void boot_fill(int idx)
         if (!r && s_ri[idx].role == UART_ROLE_EZSP && !s_ri[idx].ieee[0] && !s_ri[idx].boot_only && attempt < 2)
         {
             // version answered but the follow-up commands timed out (busy ESP at boot): one more full pass
-            ESP_LOGW(TAG, "uart%d: partial EZSP identity, retrying", idx + 1);
+            ESP_LOGW(TAG, "uart%d: partial EZSP id, retry", idx + 1);
             vTaskDelay(pdMS_TO_TICKS(1500));
             continue;
         }
