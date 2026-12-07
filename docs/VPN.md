@@ -25,7 +25,7 @@ Next steps are covered in their quickstart guide: [https://www.wireguard.com/qui
 
 !!! note "Terminology"
 
-    While WireGuard uses _peers_ in their terminology, we will refer to the XZG device as ___peer___ and to the WireGuard server as ___server___.
+    While WireGuard uses _peers_ in their terminology, we will refer to the gateway as ___peer___ and to the WireGuard server as ___server___.
 
 ### Keys
 

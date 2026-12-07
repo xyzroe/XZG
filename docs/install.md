@@ -50,7 +50,7 @@ To start clean (the board is detected again), erase the flash first. With non-em
 
 ## Already running XZG?
 
-Use OTA instead: see [Update](./quick-start.md#update). Moving from the old Arduino XZG needs a USB flash and a manual re-entry of settings; see [Migration](./migration.md) if present.
+Use OTA instead: see [Update](./quick-start.md#update). Moving from the old Arduino-based XZG firmware works over the air with the migration bridge on supported devices (ESP32, 4 MB flash, old partition layout) and imports the settings; a USB flash is only the fallback for unsupported layouts or recovery. See [Migration](./migration.md).
 
 ## Web installer (ESP Web Tools)
 
@@ -77,7 +77,7 @@ Use OTA instead: see [Update](./quick-start.md#update). Moving from the old Ardu
 </esp-web-install-button>
 <br>
 <div>
-<a href="http://XZG-XXXX.local/" target="_blank"><button class="md-button">Open XZG web UI (replace XXXX with your device ID)</button></a>
+<a href="http://XZG-XXXX.local/" target="_blank"><button class="md-button">Open the device web UI (replace XXXX with your device ID)</button></a>
 </div>
 </div>
 

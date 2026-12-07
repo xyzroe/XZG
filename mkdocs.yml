@@ -185,7 +185,7 @@ nav:
       - Bluetooth proxy: bluetooth-proxy.md
       - XZG-MT bridge: mt-bridge.md
       - HTTP API: http_api.md
-    - Migration from old XZG: migration.md
+    - Migration from the old XZG firmware: migration.md
     - FAQ: faq.md
     - Lifehacks: lifehacks.md
   - About:
