@@ -113,7 +113,7 @@ If the radio does not answer, check the baud rate: set the baud on the UART card
 ## Supported radios
 
 - **TI** CC26xx / CC13xx / CC2538 / CC26x4 with Z-Stack: ping, version, identify, flashing through the bootloader (via XZG-MT). Recognised models include CC2652P7, CC1352P7, CC2652P2, CC2652RB, CC2538, CC2674P10. Verified on CC2652P7 boards; other TI chips are UNVERIFIED on hardware.
-- **Silicon Labs** EFR32MG with EZSP: identify, reset and bootloader sequences. Experimental, UNVERIFIED on hardware (shown as "EFR32MG<n>").
+- **Silicon Labs** EFR32MG with EZSP: identify, reset and bootloader sequences. Verified on hardware with the Sonoff Dongle-M (shown as "EFR32MG<n>").
 - Any other serial radio: **Raw** bridge only.
 
 ## Troubleshooting

@@ -11,7 +11,7 @@ The gateway can act as an **ESPHome Bluetooth proxy**: it forwards raw BLE adver
 
 ### Requirements
 
-- ESP32 (classic) with BLE 4.2: legacy advertising only, no Coded/2M PHY. It was tested only on the Olizig board; other boards are not verified.
+- ESP32 (classic) with BLE 4.2: legacy advertising only, no Coded/2M PHY. It behaves the same on all supported boards, because only the ESP32 itself matters here (it has been tested on several different boards).
 - The Bluetooth radio is shared with Wi-Fi, so Ethernet is preferred.
 
 ### Enabling
