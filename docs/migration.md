@@ -90,7 +90,7 @@ Compared with the old firmware:
 - Husarnet (dropped).
 - Ethernet-to-Wi-Fi failover at runtime and the Wi-Fi TX power setting.
 - SPI Ethernet (W5500).
-- Spinel / CPC / Z-Wave probes; EZSP is only partly tested on hardware.
+- Spinel / CPC / Z-Wave probes.
 - mDNS serial services (`_zigstar_gw`).
 - Importing old backups or settings.
 
