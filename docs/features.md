@@ -23,7 +23,7 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 | Radio roles | Per UART: **Raw** (plain bridge), **Z-Stack** (TI) or **EZSP** (Silicon Labs). | [Serial & Zigbee](serial-zigbee.md) |
 | Radio control | Restart the radio, put it into bootloader (BSL) mode, router reconnect (Z-Stack), chip identification, manual RST/BSL pin control. | [Serial & Zigbee](serial-zigbee.md) |
 | Zigbee mode | :material-lan: Network *or* :fontawesome-brands-usb: USB on boards that have a UART select pin; switch in the web UI or with the button. | [Serial & Zigbee](serial-zigbee.md), [Hardware & LEDs](hardware.md) |
-| Radio firmware flashing | Flash the Zigbee chip from the browser with the XZG-MT tool, through the WebSocket bridge. | [BT proxy & MT bridge](bt-mt.md) |
+| Radio firmware flashing | Flash the Zigbee chip from the browser with the XZG-MT tool, through the WebSocket bridge. | [XZG-MT bridge](mt-bridge.md) |
 | Board autodetect | The board and radio type are detected on first start; can be re-run on the Hardware page. | [Hardware & LEDs](hardware.md) |
 
 ### Network
@@ -43,7 +43,7 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 | :-- | :-- | :-- |
 | MQTT client | :simple-mqtt: Publishes gateway state and accepts commands. | [MQTT & Home Assistant](mqtt.md) |
 | Home Assistant discovery | MQTT auto discovery including a firmware update entity; HOMEd custom discovery is also supported. | [MQTT & Home Assistant](mqtt.md) |
-| Bluetooth proxy | ESPHome-style Bluetooth LE proxy for Home Assistant. **Experimental**, ESP32 classic only, off by default. | [BT proxy & MT bridge](bt-mt.md) |
+| Bluetooth proxy | ESPHome-style Bluetooth LE proxy for Home Assistant. **Experimental**, ESP32 classic only, off by default. | [Bluetooth proxy](bluetooth-proxy.md) |
 | 1-Wire temperature | DS18B20 sensor support on boards with a 1-Wire pin. | [Hardware & LEDs](hardware.md) |
 | HTTP API | Single `/api` endpoint plus event streams. | [HTTP API](http_api.md) |
 
