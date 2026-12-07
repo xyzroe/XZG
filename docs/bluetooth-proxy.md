@@ -14,7 +14,7 @@ The gateway can act as an **ESPHome Bluetooth proxy**: it forwards raw BLE adver
 
 Open the **BT proxy** page (`/bt`) and turn on **Enable the Bluetooth LE advertisement proxy**. It is **off** by default. Saving restarts the device. While it is off, the Bluetooth controller memory (about 100 KB) is released at boot.
 
-![BT proxy page, settings card](assets/images/wiki/bt-proxy-page.png){ data-title="BT proxy page, settings card" }
+![BT proxy page with live status, device table and settings](assets/images/wiki/bt-proxy-page.png){ data-title="BT proxy page with live status, device table and settings" }
 
 ## Who connects
 

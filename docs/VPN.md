@@ -111,8 +111,7 @@ The **Import .conf** button reads a standard WireGuard client `.conf` file in th
 
 ## Status display
 
-<!-- SCREENSHOT: vpn-status.png | VPN page, WireGuard live stats card with Initialized, Status, Local IP address, Endpoint address -->
-*(screenshot to be added)*
+![VPN page, WireGuard live stats card with Initialized, Status, Local IP address, Endpoint address](assets/images/wiki/vpn-status.png){ data-title="VPN page, WireGuard live stats card with Initialized, Status, Local IP address, Endpoint address" }
 
 When the VPN is enabled, the **VPN** page shows a **WireGuard** live-stats card (refreshed every 2 s):
 
