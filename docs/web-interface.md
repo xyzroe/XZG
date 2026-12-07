@@ -36,12 +36,13 @@ The top bar shows a clock and a row of icons. An icon is shown only when its fea
 - Update available / Updating
 - System warning – temperature ≥ 70 °C or heap usage ≥ 90 %
 
+![Top bar with clock and status icons](assets/images/wiki/status-bar-icons.png){ data-title="Top bar with clock and status icons" }
+
 The **clock** shows the device local time; the tooltip shows the operating time. Click it to switch between 12 h and 24 h format (saved in the browser).
 
 ## Dashboard (Status)
 
-<!-- SCREENSHOT: dashboard.png | Status page with gateway in the centre, LAN/Wi-Fi/MQTT/UART cards and System card -->
-*(screenshot to be added)*
+![Status page with gateway in the centre, LAN/Wi-Fi/MQTT/UART cards and System card](assets/images/wiki/dashboard.png){ data-title="Status page with gateway in the centre, LAN/Wi-Fi/MQTT/UART cards and System card" }
 
 The Status page draws a scene: the gateway in the centre, one line per active connection and one card per line. Click a card to expand its details; several cards can be open at once. The dashboard has no settings of its own – it reflects the device configuration and refreshes live (UART radio info every 10 s, display every second).
 
@@ -58,7 +59,9 @@ Cards appear only for enabled features. An enabled link that is down is drawn da
 | Bluetooth | BLE on | API clients, Connections used (x/y), Advert rate (/s) |
 | System | always | see below |
 
-**System card:** Device ID (hostname), Board, Chip (model · cores × MHz), Flash (MB), PSRAM (MB), Temperature, 1W Temperature, Operating time, Firmware, ESP-IDF version, GCC version, Local time, an "Update available" row when a newer firmware exists, and progress bars for CPU load, Heap, File system and NV storage. The card turns amber when CPU load > 90 %, temperature > 80 °C or heap usage > 90 %.
+![Dashboard, System card expanded](assets/images/wiki/dashboard-system-card-expanded.png){ data-title="Dashboard, System card expanded" }
+
+**System card:** progress bars at the top for CPU load, Heap, File system and NV storage, then rows (each shown only when the device reports the value): Device ID (hostname), Hardware (board), Chip (model · cores × MHz), Flash (MB, "int." for internal), PSRAM (MB, only when present), Temperature, 1W Temperature (only with a 1-Wire sensor), Operating time, Firmware, ESP-IDF version, GCC version, Local time, and an "Update available" row when a newer firmware exists. The card turns amber when CPU load > 90 %, temperature > 80 °C or heap usage > 90 %.
 
 ## Login / authentication
 
@@ -98,6 +101,8 @@ Limits and rules:
 ## IP access lists
 
 A simple firewall in **General** → card **IP access lists**. Rules are IPv4 addresses or CIDR ranges.
+
+![General page, Web login and IP access lists cards](assets/images/wiki/general-security.png){ data-title="General page, Web login and IP access lists cards" }
 
 | Setting | Description | Default |
 |---------|-------------|---------|
@@ -139,3 +144,6 @@ Choose the language in the sidebar or on the login page (flags only on narrow sc
 ## About page
 
 The **About** page shows the project description and links: Official Wiki, Telegram and Discord communities, issue tracker on GitHub, project repository, support options (GitHub Sponsors/profile, PayPal, Buy Me a Coffee) and a link to contact the author. Nothing is configurable there.
+
+![About page with project links and support options](assets/images/wiki/about-page.png){ data-title="About page with project links and support options" }
+

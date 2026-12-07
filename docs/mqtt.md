@@ -8,8 +8,7 @@ Throughout this page `<topic>` is the **Base topic** setting (default `XZG`), `<
 
 Open the **MQTT** page of the web interface.
 
-<!-- SCREENSHOT: mqtt-settings.png | MQTT page: MQTT broker, Home Assistant and HOMEd cards, status card on top -->
-*(screenshot to be added)*
+![MQTT page: MQTT broker, Home Assistant and HOMEd cards, status card on top](assets/images/wiki/mqtt-settings.png){ data-title="MQTT page: MQTT broker, Home Assistant and HOMEd cards, status card on top" }
 
 ### Card "MQTT broker"
 

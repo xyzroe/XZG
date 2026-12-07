@@ -25,8 +25,7 @@ One global level applies to all log tags at once:
 
 Open the **Tools** menu group and select the **Logs** tab (terminal icon), next to the Tools and Debug tabs.
 
-<!-- SCREENSHOT: logs-page.png | Logs page /logs: Status card, Live log viewer (Live badge), settings cards -->
-*(screenshot to be added)*
+![Logs page /logs: Status card, Live log viewer (Live badge), settings cards](assets/images/wiki/logs-page.png){ data-title="Logs page /logs: Status card, Live log viewer (Live badge), settings cards" }
 
 ### Status card
 
@@ -169,10 +168,11 @@ mosquitto_sub -h <broker> -t '<base topic>/log'
 
 The **Debug** tab (bug icon) in the **Tools** menu group has no settings form — it is a diagnostics toolbox with three cards.
 
-<!-- SCREENSHOT: debug-page.png | Debug page /debug: File manager, Crash dump, Firmware slots cards -->
-*(screenshot to be added)*
+![Debug page /debug: File manager, Crash dump, Firmware slots cards](assets/images/wiki/debug-page.png){ data-title="Debug page /debug: File manager, Crash dump, Firmware slots cards" }
 
 ### File manager
+
+![Debug page, File manager card](assets/images/wiki/debug-file-manager.png){ data-title="Debug page, File manager card" }
 
 A browser for the `/fs_data` LittleFS web partition (`/fs/list`, `/fs/put`, `/fs/mkdir`, `/fs/del`, `/fs/get` endpoints):
 
@@ -182,6 +182,8 @@ A browser for the `/fs_data` LittleFS web partition (`/fs/list`, `/fs/put`, `/fs
 
 ### Crash dump
 
+![Debug page, Crash dump card](assets/images/wiki/debug-crash-dump.png){ data-title="Debug page, Crash dump card" }
+
 Shows whether a crash dump is stored — "No crash dump saved" or "Crash dump present, X KB" — with a summary: panic reason, task, PC, cause, backtrace, ELF SHA and the last reset reason.
 
 - **Download** — saves `coredump.bin` (attach it to bug reports).
@@ -189,6 +191,8 @@ Shows whether a crash dump is stored — "No crash dump saved" or "Crash dump pr
 - **Clear** — erases the dump (asks for confirmation).
 
 ### Firmware slots
+
+![Debug page, Firmware slots card](assets/images/wiki/debug-firmware-slots.png){ data-title="Debug page, Firmware slots card" }
 
 Lists the OTA slots with label, size in KB, badges — **running**, **next boot**, **empty**, or the image state (valid, new, pending verify, invalid, aborted, no state) — plus version and build date/time. **Boot from this** marks a slot for the next boot and restarts the device (the UI shows a restart-wait modal meanwhile).
 

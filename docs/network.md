@@ -5,8 +5,7 @@ All network settings live on the **Network** page of the Web UI. The device name
 !!! warning
     Saving the Network page **always restarts the device**. The Web UI also refuses to save if neither Ethernet nor Wi-Fi is enabled ("No network interfaces are enabled. Please activate at least one interface to continue.").
 
-<!-- SCREENSHOT: network-page.png | Network page, all cards (Ethernet, NTP, Wi-Fi, Access point) -->
-*(screenshot to be added)*
+![Network page, all cards (Ethernet, NTP, Wi-Fi, Access point)](assets/images/wiki/network-page.png){ data-title="Network page, all cards (Ethernet, NTP, Wi-Fi, Access point)" }
 
 ## Device ID (name)
 
@@ -16,8 +15,7 @@ On the **General** page the field **Device ID** is the one name the device uses 
 - If it is empty on first boot, `XZG-XXXX` is used (the last two bytes of the Ethernet MAC).
 - Changing it restarts the device.
 
-<!-- SCREENSHOT: general-device-id-timezone.png | General page, Device ID and Timezone fields -->
-*(screenshot to be added)*
+![General page, Device ID and Timezone fields](assets/images/wiki/general-device-id-timezone.png){ data-title="General page, Device ID and Timezone fields" }
 
 ## Startup order
 
@@ -38,10 +36,16 @@ Both interfaces can be up at the same time. Ethernet has the higher route priori
 
 The **Ethernet** status card shows Status, Speed (10 or 100 Mbps), DHCP, IPv4, Subnet, Gateway, DNS, MAC and the IPv6 link-local address.
 
+![Network page, Ethernet status card](assets/images/wiki/network-ethernet-status-card.png){ data-title="Network page, Ethernet status card" }
+
+![Network page, Ethernet settings card](assets/images/wiki/network-ethernet-card.png){ data-title="Network page, Ethernet settings card" }
+
 !!! note
     The PHY type (LAN8720, IP101, RTL8201, DP83848, KSZ80xx, TLK110 or generic 802.3), its pins, PHY address and RMII clock mode come from the **board configuration**, not from the Network page. The Ethernet is the internal ESP32 MAC (RMII); SPI Ethernet chips are not supported by this code.
 
 ## Wi-Fi
+
+![Network page, Wi-Fi settings card](assets/images/wiki/network-wifi-card.png){ data-title="Network page, Wi-Fi settings card" }
 
 | Setting | Description | Default |
 |---|---|---|

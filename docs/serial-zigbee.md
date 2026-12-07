@@ -2,8 +2,7 @@
 
 XZG turns the serial port of a Zigbee radio into a network service. Everything is configured on the **UARTs** page of the Web UI. The UART pins themselves (TX, RX, RTS, CTS, RST, BSL) are set on the **Hardware** page.
 
-<!-- SCREENSHOT: uarts-page.png | UARTs page, one UART card with Role, Port, baud and radio buttons -->
-*(screenshot to be added)*
+![UARTs page, one UART card with Role, Port, baud and radio buttons](assets/images/wiki/uarts-page.png){ data-title="UARTs page, one UART card with Role, Port, baud and radio buttons" }
 
 ## How the bridge works
 
@@ -18,13 +17,13 @@ XZG turns the serial port of a Zigbee radio into a network service. Everything i
 | Setting | Description | Default |
 |---|---|---|
 | TCP port | One port per UART, 1..65535. The two ports must differ ("UART TCP ports must differ"). | UART1 6638, UART2 6639 |
-| Baud | 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600 | 115200 |
+| Baud rate | 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600 | 115200 |
 | Role | What the firmware expects on this UART (see below) | Raw |
 | Port | **Network** or **USB** (see below) | Network |
 
 The serial format is fixed at **8N1** (8 data bits, no parity, 1 stop bit) with no flow control. The firmware can apply other formats (7 data bits, odd/even parity, 2 stop bits, RTS/CTS), but the Web UI and API do not expose those settings.
 
-The **UARTs** page has one Save button for roles, ports, baud and USB mode. Each UART shows **Traffic** (tx / rx in KB), connected clients and connection time.
+The **UARTs** page has one Save button for roles, ports, baud and USB mode. Each UART has a status card with **Socket** (client state), **Connection time** and **Traffic** (tx / rx in KB).
 
 A baud rate can also be changed at runtime through the API (1200..2000000). It is stored only if it is a multiple of 9600; other values (for example 500000 for some TI firmware) are runtime only. In USB mode the USB side follows the new baud.
 
