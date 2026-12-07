@@ -1,0 +1,132 @@
+# Serial bridge and Zigbee radio
+
+XZG turns the serial port of a Zigbee radio into a network service. Everything is configured on the **UARTs** page of the Web UI. The UART pins themselves (TX, RX, RTS, CTS, RST, BSL) are set on the **Hardware** page.
+
+![UARTs page, one UART card with Role, Port, baud and radio buttons](assets/images/wiki/uarts-page.png){ data-title="UARTs page, one UART card with Role, Port, baud and radio buttons" }
+
+## How the bridge works
+
+- The firmware supports up to **2 bridges**: UART1 and UART2 (UART2 only on SoCs that have more than two hardware UARTs).
+- Each bridge is a **transparent UART <-> TCP server**. The firmware does not parse the traffic, so any protocol works unchanged (Zigbee2MQTT, ZHA and others).
+- A UART is skipped if its TX or RX pin is not set, or its link is off.
+- The server listens on all interfaces, with up to **5 clients per port**. An extra client is dropped.
+- If the firewall is enabled, the client IP must be allowed for the **bridge** service (see [IP access lists](web-interface.md#ip-access-lists)).
+
+## UART settings
+
+| Setting | Description | Default |
+|---|---|---|
+| TCP port | One port per UART, 1..65535. The two ports must differ ("UART TCP ports must differ"). | UART1 6638, UART2 6639 |
+| Baud rate | 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600 | 115200 |
+| Role | What the firmware expects on this UART (see below) | Raw |
+| Port | **Network** or **USB** (see below) | Network |
+
+The serial format is fixed at **8N1** (8 data bits, no parity, 1 stop bit) with no flow control. The firmware can apply other formats (7 data bits, odd/even parity, 2 stop bits, RTS/CTS), but the Web UI and API do not expose those settings.
+
+The **UARTs** page has one Save button for roles, ports, baud and USB mode. Each UART has a status card with **Socket** (client state), **Connection time** and **Traffic** (tx / rx in KB).
+
+A baud rate can also be changed at runtime through the API (1200..2000000). It is stored only if it is a multiple of 9600; other values (for example 500000 for some TI firmware) are runtime only. In USB mode the USB side follows the new baud.
+
+## USB mode
+
+On each UART card the select **Port** has the options **Network** and **USB**.
+
+- **Network**: the UART is served over TCP.
+- **USB**: that UART is connected to the board's USB port, so a computer sees the radio as a USB serial device.
+- Only one UART can be in USB mode. Selecting USB on one UART makes the other one Network.
+- Changing it needs a restart. The error "USB bridge: that UART is not configured" appears if the UART has no pins.
+- In USB mode **no TCP port is opened** for that UART, and serial console logs are blocked. Use the network log sinks instead.
+- The RST/BSL pins are left released in USB mode, because the USB chip's RTS/DTR lines may drive the same nets.
+- Holding the board button for **3–5 s** toggles between network and USB mode (UART1), saves the setting and restarts the device (all button actions: [Hardware](hardware.md#button)).
+
+## Radio roles
+
+The **Role** tells the firmware what is connected. It is set per UART and applies after Save, without a restart.
+
+| Role | Meaning |
+|---|---|
+| Raw (bridge only) | Plain bridge. No reset sequences, no probes; only manual pin control. |
+| Z-Stack (TI) | TI ZNP radios (CC26xx / CC13xx / CC2538). |
+| EZSP (Silabs) | Silicon Labs NCP with EZSP. |
+
+!!! note
+    "Coordinator" and "router" are not roles. Thread/Spinel, CPC, Z-Wave and BLE probes are not in the firmware. The bridge still passes any protocol in Raw mode.
+
+## Radio card
+
+Buttons depend on the role. On Raw, **Restart** and **Flash Mode** answer HTTP 409.
+
+| Button | Action |
+|---|---|
+| Restart | Reboots the radio |
+| Flash Mode | Reboots the radio into its bootloader and takes exclusive control |
+| Router Reconnect | Z-Stack only: pulses the BSL pin to make a router rejoin |
+| Check Zigbee connect | Ping test |
+| Check Zigbee version | Reads the firmware version |
+| Identify chip | Z-Stack only. Reads the chip model through the bootloader; the radio restarts for about 2 seconds (the UI asks for confirmation) |
+
+Info rows: **Chip model**, **Firmware**, **Protocol**, **IEEE address**, **Updated** ("at boot" / "N s ago"). Possible states: "Not detected", "unknown", "Busy: a client uses the radio", "Save first: the device still uses the stored role", "Save to identify".
+
+Radio info is read in the background after boot, and not while a client, flash mode or a WebSocket session uses the radio. For Z-Stack the firmware is the code revision (for example 20260101); the chip model is read only at boot and on **Identify chip**.
+
+### Manual control
+
+The section **Manual control** has an **RST** and a **BSL** switch ("Drive this line by hand (on = High, off = Low); runtime only"). The state shows "active (asserted)" or "idle (released)". While a sequence or flash mode owns the lines, the UI shows "Lines busy: a sequence or flash mode owns them".
+
+### Reset and boot sequences
+
+Lines are active low unless the board says otherwise. A button is refused if a line it needs is not configured.
+
+| Role | Restart | Bootloader / Flash Mode |
+|---|---|---|
+| Z-Stack | RST low 50 ms, release 500 ms | RST low, BSL low 50 ms, RST release 500 ms, BSL release 500 ms |
+| EZSP | BSL released, RST low 300 ms, release 500 ms | BSL released, RST low 300 ms, BSL low 300 ms, RST release 600 ms, BSL release 300 ms |
+
+## Exclusive flash mode
+
+**Flash Mode** is used with a flasher such as [XZG-MT](https://mt.xyzroe.cc):
+
+- While it is on, no additional TCP client is accepted while one is connected, and MQTT publishing is paused.
+- It switches off by itself after **5 minutes** without network-to-UART traffic, and on Restart or Router Reconnect.
+- The log shows "flash mode on/off".
+
+### WebSocket bridge and XZG-MT
+
+See also the dedicated page [XZG-MT bridge](mt-bridge.md).
+
+The device also offers a WebSocket endpoint `/connect?host=..&port=<6638|6639>` (binary frames <-> UART; port 6639 selects UART2). Only one session at a time; if a TCP client or another WebSocket is active the answer is HTTP 503 "radio busy".
+
+The path `/mt/` reverse-proxies the XZG-MT flasher UI from `mt.xyzroe.cc` over plain HTTP; nothing is stored on the device, and the device needs internet access for it. XZG-MT can use "Local Serial via Bridge" with `/dev/uart1` (port 6638) and `/dev/uart2` (port 6639).
+
+## Connecting clients
+
+!!! note
+    The firmware contains no client connection strings. The strings below are **general knowledge** about how these programs usually work. Check the documentation of your Zigbee2MQTT / ZHA version.
+
+| Client | Setting |
+|---|---|
+| Zigbee2MQTT | `serial: port: tcp://<device-ip>:6638`, adapter `zstack` (TI) or `ember` (Silabs). A baud rate is normally not needed over TCP (UNVERIFIED for your Z2M version). |
+| Home Assistant ZHA | Port `socket://<device-ip>:6638`, radio type ZNP (TI) or EZSP (Silabs). |
+| Other software | Any client that can open a TCP serial port (`tcp://` or `socket://`). For UART2 use port 6639. |
+
+If the radio does not answer, check the baud rate: set the baud on the UART card to what the radio firmware expects (for example 115200 for most TI Z-Stack builds).
+
+## Supported radios
+
+- **TI** CC26xx / CC13xx / CC2538 / CC26x4 with Z-Stack: ping, version, identify, flashing through the bootloader (via XZG-MT). Recognised models include CC2652P7, CC1352P7, CC2652P2, CC2652RB, CC2538, CC2674P10. Verified on CC2652P7 boards; other TI chips are UNVERIFIED on hardware.
+- **Silicon Labs** EFR32MG with EZSP: identify, reset and bootloader sequences. Verified on hardware with the Sonoff Dongle-M (shown as "EFR32MG<n>").
+- Any other serial radio: **Raw** bridge only.
+
+## Troubleshooting
+
+| Problem | Check |
+|---|---|
+| Client cannot connect | UART has TX/RX pins and role/link is on; right port (6638 / 6639); not in USB mode; IP access list allows the client for **bridge** |
+| Connection refused after a few clients | Maximum 5 clients per port |
+| Second client is refused | Flash mode is on, or a probe/WebSocket owns the radio |
+| MQTT stops publishing | Flash mode is on (paused); it ends after 5 minutes of no traffic or on Restart |
+| Info shows "Busy: a client uses the radio" | Disconnect the client and refresh |
+| Restart / Flash Mode gives 409 | Role is Raw, or the RST/BSL lines are busy or not configured |
+| Wrong or no chip info | Save the role first; use **Identify chip** (Z-Stack) |
+| No serial logs in USB mode | Expected; use network log sinks |
+| `/connect` returns 503 | Another client or WebSocket is using the radio |
