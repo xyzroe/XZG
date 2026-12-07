@@ -45,7 +45,9 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     The built-in WireGuard client is intentionally minimal: exactly **one server peer** and **one Allowed IP + subnet mask**, IPv4 only. Lists such as `10.0.0.0/8, 192.168.2.0/24` are not supported - importing a `.conf` file takes only the first IPv4 entry, the rest is ignored. For a full tunnel use Allowed IPs `0.0.0.0` with subnet `0.0.0.0` and `Make default` enabled; to cover several ranges, use one supernet that includes them all. Setup guide: [VPN](./VPN.md).
 
 ??? question "Can I update the firmware remotely, without physical access to the device?"
-    Yes. The **ESP32 firmware** updates over the network: *Tools -> Firmware update -> Check / Install* downloads the release from GitHub - or use the Home Assistant update entity or the MQTT `update` command. Enable *Automatic update check* on the *General* page and the device checks GitHub by itself every 24 hours. The **Zigbee radio firmware** is flashed from your browser: put the radio into *Flash Mode* on the *UARTs* page and flash it with the XZG-MT tool (the `MT` page). Both work without physical access on boards whose BSL lines are wired. Details: [Tools & updates](./tools.md).
+    Yes. The **ESP32 firmware** updates over the network: *Tools -> System tab -> Firmware update -> Check / Install* downloads the release from GitHub - or use the Home Assistant update entity or the MQTT `update` command. Enable *Automatic update check* on the *General* page and the device checks GitHub by itself every 24 hours. The **Zigbee radio firmware** is flashed from your browser: put the radio into *Flash Mode* on the *UARTs* page and flash it with the XZG-MT tool (the `MT` page). Both work without physical access on boards whose BSL lines are wired. Details: [Tools & updates](./tools.md).
+
+    ![Tools page, Firmware update card with Installed version, Latest version, Check, Install and Releases and versions buttons](assets/images/wiki/tools-firmware-update-card.png){ data-title="Tools page, Firmware update card with Installed version, Latest version, Check, Install and Releases and versions buttons" }
 
 ??? question "The update check says 'Up to date' or the install is refused. What is wrong?"
     - The device must be able to reach `github.com` over HTTPS (the repository is fixed to `xyzroe/XZG`).
@@ -62,6 +64,8 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     - Hardware button (boards that have one): hold the button **while powering the device on** and keep it held for 2 seconds.
 
     Both erase the whole NVS storage - **all settings**: Wi-Fi, MQTT, VPN, web login, hardware config (the board is re-detected on the next boot) - and restart the device. Web interface files are not touched. The web login is not part of a settings backup, so on boards with a button the boot-time reset is the way out of a lost password; boards without one need an erase and re-flash over USB. See [Tools & updates](./tools.md) and [Web interface & security](./web-interface.md).
+
+    ![Tools page, System card with Restart, Factory reset and Select device config buttons](assets/images/wiki/tools-system-card.png){ data-title="Tools page, System card with Restart, Factory reset and Select device config buttons" }
 
 ??? question "How do I capture logs for a bug report?"
     Open the **Logs** page, enable the `SSE (browser stream)` sink, save, then press `Start` in the *Live log viewer* (login required, max 2 viewers, only new lines are shown). Raise the log *Level* to *Debug* or *Verbose* first - the change applies immediately, without a reboot.

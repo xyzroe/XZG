@@ -49,6 +49,8 @@ In USB mode the UART select pin (if the board has one) routes the serial lines t
 
 ## Board autodetect
 
+
+
 On first start the firmware detects the board automatically:
 
 1. It probes the Ethernet PHY variants of all known boards and checks the button pin.
@@ -62,14 +64,15 @@ The detected radio protocol, baud rate and bootloader polarity are written to th
 | Card | Contents |
 |---|---|
 | Board | Board from list (+ Apply), Name, Vendor, Logo (file or URL), Custom CSS (file or URL), **Re-run autodetect** |
-| Ethernet | PHY (None, LAN8720, IP101, RTL8201, DP83848, KSZ80XX, TLK110, GENERIC), PHY Addr (-1…31), CLK, MDC, MDIO, PWR / RST |
+| Ethernet (inner heading "Ethernet"; PHY and the pins are dropdown lists, PHY Addr is a number field) | PHY (None, LAN8720, IP101, RTL8201, DP83848, KSZ80XX, TLK110, GENERIC), PHY Addr (-1…31), CLK, MDC, MDIO, PWR / RST |
 | Buttons, LEDs, sensors | Button, Power LED, Mode LED, UART select (each with Active level HIGH/LOW), 1-Wire (DS18B20) GPIO, Temp offset (-127…127, default 0) |
 | UART pins | UART 1 and UART 2: RX, TX, RTS, CTS, RST, BSL |
 
-<!-- SCREENSHOT: hardware-page.png | Hardware page, all cards visible -->
-*(screenshot to be added)*
+![Hardware page, all cards visible](assets/images/wiki/hardware-page.png){ data-title="Hardware page, all cards visible" }
 
 GPIO lists exclude flash/PSRAM pins; input-only pins are marked.
+
+![Hardware page, Ethernet PHY card](assets/images/wiki/hardware-ethernet-card.png){ data-title="Hardware page, Ethernet PHY card" }
 
 !!! note
     Hardware settings are stored on the device and edited here. A `configHw.json` file or file browser is not available in this firmware.

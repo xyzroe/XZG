@@ -2,10 +2,9 @@
 
 The **Tools** page holds device maintenance: updates, backup, restart and factory reset. Low-level diagnostics (files, crash dump, firmware slots) live on the separate **Debug** page.
 
-Cards on the Tools page: **Device info**, **System**, **Settings backup**, **Firmware update**, **ESP32 update: local file**.
+The Tools page has a **System** tab. Its cards: **Device**, **System**, **Settings backup**, **Firmware update**, **ESP32 update: local file**.
 
-<!-- SCREENSHOT: tools-page.png | Tools page, all cards visible -->
-*(screenshot to be added)*
+![Tools page, all cards visible](assets/images/wiki/tools-page.png){ data-title="Tools page, all cards visible" }
 
 ## Firmware update
 
@@ -14,6 +13,8 @@ This updates the gateway's own ESP32 firmware. A badge appears on the Tools menu
 ### From GitHub
 
 The **Firmware update** card checks the official releases of `xyzroe/XZG` (the repository is fixed and not configurable).
+
+![Tools page, Firmware update card](assets/images/wiki/tools-firmware-update-card.png){ data-title="Tools page, Firmware update card" }
 
 | Row / button | Description |
 |---|---|
@@ -86,6 +87,8 @@ The file contains the hardware, system, network, MQTT, VPN and log settings. Key
 
 ## System card
 
+
+
 | Button | Action |
 |---|---|
 | **Restart** | Reboots the device (a "please wait" dialog follows) |
@@ -102,7 +105,7 @@ A factory reset is also possible with the board button: hold it for 2 s while po
 
 | Tools | Debug |
 |---|---|
-| Device info, System, Settings backup, Firmware update, local file update | File manager, Crash dump, Firmware slots |
+| Device, System, Settings backup, Firmware update, local file update | File manager, Crash dump, Firmware slots |
 
 The Debug page:
 

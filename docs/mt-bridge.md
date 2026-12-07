@@ -23,5 +23,4 @@ CORS is enabled and the IP allow/deny lists apply ("WebSocket / XZG-MT endpoints
 
 The **MT** menu page is an iframe of `/mt/index.html`. `GET /mt/*` streams the files from `http://mt.xyzroe.cc/` (15 s timeout, nothing stored on the device; `502` if the upstream fails). The gateway therefore needs internet access to open the MT UI, while your browser only needs to reach the gateway.
 
-<!-- SCREENSHOT: mt-page.png | MT page showing the XZG-MT tool inside the iframe -->
-*(screenshot to be added)*
+![MT page showing the XZG-MT tool inside the iframe](assets/images/wiki/mt-page.png){ data-title="MT page showing the XZG-MT tool inside the iframe" }
