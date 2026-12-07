@@ -82,14 +82,9 @@ Contributions are welcome! If you'd like to help improve the XZG Firmware, you c
 
 ## 🎉 Credits 
 
-<!-- Copy-paste in your Readme.md file -->
-<a href="https://next.ossinsight.io/widgets/official/compose-recent-active-contributors?repo_id=777202050&limit=30" target="_blank" style="display: block" align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://next.ossinsight.io/widgets/official/compose-recent-active-contributors/thumbnail.png?repo_id=777202050&limit=30&image_size=auto&color_scheme=dark" width="655" height="auto">
-    <img alt="Active Contributors of xyzroe/XZG - Last 28 days" src="https://next.ossinsight.io/widgets/official/compose-recent-active-contributors/thumbnail.png?repo_id=777202050&limit=30&image_size=auto&color_scheme=light" width="655" height="auto">
-  </picture>
+<a href="https://github.com/xyzroe/XZG/graphs/contributors" target="_blank" style="display: block" align="center">
+  <img alt="Contributors of xyzroe/XZG" src="https://contrib.rocks/image?repo=xyzroe/XZG" width="655" height="auto">
 </a>
-<!-- Made with [OSS Insight](https://ossinsight.io/) -->
 
 Thanks to all the developers and contributors who make this project possible, and special thanks to [@mercenaruss](https://github.com/mercenaruss/) for **Zig Star devices development**.
 
