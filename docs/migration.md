@@ -43,12 +43,10 @@ Not tested: other old versions, other boards, Wi-Fi-only boards, flash sizes oth
 1. Get the bridge `.bin`. *Download location: details will be added at release.*
 2. In the **old** web interface use the normal firmware update and upload the bridge `.bin`. The device restarts into the bridge.
 3. Open `http://<device IP>/` (same IP as before). The page "XZG migration bridge" shows State, Network, Download progress, Message, Firmware, Plan and the imported settings (secrets are masked as `***`). It refreshes every 2 s.
-<!-- SCREENSHOT: migration-bridge-status.png | Bridge status page during the check, with State, Network, Plan and imported settings -->
-*(screenshot to be added)*
+![Bridge status page during the check, with State, Network, Plan and imported settings](assets/images/wiki/migration-bridge-status.png){ data-title="Bridge status page during the check, with State, Network, Plan and imported settings" }
 4. The bridge checks the download (the manifest and the firmware file are probed without writing to flash). On failure it retries 3 times, 30 s apart.
 5. A **30 s countdown** starts: "Point of no return in N s - cancel now to keep the old firmware". Press **Cancel** to boot back to the old firmware with nothing changed.
-<!-- SCREENSHOT: migration-bridge-countdown.png | Bridge status page during the countdown with the Cancel button -->
-*(screenshot to be added)*
+![Bridge status page during the countdown with the Cancel button](assets/images/wiki/migration-bridge-countdown.png){ data-title="Bridge status page during the countdown with the Cancel button" }
 6. After the countdown it is the **point of no return**: "do not power off". The firmware is downloaded and written, the old settings are erased from NVS, and the device restarts. The final step can take up to about 1 minute.
 7. The device restarts several times. When the new firmware answers on the old IP, open its web interface and follow "After the migration".
 
