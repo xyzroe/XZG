@@ -79,11 +79,12 @@ Make sure to note the _Random seed_ so you can replicate the configuration and k
 
 * __Allowed IPs__
 
-    A comma separated list of the IPs allowed to connect to this device via WG
+    A single IPv4 address (the base of the allowed range). Only one address is accepted, not a list.
 
 * __Allowed Subnet__
 
-    A comma separated list of the subnets allowed to connect to this device via WG
+    The subnet mask applied to *Allowed IPs*. Together they define one address range (for example `10.99.99.96` + `255.255.255.252`).
+    Several unrelated addresses or subnets cannot be set; use `0.0.0.0` / `0.0.0.0` to allow everything and filter on the WireGuard server instead.
 
 * __Make default__
 
