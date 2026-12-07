@@ -2,7 +2,7 @@
 
 The device runs its own HTTP server on **port 80**. The web interface, scripts and home-automation systems all use the endpoints described on this page. Base URL: `http://xzg.local` (or the device IP address).
 
-A second, independent HTTP server on **port 8765** serves the XZG-MT emulation endpoints (`/mdns`, `/sc`, `/gl`, `/gpio` and a `/connect` WebSocket); on port 80 the routes `/mdns`, `/gl` and `/mt/*` proxy to it — see [BT / MT](bt-mt.md).
+A second, independent HTTP server on **port 8765** serves the XZG-MT emulation endpoints (`/mdns`, `/sc`, `/gl`, `/gpio` and a `/connect` WebSocket); on port 80 the routes `/mdns`, `/gl` and `/mt/*` proxy to it — see [XZG-MT bridge](mt-bridge.md).
 
 ## Authentication
 

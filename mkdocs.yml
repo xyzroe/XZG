@@ -182,7 +182,8 @@ nav:
       - Tools & updates: tools.md
       - Logs & debugging: logs.md
       - Hardware & LEDs: hardware.md
-      - Bluetooth proxy & MT bridge: bt-mt.md
+      - Bluetooth proxy: bluetooth-proxy.md
+      - XZG-MT bridge: mt-bridge.md
       - HTTP API: http_api.md
     - Migration from old XZG: migration.md
     - FAQ: faq.md

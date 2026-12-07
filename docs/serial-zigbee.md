@@ -93,6 +93,8 @@ Lines are active low unless the board says otherwise. A button is refused if a l
 
 ### WebSocket bridge and XZG-MT
 
+See also the dedicated page [XZG-MT bridge](mt-bridge.md).
+
 The device also offers a WebSocket endpoint `/connect?host=..&port=<6638|6639>` (binary frames <-> UART; port 6639 selects UART2). Only one session at a time; if a TCP client or another WebSocket is active the answer is HTTP 503 "radio busy".
 
 The path `/mt/` reverse-proxies the XZG-MT flasher UI from `mt.xyzroe.cc` over plain HTTP; nothing is stored on the device, and the device needs internet access for it. XZG-MT can use "Local Serial via Bridge" with `/dev/uart1` (port 6638) and `/dev/uart2` (port 6639).
