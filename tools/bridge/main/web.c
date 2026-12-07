@@ -95,7 +95,7 @@ static esp_err_t h_root(httpd_req_t *r)
         "<meta name=viewport content='width=device-width'><title>XZG migration bridge</title>"
         "<style>body{font-family:sans-serif;max-width:900px;margin:1em auto;padding:0 1em}"
         ".w{color:#fff;background:#c00;font-size:1.6em;font-weight:bold;padding:.6em;border-radius:6px}"
-        "pre{white-space:pre-wrap;background:#eee;padding:.5em;font-size:.8em}button{font-size:1.3em;padding:.4em 1.5em}</style>"
+        "pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;background:#eee;padding:.5em;font-size:.8em}button{font-size:1.3em;padding:.4em 1.5em}</style>"
         "</head><body><h1>XZG migration bridge</h1><div class=w>");
     httpd_resp_sendstr_chunk(r, BR_WARN_EN "<br><br>" BR_WARN_RU "</div>");
     char b[256], ip[48];
