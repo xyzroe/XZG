@@ -1,75 +1,219 @@
 # HTTP API
 
-!!! warning "TO DO - WRITE DESCRIPTION"
+The device runs its own HTTP server on **port 80**. The web interface, scripts and home-automation systems all use the endpoints described on this page. Base URL: `http://xzg.local` (or the device IP address).
 
-!!! tip "http://xzg.local/api?action=X"
-    | action ID | Description         |
-    | --------- | ------------------- |
-    | 0         | API_GET_PAGE        |
-    | 1         | API_GET_PARAM       |
-    | 2         | API_STARTWIFISCAN   |
-    | 3         | API_WIFISCANSTATUS  |
-    | 4         | API_GET_FILELIST    |
-    | 5         | API_GET_FILE        |
-    | 6         | API_SEND_HEX        |
-    | 7         | API_WIFICONNECTSTAT |
-    | 8         | API_CMD             |
-    | 9         | API_GET_LOG         |
-    | 10        | API_DEL_FILE        |
-    | 11        | API_FLASH_ZB        |
+A second, independent HTTP server on **port 8765** serves the XZG-MT emulation endpoints (`/mdns`, `/sc`, `/gl`, `/gpio` and a `/connect` WebSocket); on port 80 the routes `/mdns`, `/gl` and `/mt/*` proxy to it — see [BT / MT](bt-mt.md).
 
-!!! question  "http://xzg.local/api?action=1&param=X"
-    | param       | Description                                     |
-    | ----------- | ----------------------------------------------- |
-    | refreshLogs | Refresh interval                                |
-    | zbFwVer     | Zigbee firmware version                         |
-    | zbHwVer     | Zigbee hardware revision                        |
-    | espVer      | ESP32 firmware version                          |
-    | wifiEnable  | WiFi enabled status                             |
-    | coordMode   | Working mode (Network (0) or USB (1))           |
-    | all         | All gateway configuration params in JSON object |
-    | vars        | All gateway variables in JSON object            |
-    | update_root | Realtime updating values                        |
-    | root        | Values to update on root page load              |
+## Authentication
 
-!!! question  "http://xzg.local/api?action=8&cmd=X"
-    | cmd ID | Description         |
-    | ------ | ------------------- |
-    | 0      | CMD_ZB_ROUTER_RECON |
-    | 1      | CMD_ZB_RST          |
-    | 2      | CMD_ZB_BSL          |
-    | 3      | CMD_ESP_RES         |
-    | 4      | CMD_ADAP_LAN        |
-    | 5      | CMD_ADAP_USB        |
-    | 6      | CMD_LED_ACT         |
-    | 7      | CMD_ZB_FLASH        |
-    | 8      | CMD_CLEAR_LOG       |
-    | 9      | CMD_ESP_UPD_URL     |
-    | 10     | CMD_ZB_CHK_FW       |
-    | 11     | CMD_ZB_CHK_HW       |
-    | 12     | CMD_ZB_LED_TOG      |
-    | 13     | CMD_ESP_FAC_RES     |
-    | 14     | CMD_ZB_ERASE_NVRAM  |
+Authentication is active only when login is enabled on the General settings page. With no password set, every endpoint is open. Two login methods are supported:
 
-!!! danger "D!"
+| Method | Typical use | How |
+|---|---|---|
+| HTTP Basic | scripts, curl, any HTTP client | `Authorization` header, e.g. `curl -u admin:PASSWORD` |
+| Session cookie | browsers | `POST /login` form (`username`, `password`) |
 
-http://xzg.local/api?action=5&filename=configHw.json
+Details:
 
+- Default user name is `admin`; with no password set, authentication is off. Password length 4–32 characters, stored as salted SHA-256 in NVS.
+- `POST /login`: success → `303` redirect to `/` plus `Set-Cookie: xzg_sid` (HttpOnly, SameSite=Strict, Path=/); failure → `303` redirect to `/login?e=1` after a 1 s delay.
+- `GET /logout` clears the session and the cookie.
+- Maximum 4 concurrent sessions; all sessions are dropped whenever access settings change.
+- There is no CSRF token; the IP lists and the login are the only protection for POST endpoints.
 
-!!! tip "Pages"
+### IP allow / deny lists
 
-`http://xzg.local/api?action=0&page=X`
+Optional IPv4 / CIDR lists, edited on the General settings page:
 
+- Up to 16 entries per list, **deny always wins**; a non-empty allow list blocks every other address.
+- The lists apply only to the services ticked on the settings page: **WEB** (web UI, API, OTA, file manager, logs), **BRIDGE** (TCP serial bridge), **WS** (`/connect`, `/mdns`, `/sc`, `/gl`, `/gpio`, `/mt/*`), **BLE** (Bluetooth proxy).
 
-    | page ID | Name              |
-    | ------- | ----------------- |
-    | 0       | root              |
-    | 1       | General settings  |
-    | 2       | Network settings  |
-    | 3       | API_PAGE_NETWORK  |
-    | 4       | API_PAGE_ZIGBEE   |
-    | 5       | API_PAGE_SECURITY |
-    | 6       | API_PAGE_TOOLS    |
-    | 7       | API_PAGE_ABOUT    |
-    | 8       | API_PAGE_MQTT     |
-    | 9       | API_PAGE_VPN      |
+Every request is checked in this order: IP list first → `403 Forbidden`, then login → `401 Unauthorized`. Public routes (IP list only, no login): static files, captive-portal probes, `/login`, `/logout` and CORS `OPTIONS`.
+
+## GET /api
+
+`http://xzg.local/api?action=N`
+
+| Action | Name | Description |
+|---|---|---|
+| 0 | page | Settings-page form data, requires `&page=N` |
+| 1 | param | Data object, requires `&param=X` |
+| 2 | start WiFi scan | Starts a scan, returns `ok` or `error` |
+| 3 | WiFi scan status | JSON `{scanDone, wifi[]}` |
+| 8 | cmd | Runs a command, requires `&cmd=N` |
+
+!!! warning
+    Any other action ID returns `501 Action not implemented`. The action IDs used by older firmware (4–7, 9–11) no longer work — see [Removed endpoints](#removed-endpoints).
+
+### action=0 — pages
+
+`http://xzg.local/api?action=0&page=N` (invalid page → `400`)
+
+| Page | Content |
+|---|---|
+| 0 | root — dashboard data |
+| 1 | General (includes the access `acc*` keys) |
+| 2 | Network |
+| 3 | UARTs |
+| 4 | Security (empty) |
+| 5 | Tools (same data as root) |
+| 6 | About (empty) |
+| 7 | MQTT |
+| 8 | VPN |
+| 9 | Hardware |
+| 10 | Logs |
+| 11 | MT (empty) |
+| 12 | BT |
+
+### action=1 — parameters
+
+`http://xzg.local/api?action=1&param=X` (unknown param → `404`)
+
+| param | Returns |
+|---|---|
+| `root` | Live dashboard state, see below |
+| `hw` | Hardware info |
+| `hwState` | `{status, attention, board, vendor, logo, css}` |
+| `chip` | ESP chip: family, model, target, EMAC, Wi-Fi, UART count, temperature, `gpios[]`, `inputOnly[]` |
+| `zbPing` | Zigbee coordinator radio ping (UART 1); `409 bridge busy` when busy |
+| `zbVersion` | Coordinator radio info JSON + version (compatibility) |
+| `update` | `{state, progress, available, checked, current, latest, tag, url, notes, fsStale, fsRev, fsCur, error, auto, repo}` |
+| `bt` | Bluetooth proxy state |
+| `pinState` | UART control-line levels; optional `&uart=1|2` |
+| `radioInfo` | Per-UART radio info; optional `&uart=`, `&refresh=`, `&identify=` |
+| `timeZones` | List of time zone names |
+| `logStat` | Network log statistics |
+
+The `root` object groups its keys by area:
+
+| Group | Keys |
+|---|---|
+| Hardware | hwRev, espModel, espCores, espFreq, espFlashSize, espPsram, espFlashType |
+| Ethernet | ethEnbl, ethMac, ethConn, ethSpd, ethDhcp, ethIp, ethMask, ethGate, ethDns1, ethDns2, ethIPv6 |
+| Access point | apState, apName, apChan, apCli, apAuth, apAddr |
+| Wi-Fi | wifiEnbl, wifiMac, wifiConn, wifiMode, wifiDhcp, wifiSsid, wifiRssi, wifiIp, wifiMask, wifiGate, wifiDns1, wifiIPv6 |
+| System | uptime, deviceTemp, espCpu, localTime, espHeapSize/Used, espFsSize/Used, espNvsSize/Used, ledPwrOn, ledModeOn, nightActive, flashMode |
+| UARTs | u1/u2: cln, time, tx, rx, rstLvl, bslLvl, pinBusy; connectedSocket, connectedSocketStatus, workMode |
+| Versions | VERSION, deviceId, idfVersion, gccVersion |
+| MQTT | mqConnect, mqBroker, mqConnectTime, mqPublished, mqReceived |
+| WireGuard | wgEn, wgInit, wgConnect, wgDeviceAddr, wgRemoteAddr |
+| BT / logging | bleOn, bleCln, logOn, logBad |
+| Sensors / update | 1wTemp, updAvail, updLatest, updState, updProgress, fsStale, hwStatus |
+
+### action=8 — commands
+
+`http://xzg.local/api?action=8&cmd=N` — successful commands return plain text `ok`; unknown cmd → `501`.
+
+| cmd | Command | Arguments |
+|---|---|---|
+| 0 | Zigbee router reconnect | — |
+| 1 | Zigbee coordinator reset | optional `&uart=1|2` (default 1); `409` if the role has no reset sequence |
+| 2 | Zigbee coordinator BSL mode | `&uart=1|2`; `409` busy / no sequence |
+| 3 | ESP restart | — |
+| 4 | LAN (network) mode | — |
+| 5 | USB mode | `&uart=1|2` |
+| 6 | LED | `&led=0|1&act=0-5` |
+| 13 | Factory reset (erases NVS) | — |
+| 16 | Apply board profile | `&board=<name>` |
+| 17 | Hardware re-detect | — |
+| 18 | UART baud rate | `&uart=1|2&baud=1200..2000000` |
+| 19 | UART role | `&uart=1|2&role=0|1|2` |
+| 20 | UART control pin | `&uart=1|2&pin=rst|bsl&level=0|1` (runtime only, not saved) |
+| 21 | Check for firmware update | optional `&tag=<tag>` |
+| 22 | Install available update | `409` + reason when refused |
+
+## POST /saveParams
+
+Saves one settings-page form. The body is `application/x-www-form-urlencoded` with a **maximum size of 4096 bytes**, `pageId=N` plus the page's form fields.
+
+| pageId | Page | Notes |
+|---|---|---|
+| 1 | General | accAuth, accUser, accPass (4–32 chars), accListEn, accAllow, accDeny, accSvc*; changing deviceId restarts the device |
+| 2 | Network | restarts the device |
+| 3 | UARTs | uart1/2TcpPort 1–65535 (not 80, 443, 8765), uartNRole, uartNBaud, uartNUsb |
+| 7 | MQTT | — |
+| 8 | VPN | — |
+| 9 | Hardware | pin values are validated |
+| 10 | Logs | network log settings, applied without restart |
+| 12 | BT | restarts the device |
+
+The response is `ok`, or `restart` when the device reboots (about 1 s later). Invalid values or access errors return `400` with a text message. Any other `pageId` (4, 5, 6, 11, unknown) returns `501 Saving this page is not implemented`.
+
+## File manager (/fs/*)
+
+All file-manager endpoints require authentication. Paths must be absolute and inside `/fs_data`, without `..` or `//`.
+
+| Method and path | Query | Response |
+|---|---|---|
+| `GET /fs/list` | `path` | JSON `{path, total, used, heap, items:[{n, d, s}]}` |
+| `GET /fs/get` | `path`, optional `dl=1` | File bytes; `dl=1` adds an attachment header |
+| `POST /fs/put` | `path` | Raw body is the file content → `ok`; `409` during update, `413` no space, `411` empty |
+| `POST /fs/del` | `path` | `409` if the directory is not empty |
+| `POST /fs/mkdir` | `path` | `409` if it already exists |
+
+## Firmware update (POST /update)
+
+Uploads a raw binary image. A first byte of `0xE9` marks an application OTA image; the string `littlefs` at offset 8 marks a filesystem image; anything else → `500 Unknown image`. The response is `OK` and the device restarts; while an update is running the endpoint returns `409`.
+
+## Other endpoints
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/events` | GET | Server-Sent Events stream (`root_update`) |
+| `/log-stream` | GET | SSE stream of the network logs |
+| `/backup` | GET | Download a settings backup |
+| `/restore` | POST | Restore a settings backup |
+| `/partinfo` | GET | Partition table info |
+| `/coredump.bin` | GET | Download the core dump |
+| `/coredump/erase` | POST | Erase the core dump |
+| `/app/boot` | POST | Switch the boot partition |
+| `/generate_204`, `/hotspot-detect.html`, … | GET | Captive-portal probes, `302` to the portal |
+| `/mdns`, `/gl`, `/mt/*` | GET | XZG-MT proxy (port 80 → 8765) |
+| `/connect` | GET (WebSocket) | WebSocket bridge |
+| `/*` | GET | Static files from `/fs_data` (gzip fallback, no-cache); `/login` serves login.html, extensionless paths serve loader.html |
+| `/*` | OPTIONS | CORS preflight: `Access-Control-Allow-Origin: *` |
+
+## curl examples
+
+```sh
+# API with HTTP Basic (admin + password):
+curl -u admin:PASSWORD "http://xzg.local/api?action=1&param=root"
+
+# Login form -> cookie, then use it:
+curl -c cj.txt -d "username=admin&password=PASSWORD" http://xzg.local/login
+curl -b cj.txt "http://xzg.local/api?action=0&page=5"
+
+# Restart device / set coordinator baud / BSL pin high:
+curl -u admin:PASSWORD "http://xzg.local/api?action=8&cmd=3"
+curl -u admin:PASSWORD "http://xzg.local/api?action=8&cmd=18&uart=1&baud=115200"
+curl -u admin:PASSWORD "http://xzg.local/api?action=8&cmd=20&uart=1&pin=bsl&level=1"
+
+# Save a settings page (urlencoded, pageId required):
+curl -u admin:PASSWORD -d "pageId=3&uart1Baud=115200&uart1Role=1" http://xzg.local/saveParams
+
+# File manager:
+curl -u admin:PASSWORD "http://xzg.local/fs/list?path=/fs_data/html"
+curl -u admin:PASSWORD --data-binary @x.bin "http://xzg.local/fs/put?path=/fs_data/x.bin"
+
+# Web OTA upload (app or littlefs image), device reboots:
+curl -u admin:PASSWORD --data-binary @XZG.bin http://xzg.local/update
+```
+
+`/fs/put` and `/update` need a `Content-Length` header (curl sends it automatically); the `saveParams` body must stay under 4096 bytes.
+
+## Removed endpoints
+
+!!! warning "Old firmware / old wiki"
+    Endpoints documented in the old wiki for earlier XZG firmware no longer exist. Requests to removed action/cmd numbers return `501`. The old wiki also documented no authentication at all; this firmware has login and IP lists, and a corrected page-ID list (see above).
+
+| Old endpoint | Status in this firmware |
+|---|---|
+| `action=4` GET_FILELIST | Use `GET /fs/list` |
+| `action=5` GET_FILE (incl. `filename=configHw.json`) | Use `GET /fs/get` |
+| `action=6` SEND_HEX | Not available in this firmware |
+| `action=7` WIFICONNECTSTAT | Not available in this firmware |
+| `action=9` GET_LOG | Not available in this firmware |
+| `action=10` DEL_FILE | Use `POST /fs/del` |
+| `action=11` FLASH_ZB | Use `POST /update` and cmd 21/22 |
+| cmds 7–12, 14 (ZB_FLASH, CLEAR_LOG, ESP_UPD_URL, ZB_CHK_FW, ZB_CHK_HW, ZB_LED_TOG, ZB_ERASE_NVRAM) | Not available in this firmware; update check/install is now cmd 21/22 |
+| params refreshLogs, zbFwVer, zbHwVer, espVer, wifiEnable, coordMode, all, vars, update_root | Not available in this firmware; use the current param set above |

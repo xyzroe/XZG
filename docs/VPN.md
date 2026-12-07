@@ -1,15 +1,32 @@
 # WireGuard VPN
 
-## Server setup
-To use the VPN feature you need a running [Wireguard](https://www.wireguard.com/) server to connect to.
+The XZG firmware includes a **client-only** [WireGuard](https://www.wireguard.com/) tunnel. It connects to exactly **one** WireGuard server and carries IPv4 traffic only — multiple peers are not supported (see [Limits](#limits)).
 
-The installation instructions are best covered on the official Wireguard website: [https://www.wireguard.com/install/](https://www.wireguard.com/install/).
+The tunnel starts automatically at boot and runs alongside the Zigbee gateway.
+
+!!! warning "Saving restarts the device"
+    VPN settings are applied only after a reboot. Saving the **VPN** page restarts the device automatically, so expect a short downtime after every change.
+
+<!-- SCREENSHOT: vpn-page.png | VPN page, WireGuard Interface Settings card with the live stats card -->
+*(screenshot to be added)*
+
+## Prerequisites
+
+- A running WireGuard **server** that the device can reach (see [Server setup](#server-setup)).
+- **Time sync**: the tunnel starts only after the device has a valid time from SNTP (NTP servers from the **Network** page) *and* an IP address on its default network interface. The start task polls every 2 s, so the tunnel may come up a while after boot.
+- **Endpoint address**: an IPv4 address or a hostname. Hostnames are resolved once at tunnel start (IPv4 only, retried every 10 s until it resolves). If the server address changes later (dynamic DNS), a reboot is needed to resolve it again.
+
+## Server setup
+
+To use the VPN feature you need a running [WireGuard](https://www.wireguard.com/) server to connect to.
+
+The installation instructions are best covered on the official WireGuard website: [https://www.wireguard.com/install/](https://www.wireguard.com/install/).
 
 Next steps are covered in their quickstart guide: [https://www.wireguard.com/quickstart/](https://www.wireguard.com/quickstart/).
 
-!!! note "Terminology" 
+!!! note "Terminology"
 
-    While Wireguard uses _peers_ in their terminology, we will refer to the UZG device as ___peer___ and to the Wireguard server as ___server___.
+    While WireGuard uses _peers_ in their terminology, we will refer to the XZG device as ___peer___ and to the WireGuard server as ___server___.
 
 ### Keys
 
@@ -24,9 +41,12 @@ $ cd wg-keys
 $ umask 077
 $ wg genkey | tee privatekey | wg pubkey > publickey
 ```
+
 This will create two files with private and public key respectively. You can use those later in the configuration process.
 
-Each peer (and server) should have a unique key-pair. Private keys should only ever be known to the "owner" of the key-pair, wheras public key can be shared with other peers or servers.
+Each peer (and server) should have a unique key-pair. Private keys should only ever be known to the owner of the key-pair, whereas the public key can be shared with other peers or servers.
+
+The device does not generate keys itself, so generate them off-device and paste them into the form. Real WireGuard keys are 44 base64 characters; the fields accept up to 48.
 
 #### Pre-shared key
 
@@ -36,104 +56,147 @@ You can generate the key using the wg command:
 
 `$ wg genpsk > psk`
 
+The device only uses a Pre-shared key that is valid base64 decoding to 32 bytes (44 characters). A malformed value is silently ignored — the tunnel then runs without a PSK, so leave it empty on the server side too.
+
 #### Config generator
 
-There is also a handy config generator website: [https://www.wireguardconfig.com/](https://www.wireguardconfig.com/). 
+There is also a handy config generator website: [https://www.wireguardconfig.com/](https://www.wireguardconfig.com/).
 Make sure to note the _Random seed_ so you can replicate the configuration and keys if needed.
 
-## Wireguard peer configuration
+## Device settings
 
-### WireGuard Interface Settings
+All settings live on the **VPN** page of the Web UI, in the **WireGuard Interface Settings** card. The form is split into an **Interface** section and a **Peer (server)** section; every field except **Enable** is disabled until **Enable** is on.
 
-* __IP address of the local interface__
+| Setting | Description | Default |
+|---|---|---|
+| Enable | Turn the VPN client on | off |
+| IP address of the local interface | Local peer IP of the WireGuard interface; it should match the `AllowedIPs` entry for this peer in the server config | 0.0.0.0 |
+| Local Subnet | Subnet for the local peer IP | 255.255.255.0 |
+| Local port | UDP port of the local interface, 0–65535; empty or 0 = 51820 | empty (51820 used) |
+| Private key of the local interface | Private key of the local peer (see [Private/Public key-pair](#privatepublic-key-pair)) | empty |
+| Make default | Use the tunnel as the default route (see [Make default](#make-default)) | off |
+| Address of the endpoint peer | Server address, IPv4 or hostname | empty |
+| Port of the endpoint peer | UDP port of the server, 1–65535; required in the form (placeholder 51820) | empty (stored 0, runtime falls back to 51820) |
+| Public key of the endpoint peer | Public key of the server (see [Private/Public key-pair](#privatepublic-key-pair)) | empty |
+| Pre-shared key | Optional PSK (see [Pre-shared key](#pre-shared-key)) | empty |
+| Allowed IPs | Base address of the allowed range — a single IPv4 address, not a list | 0.0.0.0 |
+| Allowed Subnet | Mask applied to *Allowed IPs* | 255.255.255.0 |
+| Keepalive, s | Persistent keepalive interval in seconds, 0–3600; 0 disables it | 25 |
 
-    This is the local peer IP address of the WireGuard interface. It should match `AllowedIPs` section in server config.
+### Allowed IPs and Allowed Subnet
 
-* __Local Subnet__
+A single IPv4 address (the base of the allowed range) plus a mask. Only one address is accepted, not a list.
 
-    The subnet for the local peer IP address. If unsure, a safe bet would be `255.255.255.0`.
+Together they define one address range (for example `10.99.99.96` + `255.255.255.252`). Several unrelated addresses or subnets cannot be set; use `0.0.0.0` / `0.0.0.0` to allow everything and filter on the WireGuard server instead.
 
-* __Local port__
+### Make default
 
-    Port number of the local interface, normally `33333`.
+With **Make default** on, the tunnel becomes the default route: all traffic without a more specific route goes through the tunnel. Combine it with Allowed IPs `0.0.0.0` and Allowed Subnet `0.0.0.0` for a full tunnel.
 
-* __Local Gateway__
+With it off, only destinations inside the Allowed IP + mask range are encrypted and sent to the server (cryptokey routing).
 
-    A gateway to use on the VPN interface. It can be either the Wireguard server IP (see [Example](#example)) or `0.0.0.0`.
+### Import .conf
 
-* __Private key of the local interface__
+The **Import .conf** button reads a standard WireGuard client `.conf` file in the browser and fills the form with it. **Save** is still required afterwards — the device reboots then.
 
-    The private key of the local peer. (see [Private/Public key-pair](#privatepublic-key-pair))
+- `Address` → the first entry becomes the local IP and subnet (the prefix becomes the mask; a missing prefix is treated as /24)
+- `AllowedIPs` → only the first IPv4 entry containing a `/` is used (default `0.0.0.0/0`); further entries are ignored — the firmware supports a single range
+- `ListenPort` → Local port
+- `PrivateKey` → Private key of the local interface
+- `PublicKey` → Public key of the endpoint peer
+- `PresharedKey` → Pre-shared key
+- `Endpoint` → address and port of the endpoint peer (IPv6 brackets are stripped, but only IPv4 addresses can be used)
+- `PersistentKeepalive` → Keepalive, s (absent = 0)
 
-* __Address of the endpoint peer__
+**Enable** is checked automatically, and **Make default** is checked when AllowedIPs is `0.0.0.0/0`.
 
-    Address of the WG server
+## Status display
 
-* __Public key of the endpoint peer__
+<!-- SCREENSHOT: vpn-status.png | VPN page, WireGuard live stats card with Initialized, Status, Local IP address, Endpoint address -->
+*(screenshot to be added)*
 
-    The public key of the WG server. (see [Private/Public key-pair](#privatepublic-key-pair))
+When the VPN is enabled, the **VPN** page shows a **WireGuard** live-stats card (refreshed every 2 s):
 
-* __Port of the endpoint peer__
+- **Initialized** — *OK* when the tunnel interface is up, *Error* otherwise
+- **Status** — *Connected* when a session (handshake) with the server is valid, *Disconnected* otherwise
+- **Local IP address** — the tunnel IP
+- **Endpoint address** — the server address as configured
 
-    Port of the WG server, normally `51820`
+The dashboard shows a VPN tile when the VPN is enabled (ok when connected, warning otherwise, with the local and endpoint address), and the header/sidebar shows a VPN icon (ok when the tunnel is up and connected, warning otherwise).
 
-* __Allowed IPs__
-
-    A single IPv4 address (the base of the allowed range). Only one address is accepted, not a list.
-
-* __Allowed Subnet__
-
-    The subnet mask applied to *Allowed IPs*. Together they define one address range (for example `10.99.99.96` + `255.255.255.252`).
-    Several unrelated addresses or subnets cannot be set; use `0.0.0.0` / `0.0.0.0` to allow everything and filter on the WireGuard server instead.
-
-* __Make default__
-
-    Use this as the default Wireguard configuration.
-
-* __Pre-shared key__
-
-    Optional key to encrypt traffic between peers (see [Pre-shared key](#pre-shared-key)). Leave blank if unused. 
+If the VPN is enabled but the private key, server public key or endpoint address is empty, the tunnel never starts and the card shows *Error* / *Disconnected*.
 
 ## Example
 
-!!! warning "Demo data" 
+!!! warning "Demo data"
 
     Please generate new keys and use appropriate IP ranges for use in real life scenarios! (see [Private/Public key-pair](#privatepublic-key-pair))
 
 | | Server | Peer |
 |-:|:-:|:-:|
 | Public IP | 1.2.3.4 | \*.\*.\*.\* |
-| Wireguard IP | 10.100.0.1 | 10.100.0.2 |
+| WireGuard IP | 10.100.0.1 | 10.100.0.2 |
 | Private key | Server+PrivateKey= | Peer+PrivateKey= |
 | Public key | Server+PublicKey= | Peer+PublicKey= |
-| Port | 51820 | 33333 |
-
+| Port | 51820 | 51820 |
 
 ### Server config
 
-An example entry of the _/etc/wg0.conf_:
+An example entry of the _/etc/wireguard/wg0.conf_:
 
 ```
 [Interface]
-Address = 10.100.0.1/24
+Address    = 10.100.0.1/24
 ListenPort = 51820
 PrivateKey = Server+PrivateKey=
 
 [Peer]
-PublicKey = Peer+PublicKey=
-AllowedIPs = 10.100.0.2/32
+PublicKey           = Peer+PublicKey=
+# PresharedKey      = Peer+PresharedKey=   # only if set on the device
+AllowedIPs          = 10.100.0.2/32
 ```
+
 ### Peer config
 
 | | |
 |-:|:-|
+| _Enable_: | __on__ |
 | _IP address of the local interface_: | __10.100.0.2__ |
 | _Local Subnet_: | __255.255.255.0__ |
-| _Local port_: | __33333__ |
-| _Local Gateway_: | __10.100.0.1__ |
+| _Local port_: | __(empty — 51820)__ |
 | _Private key of the local interface_: | __Peer+PrivateKey=__ |
+| _Make default_: | __on__ |
 | _Address of the endpoint peer_: | __1.2.3.4__ |
-| _Public key of the endpoint peer_: | __Server+PublicKey=__ |
 | _Port of the endpoint peer_: | __51820__ |
+| _Public key of the endpoint peer_: | __Server+PublicKey=__ |
+| _Pre-shared key_: | __(empty)__ |
 | _Allowed IPs_: | __0.0.0.0__ |
 | _Allowed Subnet_: | __0.0.0.0__ |
+| _Keepalive, s_: | __25__ |
+
+This routes all device traffic through the server. To reach only the tunnel network instead, use _Allowed IPs_ __10.100.0.0__, _Allowed Subnet_ __255.255.255.0__ and _Make default_ __off__.
+
+## Limits
+
+- **One peer, one Allowed IP + mask** — no lists, no multiple peers, although the underlying library supports 16 peers.
+- **IPv4 only** — local IP, allowed range and endpoint resolution.
+- **No on-device key generation** — generate keys off-device (see [Keys](#keys)).
+- **No runtime apply** — every change needs a reboot (saving the page triggers it).
+- **No runtime DNS re-resolve** — the endpoint hostname is resolved once at tunnel start.
+- **MTU 1420** — fixed, not configurable.
+- **Malformed PSK silently ignored** — the tunnel runs without it.
+- **Local Gateway** — not available in this firmware: the field is not in the Web UI and the stored value stays `0.0.0.0`.
+
+The VPN configuration is stored in NVS, is included in backup/restore, and the private key and PSK are returned by the config HTTP API behind the Web UI login.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| Card shows *Initialized: Error*, *Disconnected* | Private key, server public key or endpoint address is empty — the tunnel never starts. Fill them in and save. |
+| Tunnel does not start after boot | The device needs a valid SNTP time and an IP on its default interface first; it retries every 2 s. Check the NTP servers on the Network page. |
+| Log `cannot resolve` repeats | The endpoint hostname does not resolve to IPv4; the device retries every 10 s. If the server uses dynamic DNS and its IP changed, reboot the device. |
+| New settings seem ignored | Every VPN change is applied only after a reboot; saving the VPN page does it automatically. |
+| Tunnel drops behind NAT | Set Keepalive, s to about 25 so the NAT mapping stays open (0 disables keepalive). |
+| Not all traffic goes through the tunnel | Turn on Make default and set Allowed IPs `0.0.0.0` + Allowed Subnet `0.0.0.0`. |
+| PSK set but not in use | The PSK must be exactly 44 base64 characters; anything else is silently ignored and the tunnel runs without it. |

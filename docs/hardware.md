@@ -1,86 +1,118 @@
-# Device Operation Guide
+# Hardware & LEDs
 
 !!! question "Check your device"
-    Not all devices with this firmware support LEDs and a button. These features are only available on devices that have them physically present.  
-    If your device does not support these features, the corresponding options will not appear in the web interface.
+    Not all devices with this firmware have LEDs and a button. These features are only available on devices that have them physically present.  
+    If your device does not have them, the corresponding options are hidden in the web interface.
 
-## LED Indicators
+## LED indicators
 
-There are three LEDs on the device: Power, Mode, and Zigbee. Each LED behaves differently depending on the device's state and configuration.
+The firmware drives two LEDs: **Power** and **Mode**.
+
+!!! note
+    Older documentation mentions a third (Zigbee) LED. It is not available in this firmware.
 
 ### Power LED
 
-- **Blinks at 1 Hz (1)**: Indicates no TCP connection in network mode.
+- **Blinks at 1 Hz (1)**: no TCP client is connected.
     { .annotate }
 
     1. :light_bulb: 1 Hz means the LED blinks once per second.
-   
-- **Constantly on**: Signifies an active TCP connection with the Zigbee chip in network mode.
+
+- **Constantly on**: at least one client is connected to the socket.
 
 ### Mode LED
 
-- **Blinks at 1 Hz (1)**: Active during the Zigbee chip connection check at bridge startup.
-    { .annotate }
+- **On**: USB mode is active.
+- **Off**: network mode is active.
 
-    1. :light_bulb: 1 Hz means the LED blinks once per second.
-   
-- **Constantly on**: Indicates USB mode is active.
-- **Off**: Indicates network mode is active.
-- **Blinks at 3 Hz (1)**: Signals a communication error with the Zigbee chip.
-    { .annotate }
+### LED control in the web interface
 
-    1. :light_bulb: 3 Hz means the LED blinks three times per second.
+On the **General** page, the card **LED configuration** (hidden if the device has no LEDs) offers:
 
-### Zigbee LED
+| Setting | Description |
+|---|---|
+| Full disable → Power LED / Work mode LED | Switches the selected LED off permanently. Each has an identify link that flashes the LED. |
+| Night mode | Switches the LEDs off between a start and end time (HH:MM; the window may cross midnight). Requires valid time (NTP). |
 
-- **Controlled by the Zigbee software**: The state can be toggled from the Tools menu.
+## Button
 
-### LED Control Options
+The button is polled and acts when released:
 
-Through the General menu, you can:
+| Press | Action |
+|---|---|
+| Click (50 ms to under 3 s) | Toggles the LEDs off/on until the next reboot. |
+| Hold 3–5 s | Toggles work mode between network and USB. The setting is saved and the device restarts. The Mode LED flashes at 1 Hz as a cue. |
+| Hold 5 s or longer | Puts the Zigbee chip into its bootloader (BSL) while the button is still held. The Mode LED flashes at 3 Hz. |
+| Held down at power-up for 2 s | Factory reset: erases all stored settings and restarts the device. |
 
-- **Disable either LED**: Completely deactivates the selected LED.
-- **Enable Night Mode**: Specify start and end times to completely turn off the LEDs during these periods.
+In USB mode the UART select pin (if the board has one) routes the serial lines to the USB bridge chip instead of the ESP.
 
-## Button Operations
+## Board autodetect
 
-The device button supports multiple types of presses to manage various functions:
+On first start the firmware detects the board automatically:
 
-### Factory Reset
+1. It probes the Ethernet PHY variants of all known boards and checks the button pin.
+2. It then probes the Zigbee radio (Z-Stack or EZSP) on the UART pins of each candidate.
+3. One match applies the board. Several matches apply the first one and the Hardware page asks you to confirm. No match leaves the board as "Unknown" for manual setup.
 
-To perform a factory reset:
+The detected radio protocol, baud rate and bootloader polarity are written to the UART 1 settings. On the Hardware page a banner shows: *Several boards match this hardware. The first one is applied — check the list and confirm or choose another.* or *The board was not recognised. Select it from the list or set the pins manually and save.*, followed by *Matching boards: …*
 
-1. Power off the device.
-2. Hold down the button.
-3. Power on the device.
-4. Release the button when both the Power and Mode LEDs start flashing at 3 Hz(1).
-    { .annotate }
+## Hardware page
 
-    1. :light_bulb: 3 Hz means the LED blinks three times per second.
+| Card | Contents |
+|---|---|
+| Board | Board from list (+ Apply), Name, Vendor, Logo (file or URL), Custom CSS (file or URL), **Re-run autodetect** |
+| Ethernet | PHY (None, LAN8720, IP101, RTL8201, DP83848, KSZ80XX, TLK110, GENERIC), PHY Addr (-1…31), CLK, MDC, MDIO, PWR / RST |
+| Buttons, LEDs, sensors | Button, Power LED, Mode LED, UART select (each with Active level HIGH/LOW), 1-Wire (DS18B20) GPIO, Temp offset (-127…127, default 0) |
+| UART pins | UART 1 and UART 2: RX, TX, RTS, CTS, RST, BSL |
 
-!!! danger "Factory Reset"
-    Performing a factory reset will erase all your settings and restore the device to its original factory state.
+<!-- SCREENSHOT: hardware-page.png | Hardware page, all cards visible -->
+*(screenshot to be added)*
 
-### Types of Button Presses
-
-1. **Short Press (under 3 seconds)**:
-      - Deactivates the LEDs temporarily (this setting resets upon reboot).
-
-
-2. **Long Press (over 3 seconds but under 5 seconds)**:
-      - Switches between network and USB mode.
-      - The Mode LED will start blinking at 1 Hz (1) to indicate that you can release the button.
-        { .annotate }
-
-        1. :light_bulb: 1 Hz means the LED blinks once per second.
-
-3. **Extended Press (over 5 seconds)**:
-      - Activates BSL mode on the Zigbee chip.
-      - The Mode LED will start blinking at 3 Hz (1) to indicate that you can release the button.
-        { .annotate }
-
-        1. :light_bulb: 3 Hz means the LED blinks three times per second.
+GPIO lists exclude flash/PSRAM pins; input-only pins are marked.
 
 !!! note
-    This functionality is particularly useful in USB mode with the network disabled.
-  
+    Hardware settings are stored on the device and edited here. A `configHw.json` file or file browser is not available in this firmware.
+
+## 1-Wire temperature sensor (DS18B20)
+
+Set the **1-Wire (DS18B20)** GPIO on the Hardware page. One sensor (the first found) is read every 10 s with an internal pull-up. The dashboard shows it as **1-Wire temp** (`<t> °C`, one decimal) only when a sensor is present. **Temp offset** applies to the chip temperature only, not to the DS18B20.
+
+## Chip information
+
+The dashboard shows Device ID, Board, chip (model, cores × MHz), Flash, PSRAM (if present), chip temperature (if the chip has a sensor, offset applied), 1-Wire temp, uptime and versions.
+
+## Factory reset
+
+Two ways to erase all stored settings and restart the device:
+
+- hold the button down while the device powers up and keep it down for about **2 s** (see [Button](#button));
+- use the factory reset action on the **Tools** page.
+
+## Supported boards
+
+Generated from the firmware's board list (19 boards). "–" means the board has no such pin in the list.
+
+| Board | Vendor | Ethernet PHY | Radio protocol | Button | Power LED | Mode LED | UART select |
+|---|---|---|---|---|---|---|---|
+| SLS-classic | – | none | Z-Stack (ZNP) | yes | – | – | – |
+| UZG-01 | Zig-Star | LAN8720 | Z-Stack (ZNP) | yes | yes | yes | yes |
+| SLZB-06 | SMLIGHT | LAN8720 | Z-Stack (ZNP) | yes | yes | yes | yes |
+| ZigStar LAN | Zig-Star | LAN8720 | Z-Stack (ZNP) | – | – | – | – |
+| LilyZig | Zig-Star | LAN8720 | Z-Stack (ZNP) | yes | – | – | – |
+| Olizig | Zig-Star | LAN8720 | Z-Stack (ZNP) | yes | – | – | – |
+| China-GW | – | LAN8720 | Z-Stack (ZNP) | – | – | – | – |
+| TubesZB-eth | TubesZB | LAN8720 | Z-Stack (ZNP) | – | – | – | – |
+| TubesZB-eth_usb | TubesZB | LAN8720 | Z-Stack (ZNP) | – | – | – | – |
+| TubesZB-poe | TubesZB | LAN8720 | Z-Stack (ZNP) | – | – | – | – |
+| TubesZB-poe-2022 | TubesZB | LAN8720 | Z-Stack (ZNP) | – | – | – | – |
+| TubesZB-poe-2023 | TubesZB | LAN8720 | Z-Stack (ZNP) | – | – | – | – |
+| CZC-1.0 | cod.m | LAN8720 | Z-Stack (ZNP) | yes | yes | yes | yes |
+| HG POE Plus | HamGeek | LAN8720 | Z-Stack (ZNP) | yes | yes | yes | yes |
+| WGNETZG | – | LAN8720 | Z-Stack (ZNP) | yes | yes | yes | yes |
+| SmartAll ZgwMix | SmartAll | LAN8720 | Z-Stack (ZNP) | – | yes | – | – |
+| ZG-806Z | – | none | Z-Stack (ZNP) | yes | yes | yes | – |
+| ZB-GW03-V1.2 | – | LAN8720 | EZSP | yes | yes | yes | – |
+| Sonoff Dongle-M | – | IP101 | EZSP (921600 baud) | yes | yes | yes | – |
+
+The radio chip is not part of the list; the protocol indicates the family (Z-Stack: Texas Instruments, EZSP: Silicon Labs). Pin assignments are in the firmware sources (`websrc/boards/boards.json`).

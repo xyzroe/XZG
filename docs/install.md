@@ -17,12 +17,47 @@ description: Web Installer for XZG Firmware
 
 # XZG - Web Flasher
 
-Flash or Find your device using next options:
+!!! warning "Pending the first release"
+    The web installer below needs **one full flash image** (bootloader, partition table and app merged, written at offset 0x0). The current release assets do not contain such an image, and no web-installer manifest is published yet. Until that changes, the **INSTALL** button cannot flash this firmware. Use the manual methods further down.
+
+## What a release contains
+
+A GitHub release of this firmware has only these assets:
+
+| Asset | Use |
+|---|---|
+| `XZG_esp-idf.bin` | Application image (OTA update) |
+| `littlefs.bin` | Web UI image (OTA update) |
+| `manifest.json` | Release information for the built-in update check |
+
+There is **no** bootloader, partition table or merged `full.bin` in a release. Those are needed to flash a blank or foreign ESP32 over USB.
+
+## Flashing a blank device over USB
+
+Full flash offsets (4 MB flash, `dio`, 40 MHz):
+
+| Offset | File |
+|---|---|
+| 0x1000 | `bootloader.bin` |
+| 0x8000 | `partition-table.bin` |
+| 0xE000 | `ota_data_initial.bin` |
+| 0x10000 | `XZG_esp-idf.bin` |
+| 0x330000 | `littlefs.bin` |
+
+The first three files come from a build of the firmware (`idf.py build`; flash with `idf.py flash` or esptool `write-flash`). Boards without USB auto-reset (for example ZigStar LAN): hold the boot button and run esptool with `--before no-reset`.
+
+To start clean (the board is detected again), erase the flash first. With non-empty settings the saved board is reused.
+
+## Already running XZG?
+
+Use OTA instead: see [Update](./quick-start.md#update). Moving from the old Arduino XZG needs a USB flash and a manual re-entry of settings; see [Migration](./migration.md) if present.
+
+## Web installer (ESP Web Tools)
 
 <ol>
   <li>Plug in your gateway to a USB port.</li>
   <li id="coms">Hit "Install" and select the correct COM port. <a onclick="showSerialHelp()">No device found?</a></li>
-  <li>Get XZG firmware installed and connected in less than 3 minutes!</li>
+  <li>Use Chrome or Edge on a desktop (Web Serial).</li>
 </ol>
 
 <div class="web-install">
@@ -42,7 +77,7 @@ Flash or Find your device using next options:
 </esp-web-install-button>
 <br>
 <div>
-<a href="http://xzg.local/" target="_blank"><button class="md-button">Open XZG web UI via local network</button></a>
+<a href="http://XZG-XXXX.local/" target="_blank"><button class="md-button">Open XZG web UI (replace XXXX with your device ID)</button></a>
 </div>
 </div>
 

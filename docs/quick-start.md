@@ -1,13 +1,52 @@
+# Quick start
 
-# Getting started
+From a flashed device to a working Zigbee gateway.
 
-XZG Firmware unifies the best innovations from previous Zigbee gateway projects into a single, comprehensive solution.
+## 1. Flash
 
-By focusing the community's efforts on enhancing one product, XZG aims to streamline development, thereby improving the capabilities and efficiency of your Zigbee Gateways. 🌍
+Flash the firmware over USB; see [Install](./install.md) (a full image is still pending the first release). A device that already runs XZG is updated over the air instead (step 6).
 
+## 2. First boot
 
-!!! success "Begin"
-    Now you can start from [Guide](./hardware.md)
+1. Connect Ethernet (default: enabled, DHCP). Wi-Fi client mode is off by default.
+2. The device ID is `XZG-XXXX`, where XXXX are the last two bytes of the Ethernet MAC. It is used as host name and AP name.
+3. Open `http://<device-id>.local/` or use the address from your router's DHCP list.
 
-!!! TO-DO
-    Write Wiki
+**No network?** After about 60 seconds without Ethernet or Wi-Fi the device starts a fallback access point:
+
+| Item | Value |
+|---|---|
+| SSID | `XZG-XXXX` (the device ID) |
+| Password | none, open network (unless you set one, 8+ characters) |
+| Address | `192.168.4.1` |
+
+Join it; the phone or PC normally opens the captive portal at `http://192.168.4.1/` by itself. If not, open that address manually. The captive portal works only on the standalone AP.
+
+The web interface has no login by default.
+
+## 3. Check the board
+
+On the Hardware page confirm the detected board, choose another one, or enter the pins manually, then save. See [Hardware](./hardware.md) and [Web interface](./web-interface.md).
+
+## 4. Set the network
+
+Optionally set Wi-Fi, static IP and the device ID. Details: [Network](./network.md). Save, then reach the device by its new address or `<device-id>.local`.
+
+## 5. Connect Zigbee software
+
+Set the radio role and UART in [Serial bridge and Zigbee radio](./serial-zigbee.md). Defaults: UART1 on TCP port 6638, UART2 on 6639.
+
+| Software | Setting |
+|---|---|
+| Zigbee2MQTT | `port: tcp://<device-ip>:6638`, adapter `zstack` (TI) or `ember` (Silabs) |
+| Home Assistant ZHA | `socket://<device-ip>:6638`, radio type ZNP (TI) or EZSP (Silabs) |
+
+For MQTT and Home Assistant discovery of the gateway itself see [MQTT](./mqtt.md).
+
+## 6. Update
+
+- **Web OTA:** upload `XZG_esp-idf.bin` (app) or `littlefs.bin` (web UI) in Tools. The device restarts. Do not send two uploads back to back.
+- **GitHub check:** manual from the web UI, MQTT or API; automatic checking is off by default.
+
+!!! note
+    Radio firmware (CC26xx/EFR32) is not flashed by the gateway itself; use XZG-MT, see [Serial bridge](./serial-zigbee.md).
