@@ -82,10 +82,6 @@ Contributions are welcome! If you'd like to help improve the XZG Firmware, you c
 
 ## 🎉 Credits 
 
-<a href="https://github.com/xyzroe/XZG/graphs/contributors" target="_blank" style="display: block" align="center">
-  <img alt="Contributors of xyzroe/XZG" src="https://contrib.rocks/image?repo=xyzroe/XZG" width="655" height="auto">
-</a>
-
 Thanks to all the developers and contributors who make this project possible, and special thanks to [@mercenaruss](https://github.com/mercenaruss/) for **Zig Star devices development**.
 
 #### All contributors:
