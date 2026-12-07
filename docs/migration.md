@@ -2,52 +2,117 @@
 
 This page is for devices that run the old Arduino-based XZG (or UZG) firmware and are moved to this ESP-IDF firmware.
 
-!!! warning
-    There is **no automatic migration**. The old firmware stores each configuration in its own NVS namespace; this firmware keeps everything in a single namespace as one JSON block per configuration. The old settings are not read, so you must re-enter them by hand.
-
-Also, old backup and config files cannot be imported. **Restore** accepts only a backup created by this firmware (format `xzg-backup`); anything else is rejected with "not an XZG backup". See [Tools & updates](tools.md#settings-backup-and-restore).
-
-## Before you flash: note down
-
-Open the old Web UI and write down (or screenshot) the following. You cannot get it back afterwards.
-
-- [ ] Device name / hostname
-- [ ] Wi-Fi SSID and password
-- [ ] Static IP settings (IP, mask, gateway, DNS) if you do not use DHCP
-- [ ] Time zone and NTP server
-- [ ] MQTT broker, port, user, password, base topic and publish interval
-- [ ] WireGuard (VPN) settings: addresses, port, private key, peer public key, endpoint, pre-shared key
-- [ ] Web login user and password (if enabled)
-- [ ] Zigbee/serial settings: socket port, baud rate, mode (network or USB)
-- [ ] Which board you have (to pick it manually if autodetect does not match)
-- [ ] Your Zigbee2MQTT / ZHA / Home Assistant connection settings that point to the device
-
 !!! note
-    Keep the Zigbee network settings of your coordinator software (PAN ID, extended PAN ID, network key, channel) in the Zigbee2MQTT / ZHA configuration and back them up there. The coordinator itself is not changed by the migration.
+    The over-the-air **migration bridge** described here comes from the firmware repository's pull request #8. At the time of writing it is not yet part of a release, so the download location and some details will be added at release.
 
-## Flashing
+## What the bridge is
 
-- Release assets of this firmware are `XZG_esp-idf.bin` (application), `littlefs.bin` (web UI) and `manifest.json`. Old releases used `XZG_<ver>.full.bin` / `.ota.bin`.
-- No merged `full.bin` and no bootloader / partition table are published with a release. The partition layout differs from the old firmware, so a first install needs a USB flash of the full build output (bootloader, partition table, otadata, application, web UI image).
-- Whether an OTA update from the old Arduino firmware to this one works is **not confirmed** (UNVERIFIED). Plan for a USB flash.
-- An erased flash makes the board autodetect run again. With non-empty NVS the saved board is reused.
+The migration bridge is a small, separate firmware (project `xzg_bridge`). It is not part of the normal firmware build, and the new firmware contains no migration code. You upload the bridge to the old device like an ordinary firmware update. The bridge then does all the work:
 
-See also [Install](install.md).
+1. Checks the device (chip, 4 MB flash, old partition layout). If the check fails it reports "precheck failed: nothing written" and the old firmware stays.
+2. Reads the old settings and writes them in the format of the new firmware.
+3. Connects to the network, downloads the release manifest and the new firmware from GitHub, and verifies size and SHA-256.
+4. Shows a 30 s countdown that you can cancel.
+5. Writes the new partition table, bootloader and firmware, then restarts into the new firmware.
 
-## After flashing: re-enter
+Because the bridge replaces the partition table and the bootloader itself, **no USB flash is needed** for supported devices.
 
-1. Connect Ethernet, or join the open `XZG-XXXX` access point that appears after about 60 s without a network, then open `http://<device-id>.local/` (or the IP from your router). See [Network](network.md).
-2. **Hardware**: check the detected board, confirm or choose another one, or set pins manually. See [Hardware & LEDs](hardware.md).
-3. **Network**: Wi-Fi (disabled by default), static IP, access point settings. Ethernet is enabled by default.
-4. **General**: Device ID, time zone / NTP.
-5. **UARTs**: radio role (Z-Stack / EZSP / raw), ports and baud rate. See [Serial & Zigbee](serial-zigbee.md).
-6. **MQTT / Home Assistant / HOMEd**: see [MQTT & Home Assistant](mqtt.md).
-7. **VPN**: WireGuard keys and addresses, see [VPN](VPN.md).
-8. **Login**: web login is **off** by default and needs a password to be set first. See [Web interface](web-interface.md). The old default `admin` / `admin` no longer applies; there is no default password.
+## Supported and tested devices
 
-After setup, create a new backup in **Tools** so the next move is easy.
+The bridge supports only ESP32 boards with 4 MB flash and the old (Arduino XZG) partition layout. Boards with other flash sizes or layouts are refused by the precheck. Hardware tests (ESP32-D0WD-V3, 4 MB, Ethernet LAN8720):
 
-## What changed
+| Board | Old firmware version | Result |
+|---|---|---|
+| Olizig | 20240914 | Migrated |
+| Olizig | 20261115 | Migrated |
+| UZG-01 | 20240914 | Migrated |
+| UZG-01 | 20261115 | Migrated |
+
+Not tested: other old versions, other boards, Wi-Fi-only boards, flash sizes other than 4 MB, ESP32-Solo, secure boot / flash encryption, and the legacy auto-install option. A run against a real GitHub release had not been done in these tests (a local test server was used).
+
+## Prerequisites
+
+- An old XZG/UZG device on the supported layout (see above), reachable in its old web interface.
+- The device must reach the internet over HTTPS (github.com and its download CDN). Ethernet is the tested path.
+- Time is set automatically (SNTP); TLS needs it. NTP servers from the old settings are used, otherwise `pool.ntp.org`.
+- **Stable power.** Do not power off after the countdown ends.
+- Note down what is not carried over (see below), especially the hostname and your Home Assistant / MQTT entities.
+
+## Procedure
+
+1. Get the bridge `.bin`. *Download location: details will be added at release.*
+2. In the **old** web interface use the normal firmware update and upload the bridge `.bin`. The device restarts into the bridge.
+3. Open `http://<device IP>/` (same IP as before). The page "XZG migration bridge" shows State, Network, Download progress, Message, Firmware, Plan and the imported settings (secrets are masked as `***`). It refreshes every 2 s.
+<!-- SCREENSHOT: migration-bridge-status.png | Bridge status page during the check, with State, Network, Plan and imported settings -->
+*(screenshot to be added)*
+4. The bridge checks the download (the manifest and the firmware file are probed without writing to flash). On failure it retries 3 times, 30 s apart.
+5. A **30 s countdown** starts: "Point of no return in N s - cancel now to keep the old firmware". Press **Cancel** to boot back to the old firmware with nothing changed.
+<!-- SCREENSHOT: migration-bridge-countdown.png | Bridge status page during the countdown with the Cancel button -->
+*(screenshot to be added)*
+6. After the countdown it is the **point of no return**: "do not power off". The firmware is downloaded and written, the old settings are erased from NVS, and the device restarts. The final step can take up to about 1 minute.
+7. The device restarts several times. When the new firmware answers on the old IP, open its web interface and follow "After the migration".
+
+If the device has no IP within 60 s, the bridge opens an open access point `XZG-BRIDGE-XXXX` (192.168.4.1). Connect to it to see the bridge page.
+
+During the bridge phase the device may look dead (no old web interface). *How the LEDs behave during migration: details will be added at release.*
+
+## Duration
+
+In the tests the whole migration (upload of the bridge until the new firmware answered) took about 2 to 5 minutes (132-288 s) with a local test server. Real download time from GitHub depends on your connection. The 30 s countdown is included.
+
+## What is imported
+
+| Area | Imported |
+|---|---|
+| Network | Wi-Fi (enable, SSID, password, DHCP / static IP, mask, gateway, DNS); Ethernet (enable, DHCP / static); NTP servers; web login (disable, user, password); firewall (enable, IP, mask) |
+| System | LED USB / power disable, time zone, night mode (start / end hour), work mode (network / USB) |
+| MQTT | Enable, server, port, user, password, topic, update interval, discovery, reconnect interval. New options (HOMEd) start off, Home Assistant prefix `homeassistant`. |
+| VPN (WireGuard) | Local and endpoint settings, keys, allowed IP, default route, pre-shared key. Keepalive defaults to 25. |
+| Hardware | Board name, Ethernet pins / PHY / clock, UART pins, baud rate, TCP port, UART role set to Z-Stack, LED and button pins, temperature offset |
+
+If the old board name is known, it is applied. For old generic `Multi_<n>` boards the bridge matches the pins against known boards: one match is applied automatically; several matches are shown as a pick list on the **Hardware** page that you must confirm; none means you choose the board manually.
+
+## What is NOT imported
+
+- **Hostname / Device ID.** The new firmware derives the Device ID from the MAC (for example `XZG-1A2B`). The name `<device-id>.local` and the default MQTT topic may differ. (The MQTT topic you configured is carried over.)
+- Automatic-update settings of the old firmware, Zigbee role / firmware fields, Wi-Fi power / mode and IPv6, log refresh, and all Home Network (`hn*`) settings.
+- Files in the old file system other than the hardware config.
+- Old backup files (still not accepted by *Restore*).
+- Temperature readings may differ slightly after migration (sensor noise).
+
+The import runs once. If you cancel in the countdown, nothing is written and the next run imports again.
+
+## After the migration
+
+- **IP:** the same Ethernet IP as before (DHCP or static as imported). A DHCP reservation tied to the old hostname may not match.
+- **Name:** open `http://<device-id>.local/` or the IP.
+- **Re-check:** **Hardware** (board, especially after a pick list), **Network**, **General** (Device ID, time zone), **UARTs** (role, baud), **MQTT**, **VPN**, web login. See [Hardware & LEDs](hardware.md), [Network](network.md), [Serial & Zigbee](serial-zigbee.md), [MQTT & Home Assistant](mqtt.md), [VPN](VPN.md).
+- A device that was in USB work mode keeps the TCP socket closed until you set the UART *Port* back to `Network`.
+- Home Assistant: delete the old entities and let the new discovery entities appear.
+- Create a new backup in **Tools** afterwards.
+
+## If something goes wrong
+
+| Situation | Result |
+|---|---|
+| Network, manifest or download failure, wrong checksum, bad image before staging | Retries 3 times, then reports FAILED. The old firmware boots, nothing changed. |
+| You press Cancel in the countdown | Old firmware boots, nothing changed. |
+| Failure after the point of no return | The old firmware is gone. The device stays on the bridge page; a restart retries without countdown. |
+| Power loss during download or the early steps | The bridge starts again and continues. |
+| Power loss in a few very short moments of the final write (well under one second) | The device may not boot; it then needs a USB flash. See [Install](install.md). |
+| New firmware crashes in its first ~30 s | The bridge tries the main firmware again (up to 2 times). |
+| Crashes twice | Recovery page "main firmware failed to start twice; recovery mode" with buttons to download and reinstall the main firmware (about 40 s) or try again. |
+
+A USB flash without erasing NVS keeps the imported settings. **Going back to the old firmware after a completed migration is not possible with the bridge**, because the old firmware and its settings are erased.
+
+## Limits
+
+- Only the supported partition layout, 4 MB flash, ESP32 (not Solo), no secure boot / flash encryption.
+- Only the combinations in the table above were hardware-tested.
+- The unavoidable power-loss window described above exists.
+- Needs working internet access from the device.
+
+## Old and new firmware compared
 
 | Area | Old firmware | This firmware |
 |---|---|---|
@@ -92,7 +157,7 @@ Compared with the old firmware:
 - SPI Ethernet (W5500).
 - Spinel / CPC / Z-Wave probes.
 - mDNS serial services (`_zigstar_gw`).
-- Importing old backups or settings.
+- Importing old backup files (*Restore* accepts only backups created by this firmware). Old *settings* are imported by the migration bridge instead.
 
 !!! note
     The "not yet available" list comes from the project's port-scope notes, which are partly outdated (login, captive portal and GitHub update now exist). Items may be added later.
