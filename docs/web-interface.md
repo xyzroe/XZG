@@ -65,7 +65,9 @@ Cards appear only for enabled features. An enabled link that is down is drawn da
 
 ## Login / authentication
 
-By default the web interface is **open** (login disabled, user `admin`, no password).
+By default the web interface is **open** (login disabled, user `admin`, no password). With login enabled, opening any page redirects to the sign-in form:
+
+![Sign-in page](assets/images/wiki/login-page.png){ data-title="Sign-in page" }
 
 ### Enable login
 

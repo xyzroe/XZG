@@ -58,6 +58,8 @@ The **Ethernet** status card shows Status, Speed (10 or 100 Mbps), DHCP, IPv4, S
 - The Wi-Fi client is active only if Wi-Fi is enabled **and** the SSID is not empty. Otherwise the Wi-Fi driver is not started, which saves about 36 KB of heap.
 - Use **Scan for Wi-Fi networks** to pick a network (table: SSID, Security, Channel, RSSI; up to 20 entries; "WiFi networks not found" if empty) or **Enter manually**. A scan briefly interrupts a connection attempt that is in progress.
 - The device reconnects automatically after a disconnect.
+
+![Wi-Fi card after a scan: list of networks](assets/images/wiki/network-wifi-scan.png){ data-title="Wi-Fi card after a scan (neighbouring network names replaced)" }
 - The ESP32 radio is 2.4 GHz.
 - A "Mode" selector (11B/11G/11N/LR) is visible on the page, but it has no effect in this firmware; ignore it.
 
