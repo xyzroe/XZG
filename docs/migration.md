@@ -1,6 +1,6 @@
-# Migrating from the old XZG / UZG firmware
+# Migrating from the old Arduino-based XZG firmware
 
-This page is for devices that run the old Arduino-based XZG (or UZG) firmware and are moved to this ESP-IDF firmware.
+This page is for devices that run the old Arduino-based XZG firmware and are moved to this ESP-IDF firmware.
 
 !!! note
     The over-the-air **migration bridge** described here comes from the firmware repository's pull request #8. At the time of writing it is not yet part of a release, so the download location and some details will be added at release.
@@ -19,7 +19,7 @@ Because the bridge replaces the partition table and the bootloader itself, **no 
 
 ## Supported and tested devices
 
-The bridge supports only ESP32 boards with 4 MB flash and the old (Arduino XZG) partition layout. Boards with other flash sizes or layouts are refused by the precheck. Hardware tests (ESP32-D0WD-V3, 4 MB, Ethernet LAN8720):
+The bridge supports only ESP32 boards with 4 MB flash and the partition layout of the old Arduino-based XZG firmware. Boards with other flash sizes or layouts are refused by the precheck. Hardware tests (ESP32-D0WD-V3, 4 MB, Ethernet LAN8720):
 
 | Board | Old firmware version | Result |
 |---|---|---|
@@ -32,7 +32,7 @@ Not tested: other old versions, other boards, Wi-Fi-only boards, flash sizes oth
 
 ## Prerequisites
 
-- An old XZG/UZG device on the supported layout (see above), reachable in its old web interface.
+- A device running the old XZG firmware on the supported layout (see above), reachable in its old web interface.
 - The device must reach the internet over HTTPS (github.com and its download CDN). Ethernet is the tested path.
 - Time is set automatically (SNTP); TLS needs it. NTP servers from the old settings are used, otherwise `pool.ntp.org`.
 - **Stable power.** Do not power off after the countdown ends.

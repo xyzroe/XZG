@@ -10,7 +10,7 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
 
     The default bridge port is **6638** (a second UART uses 6639). If you prefer MQTT, the device publishes its Home Assistant discovery entities automatically - sensors, control buttons and a firmware update entity - and HOMEd is supported as well. Details: [Serial & Zigbee](./serial-zigbee.md) and [MQTT & Home Assistant](./mqtt.md).
 
-??? question "Is it possible to run more than one XZG coordinator with a single Home Assistant instance?"
+??? question "Is it possible to run more than one coordinator with a single Home Assistant instance?"
     Certainly. Run a separate Zigbee2MQTT instance for each coordinator. According to user reports, about 6-8 LAN devices have been used alongside a single Home Assistant setup. Coordinators beyond your LAN (another building, another country) can be reached over the internet or through the built-in [WireGuard VPN](./VPN.md).
 
 ??? question "Zigbee2MQTT or ZHA cannot connect to the coordinator. What should I check?"
@@ -75,5 +75,5 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
 ??? question "Why does the Bluetooth proxy run out of memory or reboot the device?"
     The BT proxy is **experimental** and needs roughly 35-45 KB of heap for BLE. On a board that also runs Wi-Fi, WireGuard, MQTT and two UART bridges, free heap can shrink to a few kilobytes - then the web server and MQTT stop and the device may reboot. Prefer Ethernet boards, keep other services off while proxying, and watch the `Heap` bar on the dashboard. When the proxy is disabled, its ~100 KB of controller memory is released after the reboot that follows the change. See [Bluetooth proxy](./bluetooth-proxy.md).
 
-??? question "I am migrating from the old (Arduino) XZG or UZG firmware. Do my settings carry over?"
-    Mostly yes, on supported devices. A migration bridge updates a legacy XZG/UZG device over the air and imports Wi-Fi/Ethernet, static IP, time zone, MQTT, VPN, hardware config and web login (tested on Olizig and UZG-01; 4 MB boards only). The hostname / Device ID is not carried over, and old backup files are still rejected by *Restore*. Check the settings after the migration. Details and limits: [Migration from old XZG](./migration.md); the bridge download will be published at release.
+??? question "I am migrating from the old (Arduino-based) XZG firmware. Do my settings carry over?"
+    Mostly yes, on supported devices. A migration bridge updates a device running the old XZG firmware over the air and imports Wi-Fi/Ethernet, static IP, time zone, MQTT, VPN, hardware config and web login (tested on Olizig and UZG-01; 4 MB boards only). The hostname / Device ID is not carried over, and old backup files are still rejected by *Restore*. Check the settings after the migration. Details and limits: [Migration from the old XZG firmware](./migration.md); the bridge download will be published at release.

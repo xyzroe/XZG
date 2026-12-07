@@ -1,6 +1,6 @@
 # HTTP API
 
-The device runs its own HTTP server on **port 80**. The web interface, scripts and home-automation systems all use the endpoints described on this page. Base URL: `http://xzg.local` (or the device IP address).
+The device runs its own HTTP server on **port 80**. The web interface, scripts and home-automation systems all use the endpoints described on this page. Base URL: `http://<device-ip>` (or `http://<device-id>.local`, for example `http://XZG-1A2B.local`).
 
 A second, independent HTTP server on **port 8765** serves the XZG-MT emulation endpoints (`/mdns`, `/sc`, `/gl`, `/gpio` and a `/connect` WebSocket); on port 80 the routes `/mdns`, `/gl` and `/mt/*` proxy to it — see [XZG-MT bridge](mt-bridge.md).
 
@@ -32,7 +32,7 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 
 ## GET /api
 
-`http://xzg.local/api?action=N`
+`http://<device-ip>/api?action=N`
 
 | Action | Name | Description |
 |---|---|---|
@@ -47,7 +47,7 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 
 ### action=0 — pages
 
-`http://xzg.local/api?action=0&page=N` (invalid page → `400`)
+`http://<device-ip>/api?action=0&page=N` (invalid page → `400`)
 
 | Page | Content |
 |---|---|
@@ -67,7 +67,7 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 
 ### action=1 — parameters
 
-`http://xzg.local/api?action=1&param=X` (unknown param → `404`)
+`http://<device-ip>/api?action=1&param=X` (unknown param → `404`)
 
 | param | Returns |
 |---|---|
@@ -102,7 +102,7 @@ The `root` object groups its keys by area:
 
 ### action=8 — commands
 
-`http://xzg.local/api?action=8&cmd=N` — successful commands return plain text `ok`; unknown cmd → `501`.
+`http://<device-ip>/api?action=8&cmd=N` — successful commands return plain text `ok`; unknown cmd → `501`.
 
 | cmd | Command | Arguments |
 |---|---|---|
@@ -177,26 +177,26 @@ Uploads a raw binary image. A first byte of `0xE9` marks an application OTA imag
 
 ```sh
 # API with HTTP Basic (admin + password):
-curl -u admin:PASSWORD "http://xzg.local/api?action=1&param=root"
+curl -u admin:PASSWORD "http://<device-ip>/api?action=1&param=root"
 
 # Login form -> cookie, then use it:
-curl -c cj.txt -d "username=admin&password=PASSWORD" http://xzg.local/login
-curl -b cj.txt "http://xzg.local/api?action=0&page=5"
+curl -c cj.txt -d "username=admin&password=PASSWORD" http://<device-ip>/login
+curl -b cj.txt "http://<device-ip>/api?action=0&page=5"
 
 # Restart device / set coordinator baud / BSL pin high:
-curl -u admin:PASSWORD "http://xzg.local/api?action=8&cmd=3"
-curl -u admin:PASSWORD "http://xzg.local/api?action=8&cmd=18&uart=1&baud=115200"
-curl -u admin:PASSWORD "http://xzg.local/api?action=8&cmd=20&uart=1&pin=bsl&level=1"
+curl -u admin:PASSWORD "http://<device-ip>/api?action=8&cmd=3"
+curl -u admin:PASSWORD "http://<device-ip>/api?action=8&cmd=18&uart=1&baud=115200"
+curl -u admin:PASSWORD "http://<device-ip>/api?action=8&cmd=20&uart=1&pin=bsl&level=1"
 
 # Save a settings page (urlencoded, pageId required):
-curl -u admin:PASSWORD -d "pageId=3&uart1Baud=115200&uart1Role=1" http://xzg.local/saveParams
+curl -u admin:PASSWORD -d "pageId=3&uart1Baud=115200&uart1Role=1" http://<device-ip>/saveParams
 
 # File manager:
-curl -u admin:PASSWORD "http://xzg.local/fs/list?path=/fs_data/html"
-curl -u admin:PASSWORD --data-binary @x.bin "http://xzg.local/fs/put?path=/fs_data/x.bin"
+curl -u admin:PASSWORD "http://<device-ip>/fs/list?path=/fs_data/html"
+curl -u admin:PASSWORD --data-binary @x.bin "http://<device-ip>/fs/put?path=/fs_data/x.bin"
 
 # Web OTA upload (app or littlefs image), device reboots:
-curl -u admin:PASSWORD --data-binary @XZG.bin http://xzg.local/update
+curl -u admin:PASSWORD --data-binary @firmware.bin http://XZG-XXXX.local/update
 ```
 
 `/fs/put` and `/update` need a `Content-Length` header (curl sends it automatically); the `saveParams` body must stay under 4096 bytes.

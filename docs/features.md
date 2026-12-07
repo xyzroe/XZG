@@ -17,6 +17,9 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 
 ### Zigbee radio and serial bridge
 
+![UART and radio role settings](assets/images/wiki/uarts-page.png){ data-title="UART and radio role settings" }
+
+
 | Feature | Description | Details |
 | :-- | :-- | :-- |
 | UART to TCP bridge | Transparent bridge, up to **two UARTs** (UART 1 on port 6638, UART 2 on port 6639 by default), up to 5 clients per port. Zigbee2MQTT and ZHA work unchanged. | [Serial & Zigbee](serial-zigbee.md) |
@@ -27,6 +30,9 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 | Board autodetect | The board and radio type are detected on first start; can be re-run on the Hardware page. | [Hardware & LEDs](hardware.md) |
 
 ### Network
+
+![Network page](assets/images/wiki/network-page.png){ data-title="Network page" }
+
 
 | Feature | Description | Details |
 | :-- | :-- | :-- |
@@ -48,6 +54,9 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 | HTTP API | Single `/api` endpoint plus event streams. | [HTTP API](http_api.md) |
 
 ### Web interface and security
+
+![The dashboard](assets/images/wiki/dashboard.png){ data-title="The dashboard" }
+
 
 | Feature | Description | Details |
 | :-- | :-- | :-- |
