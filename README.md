@@ -112,6 +112,6 @@ Third-party libraries used in this project are under their respective licenses. 
 
 ---
 
-<div align="center"> Created with &#x2764;&#xFE0F; by <a href="https://xyzroe.cc/">xyzroe</a> © 2024</div>
+<div align="center"> Created with &#x2764;&#xFE0F; by <a href="https://xyzroe.cc/">xyzroe</a> © 2024-2026</div>
 
 ---
