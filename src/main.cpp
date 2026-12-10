@@ -71,6 +71,10 @@ MDNSResponder mDNS;
 static bool ethInitialized = false;
 static volatile bool ethInitRetryPending = false;
 static volatile bool ethRecoveryRebootPending = false;
+static constexpr uint32_t ETH_RECOVERY_MAGIC = 0x585A4752; // "XZGR"
+RTC_NOINIT_ATTR static uint32_t ethRecoveryMagic;
+RTC_NOINIT_ATTR static uint32_t ethRecoveryCount;
+RTC_NOINIT_ATTR static uint8_t ethRecoveryFlag;
 
 void initLan()
 {
@@ -213,6 +217,13 @@ static void handleEthRecovery()
     if (networkCfg.ethEnable && !vars.connectedEther && systemCfg.workMode == WORK_MODE_NETWORK && !vars.zbFlashing && !wifiUp && !apBusy)
     {
       LOGW("LAN recovery: cycling PHY pwrPin and restarting ESP after prolonged Ethernet disconnect");
+      if (ethRecoveryMagic != ETH_RECOVERY_MAGIC)
+      {
+        ethRecoveryMagic = ETH_RECOVERY_MAGIC;
+        ethRecoveryCount = 0;
+      }
+      ethRecoveryCount++;
+      ethRecoveryFlag = 1;
       resetEthPhy();
       ESP.restart();
     }
@@ -968,6 +979,18 @@ void setup()
   // LOGI("Load cfg %s", hwConfig.board);
 
   setupCoordinatorMode();
+
+  if (esp_reset_reason() == ESP_RST_POWERON || ethRecoveryMagic != ETH_RECOVERY_MAGIC)
+  {
+    ethRecoveryMagic = ETH_RECOVERY_MAGIC;
+    ethRecoveryCount = 0;
+    ethRecoveryFlag = 0;
+  }
+  else if (ethRecoveryFlag == 1)
+  {
+    ethRecoveryFlag = 0;
+    printLogMsg("[LAN] Recovered via PHY pwrPin reset + restart (count=" + String(ethRecoveryCount) + ")");
+  }
 
   setup1wire(check1wire());
 
