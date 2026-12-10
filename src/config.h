@@ -37,8 +37,10 @@
 #define NEED_BSL_PIN 15  // CC2652 pin number (FOR BSL VALIDATION!)
 #define NEED_BSL_LEVEL 1 // 0-ERROR 1-LOW 2-HIGH
 
-const int16_t overseerInterval = 5; // check lan or wifi connection every 5sec
-const uint8_t overseerMaxRetry = 3;        // 5x12 = 60sec delay for AP start
+const int16_t overseerInterval = 5;        // check lan or wifi connection every 5sec
+const uint8_t overseerMaxRetry = 3;        // 5x3 = 15sec delay for AP start
+const uint16_t overseerEthInitRetryTicks = 12; // retry failed ETH.begin() every 60sec
+const uint16_t overseerEthRecoveryTicks = 36;  // restart ESP after 180sec without LAN (if idle)
 
 enum WORK_MODE_t : uint8_t
 {
