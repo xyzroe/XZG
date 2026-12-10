@@ -183,6 +183,16 @@ static void handleFirstUpdCheck()
   }
 }
 
+static void resetEthPhy()
+{
+  if (hwConfig.eth.pwrPin >= 0)
+  {
+    pinMode(hwConfig.eth.pwrPin, OUTPUT);
+    digitalWrite(hwConfig.eth.pwrPin, LOW);
+    delay(500);
+  }
+}
+
 static void handleEthRecovery()
 {
   if (ethInitRetryPending)
@@ -190,7 +200,8 @@ static void handleEthRecovery()
     ethInitRetryPending = false;
     if (networkCfg.ethEnable && !vars.connectedEther && !vars.zbFlashing && !ethInitialized)
     {
-      LOGI("LAN recovery: retrying ETH.begin()");
+      LOGI("LAN recovery: cycling PHY pwrPin and retrying ETH.begin()");
+      resetEthPhy();
       initLan();
     }
   }
@@ -201,8 +212,8 @@ static void handleEthRecovery()
     bool apBusy = vars.apStarted && (WiFi.softAPgetStationNum() > 0 || vars.wifiWebSetupInProgress);
     if (networkCfg.ethEnable && !vars.connectedEther && systemCfg.workMode == WORK_MODE_NETWORK && !vars.zbFlashing && !wifiUp && !apBusy)
     {
-      LOGW("LAN recovery: restarting ESP after prolonged Ethernet disconnect");
-      delay(100);
+      LOGW("LAN recovery: cycling PHY pwrPin and restarting ESP after prolonged Ethernet disconnect");
+      resetEthPhy();
       ESP.restart();
     }
     else
