@@ -68,6 +68,14 @@ CCTools CCTool(Serial2);
 
 MDNSResponder mDNS;
 
+static bool ethInitialized = false;
+static volatile bool ethInitRetryPending = false;
+static volatile bool ethRecoveryRebootPending = false;
+static constexpr uint32_t ETH_RECOVERY_MAGIC = 0x585A4752; // "XZGR"
+RTC_NOINIT_ATTR static uint32_t ethRecoveryMagic;
+RTC_NOINIT_ATTR static uint32_t ethRecoveryCount;
+RTC_NOINIT_ATTR static uint8_t ethRecoveryFlag;
+
 void initLan()
 {
 // ETH.begin(ethConfigs[ethIdx].phyType, ethConfigs[ethIdx].addr, ethConfigs[ethIdx].mdcPin, ethConfigs[ethIdx].mdiPin, ethConfigs[ethIdx].pwrPin, ethConfigs[ethIdx].clkMode)
@@ -78,6 +86,7 @@ void initLan()
   if (ETH.begin(hwConfig.eth.addr, hwConfig.eth.pwrPin, hwConfig.eth.mdcPin, hwConfig.eth.mdiPin, hwConfig.eth.phyType, hwConfig.eth.clkMode)) // hwConfig.eth.pwrAltPin))
 #endif
   {
+    ethInitialized = true;
     String modeString = networkCfg.ethDhcp ? "DHCP" : "Static";
     LOGD("LAN start ok, %s", modeString.c_str());
     // ConfigSettings.disconnectEthTime = millis();
@@ -92,6 +101,7 @@ void initLan()
   }
   else
   {
+    ethInitialized = false;
     LOGD("LAN start err");
     // esp_eth_stop();
   }
@@ -177,6 +187,54 @@ static void handleFirstUpdCheck()
   }
 }
 
+static void resetEthPhy()
+{
+  if (hwConfig.eth.pwrPin >= 0)
+  {
+    pinMode(hwConfig.eth.pwrPin, OUTPUT);
+    digitalWrite(hwConfig.eth.pwrPin, LOW);
+    delay(500);
+  }
+}
+
+static void handleEthRecovery()
+{
+  if (ethInitRetryPending)
+  {
+    ethInitRetryPending = false;
+    if (networkCfg.ethEnable && !vars.connectedEther && !vars.zbFlashing && !ethInitialized)
+    {
+      LOGI("LAN recovery: cycling PHY pwrPin and retrying ETH.begin()");
+      resetEthPhy();
+      initLan();
+    }
+  }
+  if (ethRecoveryRebootPending)
+  {
+    ethRecoveryRebootPending = false;
+    bool wifiUp = networkCfg.wifiEnable && WiFi.isConnected();
+    bool apBusy = vars.apStarted && (WiFi.softAPgetStationNum() > 0 || vars.wifiWebSetupInProgress);
+    if (networkCfg.ethEnable && !vars.connectedEther && systemCfg.workMode == WORK_MODE_NETWORK && !vars.zbFlashing && !wifiUp && !apBusy)
+    {
+      LOGW("LAN recovery: cycling PHY pwrPin and restarting ESP after prolonged Ethernet disconnect");
+      if (ethRecoveryMagic != ETH_RECOVERY_MAGIC)
+      {
+        ethRecoveryMagic = ETH_RECOVERY_MAGIC;
+        ethRecoveryCount = 0;
+      }
+      ethRecoveryCount++;
+      ethRecoveryFlag = 1;
+      resetEthPhy();
+      ESP.restart();
+    }
+    else
+    {
+      // Defer next recovery check by another full recovery window while busy/AP active
+      networkOverseerCounter = overseerMaxRetry;
+    }
+  }
+}
+
 void handleTmrNetworkOverseer()
 {
   // switch (systemCfg.workMode)
@@ -221,6 +279,9 @@ void handleTmrNetworkOverseer()
     if (vars.connectedEther)
     {
       LOGD("LAN CONNECTED");
+      networkOverseerCounter = 0;
+      ethInitRetryPending = false;
+      ethRecoveryRebootPending = false;
       // tmrNetworkOverseer.stop();
       tmrNetworkOverseer.detach();
       if (vars.apStarted)
@@ -234,8 +295,19 @@ void handleTmrNetworkOverseer()
       // if (tmrNetworkOverseer.counter() > overseerMaxRetry)
       if (networkOverseerCounter > overseerMaxRetry)
       {
-        LOGD("LAN counter overflow!");
-        startAP(true);
+        if (!vars.apStarted)
+        {
+          LOGD("LAN counter overflow!");
+          startAP(true);
+        }
+        if (!ethInitialized && (networkOverseerCounter % overseerEthInitRetryTicks == 0))
+        {
+          ethInitRetryPending = true;
+        }
+        else if (ethInitialized && networkOverseerCounter >= overseerEthRecoveryTicks)
+        {
+          ethRecoveryRebootPending = true;
+        }
       }
     }
   }
@@ -298,6 +370,9 @@ void NetworkEvent(WiFiEvent_t event)
          ETH.linkSpeed());
 
     vars.connectedEther = true;
+    networkOverseerCounter = 0;
+    ethInitRetryPending = false;
+    ethRecoveryRebootPending = false;
     // checkDNS(true);
     //  ConfigSettings.disconnectEthTime = 0;
     break;
@@ -312,6 +387,7 @@ void NetworkEvent(WiFiEvent_t event)
     LOGD("%s Disconnected", ethKey);
     vars.connectedEther = false;
     vars.ethIPv6 = false;
+    networkOverseerCounter = 0;
     // ConfigSettings.disconnectEthTime = millis();
     // if (tmrNetworkOverseer.state() == STOPPED) //&& systemCfg.workMode == WORK_MODE_NETWORK)
     if (!tmrNetworkOverseer.active())
@@ -324,6 +400,7 @@ void NetworkEvent(WiFiEvent_t event)
   case ARDUINO_EVENT_ETH_STOP:
     LOGD("%s Stopped", ethKey);
     vars.connectedEther = false;
+    networkOverseerCounter = 0;
     // ConfigSettings.disconnectEthTime = millis();
     // if (tmrNetworkOverseer.state() == STOPPED)
     if (!tmrNetworkOverseer.active())
@@ -903,6 +980,18 @@ void setup()
 
   setupCoordinatorMode();
 
+  if (esp_reset_reason() == ESP_RST_POWERON || ethRecoveryMagic != ETH_RECOVERY_MAGIC)
+  {
+    ethRecoveryMagic = ETH_RECOVERY_MAGIC;
+    ethRecoveryCount = 0;
+    ethRecoveryFlag = 0;
+  }
+  else if (ethRecoveryFlag == 1)
+  {
+    ethRecoveryFlag = 0;
+    printLogMsg("[LAN] Recovered via PHY pwrPin reset + restart (count=" + String(ethRecoveryCount) + ")");
+  }
+
   setup1wire(check1wire());
 
   cfg = makeJsonConfig(NULL, NULL, NULL, NULL, &vars, NULL);
@@ -1011,6 +1100,7 @@ void printSendSocket(size_t bytes_read, uint8_t serial_buf[BUFFER_SIZE])
 void loop(void)
 {
   handleFirstUpdCheck();
+  handleEthRecovery();
 
   if (btnFlag && vars.hwBtnIs)
   {
