@@ -1,7 +1,24 @@
 idf_component_register(SRCS "bridge_main.c" "legacy_import.c" "legacy_boards.c" "flash_plan.c" "flash_writer.c" "legacy_lfs.c"
-                            "manifest.c" "bridge_sm.c" "recovery.c" "net.c" "fetch.c" "web.c"
+                            "manifest.c" "bridge_sm.c" "recovery.c" "net.c" "fetch.c" "web.c" "payload.c"
                        INCLUDE_DIRS "."
-                       EMBED_TXTFILES "../../../websrc/boards/boards.json"
-                       EMBED_FILES "../payload/bootloader.bin" "../payload/partition_table.bin"
                        REQUIRES esp_hal_wdt nvs_flash spi_flash esp_partition app_update bootloader_support esp_rom mbedtls joltwallet__littlefs
                                 esp_netif esp_wifi esp_eth esp_event esp_timer esp_http_client esp_http_server lwip)
+
+# Embedded payload, zlib-compressed at build time (inflated with the ROM tinfl, see payload.c): saves ~20 KB of image.
+idf_build_get_property(python PYTHON)
+set(zdir "${CMAKE_CURRENT_BINARY_DIR}/zpayload")
+set(zouts)
+foreach(src "${COMPONENT_DIR}/../payload/bootloader.bin" "${COMPONENT_DIR}/../payload/partition_table.bin"
+            "${COMPONENT_DIR}/../../../websrc/boards/boards.json")
+    get_filename_component(name "${src}" NAME)
+    set(out "${zdir}/${name}.z")
+    add_custom_command(OUTPUT "${out}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${zdir}"
+        COMMAND ${python} "${COMPONENT_DIR}/../zpack.py" "${src}" "${out}"
+        DEPENDS "${src}" "${COMPONENT_DIR}/../zpack.py" VERBATIM)
+    list(APPEND zouts "${out}")
+endforeach()
+add_custom_target(bridge_zpayload DEPENDS ${zouts})
+foreach(out ${zouts})
+    target_add_binary_data(${COMPONENT_LIB} "${out}" BINARY DEPENDS bridge_zpayload)
+endforeach()

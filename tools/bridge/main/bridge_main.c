@@ -11,6 +11,7 @@
 #include "esp_flash.h"
 #include "esp_system.h"
 #include "esp_app_desc.h"
+#include "payload.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
@@ -32,10 +33,16 @@
 #endif
 #define COUNTDOWN_S CONFIG_BRIDGE_COUNTDOWN_S
 
-extern const uint8_t bl_start[] asm("_binary_bootloader_bin_start");
-extern const uint8_t bl_end[] asm("_binary_bootloader_bin_end");
-extern const uint8_t tbl_start[] asm("_binary_partition_table_bin_start");
-extern const uint8_t tbl_end[] asm("_binary_partition_table_bin_end");
+/* new bootloader + partition table (embedded zlib-compressed, see payload.c); NULL on OOM / corrupt payload */
+static bool payload_load(uint8_t **tbl, uint8_t **bl, size_t *bl_len)
+{
+    size_t tl = 0;
+    *tbl = payload_table(&tl);
+    *bl = payload_bootloader(bl_len);
+    if (*tbl && *bl && tl == FP_TABLE_LEN) return true;
+    free(*tbl); free(*bl); *tbl = *bl = NULL;
+    return false;
+}
 
 struct br_status g_br = {.countdown = -1, .legacy_ok = true};
 static struct br_sm s_sm;
@@ -142,8 +149,9 @@ static bool do_import(void)
     }
     cJSON *cand = NULL;
     if (r.hw) {   /* name unknown to boards.json (legacy "Multi_N"): pin-matching boards become candidates */
-        extern const char boards_json_start[] asm("_binary_boards_json_start");
-        cJSON *bj = cJSON_Parse(boards_json_start);
+        char *bjs = payload_boards_json(NULL);
+        cJSON *bj = bjs ? cJSON_Parse(bjs) : NULL;
+        free(bjs);
         cand = legacy_hw_resolve(r.hw, bj);
         cJSON_Delete(bj);
     }
@@ -210,15 +218,18 @@ static void try_resume(void)
     esp_flash_read(NULL, tbl, FP_TABLE_ADDR, FP_TABLE_LEN);
     o.table = fp_table_classify(tbl, FP_TABLE_LEN);
     esp_flash_read(NULL, bl, FP_BOOT_ADDR, sizeof bl);
-    o.bootloader_is_new = !memcmp(bl, bl_start, sizeof bl);
+    uint8_t *new_tbl, *new_bl; size_t new_bl_len;
+    if (!payload_load(&new_tbl, &new_bl, &new_bl_len)) { printf("bridge: resume: embedded payload unavailable\n"); return; }
+    o.bootloader_is_new = !memcmp(bl, new_bl, sizeof bl);
     uint32_t crc = 0;
     o.staged_crc_ok = fw_staged_crc(&p, &crc) == ESP_OK && crc == j.staged_crc;
     int from = fp_resume(j.state, &p, &o);
     printf("bridge: resume from state %d\n", from);
-    if (from < FP_ST_SAFE_SET) return;
+    if (from < FP_ST_SAFE_SET) { free(new_tbl); free(new_bl); return; }
     warn_uart();
     erase_legacy();
-    esp_err_t e = fw_finish(&p, from, j.staged_crc, tbl_start, bl_start, bl_end - bl_start);
+    esp_err_t e = fw_finish(&p, from, j.staged_crc, new_tbl, new_bl, new_bl_len);
+    free(new_tbl); free(new_bl);
     printf("bridge: resume finisher failed: %s\n", esp_err_to_name(e));
 }
 
@@ -494,8 +505,11 @@ void app_main(void)
         if (s_sm.st == BR_STAGE) vTaskDelay(pdMS_TO_TICKS(10000));
     }
     if (s_sm.st == BR_DRY_DONE) {
-        printf("bridge: DRY RUN: would finish (plan above; table %u B, bootloader %u B embedded)\n",
-               (unsigned)(tbl_end - tbl_start), (unsigned)(bl_end - bl_start));
+        uint8_t *t, *b; size_t bl_len = 0;
+        bool ok = payload_load(&t, &b, &bl_len);
+        printf("bridge: DRY RUN: would finish (plan above; table %u B, bootloader %u B embedded%s)\n",
+               ok ? FP_TABLE_LEN : 0u, (unsigned)bl_len, ok ? "" : ", PAYLOAD UNAVAILABLE");
+        free(t); free(b);
     }
     if (s_sm.st != BR_FINISH) terminal();
 
@@ -505,7 +519,9 @@ void app_main(void)
     err = plan.fallback_slot ? fw_otadata_select(0, FP_OTA_IMG_VALID) : ESP_OK;   /* legacy app0 while the bridge is overwritten */
     if (err == ESP_OK) {
         journal(FP_ST_SAFE_SET, m.app_size, crc);
-        err = fw_finish(&plan, FP_ST_SAFE_SET, crc, tbl_start, bl_start, bl_end - bl_start);
+        uint8_t *t, *b; size_t bl_len;
+        err = payload_load(&t, &b, &bl_len) ? fw_finish(&plan, FP_ST_SAFE_SET, crc, t, b, bl_len) : ESP_ERR_NO_MEM;
+        free(t); free(b);
     }
     msg("finisher failed (%s), rolled back", esp_err_to_name(err));
     g_br.st = br_sm_step(&s_sm, BR_EV_FAIL);
