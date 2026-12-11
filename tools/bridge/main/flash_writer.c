@@ -238,14 +238,17 @@ esp_err_t fw_bootloader_write(const uint8_t *bl, size_t len)
 }
 
 /* ================= finisher: IRAM code, DRAM data, no logging, ROM flash API only ================= */
+/* Zero-initialised finisher buffers are plain .bss: .bss always lives in internal DRAM (never flash or PSRAM),
+ * so it stays reachable with the cache off. DRAM_ATTR would put them into .dram1 (= .data) and store 70+ KB of
+ * zeros in the image. Only f_wdt (non-zero initialiser) keeps DRAM_ATTR. */
 #define FIN_TBL_MAX FP_TABLE_LEN
-static DRAM_ATTR uint32_t f_buf[SEC / 4];
-static DRAM_ATTR uint32_t f_rb[SEC / 4];
-static DRAM_ATTR uint32_t f_tbl_new[FP_TABLE_LEN / 4], f_tbl_old[FP_TABLE_LEN / 4];
-static DRAM_ATTR uint32_t f_bl_new[FP_BOOT_MAX / 4], f_bl_old[FP_BOOT_MAX / 4];
-static DRAM_ATTR uint32_t f_ota[2][8];          /* new otadata entries (sector 0 / 1) */
-static DRAM_ATTR uint32_t f_jrec[4][FP_JREC_SIZE / 4];
-static DRAM_ATTR struct {
+static uint32_t f_buf[SEC / 4];
+static uint32_t f_rb[SEC / 4];
+static uint32_t f_tbl_new[FP_TABLE_LEN / 4], f_tbl_old[FP_TABLE_LEN / 4];
+static uint32_t f_bl_new[FP_BOOT_MAX / 4], f_bl_old[FP_BOOT_MAX / 4];
+static uint32_t f_ota[2][8];          /* new otadata entries (sector 0 / 1) */
+static uint32_t f_jrec[4][FP_JREC_SIZE / 4];
+static struct {
     uint32_t ov_src, ov_dst, ov_len, ov_crc;    /* overlap copy scratch -> dest */
     uint32_t bl_len, ota_first, ota_write_other, j_addr, j_n;
     int from;
@@ -265,7 +268,7 @@ static DRAM_ATTR wdt_hal_context_t f_wdt[3] = {
     {.inst = WDT_MWDT1, .mwdt_dev = &TIMERG1},
     RWDT_HAL_CONTEXT_DEFAULT(),
 };
-static DRAM_ATTR bool f_wdt_was_on[3];
+static bool f_wdt_was_on[3];
 #define FIN_CHUNK_SECTORS 16   /* overlap copy: feed the WDTs at least every 64 KB */
 
 static IRAM_ATTR void f_wdt_feed(void)
