@@ -1,5 +1,6 @@
 // Flash writer, see flash_writer.h and README "Finisher".
 #include "flash_writer.h"
+#include <stdio.h>
 #include <string.h>
 #include "esp_attr.h"
 #include "esp_flash.h"
@@ -167,7 +168,7 @@ esp_err_t fw_selfcopy_to_app0(const struct fp_plan *p)
     if (e != ESP_OK) return e;
     if (eq) { ESP_LOGI(TAG, "self-copy: app0 already holds the bridge (%lu B)", (unsigned long)p->bridge_extent); return ESP_OK; }
     uint32_t len = p->bridge_extent;
-    ESP_LOGW(TAG, "self-copy: 0x%lx -> 0x%x, %lu B (legacy app0 is overwritten now)", (unsigned long)p->orig_slot, FP_LEG_APP0, (unsigned long)len);
+    printf("fw: self-copy: 0x%lx -> 0x%x, %lu B (legacy app0 is overwritten now)\n", (unsigned long)p->orig_slot, FP_LEG_APP0, (unsigned long)len);
     for (uint32_t o = 0; o < len; o += SEC) {
         if (esp_flash_read(NULL, s_buf, p->orig_slot + o, SEC) != ESP_OK) return ESP_FAIL;
         if ((e = esp_flash_erase_region(NULL, FP_LEG_APP0 + o, SEC)) != ESP_OK) return e;
@@ -436,10 +437,11 @@ esp_err_t fw_finish(const struct fp_plan *p, enum fp_state from, uint32_t staged
                             .image_size = p->image_size, .staged_crc = staged_crc};
         fp_jrec_encode(&r, (uint8_t *)f_jrec[i]);
     }
-    ESP_LOGW(TAG, "finisher: overlap 0x%lx B, bootloader %u B, otadata sector %d; caches off now",
+    printf("fw: finisher: overlap 0x%lx B, bootloader %u B, otadata sector %d; caches off now\n",
              (unsigned long)f.ov_len, (unsigned)bl_len, ni);
+    fflush(stdout);   /* printed before the caches go off */
     int rc = finisher_run();
     f_wdt_restore_mwdt();
-    ESP_LOGE(TAG, "finisher failed at step %d", rc);
+    printf("fw: finisher failed at step %d\n", rc);
     return ESP_FAIL;
 }

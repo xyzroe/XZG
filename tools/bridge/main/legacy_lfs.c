@@ -3,7 +3,6 @@
 #include "esp_littlefs.h"
 #include "esp_log.h"
 
-static const char *TAG = "legacy_lfs";
 #define LEGACY_LFS_BASE "/legacy"
 #define LEGACY_LFS_HW LEGACY_LFS_BASE "/configHw.json"
 
@@ -20,7 +19,7 @@ int legacy_lfs_read_hw(char *out, size_t max)
     };
     esp_err_t err = esp_vfs_littlefs_register(&conf);
     if (err != ESP_OK) {
-        ESP_LOGW(TAG, "mount: %s", esp_err_to_name(err));
+        printf("legacy_lfs: mount: %s\n", esp_err_to_name(err));
         return -1;
     }
     int ret = -2;
@@ -32,7 +31,7 @@ int legacy_lfs_read_hw(char *out, size_t max)
         ret = (more != EOF) ? -3 : (n > 0 ? (int)n : -2);
         fclose(f);
     } else {
-        ESP_LOGW(TAG, "%s not found", LEGACY_LFS_HW);
+        printf("legacy_lfs: %s not found\n", LEGACY_LFS_HW);
     }
     esp_vfs_littlefs_unregister("spiffs");
     return ret;
