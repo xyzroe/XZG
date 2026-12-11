@@ -1,1 +1,14 @@
 # CONFIG_BRIDGE_DRY_RUN is not set
+# size trims (perf(bridge) 2026-12-11): link-verified, behaviour-neutral for the bridge (client-only TLS, no dir/ISR/httpd events)
+CONFIG_MBEDTLS_SERVER_SSL_SESSION_TICKETS=n
+CONFIG_MBEDTLS_PK_PARSE_EC_COMPRESSED=n
+CONFIG_MBEDTLS_PKCS5_C=n
+# software SHA/MPI: slower, but only one TLS handshake + one SHA-256 over the image; drops the HW engine + fallback duplicates
+CONFIG_MBEDTLS_HARDWARE_SHA=n
+CONFIG_MBEDTLS_HARDWARE_MPI=n
+CONFIG_LWIP_ESP_LWIP_ASSERT=n
+CONFIG_LWIP_ESP_GRATUITOUS_ARP=n
+CONFIG_VFS_SUPPORT_DIR=n
+CONFIG_ESP_DEBUG_OCDAWARE=n
+CONFIG_HTTPD_ENABLE_EVENTS=n
+CONFIG_ESP_EVENT_POST_FROM_ISR=n
