@@ -12,3 +12,10 @@ CONFIG_VFS_SUPPORT_DIR=n
 CONFIG_ESP_DEBUG_OCDAWARE=n
 CONFIG_HTTPD_ENABLE_EVENTS=n
 CONFIG_ESP_EVENT_POST_FROM_ISR=n
+# RISK set (tmp/bridge-size-risk; needs a hardware run): no ESP_LOG output at all (bridge's own messages use printf),
+# single core, assertions compiled out, esp_err_to_name returns numbers only
+CONFIG_LOG_DEFAULT_LEVEL_NONE=y
+CONFIG_LOG_MAXIMUM_EQUALS_DEFAULT=y
+CONFIG_FREERTOS_UNICORE=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_DISABLE=y
+CONFIG_ESP_ERR_TO_NAME_LOOKUP=n
