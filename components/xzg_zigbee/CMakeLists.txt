@@ -10,6 +10,7 @@ if(CONFIG_XZG_ZIGBEE)
     list(APPEND zb_srcs "api/zb_http.c")                                   # line C
     list(APPEND zb_srcs "zcl/zcl.c" "handlers/handlers.c" "handlers/properties_common.c" "handlers/properties_tuya.c" "handlers/properties_lumi.c" "handlers/actions_common.c" "handlers/actions_tuya.c" "handlers/actions_lumi.c" "mqtt/zb_mqtt.c") # line D
     list(APPEND zb_srcs "mqtt/disc_ha.c")                                  # line E
+    list(APPEND zb_srcs "mqtt/disc_homed.c")                                # stage 6: HOMEd discovery
 endif()
 idf_component_register(
     SRCS ${zb_srcs}

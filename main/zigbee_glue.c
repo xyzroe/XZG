@@ -8,6 +8,7 @@
 #include "xzg_zigbee.h"
 #include "zb_mqtt.h"
 #include "zb_disc.h"
+#include "disc_homed.h"
 #include "mqtt.h"
 #include "events.h"
 #include "esp_timer.h"
@@ -139,6 +140,8 @@ void zigbee_glue_start(void)
     static const zb_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic, .now_ms = glue_ms};
     zb_mqtt_set_io(&io);
     zb_disc_set_io(&s_disc_io);
+    zb_disc_homed_set_io(&io); // HOMEd Custom device definitions (mqtt/disc_homed.c), prefix = mqttCfg.homedPrefix
+    zb_disc_homed_configure(zbCfg.zbHomedDisc, mqttCfg.homedPrefix);
     xzg_zigbee_config_t c = {
         .adapter = (zb_adapter_type_t)zbCfg.zbAdapter,
         .transport = {.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud},

@@ -6,3 +6,4 @@ make -s -C "$DIR" test
 sh "$DIR/run_handlers.sh"
 sh "$DIR/run_library.sh"
 sh "$DIR/run_disc.sh"
+sh "$DIR/run_homed.sh"
