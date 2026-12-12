@@ -27,9 +27,10 @@ esp_err_t zb_network_start(const zb_adapter_ops_t *a, uint8_t channel, bool forc
     zb_network_cfg_t n = {.channel = p.channel, .pan_id = p.pan, .ext_pan_id = p.ext, .reset_nwk = fresh};
     memcpy(n.net_key, p.key, 16);
     // fresh params never match the adapter NIB -> the driver forms a new network; otherwise it resumes
-    esp_err_t e = a->start(&n);
-    if (e == ESP_OK && fresh && !zb_kv_set("zbNet", &p, sizeof(p)))
+    // save before start: a retry after a partial formation must reuse the same params (NIB match -> resume)
+    if (fresh && !zb_kv_set("zbNet", &p, sizeof(p)))
         ZB_LOGE(TAG, "saving zbNet failed");
+    esp_err_t e = a->start(&n);
     ZB_LOGI(TAG, "start (%s): %s", fresh ? "form" : "resume", e == ESP_OK ? "ok" : "failed");
     return e;
 }

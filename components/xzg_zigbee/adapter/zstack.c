@@ -51,7 +51,7 @@ static esp_err_t write_frame(uint16_t cmd, const uint8_t *d, uint8_t len)
 }
 
 // SREQ -> SRSP. out may be NULL. Returns ESP_OK if SRSP received; status = first data byte.
-static esp_err_t sreq(uint16_t cmd, const uint8_t *d, uint8_t len, mt_frame_t *out)
+static esp_err_t sreq_to(uint16_t cmd, const uint8_t *d, uint8_t len, mt_frame_t *out, uint32_t to)
 {
     if (!z.link_up)
         return ESP_ERR_INVALID_STATE;
@@ -59,7 +59,7 @@ static esp_err_t sreq(uint16_t cmd, const uint8_t *d, uint8_t len, mt_frame_t *o
     zb_sem_reset(z.srsp_sem);
     z.srsp_want = cmd | 0x4000; // 0x2xxx -> 0x6xxx
     esp_err_t e = write_frame(cmd, d, len);
-    if (e == ESP_OK && !zb_sem_take(z.srsp_sem, SREQ_TIMEOUT))
+    if (e == ESP_OK && !zb_sem_take(z.srsp_sem, to))
         e = ESP_ERR_TIMEOUT;
     z.srsp_want = 0;
     if (e == ESP_OK && out)
@@ -68,6 +68,11 @@ static esp_err_t sreq(uint16_t cmd, const uint8_t *d, uint8_t len, mt_frame_t *o
     if (e != ESP_OK)
         ZB_LOGW(TAG, "SREQ %04x: %s", cmd, e == ESP_ERR_TIMEOUT ? "timeout" : "write failed");
     return e;
+}
+
+static esp_err_t sreq(uint16_t cmd, const uint8_t *d, uint8_t len, mt_frame_t *out)
+{
+    return sreq_to(cmd, d, len, out, SREQ_TIMEOUT);
 }
 
 // SREQ whose SRSP is a single status byte; returns ESP_FAIL on non-zero status
@@ -501,12 +506,14 @@ static esp_err_t zs_start(const zb_network_cfg_t *n)
     areq_arm(MT_ZDO_STATE_CHANGE_IND, COORD_STARTED);
     uint8_t d[2] = {100, 0};
     mt_frame_t f;
-    esp_err_t e = sreq(MT_ZDO_STARTUP_FROM_APP, d, 2, &f);
-    if (e != ESP_OK) {
+    // after a clearing reset Z-Stack 3.x answers STARTUP_FROM_APP only when formation is done (seconds)
+    esp_err_t e = sreq_to(MT_ZDO_STARTUP_FROM_APP, d, 2, &f, formed ? 30000 : 10000);
+    if (e == ESP_OK)
+        ZB_LOGI(TAG, "startup from app: %u (0 restored, 1 new, 2 leave)", f.len ? f.data[0] : 0xFF);
+    else if (e != ESP_ERR_TIMEOUT) {
         z.areq_want = 0;
         return e;
     }
-    ZB_LOGI(TAG, "startup from app: %u (0 restored, 1 new, 2 leave)", f.len ? f.data[0] : 0xFF);
     bool up = z.dev_state == COORD_STARTED || areq_wait(formed ? 20000 : 10000);
     if (!up && formed) { // Z-Stack 3.x: explicit BDB formation
         uint8_t mode = 0x04;
@@ -521,7 +528,12 @@ static esp_err_t zs_start(const zb_network_cfg_t *n)
     z.dev_state = COORD_STARTED;
     if (formed)
         register_endpoints(); // endpoints are lost after the clearing reset
-    read_nib(&z.info.channel, &z.info.pan_id, &ext);
+    if (!read_nib(&z.info.channel, &z.info.pan_id, &ext) || z.info.pan_id == 0xFFFF || !z.info.channel) {
+        // NIB is written lazily after formation: report the requested params
+        z.info.channel = formed ? n->channel : ch;
+        z.info.pan_id = formed ? n->pan_id : pan;
+        ext = formed ? n->ext_pan_id : ext;
+    }
     // refresh ieee (may change after clear) + state
     if (sreq(MT_UTIL_GET_DEVICE_INFO, NULL, 0, &f) == ESP_OK && f.len >= 9 && !f.data[0])
         z.info.ieee = mt_le64(f.data + 1);
