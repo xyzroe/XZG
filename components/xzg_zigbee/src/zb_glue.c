@@ -18,6 +18,42 @@ static uint32_t s_boot_ms;
 static void keep_hashes(void);
 static void read_scaling(zb_device_t *d);
 
+// ---------------------------------------------------------------- SSE (/events, zb_* names of §4); main provides zb_sse_send
+void zb_sse_send(const char *event, const char *json) __attribute__((weak));
+static void sse(const char *ev, cJSON *j) // consumes j
+{
+    if (zb_sse_send && j) {
+        char *s = cJSON_PrintUnformatted(j);
+        if (s)
+            zb_sse_send(ev, s);
+        cJSON_free(s);
+    }
+    cJSON_Delete(j);
+}
+static void sse_state(const zb_device_t *d)
+{
+    if (!zb_sse_send || !d->state)
+        return;
+    cJSON *j = cJSON_CreateObject();
+    char s[17];
+    zb_ieee_str(d->ieee, s);
+    cJSON_AddStringToObject(j, "ieee", s);
+    cJSON_AddItemToObject(j, "values", cJSON_Duplicate(d->state, 1));
+    cJSON_AddNumberToObject(cJSON_GetObjectItem(j, "values"), "linkQuality", d->lqi);
+    sse("zb_state", j);
+}
+static void sse_event(const char *ev, uint64_t ieee)
+{
+    if (!zb_sse_send)
+        return;
+    cJSON *j = cJSON_CreateObject();
+    char s[17];
+    zb_ieee_str(ieee, s);
+    cJSON_AddStringToObject(j, "event", ev);
+    cJSON_AddStringToObject(j, "ieee", s);
+    sse("zb_event", j);
+}
+
 // ---------------------------------------------------------------- library
 static void lib_done(uint32_t hash, esp_err_t res, const zb_desc_t *d, void *ctx)
 {
@@ -184,6 +220,7 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
         d->st_dirty = true;
         if (s_pend.ieee == d->ieee)
             s_pend.ieee = 0; // the device answered the set
+        sse_state(d); // before publish: MQTT removes event keys
         zb_mqtt_publish_device(d, false);
     }
 }
@@ -191,6 +228,14 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
 void zb_hook_device_event(const zb_device_t *cd, const char *event)
 {
     zb_device_t *d = (zb_device_t *)cd;
+    if (strcmp(event, "updated") && strcmp(event, "library"))
+        sse_event(event, d->ieee);
+    if (strcmp(event, "left") && zb_sse_send) {
+        cJSON *j = zb_dev_json(d, false);
+        if (j && d->offline)
+            cJSON_ReplaceItemInObject(j, "active", cJSON_CreateFalse());
+        sse("zb_device", j);
+    }
     if (!strcmp(event, "left")) {
         zb_mqtt_publish_event(event, d->ieee);
         zb_mqtt_remove(d->ieee);
@@ -222,6 +267,12 @@ void zb_hook_device_event(const zb_device_t *cd, const char *event)
 void zb_hook_status(void)
 {
     zb_mqtt_publish_status();
+    if (zb_sse_send) {
+        sse("zb_status", xzg_zigbee_status_json());
+        cJSON *p = cJSON_CreateObject();
+        cJSON_AddNumberToObject(p, "permitJoin", zb_core_permit_left());
+        sse("zb_permit", p);
+    }
     cJSON *st = xzg_zigbee_status_json();
     const cJSON *v = cJSON_GetObjectItem(st, "state");
     bool up = cJSON_IsString(v) && !strcmp(v->valuestring, "up");
@@ -323,6 +374,7 @@ void zb_glue_tick(void) // 100 ms, core task
             d->offline = true;
             ZB_LOGW(TAG, "%s: offline (silent %lu s)", d->name, (unsigned long)((now - seen) / 1000));
             zb_mqtt_publish_avail(d->ieee, false);
+            zb_hook_device_event(d, "updated");
         }
         if (d->st_dirty && now - d->st_saved_ms > STATE_SAVE_MS) {
             d->st_dirty = false;

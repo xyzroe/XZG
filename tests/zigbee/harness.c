@@ -106,3 +106,4 @@ int main(int argc, char **argv)
     print_json("DEVICES", zb_api_devices_json());
     return 0;
 }
+void zb_sse_send(const char *event, const char *json) { printf("SSE %s %s\n", event, json); }

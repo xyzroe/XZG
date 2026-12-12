@@ -8,9 +8,12 @@
 #include "xzg_zigbee.h"
 #include "zb_mqtt.h"
 #include "mqtt.h"
+#include "events.h"
 #include "esp_timer.h"
 
 static uint32_t glue_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
+
+void zb_sse_send(const char *event, const char *json) { events_send(event, json); } // components/xzg_zigbee -> /events
 
 void zigbee_mqtt_connected(void)
 {
