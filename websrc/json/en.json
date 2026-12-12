@@ -166,6 +166,7 @@
             "d": {
                 "tab": {
                     "data": "Data",
+                    "attrs": "Attributes",
                     "binds": "Binds",
                     "reporting": "Reporting",
                     "endpoints": "Clusters / Endpoints",
@@ -192,7 +193,25 @@
                 "change": "Change",
                 "apply": "Apply",
                 "forceRemove": "Force remove",
-                "actHint": "Remove = the device is told to leave. Force remove = only forget it here (for devices that do not answer)."
+                "actHint": "Remove = the device is told to leave. Force remove = only forget it here (for devices that do not answer).",
+                "ast": {
+                    "ok": "ok",
+                    "okH": "Read from the device",
+                    "unsupported": "not supported",
+                    "unsupportedH": "The device answered UNSUPPORTED_ATTRIBUTE (0x86): it does not have this attribute",
+                    "error": "read error",
+                    "errorH": "The device answered with an error status",
+                    "timeout": "no answer",
+                    "timeoutH": "Request sent, no answer within 10 s (sleeping/offline device?)",
+                    "pending": "reading…",
+                    "pendingH": "Request sent, waiting for the answer",
+                    "notRead": "not read",
+                    "notReadH": "Not requested yet"
+                },
+                "reread": "re-read",
+                "readAll": "Read all",
+                "astCol": "Status",
+                "astHint": "Attributes are read after the interview and on request. \"not supported\" = the device itself said it has no such attribute; \"no answer\" = no reply (battery devices answer only while awake)."
             },
             "map": {
                 "scan": "Scan network",

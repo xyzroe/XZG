@@ -229,7 +229,7 @@ function zbMsg(text) {
 }
 
 // ---- expanded row: tabs Data / Binds / Reporting / Endpoints / Actions / Diagnostics ----
-const ZB_DTABS = ["data", "binds", "reporting", "endpoints", "actions", "diag"];
+const ZB_DTABS = ["data", "attrs", "binds", "reporting", "endpoints", "actions", "diag"];
 
 function zbDetailOpen(ieee) {
   $("#zbDetail").remove();
@@ -261,6 +261,7 @@ async function zbDetailTab(d) {
       const g = await zbFetch("diag?ieee=" + d.ieee);
       if (t === "binds") body.html(zbBindsHtml(d, g));
       else if (t === "reporting") body.html(zbRepHtml(d, g));
+      else if (t === "attrs") body.html(zbAttrsHtml(d, g));
       else body.html("<pre class='small mb-0' style='max-height:400px'>" + zbEsc(JSON.stringify({ device: full, diag: g }, null, 1)) + "</pre>");
     }
   } catch (e) {
@@ -340,7 +341,7 @@ const ZB_ST = { 0x86: "unsupported attribute", 0x8c: "not reportable", 0x8b: "no
 function zbRepHtml(d, g) {
   const rows = (g.reporting || []).map((r) =>
     "<tr data-ep='" + r.ep + "' data-cluster='" + r.cluster + "' data-attr='" + r.attr + "' data-type='" + (r.type ?? (g.libReporting.find((x) => x.cluster === r.cluster && x.attr === r.attr) || {}).type ?? 0x21) + "'>" +
-    "<td>" + r.ep + "</td><td>" + zbCl(r.cluster) + "</td><td>" + zbHex(r.attr) + "</td><td>" + (r.status === 0 ? zbHex(r.type, 2) : '<span class="text-danger">' + zbEsc(ZB_ST[r.status] || zbHex(r.status, 2)) + "</span>") +
+    "<td>" + r.ep + "</td><td>" + zbCl(r.cluster) + "</td><td>" + zbHex(r.attr) + " " + zbAttrBadge((g.attrs || []).find((a) => a.ep === r.ep && a.cluster === r.cluster && a.attr === r.attr)) + "</td><td>" + (r.status === 0 ? zbHex(r.type, 2) : '<span class="text-danger">' + zbEsc(ZB_ST[r.status] || zbHex(r.status, 2)) + "</span>") +
     "</td><td><input class='form-control form-control-sm zb-rmin' style='width:6em' type='number' value='" + (r.min ?? "") + "'></td>" +
     "<td><input class='form-control form-control-sm zb-rmax' style='width:6em' type='number' value='" + (r.max ?? "") + "'></td>" +
     "<td><input class='form-control form-control-sm zb-rch' style='width:6em' type='number' value='" + (r.change ?? "") + "'></td>" +
@@ -349,6 +350,33 @@ function zbRepHtml(d, g) {
     " <button class='btn btn-sm btn-outline-secondary ms-2 zb-diag' data-op='reporting'>" + zbT("d.read") + "</button></div>" +
     "<table class='table table-sm mb-0'><thead><tr><th>EP</th><th>" + zbT("d.cluster") + "</th><th>" + zbT("d.attr") + "</th><th>" + zbT("d.typeSt") +
     "</th><th>min s</th><th>max s</th><th>" + zbT("d.change") + "</th><th></th></tr></thead><tbody>" + (rows.join("") || "<tr><td colspan=8>" + zbT("d.notRead") + "</td></tr>") + "</tbody></table>";
+}
+
+// per-attribute read status (ok / unsupported / error / timeout / pending / notRead), see src/zb_attrs.h
+const ZB_AST = { ok: "success", unsupported: "secondary", error: "danger", timeout: "warning", pending: "info", notRead: "light" };
+function zbAttrBadge(a) {
+  const st = (a && a.st) || "notRead";
+  return "<span class='badge text-bg-" + (ZB_AST[st] || "light") + "' title='" + zbEsc(zbT("d.ast." + st + "H")) + "'>" + zbEsc(zbT("d.ast." + st)) +
+    (a && a.status != null ? " " + zbHex(a.status, 2) : "") + "</span>";
+}
+function zbAttrsHtml(d, g) {
+  const list = (g.attrs || []).slice().sort((x, y) => x.ep - y.ep || x.cluster - y.cluster || x.attr - y.attr);
+  const cnt = {};
+  list.forEach((a) => (cnt[a.st] = (cnt[a.st] || 0) + 1));
+  let last = "";
+  const rows = list.map((a) => {
+    const k = a.ep + "/" + a.cluster, head = k !== last;
+    last = k;
+    return (head ? "<tr class='table-group-divider'><td colspan=5><b>EP " + a.ep + " · " + zbCl(a.cluster) + "</b> <button class='btn btn-sm btn-outline-secondary py-0 ms-2 zb-aread' data-ep='" +
+      a.ep + "' data-cluster='" + a.cluster + "'>" + zbT("d.reread") + "</button></td></tr>" : "") +
+      "<tr><td class='font-monospace'>" + zbHex(a.attr) + "</td><td>" + zbAttrBadge(a) + "</td><td class='font-monospace small'>" + (a.st === "ok" ? zbEsc(zbVal(a.value)) : "—") +
+      "</td><td class='small text-body-secondary'>" + (a.st === "ok" ? zbHex(a.type, 2) + " · " : "") + (a.ts ? zbTs(a.ts) : "") + "</td><td><button class='btn btn-sm btn-link py-0 zb-aread' data-ep='" +
+      a.ep + "' data-cluster='" + a.cluster + "' title='" + zbT("d.reread") + "'>↻</button></td></tr>";
+  });
+  return "<div class='mb-2 small text-body-secondary'>" + Object.keys(ZB_AST).filter((k) => cnt[k]).map((k) => zbAttrBadge({ st: k }) + " " + cnt[k]).join(" &nbsp; ") +
+    " <button class='btn btn-sm btn-outline-secondary ms-2 zb-aread'>" + zbT("d.readAll") + "</button></div><div class='small text-body-secondary mb-2'>" + zbT("d.astHint") + "</div>" +
+    "<table class='table table-sm mb-0'><thead><tr><th>" + zbT("d.attr") + "</th><th>" + zbT("d.astCol") + "</th><th>" + zbT("det.val") + "</th><th></th><th></th></tr></thead><tbody>" +
+    (rows.join("") || "<tr><td colspan=5>" + zbT("d.notRead") + "</td></tr>") + "</tbody></table>";
 }
 
 function zbActionsHtml(d) {
@@ -372,7 +400,13 @@ async function zbDetailClick(e) {
   }
   if (!d) return;
   try {
-    if (t.hasClass("zb-diag")) {
+    if (t.hasClass("zb-aread")) {
+      const b = { ieee: d.ieee, op: "attrs" };
+      if (t.data("ep") != null) (b.ep = +t.data("ep")), (b.cluster = +t.data("cluster"));
+      await zbFetch("device/diag", b);
+      t.prop("disabled", true).text("…");
+      setTimeout(() => ZB.open === d.ieee && zbDetailTab(d), 3500);
+    } else if (t.hasClass("zb-diag")) {
       await zbFetch("device/diag", { ieee: d.ieee, op: t.data("op") });
       t.prop("disabled", true).text("…");
       setTimeout(() => ZB.open === d.ieee && zbDetailTab(d), 3500);

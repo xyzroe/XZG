@@ -58,6 +58,10 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     const cls = in1.filter((c) => [6, 8, 0x402, 0x405, 0x702, 0xb04, 1].includes(c));
     return { binds: cls.map((c) => ({ ep: d.ep[0].ep, cluster: c, dst: s.status.ieee, dstEp: 1 })),
       reporting: cls.map((c) => ({ ep: d.ep[0].ep, cluster: c, attr: c === 1 ? 0x21 : 0, status: 0, type: c === 6 ? 0x10 : 0x21, min: c === 6 ? 0 : 10, max: 600, change: c === 6 ? 0 : 1, src: "device" })),
+      attrs: (d.ep[0] ? [[0, 4, "ok", 0x42, "SONOFF"], [0, 5, "ok", 0x42, "S60ZBTPF"], [0, 0x4000, "unsupported"], [6, 0, "ok", 0x10, 1], [6, 0x4003, "ok", 0x30, 2],
+        [6, 0x8002, "unsupported"], [0xb04, 0x505, "ok", 0x21, 231], [0xb04, 0x508, "ok", 0x21, 120], [0xb04, 0x50b, "ok", 0x29, 25], [0xb04, 0x600, "unsupported"],
+        [0xb04, 0x601, "timeout"], [0x702, 0, "ok", 0x25, 1234], [0x702, 0x301, "error"], [0x702, 0x302, "notRead"]].filter((a) => in1.includes(a[0])).map(([c, a, st, type, value]) =>
+        ({ ep: d.ep[0].ep, cluster: c, attr: a, st, ...(st === "ok" ? { type, value } : {}), ...(st === "unsupported" ? { status: 0x86 } : st === "error" ? { status: 0x87 } : {}), ts: now() })) : []),
       neighbors: [], ts: { binds: now(), reporting: now() }, libBinds: [], libReporting: [], busy: false };
   };
   const dev = (d) => { const { ep, exposes, state, options, warnings, ...rest } = d; return rest; };
