@@ -167,6 +167,20 @@ function zbKeyVals(d) {
   return ks.slice(0, 4).map((k) => '<span class="badge text-bg-light border me-1">' + zbEsc(k) + ": " + zbEsc(zbVal(st[k])) + "</span>").join("");
 }
 
+// power icon: mains = plug (coordinator and routers count as mains), battery = battery with %, unknown = nothing
+const ZB_SVG_PLUG = '<path d="M5 1v4M11 1v4M3 5h10v3a5 5 0 0 1-10 0zM8 13v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+const ZB_SVG_BAT = '<rect x="1" y="4.5" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="13.5" y="6.5" width="1.5" height="3" rx=".5"/>';
+function zbPwrIcon(d) {
+  const p = d.coord || (d.power !== "battery" && d.type === "router") ? "mains" : d.power;
+  if (p !== "mains" && p !== "battery") return "";
+  const b = (d.state || {}).battery, has = typeof b === "number";
+  const tip = p === "mains" ? zbT("dev.pwrMains") : has ? zbT("dev.pwrBattery", { n: Math.round(b) }) : zbT("dev.battery");
+  const lvl = p === "battery" && has ? '<rect x="2.5" y="6" height="4" width="' + (9 * Math.max(0, Math.min(100, b)) / 100).toFixed(1) + '"/>' : "";
+  const cls = p === "mains" ? "text-primary" : has && b < 20 ? "text-danger" : "text-success";
+  return ' <span class="zb-pwr ' + cls + '" title="' + zbEsc(tip) + '"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-3px">' +
+    (p === "mains" ? ZB_SVG_PLUG : ZB_SVG_BAT + lvl) + "</svg></span>";
+}
+
 function zbRowHtml(d) {
   const typ = zbT("dev." + (d.coord ? "coord" : d.type === "router" ? "router" : "end"));
   const on = d.online !== false;
@@ -175,7 +189,7 @@ function zbRowHtml(d) {
   return '<tr class="zb-dev' + (ZB.open === d.ieee ? " table-active" : "") + '" data-ieee="' + zbEsc(d.ieee) + '" role="button">' +
     "<td><b>" + zbEsc(d.name || d.model || d.ieee) + "</b>" + iv + "</td>" +
     '<td class="font-monospace small">' + zbEsc(d.ieee) + "<br>" + zbEsc(d.nwk) + "</td>" +
-    "<td>" + typ + (d.power === "battery" ? " 🔋" : "") + "</td>" +
+    "<td>" + typ + zbPwrIcon(d) + "</td>" +
     "<td>" + zbEsc(d.manuf || "") + "<br><small>" + zbEsc(d.model || "") + "</small>" + lib + "</td>" +
     "<td>" + (d.lqi == null ? "—" : d.lqi) + "</td>" +
     '<td class="zb-seen" data-ts="' + (d.lastSeen || 0) + '">' + (d.coord ? "—" : zbAgo(d.lastSeen)) + "</td>" +

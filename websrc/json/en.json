@@ -60,6 +60,8 @@
                 "coord": "coordinator",
                 "mains": "mains",
                 "battery": "battery",
+                "pwrMains": "Mains powered",
+                "pwrBattery": "Battery {{n}}%",
                 "inactive": "inactive",
                 "now": "just now",
                 "never": "never",

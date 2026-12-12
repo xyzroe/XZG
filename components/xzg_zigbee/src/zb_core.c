@@ -98,7 +98,7 @@ cJSON *zb_dev_json(const zb_device_t *d, bool full)
     cJSON_AddStringToObject(j, "model", d->model);
     cJSON_AddStringToObject(j, "fw", d->fw);
     cJSON_AddStringToObject(j, "type", types[d->logical_type < 3 ? d->logical_type : 2]);
-    cJSON_AddStringToObject(j, "power", d->power_source == 3 ? "battery" : d->power_source ? "mains" : "unknown");
+    cJSON_AddStringToObject(j, "power", d->power_source == 3 ? "battery" : (d->power_source || d->logical_type <= 1) ? "mains" : "unknown");
     cJSON_AddNumberToObject(j, "lqi", d->lqi);
     cJSON_AddNumberToObject(j, "lastSeen", d->last_seen);
     cJSON_AddStringToObject(j, "interview", d->interview == ZB_IV_DONE ? "done" : zb_iv_name(d->interview));

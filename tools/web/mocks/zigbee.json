@@ -74,7 +74,7 @@
     },
     {
       "ieee": "00124b0004112233", "nwk": "0000", "name": "", "manuf": "", "model": "",
-      "type": "end", "power": "battery", "lqi": 0, "lastSeen": 1765400000, "interview": "failed", "lib": "missing", "active": false,
+      "type": "end", "power": "unknown", "lqi": 0, "lastSeen": 1765400000, "interview": "failed", "lib": "missing", "active": false,
       "ep": [],
       "exposes": [],
       "state": {},
