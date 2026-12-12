@@ -98,7 +98,7 @@ static cJSON *simple(const char *key, const char *value)
 
 static esp_err_t fail(httpd_req_t *req, int code, const char *msg)
 {
-    ESP_LOGW(TAG, "%s %s -> %d %s", httpd_method_str(req->method), req->uri, code, msg);
+    ESP_LOGW(TAG, "%s -> %d %s", req->uri, code, msg);
     return reply(req, code, simple("error", msg));
 }
 

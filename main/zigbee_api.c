@@ -2,6 +2,7 @@
 #if CONFIG_XZG_ZIGBEE
 #include <string.h>
 #include "zigbee_api.h"
+#include "api.h"
 #include "zigbee_glue.h"
 #include "access.h"
 #include "zb_http.h"
@@ -69,8 +70,10 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
 
     zbCfg = n;
     saveZigbeeConfig(&n);
-    // Restart only matters while the coordinator runs (or is about to).
+    // Restart only matters while the coordinator runs (or is about to); same flow as /saveParams: the device
+    // reboots by itself about a second after the response, the web UI waits for it to come back.
     *restart = changed_restart_key && (old.zbMode == 1 || n.zbMode == 1);
+    if (*restart) schedule_restart();
     // TODO(glue): libUrl, maxDevices and discovery flags apply live - hand them to a running core (line A).
     ESP_LOGI("zb_api", "settings saved, restart=%d", *restart);
     return ESP_OK;
