@@ -7,6 +7,7 @@
 #include "config.h"
 #include "xzg_zigbee.h"
 #include "zb_mqtt.h"
+#include "zb_disc.h"
 #include "mqtt.h"
 #include "events.h"
 #include "esp_timer.h"
@@ -18,8 +19,20 @@ void zb_sse_send(const char *event, const char *json) { events_send(event, json)
 void zigbee_mqtt_connected(void)
 {
     if (zbCfg.zbMode)
+    {
         zb_mqtt_on_connect();
+        zb_disc_on_connect(); // HA discovery: retained configs again (the broker may be new)
+    }
 }
+
+// HA discovery transport (mqtt/disc_ha.c). Settings are read when a config is sent, so they are live.
+extern MqttConfigStruct mqttCfg;
+extern SystemConfigStruct systemCfg;
+static bool disc_ha_enabled(void) { return zbCfg.zbHaDisc; }
+static const char *disc_device_id(void) { return systemCfg.deviceId; } // via_device of every zigbee device
+static const char *disc_ha_prefix(void) { return zbCfg.zbHaPrefix[0] ? zbCfg.zbHaPrefix : mqttCfg.haPrefix; }
+static const zb_disc_io_t s_disc_io = {.pub = mqtt_zb_publish, .base = mqtt_base_topic, .ha_prefix = disc_ha_prefix,
+                                       .device_id = disc_device_id, .enabled = disc_ha_enabled};
 
 bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen)
 {
@@ -43,6 +56,19 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
     cJSON_AddBoolToObject(o, "zbHaDisc", c->zbHaDisc);
     cJSON_AddBoolToObject(o, "zbHomedDisc", c->zbHomedDisc);
     cJSON_AddNumberToObject(o, "zbTxPower", c->zbTxPower);
+    cJSON_AddStringToObject(o, "zbHaPrefix", c->zbHaPrefix);
+}
+
+// HA discovery prefix: no MQTT wildcards or separators, at most 31 characters
+static bool ha_prefix_ok(const char *s)
+{
+    size_t n = strlen(s);
+    if (!n || n >= 32)
+        return false;
+    for (; *s; s++)
+        if (*s == '/' || *s == '+' || *s == '#' || *s == ' ')
+            return false;
+    return true;
 }
 
 static int num(const cJSON *o, const char *k, int def, int lo, int hi)
@@ -80,6 +106,10 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     c->zbHaDisc = flag(o, "zbHaDisc", true);
     c->zbHomedDisc = flag(o, "zbHomedDisc", false);
     c->zbTxPower = num(o, "zbTxPower", 0, 0, 30);
+    // absent (older saved config, forms without the field) = keep the current value ("" = MQTT page prefix)
+    const cJSON *hp = cJSON_GetObjectItem(o, "zbHaPrefix");
+    if (cJSON_IsString(hp) && (!hp->valuestring[0] || ha_prefix_ok(hp->valuestring)))
+        strlcpy(c->zbHaPrefix, hp->valuestring, sizeof(c->zbHaPrefix));
 }
 
 void saveZigbeeConfig(const ZigbeeConfigStruct *c)
@@ -108,6 +138,7 @@ void zigbee_glue_start(void)
     }
     static const zb_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic, .now_ms = glue_ms};
     zb_mqtt_set_io(&io);
+    zb_disc_set_io(&s_disc_io);
     xzg_zigbee_config_t c = {
         .adapter = (zb_adapter_type_t)zbCfg.zbAdapter,
         .transport = {.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud},
