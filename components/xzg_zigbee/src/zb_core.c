@@ -228,8 +228,16 @@ static void on_leave(const zb_evt_t *e)
 static void on_aps(const zb_evt_t *e)
 {
     zb_device_t *d = zb_dev_find_nwk(e->nwk);
-    if (!d) {
-        ZB_LOGD(TAG, "aps from unknown %04x cluster %04x", e->nwk, e->cluster);
+    if (!d) { // not in the DB (lost/erased file system): ask its IEEE address, then it is (re)added and interviewed
+        static uint16_t last_nwk;
+        static uint32_t last_ms;
+        if (e->nwk != last_nwk || zb_ms() - last_ms > 30000) {
+            last_nwk = e->nwk;
+            last_ms = zb_ms();
+            uint8_t b[4] = {e->nwk & 0xFF, e->nwk >> 8, 0, 0}; // nwk, single response, start 0
+            c.a->send_zdo(e->nwk, 0x0001, b, 4);
+            ZB_LOGW(TAG, "aps from unknown %04x cluster %04x: IEEE_addr_req", e->nwk, e->cluster);
+        }
         return;
     }
     touch(d, e->lqi);
@@ -337,6 +345,13 @@ static void dispatch(const zb_evt_t *e)
     case ZB_EVT_APS_RX: on_aps(e); break;
     case ZB_EVT_ZDO_RX: {
         zb_device_t *d = zb_dev_find_nwk(e->nwk);
+        if (!d && e->cluster == 0x8001 && e->len >= 11 && !e->data[0]) { // IEEE_addr_rsp of an unknown sender -> join it
+            zb_evt_t a = {.type = ZB_EVT_DEV_ANNCE, .nwk = (uint16_t)(e->data[9] | (e->data[10] << 8)), .status = 0xFF};
+            for (int k = 8; k >= 1; k--)
+                a.ieee = (a.ieee << 8) | e->data[k];
+            on_annce(&a);
+            d = zb_dev_find_nwk(e->nwk);
+        }
         if (zb_hook_zdo_rx)
             zb_hook_zdo_rx(d, e); // d == NULL for the coordinator (nwk 0) and unknown senders
         if (d) {
