@@ -13,6 +13,7 @@ if(CONFIG_XZG_ZIGBEE)
 endif()
 idf_component_register(
     SRCS ${zb_srcs}
+    WHOLE_ARCHIVE # weak hooks (zb_glue.c, handlers) must be linked although nothing references them strongly
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "src" "adapter" "core" "transport" "zcl" "handlers"
     REQUIRES esp_common esp_http_server espressif__cjson

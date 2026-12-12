@@ -142,3 +142,42 @@ void zb_glue_init(const char *lib_url)
             d->lib_state = ZB_LIB_PENDING;
     }
 }
+
+// ---------------------------------------------------------------- REST (api/zb_http.c weak symbols)
+esp_err_t zb_core_permit_join(uint8_t seconds, uint64_t ieee)
+{
+    (void)ieee; // TODO stage 2: permit via one router
+    return zb_permit_join(seconds);
+}
+esp_err_t zb_core_rename(uint64_t ieee, const char *name) { return zb_cmd_post(ZB_CMD_RENAME, ieee, 0, name, strlen(name)); }
+esp_err_t zb_core_remove(uint64_t ieee, bool force)
+{
+    (void)force; // TODO stage 2: force = drop without leave (core reads evt.tsn)
+    return zb_cmd_post(ZB_CMD_REMOVE, ieee, 0, NULL, 0);
+}
+esp_err_t zb_core_reinterview(uint64_t ieee) { return zb_cmd_post(ZB_CMD_REINTERVIEW, ieee, 0, NULL, 0); }
+esp_err_t zb_core_set_values(uint64_t ieee, uint8_t ep, const cJSON *values)
+{
+    char *s = cJSON_PrintUnformatted(values);
+    if (!s)
+        return ESP_ERR_NO_MEM;
+    esp_err_t e = zb_cmd_post(ZB_CMD_SET, ieee, ep, s, strlen(s));
+    cJSON_free(s);
+    return e;
+}
+cJSON *xzg_zigbee_devices_json(void)
+{
+    return zb_api_devices_json(); // locks inside
+}
+esp_err_t xzg_zigbee_device_json(uint64_t ieee, cJSON **out)
+{
+    *out = zb_api_device_json(ieee); // locks inside
+    if (*out) {
+        zb_core_lock();
+        zb_device_t *d = zb_dev_find(ieee);
+        if (d && d->state)
+            cJSON_AddItemToObject(*out, "state", cJSON_Duplicate(d->state, true));
+        zb_core_unlock();
+    }
+    return *out ? ESP_OK : ESP_ERR_NOT_FOUND;
+}
