@@ -1,0 +1,222 @@
+// Stateful stand-in for the local Zigbee coordinator: /api/zigbee/* and the zb_* SSE events of /events.
+// Shapes follow docs/ZIGBEE_INTERFACES.md §4 (status, DEV, EXP, events) and §6 (ZCFG). Loaded by tools/web/devserver.mjs:
+//   node tools/web/devserver.mjs mock-zigbee 3000   ->   http://localhost:3000/zigbee
+// (or any device, then switch with ?dev=mock-zigbee). Seed data: zigbee.json next to this file.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const BASE = "/api/zigbee/";
+const IEEE = /^[0-9a-f]{16}$/;
+const INTERVIEW = ["new", "nodeDesc", "activeEp", "simpleDesc", "basic", "library", "bindReport", "done"];
+const LIMITS = { // ZCFG ranges of §6 / §10
+  zbMode: [0, 1], zbAdapter: [0, 4], zbUart: [0, 2], zbBaud: [9600, 4000000], zbChannel: [0, 26],
+  zbMaxDev: [1, 400], zbTxPower: [0, 30], zbHaDisc: [0, 1], zbHomedDisc: [0, 1],
+};
+const RESTART_KEYS = ["zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel"];
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const now = () => Math.floor(Date.now() / 1000);
+
+export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
+  const seed = JSON.parse(fs.readFileSync(seedFile, "utf8"));
+  const s = {
+    settings: { ...seed.settings },
+    status: { ...seed.status, permitJoin: 0 },
+    devices: clone(seed.devices),
+    joining: clone(seed.joining),
+    permit: 0,
+    joinAt: 0,
+    baseUptime: seed.status.uptime || 0,
+    t0: Date.now(),
+    tick: 0,
+    sse: new Set(),
+  };
+  const emit = (event, obj) => {
+    const line = `event: ${event}\ndata: ${JSON.stringify(obj)}\n\n`;
+    for (const res of s.sse) res.write(line);
+  };
+  const find = (ieee) => s.devices.find((d) => d.ieee === ieee);
+  const dev = (d) => { const { ep, exposes, state, options, warnings, ...rest } = d; return rest; };
+  const count = () => s.devices.filter((d) => d.type !== "coord").length;
+
+  // network life: permit-join countdown, uptime, link quality, sensor values, interviews, a device joining
+  setInterval(() => {
+    s.tick++;
+    s.status.uptime = s.baseUptime + Math.floor((Date.now() - s.t0) / 1000);
+    if (s.permit > 0) {
+      s.permit--;
+      s.status.permitJoin = s.permit;
+      emit("zb_permit", { permitJoin: s.permit });
+    }
+    if (s.joinAt && Date.now() >= s.joinAt) {
+      s.joinAt = 0;
+      if (s.permit <= 0) return; // window closed before the device showed up
+      if (count() >= s.settings.zbMaxDev) return emit("zb_event", { event: "limitReached", ieee: s.joining.ieee });
+      s.devices.push({ ...clone(s.joining), joined: now(), lastSeen: now(), interview: "new", lib: "pending", active: true, ivStep: 0, ivAt: s.tick + 2 });
+      emit("zb_event", { event: "joined", ieee: s.joining.ieee });
+      emit("zb_device", dev(s.devices[s.devices.length - 1]));
+    }
+    let iv = false;
+    for (const d of s.devices) {
+      if (!d.ivAt || s.tick < d.ivAt) continue;
+      d.ivStep = (d.ivStep ?? 0) + 1;
+      d.interview = INTERVIEW[Math.min(d.ivStep, INTERVIEW.length - 1)];
+      if (d.ivStep >= 5) d.lib = d.ieee === s.joining.ieee ? "ok" : "ok";
+      d.ivAt = d.interview === "done" ? 0 : s.tick + 2;
+      iv = true;
+      if (d.interview === "done") { d.lastSeen = now(); emit("zb_event", { event: "interviewFinished", ieee: d.ieee }); }
+      emit("zb_device", dev(d));
+    }
+    s.status.devices = count();
+    if (iv) emit("zb_status", s.status);
+  }, 1000).unref();
+
+  setInterval(() => {
+    const live = s.devices.filter((d) => d.active && d.interview === "done");
+    if (!live.length || !s.sse.size) return;
+    const d = live[Math.floor(Math.random() * live.length)];
+    const mains = d.power === "mains";
+    d.lqi = Math.max(20, Math.min(254, d.lqi + Math.round((Math.random() - 0.5) * 6)));
+    if (d.state.linkQuality !== undefined) d.state.linkQuality = d.lqi;
+    const st = { linkQuality: d.lqi };
+    const round = (v) => Math.round(v * 10) / 10;
+    if (mains) d.lastSeen = now();
+    if ("temperature" in d.state) st.temperature = round(d.state.temperature = Math.max(-40, Math.min(60, d.state.temperature + (Math.random() - 0.5) * 0.3)));
+    if ("humidity" in d.state) st.humidity = Math.round((d.state.humidity = Math.max(0, Math.min(100, d.state.humidity + (Math.random() - 0.5) * 2))));
+    if ("power" in d.state) st.power = round(d.state.power = Math.max(0, d.state.status === "on" ? d.state.power + (Math.random() - 0.5) * 4 : 0));
+    if (mains && s.tick % 4 === 0) { // battery devices report rarely: their lastSeen moves only sometimes
+      d.lastSeen = now();
+    }
+    const ep = d.ep[0]?.ep ?? 1;
+    emit("zb_state", { ieee: d.ieee, ep, values: st });
+    if (s.tick % 3 === 0) emit("zb_device", dev(d));
+  }, 3000).unref();
+
+  const handle = (req, res, u) => {
+    if (!u.pathname.startsWith(BASE)) return false;
+    const send = (code, obj) => {
+      res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(obj));
+    };
+    const fail = (code, error) => send(code, { error });
+    const ok = () => send(200, { ok: true });
+    const ep = u.pathname.slice(BASE.length);
+    const on = () => s.settings.zbMode === 1;
+    const body = () =>
+      new Promise((resolve) => {
+        const ch = [];
+        req.on("data", (c) => ch.push(c));
+        req.on("end", () => {
+          try {
+            resolve(JSON.parse(Buffer.concat(ch).toString("utf8") || "null"));
+          } catch {
+            resolve(undefined);
+          }
+        });
+        req.on("error", () => resolve(undefined));
+      });
+    const validIeee = (v) => typeof v === "string" && IEEE.test(v);
+
+    const run = async () => {
+      if (ep === "settings") {
+        if (req.method === "GET") return send(200, { ...s.settings, restart: false });
+        if (req.method !== "POST") return fail(404, "notFound");
+        const b = await body();
+        if (!b || typeof b !== "object" || Array.isArray(b)) return fail(400, "badRequest");
+        const old = { ...s.settings }, next = { ...s.settings };
+        for (const [k, v] of Object.entries(b)) {
+          if (!(k in LIMITS)) continue; // unknown keys are ignored
+          const bool = k === "zbHaDisc" || k === "zbHomedDisc";
+          if (bool ? typeof v !== "boolean" : typeof v !== "number") return fail(400, "badRequest");
+          if (v < LIMITS[k][0] || v > LIMITS[k][1]) return fail(400, "badRequest");
+          next[k] = v;
+        }
+        if (typeof b.zbUrl === "string" && b.zbUrl.length >= 64) return fail(400, "badRequest");
+        if (typeof b.zbLibUrl === "string" && b.zbLibUrl.length >= 128) return fail(400, "badRequest");
+        if (b.zbUrl !== undefined && typeof b.zbUrl !== "string") return fail(400, "badRequest");
+        if (b.zbLibUrl !== undefined && typeof b.zbLibUrl !== "string") return fail(400, "badRequest");
+        if (b.zbUrl !== undefined) next.zbUrl = b.zbUrl;
+        if (b.zbLibUrl !== undefined) next.zbLibUrl = b.zbLibUrl;
+        if (next.zbChannel > 0 && next.zbChannel < 11) return fail(400, "badRequest");
+        if (next.zbMode === 1 && next.zbUart === 0 && !/^tcp:\/\/\S/.test(next.zbUrl)) return fail(400, "badRequest");
+        const restart = RESTART_KEYS.some((k) => old[k] !== next[k]) && (old.zbMode === 1 || next.zbMode === 1);
+        s.settings = next;
+        s.status.mode = next.zbMode;
+        s.status.state = next.zbMode ? "up" : "down";
+        s.status.maxDevices = next.zbMaxDev;
+        s.status.lib.url = next.zbLibUrl;
+        s.status.lib.state = next.zbLibUrl ? "ok" : "off";
+        emit("zb_status", s.status);
+        return send(200, { ...s.settings, restart });
+      }
+      if (!on()) return fail(409, "disabled");
+      if (ep === "status" && req.method === "GET") {
+        s.status.devices = count();
+        s.status.permitJoin = s.permit;
+        return send(200, s.status);
+      }
+      if (ep === "devices" && req.method === "GET") return send(200, { devices: s.devices.map(dev) });
+      if (ep === "device" && req.method === "GET") {
+        const d = find(u.searchParams.get("ieee"));
+        return d ? send(200, d) : fail(404, "notFound");
+      }
+      if (req.method !== "POST") return fail(404, "notFound");
+      const b = await body();
+      if (ep === "permit_join") {
+        const time = b?.time ?? 0;
+        if (typeof time !== "number" || time < 0 || time > 254) return fail(400, "badRequest");
+        if (b?.ieee != null && !validIeee(b.ieee)) return fail(400, "badRequest");
+        s.permit = time;
+        s.status.permitJoin = time;
+        s.joinAt = time > 0 && !find(s.joining.ieee) ? Date.now() + 6000 + Math.random() * 6000 : 0;
+        emit("zb_permit", { permitJoin: time });
+        return send(200, { ok: true, permitJoin: time });
+      }
+      if (!validIeee(b?.ieee)) return fail(400, "badRequest");
+      const d = find(b.ieee);
+      if (!d) return fail(404, "notFound");
+      if (ep === "device/rename") {
+        if (typeof b.name !== "string" || !b.name.trim() || b.name.length >= 48) return fail(400, "badRequest");
+        d.name = b.name.trim();
+        emit("zb_device", dev(d));
+        return ok();
+      }
+      if (ep === "device/remove") {
+        s.devices = s.devices.filter((x) => x !== d);
+        emit("zb_event", { event: "left", ieee: d.ieee });
+        emit("zb_status", { ...s.status, devices: count() });
+        return ok();
+      }
+      if (ep === "device/reinterview") {
+        d.interview = "new";
+        d.lib = "pending";
+        d.ivStep = 0;
+        d.ivAt = s.tick + 2;
+        emit("zb_device", dev(d));
+        return ok();
+      }
+      if (ep === "device/set") {
+        if (!Number.isInteger(b.ep) || !d.ep.some((e) => e.ep === b.ep) || !b.values || typeof b.values !== "object") return fail(400, "badRequest");
+        for (const [k, v] of Object.entries(b.values)) {
+          if (!d.exposes.some((x) => x.name === k && x.ep === b.ep && x.access !== "r")) return fail(400, "badRequest");
+          d.state[k] = v;
+        }
+        d.lastSeen = now();
+        emit("zb_state", { ieee: d.ieee, ep: b.ep, values: b.values });
+        return ok();
+      }
+      return fail(404, "notFound");
+    };
+    run().catch(() => fail(500, "failed"));
+    return true;
+  };
+
+  return {
+    handle,
+    attachSse(res) {
+      s.sse.add(res);
+      res.on("close", () => s.sse.delete(res));
+    },
+  };
+}

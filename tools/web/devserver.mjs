@@ -1,10 +1,15 @@
 // Local web UI dev server: serves websrc/ directly (no gulp, no flashing) and proxies the firmware API to a real device.
 //   node tools/web/devserver.mjs <device-ip> [port=3000]
 // Edit websrc/*, the page reloads itself. Flash the device only when C code changes.
+// Without hardware: "mock-<name>" instead of the IP (mock-full, mock-zigbee, ...) serves fixtures/mocks only.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createZigbeeMock } from "./mocks/zigbee.mjs";
+
+// Zigbee coordinator without hardware: /api/zigbee/* + zb_* events from mocks/zigbee.mjs (mock name "zigbee")
+const zigbeeMock = createZigbeeMock();
 
 const [device, portArg = "3000"] = process.argv.slice(2);
 if (!device) { console.error("usage: node tools/web/devserver.mjs <device-ip> [port]"); process.exit(1); }
@@ -19,11 +24,13 @@ const fixtures = () => JSON.parse(fs.readFileSync(path.resolve(path.dirname(file
 function pick(req) {
   const m = /(?:^|; )dxdev=([^;]+)/.exec(req.headers.cookie || ""), v = m ? decodeURIComponent(m[1]) : "";
   if (v.startsWith("mock-")) return { mock: v.slice(5), host: device };
+  if (device.startsWith("mock-")) return { mock: device.slice(5), host: device }; // "node devserver.mjs mock-zigbee": no device at all
   return { host: ALIAS[v] || (/^\d+(\.\d+){3}$/.test(v) ? v : device) };
 }
 function mockSse(res, name) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
   res.write("retry: 2000\n: connected\n\n");
+  if (name.startsWith("zigbee")) zigbeeMock.attachSse(res); // + zb_status/zb_device/zb_state/zb_event/zb_permit
   const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
   const t0 = Date.now(); res.on("close", () => clearInterval(t));
 }
@@ -67,6 +74,7 @@ http.createServer((req, res) => {
     return res.end();
   }
   const sel = pick(req);
+  if (sel.mock && zigbeeMock.handle(req, res, u)) return; // /api/zigbee/* is served by the mock, GET and POST
   if (sel.mock && req.method === "GET" && !local(req.url)) {
     const fx = fixtures()[sel.mock], q = u.searchParams;
     if (u.pathname === "/events") return mockSse(res, sel.mock);
