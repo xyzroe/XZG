@@ -14,7 +14,10 @@ dependencies:
   espressif/rtl8201: "^1.0.0"
   espressif/dp83848: "^1.0.0"
   espressif/ksz80xx: "^1.0.0"
-  espressif/w5500: "^1.0.0"
+  espressif/w5500:
+    version: "^1.0.0"
+    rules: # SPI Ethernet only on chips without internal EMAC (ESP32-S3)
+      - if: "target in [esp32s3]"
   espressif/mdns: "*"
   espressif/ds18b20: "*"
   espressif/onewire_bus: "*"

@@ -186,6 +186,6 @@ direct_dependencies:
 - fugo101/wireguard_lwip
 - idf
 - joltwallet/littlefs
-manifest_hash: 57c9087099fb148ee901f214c217805790e9d2f01b62f0153d5f722cf20c5eff
+manifest_hash: 11a5ab1adccf744da9ca2b8582983650212620d7ef7d939a7f8f460d1ffab7a0
 target: esp32s3
 version: 3.0.0

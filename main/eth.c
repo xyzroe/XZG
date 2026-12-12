@@ -12,9 +12,16 @@
 #include "esp_eth_phy_rtl8201.h"
 #include "esp_eth_phy_dp83848.h"
 #include "esp_eth_phy_ksz80xx.h"
+// SPI Ethernet (W5500) only where the espressif/w5500 component is pulled in (ESP32-S3, see
+// main/idf_component.yml); keeps the SPI master driver out of the ESP32 (EMAC) image.
+#if __has_include("esp_eth_mac_w5500.h")
+#define XZG_ETH_SPI 1
 #include "esp_eth_mac_w5500.h"
 #include "esp_eth_phy_w5500.h"
 #include "driver/spi_master.h"
+#else
+#define XZG_ETH_SPI 0
+#endif
 #include "driver/gpio.h"
 
 extern SysVarsStruct vars;
@@ -24,12 +31,14 @@ extern SystemConfigStruct systemCfg;
 esp_eth_handle_t eth_handle = NULL;
 static esp_netif_t *eth_netif = NULL; // ETH netif, or the bridge netif (br0) that owns the IP in bridge mode
 static esp_netif_t *bridge_port = NULL; // the ETH port of the bridge (apMode 2)
+#if XZG_ETH_SPI
 static spi_device_handle_t spi_dev = NULL; // W5500 SPI device
 static int spi_host_in_use = -1;
+#endif
 
 static inline bool eth_is_spi(const EthConfig *cfg)
 {
-    return cfg->phyType == ETH_PHY_W5500;
+    return XZG_ETH_SPI && cfg->phyType == ETH_PHY_W5500;
 }
 
 static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
@@ -68,6 +77,7 @@ static void got_ip_event_handler(void *arg, esp_event_base_t event_base, int32_t
 
 static esp_eth_phy_t *create_phy(const EthConfig *cfg)
 {
+#if XZG_ETH_SPI
     if (eth_is_spi(cfg))
     {
         eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
@@ -75,6 +85,7 @@ static esp_eth_phy_t *create_phy(const EthConfig *cfg)
         phy_config.reset_gpio_num = cfg->pwrPin;
         return esp_eth_phy_new_w5500(&phy_config);
     }
+#endif
 #if SOC_EMAC_SUPPORTED
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
     phy_config.phy_addr = cfg->addr < 0 ? ESP_ETH_PHY_ADDR_AUTO : cfg->addr;
@@ -106,6 +117,7 @@ static esp_eth_phy_t *create_phy(const EthConfig *cfg)
 
 static void spi_release(void)
 {
+#if XZG_ETH_SPI
     if (spi_dev)
     {
         spi_bus_remove_device(spi_dev);
@@ -116,8 +128,10 @@ static void spi_release(void)
         spi_bus_free((spi_host_device_t)spi_host_in_use);
         spi_host_in_use = -1;
     }
+#endif
 }
 
+#if XZG_ETH_SPI
 static esp_eth_mac_t *create_spi_mac(const EthConfig *cfg)
 {
     spi_host_device_t host = (spi_host_device_t)(cfg->spiHost - 1); // SPI2_HOST = 1
@@ -159,13 +173,16 @@ static esp_eth_mac_t *create_spi_mac(const EthConfig *cfg)
     }
     return mac;
 }
+#endif
 
 static esp_eth_mac_t *create_mac(const EthConfig *cfg)
 {
+#if XZG_ETH_SPI
     if (eth_is_spi(cfg))
     {
         return create_spi_mac(cfg);
     }
+#endif
 #if SOC_EMAC_SUPPORTED
     eth_esp32_emac_config_t emac = ETH_ESP32_EMAC_DEFAULT_CONFIG();
     emac.smi_gpio.mdc_num = cfg->mdcPin;
