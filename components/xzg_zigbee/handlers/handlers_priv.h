@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "cJSON.h"
 #include "zb_handlers.h"
-#include "zb_zcl.h"
+#include "../zcl/zb_zcl.h"
 
 typedef struct { const char *name; zb_prop_fn fn; uint16_t cluster; } zb_prop_entry_t;
 // keys: '|' separated state keys served by the action (first = primary)

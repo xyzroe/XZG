@@ -14,6 +14,6 @@ endif()
 idf_component_register(
     SRCS ${zb_srcs}
     INCLUDE_DIRS "include"
-    PRIV_INCLUDE_DIRS "src" "zcl"
+    PRIV_INCLUDE_DIRS "src"
     REQUIRES esp_common esp_http_server espressif__cjson
     PRIV_REQUIRES esp_timer esp_http_client esp_driver_uart lwip mbedtls)

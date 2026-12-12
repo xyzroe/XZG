@@ -5,6 +5,9 @@
 #include "zb_mqtt.h"
 #include "zb_disc.h"
 
+// Discovery hook: line E (disc_ha.c) / stage 6 (disc_homed.c) provide the real one.
+__attribute__((weak)) void zb_disc_remove(uint64_t ieee) { (void)ieee; }
+
 static const zb_mqtt_io_t *s_io;
 static const zb_mqtt_core_t *s_core;
 static zb_mqtt_stats_t s_st;
