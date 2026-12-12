@@ -1,9 +1,10 @@
 // LUMI (Aqara/Xiaomi) properties, basic set (homed properties/lumi.cpp), line D
+#include "zb_power.h"
 #include <math.h>
 #include <string.h>
 #include "handlers_priv.h"
 
-static bool is_battery(const zb_device_t *d) { return d->power_source != 1; } // ZDO power source: 1 = mains
+static bool is_battery(const zb_device_t *d) { return zb_ps_battery((uint8_t)zbh_opt_num(d, "powerSource", d->power_source)); } // homed batteryPowered()
 
 static int percentage(double min, double max, double v)
 {

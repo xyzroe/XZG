@@ -7,6 +7,9 @@
 #include "zb_trace.h"
 #include "zb_zclf.h"
 #include "zb_lib.h"
+#include "zb_power.h"
+
+double zbh_opt_num(const zb_device_t *d, const char *key, double def); // handlers/handlers_priv.h: device/library options
 
 #ifndef CONFIG_XZG_ZIGBEE_QUEUE_LEN
 #define CONFIG_XZG_ZIGBEE_QUEUE_LEN 32
@@ -98,7 +101,10 @@ cJSON *zb_dev_json(const zb_device_t *d, bool full)
     cJSON_AddStringToObject(j, "model", d->model);
     cJSON_AddStringToObject(j, "fw", d->fw);
     cJSON_AddStringToObject(j, "type", types[d->logical_type < 3 ? d->logical_type : 2]);
-    cJSON_AddStringToObject(j, "power", d->power_source == 3 ? "battery" : (d->power_source || d->logical_type <= 1) ? "mains" : "unknown");
+    // homed device.cpp: library option "powerSource" overrides the value read from Basic 0x0007
+    uint8_t ps = (uint8_t)zbh_opt_num(d, "powerSource", d->power_source);
+    cJSON_AddStringToObject(j, "power", zb_ps_name(ps));
+    cJSON_AddNumberToObject(j, "powerSource", ps);
     cJSON_AddNumberToObject(j, "lqi", d->lqi);
     cJSON_AddNumberToObject(j, "lastSeen", d->last_seen);
     cJSON_AddStringToObject(j, "interview", d->interview == ZB_IV_DONE ? "done" : zb_iv_name(d->interview));
@@ -200,8 +206,6 @@ static void on_annce(const zb_evt_t *e)
     d->removed = false;
     if (e->status != 0xFF) {
         d->rx_on_idle = e->status & 0x08;
-        if (!d->power_source)
-            d->power_source = (e->status & 0x04) ? 1 : 3;
     }
     touch(d, 0);
     ZB_LOGI(TAG, "%s %s nwk %04x (%s)", s, is_new ? "joined" : "rejoined", e->nwk, e->status == 0xFF ? "tc" : "annce");

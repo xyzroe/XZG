@@ -2,6 +2,7 @@
 // -> library request -> DONE. Runs in the zb_core task. Bind/report (BIND_REPORT) follows in stage 2 (handlers/library).
 #include <stdio.h>
 #include <string.h>
+#include "zb_power.h"
 #include "zb_core_int.h"
 #include "zb_lib.h"
 #include "zb_zclf.h"
@@ -82,6 +83,9 @@ static void set_state(iv_ctx_t *c, uint8_t st)
 
 static void finish(iv_ctx_t *c, bool ok)
 {
+    // homed interviewTimeoutHandler: LUMI devices that only report modelName are battery powered
+    if (!c->d->power_source && !strncmp(c->d->model, "lumi", 4))
+        c->d->power_source = ZB_PS_BATTERY;
     zb_device_t *d = c->d;
     char s[17];
     zb_ieee_str(d->ieee, s);
@@ -154,7 +158,6 @@ void zb_iv_on_zdo(zb_device_t *d, const zb_evt_t *e)
         d->logical_type = nd.logical_type;
         d->manuf_code = nd.manuf;
         d->rx_on_idle = nd.mac_cap & 0x08;
-        d->power_source = (nd.mac_cap & 0x04) ? 1 : 3;
         set_state(c, ZB_IV_ACTIVE_EP);
         break;
     }
@@ -205,8 +208,9 @@ static void on_basic_attr(const zcl_attr_t *a, void *arg)
     case ZCL_BASIC_MODEL: zcl_attr_str(a, d->model, sizeof(d->model)); break;
     case ZCL_BASIC_SW_BUILD: zcl_attr_str(a, d->fw, sizeof(d->fw)); break;
     case ZCL_BASIC_POWER:
-        if (zcl_attr_int(a, &v) && (v & 0x7F))
-            d->power_source = (uint8_t)(v & 0x7F);
+        // homed zigbee.cpp: 8-bit unsigned/enum value stored raw (bit7 = battery backup)
+        if ((a->type == 0x20 || a->type == 0x30) && zcl_attr_int(a, &v))
+            d->power_source = (uint8_t)v;
         break;
     default: break;
     }

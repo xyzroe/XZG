@@ -12,10 +12,13 @@ $(B)/test_trace: test_trace.c $(C)/core/zb_trace.c | $(B)
 	$(CC) $(CFLAGS) -Ihost -o $@ $^
 $(B)/test_attrs: test_attrs.c $(C)/src/zb_attrs.c $(C)/core/zclf.c $(CJ)/cJSON.c | $(B)
 	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
-test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs
+$(B)/test_power: test_power.c | $(B)
+	$(CC) $(CFLAGS) -o $@ $^
+test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power
 	$(B)/test_codec
 	$(B)/test_trace
 	$(B)/test_attrs
+	$(B)/test_power
 .PHONY: all test
 
 CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c \
