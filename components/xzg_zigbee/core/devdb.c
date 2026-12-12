@@ -206,6 +206,8 @@ cJSON *zb_devdb_to_json(const zb_device_t *d)
         cJSON_AddItemToArray(eps, o);
     }
     cJSON_AddItemToObject(j, "opt", d->options ? cJSON_Duplicate(d->options, 1) : cJSON_CreateObject());
+    if (d->state && d->state->child) // last state, restored after a reboot (stage 2)
+        cJSON_AddItemToObject(j, "st", cJSON_Duplicate(d->state, 1));
     return j;
 }
 
@@ -261,6 +263,9 @@ bool zb_devdb_from_json(zb_device_t *d, const cJSON *j)
     const cJSON *opt = cJSON_GetObjectItem(j, "opt");
     if (cJSON_IsObject(opt) && opt->child)
         d->options = cJSON_Duplicate(opt, 1);
+    const cJSON *st = cJSON_GetObjectItem(j, "st");
+    if (cJSON_IsObject(st) && st->child)
+        d->state = cJSON_Duplicate(st, 1);
     return true;
 }
 

@@ -13,6 +13,10 @@
 
 static const char *TAG = "zb_glue";
 
+static struct { uint64_t ieee; uint8_t ep, tries; uint32_t due; char json[96]; } s_pend;
+static uint32_t s_boot_ms;
+static void keep_hashes(void);
+
 // ---------------------------------------------------------------- library
 static void lib_done(uint32_t hash, esp_err_t res, const zb_desc_t *d, void *ctx)
 {
@@ -88,9 +92,17 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
     }
     const char *buf[ZB_LIB_MAX_REF + 1];
     const char *const *props = names_for(d, e->src_ep, false, buf, ZB_LIB_MAX_REF + 1);
+    zcl_hdr_t h;
+    if (zcl_parse_hdr(e->data, e->len, &h) && !(h.fc & ZCL_FC_CLUSTER) && h.cmd == 0x07)
+        ZB_LOGI(TAG, "%s cluster %04x configure reporting rsp: 0x%02x%s", d->name, e->cluster, e->len > h.hdr_len ? e->data[h.hdr_len] : 0,
+                e->len > h.hdr_len + 1 ? " (per attribute)" : "");
     int n = zb_handlers_rx(d, e->src_ep, e->cluster, e->data, e->len, props);
-    if (n > 0)
+    if (n > 0) {
+        d->st_dirty = true;
+        if (s_pend.ieee == d->ieee)
+            s_pend.ieee = 0; // the device answered the set
         zb_mqtt_publish_device(d, false);
+    }
 }
 
 void zb_hook_device_event(const zb_device_t *cd, const char *event)
@@ -107,6 +119,10 @@ void zb_hook_device_event(const zb_device_t *cd, const char *event)
         zb_mqtt_publish_avail(d->ieee, true);
         zb_mqtt_publish_device(d, true);
     }
+    if (!strcmp(event, "updated") && d->active && !d->offline)
+        zb_mqtt_publish_avail(d->ieee, true);
+    if (!strcmp(event, "interviewFinished"))
+        keep_hashes();
     if (!strcmp(event, "library")) {
         if (d->lib_state == ZB_LIB_MISSING)
             zb_mqtt_publish_event("libraryMissing", d->ieee);
@@ -149,6 +165,13 @@ void zb_hook_status(void)
 
 void zb_glue_set(zb_device_t *d, uint8_t ep, const char *json)
 {
+    if (strlen(json) < sizeof(s_pend.json)) { // resent once when the device does not report back (lost first frame after boot)
+        s_pend.ieee = d->ieee;
+        s_pend.ep = ep;
+        s_pend.due = zb_ms() + 3000;
+        s_pend.tries = 0;
+        strcpy(s_pend.json, json);
+    }
     cJSON *v = cJSON_Parse(json);
     if (!v)
         return;
@@ -159,7 +182,60 @@ void zb_glue_set(zb_device_t *d, uint8_t ep, const char *json)
     cJSON_Delete(v);
 }
 
-void zb_glue_tick(void) { zb_mqtt_tick(); }
+static void keep_hashes(void)
+{
+    static uint32_t h[ZB_LIB_KEEP_MAX];
+    size_t n = 0;
+    for (int i = 0; i < zb_dev_count() && n < ZB_LIB_KEEP_MAX; i++)
+        if (zb_dev_at(i)->lib_hash)
+            h[n++] = zb_dev_at(i)->lib_hash;
+    zb_lib_keep(h, n);
+}
+
+#define AVAIL_MAINS_MS (10u * 60u * 1000u)
+#define AVAIL_BATT_MS (25u * 3600u * 1000u)
+#define STATE_SAVE_MS 60000u
+
+void zb_glue_tick(void) // 100 ms, core task
+{
+    zb_mqtt_tick();
+    uint32_t now = zb_ms();
+    if (s_pend.ieee && (int32_t)(now - s_pend.due) >= 0) {
+        zb_device_t *d = zb_dev_find(s_pend.ieee);
+        if (d && s_pend.tries++ < 1) {
+            ZB_LOGW(TAG, "%s: no answer to set %s, resending", d->name, s_pend.json);
+            cJSON *v = cJSON_Parse(s_pend.json);
+            const char *buf[ZB_LIB_MAX_REF + 1];
+            if (v)
+                zb_handlers_set(d, s_pend.ep, v, names_for(d, s_pend.ep, true, buf, ZB_LIB_MAX_REF + 1));
+            cJSON_Delete(v);
+            s_pend.due = now + 3000;
+        } else
+            s_pend.ieee = 0;
+    }
+    static uint32_t last;
+    if (now - last < 1000)
+        return;
+    last = now;
+    for (int i = 0; i < zb_dev_count(); i++) {
+        zb_device_t *d = zb_dev_at(i);
+        if (d->removed)
+            continue;
+        uint32_t seen = d->seen_ms ? d->seen_ms : s_boot_ms;
+        int to = d->options ? cJSON_GetObjectItem(d->options, "availTimeout") ? cJSON_GetObjectItem(d->options, "availTimeout")->valueint : 0 : 0;
+        uint32_t lim = to > 0 ? (uint32_t)to * 1000u : (d->rx_on_idle ? AVAIL_MAINS_MS : AVAIL_BATT_MS);
+        if (!d->offline && now - seen > lim) {
+            d->offline = true;
+            ZB_LOGW(TAG, "%s: offline (silent %lu s)", d->name, (unsigned long)((now - seen) / 1000));
+            zb_mqtt_publish_avail(d->ieee, false);
+        }
+        if (d->st_dirty && now - d->st_saved_ms > STATE_SAVE_MS) {
+            d->st_dirty = false;
+            d->st_saved_ms = now;
+            zb_core_save(d);
+        }
+    }
+}
 
 // ---------------------------------------------------------------- MQTT core side (MQTT task -> queue)
 static int m_set(uint64_t ieee, uint8_t ep, const char *values_json)
@@ -203,6 +279,8 @@ void zb_glue_init(const char *lib_url)
     zb_lib_cfg_t lc = {.url = lib_url, .root = root, .on_done = lib_done};
     if (zb_lib_init(&lc) != ESP_OK)
         ZB_LOGE(TAG, "library client start failed");
+    s_boot_ms = zb_ms();
+    keep_hashes();
     // devices restored from the DB: load their descriptions (from the cache, no network when cached)
     for (int i = 0; i < zb_dev_count(); i++) {
         zb_device_t *d = zb_dev_at(i);

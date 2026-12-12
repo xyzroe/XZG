@@ -165,10 +165,12 @@ cJSON *xzg_zigbee_status_json(void)
 static void touch(zb_device_t *d, uint8_t lqi)
 {
     d->last_seen = zb_unix();
+    d->seen_ms = zb_ms();
     if (lqi)
         d->lqi = lqi;
-    if (!d->active) {
+    if (!d->active || d->offline) {
         d->active = true;
+        d->offline = false;
         zb_core_notify(d, "updated");
     }
 }
@@ -327,13 +329,15 @@ static void dispatch(const zb_evt_t *e)
         zb_device_t *d = zb_dev_find_nwk(e->nwk);
         if (d) {
             touch(d, 0);
+            if ((e->cluster == 0x8021 || e->cluster == 0x8022) && e->len)
+                ZB_LOGI(TAG, "%s %04x: %s rsp status 0x%02x", d->name, d->nwk, e->cluster == 0x8021 ? "bind" : "unbind", e->data[0]);
             zb_iv_on_zdo(d, e);
         }
         break;
     }
     case ZB_EVT_TX_STATUS:
         if (e->status)
-            ZB_LOGD(TAG, "tx tsn %u status 0x%02x", e->tsn, e->status);
+            ZB_LOGW(TAG, "tx tsn %u failed, status 0x%02x", e->tsn, e->status);
         break;
     case ZB_EVT_PERMIT:
         c.permit_until = zb_ms() + e->status * 1000u;

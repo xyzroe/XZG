@@ -9,7 +9,7 @@ typedef struct { uint8_t ep; uint16_t profile, device_id; uint8_t n_in, n_out; u
 struct zb_desc;
 typedef struct zb_device {
   uint64_t ieee; uint16_t nwk; uint16_t manuf_code; uint8_t logical_type; uint8_t power_source;
-  uint8_t interview; uint8_t lqi; bool rx_on_idle, active, removed; bool bound; /* stage 2: bind/report sent this boot */
+  uint8_t interview; uint8_t lqi; bool rx_on_idle, active, removed; bool bound; /* bind/report sent this boot */ bool offline; bool st_dirty; uint32_t seen_ms; uint32_t st_saved_ms;
   uint32_t last_seen, joined;
   char name[48]; char manuf[33]; char model[33]; char fw[17];
   uint32_t lib_hash; uint8_t lib_state;
