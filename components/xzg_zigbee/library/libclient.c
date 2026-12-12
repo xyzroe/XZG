@@ -220,11 +220,15 @@ static esp_err_t fetch(job_t *j)
         return ESP_ERR_NO_MEM;
     char path[80], url[ZB_LIB_URL_MAX + 32];
     esp_err_t res = ESP_ERR_NOT_FOUND;
-    for (int i = 0; i < nc; i++) {
-        int err = 0;
+    // pass 0: cache only (any candidate, no network); pass 1: download in lookup order
+    for (int k = 0; k < 2 * nc; k++) {
+        int i = k % nc, err = 0;
+        bool net = k >= nc;
         path_of(cand[i], path, sizeof(path));
-        int n = file_read(path, buf, ZB_LIB_MAX_DESC + 1);
+        int n = net ? 0 : file_read(path, buf, ZB_LIB_MAX_DESC + 1);
         bool cached = n > 0;
+        if (!net && !cached)
+            continue;
         if (!cached) {
             char hs[9];
             zb_lib_hash_str(cand[i], hs);
