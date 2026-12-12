@@ -129,8 +129,10 @@ static int tx(const zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t 
 
 
 // ---------------------------------------------------------------- stage 2: bind + configure reporting from the description
+void zb_diag_read_attrs(zb_device_t *d, uint8_t only_ep, uint16_t only_cl);
 static void bind_report(zb_device_t *d)
 {
+    zb_diag_read_attrs(d, 0, 0); // homed reads the property attributes after the interview; also shows per-attribute status
     const zb_desc_t *ds = (const zb_desc_t *)d->desc;
     zb_adapter_info_t in;
     const zb_adapter_ops_t *a = zb_core_adapter();

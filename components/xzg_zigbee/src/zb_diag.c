@@ -9,6 +9,7 @@
 #include "zb_zclf.h"
 #include "../core/zb_core_int.h"
 #include "../core/zb_port.h"
+#include "zb_attrs.h"
 
 static const char *TAG = "zb_diag";
 #define REQ_TIMEOUT_MS 4000
@@ -23,6 +24,7 @@ static struct {
     cJSON *nb;       // {"<nwk hex>": [neighbor...]} (map, keyed by the table owner)
     cJSON *binds;    // {"<ieee>": [bind...]}
     cJSON *rep;      // {"<ieee>": [report cfg...]}
+    cJSON *attrs;    // {"<ieee>": [attribute read status...]} (zb_attrs.h)
     cJSON *ts;       // {"map": unix, "<ieee>.binds": unix, ...}
     uint32_t map_ts;
     uint8_t rep_tsn;
@@ -35,6 +37,7 @@ static void ensure(void)
         D.binds = cJSON_CreateObject();
         D.rep = cJSON_CreateObject();
         D.ts = cJSON_CreateObject();
+        D.attrs = cJSON_CreateObject();
     }
 }
 
@@ -247,12 +250,63 @@ static void read_reporting(zb_device_t *d)
     }
 }
 
+// ---------------------------------------------------------------- attribute read status (homed: read after interview)
+#define ATTR_TIMEOUT_MS 10000
+static cJSON *attrs_arr(zb_device_t *d)
+{
+    char key[17];
+    zb_ieee_str(d->ieee, key);
+    cJSON *arr = cJSON_GetObjectItem(D.attrs, key);
+    return arr ? arr : cJSON_AddArrayToObject(D.attrs, key);
+}
+
+// Read the known attributes (zb_attrs_known + description reportings) of the in-clusters; ep/cluster 0 = all.
+void zb_diag_read_attrs(zb_device_t *d, uint8_t only_ep, uint16_t only_cl)
+{
+    ensure();
+    cJSON *arr = attrs_arr(d);
+    const zb_desc_t *ds = (const zb_desc_t *)d->desc;
+    for (int k = 0; k < d->n_ep; k++) {
+        if (d->ep[k].profile != 0x0104 || (only_ep && d->ep[k].ep != only_ep))
+            continue;
+        for (int j = 0; j < d->ep[k].n_in; j++) {
+            uint16_t c = d->ep[k].in[j], ids[24];
+            if (only_cl && c != only_cl)
+                continue;
+            int n = zb_attrs_known(c, ids, 24);
+            for (uint16_t i = 0; ds && i < ds->n_rep && n < 24; i++) {
+                bool dup = ds->rep[i].ep != d->ep[k].ep || ds->rep[i].c != c;
+                for (int m = 0; m < n && !dup; m++)
+                    dup = ids[m] == ds->rep[i].a;
+                if (!dup)
+                    ids[n++] = ds->rep[i].a;
+            }
+            for (int i = 0; i < n; i += 8) { // homed sends one request per property; small batches keep frames short
+                int m = n - i < 8 ? n - i : 8;
+                uint8_t z[24];
+                size_t len = zclf_build_read(z, sizeof(z), zb_core_tsn(), 0, ids + i, m);
+                for (int q = 0; q < m; q++)
+                    zb_attrs_pending(arr, d->ep[k].ep, c, ids[i + q], zb_ms());
+                esp_err_t e = zb_core_send_zcl(d, d->ep[k].ep, c, z, len);
+                ZB_LOGI(TAG, "%s read attrs ep %u %04x (%d): %s", d->name, d->ep[k].ep, c, m, esp_err_to_name(e));
+            }
+        }
+    }
+}
+
 bool zb_diag_on_zcl(zb_device_t *d, const zb_evt_t *e)
 {
     zcl_hdr_t h;
-    if (!zcl_parse_hdr(e->data, e->len, &h) || (h.fc & ZCL_FC_CLUSTER) || h.cmd != 0x09)
+    if (!zcl_parse_hdr(e->data, e->len, &h) || (h.fc & ZCL_FC_CLUSTER))
         return false;
     ensure();
+    if (h.cmd == ZCL_CMD_READ_ATTR_RSP || h.cmd == ZCL_CMD_REPORT_ATTR) {
+        // values are also handled by the property handlers: never consume
+        zb_attrs_apply(attrs_arr(d), e->src_ep, e->cluster, h.cmd, e->data + h.hdr_len, e->len - h.hdr_len, zb_unix());
+        return false;
+    }
+    if (h.cmd != 0x09)
+        return false;
     const uint8_t *p = e->data + h.hdr_len, *end = e->data + e->len;
     while (p + 4 <= end) {
         uint8_t st = p[0], dir = p[1];
@@ -313,6 +367,9 @@ void zb_diag_cmd(const cJSON *j)
         q_push(d->nwk, 0x0033, 0);
     else if (!strcmp(op, "reporting"))
         read_reporting(d);
+    else if (!strcmp(op, "attrs"))
+        zb_diag_read_attrs(d, (uint8_t)cJSON_GetNumberValue(cJSON_GetObjectItem(j, "ep")) * cJSON_IsNumber(cJSON_GetObjectItem(j, "ep")),
+                           (uint16_t)(cJSON_IsNumber(cJSON_GetObjectItem(j, "cluster")) ? cJSON_GetNumberValue(cJSON_GetObjectItem(j, "cluster")) : 0));
     else if (!strcmp(op, "bind") || !strcmp(op, "unbind")) {
         int ep = cJSON_GetNumberValue(cJSON_GetObjectItem(j, "ep")), cl = cJSON_GetNumberValue(cJSON_GetObjectItem(j, "cluster"));
         const cJSON *dst = cJSON_GetObjectItem(j, "dst"), *grp = cJSON_GetObjectItem(j, "group");
@@ -385,6 +442,10 @@ cJSON *zb_diag_device_json(uint64_t ieee)
     cJSON *j = cJSON_CreateObject();
     cJSON_AddItemToObject(j, "binds", dup_or(D.binds, key, true));
     cJSON_AddItemToObject(j, "reporting", dup_or(D.rep, key, true));
+    cJSON *aa = D.attrs ? cJSON_GetObjectItem(D.attrs, key) : NULL;
+    if (aa)
+        zb_attrs_expire(aa, zb_ms(), ATTR_TIMEOUT_MS);
+    cJSON_AddItemToObject(j, "attrs", dup_or(D.attrs, key, true));
     char nk[5];
     snprintf(nk, sizeof(nk), "%04x", d ? d->nwk : 0xFFFF);
     cJSON_AddItemToObject(j, "neighbors", dup_or(D.nb, nk, true));
