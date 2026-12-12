@@ -458,6 +458,12 @@ async function zbMapLoad(scan) {
 function zbMapLinks() {
   const m = ZB.map, nodes = m.nodes, byNwk = new Map();
   nodes.forEach((n) => !byNwk.has(n.nwk) && byNwk.set(n.nwk, n)); // coordinator first: never shadowed
+  m.links.forEach((l) => { // neighbors that are not in the device DB: shown as unknown nodes
+    if (l.kind !== "lqi" || byNwk.has(l.to) || !l.toIeee) return;
+    const n = { ieee: l.toIeee, nwk: l.to, type: l.toType === "router" ? "router" : "end", name: "? " + l.to, unknown: true };
+    nodes.push(n);
+    byNwk.set(l.to, n);
+  });
   const o = (id) => document.getElementById(id).checked;
   const seen = new Map();
   m.links.forEach((l) => {

@@ -467,6 +467,7 @@ cJSON *zb_diag_map_json(void)
                 cJSON_AddStringToObject(l, "toIeee", cJSON_GetStringValue(cJSON_GetObjectItem(nb, "ieee")));
                 cJSON_AddNumberToObject(l, "lqi", cJSON_GetNumberValue(cJSON_GetObjectItem(nb, "lqi")));
                 cJSON_AddStringToObject(l, "rel", cJSON_GetStringValue(cJSON_GetObjectItem(nb, "rel")));
+                cJSON_AddStringToObject(l, "toType", cJSON_GetStringValue(cJSON_GetObjectItem(nb, "type")));
                 cJSON_AddStringToObject(l, "kind", "lqi");
                 cJSON_AddItemToArray(links, l);
             }
