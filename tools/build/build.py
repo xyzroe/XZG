@@ -26,6 +26,9 @@ def extract_version_from_file(file_path):
         print("File not found")
     return None
 
+# Bootloader offset: 0x1000 on ESP32, 0x0 on ESP32-S3/C3/C6 (override with XZG_BOOTLOADER_OFFSET).
+BOOTLOADER_OFFSET = os.environ.get("XZG_BOOTLOADER_OFFSET", "0x1000")
+
 def after_build(source, target, env):
     time.sleep(2)
     shutil.copy(firmware_source, "bin/firmware.bin")
@@ -33,7 +36,7 @@ def after_build(source, target, env):
         os.unlink(f)
 
     exit_code = call(
-        "python tools/build/merge_bin_esp.py --output_folder ./bin --output_name XZG.full.bin --bin_path bin/bootloader_dio_40m.bin bin/partitions.bin bin/firmware.bin bin/XZG.fs.bin --bin_address 0x1000 0x8000 0x10000 0x290000",
+        "python tools/build/merge_bin_esp.py --output_folder ./bin --output_name XZG.full.bin --bin_path bin/bootloader_dio_40m.bin bin/partitions.bin bin/firmware.bin bin/XZG.fs.bin --bin_address " + BOOTLOADER_OFFSET + " 0x8000 0x10000 0x290000",
         shell=True,
     )
 

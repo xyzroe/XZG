@@ -1,3 +1,4 @@
+#include "soc/soc_caps.h"
 #include "ble_scan.h"
 #include <string.h>
 #include "esp_log.h"
@@ -94,8 +95,11 @@ esp_err_t ble_scan_start(const ble_scan_cfg_t *cfg)
     if (!s_sync_sem) s_sync_sem = xSemaphoreCreateBinary();
 
     /* BLE-only: the classic-BT static RAM (~40 KB on ESP32) is otherwise reserved for good. Idempotent. */
-    esp_err_t e = esp_bt_mem_release(ESP_BT_MODE_CLASSIC_BT);
+    esp_err_t e;
+#if SOC_BT_CLASSIC_SUPPORTED
+    e = esp_bt_mem_release(ESP_BT_MODE_CLASSIC_BT);
     if (e != ESP_OK) ESP_LOGW(TAG, "bt mem release: %s", esp_err_to_name(e));
+#endif
     e = nimble_port_init();
     if (e != ESP_OK) { ESP_LOGE(TAG, "nimble init %s", esp_err_to_name(e)); return e; }
     ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT;   /* Just Works */
@@ -130,7 +134,11 @@ esp_err_t ble_scan_stop(void)
 esp_err_t ble_scan_release_memory(void)
 {
     if (s_running) return ESP_ERR_INVALID_STATE;
+#if SOC_BT_CLASSIC_SUPPORTED
     return esp_bt_mem_release(ESP_BT_MODE_BTDM);  /* BLE+classic static RAM, irreversible until reboot */
+#else
+    return esp_bt_mem_release(ESP_BT_MODE_BLE);   /* BLE-only controller (ESP32-S3/C3/...) */
+#endif
 }
 
 bool ble_scan_is_running(void) { return s_running; }

@@ -3,7 +3,7 @@ description: "ESPHome Bluetooth proxy for ESP32 (NimBLE): advertisement forwardi
 url: "https://github.com/xyzroe/esphome_bt_proxy"
 license: "MIT"
 tags: ["bluetooth", "ble", "nimble", "esphome", "home-assistant", "proxy"]
-targets: ["esp32"]
+targets: ["esp32", "esp32s3"]
 dependencies:
   idf: ">=6.1"
   espressif/mdns: ">=1.0"

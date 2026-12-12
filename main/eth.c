@@ -2,6 +2,7 @@
 #include "board.h"
 #include "wifi.h"
 #include "esp_mac.h"
+#include "soc/soc_caps.h"
 #include "esp_netif_br_glue.h"
 #include "lwip/netif.h"
 #include "netif/bridgeif.h"
@@ -56,6 +57,7 @@ static void got_ip_event_handler(void *arg, esp_event_base_t event_base, int32_t
 
 static esp_eth_phy_t *create_phy(const EthConfig *cfg)
 {
+#if SOC_EMAC_SUPPORTED
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
     phy_config.phy_addr = cfg->addr < 0 ? ESP_ETH_PHY_ADDR_AUTO : cfg->addr;
     phy_config.reset_gpio_num = cfg->pwrPin;
@@ -78,10 +80,15 @@ static esp_eth_phy_t *create_phy(const EthConfig *cfg)
     default:
         return NULL;
     }
+#else
+    (void)cfg; /* RMII PHYs need the internal EMAC */
+    return NULL;
+#endif
 }
 
 static esp_eth_mac_t *create_mac(const EthConfig *cfg)
 {
+#if SOC_EMAC_SUPPORTED
     eth_esp32_emac_config_t emac = ETH_ESP32_EMAC_DEFAULT_CONFIG();
     emac.smi_gpio.mdc_num = cfg->mdcPin;
     emac.smi_gpio.mdio_num = cfg->mdiPin;
@@ -106,6 +113,10 @@ static esp_eth_mac_t *create_mac(const EthConfig *cfg)
     }
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
     return esp_eth_mac_new_esp32(&emac, &mac_config);
+#else
+    (void)cfg; /* no internal EMAC on this chip (e.g. ESP32-S3); SPI MAC comes with W5500 (WP2) */
+    return NULL;
+#endif
 }
 
 // Installs the driver (which reads the PHY ID over MDIO) and returns ESP_OK if the PHY answered.
