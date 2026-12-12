@@ -264,8 +264,15 @@
                     "reporting": "Репорты",
                     "endpoints": "Кластеры / Endpoints",
                     "actions": "Действия",
-                    "diag": "Диагностика"
+                    "diag": "Диагностика",
+                    "options": "Опции"
                 },
+                "optHint": "Пользовательские опции устройства (JSON, как options.json в homed: важнее описания). Примеры: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Удалённый ключ удаляется.",
+                "optSave": "Сохранить опции",
+                "optDesc": "Опции из описания (только чтение)",
+                "optUser": "Опции устройства",
+                "optBad": "Некорректный JSON-объект",
+                "optOk": "Сохранено",
                 "interview": "Опрос",
                 "lib": "Описание",
                 "power": "Питание",

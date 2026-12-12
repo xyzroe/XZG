@@ -173,8 +173,15 @@
                     "reporting": "Reporting",
                     "endpoints": "Clusters / Endpoints",
                     "actions": "Actions",
-                    "diag": "Diagnostics"
+                    "diag": "Diagnostics",
+                    "options": "Options"
                 },
+                "optHint": "User options of this device (JSON, homed options.json semantics: they win over the description). Examples: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Removing a key deletes it.",
+                "optSave": "Save options",
+                "optDesc": "Description options (read-only)",
+                "optUser": "Device options",
+                "optBad": "Invalid JSON object",
+                "optOk": "Saved",
                 "interview": "Interview",
                 "lib": "Description",
                 "power": "Power source",

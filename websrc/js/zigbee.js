@@ -167,11 +167,11 @@ function zbKeyVals(d) {
   return ks.slice(0, 4).map((k) => '<span class="badge text-bg-light border me-1">' + zbEsc(k) + ": " + zbEsc(zbVal(st[k])) + "</span>").join("");
 }
 
-// power icon: mains = plug (coordinator and routers count as mains), battery = battery with %, unknown = nothing
+// power icon from API "power" (Basic 0x0007, homed rules): mains = plug, battery = battery with %, unknown = nothing
 const ZB_SVG_PLUG = '<path d="M5 1v4M11 1v4M3 5h10v3a5 5 0 0 1-10 0zM8 13v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
 const ZB_SVG_BAT = '<rect x="1" y="4.5" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="13.5" y="6.5" width="1.5" height="3" rx=".5"/>';
 function zbPwrIcon(d) {
-  const p = d.coord || (d.power !== "battery" && d.type === "router") ? "mains" : d.power;
+  const p = d.power;
   if (p !== "mains" && p !== "battery") return "";
   const b = (d.state || {}).battery, has = typeof b === "number";
   const tip = p === "mains" ? zbT("dev.pwrMains") : has ? zbT("dev.pwrBattery", { n: Math.round(b) }) : zbT("dev.battery");
@@ -243,7 +243,7 @@ function zbMsg(text) {
 }
 
 // ---- expanded row: tabs Data / Binds / Reporting / Endpoints / Actions / Diagnostics ----
-const ZB_DTABS = ["data", "attrs", "binds", "reporting", "endpoints", "actions", "diag"];
+const ZB_DTABS = ["data", "attrs", "binds", "reporting", "endpoints", "options", "actions", "diag"];
 
 function zbDetailOpen(ieee) {
   $("#zbDetail").remove();
@@ -271,6 +271,7 @@ async function zbDetailTab(d) {
     if (t === "data") body.html(zbDataHtml(d));
     else if (t === "endpoints") body.html(zbEpHtml(d));
     else if (t === "actions") body.html(zbActionsHtml(d));
+    else if (t === "options") body.html(zbOptionsHtml(d));
     else {
       const g = await zbFetch("diag?ieee=" + d.ieee);
       if (t === "binds") body.html(zbBindsHtml(d, g));
@@ -402,6 +403,32 @@ function zbActionsHtml(d) {
     "<div class='small text-body-secondary mt-2'>" + zbT("d.actHint") + "</div>";
 }
 
+// ---- Options tab: user device options (homed options.json), merged on the device; removed keys are sent as null ----
+function zbOptionsHtml(d) {
+  const o = d.options || {};
+  return "<div class='small text-body-secondary mb-2'>" + zbEsc(zbT("d.optHint")) + "</div>" +
+    "<label class='form-label small mb-1'>" + zbT("d.optUser") + "</label>" +
+    "<textarea id='zbOptText' class='form-control form-control-sm font-monospace' rows='8' spellcheck='false'>" + zbEsc(JSON.stringify(o, null, 1)) + "</textarea>" +
+    "<div class='mt-2 mb-3'><button class='btn btn-sm btn-primary zb-optsave'>" + zbT("d.optSave") + "</button> <span id='zbOptMsg' class='small ms-2'></span></div>" +
+    (d.descOptions ? "<details><summary class='small'>" + zbT("d.optDesc") + "</summary><pre class='small mb-0' style='max-height:300px'>" +
+      zbEsc(JSON.stringify(d.descOptions, null, 1)) + "</pre></details>" : "");
+}
+
+async function zbOptionsSave(d) {
+  let o;
+  try {
+    o = JSON.parse($("#zbOptText").val() || "{}");
+  } catch {
+    o = null;
+  }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return $("#zbOptMsg").attr("class", "small ms-2 text-danger").text(zbT("d.optBad"));
+  const send = Object.assign({}, o);
+  for (const k of Object.keys(d.options || {})) if (!(k in o)) send[k] = null;
+  await zbFetch("device/options", { ieee: d.ieee, options: send });
+  $("#zbOptMsg").attr("class", "small ms-2 text-success").text(zbT("d.optOk"));
+  setTimeout(() => ZB.open === d.ieee && ZB.tab === "options" && zbDetailTab(d), 1500);
+}
+
 async function zbDetailClick(e) {
   const t = $(e.target).closest("button");
   if (!t.length) return;
@@ -438,7 +465,8 @@ async function zbDetailClick(e) {
       await zbFetch("device/diag", { ieee: d.ieee, op: "report", ep: +tr.data("ep"), cluster: +tr.data("cluster"), attr: +tr.data("attr"), type: +tr.data("type"),
         min: +tr.find(".zb-rmin").val(), max: +tr.find(".zb-rmax").val(), change: +tr.find(".zb-rch").val() });
       setTimeout(() => zbFetch("device/diag", { ieee: d.ieee, op: "reporting" }).then(() => setTimeout(() => zbDetailTab(d), 2500)), 1500);
-    } else if (t.hasClass("zb-act")) await zbDevAction(d, t.data("act"));
+    } else if (t.hasClass("zb-optsave")) await zbOptionsSave(d);
+    else if (t.hasClass("zb-act")) await zbDevAction(d, t.data("act"));
   } catch (err) {
     zbError(err);
   }
