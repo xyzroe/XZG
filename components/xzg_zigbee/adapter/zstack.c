@@ -645,6 +645,8 @@ static esp_err_t zs_send_zdo(uint16_t dst, uint16_t cluster, const uint8_t *data
 static esp_err_t zs_get_info(zb_adapter_info_t *out)
 {
     *out = z.info;
+    if (z.tr && z.tr->stats)
+        z.tr->stats(&out->tr);
     return ESP_OK;
 }
 

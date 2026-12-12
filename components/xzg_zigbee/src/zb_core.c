@@ -166,6 +166,16 @@ cJSON *xzg_zigbee_status_json(void)
     cJSON_AddNumberToObject(j, "maxDevices", c.cfg.max_devices);
     cJSON_AddNumberToObject(j, "rxDrop", c.rx_drop);
     cJSON_AddNumberToObject(j, "uptime", c.started ? (zb_ms() - c.started) / 1000 : 0);
+    if (c.a) // transport stats of the coordinator link (own TCP/UART counters, independent of the UART bridge)
+    {
+        cJSON *t = cJSON_CreateObject();
+        cJSON_AddStringToObject(t, "type", c.cfg.transport.url && !strncmp(c.cfg.transport.url, "tcp://", 6) ? "tcp" : "uart");
+        cJSON_AddNumberToObject(t, "rx", in.tr.rx_bytes);
+        cJSON_AddNumberToObject(t, "tx", in.tr.tx_bytes);
+        cJSON_AddNumberToObject(t, "connects", in.tr.connects);
+        cJSON_AddNumberToObject(t, "errors", in.tr.errors);
+        cJSON_AddItemToObject(j, "transport", t);
+    }
     return j;
 }
 

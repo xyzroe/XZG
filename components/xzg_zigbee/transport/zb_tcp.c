@@ -15,6 +15,7 @@
 
 static const char *TAG = "zb_tcp";
 static int s_fd = -1;
+static zb_transport_stats_t s_stats; // file-scope: survives adapter re-init (resets only on reboot)
 
 static esp_err_t zbt_open(const zb_transport_cfg_t *c)
 {
@@ -31,11 +32,13 @@ static esp_err_t zbt_open(const zb_transport_cfg_t *c)
     struct addrinfo hints = {.ai_family = AF_INET, .ai_socktype = SOCK_STREAM}, *res = NULL;
     if (getaddrinfo(host, colon + 1, &hints, &res) || !res) {
         ZB_LOGE(TAG, "resolve %s failed", host);
+        s_stats.errors++;
         return ESP_FAIL;
     }
     int fd = socket(res->ai_family, res->ai_socktype, 0);
     if (fd < 0) {
         freeaddrinfo(res);
+        s_stats.errors++;
         return ESP_FAIL;
     }
     // connect with 5 s timeout
@@ -45,6 +48,7 @@ static esp_err_t zbt_open(const zb_transport_cfg_t *c)
     freeaddrinfo(res);
     if (r < 0 && errno != EINPROGRESS) {
         close(fd);
+        s_stats.errors++;
         return ESP_FAIL;
     }
     if (r < 0) {
@@ -57,6 +61,7 @@ static esp_err_t zbt_open(const zb_transport_cfg_t *c)
         if (select(fd + 1, NULL, &w, NULL, &tv) <= 0 || getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &el) || err) {
             ZB_LOGE(TAG, "connect %s timeout/error %d", c->url, err);
             close(fd);
+            s_stats.errors++;
             return ESP_ERR_TIMEOUT;
         }
     }
@@ -65,6 +70,7 @@ static esp_err_t zbt_open(const zb_transport_cfg_t *c)
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
     setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
     s_fd = fd;
+    s_stats.connects++;
     ZB_LOGI(TAG, "connected %s", c->url);
     return ESP_OK;
 }
@@ -83,6 +89,10 @@ static int zbt_read(uint8_t *buf, size_t len, uint32_t ms)
     if (n < 0)
         return errno == EINTR ? 0 : -1;
     n = recv(s_fd, buf, len, 0);
+    if (n > 0)
+        s_stats.rx_bytes += n;
+    else if (n < 0)
+        s_stats.errors++;
     return n > 0 ? n : -1;
 }
 
@@ -93,10 +103,13 @@ static int zbt_write(const uint8_t *buf, size_t len)
     size_t o = 0;
     while (o < len) {
         int n = send(s_fd, buf + o, len - o, 0);
-        if (n <= 0)
+        if (n <= 0) {
+            s_stats.errors++;
             return -1;
+        }
         o += n;
     }
+    s_stats.tx_bytes += len;
     return (int)o;
 }
 
@@ -107,7 +120,9 @@ static void zbt_close(void)
     s_fd = -1;
 }
 
-const zb_transport_t zb_transport_tcp = {"tcp", zbt_open, zbt_read, zbt_write, zbt_close};
+static void zbt_stats(zb_transport_stats_t *out) { *out = s_stats; }
+
+const zb_transport_t zb_transport_tcp = {"tcp", zbt_open, zbt_read, zbt_write, zbt_close, zbt_stats};
 
 const zb_transport_t *zb_transport_for(const zb_transport_cfg_t *c)
 {

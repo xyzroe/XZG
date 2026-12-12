@@ -5,6 +5,7 @@
 
 static const char *TAG = "zb_uart";
 static int s_uart = -1;
+static zb_transport_stats_t s_stats; // file-scope: survives adapter re-init
 
 static esp_err_t u_open(const zb_transport_cfg_t *c)
 {
@@ -22,6 +23,10 @@ static esp_err_t u_open(const zb_transport_cfg_t *c)
         e = uart_driver_install(c->uart_num, 2048, 1024, 0, NULL, 0);
     if (e == ESP_OK)
         s_uart = c->uart_num;
+    if (e == ESP_OK)
+        s_stats.connects++;
+    else
+        s_stats.errors++;
     ZB_LOGI(TAG, "uart%d @%u: %s", c->uart_num, (unsigned)uc.baud_rate, esp_err_to_name(e));
     return e;
 }
@@ -30,13 +35,27 @@ static int u_read(uint8_t *buf, size_t len, uint32_t ms)
     if (s_uart < 0)
         return -1;
     int n = uart_read_bytes(s_uart, buf, len, pdMS_TO_TICKS(ms));
+    if (n > 0)
+        s_stats.rx_bytes += n;
     return n < 0 ? -1 : n;
 }
-static int u_write(const uint8_t *buf, size_t len) { return s_uart < 0 ? -1 : uart_write_bytes(s_uart, buf, len); }
+static int u_write(const uint8_t *buf, size_t len)
+{
+    if (s_uart < 0)
+        return -1;
+    int n = uart_write_bytes(s_uart, buf, len);
+    if (n > 0)
+        s_stats.tx_bytes += n;
+    else
+        s_stats.errors++;
+    return n;
+}
 static void u_close(void)
 {
     if (s_uart >= 0)
         uart_driver_delete(s_uart);
     s_uart = -1;
 }
-const zb_transport_t zb_transport_uart = {"uart", u_open, u_read, u_write, u_close};
+static void u_stats(zb_transport_stats_t *out) { *out = s_stats; }
+
+const zb_transport_t zb_transport_uart = {"uart", u_open, u_read, u_write, u_close, u_stats};
