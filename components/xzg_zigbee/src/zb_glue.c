@@ -16,6 +16,7 @@ static const char *TAG = "zb_glue";
 static struct { uint64_t ieee; uint8_t ep, tries; uint32_t due; char json[96]; } s_pend;
 static uint32_t s_boot_ms;
 static void keep_hashes(void);
+static void read_scaling(zb_device_t *d);
 
 // ---------------------------------------------------------------- library
 static void lib_done(uint32_t hash, esp_err_t res, const zb_desc_t *d, void *ctx)
@@ -61,6 +62,7 @@ static void bind_report(zb_device_t *d)
         return;
     uint8_t b[32];
     if (!ds) { // generic mode: bind the known in-clusters, report On/Off changes
+        read_scaling(d);
         static const uint16_t gc[] = {0x0001, 0x0006, 0x0008, 0x0300, 0x0402, 0x0403, 0x0405, 0x0406, 0x0500, 0x0702, 0x0B04};
         for (int k = 0; k < d->n_ep; k++)
             for (int j = 0; j < d->ep[k].n_in; j++)
@@ -97,6 +99,69 @@ static void bind_report(zb_device_t *d)
     }
 }
 
+// ---------------------------------------------------------------- generic mode: scaling from the device
+// 0x0B04 0x0600..0x0605 (AC voltage/current/power multiplier, divisor), 0x0702 0x0301/0x0302 (multiplier, divisor)
+static void read_scaling(zb_device_t *d)
+{
+    for (int k = 0; k < d->n_ep; k++)
+        for (int j = 0; j < d->ep[k].n_in; j++) {
+            uint16_t c = d->ep[k].in[j];
+            static const uint16_t el[] = {0x0600, 0x0601, 0x0602, 0x0603, 0x0604, 0x0605}, me[] = {0x0301, 0x0302};
+            if (c != 0x0B04 && c != 0x0702)
+                continue;
+            uint8_t z[24];
+            size_t n = zclf_build_read(z, sizeof(z), zb_core_tsn(), 0, c == 0x0B04 ? el : me, c == 0x0B04 ? 6 : 2);
+            zb_core_send_zcl(d, d->ep[k].ep, c, z, n);
+        }
+}
+
+typedef struct { int64_t v[8]; bool have[8]; } scal_t;
+static void scal_cb(const zcl_attr_t *a, void *arg)
+{
+    scal_t *s = arg;
+    int64_t v;
+    int i = a->id >= 0x0600 && a->id <= 0x0605 ? a->id - 0x0600 : a->id == 0x0301 ? 6 : a->id == 0x0302 ? 7 : -1;
+    if (i >= 0 && !a->status && zcl_attr_int(a, &v) && v > 0) {
+        s->v[i] = v;
+        s->have[i] = true;
+    }
+}
+
+static void opt_div(zb_device_t *d, const char *k, scal_t *s, int mul, int div)
+{
+    if (!s->have[div] && !s->have[mul])
+        return;
+    double f = (double)(s->have[div] ? s->v[div] : 1) / (double)(s->have[mul] ? s->v[mul] : 1);
+    if (!d->options)
+        d->options = cJSON_CreateObject();
+    cJSON_DeleteItemFromObject(d->options, k);
+    cJSON_AddNumberToObject(d->options, k, f);
+    ZB_LOGI(TAG, "%s: generic %s = %g", d->name, k, f);
+}
+
+static bool on_scaling(zb_device_t *d, const zb_evt_t *e)
+{
+    zcl_hdr_t h;
+    if (d->desc || (e->cluster != 0x0B04 && e->cluster != 0x0702) || !zcl_parse_hdr(e->data, e->len, &h) || (h.fc & ZCL_FC_CLUSTER) ||
+        h.cmd != ZCL_CMD_READ_ATTR_RSP)
+        return false;
+    scal_t s = {0};
+    zcl_parse_attrs(h.cmd, e->data + h.hdr_len, e->len - h.hdr_len, scal_cb, &s);
+    int got = 0;
+    for (int i = 0; i < 8; i++)
+        got += s.have[i];
+    if (!got)
+        return false;
+    if (e->cluster == 0x0B04) {
+        opt_div(d, "acVoltageDivider", &s, 0, 1);
+        opt_div(d, "acCurrentDivider", &s, 2, 3);
+        opt_div(d, "acPowerDivider", &s, 4, 5);
+    } else
+        opt_div(d, "energyDivider", &s, 6, 7);
+    zb_core_save(d);
+    return true;
+}
+
 // ---------------------------------------------------------------- hooks from the core
 void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
 {
@@ -108,6 +173,8 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
     }
     const char *buf[ZB_LIB_MAX_REF + 1];
     const char *const *props = names_for(d, e->src_ep, false, buf, ZB_LIB_MAX_REF + 1);
+    if (zb_diag_on_zcl(d, e) || on_scaling(d, e))
+        return;
     zcl_hdr_t h;
     if (zcl_parse_hdr(e->data, e->len, &h) && !(h.fc & ZCL_FC_CLUSTER) && h.cmd == 0x07)
         ZB_LOGI(TAG, "%s cluster %04x configure reporting rsp: 0x%02x%s", d->name, e->cluster, e->len > h.hdr_len ? e->data[h.hdr_len] : 0,
@@ -214,9 +281,19 @@ static void keep_hashes(void)
 #define AVAIL_BATT_MS (25u * 3600u * 1000u)
 #define STATE_SAVE_MS 60000u
 
+void zb_diag_cmd(const cJSON *j);
+void zb_glue_cmd(const char *json)
+{
+    cJSON *j = cJSON_Parse(json);
+    if (j)
+        zb_diag_cmd(j);
+    cJSON_Delete(j);
+}
+
 void zb_glue_tick(void) // 100 ms, core task
 {
     zb_mqtt_tick();
+    zb_diag_tick();
     uint32_t now = zb_ms();
     if (s_pend.ieee && (int32_t)(now - s_pend.due) >= 0) {
         zb_device_t *d = zb_dev_find(s_pend.ieee);
@@ -344,4 +421,14 @@ esp_err_t xzg_zigbee_device_json(uint64_t ieee, cJSON **out)
         zb_core_unlock();
     }
     return *out ? ESP_OK : ESP_ERR_NOT_FOUND;
+}
+
+esp_err_t zb_api_glue_cmd(const cJSON *j) // REST -> core queue
+{
+    char *s = cJSON_PrintUnformatted(j);
+    if (!s)
+        return ESP_ERR_NO_MEM;
+    esp_err_t e = zb_cmd_post(ZB_CMD_GLUE, 0, 0, s, strlen(s));
+    cJSON_free(s);
+    return e;
 }

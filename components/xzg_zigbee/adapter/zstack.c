@@ -409,7 +409,7 @@ static esp_err_t zs_init(const zb_transport_cfg_t *t)
 
 static esp_err_t register_endpoints(void)
 {
-    static const uint16_t zdo_cl[] = {0x0002, 0x0004, 0x0005, 0x0021, 0x0022, 0x0031, 0x0034, 0x0001, 0x0000};
+    static const uint16_t zdo_cl[] = {0x0002, 0x0004, 0x0005, 0x0021, 0x0022, 0x0031, 0x0032, 0x0033, 0x0034, 0x0001, 0x0000};
     for (size_t i = 0; i < sizeof(zdo_cl) / sizeof(zdo_cl[0]); i++) {
         uint8_t d[2];
         mt_put16(d, zdo_cl[i] | 0x8000);
@@ -597,6 +597,10 @@ static esp_err_t zs_send_aps(const zb_aps_tx_t *tx)
 
 static esp_err_t zs_send_zdo(uint16_t dst, uint16_t cluster, const uint8_t *data, uint16_t len)
 {
+    if (dst == 0x0000 && len == 1 && cluster >= 0x0031 && cluster <= 0x0033) { // own tables: MT ZDO_MGMT_{LQI,RTG,BIND}_REQ
+        uint8_t m[3] = {0, 0, data[0]};
+        return sreq_st(0x2500 | cluster, m, 3); // 0x2531/0x2532/0x2533, answer via ZDO_MSG_CB_INCOMING
+    }
     uint8_t pl[MT_MAX_DATA];
     if (len + 1 > MT_MAX_DATA - 12)
         return ESP_ERR_INVALID_SIZE;

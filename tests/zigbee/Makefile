@@ -13,7 +13,7 @@ test: $(B)/test_codec
 .PHONY: all test
 
 CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c \
-       $(C)/core/interview.c $(C)/core/network.c $(C)/src/zb_core.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c $(C)/src/zb_glue.c \
+       $(C)/core/interview.c $(C)/core/network.c $(C)/src/zb_core.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c $(C)/src/zb_glue.c $(C)/src/zb_diag.c \
        $(C)/zcl/zcl.c $(wildcard $(C)/handlers/*.c) $(C)/mqtt/zb_mqtt.c port_posix.c $(CJ)/cJSON.c
 HCFLAGS = $(CFLAGS) -Ihost -I$(C)/src -I$(C)/zcl -I$(C)/handlers -pthread
 $(B)/harness: harness.c $(CORE) | $(B)

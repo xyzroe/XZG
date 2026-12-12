@@ -303,6 +303,10 @@ static void on_cmd(const zb_evt_t *e)
             }
         }
         break;
+    case ZB_CMD_GLUE:
+        if (e->data && zb_glue_cmd)
+            zb_glue_cmd((const char *)e->data);
+        break;
     case ZB_CMD_SET:
         if (d && e->data && zb_glue_set)
             zb_glue_set(d, (uint8_t)e->nwk, (const char *)e->data);
@@ -332,6 +336,8 @@ static void dispatch(const zb_evt_t *e)
     case ZB_EVT_APS_RX: on_aps(e); break;
     case ZB_EVT_ZDO_RX: {
         zb_device_t *d = zb_dev_find_nwk(e->nwk);
+        if (zb_hook_zdo_rx)
+            zb_hook_zdo_rx(d, e); // d == NULL for the coordinator (nwk 0) and unknown senders
         if (d) {
             touch(d, 0);
             if ((e->cluster == 0x8021 || e->cluster == 0x8022) && e->len)

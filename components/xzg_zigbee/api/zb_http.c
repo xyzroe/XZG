@@ -274,6 +274,39 @@ static esp_err_t get_device(httpd_req_t *req, bool on, const cJSON *cfg)
     return reply(req, 200, j);
 }
 
+__attribute__((weak)) esp_err_t zb_api_glue_cmd(const cJSON *j);
+__attribute__((weak)) cJSON *zb_diag_device_json(uint64_t ieee);
+__attribute__((weak)) cJSON *zb_diag_map_json(void);
+
+static esp_err_t get_diag(httpd_req_t *req, bool on, const cJSON *cfg)
+{
+    char q[64], val[40];
+    uint64_t ieee;
+    if (httpd_req_get_url_query_str(req, q, sizeof(q)) != ESP_OK || httpd_query_key_value(q, "ieee", val, sizeof(val)) != ESP_OK ||
+        !parse_ieee(val, &ieee))
+        return fail(req, 400, "badRequest");
+    esp_err_t e = guard(req, on, cfg);
+    if (e != ESP_OK) return e;
+    cJSON *j = zb_diag_device_json ? zb_diag_device_json(ieee) : NULL;
+    return j ? reply(req, 200, j) : fail(req, 501, "notSupported");
+}
+
+static esp_err_t map_req(httpd_req_t *req, bool on, const cJSON *cfg, bool refresh) // GET = cached map, POST = start a scan
+{
+    esp_err_t e = guard(req, on, cfg);
+    if (e != ESP_OK) return e;
+    if (refresh)
+    {
+        cJSON *c = simple("op", "map");
+        e = zb_api_glue_cmd ? zb_api_glue_cmd(c) : ESP_ERR_NOT_SUPPORTED;
+        cJSON_Delete(c);
+        if (e != ESP_OK) return core_fail(req, e);
+        return ok_reply(req);
+    }
+    cJSON *j = zb_diag_map_json ? zb_diag_map_json() : NULL;
+    return j ? reply(req, 200, j) : fail(req, 501, "notSupported");
+}
+
 static esp_err_t get_settings(httpd_req_t *req)
 {
     if (!cfg_ready()) return fail(req, 503, "notReady");
@@ -335,6 +368,11 @@ static esp_err_t device_cmd(httpd_req_t *req, const char *what, bool on, const c
         e = zb_core_remove(ieee, cJSON_IsTrue(cJSON_GetObjectItem(b, "force")));
     else if (strcmp(what, "reinterview") == 0)
         e = zb_core_reinterview(ieee);
+    else if (strcmp(what, "diag") == 0) // {"ieee","op":"binds"|"reporting"|"bind"|"unbind"|"report",...} -> async
+    {
+        const char *op = cJSON_GetStringValue(cJSON_GetObjectItem(b, "op"));
+        e = op && zb_api_glue_cmd ? zb_api_glue_cmd(b) : ESP_ERR_INVALID_ARG;
+    }
     else if (strcmp(what, "set") == 0)
     {
         const cJSON *ep = cJSON_GetObjectItem(b, "ep");
@@ -382,12 +420,15 @@ static esp_err_t route(httpd_req_t *req)
         else if (!strcmp(ep, "status")) e = get_status(req, on, cfg);
         else if (!strcmp(ep, "devices")) e = get_devices(req, on, cfg);
         else if (!strcmp(ep, "device")) e = get_device(req, on, cfg);
+        else if (!strcmp(ep, "diag")) e = get_diag(req, on, cfg);
+        else if (!strcmp(ep, "map")) e = map_req(req, on, cfg, false);
         else e = fail(req, 404, "notFound");
     }
     else
     {
         if (!strcmp(ep, "settings")) e = post_settings(req);
         else if (!strcmp(ep, "permit_join")) e = post_permit_join(req, on, cfg);
+        else if (!strcmp(ep, "map")) e = map_req(req, on, cfg, true);
         else if (!strncmp(ep, "device/", 7)) e = device_cmd(req, ep + 7, on, cfg);
         else e = fail(req, 404, "notFound");
     }

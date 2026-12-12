@@ -16,6 +16,7 @@ typedef enum {
     ZB_CMD_RENAME,      // ieee, data = new name
     ZB_CMD_REINTERVIEW, // ieee
     ZB_CMD_LIB_DONE,    // ieee = 0, nwk = result (1 ok, 2 missing, 3 generic, 0 transient), data = 4-byte lib hash (LE); line B
+    ZB_CMD_GLUE,        // data = JSON {"op":"map"|"binds"|"reporting"|"bind"|"unbind"|"report",...} -> zb_glue_cmd (diagnostics, map)
     ZB_CMD_SET,         // ieee, nwk = endpoint (0 = default), data = JSON values {"status":"on"}
 } zb_cmd_t;
 esp_err_t zb_cmd_post(zb_cmd_t cmd, uint64_t ieee, uint16_t arg, const void *data, uint16_t len);
@@ -50,4 +51,11 @@ void zb_hook_status(void) __attribute__((weak));
 // Integration glue (src/zb_glue.c, weak): start of library/MQTT wiring, ZB_CMD_SET, 100 ms tick (core task)
 void zb_glue_init(const char *lib_url) __attribute__((weak));
 void zb_glue_set(zb_device_t *d, uint8_t ep, const char *json) __attribute__((weak));
-void zb_glue_tick(void) __attribute__((weak));                                        // network/permit status changed
+void zb_glue_tick(void) __attribute__((weak));
+void zb_glue_cmd(const char *json) __attribute__((weak));
+void zb_hook_zdo_rx(zb_device_t *d, const zb_evt_t *e) __attribute__((weak)); // every ZDO response (d NULL: coordinator/unknown)
+// Diagnostics/map (src/zb_diag.c), JSON for the REST API; call from any task (they lock the core)
+cJSON *zb_diag_device_json(uint64_t ieee); // {"binds":[..],"reporting":[..],"neighbors":[..],"ts":{..}}
+cJSON *zb_diag_map_json(void);             // {"ts","busy","nodes":[..],"links":[..]}
+void zb_diag_tick(void);
+bool zb_diag_on_zcl(zb_device_t *d, const zb_evt_t *e); // true = consumed (read reporting config rsp)                                        // network/permit status changed
