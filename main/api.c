@@ -9,6 +9,9 @@
 #include "bt_proxy_glue.h"
 #include "netlog.h"
 #include "fwupdate_logic.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_api.h"
+#endif
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -1536,6 +1539,9 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(captive_register(server)); // before the catch-all file handler
     CHECK(access_register(server, &api_get_uri));
     CHECK(access_register(server, &save_params_uri));
+#if CONFIG_XZG_ZIGBEE
+    CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
+#endif
     CHECK(ota_register(server));
     CHECK(mtproxy_register(server));
     CHECK(wsbridge_register(server));
