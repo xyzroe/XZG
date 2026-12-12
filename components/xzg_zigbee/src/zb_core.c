@@ -360,8 +360,9 @@ static void tick(void)
         zb_glue_tick();
     if (c.restart_at && (int32_t)(zb_ms() - c.restart_at) >= 0) {
         c.restart_at = 0;
-        ZB_LOGW(TAG, "restarting adapter network");
-        if (!bring_up())
+        ZB_LOGW(TAG, "restarting adapter (transport + network)");
+        c.a->deinit();
+        if (c.a->init(&c.cfg.transport) != ESP_OK || !bring_up())
             c.restart_at = zb_ms() + 15000;
     }
     static uint32_t last_iv;

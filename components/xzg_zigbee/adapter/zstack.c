@@ -379,17 +379,19 @@ static esp_err_t read_version(void)
 
 static esp_err_t zs_init(const zb_transport_cfg_t *t)
 {
+    zb_mutex_t *m1 = z.req_mtx, *m2 = z.tx_mtx; // re-init after a failed start: keep the OS objects
+    zb_sem_t *s1 = z.srsp_sem, *s2 = z.areq_sem;
     memset(&z, 0, sizeof(z));
+    z.req_mtx = m1 ? m1 : zb_mutex_new();
+    z.tx_mtx = m2 ? m2 : zb_mutex_new();
+    z.srsp_sem = s1 ? s1 : zb_sem_new();
+    z.areq_sem = s2 ? s2 : zb_sem_new();
     z.cfg = *t;
     snprintf(z.url, sizeof(z.url), "%s", t->url ? t->url : "");
     z.cfg.url = z.url;
     z.tr = zb_transport_for(&z.cfg);
     if (!z.tr)
         return ESP_ERR_NOT_SUPPORTED;
-    z.req_mtx = zb_mutex_new();
-    z.tx_mtx = zb_mutex_new();
-    z.srsp_sem = zb_sem_new();
-    z.areq_sem = zb_sem_new();
     mt_parser_reset(&z.parser);
     esp_err_t e = z.tr->open(&z.cfg);
     if (e != ESP_OK)
