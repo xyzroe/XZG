@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>ua.xzg.logrecv</string>
+<key>ProgramArguments</key><array><string>/usr/bin/python3</string><string>HOME_DIR/xzg_development/wt/zb-poc/tools/zigbee/logrecv.py</string></array>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+<key>StandardErrorPath</key><string>HOME_DIR/xzg_development/logs/logrecv.err</string>
+</dict></plist>
