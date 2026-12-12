@@ -136,6 +136,8 @@
                 "maxDev": "Device limit",
                 "ha": "Home Assistant discovery",
                 "homed": "HOMEd discovery",
+                "homedPrefix": "HOMEd discovery prefix",
+                "homedPrefixT": "Empty = the prefix from the MQTT page (homed)",
                 "save": "Save",
                 "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"
             },

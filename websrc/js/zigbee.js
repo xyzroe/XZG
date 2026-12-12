@@ -3,7 +3,7 @@
 // zigbeeSse. Mock without hardware: node tools/web/devserver.mjs mock-zigbee 3000  ->  http://localhost:3000/zigbee
 
 const ZB_API = "/api/zigbee/";
-const ZB_DEV_FIELDS = ["zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel", "zbLibUrl", "zbMaxDev", "zbHaDisc", "zbHaPrefix", "zbHomedDisc"];
+const ZB_DEV_FIELDS = ["zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel", "zbLibUrl", "zbMaxDev", "zbHaDisc", "zbHaPrefix", "zbHomedDisc", "zbHomedPrefix"];
 const ZB_TOGGLE = ["switch", "light", "binary"];
 const ZB_HYDRATE_MAX = 30; // devices whose values are fetched on load; the rest fill in from zb_state events
 const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "data", listAt: 0,

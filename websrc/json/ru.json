@@ -227,6 +227,8 @@
                 "maxDev": "Лимит устройств",
                 "ha": "Discovery для Home Assistant",
                 "homed": "Discovery для HOMEd",
+                "homedPrefix": "Префикс HOMEd discovery",
+                "homedPrefixT": "Пусто = префикс со страницы MQTT (homed)",
                 "save": "Сохранить",
                 "urlBad": "Для удалённого координатора нужен адрес вида tcp://192.168.168.87:6638"
             },

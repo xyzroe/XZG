@@ -11,6 +11,7 @@
     "zbMaxDev": 150,
     "zbHaDisc": true,
     "zbHomedDisc": false,
+    "zbHomedPrefix": "",
     "zbTxPower": 0
   },
   "status": {
