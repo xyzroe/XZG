@@ -147,12 +147,7 @@ static esp_eth_mac_t *create_spi_mac(const EthConfig *cfg)
         return NULL;
     }
     spi_host_in_use = host;
-    esp_err_t e = gpio_install_isr_service(0);
-    if (e != ESP_OK && e != ESP_ERR_INVALID_STATE)
-    {
-        spi_release();
-        return NULL;
-    }
+    // the esp_eth W5500 driver installs the GPIO ISR service itself when an INT pin is set (a second install logs an error)
     spi_device_interface_config_t devcfg = {
         .mode = 0,
         .clock_speed_hz = (cfg->spiMhz ? cfg->spiMhz : 20) * 1000 * 1000,

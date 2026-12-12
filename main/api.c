@@ -595,6 +595,13 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "ethMdc", c->eth.mdcPin);
     cJSON_AddNumberToObject(o, "ethMdio", c->eth.mdiPin);
     cJSON_AddNumberToObject(o, "ethPwr", c->eth.pwrPin);
+    cJSON_AddNumberToObject(o, "ethHost", c->eth.spiHost);
+    cJSON_AddNumberToObject(o, "ethSclk", c->eth.sclkPin);
+    cJSON_AddNumberToObject(o, "ethMosi", c->eth.mosiPin);
+    cJSON_AddNumberToObject(o, "ethMiso", c->eth.misoPin);
+    cJSON_AddNumberToObject(o, "ethCs", c->eth.csPin);
+    cJSON_AddNumberToObject(o, "ethInt", c->eth.intPin);
+    cJSON_AddNumberToObject(o, "ethMhz", c->eth.spiMhz);
     cJSON_AddNumberToObject(o, "mistBtn", c->mist.btnPin);
     cJSON_AddNumberToObject(o, "mistBtnPlr", c->mist.btnPlr);
     cJSON_AddNumberToObject(o, "mistLedPwr", c->mist.ledPwrPin);
@@ -663,6 +670,14 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("ethMdc", c->eth.mdcPin);
     FORM_SET("ethMdio", c->eth.mdiPin);
     FORM_SET("ethPwr", c->eth.pwrPin);
+    FORM_SET("ethHost", c->eth.spiHost);
+    FORM_SET("ethSclk", c->eth.sclkPin);
+    FORM_SET("ethMosi", c->eth.mosiPin);
+    FORM_SET("ethMiso", c->eth.misoPin);
+    FORM_SET("ethCs", c->eth.csPin);
+    FORM_SET("ethInt", c->eth.intPin);
+    if (form_int(f, "ethMhz", &v) && v >= 1 && v <= 80)
+        c->eth.spiMhz = v;
     FORM_SET("mistBtn", c->mist.btnPin);
     FORM_SET("mistBtnPlr", c->mist.btnPlr);
     FORM_SET("mistLedPwr", c->mist.ledPwrPin);

@@ -154,7 +154,7 @@ document.addEventListener("scroll", function () {
 // ESP32 GPIO facts shown live in the pin lists
 const GPIO_INPUT_ONLY = [34, 35, 36, 39]; // no output driver
 const GPIO_NOTE = { 0: "strapping", 1: "console TX", 2: "strapping", 3: "console RX", 12: "strapping", 15: "strapping" };
-const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn)$/; // everything else drives the pin
+const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn|ethMiso|ethInt)$/; // everything else drives the pin
 
 function gpioRoleName(id) {
   const m = id.match(/^(\d)uart(\w+)$/);
@@ -221,7 +221,9 @@ function makeGPIOs() {
   const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]; // ESP32 usable GPIOs
   const ethernetClkModes = ["0_IN", "0_OUT", "16_OUT", "17_OUT"];
 
-  setTimeout(() => {
+  fetch(apiParamUrl + "chip").then((r) => r.json()).catch(() => ({})).then((chip) => {
+    chipInfo = chip;
+    const pins = chip.target && chip.target !== "esp32" ? chip.gpios : validPins; // ESP32 keeps its fixed list
     document.querySelectorAll(".gpio-select").forEach((select) => {
       select.innerHTML = "";
       const add = (value, text) => {
@@ -231,13 +233,15 @@ function makeGPIOs() {
         select.appendChild(option);
       };
       add(-1, "None");
-      (select.id === "ethClk" ? ethernetClkModes : validPins).forEach((v) => add(v, `${v}`));
+      (select.id === "ethClk" ? ethernetClkModes : pins).forEach((v) => add(v, `${v}`));
       select.addEventListener("change", updateOptions);
     });
+    gpiosReady = true;
+    if (hwForm) setFormValues(hwForm);
     updateOptions();
     const ethPhy = document.getElementById("ethPhy");
     if (ethPhy) ethPhy.addEventListener("change", disableEthPhy);
-  }, 50);
+  });
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -247,15 +251,23 @@ document.addEventListener("DOMContentLoaded", function () {
   changeLanguage(savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"));
 });
 
-// PHY "None": hide the table rows of the PHY-related fields
+// Ethernet rows: PHY "None" hides everything, W5500 shows the SPI rows, other PHYs the EMAC rows. Chips without
+// EMAC (chip.emac === false) offer no EMAC PHYs.
+let chipInfo = {};
+let gpiosReady = false;
+let hwForm = null;
 function disableEthPhy() {
   const ethPhy = document.getElementById("ethPhy");
   if (!ethPhy) return;
-  const none = ethPhy.value === "None";
-  ["ethAddr", "ethClk", "ethMdc", "ethMdio", "ethPwr"].forEach((id) => {
-    const row = document.getElementById(id).closest("tr");
-    if (row) row.style.display = none ? "none" : "";
+  const phy = ethPhy.value;
+  const noEmac = chipInfo.emac === false;
+  Array.from(ethPhy.options).forEach((o) => {
+    o.hidden = o.disabled = noEmac && o.value !== "None" && o.value !== "W5500";
   });
+  document.querySelectorAll(".eth-emac").forEach((r) => (r.style.display = phy === "None" || phy === "W5500" || noEmac ? "none" : ""));
+  document.querySelectorAll(".eth-spi").forEach((r) => (r.style.display = phy === "W5500" ? "" : "none"));
+  const pwr = document.getElementById("ethPwr").closest("tr");
+  if (pwr) pwr.style.display = phy === "None" ? "none" : "";
 }
 
 function identifyLed(event, element, led) {
@@ -2802,6 +2814,13 @@ function boardToForm(b) {
     ethMdc: v(e.mdc),
     ethMdio: v(e.mdio),
     ethPwr: v(e.pwr),
+    ethHost: e.host ?? 2,
+    ethSclk: v(e.sclk),
+    ethMosi: v(e.mosi),
+    ethMiso: v(e.miso),
+    ethCs: v(e.cs),
+    ethInt: v(e.int),
+    ethMhz: e.mhz ?? 20,
     mistBtn: v(m.btn),
     mistBtnPlr: m.btnPlr ?? 1,
     mistLedPwr: v(m.ledPwr),
@@ -2837,7 +2856,8 @@ function setFormValues(values) {
 function hardwarePageInit() {
   $.get(apiParamUrl + "hw", function (hw) {
     // gpio selects are filled asynchronously by makeGPIOs()
-    setTimeout(() => setFormValues(hw), 150);
+    hwForm = hw;
+    if (gpiosReady) setFormValues(hw);
     const cand = hw.hwCand || [];
     if (hw.hwStatus == 2 || hw.hwStatus == 3) {
       let text = i18next.t(hw.hwStatus == 2 ? "p.hw.confirm" : "p.hw.manual");
