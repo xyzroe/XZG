@@ -115,6 +115,13 @@ All JSON, auth = same as other `/api` handlers. Errors: HTTP 4xx/5xx + `{"error"
 | POST `/api/zigbee/device/set` | `{"ieee":"..","ep":1,"values":{"status":"on"}}` | `{"ok":true}` |
 | GET/POST `/api/zigbee/settings` | ZCFG (POST: partial object, unknown keys ignored) | ZCFG + `"restart":true` if a restart is required |
 
+| GET `/api/zigbee/map` | - | `{"ts":unix,"busy":false,"nodes":[{"ieee","nwk","type","name","online"}],"links":[{"from":"<nwk>","to":"<nwk>","toIeee","toType","lqi","rel","kind":"lqi"}, {"from","to","cluster","kind":"bind"}]}` (cached Mgmt_Lqi_req tables) |
+| POST `/api/zigbee/map` | `{}` | `{"ok":true}`, starts a scan of the coordinator + all routers (sequential, 4 s timeout each) |
+| GET `/api/zigbee/diag?ieee=..` | - | `{"binds":[{"ep","cluster","dst","dstEp"}/{"ep","cluster","group"}],"reporting":[{"ep","cluster","attr","status","type","min","max","change","src"}],"neighbors":[..],"libBinds":[..],"libReporting":[..],"ts":{"binds","reporting"},"busy"}` |
+| POST `/api/zigbee/device/diag` | `{"ieee","op":"binds"/"reporting"}` read from the device; `{"op":"bind"/"unbind","ep","cluster","dst"?,"dstEp"?,"group"?}` (dst default = coordinator); `{"op":"report","ep","cluster","attr","type","min","max","change"}` | `{"ok":true}` (async, re-read with GET diag) |
+
+Stage 4 additions: device detail also carries `exposes` (`key` = state key incl. `_<ep>`), `desc` `{hash,text,vendor}`, `options`, `online`, `manufCode`; DEV carries `online`. Devices persist their last `state` (`"st"` in `/zb/dev/<ieee>.json`, written at most once a minute). Traffic from a nwk missing in the DB triggers IEEE_addr_req and re-adds the device (flashing `littlefs.bin` erases `/fs_data/zb`!). Core: `ZB_CMD_GLUE` (JSON op for diagnostics), weak `zb_hook_zdo_rx`. SSE events are sent by `src/zb_glue.c` through `zb_sse_send()` (main: `events_send`).
+
 `DEV = {"ieee":"..","nwk":"1a2b","name":"..","manuf":"..","model":"..","type":"router"/"end"/"coord","power":"mains"/"battery","lqi":120,"lastSeen":1765540000,"interview":"done","lib":"ok"/"generic"/"missing"/"pending","active":true}`
 `EXP = {"name":"temperature","ep":1,"type":"sensor","unit":"°C","class":"temperature","access":"r"/"rw"/"w","min":..,"max":..,"step":..,"enum":[..]}`
 
