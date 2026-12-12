@@ -4,6 +4,7 @@
 #include "sdkconfig.h"
 #include "xzg_zigbee.h"
 #include "zb_core_int.h"
+#include "zb_trace.h"
 #include "zb_zclf.h"
 #include "zb_lib.h"
 
@@ -170,6 +171,8 @@ static void touch(zb_device_t *d, uint8_t lqi)
     if (lqi)
         d->lqi = lqi;
     if (!d->active || d->offline) {
+        if (d->offline)
+            zb_trace_ev("%s %04x online again", d->name, d->nwk);
         d->active = true;
         d->offline = false;
         zb_core_notify(d, "updated");
@@ -364,7 +367,7 @@ static void dispatch(const zb_evt_t *e)
     }
     case ZB_EVT_TX_STATUS:
         if (e->status)
-            ZB_LOGW(TAG, "tx tsn %u failed, status 0x%02x", e->tsn, e->status);
+            ZB_LOGW(TAG, "tx tsn %u failed, status 0x%02x (%s)", e->tsn, e->status, zb_trace_txerr(e->status));
         break;
     case ZB_EVT_PERMIT:
         c.permit_until = zb_ms() + e->status * 1000u;

@@ -9,6 +9,7 @@
 #include "zb_mqtt.h"
 #include "../core/zb_port.h"
 #include "../core/zb_core_int.h"
+#include "../core/zb_trace.h"
 #include "zb_zclf.h"
 
 static const char *TAG = "zb_glue";
@@ -373,6 +374,7 @@ void zb_glue_tick(void) // 100 ms, core task
         if (!d->offline && now - seen > lim) {
             d->offline = true;
             ZB_LOGW(TAG, "%s: offline (silent %lu s)", d->name, (unsigned long)((now - seen) / 1000));
+            zb_trace_ev("%s %04x offline (silent %lu s)", d->name, d->nwk, (unsigned long)((now - seen) / 1000));
             zb_mqtt_publish_avail(d->ieee, false);
             zb_hook_device_event(d, "updated");
         }

@@ -6,6 +6,7 @@
 #include "zb_http.h"
 #include "xzg_zigbee.h"
 #include "esp_log.h"
+#include "../core/zb_trace.h"
 
 // REST /api/zigbee/* over the core API (docs/ZIGBEE_INTERFACES.md §4). One wildcard URI per method; the path
 // after "/api/zigbee/" selects the endpoint. Errors: HTTP 4xx/5xx + {"error":"text"}.
@@ -402,6 +403,30 @@ static esp_err_t post_settings(httpd_req_t *req)
     return reply(req, 200, j);
 }
 
+// ---- trace level (GET/POST /api/zigbee/log {"level":0..2,"persist":true}) ----
+static esp_err_t log_json(httpd_req_t *req)
+{
+    cJSON *j = cJSON_CreateObject();
+    if (!j) return httpd_resp_send_500(req);
+    cJSON_AddNumberToObject(j, "level", zb_trace_level());
+    cJSON_AddNumberToObject(j, "dropped", zb_trace_dropped());
+    return reply(req, 200, j);
+}
+
+static esp_err_t post_log(httpd_req_t *req)
+{
+    esp_err_t err;
+    cJSON *b = read_body(req, &err);
+    if (!b) return body_fail(req, err);
+    cJSON *l = cJSON_GetObjectItem(b, "level");
+    cJSON *p = cJSON_GetObjectItem(b, "persist");
+    bool ok = cJSON_IsNumber(l) && l->valueint >= 0 && l->valueint <= ZB_TR_FRAMES;
+    if (ok) ok = zb_trace_set((uint8_t)l->valueint, !cJSON_IsFalse(p));
+    cJSON_Delete(b);
+    if (!ok) return fail(req, 400, "badLevel");
+    return log_json(req);
+}
+
 // ---- routing ----
 static esp_err_t route(httpd_req_t *req)
 {
@@ -412,11 +437,12 @@ static esp_err_t route(httpd_req_t *req)
     if (strncmp(path, ZB_PREFIX, strlen(ZB_PREFIX)) != 0) return fail(req, 404, "notFound");
     const char *ep = path + strlen(ZB_PREFIX);
     bool on = false;
-    cJSON *cfg = strcmp(ep, "settings") ? cfg_json(&on) : NULL; // settings work while the coordinator is off
+    cJSON *cfg = strcmp(ep, "settings") && strcmp(ep, "log") ? cfg_json(&on) : NULL; // settings work while the coordinator is off
     esp_err_t e;
     if (req->method == HTTP_GET)
     {
         if (!strcmp(ep, "settings")) e = get_settings(req);
+        else if (!strcmp(ep, "log")) e = log_json(req);
         else if (!strcmp(ep, "status")) e = get_status(req, on, cfg);
         else if (!strcmp(ep, "devices")) e = get_devices(req, on, cfg);
         else if (!strcmp(ep, "device")) e = get_device(req, on, cfg);
@@ -427,6 +453,7 @@ static esp_err_t route(httpd_req_t *req)
     else
     {
         if (!strcmp(ep, "settings")) e = post_settings(req);
+        else if (!strcmp(ep, "log")) e = post_log(req);
         else if (!strcmp(ep, "permit_join")) e = post_permit_join(req, on, cfg);
         else if (!strcmp(ep, "map")) e = map_req(req, on, cfg, true);
         else if (!strncmp(ep, "device/", 7)) e = device_cmd(req, ep + 7, on, cfg);

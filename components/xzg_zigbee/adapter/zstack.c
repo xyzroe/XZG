@@ -5,6 +5,7 @@
 #include "mt.h"
 #include "zb_adapter.h"
 #include "zb_port.h"
+#include "zb_trace.h"
 #include "zb_transport.h"
 
 static const char *TAG = "zstack";
@@ -47,6 +48,7 @@ static esp_err_t write_frame(uint16_t cmd, const uint8_t *d, uint8_t len)
     int w = z.tr->write(buf, n);
     zb_mutex_unlock(z.tx_mtx);
     z.tx_frames++;
+    zb_trace_frame('>', cmd, d, len);
     return w == (int)n ? ESP_OK : ESP_FAIL;
 }
 
@@ -67,6 +69,8 @@ static esp_err_t sreq_to(uint16_t cmd, const uint8_t *d, uint8_t len, mt_frame_t
     zb_mutex_unlock(z.req_mtx);
     if (e != ESP_OK)
         ZB_LOGW(TAG, "SREQ %04x: %s", cmd, e == ESP_ERR_TIMEOUT ? "timeout" : "write failed");
+    if (e == ESP_ERR_TIMEOUT)
+        zb_trace_ev("timeout SREQ %04x (%u ms)", cmd, (unsigned)to);
     return e;
 }
 
@@ -134,6 +138,8 @@ static void on_areq(const mt_frame_t *f)
         e.tsn = d[15];
         e.profile = e.dst_ep == ZB_EP_GP ? 0xA1E0 : 0x0104;
         e.status = mt_le16(d) ? 1 : 0; // 1 = group addressed
+        zb_trace_ev("zcl rx %04x ep %u->%u cl %04x lqi %u %s cmd %02x len %u", e.nwk, e.src_ep, e.dst_ep, e.cluster, e.lqi,
+                    d[16] >= 3 && (d[17] & 1) ? "spec" : "glob", d[16] >= 3 ? d[17 + ((d[17] & 4) ? 3 : 1) + 1] : 0xFF, d[16]);
         post_data(&e, d + 17, d[16]);
         break;
     case MT_ZDO_MSG_CB_INCOMING: // src2 bcast cluster2 sec seq macDst2 payload
@@ -143,6 +149,7 @@ static void on_areq(const mt_frame_t *f)
         e.nwk = mt_le16(d);
         e.cluster = mt_le16(d + 3);
         e.tsn = d[6];
+        zb_trace_ev("zdo rx %04x cl %04x len %u", e.nwk, e.cluster, f->len - 9);
         post_data(&e, d + 9, f->len - 9);
         break;
     case MT_ZDO_END_DEVICE_ANNCE_IND: // src2 nwk2 ieee8 cap
@@ -152,6 +159,7 @@ static void on_areq(const mt_frame_t *f)
         e.nwk = mt_le16(d + 2);
         e.ieee = mt_le64(d + 4);
         e.status = d[12]; // MAC capabilities
+        zb_trace_ev("annce %016llx nwk %04x cap %02x (%s)", (unsigned long long)e.ieee, e.nwk, d[12], d[12] & 2 ? "router" : "end device");
         post(&e);
         break;
     case MT_ZDO_TC_DEV_IND: // nwk2 ieee8 parent2
@@ -161,6 +169,7 @@ static void on_areq(const mt_frame_t *f)
         e.nwk = mt_le16(d);
         e.ieee = mt_le64(d + 2);
         e.status = 0xFF; // capabilities unknown (trust-center join indication)
+        zb_trace_ev("tc join %016llx nwk %04x parent %04x", (unsigned long long)e.ieee, e.nwk, mt_le16(d + 10));
         post(&e);
         break;
     case MT_ZDO_LEAVE_IND: // src2 ieee8 request remove rejoin
@@ -170,6 +179,7 @@ static void on_areq(const mt_frame_t *f)
         e.nwk = mt_le16(d);
         e.ieee = mt_le64(d + 2);
         e.status = d[12]; // rejoin
+        zb_trace_ev("leave %016llx nwk %04x request %u remove %u rejoin %u", (unsigned long long)e.ieee, e.nwk, d[10], d[11], d[12]);
         post(&e);
         break;
     case MT_AF_DATA_CONFIRM: // status ep tsn
@@ -179,6 +189,8 @@ static void on_areq(const mt_frame_t *f)
         e.status = d[0];
         e.src_ep = d[1];
         e.tsn = d[2];
+        if (d[0])
+            zb_trace_ev("tx error tsn %u ep %u: 0x%02x %s", d[2], d[1], d[0], zb_trace_txerr(d[0]));
         post(&e);
         break;
     case MT_ZDO_PERMIT_JOIN_IND:
@@ -186,7 +198,16 @@ static void on_areq(const mt_frame_t *f)
             break;
         e.type = ZB_EVT_PERMIT;
         e.status = d[0];
+        zb_trace_ev("permit join %u s", d[0]);
         post(&e);
+        break;
+    case MT_ZDO_SRC_RTG_IND: // dst2 count relays2*n
+        if (f->len >= 3) {
+            char r[48] = "";
+            for (unsigned i = 0, o = 0; i < d[2] && 3 + 2 * i + 1 < f->len && o + 6 < sizeof(r); i++)
+                o += snprintf(r + o, sizeof(r) - o, " %04x", mt_le16(d + 3 + 2 * i));
+            zb_trace_ev("route %04x via%s%s", mt_le16(d), d[2] ? "" : " direct", r);
+        }
         break;
     case MT_ZDO_STATE_CHANGE_IND:
         if (f->len < 1)
@@ -220,6 +241,7 @@ static void on_frame(const mt_frame_t *f, void *arg)
 {
     (void)arg;
     z.rx_frames++;
+    zb_trace_frame('<', f->cmd, f->data, f->len);
     uint8_t t = mt_type(f->cmd);
     if (t == MT_TYPE_SRSP) {
         if (z.srsp_want == f->cmd) {

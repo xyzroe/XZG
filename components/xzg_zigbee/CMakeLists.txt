@@ -5,7 +5,7 @@ if(CONFIG_XZG_ZIGBEE)
     list(APPEND zb_srcs "src/zb_core.c" "src/zb_glue.c" "src/zb_diag.c")                    # line A + integration glue
     list(APPEND zb_srcs "transport/zb_tcp.c" "transport/zb_uart.c")        # line A
     list(APPEND zb_srcs "adapter/zstack.c" "adapter/mt.c")                 # line A
-    list(APPEND zb_srcs "core/devdb.c" "core/interview.c" "core/zdo.c" "core/zclf.c" "core/network.c" "core/zb_port_esp.c") # line A
+    list(APPEND zb_srcs "core/devdb.c" "core/interview.c" "core/zdo.c" "core/zclf.c" "core/network.c" "core/zb_trace.c" "core/zb_port_esp.c") # line A
     list(APPEND zb_srcs "library/libclient.c" "library/zb_fmt.c" "library/zb_lru.c") # line B
     list(APPEND zb_srcs "api/zb_http.c")                                   # line C
     list(APPEND zb_srcs "zcl/zcl.c" "handlers/handlers.c" "handlers/properties_common.c" "handlers/properties_tuya.c" "handlers/properties_lumi.c" "handlers/actions_common.c" "handlers/actions_tuya.c" "handlers/actions_lumi.c" "mqtt/zb_mqtt.c") # line D

@@ -8,12 +8,15 @@ $(B):
 	mkdir -p $(B)
 $(B)/test_codec: test_codec.c $(C)/adapter/mt.c $(C)/core/zclf.c | $(B)
 	$(CC) $(CFLAGS) -o $@ $^ -lm
-test: $(B)/test_codec
+$(B)/test_trace: test_trace.c $(C)/core/zb_trace.c | $(B)
+	$(CC) $(CFLAGS) -Ihost -o $@ $^
+test: $(B)/test_codec $(B)/test_trace
 	$(B)/test_codec
+	$(B)/test_trace
 .PHONY: all test
 
 CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c \
-       $(C)/core/interview.c $(C)/core/network.c $(C)/src/zb_core.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c $(C)/src/zb_glue.c $(C)/src/zb_diag.c \
+       $(C)/core/interview.c $(C)/core/network.c $(C)/core/zb_trace.c $(C)/src/zb_core.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c $(C)/src/zb_glue.c $(C)/src/zb_diag.c \
        $(C)/zcl/zcl.c $(wildcard $(C)/handlers/*.c) $(C)/mqtt/zb_mqtt.c port_posix.c $(CJ)/cJSON.c
 HCFLAGS = $(CFLAGS) -Ihost -I$(C)/src -I$(C)/zcl -I$(C)/handlers -pthread
 $(B)/harness: harness.c $(CORE) | $(B)
