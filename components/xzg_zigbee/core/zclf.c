@@ -35,7 +35,7 @@ size_t zcl_put_hdr(uint8_t *out, uint8_t fc, uint16_t manuf, uint8_t tsn, uint8_
     return o;
 }
 
-int zcl_value_size(uint8_t type, const uint8_t *p, size_t n)
+int zclf_value_size(uint8_t type, const uint8_t *p, size_t n)
 {
     int s = -1;
     if (type == 0x00)
@@ -78,7 +78,7 @@ int zcl_value_size(uint8_t type, const uint8_t *p, size_t n)
         if (cnt == 0xFFFF)
             cnt = 0;
         for (uint16_t i = 0; i < cnt; i++) {
-            int es = zcl_value_size(et, p + o, n - o);
+            int es = zclf_value_size(et, p + o, n - o);
             if (es < 0)
                 return -1;
             o += es;
@@ -95,7 +95,7 @@ int zcl_value_size(uint8_t type, const uint8_t *p, size_t n)
             if (o >= n)
                 return -1;
             uint8_t et = p[o++];
-            int es = zcl_value_size(et, p + o, n - o);
+            int es = zclf_value_size(et, p + o, n - o);
             if (es < 0)
                 return -1;
             o += es;
@@ -131,7 +131,7 @@ int zcl_parse_attrs(uint8_t kind, const uint8_t *p, size_t n, zcl_attr_cb cb, vo
         if (o >= n)
             return -1;
         a.type = p[o++];
-        int s = zcl_value_size(a.type, p + o, n - o);
+        int s = zclf_value_size(a.type, p + o, n - o);
         if (s < 0)
             return -1;
         a.val = p + o;
@@ -144,7 +144,7 @@ int zcl_parse_attrs(uint8_t kind, const uint8_t *p, size_t n, zcl_attr_cb cb, vo
     return cnt;
 }
 
-size_t zcl_build_read(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, const uint16_t *ids, uint8_t n_ids)
+size_t zclf_build_read(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, const uint16_t *ids, uint8_t n_ids)
 {
     if (sz < 5 + 2u * n_ids)
         return 0;
@@ -156,7 +156,7 @@ size_t zcl_build_read(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, cons
     return o;
 }
 
-size_t zcl_build_write(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, uint16_t id, uint8_t type, const uint8_t *val, uint16_t len)
+size_t zclf_build_write(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, uint16_t id, uint8_t type, const uint8_t *val, uint16_t len)
 {
     if (sz < 8u + len)
         return 0;
@@ -182,7 +182,7 @@ size_t zcl_build_config_report(uint8_t *out, size_t sz, uint8_t tsn, uint16_t ma
     out[o++] = max_s & 0xFF;
     out[o++] = max_s >> 8;
     if (zcl_is_analog(type)) {
-        int s = zcl_value_size(type, NULL, 8);
+        int s = zclf_value_size(type, NULL, 8);
         for (int i = 0; i < s; i++)
             out[o++] = (uint8_t)(change >> (8 * i));
     }

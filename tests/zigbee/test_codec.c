@@ -87,19 +87,19 @@ static void test_zcl(void)
     CHECK(zcl_attr_str(&got[0], s, sizeof(s)) == 4 && !strcmp(s, "lumi"));
     // array of uint8 (len 3) + struct
     uint8_t arr[] = {0x20, 0x03, 0x00, 1, 2, 3};
-    CHECK(zcl_value_size(0x48, arr, sizeof(arr)) == 6);
+    CHECK(zclf_value_size(0x48, arr, sizeof(arr)) == 6);
     uint8_t st[] = {0x02, 0x00, 0x20, 0x05, 0x21, 0x34, 0x12};
-    CHECK(zcl_value_size(0x4C, st, sizeof(st)) == 7);
-    CHECK(zcl_value_size(0x23, NULL, 4) == 4 && zcl_value_size(0x25, NULL, 6) == 6 && zcl_value_size(0xF0, NULL, 8) == 8);
-    CHECK(zcl_value_size(0x23, NULL, 3) == -1 && zcl_value_size(0x77, NULL, 8) == -1);
+    CHECK(zclf_value_size(0x4C, st, sizeof(st)) == 7);
+    CHECK(zclf_value_size(0x23, NULL, 4) == 4 && zclf_value_size(0x25, NULL, 6) == 6 && zclf_value_size(0xF0, NULL, 8) == 8);
+    CHECK(zclf_value_size(0x23, NULL, 3) == -1 && zclf_value_size(0x77, NULL, 8) == -1);
     // half float 0x3C00 = 1.0
     zcl_attr_t hf = {.type = 0x38, .val = (const uint8_t *)"\x00\x3C", .len = 2};
     CHECK(zcl_attr_float(&hf, &d) && d == 1.0);
     // builders
     uint8_t out[64]; uint16_t ids[] = {4, 5, 0x4000};
-    size_t n = zcl_build_read(out, sizeof(out), 9, 0, ids, 3);
+    size_t n = zclf_build_read(out, sizeof(out), 9, 0, ids, 3);
     CHECK(n == 9 && out[0] == 0 && out[1] == 9 && out[2] == 0 && out[3] == 4 && out[7] == 0x00 && out[8] == 0x40);
-    n = zcl_build_read(out, sizeof(out), 9, 0x1037, ids, 1);
+    n = zclf_build_read(out, sizeof(out), 9, 0x1037, ids, 1);
     CHECK(n == 7 && out[0] == 0x04 && out[1] == 0x37 && out[2] == 0x10);
     n = zcl_build_config_report(out, sizeof(out), 3, 0, 0x0000, 0x29, 10, 300, 50);
     CHECK(n == 3 + 8 + 2 && out[3] == 0 && out[6] == 0x29 && out[7] == 10 && out[9] == 0x2C && out[10] == 0x01 && out[11] == 50 && out[12] == 0);
@@ -107,7 +107,7 @@ static void test_zcl(void)
     CHECK(n == 11);
     n = zcl_build_default_rsp(out, sizeof(out), 0x18, 0, 0x22, 0x0A, 0);
     CHECK(n == 5 && out[0] == 0x10 && out[1] == 0x22 && out[2] == 0x0B && out[3] == 0x0A && out[4] == 0);
-    uint8_t v = 1; n = zcl_build_write(out, sizeof(out), 1, 0, 0x4003, 0x30, &v, 1);
+    uint8_t v = 1; n = zclf_build_write(out, sizeof(out), 1, 0, 0x4003, 0x30, &v, 1);
     CHECK(n == 7 && out[2] == 2 && out[3] == 0x03 && out[4] == 0x40 && out[5] == 0x30 && out[6] == 1);
 }
 

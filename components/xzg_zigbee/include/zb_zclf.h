@@ -35,14 +35,14 @@ bool zcl_parse_hdr(const uint8_t *p, size_t n, zcl_hdr_t *h);
 // Write header into out; returns header length (3 or 5).
 size_t zcl_put_hdr(uint8_t *out, uint8_t fc, uint16_t manuf, uint8_t tsn, uint8_t cmd);
 // Size of an attribute value of `type` at p (n bytes available). Returns -1 if unknown/short.
-int zcl_value_size(uint8_t type, const uint8_t *p, size_t n);
+int zclf_value_size(uint8_t type, const uint8_t *p, size_t n);
 // Iterate records of a payload (after header). kind: ZCL_CMD_READ_ATTR_RSP (id,status,[type,val]) or ZCL_CMD_REPORT_ATTR (id,type,val).
 // Returns number of records passed to cb, -1 on malformed payload (records before the error were delivered).
 typedef void (*zcl_attr_cb)(const zcl_attr_t *a, void *arg);
 int zcl_parse_attrs(uint8_t kind, const uint8_t *p, size_t n, zcl_attr_cb cb, void *arg);
 // Build complete frames (header + payload). Return length or 0.
-size_t zcl_build_read(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, const uint16_t *ids, uint8_t n_ids);
-size_t zcl_build_write(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, uint16_t id, uint8_t type, const uint8_t *val, uint16_t len);
+size_t zclf_build_read(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, const uint16_t *ids, uint8_t n_ids);
+size_t zclf_build_write(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, uint16_t id, uint8_t type, const uint8_t *val, uint16_t len);
 size_t zcl_build_config_report(uint8_t *out, size_t sz, uint8_t tsn, uint16_t manuf, uint16_t id, uint8_t type, uint16_t min_s, uint16_t max_s, uint64_t change);
 size_t zcl_build_default_rsp(uint8_t *out, size_t sz, uint8_t fc_in, uint16_t manuf, uint8_t tsn, uint8_t cmd, uint8_t status);
 // Value conversion

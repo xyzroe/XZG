@@ -63,7 +63,7 @@ static void send_step(iv_ctx_t *c)
         uint8_t z[16];
         c->basic_tsn = zb_core_tsn();
         // some devices (Xiaomi) reject long reads: after 2 failures ask only for the model
-        size_t n = zcl_build_read(z, sizeof(z), c->basic_tsn, 0, ids, c->retries >= 2 ? 2 : 4);
+        size_t n = zclf_build_read(z, sizeof(z), c->basic_tsn, 0, ids, c->retries >= 2 ? 2 : 4);
         e = zb_core_send_zcl(d, c->basic_ep, ZCL_CLUSTER_BASIC, z, n);
         break;
     }
