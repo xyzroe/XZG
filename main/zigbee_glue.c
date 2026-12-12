@@ -27,6 +27,7 @@ bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen)
 #define TAG "zb_glue"
 
 ZigbeeConfigStruct zbCfg;
+extern MqttConfigStruct mqttCfg; // mqttCfg.homedPrefix: the HOMEd prefix (as in main/mqtt.c)
 
 void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
 {

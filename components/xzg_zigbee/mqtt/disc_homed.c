@@ -189,7 +189,7 @@ cJSON *zb_homed_definition(const zb_device_t *d, const char *base)
     }
     if (!has_expose(&c, "linkQuality")) add_expose(&c, "linkQuality"); // always in our state (§5)
     add_binding(&c, "linkQuality", false, NULL);
-    char avail[128];
+    char avail[160]; // c.dev (128) + "/avail"
     snprintf(avail, sizeof(avail), "%s/avail", c.dev);
     cJSON_AddStringToObject(root, "availabilityTopic", avail);
     cJSON_AddStringToObject(root, "name", d->name[0] ? d->name : ieee);
