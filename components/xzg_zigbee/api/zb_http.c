@@ -374,6 +374,12 @@ static esp_err_t device_cmd(httpd_req_t *req, const char *what, bool on, const c
         const char *op = cJSON_GetStringValue(cJSON_GetObjectItem(b, "op"));
         e = op && zb_api_glue_cmd ? zb_api_glue_cmd(b) : ESP_ERR_INVALID_ARG;
     }
+    else if (strcmp(what, "options") == 0) // {"ieee","options":{"key":value|null}} -> merged into the device options
+    {
+        cJSON_DeleteItemFromObject(b, "op");
+        cJSON_AddStringToObject(b, "op", "options");
+        e = cJSON_IsObject(cJSON_GetObjectItem(b, "options")) && zb_api_glue_cmd ? zb_api_glue_cmd(b) : ESP_ERR_INVALID_ARG;
+    }
     else if (strcmp(what, "set") == 0)
     {
         const cJSON *ep = cJSON_GetObjectItem(b, "ep");

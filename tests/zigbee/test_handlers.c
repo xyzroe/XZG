@@ -210,21 +210,80 @@ static void test_lumi_motion_golden(void)
     zb_device_t dd = { .ieee = 0x00158d000122a8e8ULL, .nwk = 0x2bb0 }, *d = &dd;
     static const uint8_t zcl[] = { 0x18, 0x67, 0x0a, 0x00, 0x00, 0x18, 0x01 };
     const char *props[] = { "occupancy", "lumiData", NULL };
+    uint64_t ie; char k[40];
     g_desc_opt = cJSON_Parse("{\"occupancyResetTimeout\":60}");
-    CHECK(zb_handlers_occupancy_reset_ms(d) == 0);
+    zb_handlers_reset_due(1000, &ie, k, sizeof(k));
+    CHECK(zb_handlers_reset_timeout_ms(d, "occupancy") == 60000);
     CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 1);
     CHECK(cJSON_IsTrue(cJSON_GetObjectItem(d->state, "occupancy")));
-    CHECK(zb_handlers_occupancy_reset_ms(d) == 60000);
-    CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 0); // same value: deduped, timer re-armed by glue
-    CHECK(zb_handlers_occupancy_clear(d) == 1);
-    CHECK(cJSON_IsFalse(cJSON_GetObjectItem(d->state, "occupancy")) && zb_handlers_occupancy_reset_ms(d) == 0);
+    CHECK(zb_handlers_reset_due(60999, &ie, k, sizeof(k)) == 0);
+    CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 0); // same value: deduped, but timer re-armed
+    CHECK(zb_handlers_reset_due(61000, &ie, k, sizeof(k)) == 0);        // re-armed at 60999 -> due 120999
+    CHECK(zb_handlers_reset_due(120999, &ie, k, sizeof(k)) == 1 && ie == d->ieee && !strcmp(k, "occupancy"));
+    CHECK(zb_handlers_reset_apply(d, k));
+    CHECK(cJSON_IsFalse(cJSON_GetObjectItem(d->state, "occupancy")));
+    CHECK(!zb_handlers_reset_apply(d, k)); // already false
     CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 1); // next motion is a change again
+    // restored from flash: still active -> armed by restore
+    zb_handlers_reset_forget(d->ieee);
+    zb_handlers_reset_restore(d);
+    CHECK(zb_handlers_reset_due(200000, &ie, k, sizeof(k)) == 1 && !strcmp(k, "occupancy"));
     cJSON_Delete(g_desc_opt);
     g_desc_opt = cJSON_Parse("{}");
-    CHECK(zb_handlers_occupancy_reset_ms(d) == 0); // no option: no reset
+    CHECK(zb_handlers_reset_timeout_ms(d, "occupancy") == 0); // no option: no reset
+    CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 0);
+    CHECK(zb_handlers_reset_due(900000, &ie, k, sizeof(k)) == 0);
     cJSON_Delete(g_desc_opt);
     g_desc_opt = NULL;
     cJSON_Delete(d->state);
+}
+
+// generic option mechanism (homed): any "<property>ResetTimeout", per-endpoint "<option>_<ep>", device options win
+static void test_generic_options(void)
+{
+    uint64_t ie; char k[40];
+    const uint16_t cl[] = { 0x0500, 0x0B04 };
+    zb_device_t *d = mkdev(2, cl, 2);
+    // IAS vibration (homed ZoneStatus::resetValue) with a USER option only, multi-endpoint key vibration_2
+    static const uint8_t ias[] = { 0x19, 0x05, 0x00, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00 }; // zone status change, alarm1
+    const char *pv[] = { "iasVibration", NULL };
+    d->options = cJSON_Parse("{\"multiEp\":true,\"vibrationResetTimeout\":5,\"vibrationResetTimeout_1\":2}");
+    zb_handlers_reset_due(0, &ie, k, sizeof(k));
+    CHECK(zb_handlers_rx(d, 2, 0x0500, ias, sizeof(ias), pv) > 0);
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItem(d->state, "vibration_2")));
+    CHECK(zb_handlers_rx(d, 1, 0x0500, ias, sizeof(ias), pv) > 0);
+    CHECK(zb_handlers_reset_timeout_ms(d, "vibration_1") == 2000 && zb_handlers_reset_timeout_ms(d, "vibration_2") == 5000);
+    CHECK(zb_handlers_reset_due(2000, &ie, k, sizeof(k)) == 1 && !strcmp(k, "vibration_1") && zb_handlers_reset_apply(d, k));
+    CHECK(zb_handlers_reset_due(4999, &ie, k, sizeof(k)) == 0);
+    CHECK(zb_handlers_reset_due(5000, &ie, k, sizeof(k)) == 1 && !strcmp(k, "vibration_2") && zb_handlers_reset_apply(d, k));
+    CHECK(cJSON_IsFalse(cJSON_GetObjectItem(d->state, "vibration_1")) && cJSON_IsFalse(cJSON_GetObjectItem(d->state, "vibration_2")));
+    // lumiData property timeout resets its occupancy key; warning resets sirenMode to "stop"
+    cJSON_Delete(d->options);
+    d->options = cJSON_Parse("{\"lumiDataResetTimeout\":1,\"warningResetTimeout\":3}");
+    CHECK(zb_handlers_reset_timeout_ms(d, "occupancy") == 1000 && zb_handlers_reset_timeout_ms(d, "sirenMode") == 3000);
+    cJSON_AddStringToObject(d->state, "sirenMode", "fire");
+    cJSON_AddTrueToObject(d->state, "strobe");
+    zb_handlers_reset_restore(d);
+    CHECK(zb_handlers_reset_due(9000, &ie, k, sizeof(k)) == 1 && zb_handlers_reset_apply(d, k));
+    CHECK(zb_handlers_reset_due(9000, &ie, k, sizeof(k)) == 1 && zb_handlers_reset_apply(d, k));
+    CHECK(!strcmp(cJSON_GetStringValue(cJSON_GetObjectItem(d->state, "sirenMode")), "stop") && cJSON_IsFalse(cJSON_GetObjectItem(d->state, "strobe")));
+    // golden: S60 plug style AC voltage report 0x0505 = 2301; description divider 10, user per-endpoint 100 wins
+    static const uint8_t volt[] = { 0x18, 0x01, 0x0a, 0x05, 0x05, 0x21, 0xfd, 0x08 };
+    const char *pe[] = { "voltage", NULL };
+    cJSON_Delete(d->options);
+    d->options = NULL;
+    cJSON_Delete(d->state);
+    d->state = NULL;
+    g_desc_opt = cJSON_Parse("{\"acVoltageDivider\":10}");
+    zb_handlers_rx(d, 1, 0x0B04, volt, sizeof(volt), pe);
+    CHECK(cJSON_GetObjectItem(d->state, "voltage_1") && cJSON_GetObjectItem(d->state, "voltage_1")->valuedouble == 230.1);
+    d->options = cJSON_Parse("{\"acVoltageDivider_1\":100}");
+    zb_handlers_rx(d, 1, 0x0B04, volt, sizeof(volt), pe);
+    CHECK(cJSON_GetObjectItem(d->state, "voltage_1")->valuedouble == 23.01);
+    cJSON_Delete(g_desc_opt);
+    g_desc_opt = NULL;
+    zb_handlers_reset_forget(d->ieee);
+    freedev(d);
 }
 
 static void test_props_tuya_lumi(void)
@@ -495,6 +554,7 @@ int main(void)
     zb_handlers_set_tx(mock_tx);
     zb_handlers_set_desc_opt(mock_desc_opt);
     test_lumi_motion_golden();
+    test_generic_options();
     test_zcl();
     test_zcl_readrsp();
     test_props_common();

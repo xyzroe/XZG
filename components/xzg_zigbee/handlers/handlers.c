@@ -9,6 +9,8 @@ static zb_tx_fn s_tx;
 static zb_desc_opt_fn s_desc_opt;
 static const char *s_cur_key;
 static uint8_t s_tsn = 1;
+static uint8_t s_cur_ep; // endpoint of the frame being parsed: options "<key>_<ep>" win (homed per-endpoint options)
+static void rst_arm(const zb_device_t *d, const char *key, const char *base, uint8_t ep);
 
 void zb_handlers_set_tx(zb_tx_fn fn) { s_tx = fn; }
 void zb_handlers_set_desc_opt(zb_desc_opt_fn fn) { s_desc_opt = fn; }
@@ -40,7 +42,7 @@ zb_prop_fn zb_prop_find(const char *name) { const zb_prop_entry_t *e = prop_entr
 zb_action_fn zb_action_find(const char *name) { const zb_action_entry_t *e = action_entry(name); return e ? e->fn : NULL; }
 
 // ---- options ----
-const cJSON *zbh_opt(const zb_device_t *d, const char *key)
+static const cJSON *opt_raw(const zb_device_t *d, const char *key)
 {
     const cJSON *v = d && d->options ? cJSON_GetObjectItemCaseSensitive(d->options, key) : NULL;
     if (!v && s_desc_opt && d)
@@ -49,6 +51,17 @@ const cJSON *zbh_opt(const zb_device_t *d, const char *key)
         if (o) v = cJSON_GetObjectItemCaseSensitive(o, key);
     }
     return v;
+}
+const cJSON *zbh_opt(const zb_device_t *d, const char *key)
+{
+    if (s_cur_ep)
+    {
+        char k[64];
+        snprintf(k, sizeof(k), "%s_%u", key, s_cur_ep);
+        const cJSON *v = opt_raw(d, k);
+        if (v) return v;
+    }
+    return opt_raw(d, key);
 }
 const cJSON *zbh_opt_sub(const zb_device_t *d, const char *name, const char *key)
 {
@@ -258,6 +271,7 @@ int zb_handlers_rx(zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *
     const char *const *list = props ? props : zb_handlers_generic_props(cluster);
     if (!list) return 0;
     cJSON *tmp = cJSON_CreateObject();
+    s_cur_ep = ep;
     for (; *list; list++)
     {
         const zb_prop_entry_t *e = prop_entry(*list);
@@ -265,6 +279,7 @@ int zb_handlers_rx(zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *
         if (e->cluster != 0xFFFF && e->cluster != cluster) continue;
         e->fn(d, ep, cluster, zcl, len, tmp);
     }
+    s_cur_ep = 0;
     if (!d->state) d->state = cJSON_CreateObject();
     bool sfx = multi_ep(d, cluster);
     int changed = 0;
@@ -283,31 +298,115 @@ int zb_handlers_rx(zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *
             cJSON *v = cJSON_Duplicate(it, true);
             put(d->state, key, v);
         }
+        if (!ev) rst_arm(d, key, it->string, ep);
         it = next;
     }
     cJSON_Delete(tmp);
     return changed;
 }
 
-static bool occ_key(const cJSON *it) { return it->string && !strncmp(it->string, "occupancy", 9) && (!it->string[9] || it->string[9] == '_'); }
+// ---- property reset timers: homed option "<property>ResetTimeout" (seconds) for ANY property (device.cpp
+// setTimeout, updateEndpoints -> resetValue). Every report touching the key re-arms it (zigbee.cpp setTime).
+#define RST_SLOTS 32
+static struct { uint64_t ieee; uint32_t due; char key[32]; } s_rst[RST_SLOTS];
+static uint32_t s_now;
+// homed resetValue() where the property name differs from the state key or the value is not "false"
+typedef struct { const char *prop, *key, *val; } rst_map_t; // val NULL = false
+static const rst_map_t s_rst_map[] = { { "lumiData", "occupancy", NULL }, { "warning", "sirenMode", "stop" }, { "warning", "strobe", NULL }, { NULL, NULL, NULL } };
+static void split_key(const char *k, char *base, size_t bs, uint8_t *ep);
 
-uint32_t zb_handlers_occupancy_reset_ms(const zb_device_t *d)
+static double opt_ep_num(const zb_device_t *d, const char *name, uint8_t ep) // "<name>_<ep>" first (homed per-endpoint options)
 {
-    if (!d || !d->state) return 0;
-    double t = zbh_opt_num(d, "occupancyResetTimeout", 0);
-    if (!(t > 0)) return 0;
+    char k[64];
+    double v;
+    if (ep) { snprintf(k, sizeof(k), "%s_%u", name, ep); if (zbh_num(zbh_opt(d, k), &v)) return v; }
+    return zbh_opt_num(d, name, 0);
+}
+static uint32_t rst_timeout(const zb_device_t *d, const char *base, uint8_t ep)
+{
+    char k[64];
+    snprintf(k, sizeof(k), "%sResetTimeout", base);
+    double t = opt_ep_num(d, k, ep);
+    for (const rst_map_t *m = s_rst_map; !(t > 0) && m->prop; m++)
+        if (!strcmp(m->key, base)) { snprintf(k, sizeof(k), "%sResetTimeout", m->prop); t = opt_ep_num(d, k, ep); }
+    return t > 0 ? (uint32_t)(t * 1000) : 0;
+}
+static const char *rst_val(const char *base)
+{
+    for (const rst_map_t *m = s_rst_map; m->prop; m++)
+        if (!strcmp(m->key, base)) return m->val;
+    return NULL;
+}
+static bool rst_active(const cJSON *v, const char *base) // value is not the reset value yet
+{
+    const char *rv = rst_val(base);
+    if (rv) return cJSON_IsString(v) && strcmp(v->valuestring, rv);
+    return cJSON_IsTrue(v);
+}
+static int rst_find(uint64_t ieee, const char *key)
+{
+    for (int i = 0; i < RST_SLOTS; i++)
+        if (s_rst[i].ieee == ieee && !strcmp(s_rst[i].key, key)) return i;
+    return -1;
+}
+static void rst_arm(const zb_device_t *d, const char *key, const char *base, uint8_t ep)
+{
+    uint32_t ms = rst_timeout(d, base, ep);
+    int i = rst_find(d->ieee, key);
+    if (!ms) { if (i >= 0) s_rst[i].ieee = 0; return; }
+    for (int j = 0; i < 0 && j < RST_SLOTS; j++)
+        if (!s_rst[j].ieee) i = j;
+    if (i < 0) return;
+    s_rst[i].ieee = d->ieee;
+    s_rst[i].due = s_now + ms;
+    snprintf(s_rst[i].key, sizeof(s_rst[i].key), "%s", key);
+}
+uint32_t zb_handlers_reset_timeout_ms(const zb_device_t *d, const char *key)
+{
+    char base[40];
+    uint8_t ep = 0;
+    split_key(key, base, sizeof(base), &ep);
+    return d ? rst_timeout(d, base, ep) : 0;
+}
+void zb_handlers_reset_restore(const zb_device_t *d)
+{
+    if (!d || !d->state) return;
     for (const cJSON *it = d->state->child; it; it = it->next)
-        if (occ_key(it) && cJSON_IsTrue(it)) return (uint32_t)(t * 1000);
+    {
+        char base[40];
+        uint8_t ep = 0;
+        split_key(it->string, base, sizeof(base), &ep);
+        if (rst_active(it, base) && rst_find(d->ieee, it->string) < 0) rst_arm(d, it->string, base, ep);
+    }
+}
+int zb_handlers_reset_due(uint32_t now, uint64_t *ieee, char *key, size_t ks)
+{
+    s_now = now;
+    for (int i = 0; i < RST_SLOTS; i++)
+        if (s_rst[i].ieee && (int32_t)(now - s_rst[i].due) >= 0)
+        {
+            *ieee = s_rst[i].ieee;
+            snprintf(key, ks, "%s", s_rst[i].key);
+            s_rst[i].ieee = 0;
+            return 1;
+        }
     return 0;
 }
-
-int zb_handlers_occupancy_clear(zb_device_t *d)
+bool zb_handlers_reset_apply(zb_device_t *d, const char *key)
 {
-    int n = 0;
-    if (!d || !d->state) return 0;
-    for (cJSON *it = d->state->child; it; it = it->next)
-        if (occ_key(it) && cJSON_IsTrue(it)) { it->type = cJSON_False; n++; }
-    return n;
+    cJSON *v = d && d->state ? cJSON_GetObjectItemCaseSensitive(d->state, key) : NULL;
+    char base[40];
+    uint8_t ep = 0;
+    split_key(key, base, sizeof(base), &ep);
+    if (!v || !rst_active(v, base)) return false;
+    const char *rv = rst_val(base);
+    put(d->state, key, rv ? cJSON_CreateString(rv) : cJSON_CreateFalse());
+    return true;
+}
+void zb_handlers_reset_forget(uint64_t ieee)
+{
+    for (int i = 0; i < RST_SLOTS; i++)
+        if (s_rst[i].ieee == ieee) s_rst[i].ieee = 0;
 }
 
 // key "level_2" -> base "level", ep 2
@@ -359,7 +458,8 @@ int zb_handlers_set(zb_device_t *d, uint8_t ep, const cJSON *values, const char 
         {
             tried++;
             s_cur_key = base;
-            if (found->fn(d, kep ? kep : first_ep(d, found->cluster), it) == 0) sent++;
+            s_cur_ep = kep ? kep : first_ep(d, found->cluster);
+            if (found->fn(d, s_cur_ep, it) == 0) sent++;
         }
         else if (wild) // e.g. tuyaDataPoints: full key ("status_2") is the data point name, ep = default
         {
@@ -368,6 +468,7 @@ int zb_handlers_set(zb_device_t *d, uint8_t ep, const cJSON *values, const char 
             if (wild->fn(d, ep ? ep : first_ep(d, wild->cluster), it) == 0) sent++;
         }
         s_cur_key = NULL;
+        s_cur_ep = 0;
     }
     return tried ? sent : -1;
 }

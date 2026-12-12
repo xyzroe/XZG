@@ -26,10 +26,15 @@ void zb_handlers_set_desc_opt(zb_desc_opt_fn fn);
 // (or option "multiEp":true). Returns the number of keys whose value changed (0 = nothing to publish).
 // Event-like keys ("action", "event", "scene") always count as changed.
 int zb_handlers_rx(zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *zcl, uint16_t len, const char *const *props);
-// occupancy reset (option occupancyResetTimeout, s; homed semantics): ms after which a true "occupancy*" state
-// must fall back to false (0 = no reset / nothing true); zb_handlers_occupancy_clear() sets them false, returns count.
-uint32_t zb_handlers_occupancy_reset_ms(const zb_device_t *d);
-int zb_handlers_occupancy_clear(zb_device_t *d);
+// Property reset timers, homed option "<property>ResetTimeout" (s) for ANY property; "<...>ResetTimeout_<ep>" wins.
+// zb_handlers_rx() re-arms the timer of every non-event key it touched (also unchanged values). The value falls back
+// to the homed resetValue(): false, or "stop" for sirenMode; lumiData/warning timeouts reset occupancy/sirenMode+strobe.
+// Core: every tick call zb_handlers_reset_due(now,...) until 0, then zb_handlers_reset_apply(d, key) -> publish if true.
+uint32_t zb_handlers_reset_timeout_ms(const zb_device_t *d, const char *key); // 0 = no reset option for this key
+void zb_handlers_reset_restore(const zb_device_t *d); // arm keys still active (restored from flash, options changed)
+int zb_handlers_reset_due(uint32_t now, uint64_t *ieee, char *key, size_t ks); // 1 = one expired timer popped
+bool zb_handlers_reset_apply(zb_device_t *d, const char *key);                 // true = value changed
+void zb_handlers_reset_forget(uint64_t ieee);                                  // device removed / options changed
 
 // Apply MQTT/API set {"status":"on","level_2":100}. `actions` = NULL-terminated action names from the
 // description (NULL = generic, chosen by key + clusters). ep: default endpoint (0 = first endpoint

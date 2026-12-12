@@ -16,38 +16,14 @@ static const char *TAG = "zb_glue";
 
 static struct { uint64_t ieee; uint8_t ep, tries; uint32_t due; char json[96]; } s_pend;
 static void sse_state(const zb_device_t *d);
-#define OCC_SLOTS 16
-static struct { uint64_t ieee; uint32_t due; } s_occ[OCC_SLOTS]; // pending occupancy resets (ieee 0 = free)
-
-static void occ_arm(zb_device_t *d)
+static void rst_tick(uint32_t now) // homed "<property>ResetTimeout" for any property (handlers keep the timers)
 {
-    uint32_t ms = zb_handlers_occupancy_reset_ms(d);
-    int fr = -1;
-    for (int i = 0; i < OCC_SLOTS; i++) {
-        if (s_occ[i].ieee == d->ieee) { fr = i; break; }
-        if (!s_occ[i].ieee && fr < 0) fr = i;
-    }
-    if (fr < 0) return;
-    s_occ[fr].ieee = ms ? d->ieee : 0;
-    s_occ[fr].due = zb_ms() + ms;
-}
-
-static bool occ_pending(uint64_t ieee)
-{
-    for (int i = 0; i < OCC_SLOTS; i++)
-        if (s_occ[i].ieee == ieee)
-            return true;
-    return false;
-}
-
-static void occ_tick(uint32_t now)
-{
-    for (int i = 0; i < OCC_SLOTS; i++) {
-        if (!s_occ[i].ieee || (int32_t)(now - s_occ[i].due) < 0) continue;
-        zb_device_t *d = zb_dev_find(s_occ[i].ieee);
-        s_occ[i].ieee = 0;
-        if (d && zb_handlers_occupancy_clear(d) > 0) {
-            zb_trace_ev("%s %04x occupancy reset", d->name, d->nwk);
+    uint64_t ieee;
+    char key[40];
+    while (zb_handlers_reset_due(now, &ieee, key, sizeof(key))) {
+        zb_device_t *d = zb_dev_find(ieee);
+        if (d && !d->removed && zb_handlers_reset_apply(d, key)) {
+            zb_trace_ev("%s %04x %s reset", d->name, d->nwk, key);
             d->st_dirty = true;
             sse_state(d);
             zb_mqtt_publish_device(d, false);
@@ -258,8 +234,6 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
         ZB_LOGI(TAG, "%s cluster %04x configure reporting rsp: 0x%02x%s", d->name, e->cluster, e->len > h.hdr_len ? e->data[h.hdr_len] : 0,
                 e->len > h.hdr_len + 1 ? " (per attribute)" : "");
     int n = zb_handlers_rx(d, e->src_ep, e->cluster, e->data, e->len, props);
-    if (e->cluster == 0x0406 || e->cluster == 0x0500 || e->cluster == 0xFCC0)
-        occ_arm(d); // every motion report restarts the reset timer (also when the value did not change)
     if (n > 0) {
         d->st_dirty = true;
         if (s_pend.ieee == d->ieee)
@@ -377,10 +351,38 @@ static void keep_hashes(void)
 #define STATE_SAVE_MS 60000u
 
 void zb_diag_cmd(const cJSON *j);
+// User device options (homed options.json: user options win over the description). {"op":"options","ieee":..,
+// "options":{"key":value,"gone":null}} merges into d->options (null deletes) and persists it in devdb.
+static void set_options(const cJSON *j)
+{
+    uint64_t ieee = 0;
+    const char *is = cJSON_GetStringValue(cJSON_GetObjectItem(j, "ieee"));
+    const cJSON *o = cJSON_GetObjectItem(j, "options"), *it;
+    zb_device_t *d = is && zb_ieee_parse(is, &ieee) ? zb_dev_find(ieee) : NULL;
+    if (!d || !cJSON_IsObject(o))
+        return;
+    if (!d->options)
+        d->options = cJSON_CreateObject();
+    cJSON_ArrayForEach(it, o) {
+        cJSON_DeleteItemFromObjectCaseSensitive(d->options, it->string);
+        if (!cJSON_IsNull(it))
+            cJSON_AddItemToObject(d->options, it->string, cJSON_Duplicate(it, 1));
+    }
+    ZB_LOGI(TAG, "%s: options updated", d->name);
+    zb_trace_ev("%s %04x options updated", d->name, d->nwk);
+    zb_devdb_save(d);
+    zb_handlers_reset_forget(d->ieee); // new timeouts apply from now on
+    zb_handlers_reset_restore(d);
+    zb_core_notify(d, "updated");
+}
+
 void zb_glue_cmd(const char *json)
 {
     cJSON *j = cJSON_Parse(json);
-    if (j)
+    const char *op = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "op")) : NULL;
+    if (op && !strcmp(op, "options"))
+        set_options(j);
+    else if (j)
         zb_diag_cmd(j);
     cJSON_Delete(j);
 }
@@ -390,7 +392,7 @@ void zb_glue_tick(void) // 100 ms, core task
     zb_mqtt_tick();
     zb_diag_tick();
     uint32_t now = zb_ms();
-    occ_tick(now);
+    rst_tick(now);
     if (s_pend.ieee && (int32_t)(now - s_pend.due) >= 0) {
         zb_device_t *d = zb_dev_find(s_pend.ieee);
         if (d && s_pend.tries++ < 1) {
@@ -412,8 +414,7 @@ void zb_glue_tick(void) // 100 ms, core task
         zb_device_t *d = zb_dev_at(i);
         if (d->removed)
             continue;
-        if (!occ_pending(d->ieee))
-            occ_arm(d); // occupancy=true restored from flash / library loaded later: still falls back
+        zb_handlers_reset_restore(d); // active value restored from flash / library or options loaded later: still falls back
         uint32_t seen = d->seen_ms ? d->seen_ms : s_boot_ms;
         int to = d->options ? cJSON_GetObjectItem(d->options, "availTimeout") ? cJSON_GetObjectItem(d->options, "availTimeout")->valueint : 0 : 0;
         uint32_t lim = to > 0 ? (uint32_t)to * 1000u : (d->rx_on_idle ? AVAIL_MAINS_MS : AVAIL_BATT_MS);
@@ -541,6 +542,8 @@ esp_err_t xzg_zigbee_device_json(uint64_t ieee, cJSON **out)
                 cJSON_AddStringToObject(de, "hash", h);
                 cJSON_AddStringToObject(de, "text", ds->text);
                 cJSON_AddStringToObject(de, "vendor", ds->vendor);
+                if (ds->options)
+                    cJSON_AddItemToObject(*out, "descOptions", cJSON_Duplicate(ds->options, 1));
             }
             cJSON_AddItemToObject(*out, "options", d->options ? cJSON_Duplicate(d->options, 1) : cJSON_CreateObject());
             cJSON_AddBoolToObject(*out, "online", !d->offline);
