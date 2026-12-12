@@ -481,12 +481,12 @@ static void lib_task(void *arg)
             if (idx < 0)
                 break;
             esp_err_t r;
-            if (ram_find(j.hash))
+            if (!L.url[0]) // no library URL = generic mode only (D5), even when a file is cached
+                r = ESP_ERR_INVALID_STATE;
+            else if (ram_find(j.hash))
                 r = ESP_OK;
             else if (zb_neg_has(&L.neg, j.hash, now))
                 r = ESP_ERR_NOT_FOUND;
-            else if (!L.url[0])
-                r = ESP_ERR_INVALID_STATE;
             else {
                 if (zb_ms() - last_req < ZB_LIB_REQ_GAP_S * 1000u)
                     zb_sleep(ZB_LIB_REQ_GAP_S * 1000u);

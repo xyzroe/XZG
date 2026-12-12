@@ -11,6 +11,7 @@
 static const char *TAG = "zb_db";
 static zb_device_t **s_dev;
 static uint16_t s_max, s_n;
+#define ZB_DEVDB_CAP 400 // D10 upper bound of maxDevices
 static char s_dir[64];
 
 void zb_ieee_str(uint64_t ieee, char out[17]) { snprintf(out, 17, "%016llx", (unsigned long long)ieee); }
@@ -51,12 +52,18 @@ static void mkdirs(const char *path)
     mkdir(p, 0755);
 }
 
+void zb_devdb_set_max(uint16_t max_devices)
+{
+    s_max = max_devices < 1 ? 1 : max_devices > ZB_DEVDB_CAP ? ZB_DEVDB_CAP : max_devices;
+}
+
 void zb_devdb_init(const char *dir, uint16_t max_devices)
 {
     snprintf(s_dir, sizeof(s_dir), "%s/dev", dir);
     mkdirs(s_dir);
     s_max = max_devices ? max_devices : 150;
-    s_dev = zb_calloc(s_max, sizeof(*s_dev));
+    s_dev = zb_calloc(ZB_DEVDB_CAP, sizeof(*s_dev)); // capacity for the largest maxDevices: the limit changes live
+
     s_n = 0;
 }
 
@@ -352,7 +359,7 @@ int zb_devdb_load(void)
             ZB_LOGW(TAG, "skip unreadable %s", de->d_name);
             continue;
         }
-        if (s_n >= s_max || zb_dev_find(d->ieee)) {
+        if (s_n >= ZB_DEVDB_CAP || zb_dev_find(d->ieee)) { // known devices stay even above a lowered limit
             zb_dev_free_eps(d);
             if (d->options)
                 cJSON_Delete(d->options);

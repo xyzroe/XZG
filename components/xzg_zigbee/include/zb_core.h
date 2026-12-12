@@ -40,6 +40,7 @@ esp_err_t zb_core_send_zcl(const zb_device_t *d, uint8_t ep, uint16_t cluster, c
 esp_err_t zb_core_save(const zb_device_t *d);
 uint8_t zb_core_permit_left(void);
 esp_err_t zb_permit_join(uint8_t seconds);   // any task; 0 = close
+void zb_core_set_max_devices(uint16_t n);     // live, any task (no new joins above the limit)
 void zb_core_force_new_network(void);        // before xzg_zigbee_start(): discard zbNet, form a new network
 
 // Optional hooks implemented by other lines (weak; NULL when not linked)

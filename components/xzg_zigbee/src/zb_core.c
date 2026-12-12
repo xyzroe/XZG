@@ -292,8 +292,13 @@ static void on_cmd(const zb_evt_t *e)
                     if (!x->desc)
                         x->desc = (struct zb_desc *)zb_lib_get(h);
                     x->lib_state = x->desc ? ZB_LIB_OK : ZB_LIB_GENERIC;
-                } else
+                } else {
+                    if (x->desc) { // generic mode: handlers by cluster
+                        zb_lib_release((const zb_desc_t *)x->desc);
+                        x->desc = NULL;
+                    }
                     x->lib_state = e->nwk == 2 ? ZB_LIB_MISSING : ZB_LIB_GENERIC;
+                }
                 zb_core_notify(x, "library");
             }
         }
@@ -434,3 +439,12 @@ esp_err_t xzg_zigbee_start(const xzg_zigbee_config_t *cfg)
 
 esp_err_t zb_permit_join(uint8_t seconds) { return zb_cmd_post(ZB_CMD_PERMIT, 0, seconds, NULL, 0); }
 void zb_core_force_new_network(void) { c.force_new = true; }
+
+void zb_devdb_set_max(uint16_t max_devices);
+void zb_core_set_max_devices(uint16_t n)
+{
+    zb_core_lock();
+    zb_devdb_set_max(n);
+    c.cfg.max_devices = n;
+    zb_core_unlock();
+}

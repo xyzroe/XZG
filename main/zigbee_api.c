@@ -7,6 +7,8 @@
 #include "access.h"
 #include "zb_http.h"
 #include "zb_adapter.h"
+#include "zb_core.h"
+#include "zb_lib.h"
 #include "esp_log.h"
 
 // Web side of the local coordinator: /api/zigbee/settings is backed by the NVS config of zigbee_glue.c, every
@@ -74,7 +76,12 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
     // reboots by itself about a second after the response, the web UI waits for it to come back.
     *restart = changed_restart_key && (old.zbMode == 1 || n.zbMode == 1);
     if (*restart) schedule_restart();
-    // TODO(glue): libUrl, maxDevices and discovery flags apply live - hand them to a running core (line A).
+    if (old.zbMode == 1 && !*restart) { // live keys (§6)
+        if (strcmp(old.zbLibUrl, n.zbLibUrl))
+            zb_lib_set_url(n.zbLibUrl);
+        if (old.zbMaxDev != n.zbMaxDev)
+            zb_core_set_max_devices(n.zbMaxDev);
+    }
     ESP_LOGI("zb_api", "settings saved, restart=%d", *restart);
     return ESP_OK;
 }
