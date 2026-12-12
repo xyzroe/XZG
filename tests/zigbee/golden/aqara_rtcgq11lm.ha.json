@@ -1,0 +1,81 @@
+{
+	"homeassistant/sensor/00158d000a1b2c3d/battery/config":	{
+		"name":	"battery",
+		"pn":	"Motion sensor battery",
+		"uniq_id":	"zb_00158d000a1b2c3d_battery",
+		"avty":	["XZG-80/status", "XZG-80/zigbee/00158d000a1b2c3d/avail"],
+		"avty_mode":	"all",
+		"dev":	{
+			"ids":	["zb_00158d000a1b2c3d"],
+			"name":	"Motion sensor",
+			"mf":	"LUMI",
+			"mdl":	"lumi.sensor_motion.aq2",
+			"sw":	"1.0.2",
+			"via_device":	"XZG-89F7"
+		},
+		"stat_t":	"XZG-80/zigbee/00158d000a1b2c3d/state",
+		"val_tpl":	"{{ value_json.battery }}",
+		"unit_of_meas":	"%",
+		"dev_cla":	"battery",
+		"stat_cla":	"measurement"
+	},
+	"homeassistant/sensor/00158d000a1b2c3d/illuminance/config":	{
+		"name":	"illuminance",
+		"pn":	"Motion sensor illuminance",
+		"uniq_id":	"zb_00158d000a1b2c3d_illuminance",
+		"avty":	["XZG-80/status", "XZG-80/zigbee/00158d000a1b2c3d/avail"],
+		"avty_mode":	"all",
+		"dev":	{
+			"ids":	["zb_00158d000a1b2c3d"],
+			"name":	"Motion sensor",
+			"mf":	"LUMI",
+			"mdl":	"lumi.sensor_motion.aq2",
+			"sw":	"1.0.2",
+			"via_device":	"XZG-89F7"
+		},
+		"stat_t":	"XZG-80/zigbee/00158d000a1b2c3d/state",
+		"val_tpl":	"{{ value_json.illuminance }}",
+		"unit_of_meas":	"lx",
+		"dev_cla":	"illuminance",
+		"stat_cla":	"measurement"
+	},
+	"homeassistant/binary_sensor/00158d000a1b2c3d/occupancy/config":	{
+		"name":	"occupancy",
+		"pn":	"Motion sensor occupancy",
+		"uniq_id":	"zb_00158d000a1b2c3d_occupancy",
+		"avty":	["XZG-80/status", "XZG-80/zigbee/00158d000a1b2c3d/avail"],
+		"avty_mode":	"all",
+		"dev":	{
+			"ids":	["zb_00158d000a1b2c3d"],
+			"name":	"Motion sensor",
+			"mf":	"LUMI",
+			"mdl":	"lumi.sensor_motion.aq2",
+			"sw":	"1.0.2",
+			"via_device":	"XZG-89F7"
+		},
+		"stat_t":	"XZG-80/zigbee/00158d000a1b2c3d/state",
+		"val_tpl":	"{{ 'ON' if value_json.occupancy in [true, 'on', 1] else 'OFF' }}",
+		"dev_cla":	"occupancy"
+	},
+	"homeassistant/sensor/00158d000a1b2c3d/temperature/config":	{
+		"name":	"temperature",
+		"pn":	"Motion sensor temperature",
+		"uniq_id":	"zb_00158d000a1b2c3d_temperature",
+		"avty":	["XZG-80/status", "XZG-80/zigbee/00158d000a1b2c3d/avail"],
+		"avty_mode":	"all",
+		"dev":	{
+			"ids":	["zb_00158d000a1b2c3d"],
+			"name":	"Motion sensor",
+			"mf":	"LUMI",
+			"mdl":	"lumi.sensor_motion.aq2",
+			"sw":	"1.0.2",
+			"via_device":	"XZG-89F7"
+		},
+		"stat_t":	"XZG-80/zigbee/00158d000a1b2c3d/state",
+		"val_tpl":	"{{ value_json.temperature }}",
+		"unit_of_meas":	"°C",
+		"dev_cla":	"temperature",
+		"stat_cla":	"measurement",
+		"ent_cat":	"diagnostic"
+	}
+}
