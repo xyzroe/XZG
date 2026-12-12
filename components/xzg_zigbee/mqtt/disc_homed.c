@@ -222,17 +222,37 @@ static uint32_t sig_of(const zb_device_t *d)
         ^ ((uint32_t)cJSON_GetArraySize(d->options) * 31u) ^ (ds ? ds->hash * 2654435761u ^ (uint32_t)(uintptr_t)ds->options : 0u);
 }
 
+static void clear(uint64_t ieee);
 void zb_disc_homed_configure(bool enable, const char *prefix)
 {
-    bool was = s_enabled;
-    snprintf(s_prefix, sizeof(s_prefix), "%s", prefix && *prefix ? prefix : "homed");
-    char *slash = strchr(s_prefix, '/'); // custom listens on "<prefix>/custom/#": the prefix is a single level
+    char np[sizeof(s_prefix)];
+    snprintf(np, sizeof(np), "%s", prefix && *prefix ? prefix : "homed");
+    char *slash = strchr(np, '/'); // custom listens on "<prefix>/custom/#": the prefix is a single level
     if (slash) *slash = 0;
-    s_enabled = enable;
-    if (!enable && was)
+    bool moved = strcmp(np, s_prefix) != 0;
+    // disabled or new prefix: drop every retained definition under the OLD prefix first
+    if (s_enabled && (!enable || moved))
         for (int i = 0; i < s_nslots; i++)
-            if (s_slots[i].used && s_slots[i].published) zb_disc_homed_remove(s_slots[i].ieee);
-    if (enable) { s_scan_ms = 0; s_retry_ms = 0; }
+            if (s_slots[i].used && s_slots[i].published) { clear(s_slots[i].ieee); s_slots[i].published = false; }
+    memcpy(s_prefix, np, sizeof(s_prefix));
+    s_enabled = enable;
+    if (enable) { s_scan_ms = 0; s_retry_ms = 0; s_pub_ms = 0; }
+}
+
+// live settings (zbCfg.zbHomedDisc / zbHomedPrefix), polled in the core task like disc_ha's enabled()
+static bool (*s_cfg_en)(void);
+static const char *(*s_cfg_prefix)(void);
+void zb_disc_homed_set_cfg(bool (*en)(void), const char *(*prefix)(void)) { s_cfg_en = en; s_cfg_prefix = prefix; }
+static void poll_cfg(void)
+{
+    if (!s_cfg_en) return;
+    bool en = s_cfg_en();
+    const char *p = s_cfg_prefix ? s_cfg_prefix() : NULL;
+    char np[sizeof(s_prefix)];
+    snprintf(np, sizeof(np), "%s", p && *p ? p : "homed");
+    char *slash = strchr(np, '/');
+    if (slash) *slash = 0;
+    if (en != s_enabled || strcmp(np, s_prefix)) zb_disc_homed_configure(en, np);
 }
 
 void zb_disc_homed_set_io(const zb_mqtt_io_t *io) { s_io = io; }
@@ -291,6 +311,7 @@ static const zb_device_t *dev_find(uint64_t ieee)
 
 void zb_disc_homed_tick(void)
 {
+    poll_cfg();
     if (!s_enabled) return;
     uint32_t t = now();
     if (t - s_scan_ms >= 2000 || t < s_scan_ms) // device scan every 2 s

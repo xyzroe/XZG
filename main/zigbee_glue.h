@@ -17,6 +17,7 @@ typedef struct
   bool zbHaDisc;
   bool zbHomedDisc;
   uint8_t zbTxPower;
+  char zbHomedPrefix[24]; // HOMEd prefix; empty = same as the MQTT page (homedPrefix)
   char zbHaPrefix[32]; // HA discovery prefix; empty = same as the MQTT page (haPrefix)
 } ZigbeeConfigStruct;
 

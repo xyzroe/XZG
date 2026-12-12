@@ -17,6 +17,7 @@
 #define ZB_HOMED_TOPIC_MAX 96  // "<prefix>/custom/zb_<16 hex>"
 
 void zb_disc_homed_configure(bool enable, const char *prefix); // enable/prefix; may be called again (live)
+void zb_disc_homed_set_cfg(bool (*en)(void), const char *(*prefix)(void)); // live enable/prefix getters
 void zb_disc_homed_set_io(const zb_mqtt_io_t *io);             // transport (same io as zb_mqtt)
 void zb_disc_homed_connected(void); // from zb_mqtt_on_connect (MQTT task): re-send every definition
 void zb_disc_homed_tick(void);      // from zb_mqtt_tick (zb core task): device scan + rate-limited publishing

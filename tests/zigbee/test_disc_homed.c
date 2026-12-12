@@ -29,6 +29,10 @@ static int b_pub(const char *topic, const char *data, int len, int qos, int reta
     if (g_npub < MAX_PUB) { snprintf(g_pub[g_npub].topic, sizeof(g_pub[0].topic), "%s", topic); snprintf(g_pub[g_npub].data, sizeof(g_pub[0].data), "%s", data); g_pub[g_npub].t = g_ms; g_pub[g_npub].retain = retain; }
     return g_npub++ < MAX_PUB ? 1 : -1;
 }
+static bool g_cfg_en;
+static const char *g_cfg_prefix = "homed";
+static bool c_en(void) { return g_cfg_en; }
+static const char *c_prefix(void) { return g_cfg_prefix; }
 static const zb_mqtt_io_t IO = {.pub = b_pub, .sub = NULL, .base = b_base, .now_ms = b_ms};
 
 static const char *sv(const cJSON *o, const char *k);
@@ -264,6 +268,29 @@ int main(int argc, char **argv)
     zb_disc_homed_configure(true, "home/garden"); // prefix is one level
     zb_homed_topic(1, topic, sizeof(topic));
     CHECK(!strcmp(topic, "home/custom/zb_0000000000000001"));
+
+    // ---- 7. live settings (getters polled by tick): enable, prefix move, disable
+    reset();
+    plug = mk("a4c1382e4e29ffff", "Plug S60", "SONOFF", "S60ZBTPF", "s60zgbtpf.json", 1, NULL);
+    g_cfg_en = false; g_cfg_prefix = "homed";
+    zb_disc_homed_set_cfg(c_en, c_prefix);
+    zb_disc_homed_tick();
+    CHECK(g_npub == 0); // still off
+    g_cfg_en = true;
+    zb_disc_homed_tick();
+    CHECK(g_npub == 1 && !strcmp(g_pub[0].topic, TP) && g_pub[0].data[0] == '{');
+    for (int i = 0; i < 25; i++) { g_ms += 100; zb_disc_homed_tick(); }
+    CHECK(g_npub == 1);
+    g_cfg_prefix = "home/garden"; // one level: clear the old retained definition, publish under the new prefix
+    zb_disc_homed_tick();
+    CHECK(g_npub == 3 && !strcmp(g_pub[1].topic, TP) && g_pub[1].data[0] == 0 && g_pub[1].retain == 1);
+    CHECK(!strcmp(g_pub[2].topic, "home/custom/zb_a4c1382e4e29ffff") && g_pub[2].data[0] == '{');
+    g_cfg_en = false;
+    zb_disc_homed_tick();
+    CHECK(g_npub == 4 && !strcmp(g_pub[3].topic, "home/custom/zb_a4c1382e4e29ffff") && g_pub[3].data[0] == 0);
+    for (int i = 0; i < 25; i++) { g_ms += 100; zb_disc_homed_tick(); }
+    CHECK(g_npub == 4); // off: silent
+    zb_disc_homed_set_cfg(NULL, NULL);
 
     printf("test_disc_homed: %d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;

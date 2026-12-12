@@ -32,6 +32,9 @@ extern SystemConfigStruct systemCfg;
 static bool disc_ha_enabled(void) { return zbCfg.zbHaDisc; }
 static const char *disc_device_id(void) { return systemCfg.deviceId; } // via_device of every zigbee device
 static const char *disc_ha_prefix(void) { return zbCfg.zbHaPrefix[0] ? zbCfg.zbHaPrefix : mqttCfg.haPrefix; }
+static bool disc_homed_enabled(void) { return zbCfg.zbHomedDisc; }
+// HOMEd prefix; empty = same as the MQTT page (homedPrefix)
+static const char *disc_homed_prefix(void) { return zbCfg.zbHomedPrefix[0] ? zbCfg.zbHomedPrefix : mqttCfg.homedPrefix; }
 static const zb_disc_io_t s_disc_io = {.pub = mqtt_zb_publish, .base = mqtt_base_topic, .ha_prefix = disc_ha_prefix,
                                        .device_id = disc_device_id, .enabled = disc_ha_enabled};
 
@@ -59,6 +62,7 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
     cJSON_AddBoolToObject(o, "zbHomedDisc", c->zbHomedDisc);
     cJSON_AddNumberToObject(o, "zbTxPower", c->zbTxPower);
     cJSON_AddStringToObject(o, "zbHaPrefix", c->zbHaPrefix);
+    cJSON_AddStringToObject(o, "zbHomedPrefix", c->zbHomedPrefix);
 }
 
 // HA discovery prefix: no MQTT wildcards or separators, at most 31 characters
@@ -112,6 +116,9 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     const cJSON *hp = cJSON_GetObjectItem(o, "zbHaPrefix");
     if (cJSON_IsString(hp) && (!hp->valuestring[0] || ha_prefix_ok(hp->valuestring)))
         strlcpy(c->zbHaPrefix, hp->valuestring, sizeof(c->zbHaPrefix));
+    const cJSON *mp = cJSON_GetObjectItem(o, "zbHomedPrefix"); // same rules, single topic level, <= 23 chars
+    if (cJSON_IsString(mp) && (!mp->valuestring[0] || (ha_prefix_ok(mp->valuestring) && strlen(mp->valuestring) < sizeof(c->zbHomedPrefix))))
+        strlcpy(c->zbHomedPrefix, mp->valuestring, sizeof(c->zbHomedPrefix));
 }
 
 void saveZigbeeConfig(const ZigbeeConfigStruct *c)
@@ -142,7 +149,7 @@ void zigbee_glue_start(void)
     zb_mqtt_set_io(&io);
     zb_disc_set_io(&s_disc_io);
     zb_disc_homed_set_io(&io); // HOMEd Custom device definitions (mqtt/disc_homed.c), prefix = mqttCfg.homedPrefix
-    zb_disc_homed_configure(zbCfg.zbHomedDisc, mqttCfg.homedPrefix);
+    zb_disc_homed_set_cfg(disc_homed_enabled, disc_homed_prefix); // live: polled in the core task
     xzg_zigbee_config_t c = {
         .adapter = (zb_adapter_type_t)zbCfg.zbAdapter,
         .transport = {.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud},
