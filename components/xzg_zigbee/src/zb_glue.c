@@ -57,9 +57,25 @@ static void bind_report(zb_device_t *d)
     const zb_desc_t *ds = (const zb_desc_t *)d->desc;
     zb_adapter_info_t in;
     const zb_adapter_ops_t *a = zb_core_adapter();
-    if (!ds || !d->rx_on_idle || a->get_info(&in) != ESP_OK)
-        return; // sleepy devices: stage 2b (on their next message)
+    if (a->get_info(&in) != ESP_OK)
+        return;
     uint8_t b[32];
+    if (!ds) { // generic mode: bind the known in-clusters, report On/Off changes
+        static const uint16_t gc[] = {0x0001, 0x0006, 0x0008, 0x0300, 0x0402, 0x0403, 0x0405, 0x0406, 0x0500, 0x0702, 0x0B04};
+        for (int k = 0; k < d->n_ep; k++)
+            for (int j = 0; j < d->ep[k].n_in; j++)
+                for (size_t g = 0; g < sizeof(gc) / sizeof(gc[0]); g++)
+                    if (d->ep[k].in[j] == gc[g] && d->ep[k].profile == 0x0104) {
+                        uint16_t n = zdo_build_bind(b, d->ieee, d->ep[k].ep, gc[g], in.ieee, 1);
+                        esp_err_t e = a->send_zdo(d->nwk, 0x0021, b, n);
+                        ZB_LOGI(TAG, "%s generic bind ep %u cluster %04x: %s", d->name, d->ep[k].ep, gc[g], esp_err_to_name(e));
+                        if (gc[g] == 0x0006) {
+                            uint8_t z[] = {0x00, zb_core_tsn(), 0x06, 0x00, 0x00, 0x00, 0x10, 0, 0, 0x58, 0x02};
+                            zb_core_send_zcl(d, d->ep[k].ep, 0x0006, z, sizeof(z));
+                        }
+                    }
+        return;
+    }
     for (uint16_t i = 0; i < ds->n_bind; i++) {
         uint16_t n = zdo_build_bind(b, d->ieee, ds->bind[i].ep, ds->bind[i].c, in.ieee, 1);
         esp_err_t e = a->send_zdo(d->nwk, 0x0021, b, n);
@@ -86,7 +102,7 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
 {
     if (e->profile != 0x0104 && e->profile != 0xC05E)
         return;
-    if (!d->bound && d->lib_state == ZB_LIB_OK && d->interview == ZB_IV_DONE) {
+    if (!d->bound && (d->lib_state == ZB_LIB_OK || d->lib_state == ZB_LIB_GENERIC || d->lib_state == ZB_LIB_MISSING) && d->interview == ZB_IV_DONE) {
         d->bound = true; // first message after boot/library: (re)apply bindings + reporting
         bind_report(d);
     }
@@ -123,10 +139,12 @@ void zb_hook_device_event(const zb_device_t *cd, const char *event)
         zb_mqtt_publish_avail(d->ieee, true);
     if (!strcmp(event, "interviewFinished"))
         keep_hashes();
+    if (!strcmp(event, "interviewFinished"))
+        d->bound = false; // (re)interview: bindings/reporting again once the library answered
     if (!strcmp(event, "library")) {
         if (d->lib_state == ZB_LIB_MISSING)
             zb_mqtt_publish_event("libraryMissing", d->ieee);
-        if (d->lib_state == ZB_LIB_OK && d->interview == ZB_IV_DONE && d->active && !d->bound) {
+        if (d->lib_state != ZB_LIB_PENDING && d->interview == ZB_IV_DONE && d->active && !d->bound) {
             d->bound = true; // network is up: the device is active only after we heard it
             bind_report(d);
         }
@@ -148,7 +166,7 @@ void zb_hook_status(void)
         zb_device_t *d = zb_dev_at(i);
         if (d->bound || d->interview != ZB_IV_DONE || !d->rx_on_idle)
             continue;
-        if (d->lib_state == ZB_LIB_OK) {
+        if (d->lib_state != ZB_LIB_PENDING && d->lib_state != ZB_LIB_NONE) {
             d->bound = true;
             bind_report(d);
         }
@@ -298,8 +316,8 @@ esp_err_t zb_core_permit_join(uint8_t seconds, uint64_t ieee)
 esp_err_t zb_core_rename(uint64_t ieee, const char *name) { return zb_cmd_post(ZB_CMD_RENAME, ieee, 0, name, strlen(name)); }
 esp_err_t zb_core_remove(uint64_t ieee, bool force)
 {
-    (void)force; // TODO stage 2: force = drop without leave (core reads evt.tsn)
-    return zb_cmd_post(ZB_CMD_REMOVE, ieee, 0, NULL, 0);
+    zb_evt_t e = {.type = ZB_EVT_CMD, .status = ZB_CMD_REMOVE, .ieee = ieee, .tsn = force}; // tsn = force: no leave
+    return zb_core_post(&e);
 }
 esp_err_t zb_core_reinterview(uint64_t ieee) { return zb_cmd_post(ZB_CMD_REINTERVIEW, ieee, 0, NULL, 0); }
 esp_err_t zb_core_set_values(uint64_t ieee, uint8_t ep, const cJSON *values)
