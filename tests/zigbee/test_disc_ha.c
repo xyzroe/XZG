@@ -236,7 +236,7 @@ static void test_content(void)
     CHECK(c && !strcmp(cJSON_GetObjectItem(c, "stat_cla")->valuestring, "total_increasing"));
     snprintf(t, sizeof(t), "%s/select/%s/powerOnStatus/config", s_prefix, s_golden[0].ieee);
     c = cJSON_GetObjectItem(o, t);
-    CHECK(c && cJSON_GetArraySize(cJSON_GetObjectItem(c, "opt")) == 4 && !strcmp(cJSON_GetArrayItem(cJSON_GetObjectItem(c, "opt"), 3)->valuestring, "previous"));
+    CHECK(c && cJSON_GetArraySize(cJSON_GetObjectItem(c, "ops")) == 4 && !strcmp(cJSON_GetArrayItem(cJSON_GetObjectItem(c, "ops"), 3)->valuestring, "previous"));
     snprintf(t, sizeof(t), "%s/number/%s/currentLow/config", s_prefix, s_golden[0].ieee);
     c = cJSON_GetObjectItem(o, t);
     CHECK(c && cJSON_GetObjectItem(c, "min")->valuedouble == 0.1 && cJSON_GetObjectItem(c, "max")->valuedouble == 17 && cJSON_GetObjectItem(c, "step")->valuedouble == 0.1);

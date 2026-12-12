@@ -42,7 +42,7 @@
 		"stat_t":	"XZG-80/zigbee/00124b0012a0b1c2/state",
 		"val_tpl":	"{{ value_json.powerOnStatus }}",
 		"cmd_t":	"XZG-80/zigbee/00124b0012a0b1c2/set/powerOnStatus",
-		"opt":	["off", "on", "toggle", "previous"]
+		"ops":	["off", "on", "toggle", "previous"]
 	},
 	"homeassistant/sensor/00124b0012a0b1c2/energy/config":	{
 		"name":	"energy",

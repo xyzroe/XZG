@@ -490,7 +490,7 @@ static cJSON *emit(const zb_ha_ctx_t *c, const zb_device_t *d, const zb_expose_t
             tpl(o, "val_tpl", T_VALUE, key);
             cJSON_AddStringToObject(o, "cmd_t", set_topic(c, d, key, sk2));
         }
-        cJSON_AddItemToObject(o, "opt", opts);
+        cJSON_AddItemToObject(o, "ops", opts);
     }
     else if (k == K_NUMBER)
     {
