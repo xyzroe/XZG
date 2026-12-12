@@ -1,4 +1,6 @@
+#include "sdkconfig.h"
 #include "mqtt.h"
+#include "zigbee_glue.h"
 #include "config.h"
 #include "chip.h"
 #include "uarts.h"
@@ -73,6 +75,23 @@ bool mqtt_publish_log(const char *topic, const char *data, int len)
 }
 
 const char *mqtt_base_topic(void) { return mqttCfg.topic; }
+
+int mqtt_zb_publish(const char *topic, const char *data, int len, int qos, int retain)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    if (c == NULL || !vars.mqttConn || s_suspended)
+        return -1;
+    int id = esp_mqtt_client_publish(c, topic, data, len, qos, retain);
+    if (id >= 0)
+        s_pub_count++;
+    return id;
+}
+
+int mqtt_zb_subscribe(const char *topic, int qos)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    return (c == NULL || !vars.mqttConn) ? -1 : esp_mqtt_client_subscribe(c, topic, qos);
+}
 
 void mqtt_stats(mqtt_stats_t *out)
 {
@@ -337,6 +356,9 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             s_discovery_sent = true;
         }
         publish_update(true);
+#if CONFIG_XZG_ZIGBEE
+        zigbee_mqtt_connected(); // T/zigbee/... (components/xzg_zigbee)
+#endif
         if (mqttCfg.homed && !s_homed_sent)
         {
             publish_homed_discovery(client);
@@ -356,6 +378,11 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                 publish_discovery(client); // HA restarted: re-announce
             }
         }
+#if CONFIG_XZG_ZIGBEE
+        else if (zigbee_mqtt_data(event->topic, event->topic_len, event->data, event->data_len))
+        {
+        }
+#endif
         else
         {
             handle_cmd(event);

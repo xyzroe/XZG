@@ -16,7 +16,7 @@
 static const char *TAG = "zb_tcp";
 static int s_fd = -1;
 
-static esp_err_t tcp_open(const zb_transport_cfg_t *c)
+static esp_err_t zbt_open(const zb_transport_cfg_t *c)
 {
     char host[64];
     const char *u = c->url;
@@ -69,7 +69,7 @@ static esp_err_t tcp_open(const zb_transport_cfg_t *c)
     return ESP_OK;
 }
 
-static int tcp_read(uint8_t *buf, size_t len, uint32_t ms)
+static int zbt_read(uint8_t *buf, size_t len, uint32_t ms)
 {
     if (s_fd < 0)
         return -1;
@@ -86,7 +86,7 @@ static int tcp_read(uint8_t *buf, size_t len, uint32_t ms)
     return n > 0 ? n : -1;
 }
 
-static int tcp_write(const uint8_t *buf, size_t len)
+static int zbt_write(const uint8_t *buf, size_t len)
 {
     if (s_fd < 0)
         return -1;
@@ -100,14 +100,14 @@ static int tcp_write(const uint8_t *buf, size_t len)
     return (int)o;
 }
 
-static void tcp_close(void)
+static void zbt_close(void)
 {
     if (s_fd >= 0)
         close(s_fd);
     s_fd = -1;
 }
 
-const zb_transport_t zb_transport_tcp = {"tcp", tcp_open, tcp_read, tcp_write, tcp_close};
+const zb_transport_t zb_transport_tcp = {"tcp", zbt_open, zbt_read, zbt_write, zbt_close};
 
 const zb_transport_t *zb_transport_for(const zb_transport_cfg_t *c)
 {

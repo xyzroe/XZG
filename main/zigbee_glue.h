@@ -27,5 +27,7 @@ void loadZigbeeConfig(ZigbeeConfigStruct *c);
 void saveZigbeeConfig(const ZigbeeConfigStruct *c);
 
 void zigbee_glue_start(void);       // after network + MQTT; no-op when zbMode == 0
-bool zigbee_glue_owns_uart(int n);  // n = 1|2; true: uarts.c must not start a bridge on it
+bool zigbee_glue_owns_uart(int n); // n = 1|2; true: uarts.c must not start a bridge on it
+void zigbee_mqtt_connected(void);                                              // main/mqtt.c on connect
+bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen); // true = consumed
 cJSON *zigbee_status_json(void);

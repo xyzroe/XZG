@@ -146,7 +146,7 @@ static int file_read(const char *path, char *buf, size_t cap)
 
 static bool file_write(const char *path, const char *buf, size_t len)
 {
-    char tmp[80];
+    char tmp[96];
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     FILE *f = fopen(tmp, "wb");
     if (!f)

@@ -40,7 +40,7 @@ bool zb_ieee_parse(const char *s, uint64_t *out)
 
 static void mkdirs(const char *path)
 {
-    char p[96];
+    char p[112];
     snprintf(p, sizeof(p), "%s", path);
     for (char *c = p + 1; *c; c++)
         if (*c == '/') {
@@ -150,7 +150,7 @@ static void path_for(uint64_t ieee, char *p, size_t n, const char *suffix)
 
 void zb_devdb_remove(zb_device_t *d)
 {
-    char p[96];
+    char p[112];
     path_for(d->ieee, p, sizeof(p), "");
     unlink(p);
     for (int i = 0; i < s_n; i++)
@@ -332,13 +332,15 @@ int zb_devdb_load(void)
     if (!dir)
         return 0;
     struct dirent *de;
-    char p[96];
+    char p[112];
     int bad = 0;
     while ((de = readdir(dir))) {
         size_t l = strlen(de->d_name);
         if (l < 6 || strcmp(de->d_name + l - 5, ".json"))
             continue;
-        snprintf(p, sizeof(p), "%s/%s", s_dir, de->d_name);
+        if (l > 40)
+            continue;
+        snprintf(p, sizeof(p), "%s/%.40s", s_dir, de->d_name);
         zb_device_t *d = load_file(p);
         if (!d) {
             bad++;

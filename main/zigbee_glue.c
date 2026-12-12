@@ -6,6 +6,22 @@
 #include <stdlib.h>
 #include "config.h"
 #include "xzg_zigbee.h"
+#include "zb_mqtt.h"
+#include "mqtt.h"
+#include "esp_timer.h"
+
+static uint32_t glue_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
+
+void zigbee_mqtt_connected(void)
+{
+    if (zbCfg.zbMode)
+        zb_mqtt_on_connect();
+}
+
+bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen)
+{
+    return zbCfg.zbMode && zb_mqtt_on_data(topic, tlen, data, dlen);
+}
 
 #define TAG "zb_glue"
 
@@ -83,8 +99,22 @@ void zigbee_glue_start(void)
 {
     if (!zbCfg.zbMode)
         return;
-    // TODO(line A): fill xzg_zigbee_config_t from zbCfg + UartConfig and call xzg_zigbee_start()
-    ESP_LOGW(TAG, "local coordinator not implemented yet");
+    if (zbCfg.zbUart != 0) {
+        ESP_LOGW(TAG, "UART transport is stage 2, only tcp:// (zbUart=0) for now");
+        return;
+    }
+    static const zb_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic, .now_ms = glue_ms};
+    zb_mqtt_set_io(&io);
+    xzg_zigbee_config_t c = {
+        .adapter = (zb_adapter_type_t)zbCfg.zbAdapter,
+        .transport = {.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud},
+        .channel = zbCfg.zbChannel,
+        .lib_url = zbCfg.zbLibUrl,
+        .max_devices = zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150,
+        .ha_disc = zbCfg.zbHaDisc,
+    };
+    esp_err_t e = xzg_zigbee_start(&c);
+    ESP_LOGI(TAG, "local coordinator %s: %s", zbCfg.zbUrl, esp_err_to_name(e));
 }
 
 bool zigbee_glue_owns_uart(int n)
