@@ -15,6 +15,45 @@
 static const char *TAG = "zb_glue";
 
 static struct { uint64_t ieee; uint8_t ep, tries; uint32_t due; char json[96]; } s_pend;
+static void sse_state(const zb_device_t *d);
+#define OCC_SLOTS 16
+static struct { uint64_t ieee; uint32_t due; } s_occ[OCC_SLOTS]; // pending occupancy resets (ieee 0 = free)
+
+static void occ_arm(zb_device_t *d)
+{
+    uint32_t ms = zb_handlers_occupancy_reset_ms(d);
+    int fr = -1;
+    for (int i = 0; i < OCC_SLOTS; i++) {
+        if (s_occ[i].ieee == d->ieee) { fr = i; break; }
+        if (!s_occ[i].ieee && fr < 0) fr = i;
+    }
+    if (fr < 0) return;
+    s_occ[fr].ieee = ms ? d->ieee : 0;
+    s_occ[fr].due = zb_ms() + ms;
+}
+
+static bool occ_pending(uint64_t ieee)
+{
+    for (int i = 0; i < OCC_SLOTS; i++)
+        if (s_occ[i].ieee == ieee)
+            return true;
+    return false;
+}
+
+static void occ_tick(uint32_t now)
+{
+    for (int i = 0; i < OCC_SLOTS; i++) {
+        if (!s_occ[i].ieee || (int32_t)(now - s_occ[i].due) < 0) continue;
+        zb_device_t *d = zb_dev_find(s_occ[i].ieee);
+        s_occ[i].ieee = 0;
+        if (d && zb_handlers_occupancy_clear(d) > 0) {
+            zb_trace_ev("%s %04x occupancy reset", d->name, d->nwk);
+            d->st_dirty = true;
+            sse_state(d);
+            zb_mqtt_publish_device(d, false);
+        }
+    }
+}
 static uint32_t s_boot_ms;
 static void keep_hashes(void);
 static void read_scaling(zb_device_t *d);
@@ -217,6 +256,8 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
         ZB_LOGI(TAG, "%s cluster %04x configure reporting rsp: 0x%02x%s", d->name, e->cluster, e->len > h.hdr_len ? e->data[h.hdr_len] : 0,
                 e->len > h.hdr_len + 1 ? " (per attribute)" : "");
     int n = zb_handlers_rx(d, e->src_ep, e->cluster, e->data, e->len, props);
+    if (e->cluster == 0x0406 || e->cluster == 0x0500 || e->cluster == 0xFCC0)
+        occ_arm(d); // every motion report restarts the reset timer (also when the value did not change)
     if (n > 0) {
         d->st_dirty = true;
         if (s_pend.ieee == d->ieee)
@@ -347,6 +388,7 @@ void zb_glue_tick(void) // 100 ms, core task
     zb_mqtt_tick();
     zb_diag_tick();
     uint32_t now = zb_ms();
+    occ_tick(now);
     if (s_pend.ieee && (int32_t)(now - s_pend.due) >= 0) {
         zb_device_t *d = zb_dev_find(s_pend.ieee);
         if (d && s_pend.tries++ < 1) {
@@ -368,6 +410,8 @@ void zb_glue_tick(void) // 100 ms, core task
         zb_device_t *d = zb_dev_at(i);
         if (d->removed)
             continue;
+        if (!occ_pending(d->ieee))
+            occ_arm(d); // occupancy=true restored from flash / library loaded later: still falls back
         uint32_t seen = d->seen_ms ? d->seen_ms : s_boot_ms;
         int to = d->options ? cJSON_GetObjectItem(d->options, "availTimeout") ? cJSON_GetObjectItem(d->options, "availTimeout")->valueint : 0 : 0;
         uint32_t lim = to > 0 ? (uint32_t)to * 1000u : (d->rx_on_idle ? AVAIL_MAINS_MS : AVAIL_BATT_MS);

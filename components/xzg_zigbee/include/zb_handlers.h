@@ -26,6 +26,10 @@ void zb_handlers_set_desc_opt(zb_desc_opt_fn fn);
 // (or option "multiEp":true). Returns the number of keys whose value changed (0 = nothing to publish).
 // Event-like keys ("action", "event", "scene") always count as changed.
 int zb_handlers_rx(zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *zcl, uint16_t len, const char *const *props);
+// occupancy reset (option occupancyResetTimeout, s; homed semantics): ms after which a true "occupancy*" state
+// must fall back to false (0 = no reset / nothing true); zb_handlers_occupancy_clear() sets them false, returns count.
+uint32_t zb_handlers_occupancy_reset_ms(const zb_device_t *d);
+int zb_handlers_occupancy_clear(zb_device_t *d);
 
 // Apply MQTT/API set {"status":"on","level_2":100}. `actions` = NULL-terminated action names from the
 // description (NULL = generic, chosen by key + clusters). ep: default endpoint (0 = first endpoint

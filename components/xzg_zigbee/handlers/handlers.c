@@ -289,6 +289,27 @@ int zb_handlers_rx(zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *
     return changed;
 }
 
+static bool occ_key(const cJSON *it) { return it->string && !strncmp(it->string, "occupancy", 9) && (!it->string[9] || it->string[9] == '_'); }
+
+uint32_t zb_handlers_occupancy_reset_ms(const zb_device_t *d)
+{
+    if (!d || !d->state) return 0;
+    double t = zbh_opt_num(d, "occupancyResetTimeout", 0);
+    if (!(t > 0)) return 0;
+    for (const cJSON *it = d->state->child; it; it = it->next)
+        if (occ_key(it) && cJSON_IsTrue(it)) return (uint32_t)(t * 1000);
+    return 0;
+}
+
+int zb_handlers_occupancy_clear(zb_device_t *d)
+{
+    int n = 0;
+    if (!d || !d->state) return 0;
+    for (cJSON *it = d->state->child; it; it = it->next)
+        if (occ_key(it) && cJSON_IsTrue(it)) { it->type = cJSON_False; n++; }
+    return n;
+}
+
 // key "level_2" -> base "level", ep 2
 static void split_key(const char *k, char *base, size_t bs, uint8_t *ep)
 {

@@ -203,6 +203,30 @@ static void test_props_common(void)
     freedev(d);
 }
 
+// golden: real report of Aqara RTCGQ01LM (lumi.sensor_motion, nwk 2bb0) captured on S3 .80 2026-12-12 20:39:54
+// MT< 4481 ...0604b02b0101...07 18670a00001801...: ZCL 18 67 0a 0000 18 01 (occupancy bitmap8 = 1)
+static void test_lumi_motion_golden(void)
+{
+    zb_device_t dd = { .ieee = 0x00158d000122a8e8ULL, .nwk = 0x2bb0 }, *d = &dd;
+    static const uint8_t zcl[] = { 0x18, 0x67, 0x0a, 0x00, 0x00, 0x18, 0x01 };
+    const char *props[] = { "occupancy", "lumiData", NULL };
+    g_desc_opt = cJSON_Parse("{\"occupancyResetTimeout\":60}");
+    CHECK(zb_handlers_occupancy_reset_ms(d) == 0);
+    CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 1);
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItem(d->state, "occupancy")));
+    CHECK(zb_handlers_occupancy_reset_ms(d) == 60000);
+    CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 0); // same value: deduped, timer re-armed by glue
+    CHECK(zb_handlers_occupancy_clear(d) == 1);
+    CHECK(cJSON_IsFalse(cJSON_GetObjectItem(d->state, "occupancy")) && zb_handlers_occupancy_reset_ms(d) == 0);
+    CHECK(zb_handlers_rx(d, 1, 0x0406, zcl, sizeof(zcl), props) == 1); // next motion is a change again
+    cJSON_Delete(g_desc_opt);
+    g_desc_opt = cJSON_Parse("{}");
+    CHECK(zb_handlers_occupancy_reset_ms(d) == 0); // no option: no reset
+    cJSON_Delete(g_desc_opt);
+    g_desc_opt = NULL;
+    cJSON_Delete(d->state);
+}
+
 static void test_props_tuya_lumi(void)
 {
     static const uint16_t cl[] = { 0 };
@@ -470,6 +494,7 @@ int main(void)
 {
     zb_handlers_set_tx(mock_tx);
     zb_handlers_set_desc_opt(mock_desc_opt);
+    test_lumi_motion_golden();
     test_zcl();
     test_zcl_readrsp();
     test_props_common();
