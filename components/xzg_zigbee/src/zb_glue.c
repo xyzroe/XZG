@@ -8,6 +8,8 @@
 #include "zb_lib.h"
 #include "zb_mqtt.h"
 #include "../core/zb_port.h"
+#include "../core/zb_core_int.h"
+#include "zb_zclf.h"
 
 static const char *TAG = "zb_glue";
 
@@ -44,11 +46,46 @@ static int tx(const zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t 
     return zb_core_send_zcl(d, ep, cluster, zcl, len) == ESP_OK ? 0 : -1;
 }
 
+
+// ---------------------------------------------------------------- stage 2: bind + configure reporting from the description
+static void bind_report(zb_device_t *d)
+{
+    const zb_desc_t *ds = (const zb_desc_t *)d->desc;
+    zb_adapter_info_t in;
+    const zb_adapter_ops_t *a = zb_core_adapter();
+    if (!ds || !d->rx_on_idle || a->get_info(&in) != ESP_OK)
+        return; // sleepy devices: stage 2b (on their next message)
+    uint8_t b[32];
+    for (uint16_t i = 0; i < ds->n_bind; i++) {
+        uint16_t n = zdo_build_bind(b, d->ieee, ds->bind[i].ep, ds->bind[i].c, in.ieee, 1);
+        esp_err_t e = a->send_zdo(d->nwk, 0x0021, b, n);
+        ZB_LOGI(TAG, "%s bind ep %u cluster %04x: %s", d->name, ds->bind[i].ep, ds->bind[i].c, esp_err_to_name(e));
+    }
+    for (uint16_t i = 0; i < ds->n_rep; i++) {
+        const zb_lib_rep_t *r = &ds->rep[i];
+        uint8_t z[24], *p = z;
+        *p++ = 0x00; *p++ = zb_core_tsn(); *p++ = 0x06; // configure reporting
+        *p++ = 0x00; *p++ = r->a; *p++ = r->a >> 8; *p++ = r->t;
+        *p++ = r->min; *p++ = r->min >> 8; *p++ = r->max; *p++ = r->max >> 8;
+        int vs = zclf_value_size(r->t, NULL, 8);
+        if (vs > 0 && vs <= 8) { // analog types carry a reportable change
+            for (int k = 0; k < vs; k++)
+                *p++ = (uint8_t)(((uint32_t)r->ch) >> (8 * (k < 4 ? k : 3)));
+        }
+        esp_err_t e = zb_core_send_zcl(d, r->ep, r->c, z, p - z);
+        ZB_LOGI(TAG, "%s report ep %u %04x/%04x min %u max %u: %s", d->name, r->ep, r->c, r->a, r->min, r->max, esp_err_to_name(e));
+    }
+}
+
 // ---------------------------------------------------------------- hooks from the core
 void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
 {
     if (e->profile != 0x0104 && e->profile != 0xC05E)
         return;
+    if (!d->bound && d->lib_state == ZB_LIB_OK && d->interview == ZB_IV_DONE) {
+        d->bound = true; // first message after boot/library: (re)apply bindings + reporting
+        bind_report(d);
+    }
     const char *buf[ZB_LIB_MAX_REF + 1];
     const char *const *props = names_for(d, e->src_ep, false, buf, ZB_LIB_MAX_REF + 1);
     int n = zb_handlers_rx(d, e->src_ep, e->cluster, e->data, e->len, props);
@@ -73,11 +110,42 @@ void zb_hook_device_event(const zb_device_t *cd, const char *event)
     if (!strcmp(event, "library")) {
         if (d->lib_state == ZB_LIB_MISSING)
             zb_mqtt_publish_event("libraryMissing", d->ieee);
+        if (d->lib_state == ZB_LIB_OK && d->interview == ZB_IV_DONE && d->active && !d->bound) {
+            d->bound = true; // network is up: the device is active only after we heard it
+            bind_report(d);
+        }
         ZB_LOGI(TAG, "%s: library %s", d->name, d->lib_state == ZB_LIB_OK ? "ok" : d->lib_state == ZB_LIB_MISSING ? "missing" : "generic");
     }
 }
 
-void zb_hook_status(void) { zb_mqtt_publish_status(); }
+void zb_hook_status(void)
+{
+    zb_mqtt_publish_status();
+    cJSON *st = xzg_zigbee_status_json();
+    const cJSON *v = cJSON_GetObjectItem(st, "state");
+    bool up = cJSON_IsString(v) && !strcmp(v->valuestring, "up");
+    cJSON_Delete(st);
+    if (!up)
+        return;
+    // network (re)started: mains devices get bindings/reporting again and a poll of their state (stage 2)
+    for (int i = 0; i < zb_dev_count(); i++) {
+        zb_device_t *d = zb_dev_at(i);
+        if (d->bound || d->interview != ZB_IV_DONE || !d->rx_on_idle)
+            continue;
+        if (d->lib_state == ZB_LIB_OK) {
+            d->bound = true;
+            bind_report(d);
+        }
+        for (int k = 0; k < d->n_ep; k++) // poll On/Off so that state is complete after a reboot
+            for (int j = 0; j < d->ep[k].n_in; j++)
+                if (d->ep[k].in[j] == 0x0006) {
+                    static const uint16_t ids[] = {0x0000};
+                    uint8_t z[8];
+                    size_t n = zclf_build_read(z, sizeof(z), zb_core_tsn(), 0, ids, 1);
+                    zb_core_send_zcl(d, d->ep[k].ep, 0x0006, z, n);
+                }
+    }
+}
 
 void zb_glue_set(zb_device_t *d, uint8_t ep, const char *json)
 {
