@@ -20,3 +20,8 @@ $(B)/harness: harness.c $(CORE) | $(B)
 	$(CC) $(HCFLAGS) -o $@ $^ -lm
 harness: $(B)/harness
 .PHONY: harness
+
+$(B)/test_libclient: test_libclient.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c port_posix.c $(CJ)/cJSON.c | $(B)
+	$(CC) $(HCFLAGS) -o $@ $^ -lm
+libclient: $(B)/test_libclient
+.PHONY: libclient

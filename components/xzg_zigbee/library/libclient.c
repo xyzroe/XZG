@@ -6,6 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <dirent.h>
+#include <strings.h>
+#include <time.h>
+#include <utime.h>
 #include "zb_lib.h"
 #include "../core/zb_port.h"
 
@@ -40,16 +44,23 @@ static struct {
     zb_neg_t neg;
     uint32_t reqs;
     zb_lib_cond_t cond;
+    uint32_t *index; // sorted hashes of index.json, NULL = unknown (no filtering)
+    int index_n, schema;
+    uint32_t index_due, reval_gen, reval_done[64];
+    int n_reval_done;
+    uint32_t keep[ZB_LIB_KEEP_MAX];
+    size_t n_keep;
 } L;
 
 static uint32_t now_s(void) { return zb_ms() / 1000u; }
 
 // ------------------------------------------------------------------ HTTP (body into buf, returns status or <0)
 #ifdef ZB_HOST
-static int http_get(const char *url, char *buf, size_t cap, size_t *len)
+static int http_get(const char *url, const char *etag, char *etag_out, char *buf, size_t cap, size_t *len)
 {
     char host[64] = "", path[160] = "/";
     int port = 80;
+    etag_out[0] = 0;
     if (strncmp(url, "http://", 7))
         return -2; // host build: plain http only
     const char *h = url + 7, *p = strchr(h, '/');
@@ -78,8 +89,9 @@ static int http_get(const char *url, char *buf, size_t cap, size_t *len)
         close(s);
         return -1;
     }
-    char req[300];
-    int n = snprintf(req, sizeof(req), "GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n\r\n", path, host);
+    char req[400];
+    int n = snprintf(req, sizeof(req), "GET %s HTTP/1.0\r\nHost: %s\r\n%s%s%sConnection: close\r\n\r\n", path, host,
+                     etag && etag[0] ? "If-None-Match: " : "", etag && etag[0] ? etag : "", etag && etag[0] ? "\r\n" : "");
     if (write(s, req, n) != n) {
         close(s);
         return -1;
@@ -96,19 +108,42 @@ static int http_get(const char *url, char *buf, size_t cap, size_t *len)
     char *body = strstr(buf, "\r\n\r\n");
     if (!body)
         return -1;
+    *body = 0;
+    const char *et = strcasestr(buf, "\r\nETag:");
+    if (et) {
+        et += 7;
+        while (*et == ' ')
+            et++;
+        size_t l = strcspn(et, "\r\n");
+        if (l <= ZB_LIB_ETAG_MAX) {
+            memcpy(etag_out, et, l);
+            etag_out[l] = 0;
+        }
+    }
     body += 4;
     *len = got - (body - buf);
     memmove(buf, body, *len + 1);
     return status;
 }
 #else
-static int http_get(const char *url, char *buf, size_t cap, size_t *len)
+static esp_err_t http_evt(esp_http_client_event_t *e)
 {
-    esp_http_client_config_t c = {.url = url, .timeout_ms = 10000, .crt_bundle_attach = esp_crt_bundle_attach, .buffer_size = 1024};
+    if (e->event_id == HTTP_EVENT_ON_HEADER && !strcasecmp(e->header_key, "ETag") && strlen(e->header_value) <= ZB_LIB_ETAG_MAX)
+        strcpy((char *)e->user_data, e->header_value);
+    return ESP_OK;
+}
+static int http_get(const char *url, const char *etag, char *etag_out, char *buf, size_t cap, size_t *len)
+{
+    etag_out[0] = 0;
+    esp_http_client_config_t c = {.url = url, .timeout_ms = 10000, .crt_bundle_attach = esp_crt_bundle_attach, .buffer_size = 1024,
+                                  .event_handler = http_evt, .user_data = etag_out};
     esp_http_client_handle_t h = esp_http_client_init(&c);
     if (!h)
         return -1;
+    if (etag && etag[0])
+        esp_http_client_set_header(h, "If-None-Match", etag);
     int status = -1;
+    *len = 0;
     if (esp_http_client_open(h, 0) == ESP_OK) {
         esp_http_client_fetch_headers(h);
         status = esp_http_client_get_status_code(h);
@@ -205,9 +240,126 @@ static void ram_put(uint32_t key, zb_desc_t *d)
     zb_mutex_unlock(L.mtx);
 }
 
+// ------------------------------------------------------------------ ETag side files, index, LRU eviction
+static void side_path(const char *name, const char *ext, char *out, size_t n) { snprintf(out, n, "%s/%s%s", L.root, name, ext); }
+
+static void etag_load(const char *path, char *out)
+{
+    char p[100];
+    snprintf(p, sizeof(p), "%.80s.etag", path);
+    if (file_read(p, out, ZB_LIB_ETAG_MAX + 1) <= 0)
+        out[0] = 0;
+}
+static void etag_save(const char *path, const char *et)
+{
+    char p[100];
+    snprintf(p, sizeof(p), "%.80s.etag", path);
+    if (et[0])
+        file_write(p, et, strlen(et));
+    else
+        remove(p);
+}
+
+static bool in_index(uint32_t h) { return !L.index || zb_fmt_index_test(L.index, L.index_n, h); }
+
+static void index_apply(const char *buf, size_t n, bool fresh)
+{
+    int schema = 0, cnt = 0;
+    uint32_t *ix = zb_fmt_index_load(buf, n, &schema, &cnt);
+    if (!ix) {
+        L.schema = schema;
+        if (schema > ZB_LIB_SCHEMA)
+            ZB_LOGW(TAG, "index schema %d > %d: library incompatible, generic mode", schema, ZB_LIB_SCHEMA);
+        return;
+    }
+    zb_mutex_lock(L.mtx);
+    if (L.index)
+        zb_fmt_free(L.index);
+    L.index = ix;
+    L.index_n = cnt;
+    L.schema = schema;
+    zb_mutex_unlock(L.mtx);
+    ZB_LOGI(TAG, "index: %d descriptions (%s)", cnt, fresh ? "new" : "unchanged");
+}
+
+// GET index.json (If-None-Match). New content -> cached descriptions are revalidated on next use.
+static void index_refresh(char *buf)
+{
+    char path[80], et[ZB_LIB_ETAG_MAX + 1], et_new[ZB_LIB_ETAG_MAX + 1], url[ZB_LIB_URL_MAX + 32];
+    side_path("index", ".json", path, sizeof(path));
+    etag_load(path, et);
+    snprintf(url, sizeof(url), "%s/v1/index.json", L.url);
+    size_t len = 0;
+    int st = http_get(url, et, et_new, buf, ZB_LIB_MAX_INDEX, &len);
+    L.reqs++;
+    ZB_LOGI(TAG, "GET %s -> %d (%u B)", url, st, (unsigned)len);
+    L.index_due = now_s() + (st < 0 || st >= 500 ? 300 : ZB_LIB_INDEX_TTL_S);
+    if (st == 200 && len < ZB_LIB_MAX_INDEX) {
+        L.cond = ZB_LIB_COND_OK;
+        file_write(path, buf, len);
+        etag_save(path, et_new);
+        L.reval_gen++; // cached files: one conditional GET each
+        L.n_reval_done = 0;
+        index_apply(buf, len, true);
+        return;
+    }
+    if (st == 304)
+        L.cond = ZB_LIB_COND_OK;
+    else if (st < 0 || st >= 500)
+        L.cond = ZB_LIB_COND_ERROR;
+    if (!L.index) { // 304 or offline: use the cached copy
+        int n = file_read(path, buf, ZB_LIB_MAX_INDEX);
+        if (n > 0)
+            index_apply(buf, n, false);
+    }
+}
+
+// LRU over <hash>.json in the cache dir (atime = mtime, refreshed on use); pinned = joined devices
+static void evict(void)
+{
+    static zb_lru_ent_t ents[ZB_LIB_MAX_FILES + 8];
+    zb_lru_t lru;
+    zb_lru_init(&lru, ents, ZB_LIB_MAX_FILES + 8);
+    DIR *dir = opendir(L.root);
+    if (!dir)
+        return;
+    struct dirent *de;
+    char p[100];
+    while ((de = readdir(dir))) {
+        uint32_t h;
+        char hs[9];
+        size_t l = strlen(de->d_name);
+        snprintf(hs, sizeof(hs), "%.8s", de->d_name);
+        if (l != 13 || strcmp(de->d_name + 8, ".json") || zb_fmt_hash_parse(hs, &h))
+            continue;
+        snprintf(p, sizeof(p), "%s/%s", L.root, de->d_name);
+        struct stat st;
+        if (!stat(p, &st))
+            zb_lru_upsert(&lru, h, st.st_size, (uint32_t)st.st_mtime);
+    }
+    closedir(dir);
+    while (lru.n && (zb_lru_bytes(&lru) > ZB_LIB_MAX_BYTES || lru.n > ZB_LIB_MAX_FILES)) {
+        int v = zb_lru_victim(&lru, L.keep, L.n_keep);
+        if (v < 0)
+            break;
+        path_of(lru.e[v].hash, p, sizeof(p));
+        ZB_LOGI(TAG, "evict %s (%lu B, cache %lu B)", p, (unsigned long)lru.e[v].size, (unsigned long)zb_lru_bytes(&lru));
+        remove(p);
+        strcat(p, ".etag");
+        remove(p);
+        zb_lru_remove(&lru, v);
+    }
+}
+
+static void touch_file(const char *path)
+{
+    struct utimbuf t = {.actime = time(NULL), .modtime = time(NULL)};
+    utime(path, &t);
+}
+
 // ------------------------------------------------------------------ one job
 // Returns ESP_OK / NOT_FOUND / INVALID_RESPONSE (final) or ESP_FAIL (transport, retry).
-static esp_err_t fetch(job_t *j)
+static esp_err_t fetch(job_t *j, char *buf)
 {
     uint32_t cand[3];
     int nc = zb_fmt_candidates(j->manuf, j->model, cand);
@@ -215,12 +367,10 @@ static esp_err_t fetch(job_t *j)
         cand[0] = j->hash;
         nc = 1;
     }
-    char *buf = zb_malloc(ZB_LIB_MAX_DESC + 512);
-    if (!buf)
-        return ESP_ERR_NO_MEM;
-    char path[80], url[ZB_LIB_URL_MAX + 32];
+    char path[80], url[ZB_LIB_URL_MAX + 32], et[ZB_LIB_ETAG_MAX + 1], et_new[ZB_LIB_ETAG_MAX + 1];
     esp_err_t res = ESP_ERR_NOT_FOUND;
-    // pass 0: cache only (any candidate, no network); pass 1: download in lookup order
+    // pass 0: cached candidates (revalidated with If-None-Match once after an index change);
+    // pass 1: download in lookup order, only hashes listed in index.json
     for (int k = 0; k < 2 * nc; k++) {
         int i = k % nc, err = 0;
         bool net = k >= nc;
@@ -229,27 +379,49 @@ static esp_err_t fetch(job_t *j)
         bool cached = n > 0;
         if (!net && !cached)
             continue;
-        if (!cached) {
+        if (net && !in_index(cand[i]))
+            continue;
+        bool reval = cached && L.url[0] && L.reval_gen > 0;
+        for (int q = 0; reval && q < L.n_reval_done; q++)
+            reval = L.reval_done[q] != cand[i];
+        if (reval && L.n_reval_done < 64)
+            L.reval_done[L.n_reval_done++] = cand[i];
+        if (!cached || reval) {
             char hs[9];
             zb_lib_hash_str(cand[i], hs);
             size_t len = 0;
+            et[0] = 0;
+            if (reval)
+                etag_load(path, et);
             snprintf(url, sizeof(url), "%s/v1/%s.json", L.url, hs);
-            int st = http_get(url, buf, ZB_LIB_MAX_DESC + 512, &len);
+            int st = http_get(url, et, et_new, buf, ZB_LIB_MAX_DESC + 512, &len);
             L.reqs++;
-            ZB_LOGI(TAG, "GET %s -> %d (%u B)", url, st, (unsigned)len);
+            ZB_LOGI(TAG, "GET %s%s -> %d (%u B)", url, et[0] ? " (If-None-Match)" : "", st, (unsigned)len);
             if (st < 0 || st >= 500) {
                 L.cond = ZB_LIB_COND_ERROR;
-                res = ESP_FAIL;
-                break;
+                if (reval) { // offline: the cached copy is still good
+                    n = file_read(path, buf, ZB_LIB_MAX_DESC + 1);
+                } else {
+                    res = ESP_FAIL;
+                    break;
+                }
+            } else {
+                L.cond = ZB_LIB_COND_OK;
+                if (st == 304) {
+                    n = file_read(path, buf, ZB_LIB_MAX_DESC + 1);
+                } else if (st == 404) {
+                    if (cached)
+                        remove(path);
+                    continue;
+                } else if (st != 200 || len > ZB_LIB_MAX_DESC) {
+                    res = ESP_ERR_INVALID_RESPONSE;
+                    continue;
+                } else {
+                    n = (int)len;
+                    cached = false; // new content: write below
+                    etag_save(path, et_new);
+                }
             }
-            L.cond = ZB_LIB_COND_OK;
-            if (st == 404)
-                continue;
-            if (st != 200 || len > ZB_LIB_MAX_DESC) {
-                res = ESP_ERR_INVALID_RESPONSE;
-                continue;
-            }
-            n = (int)len;
         }
         zb_desc_t *d = zb_fmt_desc_parse(buf, n, i == 0 ? j->manuf : NULL, i == 0 ? j->model : NULL, &err);
         if (!d) {
@@ -259,14 +431,17 @@ static esp_err_t fetch(job_t *j)
             res = err == ZB_FMT_E_MISMATCH ? ESP_ERR_NOT_FOUND : ESP_ERR_INVALID_RESPONSE;
             continue;
         }
-        if (!cached && !file_write(path, buf, n))
-            ZB_LOGW(TAG, "cache write %s failed", path);
+        if (!cached) {
+            if (!file_write(path, buf, n))
+                ZB_LOGW(TAG, "cache write %s failed", path);
+            evict();
+        } else
+            touch_file(path);
         ZB_LOGI(TAG, "%08lx: %s \"%s\" (%s)", (unsigned long)j->hash, cached ? "cache" : "downloaded", d->text, d->vendor);
         ram_put(j->hash, d);
         res = ESP_OK;
         break;
     }
-    zb_free(buf);
     return res;
 }
 
@@ -285,8 +460,12 @@ static void lib_task(void *arg)
 {
     (void)arg;
     uint32_t last_req = 0;
-    while (L.run) {
+    char *buf = zb_malloc(ZB_LIB_MAX_INDEX + 512);
+    L.index_due = now_s();
+    while (L.run && buf) {
         zb_sem_take(L.wake, 1000);
+        if (L.url[0] && (int32_t)(now_s() - L.index_due) >= 0)
+            index_refresh(buf);
         for (;;) {
             job_t j;
             int idx = -1;
@@ -312,7 +491,7 @@ static void lib_task(void *arg)
                 if (zb_ms() - last_req < ZB_LIB_REQ_GAP_S * 1000u)
                     zb_sleep(ZB_LIB_REQ_GAP_S * 1000u);
                 last_req = zb_ms();
-                r = fetch(&j);
+                r = L.schema > ZB_LIB_SCHEMA ? ESP_ERR_NOT_SUPPORTED : fetch(&j, buf);
             }
             zb_mutex_lock(L.mtx);
             if (r == ESP_FAIL || r == ESP_ERR_NO_MEM) {
@@ -367,17 +546,24 @@ void zb_lib_set_url(const char *url)
     zb_mutex_lock(L.mtx);
     snprintf(L.url, sizeof(L.url), "%s", url ? url : "");
     zb_neg_clear(&L.neg);
+    L.index_due = now_s();
     L.cond = L.url[0] ? ZB_LIB_COND_OK : ZB_LIB_COND_OFF;
     zb_mutex_unlock(L.mtx);
 }
 
-void zb_lib_keep(const uint32_t *hashes, size_t n) { (void)hashes; (void)n; } // stage 2 (LRU)
+void zb_lib_keep(const uint32_t *hashes, size_t n)
+{
+    zb_mutex_lock(L.mtx);
+    L.n_keep = n > ZB_LIB_KEEP_MAX ? ZB_LIB_KEEP_MAX : n;
+    memcpy(L.keep, hashes, L.n_keep * sizeof(uint32_t));
+    zb_mutex_unlock(L.mtx);
+}
 
 void zb_lib_status(zb_lib_stat_t *st)
 {
     memset(st, 0, sizeof(*st));
     st->cond = L.cond;
-    st->schema = ZB_LIB_SCHEMA;
+    st->schema = L.schema ? L.schema : ZB_LIB_SCHEMA;
     st->reqs = L.reqs;
     st->neg = L.neg.n;
     for (int i = 0; i < RAM_MAX; i++)
