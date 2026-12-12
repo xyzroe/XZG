@@ -1,131 +1,107 @@
 <div id="main">
-    <div class="row masonry">
-        <div class="col-12 mb-4" id="zbNotice" hidden>
+    <div class="row">
+        <div class="col-12 mb-3" id="zbNotice" hidden>
             <div class="alert alert-warning mb-0" id="zbNoticeText"></div>
         </div>
         <div class="col-12 mb-4">
             <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.zb.t"></span></div>
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <span class="fw-bold me-2"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.zb.t"></span></span>
+                    <span class="badge text-bg-secondary" id="zbState">-</span>
+                    <small class="text-body-secondary" id="zbSummary"></small>
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        <small class="text-body-secondary" id="zbPermitLeft" data-i18n="p.zb.pj.closed"></small>
+                        <select class="form-select form-select-sm w-auto" id="zbPermitTime">
+                            <option value="60">60 s</option>
+                            <option value="180" selected>180 s</option>
+                            <option value="254">254 s</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="zbPermitBtn" data-i18n="p.zb.pj.btn"></button>
+                    </div>
+                    <div class="progress w-100 zb-permit" style="height:3px" hidden><div class="progress-bar" id="zbPermitBar" role="progressbar"></div></div>
+                </div>
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-7">
-                            <table class="table table-sm mb-0">
-                                <tbody>
-                                <tr><td data-i18n="p.zb.st.state"></td><td id="zbState">-</td></tr>
-                                <tr><td data-i18n="p.zb.st.adapter"></td><td id="zbRadio">-</td></tr>
-                                <tr><td data-i18n="p.zb.st.ieee"></td><td class="text-monospace" id="zbIeee">-</td></tr>
-                                <tr><td data-i18n="p.zb.st.net"></td><td id="zbNet">-</td></tr>
-                                <tr><td data-i18n="p.zb.st.extPan"></td><td class="text-monospace" id="zbExtPan">-</td></tr>
-                                <tr><td data-i18n="p.zb.st.lib"></td><td id="zbLibInfo">-</td></tr>
-                                <tr><td data-i18n="p.zb.st.devs"></td><td id="zbDevTotal">-</td></tr>
-                                </tbody>
+                    <style>.zb-devs th[data-sort]{cursor:pointer;white-space:nowrap}.zb-devs th.zb-sorted::after{content:" ▲"}.zb-devs th.zb-sorted[data-dir="-1"]::after{content:" ▼"}#zbTabs,#zbDetail .nav{display:flex!important;flex-direction:row!important;flex-wrap:wrap}#zbTabs .nav-item,#zbDetail .nav-item{width:auto!important;display:block}</style>
+                    <ul class="nav nav-tabs mb-3" id="zbTabs">
+                        <li class="nav-item"><button class="nav-link active" data-zbtab="devices" data-i18n="p.zb.tab.devices"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-zbtab="map" data-i18n="p.zb.tab.map"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-zbtab="settings" data-i18n="p.zb.tab.settings"></button></li>
+                    </ul>
+                    <div class="zb-pane" id="zbPaneDevices">
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <input class="form-control form-control-sm w-auto flex-grow-1" id="zbSearch" type="search">
+                            <select class="form-select form-select-sm w-auto" id="zbFType">
+                                <option value="" data-i18n="p.zb.f.allTypes"></option>
+                                <option value="coordinator" data-i18n="p.zb.dev.coord"></option>
+                                <option value="router" data-i18n="p.zb.dev.router"></option>
+                                <option value="end" data-i18n="p.zb.dev.end"></option>
+                            </select>
+                            <select class="form-select form-select-sm w-auto" id="zbFAvail">
+                                <option value="" data-i18n="p.zb.f.allAvail"></option>
+                                <option value="online" data-i18n="p.zb.av.online"></option>
+                                <option value="offline" data-i18n="p.zb.av.offline"></option>
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0 zb-devs">
+                                <thead><tr>
+                                    <th data-sort="name" data-i18n="p.zb.dev.name"></th>
+                                    <th data-sort="ieee">IEEE / NWK</th>
+                                    <th data-sort="type" data-i18n="p.zb.dev.type"></th>
+                                    <th data-sort="model" data-i18n="p.zb.dev.model"></th>
+                                    <th data-sort="lqi" data-i18n="p.zb.dev.lqi"></th>
+                                    <th data-sort="lastSeen" data-i18n="p.zb.dev.seen"></th>
+                                    <th data-sort="online" data-i18n="p.zb.dev.avail"></th>
+                                    <th data-i18n="p.zb.dev.state"></th>
+                                </tr></thead>
+                                <tbody id="zbDevList"></tbody>
                             </table>
                         </div>
-                        <div class="col-md-5">
-                            <label class="form-label mb-1" for="zbPermitTime" data-i18n="p.zb.pj.n"></label>
-                            <div class="input-group mb-2">
-                                <select class="form-select" id="zbPermitTime">
-                                    <option value="60">60 s</option>
-                                    <option value="180" selected>180 s</option>
-                                    <option value="254">254 s</option>
-                                </select>
-                                <button type="button" class="btn btn-outline-primary" id="zbPermitBtn" data-i18n="p.zb.pj.btn"></button>
-                            </div>
-                            <div class="progress mb-2 zb-permit" hidden><div class="progress-bar progress-bar-striped progress-bar-animated" id="zbPermitBar" role="progressbar"></div></div>
-                            <small class="text-body-secondary" id="zbPermitLeft" data-i18n="p.zb.pj.closed"></small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 mb-4">
-            <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#broadcast-pin" /></svg><span data-i18n="p.zb.dev.t"></span> <span class="badge text-bg-secondary" id="zbDevCount">0</span></div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0 zb-devs">
-                            <thead><tr>
-                                <th data-i18n="p.zb.dev.name"></th>
-                                <th data-i18n="p.zb.dev.model"></th>
-                                <th data-i18n="p.zb.dev.type"></th>
-                                <th data-i18n="p.zb.dev.lqi" title="Link quality (0-254)"></th>
-                                <th data-i18n="p.zb.dev.seen"></th>
-                                <th data-i18n="p.zb.dev.state"></th>
-                                <th></th>
-                            </tr></thead>
-                            <tbody id="zbDevList"><tr class="zb-empty"><td colspan="7">-</td></tr></tbody>
-                        </table>
                         <div class="small text-body-secondary mt-2" id="zbDevMsg"></div>
                     </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 mb-4">
-            <div class="card">
-                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sliders" /></svg><span data-i18n="p.zb.cf.t"></span></div>
-                <div class="card-body">
-                    <form id="zbCfgForm" autocomplete="off">
-                        <table class="table cfgTable">
-                            <tbody>
-                            <tr>
-                                <td><label for="zbMode" data-i18n="p.zb.cf.mode;p.zb.cf.modeT[title]"></label></td>
-                                <td><div class="form-check form-switch"><input id="zbMode" class="form-check-input" type="checkbox" role="switch"></div></td>
-                            </tr>
-                            <tr>
-                                <td><label for="zbAdapter" data-i18n="p.zb.cf.adapter"></label></td>
-                                <td><select class="form-select" id="zbAdapter">
-                                    <option value="0" data-i18n="p.zb.cf.ad.zstack"></option>
-                                    <option value="1">EZSP</option>
-                                    <option value="2">ZBOSS</option>
-                                    <option value="3">ZiGate</option>
-                                    <option value="4">ESP Zigbee</option>
-                                </select></td>
-                            </tr>
-                            <tr>
-                                <td><label for="zbUart" data-i18n="p.zb.cf.uart"></label></td>
-                                <td><select class="form-select zb-setting" id="zbUart">
-                                    <option value="0" data-i18n="p.zb.cf.tcp"></option>
-                                    <option value="1" data-i18n="p.zb.cf.u1"></option>
-                                    <option value="2" data-i18n="p.zb.cf.u2"></option>
-                                </select></td>
-                            </tr>
-                            <tr class="zb-dep-url">
-                                <td><label for="zbUrl" data-i18n="p.zb.cf.url"></label></td>
-                                <td><input class="form-control zb-setting" id="zbUrl" type="text" maxlength="63" placeholder="tcp://192.168.168.87:6638"></td>
-                            </tr>
-                            <tr class="zb-dep-uart">
-                                <td><label for="zbBaud" data-i18n="p.zb.cf.baud"></label></td>
-                                <td><select class="form-select zb-setting" id="zbBaud">
-                                    <option value="115200">115200</option>
-                                    <option value="230400">230400</option>
-                                    <option value="460800">460800</option>
-                                    <option value="921600">921600</option>
-                                </select></td>
-                            </tr>
-                            <tr>
-                                <td><label for="zbChannel" data-i18n="p.zb.cf.channel"></label></td>
-                                <td><select class="form-select zb-setting" id="zbChannel"><option value="0" data-i18n="p.zb.cf.auto"></option></select></td>
-                            </tr>
-                            <tr>
-                                <td><label for="zbLibUrl" data-i18n="p.zb.cf.libUrl;p.zb.cf.libUrlT[title]"></label></td>
-                                <td><input class="form-control zb-setting" id="zbLibUrl" type="text" maxlength="127" placeholder="http://192.168.168.91:8099/v1"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="zbMaxDev" data-i18n="p.zb.cf.maxDev"></label></td>
-                                <td><input class="form-control zb-setting" id="zbMaxDev" type="number" min="1" max="400" step="1" required></td>
-                            </tr>
-                            <tr>
-                                <td><label for="zbHaDisc" data-i18n="p.zb.cf.ha"></label></td>
-                                <td><div class="form-check form-switch"><input id="zbHaDisc" class="form-check-input zb-setting" type="checkbox" role="switch"></div></td>
-                            </tr>
-                            <tr>
-                                <td><label for="zbHomedDisc" data-i18n="p.zb.cf.homed"></label></td>
-                                <td><div class="form-check form-switch"><input id="zbHomedDisc" class="form-check-input zb-setting" type="checkbox" role="switch"></div></td>
-                            </tr>
-                            </tbody>
-                        </table>
-                        <div class="d-flex justify-content-center"><button type="submit" class="btn btn-outline-primary col-6" id="zbCfgSave" data-i18n="p.zb.cf.save"></button></div>
-                    </form>
+                    <div class="zb-pane" id="zbPaneMap" hidden>
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-2 small">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="zbMapScan" data-i18n="p.zb.map.scan"></button>
+                            <span class="text-body-secondary" id="zbMapInfo"></span>
+                            <label><input type="checkbox" class="form-check-input zb-mapopt" id="zbMapRR" checked> <span data-i18n="p.zb.map.rr"></span></label>
+                            <label><input type="checkbox" class="form-check-input zb-mapopt" id="zbMapRE" checked> <span data-i18n="p.zb.map.re"></span></label>
+                            <label><input type="checkbox" class="form-check-input zb-mapopt" id="zbMapCo" checked> <span data-i18n="p.zb.map.co"></span></label>
+                            <label><input type="checkbox" class="form-check-input zb-mapopt" id="zbMapBind"> <span data-i18n="p.zb.map.bind"></span></label>
+                            <label><input type="checkbox" class="form-check-input zb-mapopt" id="zbMapLqi" checked> <span data-i18n="p.zb.map.lqi"></span></label>
+                            <label><input type="checkbox" class="form-check-input zb-mapopt" id="zbMapLbl" checked> <span data-i18n="p.zb.map.labels"></span></label>
+                        </div>
+                        <svg id="zbMap" class="border rounded w-100" style="height:520px;touch-action:none" xmlns="http://www.w3.org/2000/svg"></svg>
+                        <div class="small text-body-secondary mt-1" data-i18n="p.zb.map.hint"></div>
+                    </div>
+                    <div class="zb-pane" id="zbPaneSettings" hidden>
+                        <form id="zbCfgForm" autocomplete="off">
+                            <table class="table cfgTable">
+                                <tbody>
+                                <tr><td><label for="zbMode" data-i18n="p.zb.cf.mode;p.zb.cf.modeT[title]"></label></td>
+                                    <td><div class="form-check form-switch"><input id="zbMode" class="form-check-input" type="checkbox" role="switch"></div></td></tr>
+                                <tr><td><label for="zbAdapter" data-i18n="p.zb.cf.adapter"></label></td>
+                                    <td><select class="form-select" id="zbAdapter"><option value="0" data-i18n="p.zb.cf.ad.zstack"></option><option value="1">EZSP</option><option value="2">ZBOSS</option><option value="3">ZiGate</option><option value="4">ESP Zigbee</option></select></td></tr>
+                                <tr><td><label for="zbUart" data-i18n="p.zb.cf.uart"></label></td>
+                                    <td><select class="form-select" id="zbUart"><option value="0" data-i18n="p.zb.cf.tcp"></option><option value="1" data-i18n="p.zb.cf.u1"></option><option value="2" data-i18n="p.zb.cf.u2"></option></select></td></tr>
+                                <tr class="zb-dep-url"><td><label for="zbUrl" data-i18n="p.zb.cf.url"></label></td>
+                                    <td><input class="form-control" id="zbUrl" type="text" maxlength="63" placeholder="tcp://192.168.168.87:6638"></td></tr>
+                                <tr class="zb-dep-uart"><td><label for="zbBaud" data-i18n="p.zb.cf.baud"></label></td>
+                                    <td><select class="form-select" id="zbBaud"><option value="115200">115200</option><option value="230400">230400</option><option value="460800">460800</option><option value="921600">921600</option></select></td></tr>
+                                <tr><td><label for="zbChannel" data-i18n="p.zb.cf.channel"></label></td>
+                                    <td><select class="form-select" id="zbChannel"><option value="0" data-i18n="p.zb.cf.auto"></option></select></td></tr>
+                                <tr><td><label for="zbLibUrl" data-i18n="p.zb.cf.libUrl;p.zb.cf.libUrlT[title]"></label></td>
+                                    <td><input class="form-control" id="zbLibUrl" type="text" maxlength="127" placeholder="http://192.168.168.91:8099"></td></tr>
+                                <tr><td><label for="zbMaxDev" data-i18n="p.zb.cf.maxDev"></label></td>
+                                    <td><input class="form-control" id="zbMaxDev" type="number" min="1" max="400" step="1" required></td></tr>
+                                <tr><td><label for="zbHaDisc" data-i18n="p.zb.cf.ha"></label></td>
+                                    <td><div class="form-check form-switch"><input id="zbHaDisc" class="form-check-input" type="checkbox" role="switch"></div></td></tr>
+                                <tr><td><label for="zbHomedDisc" data-i18n="p.zb.cf.homed"></label></td>
+                                    <td><div class="form-check form-switch"><input id="zbHomedDisc" class="form-check-input" type="checkbox" role="switch"></div></td></tr>
+                                </tbody>
+                            </table>
+                            <div class="d-flex justify-content-center"><button type="submit" class="btn btn-outline-primary col-6" id="zbCfgSave" data-i18n="p.zb.cf.save"></button></div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

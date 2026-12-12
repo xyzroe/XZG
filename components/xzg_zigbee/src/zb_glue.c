@@ -470,6 +470,34 @@ esp_err_t xzg_zigbee_device_json(uint64_t ieee, cJSON **out)
         zb_device_t *d = zb_dev_find(ieee);
         if (d && d->state)
             cJSON_AddItemToObject(*out, "state", cJSON_Duplicate(d->state, true));
+        const zb_desc_t *ds = d ? (const zb_desc_t *)d->desc : NULL;
+        if (d) {
+            cJSON *ex = cJSON_AddArrayToObject(*out, "exposes");
+            bool multi = ds && zb_fmt_multi_ep(ds);
+            for (uint16_t i = 0; ds && i < ds->n_exp; i++) { // EXP of §4 from the description, options give unit/type
+                cJSON *o = cJSON_CreateObject();
+                cJSON_AddStringToObject(o, "name", ds->exp[i].name);
+                cJSON_AddNumberToObject(o, "ep", ds->exp[i].ep);
+                char k[40];
+                cJSON_AddStringToObject(o, "key", zb_fmt_key(k, sizeof(k), ds->exp[i].name, ds->exp[i].ep, multi));
+                const cJSON *op = ds->options ? cJSON_GetObjectItem(ds->options, ds->exp[i].name) : NULL, *it;
+                cJSON_ArrayForEach(it, op) if (!strcmp(it->string, "unit") || !strcmp(it->string, "type") || !strcmp(it->string, "class") ||
+                                                !strcmp(it->string, "enum") || !strcmp(it->string, "min") || !strcmp(it->string, "max"))
+                    cJSON_AddItemToObject(o, it->string, cJSON_Duplicate(it, 1));
+                cJSON_AddItemToArray(ex, o);
+            }
+            if (ds) {
+                cJSON *de = cJSON_AddObjectToObject(*out, "desc");
+                char h[9];
+                zb_lib_hash_str(ds->hash, h);
+                cJSON_AddStringToObject(de, "hash", h);
+                cJSON_AddStringToObject(de, "text", ds->text);
+                cJSON_AddStringToObject(de, "vendor", ds->vendor);
+            }
+            cJSON_AddItemToObject(*out, "options", d->options ? cJSON_Duplicate(d->options, 1) : cJSON_CreateObject());
+            cJSON_AddBoolToObject(*out, "online", !d->offline);
+            cJSON_AddNumberToObject(*out, "manufCode", d->manuf_code);
+        }
         zb_core_unlock();
     }
     return *out ? ESP_OK : ESP_ERR_NOT_FOUND;

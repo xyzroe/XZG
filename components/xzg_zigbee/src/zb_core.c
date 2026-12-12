@@ -103,6 +103,7 @@ cJSON *zb_dev_json(const zb_device_t *d, bool full)
     cJSON_AddStringToObject(j, "interview", d->interview == ZB_IV_DONE ? "done" : zb_iv_name(d->interview));
     cJSON_AddStringToObject(j, "lib", libs[d->lib_state <= ZB_LIB_GENERIC ? d->lib_state : 0]);
     cJSON_AddBoolToObject(j, "active", d->active);
+    cJSON_AddBoolToObject(j, "online", !d->offline);
     if (full) {
         cJSON *full_j = zb_devdb_to_json(d);
         cJSON *ep = cJSON_DetachItemFromObject(full_j, "ep");

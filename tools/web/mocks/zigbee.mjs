@@ -28,6 +28,8 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     joining: clone(seed.joining),
     permit: 0,
     joinAt: 0,
+    diag: {},
+    mapTs: 0,
     baseUptime: seed.status.uptime || 0,
     t0: Date.now(),
     tick: 0,
@@ -38,6 +40,26 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     for (const res of s.sse) res.write(line);
   };
   const find = (ieee) => s.devices.find((d) => d.ieee === ieee);
+  // stage 4: neighbor tables + per-device binds/reporting (shapes of /api/zigbee/map and /diag)
+  const mapJson = () => {
+    const nodes = [{ ieee: s.status.ieee, nwk: "0000", type: "coordinator", name: "Coordinator" },
+      ...s.devices.map((d) => ({ ieee: d.ieee, nwk: d.nwk, type: d.type, name: d.name, online: d.active !== false }))];
+    const routers = s.devices.filter((d) => d.type === "router");
+    const links = [];
+    s.devices.forEach((d, i) => {
+      const parent = d.type === "router" || !routers.length ? "0000" : routers[i % routers.length].nwk;
+      links.push({ from: parent, to: d.nwk, toIeee: d.ieee, lqi: d.lqi || 100, rel: "child", kind: "lqi" });
+    });
+    routers.forEach((a, i) => routers.slice(i + 1).forEach((b) => links.push({ from: a.nwk, to: b.nwk, lqi: 120, rel: "sibling", kind: "lqi" })));
+    return { ts: s.mapTs || now(), busy: false, nodes, links };
+  };
+  const diagSeed = (d) => {
+    const in1 = (d.ep[0] && d.ep[0].in) || [];
+    const cls = in1.filter((c) => [6, 8, 0x402, 0x405, 0x702, 0xb04, 1].includes(c));
+    return { binds: cls.map((c) => ({ ep: d.ep[0].ep, cluster: c, dst: s.status.ieee, dstEp: 1 })),
+      reporting: cls.map((c) => ({ ep: d.ep[0].ep, cluster: c, attr: c === 1 ? 0x21 : 0, status: 0, type: c === 6 ? 0x10 : 0x21, min: c === 6 ? 0 : 10, max: 600, change: c === 6 ? 0 : 1, src: "device" })),
+      neighbors: [], ts: { binds: now(), reporting: now() }, libBinds: [], libReporting: [], busy: false };
+  };
   const dev = (d) => { const { ep, exposes, state, options, warnings, ...rest } = d; return rest; };
   const count = () => s.devices.filter((d) => d.type !== "coord").length;
 
@@ -158,6 +180,14 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         return send(200, s.status);
       }
       if (ep === "devices" && req.method === "GET") return send(200, { devices: s.devices.map(dev) });
+      if (ep === "map" && req.method === "GET") return send(200, mapJson());
+      if (ep === "map" && req.method === "POST") { s.mapTs = now(); return ok(); }
+      if (ep === "diag" && req.method === "GET") {
+        const d = find(u.searchParams.get("ieee"));
+        if (!d) return fail(404, "notFound");
+        const g = (s.diag[d.ieee] ||= diagSeed(d));
+        return send(200, g);
+      }
       if (ep === "device" && req.method === "GET") {
         const d = find(u.searchParams.get("ieee"));
         return d ? send(200, d) : fail(404, "notFound");
@@ -195,6 +225,17 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         d.ivStep = 0;
         d.ivAt = s.tick + 2;
         emit("zb_device", dev(d));
+        return ok();
+      }
+      if (ep === "device/diag") {
+        const g = (s.diag[d.ieee] ||= diagSeed(d));
+        if (b.op === "binds" || b.op === "reporting") g.ts[b.op] = now();
+        else if (b.op === "bind") g.binds.push({ ep: b.ep, cluster: b.cluster, ...(b.group != null ? { group: b.group } : { dst: b.dst, dstEp: b.dstEp }) });
+        else if (b.op === "unbind") g.binds = g.binds.filter((x) => !(x.ep === b.ep && x.cluster === b.cluster && (x.dst || "") === (b.dst || "")));
+        else if (b.op === "report") {
+          const r = g.reporting.find((x) => x.ep === b.ep && x.cluster === b.cluster && x.attr === b.attr);
+          if (r) Object.assign(r, { min: b.min, max: b.max, change: b.change, status: 0 });
+        } else return fail(400, "badRequest");
         return ok();
       }
       if (ep === "device/set") {
