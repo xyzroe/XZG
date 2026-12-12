@@ -8,12 +8,12 @@ if(CONFIG_XZG_ZIGBEE)
     list(APPEND zb_srcs "core/devdb.c" "core/interview.c" "core/zdo.c")    # line A
     list(APPEND zb_srcs "library/libclient.c")                             # line B
     list(APPEND zb_srcs "api/zb_http.c")                                   # line C
-    list(APPEND zb_srcs "zcl/zcl.c" "handlers/handlers.c" "mqtt/zb_mqtt.c") # line D
+    list(APPEND zb_srcs "zcl/zcl.c" "handlers/handlers.c" "handlers/properties_common.c" "handlers/properties_tuya.c" "handlers/properties_lumi.c" "handlers/actions_common.c" "handlers/actions_tuya.c" "handlers/actions_lumi.c" "mqtt/zb_mqtt.c") # line D
     list(APPEND zb_srcs "mqtt/disc_ha.c")                                  # line E
 endif()
 idf_component_register(
     SRCS ${zb_srcs}
     INCLUDE_DIRS "include"
-    PRIV_INCLUDE_DIRS "src"
+    PRIV_INCLUDE_DIRS "src" "zcl"
     REQUIRES esp_common esp_http_server espressif__cjson
     PRIV_REQUIRES esp_timer esp_http_client esp_driver_uart lwip mbedtls)
