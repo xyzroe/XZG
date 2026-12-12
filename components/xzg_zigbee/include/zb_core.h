@@ -1,0 +1,47 @@
+#pragma once
+// Core API for other lines (line A). See docs/ZIGBEE_INTERFACES.md §1/§2/D6.
+// Device structs are owned by the zb_core task. Other tasks: zb_core_lock() around read-only access,
+// or the zb_api_* copy-out helpers, or post a command (zb_cmd_post).
+#include <stdbool.h>
+#include <stdint.h>
+#include "cJSON.h"
+#include "esp_err.h"
+#include "zb_adapter.h"
+#include "zb_types.h"
+
+// ZB_EVT_CMD: evt.status = zb_cmd_t, evt.ieee/nwk/src_ep as noted, evt.data = optional payload (UTF-8, freed by core)
+typedef enum {
+    ZB_CMD_PERMIT = 1,  // nwk = seconds (0 = stop)
+    ZB_CMD_REMOVE,      // ieee, tsn = force
+    ZB_CMD_RENAME,      // ieee, data = new name
+    ZB_CMD_REINTERVIEW, // ieee
+    ZB_CMD_LIB_DONE,    // ieee = 0, nwk unused, data = 4-byte lib hash (LE); line B
+} zb_cmd_t;
+esp_err_t zb_cmd_post(zb_cmd_t cmd, uint64_t ieee, uint16_t arg, const void *data, uint16_t len);
+
+void zb_core_lock(void);
+void zb_core_unlock(void);
+int zb_dev_count(void);
+zb_device_t *zb_dev_at(int i);
+zb_device_t *zb_dev_find(uint64_t ieee);
+zb_device_t *zb_dev_find_nwk(uint16_t nwk);
+void zb_ieee_str(uint64_t ieee, char out[17]);
+bool zb_ieee_parse(const char *s, uint64_t *out);
+const char *zb_iv_name(uint8_t iv);
+cJSON *zb_dev_json(const zb_device_t *d, bool full); // §4 DEV (+ ep list when full)
+cJSON *zb_api_devices_json(void);                     // {"devices":[DEV...]}
+cJSON *zb_api_device_json(uint64_t ieee);             // DEV + ep, NULL if unknown
+
+// Sending from the core task (handlers, interview)
+const zb_adapter_ops_t *zb_core_adapter(void);
+uint8_t zb_core_tsn(void);
+esp_err_t zb_core_send_zcl(const zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *zcl, uint16_t len);
+esp_err_t zb_core_save(const zb_device_t *d);
+uint8_t zb_core_permit_left(void);
+esp_err_t zb_permit_join(uint8_t seconds);   // any task; 0 = close
+void zb_core_force_new_network(void);        // before xzg_zigbee_start(): discard zbNet, form a new network
+
+// Optional hooks implemented by other lines (weak; NULL when not linked)
+void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e) __attribute__((weak));          // line D: ZCL -> properties
+void zb_hook_device_event(const zb_device_t *d, const char *event) __attribute__((weak)); // C/D/E: joined/interviewFinished/left/updated
+void zb_hook_status(void) __attribute__((weak));                                        // network/permit status changed

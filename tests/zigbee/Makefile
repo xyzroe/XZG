@@ -11,3 +11,11 @@ $(B)/test_codec: test_codec.c $(C)/adapter/mt.c $(C)/core/zclf.c | $(B)
 test: $(B)/test_codec
 	$(B)/test_codec
 .PHONY: all test
+
+CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c \
+       $(C)/core/interview.c $(C)/core/network.c $(C)/src/zb_core.c $(C)/library/libclient.c port_posix.c $(CJ)/cJSON.c
+HCFLAGS = $(CFLAGS) -Ihost -I$(C)/src -pthread
+$(B)/harness: harness.c $(CORE) | $(B)
+	$(CC) $(HCFLAGS) -o $@ $^ -lm
+harness: $(B)/harness
+.PHONY: harness
