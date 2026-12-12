@@ -18,6 +18,16 @@ static uint32_t s_boot_ms;
 static void keep_hashes(void);
 static void read_scaling(zb_device_t *d);
 
+// ---------------------------------------------------------------- HA discovery (line E, mqtt/disc_ha.c)
+void zb_disc_publish(const zb_device_t *d) __attribute__((weak));
+void zb_disc_tick(void) __attribute__((weak));
+// core task: announce every device again (after MQTT (re)connect, discovery switched on)
+void zb_disc_resend_hook(void)
+{
+    for (int i = 0; i < zb_dev_count(); i++)
+        zb_disc_publish(zb_dev_at(i));
+}
+
 // ---------------------------------------------------------------- SSE (/events, zb_* names of §4); main provides zb_sse_send
 void zb_sse_send(const char *event, const char *json) __attribute__((weak));
 static void sse(const char *ev, cJSON *j) // consumes j
@@ -238,9 +248,11 @@ void zb_hook_device_event(const zb_device_t *cd, const char *event)
     }
     if (!strcmp(event, "left")) {
         zb_mqtt_publish_event(event, d->ieee);
-        zb_mqtt_remove(d->ieee);
+        zb_mqtt_remove(d->ieee); // also clears the HA discovery configs
         return;
     }
+    if (zb_disc_publish && (!strcmp(event, "interviewFinished") || !strcmp(event, "library") || !strcmp(event, "updated")))
+        zb_disc_publish(d); // interview done, description changed or renamed: HA configs (deduplicated inside)
     if (!strcmp(event, "joined") || !strcmp(event, "interviewFinished") || !strcmp(event, "interviewFailed") || !strcmp(event, "limitReached"))
         zb_mqtt_publish_event(event, d->ieee);
     if (!strcmp(event, "interviewFinished") || !strcmp(event, "joined")) {
@@ -345,6 +357,8 @@ void zb_glue_tick(void) // 100 ms, core task
 {
     zb_mqtt_tick();
     zb_diag_tick();
+    if (zb_disc_tick)
+        zb_disc_tick(); // HA discovery queue: 5 configs per second
     uint32_t now = zb_ms();
     if (s_pend.ieee && (int32_t)(now - s_pend.due) >= 0) {
         zb_device_t *d = zb_dev_find(s_pend.ieee);

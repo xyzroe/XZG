@@ -35,9 +35,10 @@ typedef struct {
     const char *(*ha_prefix)(void); // effective discovery prefix (read at publish time: live setting)
     const char *(*device_id)(void); // systemCfg.deviceId = via_device of the zigbee devices
     bool (*enabled)(void);          // zbCfg.zbHaDisc (live)
-    void (*resend)(void);          // core task: zb_disc_publish() for every device (called after (re)connect)
 } zb_disc_io_t;
 void zb_disc_set_io(const zb_disc_io_t *io);
+// Implemented by the integration glue (zb_glue.c): zb_disc_publish() for every device, core task
+void zb_disc_resend_hook(void);
 void zb_disc_on_connect(void); // MQTT task, after (re)connect: all configs again (the broker may be new)
 void zb_disc_tick(void);       // core task, every 100 ms: drains the queue, ZB_DISC_RATE configs per second
 #define ZB_DISC_RATE 5

@@ -638,6 +638,10 @@ char *zb_ha_build(const zb_ha_ctx_t *c, const zb_device_t *d, const zb_expose_t 
 }
 
 // ---------------------------------------------------------------- publisher
+// Called from the core task after (re)connect / when discovery is switched on: zb_disc_publish() for every
+// device (the glue owns the device list). Weak default: nothing.
+__attribute__((weak)) void zb_disc_resend_hook(void) {}
+
 // Per device: the set of configs (component/object pairs) that should be on the broker, the topics
 // still to clear, and cursors. zb_disc_tick() takes one item every 200 ms = ZB_DISC_RATE per second.
 typedef struct {
@@ -977,8 +981,7 @@ void zb_disc_tick(void)
                 s_recs[i].si = 0;
                 s_recs[i].done = false;
             }
-        if (s_io && s_io->resend)
-            s_io->resend();
+        zb_disc_resend_hook();
     }
     if (s_backoff > 0)
     {
