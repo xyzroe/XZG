@@ -39,12 +39,14 @@
             }
         },
         "pj": {
+            "n": "Permit join",
             "btn": "Permit join",
             "stop": "Stop",
             "left": "Joining open for {{n}} s",
             "closed": "Joining closed"
         },
         "dev": {
+            "t": "Devices",
             "name": "Name",
             "model": "Model",
             "type": "Type",
@@ -58,6 +60,7 @@
             "mains": "mains",
             "battery": "battery",
             "inactive": "inactive",
+            "now": "just now",
             "never": "never",
             "ago": "{{t}} ago",
             "lib": {
@@ -106,6 +109,7 @@
             "limitReached": "Device limit reached, \"{{n}}\" was rejected"
         },
         "cf": {
+            "t": "Settings",
             "mode": "Local coordinator",
             "modeT": "On: XZG runs its own Zigbee network. Off: serial bridge to an external coordinator",
             "ad": {

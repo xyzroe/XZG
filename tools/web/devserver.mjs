@@ -76,10 +76,11 @@ http.createServer((req, res) => {
   const sel = pick(req);
   if (sel.mock && zigbeeMock.handle(req, res, u)) return; // /api/zigbee/* is served by the mock, GET and POST
   if (sel.mock && req.method === "GET" && !local(req.url)) {
-    const fx = fixtures()[sel.mock], q = u.searchParams;
+    const fx = fixtures()[sel.mock] || (fixtures()["full"] && sel.mock.startsWith("zigbee") ? fixtures()["full"] : undefined), q = u.searchParams; // zigbee: only /api/zigbee/* is its own, the rest = mock-full
     if (u.pathname === "/events") return mockSse(res, sel.mock);
-    const body = u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx.root
+    let body = u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx.root
       : u.pathname === "/api" && q.get("action") === "1" && ["radioInfo", "chip", "bt"].includes(q.get("param")) ? fx[q.get("param")] === undefined ? undefined : fx[q.get("param") === "radioInfo" ? "radioInfo" : q.get("param")] : undefined;
+    if (body === undefined && sel.mock.startsWith("zigbee") && u.pathname === "/api" && q.get("action") === "1" && q.get("param") === "hwState") body = { status: 0, attention: false, board: "", vendor: "", logo: "", css: "" }; // no device behind this mock
     if (body !== undefined) { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(body)); }
   }
   // optional mock responses: XZG_MOCK=<dir> serves <dir>/<path>.json for GET (e.g. /partinfo -> <dir>/partinfo.json)

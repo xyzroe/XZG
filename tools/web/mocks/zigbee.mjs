@@ -20,10 +20,11 @@ const now = () => Math.floor(Date.now() / 1000);
 
 export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
   const seed = JSON.parse(fs.readFileSync(seedFile, "utf8"));
+  const newest = Math.max(...seed.devices.map((d) => d.lastSeen));
   const s = {
     settings: { ...seed.settings },
     status: { ...seed.status, permitJoin: 0 },
-    devices: clone(seed.devices),
+    devices: clone(seed.devices).map((d) => ({ ...d, lastSeen: now() - (newest - d.lastSeen) })), // seed times are relative to the newest one
     joining: clone(seed.joining),
     permit: 0,
     joinAt: 0,

@@ -55,13 +55,13 @@ function zbPaintStatus() {
   if (!s) return;
   const cls = { up: "success", starting: "warning", down: "danger", error: "danger" }[s.state] || "secondary";
   $("#zbState").text(zbT("st.s." + s.state, { defaultValue: s.state || "—" })).attr("class", "badge text-bg-" + cls);
-  $("#zbAdapter").text(s.adapter ? s.adapter + (s.fw ? " · fw " + s.fw : "") : "—");
+  $("#zbRadio").text(s.adapter ? s.adapter + (s.fw ? " · fw " + s.fw : "") : "—");
   $("#zbIeee").text(s.ieee || "—");
   $("#zbNet").text(s.channel ? s.channel + " · PAN " + (s.panId || "—") : "—");
   $("#zbExtPan").text(s.extPanId || "—");
   const lib = s.lib || {};
-  $("#zbLib").text(lib.state && lib.state !== "off" ? lib.state + " · " + zbT("st.cached", { n: lib.cached || 0 }) : zbT("st.libOff"));
-  $("#zbDevices").text((s.devices || 0) + " / " + (s.maxDevices || 0));
+  $("#zbLibInfo").text(lib.state && lib.state !== "off" ? lib.state + " · " + zbT("st.cached", { n: lib.cached || 0 }) : zbT("st.libOff"));
+  $("#zbDevTotal").text((s.devices || 0) + " / " + (s.maxDevices || 0));
   $("#zbPermitBtn").prop("disabled", s.state !== "up");
 }
 
@@ -121,6 +121,7 @@ async function zbPermit() {
 function zbAgo(ts) {
   if (!ts) return zbT("dev.never");
   const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (s < 5) return zbT("dev.now");
   const t = s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min" : s < 86400 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d";
   return zbT("dev.ago", { t });
 }
@@ -209,7 +210,7 @@ function zbRender() {
   let anchor = null;
   list.forEach((d) => {
     const tr = zbEnsureRow(d);
-    if (tr.previousElementSibling !== anchor) anchor ? anchor.after(tr) : tb.prepend(tr); // server order
+    if (!tr.parentElement || tr.previousElementSibling !== anchor) anchor ? anchor.after(tr) : tb.prepend(tr); // server order
     zbPaint(d);
     anchor = tr;
     if (d.ieee === ZB.open) {
@@ -294,7 +295,7 @@ function zbDetailRender(d) {
   const det = zbRow(d.ieee, "zb-detail");
   if (!det || det.dataset.ready === "1") return void zbDetailValues(d);
   det.dataset.ready = "1";
-  const eps = (d.ep || []).map((e) => "EP" + e.ep + " · 0x" + (e.profile || 0).toString(16).padStart(4, "0") + " / 0x" + (e.device_id || 0).toString(16).padStart(4, "0")).join("<br>");
+  const eps = (d.ep || []).map((e) => "EP" + e.ep + " · 0x" + (e.p || 0).toString(16).padStart(4, "0") + " / 0x" + (e.d || 0).toString(16).padStart(4, "0")).join("<br>");
   const warn = (d.warnings || []).map((w) => '<div class="text-danger">' + zbEsc(w) + "</div>").join("");
   const rows = (d.exposes || []).map(
     (e) =>
@@ -478,7 +479,8 @@ function zbReadForm() {
   const o = {};
   ZB_DEV_FIELDS.forEach((k) => {
     const el = document.getElementById(k);
-    o[k] = el.type === "checkbox" ? el.checked : el.type === "number" || el.tagName === "SELECT" && /^\d+$/.test(el.value) ? +el.value : el.value.trim();
+    const v = String($(el).val() ?? "").trim(); // .val(): "" for a select without a matching option
+    o[k] = el.id === "zbMode" ? (el.checked ? 1 : 0) : el.type === "checkbox" ? el.checked : el.type === "number" || (el.tagName === "SELECT" && /^\d+$/.test(v)) ? +v : v; // zbMode: 0/1 like the config
   });
   return o;
 }
@@ -486,10 +488,13 @@ function zbReadForm() {
 function zbFillForm(cfg) {
   ZB.cfg = { ...ZB.cfg, ...cfg };
   ZB_DEV_FIELDS.forEach((k) => {
+    if (ZB.cfg[k] === undefined) return; // a partial answer leaves the field as it is
     const el = document.getElementById(k);
     if (el.type === "checkbox") el.checked = !!ZB.cfg[k];
-    else if (el.id === "zbBaud" && !$(el).find("option[value='" + ZB.cfg[k] + "']").length) el.add(new Option(ZB.cfg[k], ZB.cfg[k]));
-    else el.value = ZB.cfg[k];
+    else {
+      if (el.tagName === "SELECT" && !$(el).find("option[value='" + ZB.cfg[k] + "']").length) el.add(new Option(ZB.cfg[k], ZB.cfg[k])); // non-default baud
+      el.value = ZB.cfg[k];
+    }
   });
   zbFormDep();
   zbDirty();
@@ -515,7 +520,7 @@ async function zbSave(e) {
     if (String(now[k]) !== String(ZB.cfg[k])) patch[k] = now[k];
   });
   if (!Object.keys(patch).length) return;
-  if ((patch.zbMode ?? ZB.cfg.zbMode) === true && (patch.zbUart ?? ZB.cfg.zbUart) === 0 && !/^tcp:\/\/\S+/.test(patch.zbUrl ?? ZB.cfg.zbUrl)) return alert(zbT("cf.urlBad"));
+  if ((patch.zbMode ?? ZB.cfg.zbMode) === 1 && (patch.zbUart ?? ZB.cfg.zbUart) === 0 && !/^tcp:\/\/\S+/.test(patch.zbUrl ?? ZB.cfg.zbUrl)) return alert(zbT("cf.urlBad"));
   const btn = $("#zbCfgSave").prop("disabled", true);
   const label = btn.text();
   btn.text("…");

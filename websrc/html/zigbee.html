@@ -3,31 +3,38 @@
         <div class="col-12 mb-4" id="zbNotice" hidden>
             <div class="alert alert-warning mb-0" id="zbNoticeText"></div>
         </div>
-        <div class="col-12 col-lg-6 mb-4">
+        <div class="col-12 mb-4">
             <div class="card">
                 <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.zb.t"></span></div>
                 <div class="card-body">
-                    <table class="table table-sm mb-3">
-                        <tbody>
-                        <tr><td data-i18n="p.zb.st.state"></td><td id="zbState">-</td></tr>
-                        <tr><td data-i18n="p.zb.st.adapter"></td><td id="zbAdapter">-</td></tr>
-                        <tr><td data-i18n="p.zb.st.ieee"></td><td><span class="text-monospace" id="zbIeee">-</span></td></tr>
-                        <tr><td data-i18n="p.zb.st.net"></td><td id="zbNet">-</td></tr>
-                        <tr class="zb-ext"><td data-i18n="p.zb.st.extPan"></td><td class="text-monospace" id="zbExtPan">-</td></tr>
-                        <tr><td data-i18n="p.zb.st.lib"></td><td id="zbLib">-</td></tr>
-                        <tr><td data-i18n="p.zb.st.devs"></td><td id="zbDevices">-</td></tr>
-                        </tbody>
-                    </table>
-                    <div class="input-group mb-2">
-                        <select class="form-select" id="zbPermitTime">
-                            <option value="60">60 s</option>
-                            <option value="180" selected>180 s</option>
-                            <option value="254">254 s</option>
-                        </select>
-                        <button type="button" class="btn btn-outline-primary" id="zbPermitBtn" data-i18n="p.zb.pj.btn"></button>
+                    <div class="row">
+                        <div class="col-md-7">
+                            <table class="table table-sm mb-0">
+                                <tbody>
+                                <tr><td data-i18n="p.zb.st.state"></td><td id="zbState">-</td></tr>
+                                <tr><td data-i18n="p.zb.st.adapter"></td><td id="zbRadio">-</td></tr>
+                                <tr><td data-i18n="p.zb.st.ieee"></td><td class="text-monospace" id="zbIeee">-</td></tr>
+                                <tr><td data-i18n="p.zb.st.net"></td><td id="zbNet">-</td></tr>
+                                <tr><td data-i18n="p.zb.st.extPan"></td><td class="text-monospace" id="zbExtPan">-</td></tr>
+                                <tr><td data-i18n="p.zb.st.lib"></td><td id="zbLibInfo">-</td></tr>
+                                <tr><td data-i18n="p.zb.st.devs"></td><td id="zbDevTotal">-</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label mb-1" for="zbPermitTime" data-i18n="p.zb.pj.n"></label>
+                            <div class="input-group mb-2">
+                                <select class="form-select" id="zbPermitTime">
+                                    <option value="60">60 s</option>
+                                    <option value="180" selected>180 s</option>
+                                    <option value="254">254 s</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-primary" id="zbPermitBtn" data-i18n="p.zb.pj.btn"></button>
+                            </div>
+                            <div class="progress mb-2 zb-permit" hidden><div class="progress-bar progress-bar-striped progress-bar-animated" id="zbPermitBar" role="progressbar"></div></div>
+                            <small class="text-body-secondary" id="zbPermitLeft" data-i18n="p.zb.pj.closed"></small>
+                        </div>
                     </div>
-                    <div class="progress mb-2 zb-permit" hidden><div class="progress-bar progress-bar-striped progress-bar-animated" id="zbPermitBar" role="progressbar"></div></div>
-                    <small class="text-body-secondary" id="zbPermitLeft" data-i18n="p.zb.pj.closed"></small>
                 </div>
             </div>
         </div>
