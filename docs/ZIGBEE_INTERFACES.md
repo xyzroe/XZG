@@ -118,6 +118,10 @@ All JSON, auth = same as other `/api` handlers. Errors: HTTP 4xx/5xx + `{"error"
 `DEV = {"ieee":"..","nwk":"1a2b","name":"..","manuf":"..","model":"..","type":"router"/"end"/"coord","power":"mains"/"battery","lqi":120,"lastSeen":1765540000,"interview":"done","lib":"ok"/"generic"/"missing"/"pending","active":true}`
 `EXP = {"name":"temperature","ep":1,"type":"sensor","unit":"°C","class":"temperature","access":"r"/"rw"/"w","min":..,"max":..,"step":..,"enum":[..]}`
 
+REST layer (line C): one wildcard URI per method in `api/zb_http.c`; `main/zigbee_api.c` registers it behind the web login and backs `settings` with the `zbCfg` NVS config (partial object; unknown keys ignored; `restart:true` = the device reboots ~1 s after the response). While mode=off: 409 `disabled`. Other errors: `notReady` (503, config access missing), `notSupported` (501, core call not implemented yet), `notFound`/`badRequest`/`busy`/`timeout`/`failed` (404/400/409/504/500).
+Core API called by the handlers (weak fallbacks in `api/zb_http.c` until line A defines them; declared in `include/zb_http.h`): `zb_core_permit_join(seconds, ieee)` (ieee 0 = whole network), `zb_core_rename(ieee, name)`, `zb_core_remove(ieee, force)`, `zb_core_reinterview(ieee)`, `zb_core_set_values(ieee, ep, values)`, `cJSON *xzg_zigbee_devices_json()` -> `{"devices":[...]}` (NULL = not available), `xzg_zigbee_device_json(ieee, &out)` -> the `device` object; return `ESP_ERR_NOT_FOUND / INVALID_ARG / INVALID_STATE / TIMEOUT` for the codes above.
+Mock without hardware: `node tools/web/devserver.mjs mock-zigbee 3000` -> `http://localhost:3000/zigbee` (`tools/web/mocks/zigbee.mjs`, seed data `zigbee.json`; next to a real device: `?dev=mock-zigbee`).
+
 SSE on `/events` (existing stream): `zb_status` (status object), `zb_device` (DEV), `zb_state` (`{"ieee","ep","values":{..}}`), `zb_event` (`{"event":"joined"/"interviewFinished"/"left"/"libraryMissing"/"limitReached","ieee":..}`), `zb_permit` (`{"permitJoin":n}`). One line JSON, no newlines (events_send contract).
 
 ## 5. MQTT (`mqtt/zb_mqtt.c`, `include/zb_mqtt.h`)

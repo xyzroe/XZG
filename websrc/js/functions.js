@@ -47,6 +47,7 @@ const pages = {
   API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
   API_PAGE_BT: { num: 12, str: "/bt", file: "bt.html.gz" },
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
+  API_PAGE_ZIGBEE: { num: 13, str: "/zigbee", file: "zigbee.html.gz" }, // local coordinator, data via /api/zigbee/* (zigbee.js)
 };
 
 const commands = {
@@ -106,7 +107,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -386,6 +387,7 @@ function mtReady() {
 
 function loadPage(url) {
   if (typeof dashStop === "function") dashStop();
+  if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   delete updateValues.zbRole;
   holdPreloader = url === api.pages.API_PAGE_MT.str;
 
@@ -401,6 +403,9 @@ function loadPage(url) {
 
   const pageInit = {
     [api.pages.API_PAGE_BT.str]: btPoll,
+    [api.pages.API_PAGE_ZIGBEE.str]: () => {
+      if (typeof zigbeeInit === "function") zigbeeInit(); // loads its own data from /api/zigbee/*
+    },
     [api.pages.API_PAGE_ROOT.str]: () => dashInit(),
     [api.pages.API_PAGE_NETWORK.str]: () => {
       if ($("#wifiSsid").val().length > 1) {
@@ -445,6 +450,7 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_ABOUT.str]: "l.ab",
   [api.pages.API_PAGE_HARDWARE.str]: "l.hw",
   [api.pages.API_PAGE_LOGS.str]: "l.lg",
+  [api.pages.API_PAGE_ZIGBEE.str]: "l.zb",
   [api.pages.API_PAGE_MT.str]: "l.mt",
 };
 
@@ -563,7 +569,7 @@ function apiGetPage(page, doneCall, loader = true) {
 
         let selectedTimeZone = null;
 
-        fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
+        if (page.str !== api.pages.API_PAGE_ZIGBEE.str) fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
             if (!response.ok) {
               throw new Error("Network response was not ok " + response.statusText);
@@ -1078,6 +1084,8 @@ function connectEvents() {
       pinTrace(JSON.parse(e.data)); // every RST/BSL transition (UARTs page)
     } catch (err) {}
   });
+
+  if (typeof zigbeeSse === "function") zigbeeSse(sourceEvents); // zb_* events of the /zigbee page
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {

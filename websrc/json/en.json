@@ -1,5 +1,6 @@
 {
     "l": {
+        "zb": "Zigbee",
         "st": "Status",
         "ge": "General",
         "ne": "Network",
@@ -18,6 +19,134 @@
         "sy": "Settings"
     },
     "p": {
+        "zb": {
+        "t": "Zigbee network",
+        "st": {
+            "state": "State",
+            "adapter": "Adapter",
+            "ieee": "Coordinator IEEE",
+            "net": "Channel / PAN",
+            "extPan": "Extended PAN",
+            "lib": "Device library",
+            "cached": "{{n}} descriptions cached",
+            "devs": "Devices",
+            "libOff": "off (generic devices only)",
+            "s": {
+                "up": "running",
+                "starting": "starting",
+                "down": "stopped",
+                "error": "error"
+            }
+        },
+        "pj": {
+            "n": "Permit join",
+            "btn": "Permit join",
+            "stop": "Stop",
+            "left": "Joining open for {{n}} s",
+            "closed": "Joining closed"
+        },
+        "dev": {
+            "t": "Devices",
+            "name": "Name",
+            "model": "Model",
+            "type": "Type",
+            "lqi": "LQI",
+            "seen": "Last seen",
+            "state": "State",
+            "empty": "No devices yet. Permit join, then pair the device.",
+            "router": "router",
+            "end": "end device",
+            "coord": "coordinator",
+            "mains": "mains",
+            "battery": "battery",
+            "inactive": "inactive",
+            "now": "just now",
+            "never": "never",
+            "ago": "{{t}} ago",
+            "lib": {
+                "ok": "library",
+                "generic": "generic",
+                "missing": "no description",
+                "pending": "loading",
+                "none": "no description"
+            },
+            "iv": {
+                "new": "new, interview pending",
+                "nodeDesc": "interview: node descriptor",
+                "activeEp": "interview: endpoints",
+                "simpleDesc": "interview: endpoint descriptors",
+                "basic": "interview: basic clusters",
+                "library": "interview: device library",
+                "bindReport": "interview: bindings",
+                "done": "interviewed",
+                "failed": "interview failed"
+            },
+            "rename": "Rename",
+            "reinterview": "Interview again",
+            "remove": "Remove",
+            "renameQ": "New name for \"{{n}}\":",
+            "renameT": "1-47 characters",
+            "reinterviewQ": "Interview \"{{n}}\" again? Its properties are re-read from the device.",
+            "reinterviewing": "\"{{n}}\": interview started",
+            "removeQ": "Remove \"{{n}}\"? The device is told to leave the network.",
+            "forceQ": "\"{{n}}\" does not answer. Forget it anyway?"
+        },
+        "det": {
+            "ieee": "IEEE",
+            "nwk": "Network address",
+            "ep": "Endpoints",
+            "lib": "Description",
+            "exp": "Property",
+            "acc": "Type / access",
+            "val": "Value",
+            "noExp": "No properties known for this device"
+        },
+        "ev": {
+            "joined": "\"{{n}}\" joined",
+            "interviewFinished": "\"{{n}}\" interviewed",
+            "left": "\"{{n}}\" left",
+            "libraryMissing": "No description for \"{{n}}\", generic mode",
+            "limitReached": "Device limit reached, \"{{n}}\" was rejected"
+        },
+        "cf": {
+            "t": "Settings",
+            "mode": "Local coordinator",
+            "modeT": "On: XZG runs its own Zigbee network. Off: serial bridge to an external coordinator",
+            "ad": {
+                "zstack": "TI Z-Stack (CC2652 and similar)"
+            },
+            "adapter": "Radio type",
+            "uart": "Connection",
+            "tcp": "Remote, TCP bridge",
+            "u1": "UART 1",
+            "u2": "UART 2",
+            "url": "Coordinator address",
+            "baud": "Baud rate",
+            "channel": "Channel",
+            "auto": "Auto (11)",
+            "libUrl": "Description library URL",
+            "libUrlT": "Base URL of the device description database, e.g. http://192.168.168.91:8099/v1. Empty = generic devices only",
+            "maxDev": "Device limit",
+            "ha": "Home Assistant discovery",
+            "homed": "HOMEd discovery",
+            "save": "Save",
+            "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"
+        },
+        "err": {
+            "disabled": "The local coordinator is off. Turn it on in the settings below.",
+            "unsupported": "This firmware does not provide the Zigbee coordinator API.",
+            "notReady": "Zigbee settings are not available yet.",
+            "unreachable": "Coordinator status is not available.",
+            "failed": "Request failed",
+            "busy": "The coordinator is busy",
+            "notFound": "Device not found",
+            "badRequest": "Invalid request",
+            "notSupported": "Not supported by the coordinator yet",
+            "timeout": "No answer from the device",
+            "tooLarge": "Request too large",
+            "noMem": "Out of memory"
+        }
+    },
         "st": {
             "dic": {
                 "tt": "Device",

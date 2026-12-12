@@ -1,0 +1,96 @@
+{
+  "_comment": "Seed data of the /api/zigbee mock (tools/web/mocks/zigbee.mjs). Shapes follow docs/ZIGBEE_INTERFACES.md §4 (status, DEV, EXP) and §6 (ZCFG).",
+  "settings": {
+    "zbMode": 1,
+    "zbAdapter": 0,
+    "zbUart": 0,
+    "zbUrl": "tcp://192.168.168.87:6638",
+    "zbBaud": 115200,
+    "zbChannel": 11,
+    "zbLibUrl": "http://192.168.168.91:8099/v1",
+    "zbMaxDev": 150,
+    "zbHaDisc": true,
+    "zbHomedDisc": false,
+    "zbTxPower": 0
+  },
+  "status": {
+    "mode": 1,
+    "state": "up",
+    "adapter": "zstack",
+    "fw": "20240710",
+    "ieee": "00124b0012345678",
+    "channel": 11,
+    "panId": "1a62",
+    "extPanId": "dddddddddddddddd",
+    "permitJoin": 0,
+    "devices": 4,
+    "maxDevices": 150,
+    "lib": { "url": "http://192.168.168.91:8099/v1", "state": "ok", "cached": 34 },
+    "rxDrop": 0,
+    "uptime": 3600
+  },
+  "devices": [
+    {
+      "ieee": "00124b0001020304", "nwk": "a1b2", "name": "Kitchen plug", "manuf": "TP-Link", "model": "HS110",
+      "type": "router", "power": "mains", "lqi": 180, "lastSeen": 1765540000, "interview": "done", "lib": "ok", "active": true,
+      "ep": [{ "ep": 1, "p": 260, "d": 256, "in": [0, 3, 6, 25], "out": [0] }],
+      "exposes": [
+        { "name": "status", "ep": 1, "type": "switch", "access": "rw" },
+        { "name": "power", "ep": 1, "type": "sensor", "unit": "W", "access": "r" },
+        { "name": "energy", "ep": 1, "type": "sensor", "unit": "kWh", "access": "r" },
+        { "name": "linkQuality", "ep": 1, "type": "sensor", "access": "r" }
+      ],
+      "state": { "status": "on", "power": 42.6, "energy": 125.31, "linkQuality": 180 },
+      "options": {},
+      "warnings": []
+    },
+    {
+      "ieee": "00124b0002aabbcc", "nwk": "c3d4", "name": "Bedroom sensor", "manuf": "Xiaomi", "model": "LYWSD03MMC",
+      "type": "end", "power": "battery", "lqi": 96, "lastSeen": 1765539900, "interview": "done", "lib": "ok", "active": true,
+      "ep": [{ "ep": 1, "p": 260, "d": 770, "in": [0, 1, 3, 1026, 1029], "out": [] }],
+      "exposes": [
+        { "name": "temperature", "ep": 1, "type": "sensor", "unit": "°C", "class": "temperature", "access": "r" },
+        { "name": "humidity", "ep": 1, "type": "sensor", "unit": "%", "class": "humidity", "access": "r" },
+        { "name": "battery", "ep": 1, "type": "sensor", "unit": "%", "class": "battery", "access": "r" },
+        { "name": "linkQuality", "ep": 1, "type": "sensor", "access": "r" }
+      ],
+      "state": { "temperature": 21.4, "humidity": 43, "battery": 87, "linkQuality": 96 },
+      "options": {},
+      "warnings": []
+    },
+    {
+      "ieee": "00124b0003ddeeff", "nwk": "e5f6", "name": "Desk lamp", "manuf": "IKEA", "model": "LED2006G5",
+      "type": "router", "power": "mains", "lqi": 212, "lastSeen": 1765540010, "interview": "done", "lib": "ok", "active": true,
+      "ep": [{ "ep": 1, "p": 260, "d": 544, "in": [0, 3, 6, 8, 768], "out": [0] }],
+      "exposes": [
+        { "name": "status", "ep": 1, "type": "light", "access": "rw" },
+        { "name": "level", "ep": 1, "type": "number", "access": "rw", "min": 1, "max": 254, "step": 1 },
+        { "name": "colorTemperature", "ep": 1, "type": "number", "access": "rw", "min": 153, "max": 500, "step": 1 },
+        { "name": "linkQuality", "ep": 1, "type": "sensor", "access": "r" }
+      ],
+      "state": { "status": "on", "level": 128, "colorTemperature": 370, "linkQuality": 212 },
+      "options": {},
+      "warnings": []
+    },
+    {
+      "ieee": "00124b0004112233", "nwk": "0000", "name": "", "manuf": "", "model": "",
+      "type": "end", "power": "battery", "lqi": 0, "lastSeen": 1765400000, "interview": "failed", "lib": "missing", "active": false,
+      "ep": [],
+      "exposes": [],
+      "state": {},
+      "options": {},
+      "warnings": ["Interview failed: no response to Node Descriptor request"]
+    }
+  ],
+  "joining": {
+    "ieee": "00124b0005feed00", "nwk": "9a7b", "name": "", "manuf": "Aqara", "model": "WXKG11LM",
+    "type": "end", "power": "battery", "lqi": 140,
+    "ep": [{ "ep": 1, "p": 260, "d": 257, "in": [0, 1, 3, 1280], "out": [] }],
+    "exposes": [
+      { "name": "action", "ep": 1, "type": "button", "access": "r" },
+      { "name": "battery", "ep": 1, "type": "sensor", "unit": "%", "class": "battery", "access": "r" },
+      { "name": "linkQuality", "ep": 1, "type": "sensor", "access": "r" }
+    ],
+    "state": { "battery": 100, "linkQuality": 140 }
+  }
+}
