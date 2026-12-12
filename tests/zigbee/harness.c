@@ -12,8 +12,24 @@
 void zb_port_set_root(const char *r);
 extern int zb_log_level;
 
-esp_err_t zb_lib_request(uint32_t hash, const char *manuf, const char *model) { (void)manuf; (void)model; (void)hash; return ESP_ERR_NOT_SUPPORTED; }
+#include "zb_mqtt.h"
+#include <sys/time.h>
 
+// MQTT transport of the harness: prints every publish ("MQTT <topic> <payload>"); -m feeds stdin lines
+// "<topic> <payload>" back as received messages.
+static int h_pub(const char *t, const char *d, int len, int qos, int retain)
+{
+    printf("MQTT %s%s %.*s\n", t, retain ? " (r)" : "", len ? len : (int)strlen(d), d);
+    fflush(stdout);
+    return 0;
+}
+static int h_sub(const char *t, int qos) { (void)qos; printf("MQTT-SUB %s\n", t); return 0; }
+static const char *h_base(void) { return "XZG-test"; }
+static uint32_t h_now(void) { struct timeval tv; gettimeofday(&tv, NULL); return tv.tv_sec * 1000u + tv.tv_usec / 1000u; }
+static const zb_mqtt_io_t s_io = {.pub = h_pub, .sub = h_sub, .base = h_base, .now_ms = h_now};
+
+#ifdef UNUSED_PRINT
+#endif
 static void print_json(const char *pfx, cJSON *j)
 {
     char *s = cJSON_PrintUnformatted(j);
@@ -23,32 +39,15 @@ static void print_json(const char *pfx, cJSON *j)
     cJSON_Delete(j);
 }
 
-void zb_hook_device_event(const zb_device_t *d, const char *event)
-{
-    char s[17];
-    zb_ieee_str(d->ieee, s);
-    printf("EVENT %s %s\n", event, s);
-    if (strcmp(event, "left") && strcmp(event, "limitReached"))
-        print_json("DEVICE", zb_dev_json(d, true));
-}
 
-void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
-{
-    char hex[200] = "";
-    for (int i = 0; i < e->len && i < 60; i++)
-        sprintf(hex + 3 * i, "%02x ", e->data[i]);
-    printf("APS %04x ep %u cluster %04x lqi %u: %s\n", d->nwk, e->src_ep, e->cluster, e->lqi, hex);
-    fflush(stdout);
-}
-
-void zb_hook_status(void) {}
 
 int main(int argc, char **argv)
 {
     const char *url = "tcp://192.168.168.87:6638", *dir = "/tmp/zbhost";
+    const char *lib = NULL, *setcmd = NULL;
     int ch = 0, permit = 0, total = 60, opt;
     bool force = false;
-    while ((opt = getopt(argc, argv, "u:c:d:p:t:nv")) != -1) {
+    while ((opt = getopt(argc, argv, "u:c:d:p:t:l:s:nv")) != -1) {
         switch (opt) {
         case 'u': url = optarg; break;
         case 'c': ch = atoi(optarg); break;
@@ -57,13 +56,16 @@ int main(int argc, char **argv)
         case 't': total = atoi(optarg); break;
         case 'n': force = true; break;
         case 'v': zb_log_level = 'D'; break;
+        case 'l': lib = optarg; break;
+        case 's': setcmd = optarg; break;
         default: fprintf(stderr, "usage: harness [-u url] [-c channel] [-d dir] [-p permit_s] [-t run_s] [-n new network] [-v]\n"); return 2;
         }
     }
     zb_port_set_root(dir);
     if (force)
         zb_core_force_new_network();
-    xzg_zigbee_config_t cfg = {.adapter = ZB_ADP_ZSTACK, .transport = {.url = url, .baud = 115200}, .channel = (uint8_t)ch, .max_devices = 150};
+    xzg_zigbee_config_t cfg = {.adapter = ZB_ADP_ZSTACK, .transport = {.url = url, .baud = 115200}, .channel = (uint8_t)ch, .max_devices = 150, .lib_url = lib};
+    zb_mqtt_set_io(&s_io);
     if (xzg_zigbee_start(&cfg) != ESP_OK)
         return 1;
     // wait for up
@@ -84,8 +86,16 @@ int main(int argc, char **argv)
     print_json("DEVICES", zb_api_devices_json());
     if (permit)
         zb_permit_join(permit > 254 ? 254 : permit);
+    zb_mqtt_on_connect();
     for (int t = 0; t < total; t++) {
         sleep(1);
+        if (setcmd && t == total / 2) { // "-s <ieee>/set={json}"  or  "-s cmd/permitJoin={json}"
+            char topic[128];
+            const char *eq = strchr(setcmd, '=');
+            snprintf(topic, sizeof(topic), "XZG-test/zigbee/%.*s", (int)(eq - setcmd), setcmd);
+            printf("INJECT %s %s\n", topic, eq + 1);
+            zb_mqtt_on_data(topic, strlen(topic), eq + 1, strlen(eq + 1));
+        }
         if (permit > 254 && t > 0 && t % 240 == 0)
             zb_permit_join(254);
     }

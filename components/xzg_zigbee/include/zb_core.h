@@ -15,7 +15,8 @@ typedef enum {
     ZB_CMD_REMOVE,      // ieee, tsn = force
     ZB_CMD_RENAME,      // ieee, data = new name
     ZB_CMD_REINTERVIEW, // ieee
-    ZB_CMD_LIB_DONE,    // ieee = 0, nwk unused, data = 4-byte lib hash (LE); line B
+    ZB_CMD_LIB_DONE,    // ieee = 0, nwk = result (1 ok, 2 missing, 3 generic, 0 transient), data = 4-byte lib hash (LE); line B
+    ZB_CMD_SET,         // ieee, nwk = endpoint (0 = default), data = JSON values {"status":"on"}
 } zb_cmd_t;
 esp_err_t zb_cmd_post(zb_cmd_t cmd, uint64_t ieee, uint16_t arg, const void *data, uint16_t len);
 
@@ -44,4 +45,8 @@ void zb_core_force_new_network(void);        // before xzg_zigbee_start(): disca
 // Optional hooks implemented by other lines (weak; NULL when not linked)
 void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e) __attribute__((weak));          // line D: ZCL -> properties
 void zb_hook_device_event(const zb_device_t *d, const char *event) __attribute__((weak)); // C/D/E: joined/interviewFinished/left/updated
-void zb_hook_status(void) __attribute__((weak));                                        // network/permit status changed
+void zb_hook_status(void) __attribute__((weak));
+// Integration glue (src/zb_glue.c, weak): start of library/MQTT wiring, ZB_CMD_SET, 100 ms tick (core task)
+void zb_glue_init(const char *lib_url) __attribute__((weak));
+void zb_glue_set(zb_device_t *d, uint8_t ep, const char *json) __attribute__((weak));
+void zb_glue_tick(void) __attribute__((weak));                                        // network/permit status changed

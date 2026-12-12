@@ -5,6 +5,7 @@
 #include "xzg_zigbee.h"
 #include "zb_core_int.h"
 #include "zb_zclf.h"
+#include "zb_lib.h"
 
 #ifndef CONFIG_XZG_ZIGBEE_QUEUE_LEN
 #define CONFIG_XZG_ZIGBEE_QUEUE_LEN 32
@@ -281,10 +282,23 @@ static void on_cmd(const zb_evt_t *e)
     case ZB_CMD_LIB_DONE:
         if (e->len >= 4) {
             uint32_t h = (uint32_t)e->data[0] | (e->data[1] << 8) | (e->data[2] << 16) | ((uint32_t)e->data[3] << 24);
-            for (int i = 0; i < zb_dev_count(); i++)
-                if (zb_dev_at(i)->lib_hash == h)
-                    zb_core_notify(zb_dev_at(i), "library");
+            for (int i = 0; i < zb_dev_count(); i++) {
+                zb_device_t *x = zb_dev_at(i);
+                if (x->lib_hash != h || !e->nwk)
+                    continue;
+                if (e->nwk == 1) {
+                    if (!x->desc)
+                        x->desc = (struct zb_desc *)zb_lib_get(h);
+                    x->lib_state = x->desc ? ZB_LIB_OK : ZB_LIB_GENERIC;
+                } else
+                    x->lib_state = e->nwk == 2 ? ZB_LIB_MISSING : ZB_LIB_GENERIC;
+                zb_core_notify(x, "library");
+            }
         }
+        break;
+    case ZB_CMD_SET:
+        if (d && e->data && zb_glue_set)
+            zb_glue_set(d, (uint8_t)e->nwk, (const char *)e->data);
         break;
     }
 }
@@ -342,6 +356,8 @@ static bool bring_up(void)
 static void tick(void)
 {
     zb_iv_tick();
+    if (zb_glue_tick)
+        zb_glue_tick();
     if (c.restart_at && (int32_t)(zb_ms() - c.restart_at) >= 0) {
         c.restart_at = 0;
         ZB_LOGW(TAG, "restarting adapter network");
@@ -403,6 +419,8 @@ esp_err_t xzg_zigbee_start(const xzg_zigbee_config_t *cfg)
         return ESP_ERR_NO_MEM;
     zb_devdb_init(zb_fs_root(), cfg->max_devices);
     zb_devdb_load();
+    if (zb_glue_init)
+        zb_glue_init(cfg->lib_url);
     c.started = zb_ms();
     if (!zb_task("zb_core", core_task, NULL, 8192, 5))
         return ESP_ERR_NO_MEM;
