@@ -35,12 +35,12 @@ function zbError(e) {
 // ---- menu entry: only firmware that serves /api/zigbee gets the tab (404 = old image / not built in) ----
 async function zigbeeNavProbe() {
   const li = document.getElementById("navZigbee");
-  if (!li || window.location.pathname === "/zigbee") return;
+  if (!li) return; // probe on /zigbee too: client-side navigation never re-runs this, the tab must not stay hidden
   try {
     const r = await fetch(ZB_API + "status", { cache: "no-store" });
     li.hidden = r.status === 404 || r.status === 501;
   } catch {
-    /* offline */
+    setTimeout(zigbeeNavProbe, 5000); // device rebooting / briefly unreachable: retry instead of leaving the tab hidden
   }
 }
 
