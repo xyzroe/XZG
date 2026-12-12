@@ -45,7 +45,7 @@ static const generic_t GENERIC[] = {
 };
 
 #define KEY_MAX (ZB_LIB_NAME_MAX + 5)
-typedef struct { cJSON *ex, *opt, *bind; char state[128], dev[128]; bool multi; } bctx_t;
+typedef struct { cJSON *ex, *opt, *bind; char state[128], dev[128]; bool multi; const zb_device_t *d; } bctx_t;
 typedef struct { char key[KEY_MAX], base[KEY_MAX]; } key_t; // key = as published in our state (maybe "_<ep>")
 
 static const special_t *special_find(const char *name)
@@ -88,6 +88,27 @@ static bool opt_is(const cJSON *o, const char *name, const char *value)
     return cJSON_IsString(v) && !strcmp(v->valuestring, value);
 }
 
+// The device state has the last word: the state handlers suffix a key "_<ep>" when the cluster sits on several
+// endpoints (as in- or out-cluster) or the device option multiEp is set. If the computed form is not in the state but
+// the other form is, bind the one that is really published.
+static void state_key(const zb_device_t *d, char *key, size_t n, uint8_t ep)
+{
+    if (!d || !d->state || cJSON_GetObjectItemCaseSensitive(d->state, key)) return;
+    char alt[KEY_MAX], *us = strrchr(key, '_');
+    if (us && us[1] && strspn(us + 1, "0123456789") == strlen(us + 1) && strtoul(us + 1, NULL, 10) == ep && us > key)
+        snprintf(alt, sizeof(alt), "%.*s", (int)(us - key), key);
+    else
+        snprintf(alt, sizeof(alt), "%s_%u", key, (unsigned)ep);
+    if (strcmp(alt, key) && cJSON_GetObjectItemCaseSensitive(d->state, alt)) snprintf(key, n, "%s", alt);
+}
+
+static bool ep_has(const zb_endpoint_t *e, uint16_t c)
+{
+    for (int j = 0; e->in && j < e->n_in; j++) if (e->in[j] == c) return true;
+    for (int j = 0; e->out && j < e->n_out; j++) if (e->out[j] == c) return true;
+    return false;
+}
+
 // binding of one state key: reads T/zigbee/<ieee>/state; "out" adds T/zigbee/<ieee>/set/<key> (raw value)
 static void add_binding(bctx_t *c, const char *key, bool out, const char *out_pattern)
 {
@@ -122,6 +143,7 @@ static void add_one(bctx_t *c, const zb_desc_t *ds, const char *name, uint8_t ep
     char *us = strchr(k.base, '_'); // homed naming: the base name is before the first "_<ep>"
     if (us) *us = 0;
     zb_fmt_key(k.key, sizeof(k.key), name, ep, c->multi);
+    state_key(c->d, k.key, sizeof(k.key), ep);
     add_expose(c, k.key);
     const special_t *sp = special_find(k.base);
     if (!sp)
@@ -139,6 +161,7 @@ static void add_one(bctx_t *c, const zb_desc_t *ds, const char *name, uint8_t ep
             p += n;
             while (*p == ' ') p++;
             zb_fmt_key(pk, sizeof(pk), prop, ep, c->multi);
+            state_key(c->d, pk, sizeof(pk), ep);
             add_binding(c, pk, !pass && !ro, !strcmp(prop, "color") ? "[{{ value[0] }}, {{ value[1] }}, {{ value[2] }}]" : NULL);
         }
 }
@@ -147,7 +170,7 @@ cJSON *zb_homed_definition(const zb_device_t *d, const char *base)
 {
     if (!d || !base) return NULL;
     const zb_desc_t *ds = d->desc;
-    bctx_t c = {.multi = false};
+    bctx_t c = {.multi = false, .d = d};
     char ieee[17];
     zb_mqtt_ieee_str(d->ieee, ieee);
     snprintf(c.state, sizeof(c.state), "%s/zigbee/%s/state", base, ieee);
@@ -173,11 +196,10 @@ cJSON *zb_homed_definition(const zb_device_t *d, const char *base)
     {
         for (size_t g = 0; g < sizeof(GENERIC) / sizeof(GENERIC[0]); g++)
         {
-            int n = 0; // endpoints with this cluster
-            for (int k = 0; k < d->n_ep; k++)
-                for (int j = 0; j < d->ep[k].n_in; j++) n += d->ep[k].in[j] == GENERIC[g].cluster;
+            int n = 0; // endpoints with this cluster as in- or out-cluster (the suffix rule of the state handlers)
+            for (int k = 0; k < d->n_ep; k++) n += ep_has(&d->ep[k], GENERIC[g].cluster) != 0;
             if (!n) continue;
-            c.multi = n > 1; // our state keys are suffixed "_<ep>" when the cluster sits on several endpoints
+            c.multi = n > 1 || cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(d->options, "multiEp")); // -> keys "_<ep>"
             for (int k = 0; k < d->n_ep; k++)
                 for (int j = 0; j < d->ep[k].n_in; j++)
                     if (d->ep[k].in[j] == GENERIC[g].cluster)
@@ -218,6 +240,7 @@ static uint32_t sig_of(const zb_device_t *d)
 {
     const zb_desc_t *ds = d->desc;
     uint32_t h = fnv(d->manuf, fnv(d->model, fnv(d->name, 2166136261u)));
+    for (const cJSON *it = d->state ? d->state->child : NULL; it; it = it->next) h = fnv(it->string, h); // key names only
     return h ^ d->lib_hash ^ ((uint32_t)d->lib_state << 8) ^ ((uint32_t)(uintptr_t)d->options << 16)
         ^ ((uint32_t)cJSON_GetArraySize(d->options) * 31u) ^ (ds ? ds->hash * 2654435761u ^ (uint32_t)(uintptr_t)ds->options : 0u);
 }

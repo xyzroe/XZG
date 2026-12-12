@@ -292,6 +292,40 @@ int main(int argc, char **argv)
     CHECK(g_npub == 4); // off: silent
     zb_disc_homed_set_cfg(NULL, NULL);
 
+    // ---- 8. generic mode follows the state handlers (Leleka AQ1: on/off is an in-cluster on ep 1 and an out-cluster on ep 2..N)
+    reset();
+    static uint16_t aq_in1[] = {0x0006, 0x0008}, aq_out1[] = {0x000A}, aq_in2[] = {0x0400}, aq_out2[] = {0x0006};
+    zb_endpoint_t aq_eps[2] = {{.ep = 1, .n_in = 2, .in = aq_in1, .n_out = 1, .out = aq_out1}, {.ep = 2, .n_in = 1, .in = aq_in2, .n_out = 1, .out = aq_out2}};
+    plug = mk("00124b00aabbcc02", "Leleka AQ1", "MindY", "Leleka AQ1", NULL, 2, aq_in1);
+    free(plug->ep); plug->n_ep = 2; // reset() frees it again: heap copy of the endpoints
+    plug->ep = calloc(2, sizeof(*plug->ep)); memcpy(plug->ep, aq_eps, 2 * sizeof(*plug->ep));
+    plug->state = cJSON_Parse("{\"status_1\":\"on\",\"level\":25}");
+    gs = def_str(plug);
+    CHECK(strstr(gs, "\"status_1\":{\"inTopic\"")); // in + out endpoints -> the handlers suffix "_1"
+    CHECK(!strstr(gs, "\"status\":{\"inTopic\""));
+    CHECK(strstr(gs, "/set/status_1\"") && strstr(gs, "\"level\":{\"inTopic\"")); // level: one endpoint, no suffix
+    cJSON_Delete(plug->state);
+    plug->state = cJSON_Parse("{\"status\":\"on\",\"level\":25}"); // the device reports the key without the suffix
+    free(gs); gs = def_str(plug);
+    CHECK(strstr(gs, "\"status\":{\"inTopic\":\"XZG-80/zigbee/00124b00aabbcc02/state\"") && !strstr(gs, "\"status_1\"")); // the state wins
+    free(gs);
+
+    // ---- 9. a new state key re-sends the definition (it may need another binding), a changed value does not
+    reset();
+    plug = mk("a4c1382e4e29ffff", "Plug S60", "SONOFF", "S60ZBTPF", "s60zgbtpf.json", 1, NULL);
+    plug->state = cJSON_Parse("{\"status\":\"off\"}");
+    zb_disc_homed_configure(true, "homed");
+    zb_disc_homed_tick();
+    CHECK(g_npub == 1);
+    for (int i = 0; i < 25; i++) { g_ms += 100; zb_disc_homed_tick(); }
+    CHECK(g_npub == 1);
+    cJSON_ReplaceItemInObjectCaseSensitive(plug->state, "status", cJSON_CreateString("on"));
+    for (int i = 0; i < 25; i++) { g_ms += 100; zb_disc_homed_tick(); }
+    CHECK(g_npub == 1); // same keys
+    cJSON_AddNumberToObject(plug->state, "energy", 5);
+    for (int i = 0; i < 25; i++) { g_ms += 100; zb_disc_homed_tick(); }
+    CHECK(g_npub == 2 && !strcmp(g_pub[1].topic, TP)); // new key
+
     printf("test_disc_homed: %d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
 }
