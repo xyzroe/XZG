@@ -114,7 +114,6 @@ All JSON, auth = same as other `/api` handlers. Errors: HTTP 4xx/5xx + `{"error"
 | POST `/api/zigbee/device/reinterview` | `{"ieee":".."}` | `{"ok":true}` |
 | POST `/api/zigbee/device/set` | `{"ieee":"..","ep":1,"values":{"status":"on"}}` | `{"ok":true}` |
 | GET/POST `/api/zigbee/settings` | ZCFG (POST: partial object, unknown keys ignored) | ZCFG + `"restart":true` if a restart is required |
-
 | GET `/api/zigbee/map` | - | `{"ts":unix,"busy":false,"nodes":[{"ieee","nwk","type","name","online"}],"links":[{"from":"<nwk>","to":"<nwk>","toIeee","toType","lqi","rel","kind":"lqi"}, {"from","to","cluster","kind":"bind"}]}` (cached Mgmt_Lqi_req tables) |
 | POST `/api/zigbee/map` | `{}` | `{"ok":true}`, starts a scan of the coordinator + all routers (sequential, 4 s timeout each) |
 | GET `/api/zigbee/diag?ieee=..` | - | `{"binds":[{"ep","cluster","dst","dstEp"}/{"ep","cluster","group"}],"reporting":[{"ep","cluster","attr","status","type","min","max","change","src"}],"neighbors":[..],"libBinds":[..],"libReporting":[..],"ts":{"binds","reporting"},"busy"}` |
