@@ -126,6 +126,16 @@ dependencies:
     - esp32p4
     - esp32s31
     version: 1.1.0
+  espressif/w5500:
+    component_hash: e6e47022a1f509d1d1197652a554aea84a8cd4d99161061e187ecf4b78a7f6ca
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=6.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.0.1
   espressif/zlib:
     component_hash: 93685dbbacd6fd620b2b7bcbfac628c4f1289e64f7a68fc7604e43dec517595e
     dependencies:
@@ -151,7 +161,7 @@ dependencies:
       type: idf
     version: 6.1.1
   joltwallet/littlefs:
-    component_hash: e1a0f4a6adf821759cb34703a91107bbdce5d7ff6f4728f40ab012bb87842974
+    component_hash: 98b5f96bcfbbfad65630fc3c47374e1b0da438c85432f76c7f4676010247576b
     dependencies:
     - name: idf
       require: private
@@ -159,7 +169,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 1.23.1
+    version: 1.23.4
 direct_dependencies:
 - espressif/cjson
 - espressif/dp83848
@@ -171,10 +181,11 @@ direct_dependencies:
 - espressif/mqtt
 - espressif/onewire_bus
 - espressif/rtl8201
+- espressif/w5500
 - espressif/zlib
 - fugo101/wireguard_lwip
 - idf
 - joltwallet/littlefs
-manifest_hash: 5edbefcdee07c7f331d7a77ec55b4ad09d2d0af59bd696c3c765169361cdecd7
-target: esp32
+manifest_hash: 57c9087099fb148ee901f214c217805790e9d2f01b62f0153d5f722cf20c5eff
+target: esp32s3
 version: 3.0.0

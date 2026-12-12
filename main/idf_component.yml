@@ -14,6 +14,7 @@ dependencies:
   espressif/rtl8201: "^1.0.0"
   espressif/dp83848: "^1.0.0"
   espressif/ksz80xx: "^1.0.0"
+  espressif/w5500: "^1.0.0"
   espressif/mdns: "*"
   espressif/ds18b20: "*"
   espressif/onewire_bus: "*"

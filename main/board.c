@@ -18,7 +18,7 @@ static const char *candKey = "hw-cand";
 void saveJsonToNvs(const char *key, const cJSON *json);
 cJSON *loadJsonFromNvs(const char *key);
 
-static const char *phyNames[] = {"LAN8720", "TLK110", "DP83848", "IP101", "RTL8201", "KSZ80XX", "GENERIC"};
+static const char *phyNames[] = {"LAN8720", "TLK110", "DP83848", "IP101", "RTL8201", "KSZ80XX", "GENERIC", "W5500"};
 static const char *clkNames[] = {"0_IN", "0_OUT", "16_OUT", "17_OUT"};
 
 const char *board_phy_name(eth_type_t phy)
@@ -162,6 +162,9 @@ void board_cfg_defaults(ThisConfigStruct *cfg)
     cfg->eth.phyType = ETH_PHY_NONE;
     cfg->eth.addr = -1;
     cfg->eth.pwrPin = cfg->eth.mdcPin = cfg->eth.mdiPin = GPIO_NUM_NC;
+    cfg->eth.sclkPin = cfg->eth.mosiPin = cfg->eth.misoPin = cfg->eth.csPin = cfg->eth.intPin = GPIO_NUM_NC;
+    cfg->eth.spiHost = 2;
+    cfg->eth.spiMhz = 20;
     uart_defaults(&cfg->uart1, 6638);
     uart_defaults(&cfg->uart2, 6639);
     cfg->uart2.uartLink = OFF;
@@ -203,6 +206,13 @@ void board_cfg_from_json(ThisConfigStruct *cfg, const cJSON *obj)
         cfg->eth.mdiPin = jint(eth, "mdio", GPIO_NUM_NC);
         const cJSON *clk = cJSON_GetObjectItem(eth, "clk");
         cfg->eth.clkMode = board_clk_from_name(cJSON_IsString(clk) ? clk->valuestring : NULL);
+        cfg->eth.spiHost = jint(eth, "host", 2);
+        cfg->eth.sclkPin = jint(eth, "sclk", GPIO_NUM_NC);
+        cfg->eth.mosiPin = jint(eth, "mosi", GPIO_NUM_NC);
+        cfg->eth.misoPin = jint(eth, "miso", GPIO_NUM_NC);
+        cfg->eth.csPin = jint(eth, "cs", GPIO_NUM_NC);
+        cfg->eth.intPin = jint(eth, "int", GPIO_NUM_NC);
+        cfg->eth.spiMhz = jint(eth, "mhz", 20);
     }
     else if (cJSON_GetObjectItem(obj, "name"))
     {
@@ -242,9 +252,22 @@ void board_cfg_to_json(const ThisConfigStruct *cfg, cJSON *obj)
         cJSON_AddStringToObject(eth, "phy", board_phy_name(cfg->eth.phyType));
         cJSON_AddNumberToObject(eth, "addr", cfg->eth.addr);
         cJSON_AddNumberToObject(eth, "pwr", cfg->eth.pwrPin);
-        cJSON_AddNumberToObject(eth, "mdc", cfg->eth.mdcPin);
-        cJSON_AddNumberToObject(eth, "mdio", cfg->eth.mdiPin);
-        cJSON_AddStringToObject(eth, "clk", board_clk_name(cfg->eth.clkMode));
+        if (cfg->eth.phyType == ETH_PHY_W5500)
+        {
+            cJSON_AddNumberToObject(eth, "host", cfg->eth.spiHost);
+            cJSON_AddNumberToObject(eth, "sclk", cfg->eth.sclkPin);
+            cJSON_AddNumberToObject(eth, "mosi", cfg->eth.mosiPin);
+            cJSON_AddNumberToObject(eth, "miso", cfg->eth.misoPin);
+            cJSON_AddNumberToObject(eth, "cs", cfg->eth.csPin);
+            cJSON_AddNumberToObject(eth, "int", cfg->eth.intPin);
+            cJSON_AddNumberToObject(eth, "mhz", cfg->eth.spiMhz);
+        }
+        else
+        {
+            cJSON_AddNumberToObject(eth, "mdc", cfg->eth.mdcPin);
+            cJSON_AddNumberToObject(eth, "mdio", cfg->eth.mdiPin);
+            cJSON_AddStringToObject(eth, "clk", board_clk_name(cfg->eth.clkMode));
+        }
     }
 
     cJSON_AddItemToObject(obj, "uart1", uart_to_json(&cfg->uart1));
@@ -303,7 +326,9 @@ const cJSON *boards_find(const cJSON *root, const char *name)
 static bool eth_cfg_equal(const EthConfig *a, const EthConfig *b)
 {
     return a->phyType == b->phyType && a->addr == b->addr && a->pwrPin == b->pwrPin && a->mdcPin == b->mdcPin &&
-           a->mdiPin == b->mdiPin && a->clkMode == b->clkMode;
+           a->mdiPin == b->mdiPin && a->clkMode == b->clkMode && a->spiHost == b->spiHost && a->sclkPin == b->sclkPin &&
+           a->mosiPin == b->mosiPin && a->misoPin == b->misoPin && a->csPin == b->csPin && a->intPin == b->intPin &&
+           a->spiMhz == b->spiMhz;
 }
 
 // Button must read its idle level most of the time; a floating/pressed pin means wrong board.
@@ -329,6 +354,14 @@ static bool button_ok(const MistConfig *m)
 }
 
 #define MAX_ETH_VARIANTS 16
+
+// Optional "chip" key of a board entry (default "esp32") must equal the build target, so an S3 build never probes the
+// ESP32 table and the reverse.
+static bool board_chip_ok(const cJSON *b)
+{
+    const cJSON *c = cJSON_GetObjectItem(b, "chip");
+    return strcmp(cJSON_IsString(c) ? c->valuestring : "esp32", CONFIG_IDF_TARGET) == 0;
+}
 
 // A PHY enabled by a probe would keep answering MDIO during the probes that follow and give a false match for another
 // variant. So right after its probe the variant's power pin is pulled LOW for a moment (PHY off) and then handed back
@@ -364,6 +397,10 @@ static int collect_eth_variants(const cJSON *root, EthConfig *out)
     const cJSON *b;
     cJSON_ArrayForEach(b, cJSON_GetObjectItem(root, "boards"))
     {
+        if (!board_chip_ok(b))
+        {
+            continue;
+        }
         ThisConfigStruct c;
         board_cfg_defaults(&c);
         board_cfg_from_json(&c, b);
@@ -418,6 +455,10 @@ void board_detect(ThisConfigStruct *cfg)
         const cJSON *b;
         cJSON_ArrayForEach(b, cJSON_GetObjectItem(root, "boards"))
         {
+            if (!board_chip_ok(b))
+            {
+                continue;
+            }
             ThisConfigStruct c;
             board_cfg_defaults(&c);
             board_cfg_from_json(&c, b);

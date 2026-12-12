@@ -64,6 +64,7 @@ typedef enum
   ETH_PHY_RTL8201,
   ETH_PHY_KSZ80XX,
   ETH_PHY_GENERIC,
+  ETH_PHY_W5500, // SPI MAC+PHY, no RMII/EMAC needed
   ETH_PHY_MAX
 } eth_type_t;
 
@@ -137,6 +138,14 @@ typedef struct
   gpio_num_t mdiPin;
   eth_type_t phyType;
   eth_clock_mode_t clkMode;
+  // SPI PHYs (W5500): pwrPin is the RST pin, intPin -1 = polling
+  int8_t spiHost; // SPI peripheral number: 2 = SPI2, 3 = SPI3
+  gpio_num_t sclkPin;
+  gpio_num_t mosiPin;
+  gpio_num_t misoPin;
+  gpio_num_t csPin;
+  gpio_num_t intPin;
+  uint8_t spiMhz;
   // int pwrAltPin;
 } EthConfig;
 
