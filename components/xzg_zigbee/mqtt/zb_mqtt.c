@@ -4,9 +4,14 @@
 #include <string.h>
 #include "zb_mqtt.h"
 #include "zb_disc.h"
+#include "disc_homed.h"
 
 // Discovery hook: line E (disc_ha.c) / stage 6 (disc_homed.c) provide the real one.
 __attribute__((weak)) void zb_disc_remove(uint64_t ieee) { (void)ieee; }
+// HOMEd discovery (stage 6, disc_homed.c): weak so the host tests build without that file.
+__attribute__((weak)) void zb_disc_homed_tick(void) {}
+__attribute__((weak)) void zb_disc_homed_connected(void) {}
+__attribute__((weak)) void zb_disc_homed_remove(uint64_t ieee) { (void)ieee; }
 
 static const zb_mqtt_io_t *s_io;
 static const zb_mqtt_core_t *s_core;
@@ -181,6 +186,7 @@ void zb_mqtt_publish_state(uint64_t ieee)
 
 void zb_mqtt_tick(void)
 {
+    zb_disc_homed_tick(); // HOMEd discovery: device scan + at most 5 definitions/s (no early return below)
     uint32_t t = now();
     for (int i = 0; i < s_nslots; i++)
     {
@@ -233,6 +239,7 @@ void zb_mqtt_remove(uint64_t ieee)
     slot_t *sl = slot(ieee, false);
     if (sl) sl->used = false;
     zb_disc_remove(ieee); // discovery hook (line E / stage 6)
+    zb_disc_homed_remove(ieee);
 }
 
 void zb_mqtt_on_connect(void)
@@ -247,6 +254,7 @@ void zb_mqtt_on_connect(void)
     s_io->sub(t, 0);
     zb_mqtt_publish_status();
     for (int i = 0; i < s_nslots; i++) if (s_slots[i].used) s_slots[i].pending = true; // re-send states (broker may be new)
+    zb_disc_homed_connected(); // ... and HOMEd device definitions (retained)
 }
 
 // raw value of set/<prop>: JSON scalar/array if it parses, else string

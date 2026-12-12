@@ -1,0 +1,1 @@
+{"s":1,"n":"lumi.sensor_motion","d":"Xiaomi Motion Sensor RTCGQ01LM","v":"lumi","e":[{"ep":1,"x":["battery","occupancy"]}],"p":[{"ep":1,"n":["occupancy","lumiData"]}],"a":[],"o":{"occupancyResetTimeout":60,"battery":{"type":"sensor","class":"battery","state":"measurement","unit":"%","round":1},"occupancy":{"type":"binary","class":"occupancy","access":"r"}}}
