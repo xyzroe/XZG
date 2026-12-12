@@ -186,6 +186,8 @@ function zbRowHtml(d) {
 function zbRender() {
   const tb = document.getElementById("zbDevList");
   if (!tb) return;
+  const sp = zbT("f.search");
+  if (sp !== "f.search" && !sp.startsWith("p.zb")) $("#zbSearch").attr("placeholder", sp); // after i18next is ready
   const rows = zbRows();
   let h = rows.map(zbRowHtml).join("");
   if (!ZB.devs.size) h += '<tr><td colspan="8" class="text-body-secondary">' + zbT("dev.empty") + "</td></tr>";
