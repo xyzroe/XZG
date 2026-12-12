@@ -17,6 +17,9 @@
 #include "fwupdate.h"
 #include "net_mdns.h"
 #include "bt_proxy_glue.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_glue.h"
+#endif
 #include "mtbridge.h"
 #include "temp1w.h"
 #include "per.h"
@@ -92,6 +95,9 @@ void app_main(void)
     loadLogConfig(&logCfg);
     loadAccessConfig(&accessCfg);
     loadBtProxyConfig(&btProxyCfg);
+#if CONFIG_XZG_ZIGBEE
+    loadZigbeeConfig(&zbCfg);
+#endif
     make_device_id(); // before BLE: the ESPHome node name comes from it
     bt_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
     netlog_init(); // log level + hook; sinks wait for the network themselves
@@ -120,6 +126,9 @@ void app_main(void)
     radio_info_start(&hwConfig); // boot identity fill (background, gated like any probe)
     mtbridge_start(); // XZG-MT bridge emulation API on :8765
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
+#if CONFIG_XZG_ZIGBEE
+    zigbee_glue_start(); // no-op unless zbCfg.zbMode
+#endif
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
 
     ESP_LOGW(TAG, "%s started", systemCfg.deviceId);

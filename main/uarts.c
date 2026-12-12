@@ -5,6 +5,9 @@
 #include "zb_ctl.h"
 #include "soc/soc_caps.h"
 #include "mqtt.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_glue.h"
+#endif
 
 #define BUF_SIZE 1024
 #define MAX_CONN MAX_SOCKET_CLIENTS
@@ -391,6 +394,10 @@ static void tcp_task(void *arg)
 
 static bool start_one(const UartConfig *c, int uart_num, int work_mode)
 {
+#if CONFIG_XZG_ZIGBEE
+    if (zigbee_glue_owns_uart(uart_num == UART_NUM_1 ? 1 : 2)) // local coordinator owns this UART (docs/ZIGBEE_INTERFACES.md §6)
+        return false;
+#endif
     if (c->txPin == GPIO_NUM_NC || c->rxPin == GPIO_NUM_NC || c->uartLink == OFF)
     {
         return false;

@@ -1,0 +1,19 @@
+# Contracts: docs/ZIGBEE_INTERFACES.md. Sources are built only with CONFIG_XZG_ZIGBEE (S3 only).
+# Each work line appends its files ONLY to its own list below (see §7 ownership).
+set(zb_srcs)
+if(CONFIG_XZG_ZIGBEE)
+    list(APPEND zb_srcs "src/zb_core.c")                                   # line A
+    list(APPEND zb_srcs "transport/zb_tcp.c" "transport/zb_uart.c")        # line A
+    list(APPEND zb_srcs "adapter/zstack.c")                                # line A
+    list(APPEND zb_srcs "core/devdb.c" "core/interview.c" "core/zdo.c")    # line A
+    list(APPEND zb_srcs "library/libclient.c")                             # line B
+    list(APPEND zb_srcs "api/zb_http.c")                                   # line C
+    list(APPEND zb_srcs "zcl/zcl.c" "handlers/handlers.c" "mqtt/zb_mqtt.c") # line D
+    list(APPEND zb_srcs "mqtt/disc_ha.c")                                  # line E
+endif()
+idf_component_register(
+    SRCS ${zb_srcs}
+    INCLUDE_DIRS "include"
+    PRIV_INCLUDE_DIRS "src"
+    REQUIRES esp_common esp_http_server espressif__cjson
+    PRIV_REQUIRES esp_timer esp_http_client esp_driver_uart lwip mbedtls)

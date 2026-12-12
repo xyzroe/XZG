@@ -1,0 +1,13 @@
+menu "XZG Zigbee local coordinator"
+    config XZG_ZIGBEE
+        bool "Local Zigbee coordinator (experimental)"
+        depends on IDF_TARGET_ESP32S3
+        default n
+        help
+            Builds components/xzg_zigbee (contracts: docs/ZIGBEE_INTERFACES.md).
+            Off: no code from this component is linked.
+    config XZG_ZIGBEE_QUEUE_LEN
+        int "Core event queue length"
+        depends on XZG_ZIGBEE
+        default 32
+endmenu

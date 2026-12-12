@@ -160,7 +160,7 @@ Shared files (`main/api.c`, `main/mqtt.c`, `main/uarts.c`, `main/main.c`, compon
 
 ## 8. Acceptance checklist
 
-- Phase 1 (this branch): [x] S3 build ON and OFF pass; [x] OFF: no new symbols in the app (`zigbee_` absent in map); [x] contracts + skeleton committed.
+- Phase 1 (this branch): [x] S3 build ON and OFF pass; [x] OFF: no zigbee symbols in the map (bin 1505936 vs 1505920 before = version-string delta only); ESP32 reconfigure ok, option hidden; [x] contracts + skeleton committed.
 - Stage 1 PoC (A+B+D): S3 -> `tcp://192.168.168.87:6638` forms the network; `permit_join` 180 s; relay + temperature sensor join; interview DONE; `T/zigbee/<ieee>/state` shows `status`/`temperature`/`battery`; `set {"status":"on"}` switches the relay; description fetched from `http://192.168.168.91:8099/v1/<hash>.json` and served from cache after reboot.
 - Stage 2 MVP: bind/report/poll; reboot without re-pairing; generic mode with library unreachable; 30 devices 7 days; maxDevices enforced; uart mode frees 6638 for that UART only.
 - Stage 3 HA: every expose appears in HA (.84), availability works, removal clears configs, ≤5 configs/s.
