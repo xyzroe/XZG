@@ -15,7 +15,7 @@
 
 #define ZB_LIB_SCHEMA 1
 #define ZB_LIB_CACHE_DIR   "/fs_data/zb/lib" // LittleFS is mounted at /fs_data; "/zb/lib" in §3.3
-#define ZB_LIB_MAX_DESC    (16 * 1024)       // max size of one /v1/<hash>.json
+#define ZB_LIB_MAX_DESC    (32 * 1024)       // max size of one /v1/<hash>.json
 #define ZB_LIB_MAX_INDEX   (64 * 1024)       // max size of index.json
 #define ZB_LIB_MAX_BYTES   (256 * 1024)      // LRU limit, §3.3
 #define ZB_LIB_MAX_FILES   500
