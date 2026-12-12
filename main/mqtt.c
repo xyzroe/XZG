@@ -1,5 +1,7 @@
 #include "sdkconfig.h"
 #include "mqtt.h"
+#include "esp_netif.h"
+#include "esp_event.h"
 #include "zigbee_glue.h"
 #include "config.h"
 #include "chip.h"
@@ -606,6 +608,18 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
     }
     cJSON_Delete(root);
 }
+// Got an IP while disconnected (MQTT starts before the link is up): connect now instead of waiting
+// for reconnect_timeout_ms. Commands published meanwhile (QoS 0, not retained) would be lost.
+static void mqtt_got_ip(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    (void)base;
+    (void)id;
+    (void)data;
+    if (s_client && !vars.mqttConn)
+        esp_mqtt_client_reconnect(s_client);
+}
+
 void mqtt_start(void)
 {
     if (!mqttCfg.enable)
@@ -659,6 +673,8 @@ void mqtt_start(void)
     }
     esp_mqtt_client_register_event(s_client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
     esp_mqtt_client_start(s_client);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, mqtt_got_ip, NULL);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, mqtt_got_ip, NULL);
     ESP_LOGI(TAG, "started, broker %s, client id %s", s_uri, s_client_id);
 
     if (s_pub_task != NULL)

@@ -293,7 +293,7 @@ static void index_refresh(char *buf)
     int st = http_get(url, et, et_new, buf, ZB_LIB_MAX_INDEX, &len);
     L.reqs++;
     ZB_LOGI(TAG, "GET %s -> %d (%u B)", url, st, (unsigned)len);
-    L.index_due = now_s() + (st < 0 || st >= 500 ? 300 : ZB_LIB_INDEX_TTL_S);
+    L.index_due = now_s() + (st < 0 || st >= 500 ? 30 : ZB_LIB_INDEX_TTL_S);
     if (st == 200 && len < ZB_LIB_MAX_INDEX) {
         L.cond = ZB_LIB_COND_OK;
         file_write(path, buf, len);
@@ -332,7 +332,7 @@ static void evict(void)
         snprintf(hs, sizeof(hs), "%.8s", de->d_name);
         if (l != 13 || strcmp(de->d_name + 8, ".json") || zb_fmt_hash_parse(hs, &h))
             continue;
-        snprintf(p, sizeof(p), "%s/%s", L.root, de->d_name);
+        snprintf(p, sizeof(p), "%s/%.13s", L.root, de->d_name);
         struct stat st;
         if (!stat(p, &st))
             zb_lru_upsert(&lru, h, st.st_size, (uint32_t)st.st_mtime);
