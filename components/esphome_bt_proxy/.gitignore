@@ -8,3 +8,10 @@ host_test/test_frame
 __pycache__/
 *.pyc
 noise_server
+host_test/server_main_asan
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+.DS_Store

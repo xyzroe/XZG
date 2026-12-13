@@ -1,2 +1,5 @@
 dependencies:
   espressif/mdns: ">=1.0"
+  xyzroe/esphome_bt_proxy:
+    version: "*"
+    override_path: "../../.."
