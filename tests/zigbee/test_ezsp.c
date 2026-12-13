@@ -96,6 +96,20 @@ static void test_msg_layouts(void)
                                   0x5e, 0xee, 0xff, 0xff, 0x02, 0x18, 0x01};
     CHECK(ezsp_parse_incoming(13, v13, sizeof(v13), &m));
     CHECK(m.profile == 0x0104 && m.cluster == 0 && m.src_ep == 1 && m.nwk == 0xee5e && m.lqi == 0xa0 && m.len == 2);
+    // real v13 captures (ZB-GW03 .86, EmberZNet 7.4.5.0), Leleka AQ1 9eb3: temperature read rsp 0x1252 = 46.90 C
+    static const uint8_t r13[] = {0x00, 0x04, 0x01, 0x02, 0x04, 0x05, 0x01, 0x40, 0x0d, 0x00, 0x00, 0xc9, 0xff, 0xf4,
+                                  0xb3, 0x9e, 0xff, 0xff, 0x09, 0x18, 0x05, 0x01, 0x00, 0x00, 0x00, 0x29, 0x52, 0x12};
+    CHECK(ezsp_parse_incoming(13, r13, sizeof(r13), &m));
+    CHECK(m.type == 0 && m.cluster == 0x0402 && m.src_ep == 5 && m.dst_ep == 1 && m.nwk == 0x9eb3 && m.lqi == 0xff &&
+          m.seq == 0xc9 && m.len == 9 && m.msg[0] == 0x18 && m.msg[2] == 0x01 && m.msg[7] == 0x52 && m.msg[8] == 0x12);
+    // real v13 broadcast (type 4) on/off read from Leleka ep2 -> ep4
+    static const uint8_t b13[] = {0x04, 0x04, 0x01, 0x06, 0x00, 0x02, 0x04, 0x00, 0x04, 0x00, 0x00, 0xb5,
+                                  0xff, 0xf4, 0xb3, 0x9e, 0xff, 0xff, 0x05, 0x00, 0x01, 0x00, 0x00, 0x00};
+    CHECK(ezsp_parse_incoming(13, b13, sizeof(b13), &m) && m.type == 4 && m.cluster == 6 && m.src_ep == 2 &&
+          m.dst_ep == 4 && m.nwk == 0x9eb3 && m.len == 5 && m.msg[2] == 0x00);
+    // real v13 messageSentHandler: broadcast (type 6) to ffff, seq b6, status 0
+    static const uint8_t t13[] = {0x06, 0xff, 0xff, 0x04, 0x01, 0x06, 0x00, 0x02, 0x05, 0x00, 0x04, 0x00, 0x00, 0xb6, 0xff, 0x00, 0x00};
+    CHECK(ezsp_parse_sent(13, t13, sizeof(t13), &m) && m.status == 0 && m.seq == 0xb6 && m.cluster == 6 && m.src_ep == 2);
     // messageSentHandler v19: status 0x66 (DELIVERY_FAILED), seq 0x07
     static const uint8_t s19[] = {0x66, 0, 0, 0, 0x00, 0x5e, 0xee, 0, 0, 0x02, 0, 0, 0, 0x40, 0x01, 0, 0, 0x07, 0x07, 0, 0};
     CHECK(ezsp_parse_sent(19, s19, sizeof(s19), &m) && m.status == 0x66 && m.seq == 7 && m.tag == 7 && m.cluster == 2);
