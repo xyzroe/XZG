@@ -290,8 +290,12 @@ function zbKv(rows) {
 
 function zbCoordHtml() {
   const s = ZB.status || {};
+  const tr = s.transport || {};
+  const kb = (n) => (typeof n === "number" ? (n / 1024).toFixed(1) : "—");
   return zbKv([[zbT("st.state"), zbEsc(s.state)], [zbT("st.adapter"), zbEsc((s.adapter || "") + " " + (s.fw || ""))], ["IEEE", zbEsc(s.ieee)],
-    [zbT("st.net"), zbEsc(s.channel + " / " + s.panId)], [zbT("st.extPan"), zbEsc(s.extPanId)], [zbT("st.lib"), zbEsc(JSON.stringify(s.lib || {}))]]);
+    [zbT("st.net"), zbEsc(s.channel + " / " + s.panId)], [zbT("st.extPan"), zbEsc(s.extPanId)], [zbT("st.lib"), zbEsc(JSON.stringify(s.lib || {}))],
+    [zbT("st.tr"), zbEsc(tr.type || "—")], [zbT("st.trb"), "↓ " + kb(tr.rx) + " kB · ↑ " + kb(tr.tx) + " kB"],
+    [zbT("st.trc"), zbT("st.trcn", { n: tr.connects ?? "—" }) + " · " + zbT("st.tren", { n: tr.errors ?? "—" })]]);
 }
 
 function zbCtl(d, key, e) {

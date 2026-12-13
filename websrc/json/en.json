@@ -37,7 +37,12 @@
                     "down": "stopped",
                     "error": "error"
                 },
-                "ch": "ch {{c}} · PAN {{p}}"
+                "ch": "ch {{c}} · PAN {{p}}",
+                "tr": "Transport",
+                "trb": "RX / TX",
+                "trc": "Connections",
+                "trcn": "{{n}}",
+                "tren": "errors: {{n}}"
             },
             "pj": {
                 "n": "Permit join",
