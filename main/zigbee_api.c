@@ -1,5 +1,6 @@
 #include "sdkconfig.h"
 #if CONFIG_XZG_ZIGBEE
+#include <stdlib.h>
 #include <string.h>
 #include <sys/param.h>
 #include "zigbee_api.h"
@@ -65,8 +66,21 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
     }
     ZigbeeConfigStruct n;
     memset(&n, 0, sizeof(n));
-    deserializeZigbeeConfigFromJson(&n, merged); // ranges are clamped here, the answer shows the effective values
+    deserializeZigbeeConfigFromJson(&n, merged); // out-of-range numbers fall back to defaults there
     cJSON_Delete(merged);
+    // a number the form sent must survive as is: reject instead of silently using a default (zbAdapter=9 -> ZStack)
+    cJSON *eff = cJSON_CreateObject();
+    if (!eff) return ESP_ERR_NO_MEM;
+    serializeZigbeeConfigToJson(&n, eff);
+    bool bad = false;
+    cJSON_ArrayForEach(it, patch)
+    {
+        const cJSON *e = it->string ? cJSON_GetObjectItem(eff, it->string) : NULL;
+        if (!cJSON_IsNumber(e)) continue;
+        if (cJSON_IsNumber(it) ? it->valueint != e->valueint : cJSON_IsString(it) && atoi(it->valuestring) != e->valueint) bad = true;
+    }
+    cJSON_Delete(eff);
+    if (bad) return ESP_ERR_INVALID_ARG;
     if (n.zbChannel && (n.zbChannel < 11 || n.zbChannel > 26)) return ESP_ERR_INVALID_ARG;
     if (n.zbMode == 1 && n.zbUart == 0 && (strncmp(n.zbUrl, "tcp://", 6) != 0 || !n.zbUrl[6])) return ESP_ERR_INVALID_ARG;
     // one port mode per UART (p.uart "Port"): the USB bridge and the local coordinator exclude each other
