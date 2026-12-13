@@ -276,6 +276,34 @@ static esp_err_t get_device(httpd_req_t *req, bool on, const cJSON *cfg)
 }
 
 __attribute__((weak)) esp_err_t zb_api_glue_cmd(const cJSON *j);
+__attribute__((weak)) cJSON *zb_glue_lib_lookup(const char *manuf, const char *model);
+
+static void url_decode(char *s)
+{
+    char *o = s;
+    for (; *s; s++, o++)
+    {
+        unsigned v;
+        if (*s == '+') *o = ' ';
+        else if (*s == '%' && s[1] && s[2] && sscanf(s + 1, "%2x", &v) == 1) { *o = (char)v; s += 2; }
+        else *o = *s;
+    }
+    *o = 0;
+}
+
+// GET /api/zigbee/lib?manuf=<manufacturerName>&model=<modelId>: library lookup without a device (debug, also
+// without radio): first call starts the chain, repeat until "state" != "pending".
+static esp_err_t get_lib(httpd_req_t *req)
+{
+    char q[200], m[100] = "", n[100] = "";
+    if (httpd_req_get_url_query_str(req, q, sizeof(q)) != ESP_OK) return fail(req, 400, "badRequest");
+    httpd_query_key_value(q, "manuf", m, sizeof(m));
+    httpd_query_key_value(q, "model", n, sizeof(n));
+    url_decode(m);
+    url_decode(n);
+    cJSON *j = zb_glue_lib_lookup ? zb_glue_lib_lookup(m, n) : NULL;
+    return j ? reply(req, 200, j) : fail(req, 501, "notSupported");
+}
 __attribute__((weak)) cJSON *zb_diag_device_json(uint64_t ieee);
 __attribute__((weak)) cJSON *zb_diag_map_json(void);
 
@@ -453,6 +481,7 @@ static esp_err_t route(httpd_req_t *req)
         else if (!strcmp(ep, "devices")) e = get_devices(req, on, cfg);
         else if (!strcmp(ep, "device")) e = get_device(req, on, cfg);
         else if (!strcmp(ep, "diag")) e = get_diag(req, on, cfg);
+        else if (!strcmp(ep, "lib")) e = get_lib(req);
         else if (!strcmp(ep, "map")) e = map_req(req, on, cfg, false);
         else e = fail(req, 404, "notFound");
     }

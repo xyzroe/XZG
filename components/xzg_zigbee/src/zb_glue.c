@@ -82,13 +82,60 @@ static void sse_event(const char *ev, uint64_t ieee)
 }
 
 // ---------------------------------------------------------------- library
+static struct { uint32_t hash; esp_err_t res; } s_lib_last[8]; // for the debug lookup
+static unsigned s_lib_last_i;
+
 static void lib_done(uint32_t hash, esp_err_t res, const zb_desc_t *d, void *ctx)
 {
     (void)d;
     (void)ctx;
+    s_lib_last[s_lib_last_i++ % 8].hash = hash;
+    s_lib_last[(s_lib_last_i - 1) % 8].res = res;
     uint16_t r = res == ESP_OK ? 1 : res == ESP_ERR_NOT_FOUND ? 2 : (res == ESP_ERR_INVALID_STATE || res == ESP_ERR_NOT_SUPPORTED || res == ESP_ERR_INVALID_RESPONSE) ? 3 : 0;
     uint8_t b[4] = {hash, hash >> 8, hash >> 16, hash >> 24};
     zb_cmd_post(ZB_CMD_LIB_DONE, 0, r, b, 4);
+}
+
+// debug lookup (GET /api/zigbee/lib): no device needed, same chain as an interview
+cJSON *zb_glue_lib_lookup(const char *manuf, const char *model)
+{
+    if (strlen(manuf) > ZB_LIB_MANUF_MAX || strlen(model) > ZB_LIB_MODEL_MAX)
+        return NULL;
+    uint32_t h = zb_lib_hash(manuf, model);
+    char hs[9];
+    zb_lib_hash_str(h, hs);
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddStringToObject(j, "hash", hs);
+    const zb_desc_t *d = zb_lib_get(h);
+    if (d) {
+        cJSON_AddStringToObject(j, "state", "ok");
+        cJSON_AddStringToObject(j, "text", d->text);
+        cJSON_AddStringToObject(j, "vendor", d->vendor);
+        cJSON_AddStringToObject(j, "manuf", d->manuf);
+        cJSON_AddStringToObject(j, "model", d->model);
+        cJSON_AddNumberToObject(j, "props", d->n_prop);
+        zb_lib_release(d);
+    } else {
+        esp_err_t last = ESP_OK;
+        for (int i = 0; i < 8; i++)
+            if (s_lib_last[i].hash == h)
+                last = s_lib_last[i].res;
+        if (last != ESP_OK) { // answered: report once, the next call asks again
+            cJSON_AddStringToObject(j, "state", last == ESP_ERR_NOT_FOUND ? "missing" : esp_err_to_name(last));
+            for (int i = 0; i < 8; i++)
+                if (s_lib_last[i].hash == h)
+                    s_lib_last[i].hash = 0;
+        } else
+            cJSON_AddStringToObject(j, "state", zb_lib_request(h, manuf, model) == ESP_OK ? "pending" : "busy");
+    }
+    zb_lib_stat_t st;
+    zb_lib_status(&st);
+    cJSON_AddNumberToObject(j, "reqs", st.reqs);
+    cJSON_AddNumberToObject(j, "cached", st.cached);
+    cJSON_AddNumberToObject(j, "neg", st.neg);
+    cJSON_AddNumberToObject(j, "schema", st.schema);
+    cJSON_AddNumberToObject(j, "cond", st.cond);
+    return j;
 }
 
 // names of list (prop or act) for one endpoint, NULL-terminated; NULL when no description (generic)
