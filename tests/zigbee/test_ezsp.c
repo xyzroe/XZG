@@ -1,0 +1,89 @@
+// Host unit tests: ASH codec + EZSP frames of adapter/ezsp.c. Build: make -C tests/zigbee test_ezsp
+// Golden bytes: UG101 examples, and captures from real NCPs (Sonoff Dongle-M, EmberZNet 9.1.0 / EZSP v19).
+#include <stdio.h>
+#include <string.h>
+#include "ash.h"
+#include "utils/radio_parse.h" // ash.c and the driver use these primitives (ash_build, ash_randomize, ezsp_split)
+
+static int fails, checks;
+#define CHECK(c) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); } } while (0)
+static bool eq(const uint8_t *a, const uint8_t *b, size_t n) { return memcmp(a, b, n) == 0; }
+
+static ash_frame_t got[8];
+static int ngot;
+static void on_frame(const ash_frame_t *f, void *arg) { (void)arg; if (ngot < 8) got[ngot++] = *f; }
+
+static void test_ash(void)
+{
+    uint8_t out[ASH_WIRE_MAX], body[64];
+    // RST frame C0 38 BC 7E, ACK(1) 81 60 59 7E (UG101); NAK(0) A0 54 5D 3A 7E (Dongle-M)
+    uint8_t rst = 0xC0, ack = 0x81, nak = 0xA0;
+    CHECK(ash_build(&rst, 1, out, sizeof(out)) == 4 && eq(out, (const uint8_t *)"\xC0\x38\xBC\x7E", 4));
+    CHECK(ash_build(&ack, 1, out, sizeof(out)) == 4 && eq(out, (const uint8_t *)"\x81\x60\x59\x7E", 4));
+    CHECK(ash_build(&nak, 1, out, sizeof(out)) == 5 && eq(out, (const uint8_t *)"\xA0\x54\x7D\x3A\x7E", 5));
+    // DATA(frm 2, ack 5): EZSP version command 00 00 00 02 -> 25 42 21 A8 56 A6 09 7E (UG101 example)
+    body[0] = 0x25;
+    body[1] = 0;
+    body[2] = 0;
+    body[3] = 0;
+    body[4] = 2;
+    ash_randomize(body + 1, 4);
+    CHECK(ash_build(body, 5, out, sizeof(out)) == 8 && eq(out, (const uint8_t *)"\x25\x42\x21\xA8\x56\xA6\x09\x7E", 8));
+
+    ash_parser_t p;
+    ash_parser_reset(&p);
+    // Dongle-M: legacy version probe [seq 0][fc 0][id 0][want 0] -> wire 00 42 21 A8 54 AD A8 7E,
+    // answer 01 42 A1 A8 47 28 15 23 BF 72 7E = [0][0x80][id 0][v19][stack type 2][9.1]
+    const uint8_t q[] = {0x00, 0x42, 0x21, 0xA8, 0x54, 0xAD, 0xA8, 0x7E};
+    uint8_t pl[16];
+    size_t n = ezsp_frame(0, EZSP_ID_VERSION, (const uint8_t *)"\x00", 1, true, pl);
+    CHECK(ash_encode(0x00, pl, n, out, sizeof(out)) == 8 && eq(out, q, 8)); // driver path: randomize + CRC + stuffing
+    const uint8_t a[] = {0x01, 0x42, 0xA1, 0xA8, 0x47, 0x28, 0x15, 0x23, 0xBF, 0x72, 0x7E};
+    ngot = 0;
+    for (size_t i = 0; i < sizeof(a); i++)
+        ash_parser_feed(&p, a + i, 1, on_frame, NULL); // byte by byte
+    CHECK(ngot == 1 && got[0].ctrl == 0x01 && got[0].len == 7);
+    ash_randomize(got[0].data, got[0].len); // bodies arrive randomized
+    CHECK(got[0].data[0] == 0 && got[0].data[1] == 0x80 && got[0].data[2] == 0 && got[0].data[3] == 19 && got[0].data[4] == 2);
+    uint8_t seq, fc;
+    uint16_t fid;
+    int off;
+    CHECK(ezsp_split(got[0].data, got[0].len, &seq, &fc, &fid, &off) && seq == 0 && fid == 0 && off == 3);
+    // RSTACK after RST (ASH v2, code 0x0B), boot noise, NAK, ACK(1) in one chunk
+    const uint8_t r[] = {0x00, 0x1A, 0xC1, 0x02, 0x0B, 0x0A, 0x52, 0x7E, 0xA0, 0x54, 0x7D, 0x3A, 0x7E, 0x81, 0x60, 0x59, 0x7E};
+    ngot = 0;
+    ash_parser_feed(&p, r, sizeof(r), on_frame, NULL);
+    CHECK(ngot == 3 && got[0].ctrl == 0xC1 && got[0].len == 2 && got[0].data[0] == 2 && got[0].data[1] == 0x0B);
+    CHECK(got[1].ctrl == 0xA0 && got[1].len == 0 && got[2].ctrl == 0x81 && got[2].len == 0 && p.crc_err == 0 && p.skipped == 0);
+    // RSTACK at boot: 1A C1 02 02 9B 7B 7E
+    const uint8_t b[] = {0x1A, 0xC1, 0x02, 0x02, 0x9B, 0x7B, 0x7E};
+    ngot = 0;
+    ash_parser_feed(&p, b, sizeof(b), on_frame, NULL);
+    CHECK(ngot == 1 && got[0].ctrl == 0xC1 && got[0].data[1] == 0x02);
+    // ERROR frame C2 02 51 A8 BD 7E (v14+ body 02 51 = ack timeout) and a CRC error before a good frame
+    const uint8_t e[] = {0xC2, 0x02, 0x51, 0xA8, 0xBD, 0x7E, 0x81, 0x60, 0x58, 0x7E, 0x82, 0x50, 0x3A, 0x7E};
+    ngot = 0;
+    uint32_t ce = p.crc_err;
+    ash_parser_feed(&p, e, sizeof(e), on_frame, NULL);
+    CHECK(ngot == 2 && got[0].ctrl == 0xC2 && got[0].len == 2 && got[0].data[0] == 0x02 && got[0].data[1] == 0x51 && got[1].ctrl == 0x82);
+    CHECK(p.crc_err == ce + 1);
+    // Dongle-M extended frame (v19): version(19) 7D 31 43 21 A9 54 2A 06 6A 25 7E
+    const uint8_t xq[] = {0x7D, 0x31, 0x43, 0x21, 0xA9, 0x54, 0x2A, 0x06, 0x6A, 0x25, 0x7E};
+    n = ezsp_frame(1, EZSP_ID_VERSION, (const uint8_t *)"\x13", 1, false, pl);
+    CHECK(ash_encode(0x11, pl, n, out, sizeof(out)) == 11 && eq(out, xq, 11)); // same through the driver path
+    // its answer 12 43 A1 A9 54 2A 06 B0 59 05 F3 8A 7E = [1][80][01][00 00][13 02 00 91]
+    const uint8_t xa[] = {0x12, 0x43, 0xA1, 0xA9, 0x54, 0x2A, 0x06, 0xB0, 0x59, 0x05, 0xF3, 0x8A, 0x7E};
+    ngot = 0;
+    ash_parser_feed(&p, xa, sizeof(xa), on_frame, NULL);
+    CHECK(ngot == 1 && got[0].ctrl == 0x12 && ash_frm(got[0].ctrl) == 1 && ash_ackn(got[0].ctrl) == 2);
+    ash_randomize(got[0].data, got[0].len);
+    CHECK(ezsp_split(got[0].data, got[0].len, &seq, &fc, &fid, &off) && seq == 1 && fid == 0 && off == 5 && fc == 0x80);
+    CHECK(got[0].data[5] == 19 && got[0].data[6] == 2 && got[0].data[7] == 0 && got[0].data[8] == 0x91);
+}
+
+int main(void)
+{
+    test_ash();
+    printf("test_ezsp: %d checks, %d failed\n", checks, fails);
+    return fails ? 1 : 0;
+}
