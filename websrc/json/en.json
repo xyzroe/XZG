@@ -152,7 +152,8 @@
                 "notSupported": "Not supported by the coordinator yet",
                 "timeout": "No answer from the device",
                 "tooLarge": "Request too large",
-                "noMem": "Out of memory"
+                "noMem": "Out of memory",
+                "uartBusy": "That UART is the USB bridge: choose another port mode on the UART page"
             },
             "tab": {
                 "devices": "Devices",

@@ -807,7 +807,8 @@ function dataReplace(values, navOnly = false) {
       $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
       setTimeout(uartCardsLayout, 0);
     }
-    if (/^uart[12]Usb$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] == 1); // USB bridge: no TCP socket
+    if (/^uart[12]Usb$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] != 0); // USB bridge / Zigbee: no TCP socket
+    if (property === "zbAvail") $("option.zb-port").prop("hidden", false);
     if (/^uart[12]Baud$/.test(property) && !$("#" + property + " option[value='" + values[property] + "']").length) {
       $("#" + property).append(new Option(values[property], values[property])); // non-standard baud still shown
     }
@@ -2136,8 +2137,8 @@ function radioUnsaved(n) {
 // USB bridge: one UART at most; no TCP socket on it (values are saved with the page form)
 function uartUsbUi(n, on) {
   const other = 3 - n;
-  $("#uart" + n + "TcpPort").prop("disabled", on === "1");
-  if (on === "1") {
+  $("#uart" + n + "TcpPort").prop("disabled", on !== "0"); // USB bridge / Zigbee coordinator: no TCP socket
+  if (on !== "0" && $("#uart" + other + "Usb").val() === on) {
     $("#uart" + other + "Usb").val("0");
     $("#uart" + other + "TcpPort").prop("disabled", false);
   }
