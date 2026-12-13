@@ -140,6 +140,27 @@ void zb_expose_list(const zb_device_t *d, zb_expose_cb_t cb, void *arg)
     }
 }
 
+static void json_cb(const zb_device_t *d, const zb_expose_t *x, void *arg)
+{
+    (void)d;
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "name", x->name);
+    cJSON_AddNumberToObject(o, "ep", x->ep);
+    cJSON_AddStringToObject(o, "key", x->key);
+    if (x->type) cJSON_AddStringToObject(o, "type", x->type);
+    if (x->unit) cJSON_AddStringToObject(o, "unit", x->unit);
+    if (x->cls) cJSON_AddStringToObject(o, "class", x->cls);
+    if (x->access) cJSON_AddStringToObject(o, "access", x->access);
+    cJSON_AddItemToArray((cJSON *)arg, o);
+}
+
+cJSON *zb_expose_json(const zb_device_t *d)
+{
+    cJSON *a = cJSON_CreateArray();
+    zb_expose_list(d, json_cb, a);
+    return a;
+}
+
 // ---------------------------------------------------------------- config builder
 typedef enum { K_SENSOR, K_BINARY, K_SWITCH, K_SELECT, K_NUMBER, K_BUTTON, K_EVENT, K_LIGHT, K_COVER, K_CLIMATE } kind_t;
 typedef struct { kind_t k; char obj[48]; } part_t;

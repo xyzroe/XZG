@@ -7,6 +7,7 @@
 #include "zb_handlers.h"
 #include "zb_lib.h"
 #include "zb_mqtt.h"
+#include "zb_disc.h"
 #include "../core/zb_port.h"
 #include "../core/zb_core_int.h"
 #include "../core/zb_trace.h"
@@ -562,7 +563,9 @@ esp_err_t xzg_zigbee_device_json(uint64_t ieee, cJSON **out)
             cJSON_AddItemToObject(*out, "state", cJSON_Duplicate(d->state, true));
         const zb_desc_t *ds = d ? (const zb_desc_t *)d->desc : NULL;
         if (d) {
-            cJSON *ex = cJSON_AddArrayToObject(*out, "exposes");
+            // generic mode: the shared generic table (same exposes as HA/HOMEd discovery)
+            cJSON *ex = ds ? cJSON_AddArrayToObject(*out, "exposes") : zb_expose_json(d);
+            if (!ds) cJSON_AddItemToObject(*out, "exposes", ex);
             bool multi = ds && zb_fmt_multi_ep(ds);
             for (uint16_t i = 0; ds && i < ds->n_exp; i++) { // EXP of §4 from the description, options give unit/type
                 cJSON *o = cJSON_CreateObject();

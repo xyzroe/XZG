@@ -307,6 +307,16 @@ static void test_generic_leleka(void)
     CHECK(cJSON_GetObjectItem(o, t) != NULL); // on/off + level on ep 1 = light (on/off is out-cluster elsewhere: suffix by state)
     CHECK(cJSON_GetArraySize(o) == 7);
     cJSON_Delete(o);
+    cJSON *ex = zb_expose_json(&d); // web/REST exposes = the same generic table
+    CHECK(cJSON_GetArraySize(ex) == 7);
+    bool co2 = false;
+    cJSON *it;
+    cJSON_ArrayForEach(it, ex)
+        if (!strcmp(cJSON_GetObjectItem(it, "key")->valuestring, "co2"))
+            co2 = cJSON_GetObjectItem(it, "ep")->valueint == 2 && !strcmp(cJSON_GetObjectItem(it, "unit")->valuestring, "ppm") &&
+                  !strcmp(cJSON_GetObjectItem(it, "access")->valuestring, "r");
+    CHECK(co2);
+    cJSON_Delete(ex);
     for (int i = 0; i < 7; i++) free(d.ep[i].in);
     free(d.ep);
 }

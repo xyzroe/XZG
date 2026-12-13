@@ -21,6 +21,9 @@ typedef struct {
 } zb_expose_t;
 typedef void (*zb_expose_cb_t)(const zb_device_t *d, const zb_expose_t *x, void *arg);
 void zb_expose_list(const zb_device_t *d, zb_expose_cb_t cb, void *arg);
+// Web/REST view of zb_expose_list(): array of {name, ep, key, type, unit, class, access}; the same exposes
+// as HA/HOMEd discovery (generic mode: the shared generic table). Caller owns the result.
+cJSON *zb_expose_json(const zb_device_t *d);
 
 // Core -> discovery: after interview / library change / rename (core task) and when a device is removed.
 void zb_disc_publish(const zb_device_t *d);
