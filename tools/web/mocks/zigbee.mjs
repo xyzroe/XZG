@@ -12,7 +12,7 @@ const IEEE = /^[0-9a-f]{16}$/;
 const INTERVIEW = ["new", "nodeDesc", "activeEp", "simpleDesc", "basic", "library", "bindReport", "done"];
 const LIMITS = { // ZCFG ranges of §6 / §10
   zbMode: [0, 1], zbAdapter: [0, 4], zbUart: [0, 2], zbBaud: [9600, 4000000], zbChannel: [0, 26],
-  zbMaxDev: [1, 400], zbTxPower: [0, 30], zbHaDisc: [0, 1], zbHomedDisc: [0, 1],
+  zbMaxDev: [1, 400], zbTxPower: [0, 30],
 };
 const RESTART_KEYS = ["zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel"];
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -154,8 +154,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         const old = { ...s.settings }, next = { ...s.settings };
         for (const [k, v] of Object.entries(b)) {
           if (!(k in LIMITS)) continue; // unknown keys are ignored
-          const bool = k === "zbHaDisc" || k === "zbHomedDisc";
-          if (bool ? typeof v !== "boolean" : typeof v !== "number") return fail(400, "badRequest");
+          if (typeof v !== "number") return fail(400, "badRequest");
           if (v < LIMITS[k][0] || v > LIMITS[k][1]) return fail(400, "badRequest");
           next[k] = v;
         }

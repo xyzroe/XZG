@@ -14,11 +14,7 @@ typedef struct
   uint8_t zbChannel;  // 11..26, 0 = auto
   char zbLibUrl[128]; // library base URL, empty = generic only
   uint16_t zbMaxDev;  // 1..400, default 150
-  bool zbHaDisc;
-  bool zbHomedDisc;
   uint8_t zbTxPower;
-  char zbHomedPrefix[24]; // HOMEd prefix; empty = same as the MQTT page (homedPrefix)
-  char zbHaPrefix[32]; // HA discovery prefix; empty = same as the MQTT page (haPrefix)
 } ZigbeeConfigStruct;
 
 extern ZigbeeConfigStruct zbCfg;

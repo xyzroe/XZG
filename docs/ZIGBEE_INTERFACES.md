@@ -149,10 +149,9 @@ Discovery hooks (`include/zb_disc.h`): core calls `zb_disc_publish(const zb_devi
 ```c
 typedef struct { uint8_t zbMode; /*0 off 1 local*/ uint8_t zbAdapter; /*zb_adapter_type_t*/ uint8_t zbUart; /*0 tcp,1 uart1,2 uart2*/
   char zbUrl[64]; /* tcp://192.168.168.87:6638 when zbUart==0 */ uint32_t zbBaud; uint8_t zbChannel; /*11..26, 0 = auto(11)*/
-  char zbLibUrl[128]; uint16_t zbMaxDev; bool zbHaDisc; bool zbHomedDisc; uint8_t zbTxPower;
-  char zbHaPrefix[32]; char zbHomedPrefix[24]; /* discovery prefixes, """ = the MQTT page prefix */ } ZigbeeConfigStruct;
+  char zbLibUrl[128]; uint16_t zbMaxDev; uint8_t zbTxPower; } ZigbeeConfigStruct;
 ```
-JSON keys = field names (`zbMode`, `zbAdapter`, ...), the same names are used by `/api/zigbee/settings` (ZCFG). Changing mode/adapter/uart/url/channel -> restart required; libUrl/maxDevices/discovery live; discovery prefixes too (HOMEd: `zbHomedDisc`, `zbHomedPrefix` -> retained `<prefix>/custom/zb_<ieee>` definitions for homed-custom >= 2.2.0).
+JSON keys = field names (`zbMode`, `zbAdapter`, ...), the same names are used by `/api/zigbee/settings` (ZCFG). Changing mode/adapter/uart/url/channel -> restart required; libUrl/maxDevices live. Discovery has no zbCfg keys: enable and prefix come from the MQTT page (`mqttCfg.discovery`/`haPrefix` for HA, `mqttCfg.homed`/`homedPrefix` for HOMEd retained `<prefix>/custom/zb_<ieee>`), polled live, so saving the MQTT page re-sends or clears the retained configs without a reboot; old zbCfg keys `zbHaDisc`/`zbHomedDisc`/`zbHaPrefix`/`zbHomedPrefix` are ignored.
 Interaction with `uarts.c`: when `zbMode==1 && zbUart==N`, `uarts.c` skips `start_one()` for UART N (no TCP 6638 server, no mtbridge/USB bridge for it); the glue installs nothing itself, the transport `uart.c` installs the driver with UartConfig pins/baud of that UART and reuses `zb_ctl` for RST/BSL. Hook: `bool zigbee_glue_owns_uart(int n)` (returns false when OFF) called at the top of `start_one()`. With `zbUart==0` (remote tcp) nothing local changes, bridge keeps working.
 Start: `zigbee_glue_start()` in `main.c` after network+MQTT start (like `bt_proxy_glue_start`). Web settings page: `/zigbee` (line C) uses `/api/zigbee/settings`, not `/saveParams`.
 

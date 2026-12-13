@@ -34,12 +34,12 @@ void zigbee_mqtt_connected(void)
 // HA discovery transport (mqtt/disc_ha.c). Settings are read when a config is sent, so they are live.
 extern MqttConfigStruct mqttCfg;
 extern SystemConfigStruct systemCfg;
-static bool disc_ha_enabled(void) { return zbCfg.zbHaDisc; }
+// Discovery switches and prefixes come from the MQTT page (mqttCfg), polled live: saving that page clears/re-sends.
+static bool disc_ha_enabled(void) { return mqttCfg.discovery; }
 static const char *disc_device_id(void) { return systemCfg.deviceId; } // via_device of every zigbee device
-static const char *disc_ha_prefix(void) { return zbCfg.zbHaPrefix[0] ? zbCfg.zbHaPrefix : mqttCfg.haPrefix; }
-static bool disc_homed_enabled(void) { return zbCfg.zbHomedDisc; }
-// HOMEd prefix; empty = same as the MQTT page (homedPrefix)
-static const char *disc_homed_prefix(void) { return zbCfg.zbHomedPrefix[0] ? zbCfg.zbHomedPrefix : mqttCfg.homedPrefix; }
+static const char *disc_ha_prefix(void) { return mqttCfg.haPrefix; }
+static bool disc_homed_enabled(void) { return mqttCfg.homed; }
+static const char *disc_homed_prefix(void) { return mqttCfg.homedPrefix; }
 static const zb_disc_io_t s_disc_io = {.pub = mqtt_zb_publish, .base = mqtt_base_topic, .ha_prefix = disc_ha_prefix,
                                        .device_id = disc_device_id, .enabled = disc_ha_enabled};
 
@@ -63,23 +63,7 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
     cJSON_AddNumberToObject(o, "zbChannel", c->zbChannel);
     cJSON_AddStringToObject(o, "zbLibUrl", c->zbLibUrl);
     cJSON_AddNumberToObject(o, "zbMaxDev", c->zbMaxDev);
-    cJSON_AddBoolToObject(o, "zbHaDisc", c->zbHaDisc);
-    cJSON_AddBoolToObject(o, "zbHomedDisc", c->zbHomedDisc);
     cJSON_AddNumberToObject(o, "zbTxPower", c->zbTxPower);
-    cJSON_AddStringToObject(o, "zbHaPrefix", c->zbHaPrefix);
-    cJSON_AddStringToObject(o, "zbHomedPrefix", c->zbHomedPrefix);
-}
-
-// HA discovery prefix: no MQTT wildcards or separators, at most 31 characters
-static bool ha_prefix_ok(const char *s)
-{
-    size_t n = strlen(s);
-    if (!n || n >= 32)
-        return false;
-    for (; *s; s++)
-        if (*s == '/' || *s == '+' || *s == '#' || *s == ' ')
-            return false;
-    return true;
 }
 
 static int num(const cJSON *o, const char *k, int def, int lo, int hi)
@@ -114,16 +98,8 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     c->zbChannel = num(o, "zbChannel", 0, 0, 26);
     str(o, "zbLibUrl", c->zbLibUrl, sizeof(c->zbLibUrl), "");
     c->zbMaxDev = num(o, "zbMaxDev", 150, 1, 400);
-    c->zbHaDisc = flag(o, "zbHaDisc", true);
-    c->zbHomedDisc = flag(o, "zbHomedDisc", false);
     c->zbTxPower = num(o, "zbTxPower", 0, 0, 30);
-    // absent (older saved config, forms without the field) = keep the current value ("" = MQTT page prefix)
-    const cJSON *hp = cJSON_GetObjectItem(o, "zbHaPrefix");
-    if (cJSON_IsString(hp) && (!hp->valuestring[0] || ha_prefix_ok(hp->valuestring)))
-        strlcpy(c->zbHaPrefix, hp->valuestring, sizeof(c->zbHaPrefix));
-    const cJSON *mp = cJSON_GetObjectItem(o, "zbHomedPrefix"); // same rules, single topic level, <= 23 chars
-    if (cJSON_IsString(mp) && (!mp->valuestring[0] || (ha_prefix_ok(mp->valuestring) && strlen(mp->valuestring) < sizeof(c->zbHomedPrefix))))
-        strlcpy(c->zbHomedPrefix, mp->valuestring, sizeof(c->zbHomedPrefix));
+    // zbHaDisc/zbHomedDisc/zbHaPrefix/zbHomedPrefix of older configs are ignored: the MQTT page owns discovery
 }
 
 void saveZigbeeConfig(const ZigbeeConfigStruct *c)
@@ -171,7 +147,6 @@ void zigbee_glue_start(void)
         .channel = zbCfg.zbChannel,
         .lib_url = zbCfg.zbLibUrl,
         .max_devices = MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, CONFIG_XZG_ZIGBEE_MAX_DEVICES),
-        .ha_disc = zbCfg.zbHaDisc,
     };
     esp_err_t e = xzg_zigbee_start(&c);
     ESP_LOGI(TAG, "local coordinator %s: %s", zbCfg.zbUart ? (zbCfg.zbUart == 2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));

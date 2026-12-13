@@ -227,13 +227,7 @@
                 "auto": "Авто (11)",
                 "libUrl": "URL библиотеки описаний",
                 "libUrlT": "Базовый URL базы описаний устройств, напр. http://192.168.168.91:8099/v1. Пусто = только generic-устройства",
-                "haPrefix": "Префикс HA discovery",
-                "haPrefixT": "Пусто = префикс со страницы MQTT (homeassistant)",
                 "maxDev": "Лимит устройств",
-                "ha": "Discovery для Home Assistant",
-                "homed": "Discovery для HOMEd",
-                "homedPrefix": "Префикс HOMEd discovery",
-                "homedPrefixT": "Пусто = префикс со страницы MQTT (homed)",
                 "save": "Сохранить",
                 "urlBad": "Для удалённого координатора нужен адрес вида tcp://192.168.168.87:6638"
             },

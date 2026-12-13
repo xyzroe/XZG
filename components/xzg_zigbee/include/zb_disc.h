@@ -37,7 +37,7 @@ typedef struct {
     const char *(*base)(void);      // mqttCfg.topic
     const char *(*ha_prefix)(void); // effective discovery prefix (read at publish time: live setting)
     const char *(*device_id)(void); // systemCfg.deviceId = via_device of the zigbee devices
-    bool (*enabled)(void);          // zbCfg.zbHaDisc (live)
+    bool (*enabled)(void);          // mqttCfg.discovery (MQTT page, live)
 } zb_disc_io_t;
 void zb_disc_set_io(const zb_disc_io_t *io);
 // Implemented by the integration glue (zb_glue.c): zb_disc_publish() for every device, core task

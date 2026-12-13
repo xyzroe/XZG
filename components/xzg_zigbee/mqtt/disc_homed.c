@@ -260,7 +260,7 @@ void zb_disc_homed_configure(bool enable, const char *prefix)
     if (enable) { s_scan_ms = 0; s_retry_ms = 0; s_pub_ms = 0; }
 }
 
-// live settings (zbCfg.zbHomedDisc / zbHomedPrefix), polled in the core task like disc_ha's enabled()
+// live settings (MQTT page: mqttCfg.homed / homedPrefix), polled in the core task like disc_ha's enabled()
 static bool (*s_cfg_en)(void);
 static const char *(*s_cfg_prefix)(void);
 void zb_disc_homed_set_cfg(bool (*en)(void), const char *(*prefix)(void)) { s_cfg_en = en; s_cfg_prefix = prefix; }
