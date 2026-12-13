@@ -460,12 +460,21 @@ static void lib_task(void *arg)
 {
     (void)arg;
     uint32_t last_req = 0;
-    char *buf = zb_malloc(ZB_LIB_MAX_INDEX + 512);
+    char *buf = NULL; // 64 KB work buffer only while a refresh/fetch runs (internal heap on ESP32 without PSRAM)
     L.index_due = now_s();
-    while (L.run && buf) {
+    while (L.run) {
+        if (buf) {
+            zb_free(buf);
+            buf = NULL;
+        }
         zb_sem_take(L.wake, 1000);
-        if (L.url[0] && (int32_t)(now_s() - L.index_due) >= 0)
-            index_refresh(buf);
+        if (L.url[0] && (int32_t)(now_s() - L.index_due) >= 0) {
+            buf = zb_malloc(ZB_LIB_MAX_INDEX + 512);
+            if (buf)
+                index_refresh(buf);
+            else
+                L.index_due = now_s() + 300;
+        }
         for (;;) {
             job_t j;
             int idx = -1;
@@ -491,7 +500,12 @@ static void lib_task(void *arg)
                 if (zb_ms() - last_req < ZB_LIB_REQ_GAP_S * 1000u)
                     zb_sleep(ZB_LIB_REQ_GAP_S * 1000u);
                 last_req = zb_ms();
-                r = L.schema > ZB_LIB_SCHEMA ? ESP_ERR_NOT_SUPPORTED : fetch(&j, buf);
+                if (L.schema > ZB_LIB_SCHEMA)
+                    r = ESP_ERR_NOT_SUPPORTED;
+                else if (!buf && !(buf = zb_malloc(ZB_LIB_MAX_DESC + 512))) // a description needs less than the index
+                    r = ESP_ERR_NO_MEM;
+                else
+                    r = fetch(&j, buf);
             }
             zb_mutex_lock(L.mtx);
             if (r == ESP_FAIL || r == ESP_ERR_NO_MEM) {
@@ -507,6 +521,7 @@ static void lib_task(void *arg)
             done(j.hash, r);
         }
     }
+    zb_free(buf);
     zb_task_exit();
 }
 

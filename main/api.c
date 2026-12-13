@@ -449,6 +449,8 @@ cJSON *getRootData(bool update_only)
 
     cJSON_AddNumberToObject(json, "espHeapSize", heapSize);
     cJSON_AddNumberToObject(json, "espHeapUsed", heapUsed);
+    cJSON_AddNumberToObject(json, "espHeapMin", esp_get_minimum_free_heap_size() / 1024);
+    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024);
 
     unsigned int totalFs = 0;
     unsigned int usedFs = 0;
