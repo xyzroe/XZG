@@ -192,3 +192,11 @@ Shared files (`main/api.c`, `main/mqtt.c`, `main/uarts.c`, `main/main.c`, compon
   open again after zbMode 0). Mode changes over /api/zigbee/settings need a restart (RESTART_KEYS).
 - Caveat seen on hardware: an ESP without its own NVS "zbNet" re-forms the network even if the adapter NV holds one
   (CC2652 network 3a49 was replaced by a3a0); moving a radio between coordinators loses the network unless zbNet moves too.
+
+## EZSP adapter (`adapter/ash.[ch]`, `adapter/ezsp.c`; mechanism ported from homed `ezsp.cpp`)
+- Supported: ASH v2 (RST/RSTACK, DATA/ACK/NAK, randomisation, CRC, retransmit), EZSP legacy version handshake, then extended frames (frame control 2 bytes); the status is 1 byte before v14 and 4 bytes from v14. Replies are frames with the response bit and no callback bits (0x18) with the request's sequence (as homed `parsePacket`); everything else is a callback.
+- Startup as in homed: config values and policies (homed values), concentrator HIGH_RAM, source route discovery, endpoints 1 (HA) and 242 (GP), networkInit. Adopt the network on the NCP when no zbNet is set; a new network is formed only on an explicit command (setInitialSecurityState + formNetwork, STACK_TOKEN_WRITING on).
+- Permit join: transient key ZigBeeAlliance09 (addTransientLinkKey before v13, importTransientKey from v13) + TRUST_CENTER policy 0x0003, then permitJoining; ZDO goes out through sendUnicast to endpoint 0.
+- Callbacks handled: stackStatusHandler, trustCenterJoinHandler, incomingMessageHandler (v13 and v14+ layouts), messageSentHandler.
+- Versions: v19 (EmberZNet 9.1.0, Sonoff Dongle-M .82, TCP) checked with the host harness (`tests/zigbee/harness -a ezsp`). v13 (7.4.x) layouts are coded after homed but not checked on hardware.
+- Limits: no multicast/group tables beyond homed's, no NCP firmware update, no source-route table export; the TCP bridge allows one client on 6638.
