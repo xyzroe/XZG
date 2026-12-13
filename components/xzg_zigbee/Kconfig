@@ -1,13 +1,22 @@
 menu "XZG Zigbee local coordinator"
     config XZG_ZIGBEE
         bool "Local Zigbee coordinator (experimental)"
-        depends on IDF_TARGET_ESP32S3
+        depends on IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32
         default n
         help
             Builds components/xzg_zigbee (contracts: docs/ZIGBEE_INTERFACES.md).
+            ESP32 (4 MB, no PSRAM): the app does not fit the 1.56 MB OTA slots of partitions.csv,
+            use the overlay sdkconfig.defaults.zb4mb (partitions_4mb_zb.csv, one 3.1 MB app slot).
             Off: no code from this component is linked.
     config XZG_ZIGBEE_QUEUE_LEN
         int "Core event queue length"
         depends on XZG_ZIGBEE
         default 32
+    config XZG_ZIGBEE_MAX_DEVICES
+        int "Upper bound of maxDevices (zbMaxDev)"
+        depends on XZG_ZIGBEE
+        default 400 if SPIRAM
+        default 64
+        help
+            Device records live in PSRAM on S3; without PSRAM (plain ESP32) they use internal heap.
 endmenu

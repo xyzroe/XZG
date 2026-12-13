@@ -1,6 +1,7 @@
 #include "sdkconfig.h"
 #if CONFIG_XZG_ZIGBEE
 #include <string.h>
+#include <sys/param.h>
 #include "zigbee_api.h"
 #include "api.h"
 #include "zigbee_glue.h"
@@ -80,7 +81,7 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
         if (strcmp(old.zbLibUrl, n.zbLibUrl))
             zb_lib_set_url(n.zbLibUrl);
         if (old.zbMaxDev != n.zbMaxDev)
-            zb_core_set_max_devices(n.zbMaxDev);
+            zb_core_set_max_devices(MIN(n.zbMaxDev, CONFIG_XZG_ZIGBEE_MAX_DEVICES));
     }
     ESP_LOGI("zb_api", "settings saved, restart=%d", *restart);
     return ESP_OK;

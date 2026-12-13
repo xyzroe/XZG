@@ -4,7 +4,9 @@
 #include "esp_err.h"
 // Radio driver interface, see docs/ZIGBEE_INTERFACES.md §1
 typedef enum { ZB_ADP_ZSTACK = 0, ZB_ADP_EZSP, ZB_ADP_ZBOSS, ZB_ADP_ZIGATE, ZB_ADP_ESPZB } zb_adapter_type_t;
-typedef struct { const char *url; uint32_t baud; bool rtscts; int uart_num; } zb_transport_cfg_t;
+// url "tcp://host:port" = TCP transport; anything else = local UART uart_num on tx/rx (-1 = pins already set).
+// hw_reset (optional, UART only): pulse the radio RST line; the adapter uses it for a hard reset.
+typedef struct { const char *url; uint32_t baud; bool rtscts; int uart_num; int tx_pin, rx_pin; void (*hw_reset)(void); } zb_transport_cfg_t;
 typedef struct { uint32_t rx_bytes, tx_bytes; uint32_t connects, errors; } zb_transport_stats_t; // rx: radio->host, tx: host->radio; survives adapter re-init
 typedef struct { uint8_t channel; uint16_t pan_id; uint64_t ext_pan_id; uint8_t net_key[16]; bool reset_nwk; } zb_network_cfg_t;
 typedef struct { char name[16]; char fw[32]; uint64_t ieee; uint16_t pan_id; uint8_t channel; uint8_t tx_power; bool up; zb_transport_stats_t tr; } zb_adapter_info_t;

@@ -4,6 +4,7 @@
 #include "zigbee_glue.h"
 #include "esp_log.h"
 #include <stdlib.h>
+#include <sys/param.h>
 #include "config.h"
 #include "xzg_zigbee.h"
 #include "zb_mqtt.h"
@@ -12,6 +13,10 @@
 #include "mqtt.h"
 #include "events.h"
 #include "esp_timer.h"
+#include "zb_ctl.h"
+#include "driver/uart.h"
+
+extern ThisConfigStruct hwConfig;
 
 static uint32_t glue_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -137,12 +142,18 @@ void loadZigbeeConfig(ZigbeeConfigStruct *c)
     cJSON_Delete(e);
 }
 
+// RST pulse via the board's control lines (role sequence of that UART, zb_ctl.c); no pin = soft reset only
+static void glue_reset1(void) { zb_ctl_run(0, ZB_SEQ_RESET); }
+static void glue_reset2(void) { zb_ctl_run(1, ZB_SEQ_RESET); }
+
 void zigbee_glue_start(void)
 {
     if (!zbCfg.zbMode)
         return;
-    if (zbCfg.zbUart != 0) {
-        ESP_LOGW(TAG, "UART transport is stage 2, only tcp:// (zbUart=0) for now");
+    // zbUart 0 = remote tcp:// (zbUrl); 1|2 = local UART1|2 of this board (uarts.c leaves it alone, no bridge port)
+    const UartConfig *uc = zbCfg.zbUart == 2 ? &hwConfig.uart2 : &hwConfig.uart1;
+    if (zbCfg.zbUart && (uc->txPin == GPIO_NUM_NC || uc->rxPin == GPIO_NUM_NC)) {
+        ESP_LOGE(TAG, "UART%d has no pins on this board", zbCfg.zbUart);
         return;
     }
     static const zb_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic, .now_ms = glue_ms};
@@ -152,14 +163,18 @@ void zigbee_glue_start(void)
     zb_disc_homed_set_cfg(disc_homed_enabled, disc_homed_prefix); // live: polled in the core task
     xzg_zigbee_config_t c = {
         .adapter = (zb_adapter_type_t)zbCfg.zbAdapter,
-        .transport = {.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud},
+        .transport = zbCfg.zbUart ? (zb_transport_cfg_t){.url = "uart", .baud = zbCfg.zbBaud, .rtscts = uc->flowCtrl,
+                                                         .uart_num = zbCfg.zbUart == 2 ? UART_NUM_2 : UART_NUM_1,
+                                                         .tx_pin = uc->txPin, .rx_pin = uc->rxPin,
+                                                         .hw_reset = !zb_ctl_can_reset(zbCfg.zbUart - 1) ? NULL : zbCfg.zbUart == 2 ? glue_reset2 : glue_reset1}
+                                  : (zb_transport_cfg_t){.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud, .tx_pin = -1, .rx_pin = -1},
         .channel = zbCfg.zbChannel,
         .lib_url = zbCfg.zbLibUrl,
-        .max_devices = zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150,
+        .max_devices = MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, CONFIG_XZG_ZIGBEE_MAX_DEVICES),
         .ha_disc = zbCfg.zbHaDisc,
     };
     esp_err_t e = xzg_zigbee_start(&c);
-    ESP_LOGI(TAG, "local coordinator %s: %s", zbCfg.zbUrl, esp_err_to_name(e));
+    ESP_LOGI(TAG, "local coordinator %s: %s", zbCfg.zbUart ? (zbCfg.zbUart == 2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));
 }
 
 bool zigbee_glue_owns_uart(int n)

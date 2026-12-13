@@ -1,0 +1,4 @@
+# Overlay: plain ESP32 (4 MB, no PSRAM) with the local Zigbee coordinator over UART.
+# idf.py -B build-e32zb -D SDKCONFIG=build-e32zb/sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.zb4mb" build
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4mb_zb.csv"
+CONFIG_XZG_ZIGBEE=y

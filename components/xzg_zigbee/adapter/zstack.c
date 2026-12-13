@@ -368,9 +368,21 @@ static esp_err_t soft_reset(void)
     return ok ? ESP_OK : ESP_ERR_TIMEOUT;
 }
 
+// Hard reset (local UART): RST line pulse from the glue (zb_ctl sequence), then wait for SYS_RESET_IND.
+static esp_err_t hard_reset(void)
+{
+    areq_arm(MT_SYS_RESET_IND, -1);
+    z.cfg.hw_reset();
+    bool ok = areq_wait(6000);
+    ZB_LOGI(TAG, "hard reset: %s", ok ? "reset ind" : "no reset ind");
+    zb_sleep(ok ? 200 : 1000);
+    return ok ? ESP_OK : ESP_ERR_TIMEOUT;
+}
+
 static esp_err_t zs_reset(bool hard)
 {
-    (void)hard; // TODO(stage 2, uart): GPIO reset via chip.c
+    if (hard && z.cfg.hw_reset && hard_reset() == ESP_OK)
+        return ESP_OK;
     return soft_reset();
 }
 
@@ -422,7 +434,7 @@ static esp_err_t zs_init(const zb_transport_cfg_t *t)
     z.rx_run = true;
     if (!zb_task("zb_rx", rx_task, NULL, 4096, 6))
         return ESP_ERR_NO_MEM;
-    soft_reset(); // clean state; tolerate missing reset ind (some bridges swallow it)
+    zs_reset(true); // clean state (GPIO reset on a local UART); tolerate missing reset ind (some bridges swallow it)
     e = read_version();
     if (e != ESP_OK)
         ZB_LOGE(TAG, "adapter does not answer (ping/version)");

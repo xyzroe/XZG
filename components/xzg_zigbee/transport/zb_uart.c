@@ -19,15 +19,19 @@ static esp_err_t u_open(const zb_transport_cfg_t *c)
         .source_clk = UART_SCLK_DEFAULT,
     };
     esp_err_t e = uart_param_config(c->uart_num, &uc);
+    if (e == ESP_OK && c->tx_pin >= 0 && c->rx_pin >= 0)
+        e = uart_set_pin(c->uart_num, c->tx_pin, c->rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
     if (e == ESP_OK && !uart_is_driver_installed(c->uart_num))
         e = uart_driver_install(c->uart_num, 2048, 1024, 0, NULL, 0);
+    if (e == ESP_OK)
+        uart_flush_input(c->uart_num);
     if (e == ESP_OK)
         s_uart = c->uart_num;
     if (e == ESP_OK)
         s_stats.connects++;
     else
         s_stats.errors++;
-    ZB_LOGI(TAG, "uart%d @%u: %s", c->uart_num, (unsigned)uc.baud_rate, esp_err_to_name(e));
+    ZB_LOGI(TAG, "uart%d tx %d rx %d @%u: %s", c->uart_num, c->tx_pin, c->rx_pin, (unsigned)uc.baud_rate, esp_err_to_name(e));
     return e;
 }
 static int u_read(uint8_t *buf, size_t len, uint32_t ms)
