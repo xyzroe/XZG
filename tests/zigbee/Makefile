@@ -18,9 +18,11 @@ $(B)/test_attrs: test_attrs.c $(C)/src/zb_attrs.c $(C)/core/zclf.c $(CJ)/cJSON.c
 	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
 $(B)/test_avail: test_avail.c $(C)/src/zb_avail.c $(CJ)/cJSON.c | $(B)
 	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
+$(B)/test_groups: test_groups.c $(C)/core/zclf.c $(CJ)/cJSON.c | $(B)
+	$(CC) $(CFLAGS) -o $@ $^ -lm
 $(B)/test_power: test_power.c | $(B)
 	$(CC) $(CFLAGS) -o $@ $^
-test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_avail $(B)/test_network $(B)/test_ezsp
+test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_avail $(B)/test_network $(B)/test_ezsp $(B)/test_groups
 	$(B)/test_ezsp
 	$(B)/test_network
 	$(B)/test_codec
@@ -28,6 +30,7 @@ test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_
 	$(B)/test_attrs
 	$(B)/test_power
 	$(B)/test_avail
+	$(B)/test_groups
 .PHONY: all test
 
 CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/adapter/ash.c $(C)/adapter/ezsp.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c \

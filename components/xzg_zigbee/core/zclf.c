@@ -200,6 +200,51 @@ size_t zcl_build_default_rsp(uint8_t *out, size_t sz, uint8_t fc_in, uint16_t ma
     return o;
 }
 
+size_t zcl_build_group(uint8_t *out, size_t sz, uint8_t tsn, uint8_t cmd, uint16_t group)
+{
+    if (sz < 8)
+        return 0;
+    size_t o = zcl_put_hdr(out, ZCL_FC_CLUSTER, 0, tsn, cmd);
+    if (cmd == ZCL_GROUP_REMOVE_ALL)
+        return o;
+    if (cmd == ZCL_GROUP_GET_MEMBERSHIP) { // GroupCount + GroupList
+        out[o++] = 1;
+        out[o++] = (uint8_t)group;
+        out[o++] = (uint8_t)(group >> 8);
+    } else {
+        out[o++] = (uint8_t)group;
+        out[o++] = (uint8_t)(group >> 8);
+        if (cmd == ZCL_GROUP_ADD)
+            out[o++] = 0; // group name: empty (homed)
+    }
+    return o;
+}
+
+bool zcl_parse_group_rsp(const uint8_t *p, size_t n, zcl_hdr_t *h, zcl_group_rsp_t *r)
+{
+    if (!zcl_parse_hdr(p, n, h) || !(h->fc & ZCL_FC_CLUSTER))
+        return false;
+    const uint8_t *q = p + h->hdr_len;
+    size_t m = n - h->hdr_len;
+    memset(r, 0, sizeof(*r));
+    r->cmd = h->cmd;
+    if ((h->cmd == ZCL_GROUP_ADD || h->cmd == ZCL_GROUP_REMOVE) && m >= 3) {
+        r->status = q[0];
+        r->group = (uint16_t)(q[1] | (q[2] << 8));
+    } else if (h->cmd == ZCL_GROUP_VIEW && m >= 4 && m >= (size_t)4 + q[3]) {
+        r->status = q[0];
+        r->group = (uint16_t)(q[1] | (q[2] << 8));
+        r->name_len = q[3];
+        r->name = q + 4;
+    } else if (h->cmd == ZCL_GROUP_GET_MEMBERSHIP && m >= 2 && m >= (size_t)2 + 2u * q[1]) {
+        r->capacity = q[0];
+        r->n_list = q[1];
+        r->list = q + 2;
+    } else
+        return false;
+    return true;
+}
+
 bool zcl_is_analog(uint8_t type)
 {
     return (type >= 0x20 && type <= 0x2F) || (type >= 0x38 && type <= 0x3A) || (type >= 0xE0 && type <= 0xE2);
