@@ -157,6 +157,34 @@ bool zigbee_glue_owns_uart(int n)
     return zbCfg.zbMode == 1 && zbCfg.zbUart == n;
 }
 
+bool zigbee_uart_conflict(int n)
+{
+    const UartConfig *uc = n == 2 ? &hwConfig.uart2 : &hwConfig.uart1;
+    return uc->txPin == GPIO_NUM_NC || uc->rxPin == GPIO_NUM_NC || systemCfg.workMode == n;
+}
+
+// Compact copy of the §4 status for the root status (same pattern as wgEn/wgConnect, bleOn/bleCln)
+void zigbee_root_status(cJSON *r)
+{
+    cJSON_AddNumberToObject(r, "zbOn", zbCfg.zbMode);
+    if (!zbCfg.zbMode)
+        return;
+    cJSON *s = xzg_zigbee_status_json();
+    const cJSON *t = cJSON_GetObjectItem(s, "transport");
+    cJSON_AddStringToObject(r, "zbState", cJSON_GetStringValue(cJSON_GetObjectItem(s, "state")));
+    cJSON_AddStringToObject(r, "zbLine", zbCfg.zbUart == 2 ? "uart2" : zbCfg.zbUart == 1 ? "uart1" : "tcp");
+    if (!zbCfg.zbUart)
+        cJSON_AddStringToObject(r, "zbHost", zbCfg.zbUrl + 6); // host:port without "tcp://"
+    cJSON_AddStringToObject(r, "zbAdapter", cJSON_GetStringValue(cJSON_GetObjectItem(s, "adapter")));
+    cJSON_AddNumberToObject(r, "zbCh", cJSON_GetNumberValue(cJSON_GetObjectItem(s, "channel")));
+    cJSON_AddStringToObject(r, "zbPan", cJSON_GetStringValue(cJSON_GetObjectItem(s, "panId")));
+    cJSON_AddNumberToObject(r, "zbDev", cJSON_GetNumberValue(cJSON_GetObjectItem(s, "devices")));
+    cJSON_AddNumberToObject(r, "zbJoin", cJSON_GetNumberValue(cJSON_GetObjectItem(s, "permitJoin")));
+    cJSON_AddNumberToObject(r, "zbRx", t ? cJSON_GetNumberValue(cJSON_GetObjectItem(t, "rx")) : 0);
+    cJSON_AddNumberToObject(r, "zbTx", t ? cJSON_GetNumberValue(cJSON_GetObjectItem(t, "tx")) : 0);
+    cJSON_Delete(s);
+}
+
 cJSON *zigbee_status_json(void)
 {
     return xzg_zigbee_status_json();

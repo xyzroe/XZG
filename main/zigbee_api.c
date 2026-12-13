@@ -69,6 +69,8 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
     cJSON_Delete(merged);
     if (n.zbChannel && (n.zbChannel < 11 || n.zbChannel > 26)) return ESP_ERR_INVALID_ARG;
     if (n.zbMode == 1 && n.zbUart == 0 && (strncmp(n.zbUrl, "tcp://", 6) != 0 || !n.zbUrl[6])) return ESP_ERR_INVALID_ARG;
+    // one port mode per UART (p.uart "Port"): the USB bridge and the local coordinator exclude each other
+    if (n.zbMode == 1 && n.zbUart != 0 && zigbee_uart_conflict(n.zbUart)) return ESP_ERR_NOT_ALLOWED;
     if (n.zbMode == 1 && n.zbUart != 0 && n.zbChannel == 0) n.zbChannel = 11; // "auto" only forms a network once
 
     zbCfg = n;

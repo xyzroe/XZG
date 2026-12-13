@@ -120,6 +120,7 @@ static int http_code(esp_err_t e, const char **msg)
     case ESP_ERR_INVALID_ARG: *msg = "badRequest"; return 400;
     case ESP_ERR_INVALID_STATE: *msg = "busy"; return 409;
     case ESP_ERR_TIMEOUT: *msg = "timeout"; return 504;
+    case ESP_ERR_NOT_ALLOWED: *msg = "uartBusy"; return 409; // the UART is in another port mode (USB bridge)
     default: return 500;
     }
 }
