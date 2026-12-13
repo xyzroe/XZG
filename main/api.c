@@ -1543,6 +1543,24 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         }
         break;
     }
+#if CONFIG_XZG_ZIGBEE
+    case API_PAGE_ZIGBEE:
+    {
+        static const char *const zb_checks[] = {"zbMode"};
+        cJSON *cfg = cJSON_CreateObject();
+        serializeZigbeeConfigToJson(&zbCfg, cfg);
+        default_unchecked(form, zb_checks, 1);
+        overlay_form(cfg, form);
+        const char *bad = zigbee_cfg_save(cfg, &restart);
+        cJSON_Delete(cfg);
+        if (bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        }
+        break;
+    }
+#endif
     default:
         err = ESP_ERR_NOT_SUPPORTED;
     }

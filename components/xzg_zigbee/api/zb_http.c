@@ -422,22 +422,6 @@ static esp_err_t device_cmd(httpd_req_t *req, const char *what, bool on, const c
     return ok_reply(req);
 }
 
-static esp_err_t post_settings(httpd_req_t *req)
-{
-    if (!cfg_ready() || !s_hooks->cfg_patch) return fail(req, 503, "notReady");
-    esp_err_t err;
-    cJSON *b = read_body(req, &err);
-    if (!b) return body_fail(req, err);
-    bool restart = false;
-    esp_err_t e = cJSON_IsObject(b) ? s_hooks->cfg_patch(b, &restart) : ESP_ERR_INVALID_ARG;
-    cJSON_Delete(b);
-    if (e != ESP_OK) return core_fail(req, e);
-    cJSON *j = s_hooks->cfg_get();
-    if (!j) return httpd_resp_send_500(req);
-    cJSON_AddBoolToObject(j, "restart", restart);
-    return reply(req, 200, j);
-}
-
 // ---- trace level (GET/POST /api/zigbee/log {"level":0..2,"persist":true}) ----
 static esp_err_t log_json(httpd_req_t *req)
 {
@@ -488,8 +472,7 @@ static esp_err_t route(httpd_req_t *req)
     }
     else
     {
-        if (!strcmp(ep, "settings")) e = post_settings(req);
-        else if (!strcmp(ep, "log")) e = post_log(req);
+        if (!strcmp(ep, "log")) e = post_log(req);
         else if (!strcmp(ep, "permit_join")) e = post_permit_join(req, on, cfg);
         else if (!strcmp(ep, "map")) e = map_req(req, on, cfg, true);
         else if (!strncmp(ep, "device/", 7)) e = device_cmd(req, ep + 7, on, cfg);

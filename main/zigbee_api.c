@@ -12,8 +12,8 @@
 #include "zb_lib.h"
 #include "esp_log.h"
 
-// Web side of the local coordinator: /api/zigbee/settings is backed by the NVS config of zigbee_glue.c, every
-// other endpoint is served by the component over the core API (docs/ZIGBEE_INTERFACES.md §4, §6).
+// Web side of the local coordinator: the settings are saved by /saveParams (API_PAGE_ZIGBEE, api.c) into the NVS
+// config of zigbee_glue.c, GET /api/zigbee/settings reads them; every other endpoint is served by the component over the core API (docs/ZIGBEE_INTERFACES.md §4, §6).
 
 static const char *const RESTART_KEYS[] = {"zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel"}; // §6: restart required
 
@@ -79,10 +79,8 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
     // params of the previous one (switching .86 <-> .82 must keep both networks)
     if (old.zbAdapter != n.zbAdapter || old.zbUart != n.zbUart || (n.zbUart == 0 && strcmp(old.zbUrl, n.zbUrl)))
         zb_core_forget_network();
-    // Restart only matters while the coordinator runs (or is about to); same flow as /saveParams: the device
-    // reboots by itself about a second after the response, the web UI waits for it to come back.
+    // Restart only matters while the coordinator runs (or is about to); /saveParams schedules it after the answer
     *restart = changed_restart_key && (old.zbMode == 1 || n.zbMode == 1);
-    if (*restart) schedule_restart();
     if (old.zbMode == 1 && !*restart) { // live keys (§6)
         if (strcmp(old.zbLibUrl, n.zbLibUrl))
             zb_lib_set_url(n.zbLibUrl);
@@ -93,9 +91,15 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
     return ESP_OK;
 }
 
+const char *zigbee_cfg_save(const cJSON *cfg, bool *restart)
+{
+    esp_err_t e = cfg_patch(cfg, restart);
+    return e == ESP_OK ? NULL : e == ESP_ERR_NOT_ALLOWED ? "uartBusy" : e == ESP_ERR_NO_MEM ? "noMem" : "badRequest";
+}
+
 esp_err_t zigbee_api_register(httpd_handle_t server)
 {
-    static const zb_http_hooks_t hooks = {.register_uri = access_register, .cfg_get = cfg_get, .cfg_patch = cfg_patch};
+    static const zb_http_hooks_t hooks = {.register_uri = access_register, .cfg_get = cfg_get};
     zb_http_set_hooks(&hooks);
     return zb_http_register(server);
 }

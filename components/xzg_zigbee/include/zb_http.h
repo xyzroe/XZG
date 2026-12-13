@@ -11,7 +11,6 @@ typedef struct
 {
     esp_err_t (*register_uri)(httpd_handle_t server, const httpd_uri_t *uri); // login + IP check (access.c); NULL = plain registration
     cJSON *(*cfg_get)(void);                                     // full ZCFG object (§6), caller frees
-    esp_err_t (*cfg_patch)(const cJSON *patch, bool *restart);   // partial object -> validated, saved; *restart = reboot needed
 } zb_http_hooks_t;
 
 void zb_http_set_hooks(const zb_http_hooks_t *hooks);
