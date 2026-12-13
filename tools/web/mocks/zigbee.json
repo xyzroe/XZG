@@ -81,6 +81,20 @@
       "state": {},
       "options": {},
       "warnings": ["Interview failed: no response to Node Descriptor request"]
+    },
+    {
+      "_comment": "generic device without exposes (lib missing): the web shows the state keys with units of its table",
+      "ieee": "7c2c67fffe5890b4", "nwk": "5e1a", "name": "Leleka AQ1", "manuf": "MindY", "model": "Leleka AQ1",
+      "type": "router", "power": "mains", "lqi": 180, "lastSeen": 1765400000, "interview": "done", "lib": "missing",
+      "ep": [{ "ep": 1, "p": 260, "d": 0, "in": [0, 3, 10, 6, 8], "out": [] }, { "ep": 2, "p": 260, "d": 0, "in": [1037], "out": [] },
+             { "ep": 3, "p": 260, "d": 0, "in": [12], "out": [] }, { "ep": 4, "p": 260, "d": 0, "in": [1024], "out": [] },
+             { "ep": 5, "p": 260, "d": 0, "in": [1026], "out": [] }, { "ep": 6, "p": 260, "d": 0, "in": [1029], "out": [] },
+             { "ep": 7, "p": 260, "d": 0, "in": [1027], "out": [] }],
+      "exposes": [],
+      "state": { "status": "on", "level": 40, "co2": 1032, "analogInput": 12.5, "illuminance": 215, "temperature": 22.4,
+                 "humidity": 41, "pressure": 100.9, "linkQuality": 180 },
+      "options": {},
+      "warnings": []
     }
   ],
   "joining": {

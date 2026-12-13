@@ -159,12 +159,27 @@ function zbRows() {
   return rows;
 }
 
+// fallback units by state key (base without "_<ep>"), used when the device has no expose for the key
+const ZB_UNITS = { temperature: "°C", humidity: "%", moisture: "%", pressure: "kPa", illuminance: "lx", co2: "ppm", battery: "%", voltage: "V",
+  current: "A", power: "W", energy: "kWh", pm1: "µg/m³", pm10: "µg/m³", pm25: "µg/m³", voc: "ppb", formaldehyde: "mg/m³" };
+const ZB_PRIO = ["status", "temperature", "humidity", "co2", "pressure", "illuminance", "occupancy", "contact", "power", "battery", "level", "action"];
+const zbBase = (k) => k.replace(/_\d+$/, "");
+function zbUnit(d, k) {
+  const e = (d.exposes || []).find((x) => (x.key || x.name) === k);
+  return (e && e.unit) || ZB_UNITS[zbBase(k)] || "";
+}
+function zbFmt(d, k, v) {
+  const u = zbUnit(d, k);
+  return zbVal(v) + (u ? " " + u : "");
+}
+
 function zbKeyVals(d) {
   if (d.coord) return "";
-  const st = d.state || {}, pref = ["status", "temperature", "humidity", "occupancy", "contact", "power", "battery", "level", "action"];
-  const ks = pref.filter((k) => st[k] !== undefined);
-  Object.keys(st).forEach((k) => ks.length < 4 && !ks.includes(k) && k !== "linkQuality" && ks.push(k));
-  return ks.slice(0, 4).map((k) => '<span class="badge text-bg-light border me-1">' + zbEsc(k) + ": " + zbEsc(zbVal(st[k])) + "</span>").join("");
+  const st = d.state || {}, all = Object.keys(st).filter((k) => k !== "linkQuality");
+  const ks = [];
+  ZB_PRIO.forEach((p) => all.forEach((k) => zbBase(k) === p && !ks.includes(k) && ks.push(k)));
+  all.forEach((k) => !ks.includes(k) && ks.push(k));
+  return ks.slice(0, 4).map((k) => '<span class="badge text-bg-light border me-1">' + zbEsc(k) + ": " + zbEsc(zbFmt(d, k, st[k])) + "</span>").join("");
 }
 
 // power icon from API "power" (Basic 0x0007, homed rules): mains = plug, battery = battery with %, unknown = nothing
@@ -312,11 +327,11 @@ function zbCtl(d, key, e) {
 
 function zbDataHtml(d) {
   const st = d.state || {}, ex = d.exposes || [];
-  const keys = [...new Set([...ex.map((e) => e.key || e.name), ...Object.keys(st)])];
+  // composite exposes (light/cover/thermostat) live in their sub-keys (status_1, level, ...): no own row
+  const keys = [...new Set([...ex.filter((e) => st[e.key || e.name] !== undefined || !/^(light|cover|thermostat)$/.test(e.type)).map((e) => e.key || e.name), ...Object.keys(st)])];
   const rows = keys.map((k) => {
     const e = ex.find((x) => (x.key || x.name) === k);
-    const unit = e && e.unit ? " " + zbEsc(e.unit) : "";
-    return "<tr><td>" + zbEsc(k) + "</td><td class='zb-v' data-key='" + zbEsc(k) + "'>" + zbEsc(zbVal(st[k])) + unit + "</td><td>" + zbCtl(d, k, e) + "</td></tr>";
+    return "<tr><td>" + zbEsc(k) + "</td><td class='zb-v' data-key='" + zbEsc(k) + "'>" + zbEsc(zbFmt(d, k, st[k])) + "</td><td>" + zbCtl(d, k, e) + "</td></tr>";
   });
   const info = zbKv([[zbT("d.interview"), zbEsc(zbT("dev.iv." + d.interview, { defaultValue: d.interview }))],
     [zbT("d.lib"), zbEsc(zbT("dev.lib." + (d.lib || "none"))) + (d.desc ? " · " + zbEsc(d.desc.vendor + " · " + d.desc.text) + " <code>" + zbEsc(d.desc.hash) + "</code>" : "")],
@@ -675,8 +690,7 @@ function zbOnState(x) {
   if (ZB.open === d.ieee && ZB.tab === "data")
     Object.entries(x.values || {}).forEach(([k, v]) => {
       const td = $('#zbDetail td.zb-v[data-key="' + k + '"]');
-      const unit = ((d.exposes || []).find((e) => (e.key || e.name) === k) || {}).unit;
-      td.text(zbVal(v) + (unit ? " " + unit : ""));
+      td.text(zbFmt(d, k, v));
       $('#zbDetail .zb-set[data-key="' + k + '"][type=checkbox]').prop("checked", v === "on");
     });
 }
