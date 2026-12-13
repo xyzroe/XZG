@@ -6,7 +6,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "esphome_bt_proxy.h"
+#include "xzg_btproxy_esphome.h"
 #include "config.h"
 #include "utils/json.h"
 #include "esp_mac.h"
@@ -91,14 +91,14 @@ void bt_proxy_glue_start(void)
         // ESP32 reserves ~100 KB of DRAM for the BT controller whenever BT is linked; give it back when BLE is off
         // (irreversible until reboot, which is exactly what saving the BLE page does).
         log_heap("off pre");
-        esp_err_t e = esphome_bt_proxy_release_memory();
+        esp_err_t e = xzg_btproxy_release_memory();
         ESP_LOGI(TAG, "bt mem release: %s", esp_err_to_name(e));
         log_heap("off post");
         return;
     }
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_ETH); // keeps the device identity Home Assistant already knows
-    esphome_bt_proxy_config_t c = ESPHOME_BT_PROXY_CONFIG_DEFAULT();
+    xzg_btproxy_config_t c = XZG_BTPROXY_CONFIG_DEFAULT();
     c.node_name = systemCfg.deviceId;
     c.friendly_name = systemCfg.deviceId; // keep "XZG-XXXX" upper-case in HA (node name is slugified for mDNS)
     c.server_info = "XZG BLE proxy";
@@ -121,28 +121,28 @@ void bt_proxy_glue_start(void)
     c.batch_ms = btProxyCfg.bleBatchMs;
     c.allow = btProxyCfg.bleAllow;
     c.deny = btProxyCfg.bleDeny;
-    esp_err_t e = esphome_bt_proxy_start(&c);
+    esp_err_t e = xzg_btproxy_start(&c);
     if (e != ESP_OK) ESP_LOGE(TAG, "start failed: %s", esp_err_to_name(e));
 }
 
 // _esphomelib._tcp so Home Assistant discovers the proxy; net_mdns_start() calls this after mdns_init()
 void bt_proxy_glue_mdns(void)
 {
-    if (btProxyCfg.bleEnbl) esphome_bt_proxy_mdns_register();
+    if (btProxyCfg.bleEnbl) xzg_btproxy_mdns_register();
 }
 
 int bt_proxy_clients(void)
 {
-    esphome_bt_proxy_status_t st;
-    esphome_bt_proxy_get_status(&st);
+    xzg_btproxy_status_t st;
+    xzg_btproxy_get_status(&st);
     return st.clients;
 }
 
 cJSON *bt_proxy_status_json(void)
 {
     cJSON *o = cJSON_CreateObject();
-    esphome_bt_proxy_status_t st;
-    esphome_bt_proxy_get_status(&st);
+    xzg_btproxy_status_t st;
+    xzg_btproxy_get_status(&st);
     cJSON_AddNumberToObject(o, "advRate", st.adv_rate);
     cJSON_AddNumberToObject(o, "advDropped", st.adv_dropped);
     cJSON_AddNumberToObject(o, "clients", st.clients);
@@ -152,8 +152,8 @@ cJSON *bt_proxy_status_json(void)
     cJSON_AddNumberToObject(o, "heapFree", st.heap_free);
     cJSON_AddNumberToObject(o, "heapLargest", st.heap_largest);
     cJSON *arr = cJSON_AddArrayToObject(o, "devices");
-    esphome_bt_proxy_device_t dev[20];
-    size_t n = esphome_bt_proxy_get_devices(dev, 20);
+    xzg_btproxy_device_t dev[20];
+    size_t n = xzg_btproxy_get_devices(dev, 20);
     for (size_t i = 0; i < n; i++) {
         char mac[18];
         snprintf(mac, sizeof mac, "%02X:%02X:%02X:%02X:%02X:%02X", dev[i].mac[0], dev[i].mac[1], dev[i].mac[2],
