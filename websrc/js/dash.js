@@ -13,6 +13,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const num=v=>typeof v==="number"?v:parseFloat(v);
 function dur(ms){if(!(ms>0))return"-";let s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:m?`${m}m ${s%60}s`:`${s}s`}
 const ok=v=>v&&v!=="noConn"&&v!=="-";
+// local Zigbee coordinator (zbOn, docs/DASHBOARD.md): sits on its UART line (that UART has no bridge then) or on its own TCP line
+const ZB_S={up:"ok",starting:"warn",down:"warn",error:"err"},kb=b=>Math.round((b||0)/1024);
+function zbCard(r,base){const T=(k,o)=>i18next.t("p.zb."+k,o),ad={zstack:"Z-Stack",ezsp:"EZSP"}[r.zbAdapter]||r.zbAdapter||"",up=r.zbState==="up",net=r.zbCh?T("st.ch",{c:r.zbCh,p:r.zbPan||"-"}):"";
+ return Object.assign({col:"--c-zb",s:ZB_S[r.zbState]||"err",radio:ad,href:"/zigbee",
+  sum:up?[ad,net].filter(Boolean).join(" · "):T("st.s."+(r.zbState||"error")),
+  sum2:up?`${T("st.devs")} ${r.zbDev||0} · ↑${kb(r.zbTx)} ↓${kb(r.zbRx)} KB`:(r.zbHost||ad),
+  rows:[[T("st.state"),T("st.s."+(r.zbState||"error"))],[T("st.adapter"),ad||null],[T("cf.url"),r.zbHost||null],[T("st.net"),net||null],[T("st.devs"),r.zbDev],
+   [T("pj.n"),r.zbJoin>0?T("pj.left",{n:r.zbJoin}):T("pj.closed")],[T("st.trb"),`${kb(r.zbRx)} / ${kb(r.zbTx)} KB`]].map(x=>x[1]===undefined||x[1]===null?null:x)},base)}
 // ---------- model ----------
 function model(){
   const r=Object.assign({},st.root),c=[];if(typeof r.uptime==="number")r.uptime+=Date.now()-st.upAt;const U=r.uptime||0;
@@ -32,12 +40,13 @@ function model(){
   if(ok(r.mqBroker)){const on=!!r.mqConnect;c.push({id:"mqtt",name:"MQTT",col:"--c-mqtt",s:on?"ok":"warn",
    sum:on?r.mqBroker:t("disc"),sum2:on?`↑${r.mqPublished||0}  ↓${r.mqReceived||0}`:r.mqBroker,rows:[row("broker",r.mqBroker),row("since",on&&r.mqConnectTime?dur(U-r.mqConnectTime):null),row("traffic",`${r.mqPublished||0} / ${r.mqReceived||0}`)]})}
   const roleN={zstack:"Z-Stack",ezsp:"EZSP",raw:"RAW",lora:"LoRa"};
-  [1,2].forEach(n=>{const ri=st.radio.find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;const usb=r.workMode===n;/* this UART is bridged to the USB port (no TCP clients then) */
+  [1,2].forEach(n=>{if(r.zbOn&&r.zbLine==="uart"+n){c.push(zbCard(r,{id:"u"+n,name:"Zigbee · UART "+n,uart:n}));return}/* the coordinator replaces the UART bridge on its line (like USB mode) */const ri=st.radio.find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;const usb=r.workMode===n;/* this UART is bridged to the USB port (no TCP clients then) */
    const s=raw?(cl?"ok":"idle"):ri.busy?"warn":ri.ok?"ok":"err";
    c.push({id:"u"+n,name:"UART"+" "+n,col:"--c-u"+n,s,uart:n,radio:ri.model||"",
     sum:(usb?"USB · ":"")+(raw?t("raw")+(cl?` · ${cl}`:""):ri.ok?`${roleN[role]||role} · ${ri.model||""}`:t("err")),
     sum2:ri.ok&&!raw?`${ri.rtt!==undefined?ri.rtt+" ms · ":""}↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:(raw&&cl?`↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:""),
     rows:[row("usb",usb?"✓":null),row("role",roleN[role]||role),row("radio",ri.model),row("fw",ri.fw&&(ri.fw+(ri.proto?" / "+ri.proto:""))),row("ieee",ri.ieee,1),row("rtt",ri.rtt!==undefined&&ri.ok?ri.rtt+" ms":null),row("socket",cl),row("since",r["u"+n+"time"]?dur(U-r["u"+n+"time"]):null),row("tx",r["u"+n+"tx"]!==undefined?r["u"+n+"tx"]+" KB":null),row("rx",r["u"+n+"rx"]!==undefined?r["u"+n+"rx"]+" KB":null)]})});
+  if(r.zbOn&&r.zbLine==="tcp")c.push(zbCard(r,{id:"zb",name:"Zigbee · TCP"}));
   if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BT",col:"--c-ble",s:"ok",
    sum:i18next.t("p.st.zbc.sccy",{count:r.bleCln||0}),sum2:b?`${b.connUsed}/${b.connMax} · ${b.advRate}/s`:"",
    rows:[row("clients",r.bleCln||0),b?row("conns",`${b.connUsed}/${b.connMax}`):null,b?row("adv",b.advRate+"/s"):null]})}
@@ -60,7 +69,7 @@ function addRad(L,m,out,W){const rx=antPos(L,m).find(a=>a.it.rad).x,n=m.rad.leng
 const PAT={L:["up","jog","flat"],R:["jog","flat","down"]};
 function layout(W,H,m){
   const mob=W<760,wide=W>=900,bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
-  const left=["vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=mob?58:88,cw=mob?190:215,cl=(v,s)=>s<0?Math.max(24,v):Math.min(W-24,v);
+  const left=["zb","vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=mob?58:88,cw=mob?190:215,cl=(v,s)=>s<0?Math.max(24,v):Math.min(W-24,v);
   const grp=(ids,s,y0)=>ids.forEach((id,i)=>{const k=ids.length,d=Math.min(36,(bw/2-30)/Math.max(1,k-1)),x=s<0?cx-14-(k-1-i)*d:cx+14+(k-1-i)*d,y=bot+56+y0+i*gap,
     edge=s<0?-12:W+12,pts=[[x,bot],[x,y]];let kind=mob?"flat":(s<0?PAT.L[i]:PAT.R[3-k+i])||"flat";if(!wide&&(kind==="up"||kind==="down"))kind="jog";
     const xm=cl(x+s*(cw+34+(i*47+k*13)%70),s);
@@ -101,7 +110,7 @@ function render(force){
   const cont=$("#dzCards"),seen=new Set();
   const put=(id,cls,col,style,html)=>{let e=cardEls[id];if(!e){e=cardEls[id]=document.createElement("div");e.onclick=ev=>{ev.stopPropagation();if(open.has(id)&&!ev.target.closest(".dz-hd")){open.delete(id);open.add(id)}else open.has(id)?open.delete(id):open.add(id);render()};cont.appendChild(e)}
    seen.add(id);e.className="dz-card "+cls.split(" ").map(x=>"dz-"+x).join(" ")+(open.has(id)?" dz-open":"");e.style.cssText=style+`;--c:var(${col})`;if(e._h!==html){e.innerHTML=html;e._h=html}if(!open.has(id))colH[id]=e.offsetHeight};
-  const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span${r[2]?' class="dz-nw"':""}>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}</div>`;
+  const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span${r[2]?' class="dz-nw"':""}>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}${c.href?`<div class="dz-r"><a href="${c.href}" onclick="event.stopPropagation();loadPage('${c.href}');return false">${esc(c.name.split(" ")[0])} →</a></div>`:""}</div>`;
   for(const o of L.out){const c=o.c,op=open.has(c.id),w=op?Math.min(270,o.s<0?o.card.x-8:W-o.card.x-8):(o.noline?o.rw:Math.min(L.cw,o.s<0?o.card.x-8:W-o.card.x-8));
    put(c.id,c.s+(o.noline?" rad":""),c.col,`left:${o.card.x}px;top:${o.card.y}px;--w:${w}px;--tx:${o.s<0?"-100%":o.noline?"-50%":"0"}`,body(c))}
   const sy=m.sys;put("sys",sy.s+" sys","--dz-fg",`left:${L.cx}px;top:${L.top+50}px;--w:${L.bw-12}px;--tx:-50%`,body(sy,sy.bars.map(b=>`<div class="dz-r"><span>${esc(b[0])}</span><span>${esc(b[3])}</span></div><div class="dz-bar"><i style="width:${Math.min(100,b[1]/b[2]*100)}%"></i></div>`).join("")));
