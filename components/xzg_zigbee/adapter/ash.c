@@ -4,7 +4,7 @@
 
 size_t ash_encode(uint8_t ctrl, const uint8_t *body, size_t len, uint8_t *out, size_t out_sz)
 {
-    if (len > ASH_MAX_DATA || out_sz < ASH_WIRE_MAX)
+    if (len > ASH_MAX_DATA || out_sz < (len + 3) * 2 + 1) // worst case: every byte escaped + flag
         return 0;
     uint8_t b[ASH_MAX_DATA + 1];
     b[0] = ctrl;
@@ -12,6 +12,18 @@ size_t ash_encode(uint8_t ctrl, const uint8_t *body, size_t len, uint8_t *out, s
         memcpy(b + 1, body, len);
     ash_randomize(b + 1, len);
     return (size_t)ash_build(b, len + 1, out, out_sz);
+}
+
+bool ezsp_decode(ash_frame_t *f)
+{
+    if (!ash_is_data(f->ctrl) || f->len < 3)
+        return false;
+    ash_randomize(f->data, f->len);
+    int off = 0;
+    if (!ezsp_split(f->data, f->len, &f->seq, &f->fc, &f->id, &off) || off < 3 || off > f->len)
+        return false;
+    f->off = (uint8_t)off;
+    return true;
 }
 
 void ash_parser_reset(ash_parser_t *p) { memset(p, 0, sizeof(*p)); }

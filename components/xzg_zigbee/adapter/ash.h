@@ -9,7 +9,24 @@
 #include <stdint.h>
 
 #define ASH_MAX_DATA 200
-typedef struct { uint8_t ctrl; uint8_t len; uint8_t data[ASH_MAX_DATA]; } ash_frame_t; // ctrl + body (no CRC)
+typedef struct {
+    uint8_t ctrl;                       // ASH control byte
+    uint8_t len;                        // body length
+    uint8_t data[ASH_MAX_DATA];         // body; data frames arrive randomized (see ezsp_decode)
+    uint8_t seq, fc, off;               // EZSP frame: sequence, frame control low, body offset of the frame id
+    uint16_t id;                        // frame id
+} ash_frame_t;
+// Data frame -> EZSP frame: derandomizes the body and splits it (ezsp_split). false = not an EZSP frame.
+bool ezsp_decode(ash_frame_t *f);
+static inline bool ezsp_is_response(const ash_frame_t *f) { return (f->fc & 0x80) != 0; }
+// status byte of a response and the data after it (status is 1 byte before v14, 4 bytes from v14 on)
+static inline uint8_t ezsp_status(const ash_frame_t *f) { return f->len > f->off ? f->data[f->off] : 0; }
+static inline const uint8_t *ezsp_body(const ash_frame_t *f, uint8_t ver) { return f->data + f->off + (ver < 14 ? 1 : 4); }
+static inline uint8_t ezsp_body_len(const ash_frame_t *f, uint8_t ver)
+{
+    uint8_t n = (uint8_t)(f->off + (ver < 14 ? 1 : 4));
+    return f->len > n ? (uint8_t)(f->len - n) : 0;
+}
 
 // EZSP frame ids used by the driver (names as in the EZSP Reference Manual)
 #define EZSP_ID_VERSION 0x0000

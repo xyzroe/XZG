@@ -27,6 +27,7 @@ typedef struct zb_adapter_ops {
   void (*deinit)(void);
 } zb_adapter_ops_t;
 extern const zb_adapter_ops_t zb_adapter_zstack;
+extern const zb_adapter_ops_t zb_adapter_ezsp;
 
 typedef enum { ZB_EVT_NET_UP, ZB_EVT_NET_DOWN, ZB_EVT_DEV_ANNCE, ZB_EVT_DEV_LEAVE, ZB_EVT_APS_RX, ZB_EVT_ZDO_RX,
                ZB_EVT_TX_STATUS, ZB_EVT_PERMIT, ZB_EVT_ADAPTER_ERR, ZB_EVT_CMD } zb_evt_type_t;

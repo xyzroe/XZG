@@ -1,4 +1,4 @@
-// Host harness: runs the real line-A stack (zstack driver + core + devdb + interview) against tcp://host:port.
+// Host harness: runs the real line-A stack (zstack or ezsp driver (-a ezsp) + core + devdb + interview) against tcp://host:port.
 // make harness && build/harness -u tcp://192.168.168.87:6638 -c 15 -d /tmp/zbh -p 180 -t 300
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +7,7 @@
 #include "xzg_zigbee.h"
 #include "zb_core.h"
 #include "zb_port.h"
+#include "zb_trace.h"
 #include "zb_zclf.h"
 
 void zb_port_set_root(const char *r);
@@ -47,7 +48,8 @@ int main(int argc, char **argv)
     const char *lib = NULL, *setcmd = NULL;
     int ch = 0, permit = 0, total = 60, opt;
     bool force = false;
-    while ((opt = getopt(argc, argv, "u:c:d:p:t:l:s:nv")) != -1) {
+    const char *adapter = "zstack";
+    while ((opt = getopt(argc, argv, "u:c:d:p:t:l:s:a:nv")) != -1) {
         switch (opt) {
         case 'u': url = optarg; break;
         case 'c': ch = atoi(optarg); break;
@@ -57,14 +59,17 @@ int main(int argc, char **argv)
         case 'n': force = true; break;
         case 'v': zb_log_level = 'D'; break;
         case 'l': lib = optarg; break;
+        case 'a': adapter = optarg; break;
         case 's': setcmd = optarg; break;
-        default: fprintf(stderr, "usage: harness [-u url] [-c channel] [-d dir] [-p permit_s] [-t run_s] [-n new network] [-v]\n"); return 2;
+        default: fprintf(stderr, "usage: harness [-u url] [-c channel] [-d dir] [-p permit_s] [-t run_s] [-a zstack|ezsp] [-n new network] [-v]\n"); return 2;
         }
     }
     zb_port_set_root(dir);
+    if (zb_log_level == 'D')
+        zb_trace_set(ZB_TR_FRAMES, false); // -v: frames
     if (force)
         zb_core_force_new_network();
-    xzg_zigbee_config_t cfg = {.adapter = ZB_ADP_ZSTACK, .transport = {.url = url, .baud = 115200}, .channel = (uint8_t)ch, .max_devices = 150, .lib_url = lib};
+    xzg_zigbee_config_t cfg = {.adapter = !strcmp(adapter, "ezsp") ? ZB_ADP_EZSP : ZB_ADP_ZSTACK, .transport = {.url = url, .baud = 115200}, .channel = (uint8_t)ch, .max_devices = 150, .lib_url = lib};
     zb_mqtt_set_io(&s_io);
     if (xzg_zigbee_start(&cfg) != ESP_OK)
         return 1;

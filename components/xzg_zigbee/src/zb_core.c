@@ -460,6 +460,7 @@ esp_err_t xzg_zigbee_start(const xzg_zigbee_config_t *cfg)
     c.cfg.transport.url = c.url;
     switch (cfg->adapter) {
     case ZB_ADP_ZSTACK: c.a = &zb_adapter_zstack; break;
+    case ZB_ADP_EZSP: c.a = &zb_adapter_ezsp; break;
     default: ZB_LOGE(TAG, "adapter %d not supported yet", cfg->adapter); return ESP_ERR_NOT_SUPPORTED;
     }
     c.q = zb_queue_new(sizeof(zb_evt_t), CONFIG_XZG_ZIGBEE_QUEUE_LEN);
