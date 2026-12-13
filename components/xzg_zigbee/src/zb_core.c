@@ -72,6 +72,14 @@ esp_err_t zb_core_send_zcl(const zb_device_t *d, uint8_t ep, uint16_t cluster, c
     return c.a->send_aps(&tx);
 }
 
+esp_err_t zb_core_send_group(uint16_t group, uint8_t src_ep, uint16_t cluster, const uint8_t *zcl, uint16_t len)
+{
+    // APS multicast to a group (homed multicastRequest: destination endpoint 0xFF)
+    zb_aps_tx_t tx = {.dst_nwk = group, .dst_ep = 0xFF, .src_ep = src_ep, .profile = 0x0104, .cluster = cluster, .group = true,
+                      .data = zcl, .len = len, .tsn = len >= 3 ? zcl[(zcl[0] & ZCL_FC_MANUF) ? 3 : 1] : 0};
+    return c.a->send_aps(&tx);
+}
+
 esp_err_t zb_core_save(const zb_device_t *d) { return zb_devdb_save(d); }
 
 void zb_core_notify(const zb_device_t *d, const char *event)
@@ -90,9 +98,9 @@ cJSON *zb_dev_json(const zb_device_t *d, bool full)
 {
     static const char *types[] = {"coord", "router", "end"};
     static const char *libs[] = {"none", "pending", "ok", "missing", "generic"};
-    char s[17], n[5];
+    char s[ZB_GROUP_ID_STR_MAX], n[5];
     cJSON *j = cJSON_CreateObject();
-    zb_ieee_str(d->ieee, s);
+    zb_group_id_str(d->ieee, s); // "group_<id>" for a group device
     snprintf(n, sizeof(n), "%04x", d->nwk);
     cJSON_AddStringToObject(j, "ieee", s);
     cJSON_AddStringToObject(j, "nwk", n);
@@ -262,6 +270,8 @@ static void on_aps(const zb_evt_t *e)
         return;
     if (zb_iv_on_zcl(d, e))
         return;
+    if (e->cluster == ZCL_CLUSTER_GROUPS && e->profile == 0x0104)
+        zb_group_on_zcl(d, e); // answers to Add/Remove/View/Get membership/Remove all groups
     zcl_hdr_t h;
     if (zcl_parse_hdr(e->data, e->len, &h) && !(h.fc & ZCL_FC_CLUSTER) && h.cmd == ZCL_CMD_REPORT_ATTR && !(h.fc & ZCL_FC_DISABLE_DEFRSP) && !e->status) {
         uint8_t r[8];
@@ -334,8 +344,16 @@ static void on_cmd(const zb_evt_t *e)
             zb_glue_cmd((const char *)e->data);
         break;
     case ZB_CMD_SET:
-        if (d && e->data && zb_glue_set)
-            zb_glue_set(d, (uint8_t)e->nwk, (const char *)e->data);
+        if (!d && zb_is_group(e->ieee)) { // T/zigbee/group_<id>/set: action to the group
+            if (!e->data || !zb_glue_group_set)
+                break;
+
+            cJSON *v = cJSON_Parse((const char *)e->data);
+            int n = cJSON_IsObject(v) ? zb_glue_group_set(zb_group_of(e->ieee), v) : -1;
+            if (n <= 0)
+                ZB_LOGW(TAG, "group %u set %s: nothing sent (%d)", zb_group_of(e->ieee), (const char *)e->data, n);
+            cJSON_Delete(v);
+        }
         break;
     }
 }
@@ -404,6 +422,7 @@ static bool bring_up(void)
 static void tick(void)
 {
     zb_iv_tick();
+    zb_group_tick(zb_ms());
     if (zb_glue_tick)
         zb_glue_tick();
     if (c.restart_at && (int32_t)(zb_ms() - c.restart_at) >= 0) {
@@ -469,6 +488,7 @@ esp_err_t xzg_zigbee_start(const xzg_zigbee_config_t *cfg)
         return ESP_ERR_NO_MEM;
     zb_devdb_init(zb_fs_root(), cfg->max_devices);
     zb_devdb_load();
+    zb_groups_init();
     if (zb_glue_init)
         zb_glue_init(cfg->lib_url);
     c.started = zb_ms();

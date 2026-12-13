@@ -14,7 +14,11 @@ extern zb_device_t *zb_dev_at(int i);
 static char s_prefix[ZB_HOMED_PREFIX_MAX + 1] = "homed";
 static const zb_mqtt_io_t *s_io;
 static const char *base(void) { return s_io && s_io->base ? s_io->base() : "xzg"; }
-void zb_disc_homed_id(uint64_t ieee, char id[24]) { snprintf(id, 24, "zb_%016llx", (unsigned long long)ieee); }
+void zb_disc_homed_id(uint64_t ieee, char id[24]) // "zb_<ieee>", or "zb_group_<id>" for a group
+{
+    char s[ZB_GROUP_ID_STR_MAX];
+    snprintf(id, 24, "zb_%s", zb_group_id_str(ieee, s));
+}
 void zb_homed_id(uint64_t ieee, char id[24]) { zb_disc_homed_id(ieee, id); }
 void zb_homed_topic(uint64_t ieee, char *topic, size_t n)
 {
@@ -44,6 +48,17 @@ static const special_t *special_find(const char *name)
     for (size_t i = 0; i < sizeof(SPECIAL) / sizeof(SPECIAL[0]); i++)
         if (!strcmp(SPECIAL[i].name, name)) return &SPECIAL[i];
     return NULL;
+}
+
+// homed-common ExposeObject::special(): a "special" expose with its state keys (return = rw list, *ro = ro list);
+// NULL when the name is not special. Used by the groups (core/groups.c) for the state of a group.
+const char *zb_homed_special(const char *name, const char **ro)
+{
+    const special_t *sp = name ? special_find(name) : NULL;
+    if (!sp)
+        return NULL;
+    *ro = sp->ro;
+    return sp->rw;
 }
 
 static bool has_expose(const bctx_t *c, const char *key)
@@ -162,8 +177,8 @@ cJSON *zb_homed_definition(const zb_device_t *d, const char *base)
     if (!d || !base) return NULL;
     const zb_desc_t *ds = d->desc;
     bctx_t c = {.multi = false, .d = d};
-    char ieee[17];
-    zb_mqtt_ieee_str(d->ieee, ieee);
+    char ieee[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(d->ieee, ieee); // group_<id> for a group
     snprintf(c.state, sizeof(c.state), "%s/zigbee/%s/state", base, ieee);
     snprintf(c.dev, sizeof(c.dev), "%s/zigbee/%s", base, ieee);
 
@@ -323,11 +338,15 @@ static slot_t *slot(uint64_t ieee)
     return fr;
 }
 
+// groups (core/groups.c) are published like devices; these fallbacks keep the module usable without groups.c
+__attribute__((weak)) const zb_device_t *zb_group_dev(uint64_t ieee) { return NULL; }
+__attribute__((weak)) int zb_group_count(void) { return 0; }
+__attribute__((weak)) const zb_device_t *zb_group_at(int i) { return NULL; }
 static const zb_device_t *dev_find(uint64_t ieee)
 {
     for (int i = 0; i < zb_dev_count(); i++)
         if (zb_dev_at(i) && zb_dev_at(i)->ieee == ieee) return zb_dev_at(i);
-    return NULL;
+    return zb_group_dev(ieee);
 }
 
 void zb_disc_homed_tick(void)
@@ -339,9 +358,10 @@ void zb_disc_homed_tick(void)
     {
         s_scan_ms = t;
         for (int i = 0; i < s_nslots; i++) s_slots[i].seen = false;
-        for (int i = 0; i < zb_dev_count(); i++)
+        int nd = zb_dev_count(), ng = zb_group_count();
+        for (int i = 0; i < nd + ng; i++)
         {
-            const zb_device_t *d = zb_dev_at(i);
+            const zb_device_t *d = i < nd ? zb_dev_at(i) : zb_group_at(i - nd);
             // only interviewed devices; a pending library answer would change the exposes right after
             if (!d || d->removed || !d->logical_type || d->interview != ZB_IV_DONE || d->lib_state == ZB_LIB_PENDING) continue;
             slot_t *sl = slot(d->ieee);

@@ -38,6 +38,7 @@ cJSON *zb_api_device_json(uint64_t ieee);             // DEV + ep, NULL if unkno
 const zb_adapter_ops_t *zb_core_adapter(void);
 uint8_t zb_core_tsn(void);
 esp_err_t zb_core_send_zcl(const zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *zcl, uint16_t len);
+esp_err_t zb_core_send_group(uint16_t group, uint8_t src_ep, uint16_t cluster, const uint8_t *zcl, uint16_t len); // APS multicast (dst ep 0xFF)
 esp_err_t zb_core_save(const zb_device_t *d);
 uint8_t zb_core_permit_left(void);
 esp_err_t zb_permit_join(uint8_t seconds);   // any task; 0 = close
@@ -55,6 +56,9 @@ void zb_glue_set(zb_device_t *d, uint8_t ep, const char *json) __attribute__((we
 void zb_glue_tick(void) __attribute__((weak));
 void zb_glue_cmd(const char *json) __attribute__((weak));
 void zb_hook_zdo_rx(zb_device_t *d, const zb_evt_t *e) __attribute__((weak)); // every ZDO response (d NULL: coordinator/unknown)
+// Zigbee groups (core/groups.c): action of a group = homed groupAction, one frame per key, APS multicast; returns the
+// number of commands (<0 = nothing applicable). Called from the core task (MQTT set, REST).
+int zb_glue_group_set(uint16_t id, const cJSON *values) __attribute__((weak));
 // Diagnostics/map (src/zb_diag.c), JSON for the REST API; call from any task (they lock the core)
 cJSON *zb_diag_device_json(uint64_t ieee); // {"binds":[..],"reporting":[..],"neighbors":[..],"ts":{..}}
 cJSON *zb_diag_map_json(void);             // {"ts","busy","nodes":[..],"links":[..]}

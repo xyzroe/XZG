@@ -277,6 +277,10 @@ static esp_err_t get_device(httpd_req_t *req, bool on, const cJSON *cfg)
 }
 
 __attribute__((weak)) esp_err_t zb_api_glue_cmd(const cJSON *j);
+// Zigbee groups (src/zb_glue.c -> core/groups.c)
+__attribute__((weak)) cJSON *xzg_zigbee_groups_json(void);                          // {"groups":[GROUP...]}
+__attribute__((weak)) cJSON *xzg_zigbee_group_json(uint16_t id);                   // GROUP, NULL = unknown
+__attribute__((weak)) esp_err_t zb_api_group_cmd(const cJSON *j, cJSON **out);     // command, *out = result object
 __attribute__((weak)) cJSON *zb_glue_lib_lookup(const char *manuf, const char *model);
 
 static void url_decode(char *s)
@@ -335,6 +339,39 @@ static esp_err_t map_req(httpd_req_t *req, bool on, const cJSON *cfg, bool refre
     }
     cJSON *j = zb_diag_map_json ? zb_diag_map_json() : NULL;
     return j ? reply(req, 200, j) : fail(req, 501, "notSupported");
+}
+
+// GET /api/zigbee/groups[?id=N]: all groups or one; POST /api/zigbee/groups {action,...}: create / rename / member / set / restore;
+// DELETE /api/zigbee/groups?id=N: delete (docs/ZIGBEE_INTERFACES.md §9)
+static esp_err_t groups_req(httpd_req_t *req, bool on, const cJSON *cfg, httpd_method_t method)
+{
+    esp_err_t e = guard(req, on, cfg);
+    if (e != ESP_OK) return e;
+    char q[64], val[16];
+    bool one = httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK && httpd_query_key_value(q, "id", val, sizeof(val)) == ESP_OK;
+    long id = one ? strtol(val, NULL, 10) : 0;
+    if (one && (id < ZB_GROUP_ID_MIN || id > ZB_GROUP_ID_MAX)) return fail(req, 400, "badRequest");
+    if (method == HTTP_GET)
+    {
+        if (!xzg_zigbee_groups_json) return fail(req, 501, "notSupported");
+        cJSON *j = one ? xzg_zigbee_group_json((uint16_t)id) : xzg_zigbee_groups_json();
+        if (!j) return fail(req, one ? 404 : 500, one ? "notFound" : "failed");
+        return reply(req, 200, j);
+    }
+    cJSON *b = read_body(req, &e);
+    if (method == HTTP_DELETE)
+    {
+        if (b) cJSON_Delete(b);
+        b = one ? cJSON_CreateObject() : NULL;
+        if (b) cJSON_AddNumberToObject(b, "id", id);
+    }
+    if (!b) return method == HTTP_POST ? body_fail(req, err) : fail(req, 400, "badRequest");
+    if (method == HTTP_DELETE) cJSON_AddStringToObject(b, "action", "delete");
+    cJSON *out = NULL;
+    e = zb_api_group_cmd ? zb_api_group_cmd(b, &out) : ESP_ERR_NOT_SUPPORTED;
+    cJSON_Delete(b);
+    if (e != ESP_OK) { cJSON_Delete(out); return core_fail(req, e); }
+    return out ? reply(req, 200, out) : ok_reply(req);
 }
 
 static esp_err_t get_settings(httpd_req_t *req)
@@ -468,6 +505,7 @@ static esp_err_t route(httpd_req_t *req)
         else if (!strcmp(ep, "diag")) e = get_diag(req, on, cfg);
         else if (!strcmp(ep, "lib")) e = get_lib(req);
         else if (!strcmp(ep, "map")) e = map_req(req, on, cfg, false);
+        else if (!strcmp(ep, "groups")) e = groups_req(req, on, cfg, HTTP_GET);
         else e = fail(req, 404, "notFound");
     }
     else
@@ -476,6 +514,7 @@ static esp_err_t route(httpd_req_t *req)
         else if (!strcmp(ep, "permit_join")) e = post_permit_join(req, on, cfg);
         else if (!strcmp(ep, "map")) e = map_req(req, on, cfg, true);
         else if (!strncmp(ep, "device/", 7)) e = device_cmd(req, ep + 7, on, cfg);
+        else if (!strcmp(ep, "groups")) e = groups_req(req, on, cfg, HTTP_POST);
         else e = fail(req, 404, "notFound");
     }
     if (cfg) cJSON_Delete(cfg);
@@ -484,10 +523,18 @@ static esp_err_t route(httpd_req_t *req)
 
 static esp_err_t zb_get(httpd_req_t *req) { return route(req); }
 static esp_err_t zb_post(httpd_req_t *req) { return route(req); }
+static esp_err_t zb_delete(httpd_req_t *req)
+{
+    char path[40];
+    strlcpy(path, req->uri, sizeof(path));
+    if (!strncmp(path, ZB_PREFIX "groups", strlen(ZB_PREFIX "groups"))) return groups_req(req, false, NULL, HTTP_DELETE);
+    return fail(req, 404, "notFound");
+}
 
 static const httpd_uri_t s_uris[] = {
     {.uri = ZB_PREFIX "*", .method = HTTP_GET, .handler = zb_get},
     {.uri = ZB_PREFIX "*", .method = HTTP_POST, .handler = zb_post},
+    {.uri = ZB_PREFIX "groups", .method = HTTP_DELETE, .handler = zb_delete}, // remove a group (?id=N)
 };
 
 esp_err_t zb_http_register(httpd_handle_t server)

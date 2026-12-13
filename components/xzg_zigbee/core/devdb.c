@@ -110,13 +110,15 @@ void zb_dev_free_eps(zb_device_t *d)
     for (int i = 0; i < d->n_ep; i++) {
         zb_free(d->ep[i].in);
         zb_free(d->ep[i].out);
+        zb_free(d->ep[i].grp);
     }
     zb_free(d->ep);
     d->ep = NULL;
     d->n_ep = 0;
 }
 
-void zb_dev_set_ep(zb_device_t *d, uint8_t ep, uint16_t profile, uint16_t dev_id, const uint16_t *in, uint8_t n_in, const uint16_t *out, uint8_t n_out)
+// Adds or updates an endpoint (the group list of a known endpoint is kept); returns it, NULL when out of memory.
+zb_endpoint_t *zb_dev_set_ep(zb_device_t *d, uint8_t ep, uint16_t profile, uint16_t dev_id, const uint16_t *in, uint8_t n_in, const uint16_t *out, uint8_t n_out)
 {
     zb_endpoint_t *e = NULL;
     for (int i = 0; i < d->n_ep; i++)
@@ -125,7 +127,7 @@ void zb_dev_set_ep(zb_device_t *d, uint8_t ep, uint16_t profile, uint16_t dev_id
     if (!e) {
         zb_endpoint_t *n = zb_calloc(d->n_ep + 1, sizeof(*n));
         if (!n)
-            return;
+            return NULL;
         if (d->n_ep)
             memcpy(n, d->ep, d->n_ep * sizeof(*n));
         zb_free(d->ep);
@@ -146,6 +148,7 @@ void zb_dev_set_ep(zb_device_t *d, uint8_t ep, uint16_t profile, uint16_t dev_id
         memcpy(e->in, in, n_in * 2);
     if (e->out)
         memcpy(e->out, out, n_out * 2);
+    return e;
 }
 
 static void path_for(uint64_t ieee, char *p, size_t n, const char *suffix)
@@ -155,8 +158,59 @@ static void path_for(uint64_t ieee, char *p, size_t n, const char *suffix)
     snprintf(p, n, "%s/%s.json%s", s_dir, s, suffix);
 }
 
+// ---- Zigbee groups of an endpoint (homed Endpoint::groups()) ----
+bool zb_ep_group_has(const zb_endpoint_t *e, uint16_t id)
+{
+    for (int i = 0; e->grp && i < e->n_grp; i++)
+        if (e->grp[i] == id)
+            return true;
+    return false;
+}
+
+void zb_ep_group_set(zb_endpoint_t *e, const uint16_t *ids, uint8_t n)
+{
+    zb_free(e->grp);
+    e->grp = NULL;
+    e->n_grp = 0;
+    if (!n || !ids)
+        return;
+    e->grp = zb_malloc((size_t)n * 2);
+    if (!e->grp)
+        return;
+    memcpy(e->grp, ids, (size_t)n * 2);
+    e->n_grp = n;
+}
+
+int zb_ep_group_add(zb_endpoint_t *e, uint16_t id)
+{
+    if (zb_ep_group_has(e, id))
+        return 1;
+    uint16_t *n = zb_malloc(((size_t)e->n_grp + 1) * 2);
+    if (!n)
+        return -1;
+    if (e->n_grp)
+        memcpy(n, e->grp, (size_t)e->n_grp * 2);
+    n[e->n_grp++] = id;
+    zb_free(e->grp);
+    e->grp = n;
+    return 0;
+}
+
+int zb_ep_group_remove(zb_endpoint_t *e, uint16_t id)
+{
+    for (int i = 0; e->grp && i < e->n_grp; i++)
+        if (e->grp[i] == id) {
+            memmove(&e->grp[i], &e->grp[i + 1], (size_t)(e->n_grp - i - 1) * 2);
+            if (!--e->n_grp)
+                zb_ep_group_set(e, NULL, 0);
+            return 1;
+        }
+    return 0;
+}
+
 void zb_devdb_remove(zb_device_t *d)
 {
+    zb_group_forget(d); // no running Groups cluster request may point at it any more
     char p[112];
     path_for(d->ieee, p, sizeof(p), "");
     unlink(p);
@@ -210,6 +264,8 @@ cJSON *zb_devdb_to_json(const zb_device_t *d)
         cJSON_AddNumberToObject(o, "d", e->device_id);
         cJSON_AddItemToObject(o, "in", u16_array(e->in, e->n_in));
         cJSON_AddItemToObject(o, "out", u16_array(e->out, e->n_out));
+        if (e->n_grp)
+            cJSON_AddItemToObject(o, "g", u16_array(e->grp, e->n_grp)); // Zigbee groups of the endpoint
         cJSON_AddItemToArray(eps, o);
     }
     cJSON_AddItemToObject(j, "opt", d->options ? cJSON_Duplicate(d->options, 1) : cJSON_CreateObject());
@@ -265,7 +321,11 @@ bool zb_devdb_from_json(zb_device_t *d, const cJSON *j)
     cJSON_ArrayForEach(e, cJSON_GetObjectItem(j, "ep"))
     {
         uint8_t ni = u16s(cJSON_GetObjectItem(e, "in"), in, 64), no = u16s(cJSON_GetObjectItem(e, "out"), out, 64);
-        zb_dev_set_ep(d, num(e, "ep", 1), num(e, "p", 0x104), num(e, "d", 0), in, ni, out, no);
+        zb_endpoint_t *pe = zb_dev_set_ep(d, num(e, "ep", 1), num(e, "p", 0x104), num(e, "d", 0), in, ni, out, no);
+        uint16_t gr[64];
+        uint8_t ng = u16s(cJSON_GetObjectItem(e, "g"), gr, 64);
+        if (pe && ng)
+            zb_ep_group_set(pe, gr, ng);
     }
     const cJSON *opt = cJSON_GetObjectItem(j, "opt");
     if (cJSON_IsObject(opt) && opt->child)

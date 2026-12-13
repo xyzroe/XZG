@@ -28,4 +28,5 @@ void zb_disc_homed_remove(uint64_t ieee); // zb core task: clear the retained de
 // gets the generic exposes of its in-clusters, §3.3).
 cJSON *zb_homed_definition(const zb_device_t *d, const char *base);
 void zb_homed_id(uint64_t ieee, char id[24]);  // "zb_<ieee>" = HOMEd device identifier
+const char *zb_homed_special(const char *name, const char **ro); // special expose -> its state key lists (rw, ro), NULL = none
 void zb_homed_topic(uint64_t ieee, char *topic, size_t n); // "<prefix>/custom/<id>" with the configured prefix

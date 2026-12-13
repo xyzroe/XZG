@@ -12,6 +12,8 @@
 #include "../core/zb_core_int.h"
 #include "../core/zb_trace.h"
 #include "zb_zclf.h"
+#include "zb_groups.h"
+#include "zb_power.h"
 
 static const char *TAG = "zb_glue";
 
@@ -43,6 +45,8 @@ void zb_disc_resend_hook(void)
 {
     for (int i = 0; i < zb_dev_count(); i++)
         zb_disc_publish(zb_dev_at(i));
+    for (int i = 0; i < zb_group_count(); i++)
+        zb_disc_publish(zb_group_at(i));
 }
 
 // ---------------------------------------------------------------- SSE (/events, zb_* names of §4); main provides zb_sse_send
@@ -62,24 +66,30 @@ static void sse_state(const zb_device_t *d)
     if (!zb_sse_send || !d->state)
         return;
     cJSON *j = cJSON_CreateObject();
-    char s[17];
-    zb_ieee_str(d->ieee, s);
+    char s[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(d->ieee, s); // "group_<id>" for a group
     cJSON_AddStringToObject(j, "ieee", s);
     cJSON_AddItemToObject(j, "values", cJSON_Duplicate(d->state, 1));
     cJSON_AddNumberToObject(cJSON_GetObjectItem(j, "values"), "linkQuality", d->lqi);
     sse("zb_state", j);
 }
-static void sse_event(const char *ev, uint64_t ieee)
+// extra: optional JSON fields of the event object (NULL = none)
+static void sse_event_x(const char *ev, uint64_t ieee, const char *extra)
 {
     if (!zb_sse_send)
         return;
-    cJSON *j = cJSON_CreateObject();
-    char s[17];
-    zb_ieee_str(ieee, s);
+    cJSON *j = extra ? cJSON_Parse(extra) : NULL;
+    if (extra && !j)
+        return;
+    if (!j)
+        j = cJSON_CreateObject();
+    char s[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(ieee, s);
     cJSON_AddStringToObject(j, "event", ev);
     cJSON_AddStringToObject(j, "ieee", s);
     sse("zb_event", j);
 }
+static void sse_event(const char *ev, uint64_t ieee) { sse_event_x(ev, ieee, NULL); }
 
 // ---------------------------------------------------------------- library
 static struct { uint32_t hash; esp_err_t res; } s_lib_last[8]; // for the debug lookup
@@ -158,9 +168,29 @@ static const cJSON *desc_opt(const zb_device_t *d) { return d->desc ? ((const zb
 
 static int tx(const zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *zcl, uint16_t len)
 {
+    if (zb_is_group(d->ieee)) // homed multicastRequest(id, groupId, src ep 1, dst ep 0xFF, cluster, payload)
+        return zb_core_send_group(zb_group_of(d->ieee), 1, cluster, zcl, len) == ESP_OK ? 0 : -1;
     return zb_core_send_zcl(d, ep, cluster, zcl, len) == ESP_OK ? 0 : -1;
 }
 
+// homed ZigBee::groupAction: the action builds one frame from the key/value (no device options, like homed), sent
+// once to the group. The group device carries the common exposes/actions of the members, so zb_handlers_set() with the
+// group device = intersection of what the members accept. Returns the number of commands (<0 = nothing applicable).
+int zb_glue_group_set(uint16_t id, const cJSON *values)
+{
+    const zb_device_t *g = zb_group_dev(zb_group_ieee(id));
+    if (!g || !cJSON_IsObject(values))
+        return -1;
+    s_pend.ieee = 0;
+    cJSON *v = cJSON_Duplicate(values, true);
+    if (!v)
+        return -1;
+    const char *buf[ZB_LIB_MAX_REF + 1];
+    int n = zb_handlers_set((zb_device_t *)g, 0, v, names_for(g, 0, true, buf, ZB_LIB_MAX_REF + 1));
+    ZB_LOGI(TAG, "%s set: %d command(s) to group %u", g->name, n, id);
+    cJSON_Delete(v);
+    return n;
+}
 
 // ---------------------------------------------------------------- stage 2: bind + configure reporting from the description
 void zb_diag_read_attrs(zb_device_t *d, uint8_t only_ep, uint16_t only_cl);
@@ -306,6 +336,7 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
     int n = zb_handlers_rx(d, e->src_ep, e->cluster, e->data, e->len, props);
     if (n > 0) {
         d->st_dirty = true;
+        zb_group_on_state(d); // the groups of this endpoint show the last report
         if (s_pend.ieee == d->ieee)
             s_pend.ieee = 0; // the device answered the set
         sse_state(d); // before publish: MQTT removes event keys
@@ -316,6 +347,22 @@ void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e)
 void zb_hook_device_event(const zb_device_t *cd, const char *event)
 {
     zb_device_t *d = (zb_device_t *)cd;
+    if (!strcmp(event, "groupState")) { // MQTT is already published by groups.c; SSE = zb_state of the group device
+        sse_state(d);
+        return;
+    }
+    if (!strcmp(event, "groupRequest")) {
+        uint16_t group;
+        uint8_t status;
+        char x[80];
+        bool ok = zb_group_last(NULL, &group, &status);
+        snprintf(x, sizeof(x), "\"groupId\":%u,\"success\":%s,\"status\":%u", group, ok ? "true" : "false", status);
+        sse_event_x(event, d->ieee, x);
+        zb_mqtt_publish_event(event, d->ieee, x);
+        return;
+    }
+    if (!strcmp(event, "interviewFinished") || !strcmp(event, "library") || !strcmp(event, "joined") || !strcmp(event, "left"))
+        zb_group_devices_changed(); // exposes / members of the groups
     if (strcmp(event, "updated") && strcmp(event, "library"))
         sse_event(event, d->ieee);
     if (strcmp(event, "left") && zb_sse_send) {
@@ -325,14 +372,14 @@ void zb_hook_device_event(const zb_device_t *cd, const char *event)
         sse("zb_device", j);
     }
     if (!strcmp(event, "left")) {
-        zb_mqtt_publish_event(event, d->ieee);
+        zb_mqtt_publish_event(event, d->ieee, NULL);
         zb_mqtt_remove(d->ieee); // also clears the HA discovery configs
         return;
     }
     if (zb_disc_publish && (!strcmp(event, "interviewFinished") || !strcmp(event, "library") || !strcmp(event, "updated")))
         zb_disc_publish(d); // interview done, description changed or renamed: HA configs (deduplicated inside)
     if (!strcmp(event, "joined") || !strcmp(event, "interviewFinished") || !strcmp(event, "interviewFailed") || !strcmp(event, "limitReached"))
-        zb_mqtt_publish_event(event, d->ieee);
+        zb_mqtt_publish_event(event, d->ieee, NULL);
     if (!strcmp(event, "interviewFinished") || !strcmp(event, "joined")) {
         zb_mqtt_publish_avail(d->ieee, true);
         zb_mqtt_publish_device(d, true);
@@ -343,9 +390,11 @@ void zb_hook_device_event(const zb_device_t *cd, const char *event)
         keep_hashes();
     if (!strcmp(event, "interviewFinished"))
         d->bound = false; // (re)interview: bindings/reporting again once the library answered
+    if (!strcmp(event, "interviewFinished") && !zb_ps_battery(d->power_source))
+        zb_group_restore(d->ieee); // homed configureDevice: groups of a mains device, 10 s later
     if (!strcmp(event, "library")) {
         if (d->lib_state == ZB_LIB_MISSING)
-            zb_mqtt_publish_event("libraryMissing", d->ieee);
+            zb_mqtt_publish_event("libraryMissing", d->ieee, NULL);
         if (d->lib_state != ZB_LIB_PENDING && d->interview == ZB_IV_DONE && d->active && !d->bound) {
             d->bound = true; // network is up: the device is active only after we heard it
             bind_report(d);
@@ -453,6 +502,8 @@ void zb_glue_cmd(const char *json)
     const char *op = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "op")) : NULL;
     if (op && !strcmp(op, "options"))
         set_options(j);
+    else if (op && !strcmp(op, "group"))
+        zb_group_cmd_core(j);
     else if (j)
         zb_diag_cmd(j);
     cJSON_Delete(j);
@@ -552,7 +603,13 @@ static int m_cmd(const char *name, const char *json)
     return r == ESP_OK ? 0 : -1;
 }
 
-static const zb_mqtt_core_t s_mcore = {.find = zb_dev_find, .set = m_set, .cmd = m_cmd, .status = xzg_zigbee_status_json};
+static zb_device_t *find_any(uint64_t ieee) // device or group device (groups are published like devices)
+{
+    zb_device_t *d = zb_dev_find(ieee);
+    return d ? d : (zb_device_t *)zb_group_dev(ieee);
+}
+
+static const zb_mqtt_core_t s_mcore = {.find = find_any, .set = m_set, .cmd = m_cmd, .status = xzg_zigbee_status_json};
 
 void zb_glue_init(const char *lib_url)
 {
@@ -654,3 +711,8 @@ esp_err_t zb_api_glue_cmd(const cJSON *j) // REST -> core queue
     cJSON_free(s);
     return e;
 }
+
+// ---- Zigbee groups: REST accessors (weak symbols of api/zb_http.c) ----
+cJSON *xzg_zigbee_groups_json(void) { return zb_groups_json(); }
+cJSON *xzg_zigbee_group_json(uint16_t id) { return zb_group_json(id); }
+esp_err_t zb_api_group_cmd(const cJSON *j, cJSON **out) { return zb_group_api(j, out); }

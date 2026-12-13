@@ -18,8 +18,14 @@ $(B)/test_attrs: test_attrs.c $(C)/src/zb_attrs.c $(C)/core/zclf.c $(CJ)/cJSON.c
 	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
 $(B)/test_avail: test_avail.c $(C)/src/zb_avail.c $(CJ)/cJSON.c | $(B)
 	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
-$(B)/test_groups: test_groups.c $(C)/core/zclf.c $(CJ)/cJSON.c | $(B)
-	$(CC) $(CFLAGS) -o $@ $^ -lm
+# groups: core/groups.c + devdb + discovery builders against stubbed core calls (the test answers the ZCL requests)
+GJ ?= $(firstword $(wildcard $(CJ)/cJSON.c $(HOME)/xzg_development/XZG_esp-idf/managed_components/espressif__cjson/cJSON/cJSON.c))
+GSAN = -fsanitize=address,undefined
+$(B)/cjson_g.o: $(GJ) | $(B)
+	$(CC) $(CFLAGS) -w $(GSAN) -c -o $@ $<
+$(B)/test_groups: test_groups.c $(C)/core/groups.c $(C)/core/devdb.c $(C)/core/zclf.c $(C)/library/zb_fmt.c $(C)/mqtt/disc_ha.c \
+        $(C)/mqtt/disc_homed.c $(C)/mqtt/zb_mqtt.c $(C)/zcl/zcl.c $(wildcard $(C)/handlers/*.c) port_posix.c $(B)/cjson_g.o | $(B)
+	$(CC) $(HCFLAGS) $(GSAN) -DZB_GROUP_REQ_TIMEOUT_MS=60 -DZB_GROUP_RESTORE_DELAY_MS=40 -DZB_GROUP_TICK_MS=20 -o $@ $^ -lm
 $(B)/test_power: test_power.c | $(B)
 	$(CC) $(CFLAGS) -o $@ $^
 test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_avail $(B)/test_network $(B)/test_ezsp $(B)/test_groups
@@ -33,7 +39,7 @@ test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_
 	$(B)/test_groups
 .PHONY: all test
 
-CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/adapter/ash.c $(C)/adapter/ezsp.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c \
+CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/adapter/ash.c $(C)/adapter/ezsp.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c $(C)/core/groups.c \
        $(C)/core/interview.c $(C)/core/network.c $(C)/core/zb_trace.c $(C)/src/zb_core.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c $(C)/src/zb_glue.c $(C)/src/zb_diag.c $(C)/src/zb_attrs.c $(C)/src/zb_avail.c \
        $(C)/zcl/zcl.c $(wildcard $(C)/handlers/*.c) $(C)/mqtt/zb_mqtt.c $(C)/mqtt/disc_ha.c $(C)/mqtt/disc_homed.c port_posix.c $(CJ)/cJSON.c
 HCFLAGS = $(CFLAGS) -Ihost -I$(C)/src -I$(C)/zcl -I$(C)/handlers -I../../main -pthread

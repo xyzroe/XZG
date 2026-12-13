@@ -522,7 +522,7 @@ static void test_mqtt(void)
     pub_n = 0;
     zb_mqtt_publish_avail(g_mdev->ieee, false);
     CHECK(!strcmp(pub_topic[0], "XZG/zigbee/00124b0012345678/avail") && !strcmp(pub_data[0], "offline") && pub_retain[0]);
-    zb_mqtt_publish_event("joined", g_mdev->ieee);
+    zb_mqtt_publish_event("joined", g_mdev->ieee, NULL);
     CHECK(!strcmp(pub_topic[1], "XZG/zigbee/event") && !strcmp(pub_data[1], "{\"event\":\"joined\",\"ieee\":\"00124b0012345678\"}") && !pub_retain[1]);
     zb_mqtt_remove(g_mdev->ieee);
     CHECK(pub_n == 4 && !strcmp(pub_data[2], "") && pub_retain[2] && !strcmp(pub_topic[3], "XZG/zigbee/00124b0012345678/avail") && disc_removed == g_mdev->ieee);

@@ -28,6 +28,16 @@ void zb_mqtt_set_core(const zb_mqtt_core_t *c) { s_core = c; }
 void zb_mqtt_stats(zb_mqtt_stats_t *out) { *out = s_st; }
 
 void zb_mqtt_ieee_str(uint64_t ieee, char out[17]) { snprintf(out, 17, "%016llx", (unsigned long long)ieee); }
+// "group_<id>" for a group device, else the 16 hex digits of the device address (topic part, SSE/MQTT identifiers)
+const char *zb_group_id_str(uint64_t ieee, char out[ZB_GROUP_ID_STR_MAX])
+{
+    if (zb_is_group(ieee))
+        snprintf(out, ZB_GROUP_ID_STR_MAX, "group_%u", (unsigned)zb_group_of(ieee));
+    else
+        snprintf(out, ZB_GROUP_ID_STR_MAX, "%016llx", (unsigned long long)ieee);
+    return out;
+}
+
 bool zb_mqtt_parse_ieee(const char *s, int len, uint64_t *out)
 {
     if (len != 16) return false;
@@ -52,8 +62,8 @@ static int pub(const char *topic, const char *data, int retain)
 }
 static void topic_dev(char *buf, size_t n, uint64_t ieee, const char *leaf)
 {
-    char id[17];
-    zb_mqtt_ieee_str(ieee, id);
+    char id[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(ieee, id);
     snprintf(buf, n, "%s/zigbee/%s/%s", base(), id, leaf);
 }
 
@@ -209,12 +219,13 @@ void zb_mqtt_publish_avail(uint64_t ieee, bool online)
     pub(topic, online ? "online" : "offline", 1);
 }
 
-void zb_mqtt_publish_event(const char *event, uint64_t ieee)
+// extra: optional JSON fields appended to the payload (NULL = none)
+void zb_mqtt_publish_event(const char *event, uint64_t ieee, const char *extra)
 {
-    char topic[80], id[17], buf[96];
-    zb_mqtt_ieee_str(ieee, id);
+    char topic[80], id[ZB_GROUP_ID_STR_MAX], buf[128];
+    zb_group_id_str(ieee, id);
     snprintf(topic, sizeof(topic), "%s/zigbee/event", base());
-    snprintf(buf, sizeof(buf), "{\"event\":\"%s\",\"ieee\":\"%s\"}", event, id);
+    snprintf(buf, sizeof(buf), "{\"event\":\"%s\",\"ieee\":\"%s\"%s%s}", event, id, extra && *extra ? "," : "", extra ? extra : "");
     pub(topic, buf, 0);
 }
 
@@ -301,9 +312,18 @@ bool zb_mqtt_on_data(const char *topic, int tlen, const char *data, int dlen)
         return true;
     }
     uint64_t ieee;
-    if (rl < 20 || rest[16] != '/' || !zb_mqtt_parse_ieee(rest, 16, &ieee)) return false;
-    const char *leaf = rest + 17;
-    int ll = rl - 17;
+    int ilen = 16; // length of the device id in the topic
+    if (rl > 6 && !strncmp(rest, "group_", 6)) // group_<id>
+    {
+        char *end;
+        unsigned long id = strtoul(rest + 6, &end, 10);
+        if (!id || id > 0xFFF7 || end == rest + 6 || end - rest >= rl || *end != '/') return false;
+        ieee = zb_group_ieee((uint16_t)id);
+        ilen = (int)(end - rest);
+    }
+    else if (rl < 20 || rest[16] != '/' || !zb_mqtt_parse_ieee(rest, 16, &ieee)) return false;
+    const char *leaf = rest + ilen + 1;
+    int ll = rl - ilen - 1;
     cJSON *values = NULL;
     if (ll == 3 && !strncmp(leaf, "set", 3))
     {

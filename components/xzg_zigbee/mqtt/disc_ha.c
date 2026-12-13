@@ -321,15 +321,15 @@ static const char *comp_of(kind_t k, const zb_device_t *d, const zb_expose_t *x)
 
 static char *state_topic(const zb_ha_ctx_t *c, const zb_device_t *d, char out[128])
 {
-    char id[17];
-    zb_mqtt_ieee_str(d->ieee, id);
+    char id[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(d->ieee, id); // group_<id> for a group
     snprintf(out, 128, "%s/zigbee/%s/state", c->base, id);
     return out;
 }
 static char *set_topic(const zb_ha_ctx_t *c, const zb_device_t *d, const char *key, char out[128])
 {
-    char id[17];
-    zb_mqtt_ieee_str(d->ieee, id);
+    char id[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(d->ieee, id); // group_<id> for a group
     snprintf(out, 128, "%s/zigbee/%s/set/%s", c->base, id, key);
     return out;
 }
@@ -337,8 +337,8 @@ static char *set_topic(const zb_ha_ctx_t *c, const zb_device_t *d, const char *k
 // <base>/zigbee/<ieee>/set (JSON commands)
 static char *json_set_topic(const zb_ha_ctx_t *c, const zb_device_t *d, char out[128])
 {
-    char id[17];
-    zb_mqtt_ieee_str(d->ieee, id);
+    char id[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(d->ieee, id); // group_<id> for a group
     snprintf(out, 128, "%s/zigbee/%s/set", c->base, id);
     return out;
 }
@@ -352,8 +352,8 @@ static void tpl2(cJSON *o, const char *field, const char *key) // fan -> fan_onl
 // fields shared by every entity: identity, availability (gateway + device), device block
 static cJSON *begin(const zb_ha_ctx_t *c, const zb_device_t *d, const zb_expose_t *x, const char *obj, const char *name)
 {
-    char id[17], t[128], u[96], pn[112];
-    zb_mqtt_ieee_str(d->ieee, id);
+    char id[ZB_GROUP_ID_STR_MAX], t[128], u[96], pn[112];
+    zb_group_id_str(d->ieee, id); // group_<id> for a group
     const zb_desc_t *ds = (const zb_desc_t *)d->desc;
     const char *dn = d->name[0] ? d->name : d->model[0] ? d->model : id;
     cJSON *o = cJSON_CreateObject();
@@ -798,6 +798,8 @@ static void set_cb(const zb_device_t *d, const zb_expose_t *x, void *arg)
 // topics of the current set -> clear list (remove, prefix change, discovery off)
 static void queue_clear(rec_t *r)
 {
+    char rid[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(r->ieee, rid);
     int n = pack_count(r->set), len = 2;
     for (int i = 0; i < n; i++)
         len += (int)strlen(r->prefix) + (int)strlen(pack_at(r->set, i, 0)) + (int)strlen(pack_at(r->set, i, 1)) + 32; // "/"+16+"/"+"/config" + NUL
@@ -806,8 +808,7 @@ static void queue_clear(rec_t *r)
     {
         int o = 0;
         for (int i = 0; i < n; i++)
-            o += 1 + snprintf(c + o, (size_t)(len - o), "%s/%s/%016llx/%s/config", r->prefix, pack_at(r->set, i, 0),
-                              (unsigned long long)r->ieee, pack_at(r->set, i, 1));
+            o += 1 + snprintf(c + o, (size_t)(len - o), "%s/%s/%s/%s/config", r->prefix, pack_at(r->set, i, 0), rid, pack_at(r->set, i, 1));
         c[o] = 0;
     }
     free(r->clr);
@@ -882,6 +883,8 @@ void zb_disc_publish(const zb_device_t *d)
     if (old)
     {
         // entities that are gone (library change): clear their topics before the new ones
+        char rid[ZB_GROUP_ID_STR_MAX];
+        zb_group_id_str(r->ieee, rid);
         int ci = 0, nc = 0;
         char *clr = old_n ? malloc((size_t)old_n * 160 + 2) : NULL;
         if (clr)
@@ -893,8 +896,7 @@ void zb_disc_publish(const zb_device_t *d)
                     kept = !strcmp(pack_at(old, i, 0), pack_at(c.set, j, 0)) && !strcmp(pack_at(old, i, 1), pack_at(c.set, j, 1));
                 if (kept)
                     continue; // same entity: the new config overwrites the retained one
-                ci += 1 + snprintf(clr + ci, (size_t)(old_n * 160 + 2 - ci), "%s/%s/%016llx/%s/config", r->prefix, pack_at(old, i, 0),
-                                   (unsigned long long)r->ieee, pack_at(old, i, 1));
+                ci += 1 + snprintf(clr + ci, (size_t)(old_n * 160 + 2 - ci), "%s/%s/%s/%s/config", r->prefix, pack_at(old, i, 0), rid, pack_at(old, i, 1));
                 nc++;
             }
             clr[ci] = 0;
@@ -949,7 +951,9 @@ static int publish_one(rec_t *r, int idx)
     if (!j)
         return 0;
     char topic[176];
-    snprintf(topic, sizeof(topic), "%s/%s/%016llx/%s/config", r->prefix, comp, (unsigned long long)r->ieee, obj);
+    char id[ZB_GROUP_ID_STR_MAX];
+    zb_group_id_str(r->ieee, id);
+    snprintf(topic, sizeof(topic), "%s/%s/%s/%s/config", r->prefix, comp, id, obj);
     int rc = pub(topic, j);
     free(j);
     if (rc >= 0)
@@ -1036,3 +1040,4 @@ void zb_disc_tick(void)
             r->d = NULL; // nothing announced: forget the record
     }
 }
+

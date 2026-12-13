@@ -35,11 +35,13 @@ void zb_mqtt_set_core(const zb_mqtt_core_t *c);
 #define ZB_MQTT_RATE 20
 void zb_mqtt_publish_device(zb_device_t *d, bool force); // event keys (action*/event*/scene*) are removed from d->state once published
 void zb_mqtt_publish_avail(uint64_t ieee, bool online);
-void zb_mqtt_publish_event(const char *event, uint64_t ieee);    // T/zigbee/event {"event","ieee"}
+void zb_mqtt_publish_event(const char *event, uint64_t ieee, const char *extra); // T/zigbee/event {"event","ieee",...extra}; extra = more JSON fields or NULL
 void zb_mqtt_publish_status(void);
 void zb_mqtt_remove(uint64_t ieee);                               // clear retained state/avail (+ discovery hook)
 void zb_mqtt_tick(void);
 void zb_mqtt_ieee_str(uint64_t ieee, char out[17]);
 bool zb_mqtt_parse_ieee(const char *s, int len, uint64_t *out);
+// Groups are published like devices under T/zigbee/group_<id>/... (docs §9): id string of a device or group
+const char *zb_group_id_str(uint64_t ieee, char out[ZB_GROUP_ID_STR_MAX]);
 typedef struct { uint32_t published, deduped, postponed, rx_set, rx_cmd, rx_bad; } zb_mqtt_stats_t;
 void zb_mqtt_stats(zb_mqtt_stats_t *out);
