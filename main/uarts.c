@@ -213,13 +213,14 @@ static void uart_rx_task(void *arg)
             continue;
         }
         hexlog("uart->net", buf, n);
-        b->rx_bytes += n;
         if (b->link == USB)
         {
+            b->rx_bytes += n;
             uart_write_bytes(UART_NUM_0, buf, n);
             continue;
         }
         xSemaphoreTake(b->lock, portMAX_DELAY);
+        bool delivered = false;
         for (int i = 0; i < MAX_CONN; i++)
         {
             if (b->clients[i] < 0)
@@ -238,7 +239,12 @@ static void uart_rx_task(void *arg)
                 }
                 off += w;
             }
+            delivered = true;
         }
+        // count only bytes a real bridge client received: with no client (idle UART, line noise, or the radio
+        // serving our own zigbee TCP client elsewhere) the bytes are dropped and must not show up as bridge traffic
+        if (delivered)
+            b->rx_bytes += n;
         xSemaphoreGive(b->lock);
     }
 }
