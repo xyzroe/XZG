@@ -2,11 +2,13 @@
 """libserver.py - local test server for the xzg_zigbee device library (http.server + ETag).
 
 Serves a dbgen.py output directory. The device is pointed at it with zbLibUrl = http://<host>:<port>
-and fetches <zbLibUrl>/v1/index.json and <zbLibUrl>/v1/<hash>.json (docs/ZIGBEE_LIBRARY.md).
+and fetches <zbLibUrl>/v2/index.json -> v2/m/<manufacturer>.json -> v2/d/<content>.json; firmware before
+the v2 client reads <zbLibUrl>/v1/index.json and v1/<hash>.json. A dbgen.py/dbci.py output has both, so
+one server feeds old and new devices during the transition (docs/ZIGBEE_LIBRARY.md).
 
   python3 tools/zigbee/dbgen.py --out /tmp/zbdb
   python3 tools/zigbee/libserver.py --dir /tmp/zbdb --port 8099
-  curl -i http://127.0.0.1:8099/v1/index.json                           -> 200 + ETag
+  curl -i http://127.0.0.1:8099/v2/index.json                           -> 200 + ETag
   curl -i -H 'If-None-Match: "<etag>"' http://127.0.0.1:8099/v1/index.json   -> 304
 
 Every file gets a strong ETag (sha256 of the content); answers carry Cache-Control: no-cache, so a
@@ -97,14 +99,15 @@ def main():
     ap.add_argument("--quiet", action="store_true", help="no request log")
     a = ap.parse_args()
     root = os.path.abspath(a.dir)
-    if not os.path.isfile(os.path.join(root, "v1", "index.json")):
-        print("warning: %s/v1/index.json not found (run dbgen.py --out %s first)" % (root, root), file=sys.stderr)
+    for v in ("v1", "v2"):
+        if not os.path.isfile(os.path.join(root, v, "index.json")):
+            print("warning: %s/%s/index.json not found (run dbgen.py --out %s first)" % (root, v, root), file=sys.stderr)
     Server.root = root
     Server.quiet = a.quiet
     httpd = Server((a.host, a.port), Handler)
     host, port = httpd.server_address[:2]
     shown = socket.gethostname() if host == "0.0.0.0" else host
-    print("zigbee library server: http://%s:%d/v1/index.json  (zbLibUrl = http://<this host>:%d, dir %s)" % (shown, port, port, root), flush=True)
+    print("zigbee library server: http://%s:%d/v2/index.json (+ v1)  (zbLibUrl = http://<this host>:%d, dir %s)" % (shown, port, port, root), flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
