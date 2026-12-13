@@ -18,7 +18,8 @@ typedef struct {
 } ash_frame_t;
 // Data frame -> EZSP frame: derandomizes the body and splits it (ezsp_split). false = not an EZSP frame.
 bool ezsp_decode(ash_frame_t *f);
-static inline bool ezsp_is_response(const ash_frame_t *f) { return (f->fc & 0x80) != 0; }
+// homed parsePacket: a reply has the response bit and neither callback-type bit (0x18)
+static inline bool ezsp_is_response(const ash_frame_t *f) { return (f->fc & 0x80) && !(f->fc & 0x18); }
 // status byte of a response and the data after it (status is 1 byte before v14, 4 bytes from v14 on)
 static inline uint8_t ezsp_status(const ash_frame_t *f) { return f->len > f->off ? f->data[f->off] : 0; }
 static inline const uint8_t *ezsp_body(const ash_frame_t *f, uint8_t ver) { return f->data + f->off + (ver < 14 ? 1 : 4); }

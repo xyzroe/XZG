@@ -640,7 +640,7 @@ static esp_err_t ez_start(const zb_network_cfg_t *n)
                  (!n->ext_pan_id || ext == n->ext_pan_id);
     if (have)
         ZB_LOGI(TAG, "existing network: channel %u pan %04x ext %016llx -> %s", ch, pan, (unsigned long long)ext,
-                match ? "resume" : "re-form");
+                adopt ? "adopt" : match ? "resume" : "re-form");
     if (adopt && !have) {
         ZB_LOGW(TAG, "adopt: NCP has no network");
         return ESP_ERR_NOT_FOUND;
@@ -675,6 +675,9 @@ static esp_err_t ez_permit(uint8_t seconds, uint16_t nwk)
         esp_err_t e = z.ver < 13 ? req_st(EZSP_ID_ADD_TRANSIENT_LINK_KEY, d, 24, SREQ_TIMEOUT)
                                  : req_st(EZSP_ID_IMPORT_TRANSIENT_KEY, d, z.ver == 13 ? 25 : 24, SREQ_TIMEOUT);
         if (e != ESP_OK)
+            return e;
+        uint8_t pol[3] = {0x00, 0x03, 0x00}; // TRUST_CENTER policy, re-applied on every enable (homed permitJoin)
+        if ((e = req_st(EZSP_ID_SET_POLICY, pol, 3, SREQ_TIMEOUT)) != ESP_OK)
             return e;
     }
     esp_err_t e = req_st(EZSP_ID_PERMIT_JOINING, &seconds, 1, SREQ_TIMEOUT);
