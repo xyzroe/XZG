@@ -70,7 +70,7 @@ static zb_device_t *mk(const char *ieee_s, const char *name, const char *manuf, 
     snprintf(d->name, sizeof(d->name), "%s", name);
     snprintf(d->manuf, sizeof(d->manuf), "%s", manuf);
     snprintf(d->model, sizeof(d->model), "%s", model);
-    d->logical_type = 2; d->active = true; d->interview = ZB_IV_DONE; d->lib_state = desc_file ? ZB_LIB_OK : ZB_LIB_GENERIC;
+    d->logical_type = 2; d->power_source = 1; d->active = true; d->interview = ZB_IV_DONE; d->lib_state = desc_file ? ZB_LIB_OK : ZB_LIB_GENERIC;
     d->n_ep = 1; d->ep = calloc(1, sizeof(*d->ep));
     d->ep[0].ep = 1; d->ep[0].n_in = (uint8_t)n_in; d->ep[0].in = g_in[g_ndev];
     for (int i = 0; i < n_in; i++) d->ep[0].in[i] = in[i];
@@ -232,18 +232,18 @@ int main(int argc, char **argv)
     zb_disc_homed_tick();
     CHECK(g_npub == 1 && !strcmp(g_pub[0].topic, TP) && g_pub[0].data[0] == '{');
 
-    // ---- 6. generic mode (no description): exposes from the in-clusters, multi-endpoint suffix
+    // ---- 6. generic mode (no description) = homed recognizeDevice: on/off + level = light (options light: ["level"])
     reset();
     static const uint16_t in2[] = {0x0006, 0x0008, 0x0405};
     zb_device_t *gen = mk("00124b00aabbccdd", "generic", "a", "b", NULL, 3, in2);
     char *gs = def_str(gen);
-    CHECK(strstr(gs, "\"exposes\":[\"switch\",\"level\",\"humidity\",\"linkQuality\"]"));
+    CHECK(strstr(gs, "\"exposes\":[\"light\",\"humidity\",\"linkQuality\"]") && strstr(gs, "\"light\":[\"level\"]"));
     CHECK(strstr(gs, "\"status\":{\"inTopic\":\"XZG-80/zigbee/00124b00aabbccdd/state\""));
     CHECK(strstr(gs, "\"level\":{\"inTopic\":\"XZG-80/zigbee/00124b00aabbccdd/state\",\"inPattern\":\"{{ json.level }}\",\"outTopic\":\"XZG-80/zigbee/00124b00aabbccdd/set/level\""));
     free(gs);
     gen->n_ep = 2; gen->ep = realloc(gen->ep, 2 * sizeof(*gen->ep)); gen->ep[1] = gen->ep[0]; gen->ep[1].ep = 2;
     gs = def_str(gen);
-    CHECK(strstr(gs, "\"switch_1\"") && strstr(gs, "\"switch_2\"") && strstr(gs, "/set/status_2\""));
+    CHECK(strstr(gs, "\"light_1\"") && strstr(gs, "\"light_2\"") && strstr(gs, "/set/status_2\""));
     free(gs);
 
     // ---- 7. device options win over the description; multi-endpoint library description (light on ep 1 + 2)

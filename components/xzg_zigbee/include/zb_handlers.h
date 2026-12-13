@@ -42,5 +42,17 @@ void zb_handlers_reset_forget(uint64_t ieee);                                  /
 int zb_handlers_set(zb_device_t *d, uint8_t ep, const cJSON *values, const char *const *actions);
 const char *zb_handlers_cur_key(void);
 
+// Generic mode (no description) = homed DeviceList::recognizeDevice(): one entry per in-cluster with the
+// properties, bind, reportings and exposes (homed-common names). The single source for rx, bind/report and discovery.
+enum { ZB_GEN_ANY, ZB_GEN_BATTERY, ZB_GEN_MAINS };
+typedef struct { uint16_t attr; uint8_t type; uint16_t min, max; uint32_t change; } zb_generic_rep_t;
+typedef struct {
+  uint16_t cluster; uint8_t when;     // ZB_GEN_*: homed batteryPowered() condition
+  const char *const *props;           // NULL-terminated property handler names
+  const char *const *exposes;         // NULL-terminated expose names, NULL = none (part of another expose)
+  uint8_t bind, n_rep; zb_generic_rep_t rep[3];
+} zb_generic_t;
+const zb_generic_t *zb_generic_find(const zb_device_t *d, uint16_t cluster); // d NULL = ignore the power condition
+bool zb_generic_light(const zb_device_t *d); // on/off expose is "light" (homed recognizeLight)
 // Generic mode: property names for an in-cluster (NULL-terminated, static), NULL if none.
 const char *const *zb_handlers_generic_props(uint16_t cluster);

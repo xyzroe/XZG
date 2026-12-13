@@ -46,7 +46,13 @@ static void simple(zb_device_t *d, const uint8_t *zcl, uint16_t len, uint16_t at
 PROP(p_device_temperature) { UNUSED_ARGS; simple(d, zcl, len, 0x0000, "temperature", 1, st); }
 PROP(p_temperature) { UNUSED_ARGS; simple(d, zcl, len, 0x0000, "temperature", 100, st); }
 PROP(p_flow) { UNUSED_ARGS; simple(d, zcl, len, 0x0000, "flow", 10, st); }
-PROP(p_humidity) { UNUSED_ARGS; simple(d, zcl, len, 0x0000, "humidity", zbh_opt_num(d, "humidityDivider", 100), st); }
+PROP(p_humidity) // homed Humidity: /humidityDivider, > 100 -> /10 more
+{
+    UNUSED_ARGS;
+    simple(d, zcl, len, 0x0000, "humidity", zbh_opt_num(d, "humidityDivider", 100), st);
+    const cJSON *h = cJSON_GetObjectItemCaseSensitive(st, "humidity");
+    if (cJSON_IsNumber(h) && h->valuedouble > 100) zbh_set_num(st, "humidity", h->valuedouble / 10);
+}
 PROP(p_moisture) { UNUSED_ARGS; simple(d, zcl, len, 0x0000, "moisture", 100, st); }
 PROP(p_pm25) { UNUSED_ARGS; simple(d, zcl, len, 0x0000, "pm25", 1, st); }
 PROP(p_voc) { UNUSED_ARGS; simple(d, zcl, len, 0x0000, "voc", 1, st); }

@@ -274,12 +274,50 @@ static void test_content(void)
     cJSON_Delete(o);
 }
 
+// Leleka AQ1 (7c2c67fffe5890b4, MindY, no description): endpoints as interviewed on S3 .80, DC powered.
+// Each measurement on its own endpoint -> no suffix; units/classes as homed-common expose.json.
+static void test_generic_leleka(void)
+{
+    static const uint16_t i1[] = {0x0000, 0x0003, 0x000A, 0x0006, 0x0008}, i2[] = {0x040D}, i3[] = {0x000C}, i4[] = {0x0400},
+                          i5[] = {0x0402}, i6[] = {0x0405}, i7[] = {0x0403};
+    zb_device_t d;
+    mkdev(&d, "7c2c67fffe5890b4", "Leleka AQ1", "MindY", "Leleka AQ1");
+    d.power_source = 4;
+    d.lib_state = ZB_LIB_MISSING;
+    d.n_ep = 7;
+    d.ep = calloc(7, sizeof(zb_endpoint_t));
+    ep_add(&d.ep[0], 1, i1, 5); ep_add(&d.ep[1], 2, i2, 1); ep_add(&d.ep[2], 3, i3, 1); ep_add(&d.ep[3], 4, i4, 1);
+    ep_add(&d.ep[4], 5, i5, 1); ep_add(&d.ep[5], 6, i6, 1); ep_add(&d.ep[6], 7, i7, 1);
+    static const struct { const char *key, *cls, *unit; } want[] = {
+        { "temperature", "temperature", "°C" }, { "humidity", "humidity", "%" }, { "pressure", "pressure", "kPa" },
+        { "illuminance", "illuminance", "lx" }, { "co2", "carbon_dioxide", "ppm" }, { "analogInput", NULL, NULL },
+    };
+    cJSON *o = configs(&d);
+    char t[160];
+    for (size_t i = 0; i < sizeof(want) / sizeof(want[0]); i++)
+    {
+        snprintf(t, sizeof(t), "%s/sensor/7c2c67fffe5890b4/%s/config", s_prefix, want[i].key);
+        cJSON *c = cJSON_GetObjectItem(o, t);
+        const cJSON *dc = c ? cJSON_GetObjectItem(c, "dev_cla") : NULL, *u = c ? cJSON_GetObjectItem(c, "unit_of_meas") : NULL;
+        bool ok = c && (want[i].cls ? dc && !strcmp(dc->valuestring, want[i].cls) && u && !strcmp(u->valuestring, want[i].unit) : !dc && !u);
+        if (!ok) printf("  leleka %s: %s\n", want[i].key, c ? cJSON_PrintUnformatted(c) : "missing");
+        CHECK(ok);
+    }
+    snprintf(t, sizeof(t), "%s/light/7c2c67fffe5890b4/light/config", s_prefix);
+    CHECK(cJSON_GetObjectItem(o, t) != NULL); // on/off + level on ep 1 = light (on/off is out-cluster elsewhere: suffix by state)
+    CHECK(cJSON_GetArraySize(o) == 7);
+    cJSON_Delete(o);
+    for (int i = 0; i < 7; i++) free(d.ep[i].in);
+    free(d.ep);
+}
+
 static void test_generic(void)
 {
     // no description: on/off + level + metering on one endpoint = light (brightness) + energy sensor
     static const uint16_t in1[] = {0x0006, 0x0008, 0x0702}, in2[] = {0x0402, 0x0006};
     zb_device_t d;
     mkdev(&d, "a4c138abcdef0001", "Generic", "unknown", "unknown");
+    d.power_source = 1; // mains (homed: on/off and level only for mains devices)
     d.n_ep = 2;
     d.ep = calloc(2, sizeof(zb_endpoint_t));
     ep_add(&d.ep[0], 1, in1, 3);
@@ -291,8 +329,8 @@ static void test_generic(void)
     cJSON *c = cJSON_GetObjectItem(o, t);
     CHECK(c && cJSON_GetArraySize(cJSON_GetObjectItem(c, "sup_clrm")) == 2);
     CHECK(c && !strcmp(cJSON_GetObjectItem(c, "bri_cmd_t")->valuestring, "XZG-80/zigbee/a4c138abcdef0001/set/level_1"));
-    // on/off is on two endpoints: keys carry the endpoint
-    snprintf(t, sizeof(t), "%s/switch/a4c138abcdef0001/status_2/config", s_prefix);
+    // on/off is on two endpoints: keys carry the endpoint; homed recognizeLight is device-wide -> light_2 too
+    snprintf(t, sizeof(t), "%s/light/a4c138abcdef0001/light_2/config", s_prefix);
     c = cJSON_GetObjectItem(o, t);
     CHECK(c && !strcmp(cJSON_GetObjectItem(c, "cmd_t")->valuestring, "XZG-80/zigbee/a4c138abcdef0001/set/status_2"));
     snprintf(t, sizeof(t), "%s/sensor/a4c138abcdef0001/energy/config", s_prefix);
@@ -352,6 +390,7 @@ static void test_queue(void)
     free(d.ep);
     d.desc = NULL;
     d.lib_state = ZB_LIB_GENERIC;
+    d.power_source = 1; // a mains plug: homed gives on/off to mains devices only
     d.n_ep = 1;
     d.ep = calloc(1, sizeof(zb_endpoint_t));
     ep_add(&d.ep[0], 1, s_in1, 1);
@@ -432,6 +471,7 @@ int main(int argc, char **argv)
     {
         test_content();
         test_generic();
+        test_generic_leleka();
         test_queue();
     }
     if (s_fail)

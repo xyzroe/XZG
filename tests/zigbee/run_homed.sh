@@ -11,8 +11,8 @@ CJSON=${CJSON:-}
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 C="$ROOT/components/xzg_zigbee"
-INC="-I$C/include -I$DIR/stub -I$(dirname "$CJSON")"
+INC="-I$C/include -I$C/zcl -I$C/handlers -I$DIR/stub -I$(dirname "$CJSON")"
 CFLAGS="$INC -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -O1 -g -fsanitize=address,undefined"
 ${CC:-cc} $CFLAGS -c -w -o "$OUT/cJSON.o" "$CJSON"
-${CC:-cc} $CFLAGS -o "$OUT/test_disc_homed" "$DIR/test_disc_homed.c" "$C/mqtt/disc_homed.c" "$C/mqtt/zb_mqtt.c" "$C/library/zb_fmt.c" "$OUT/cJSON.o"
+${CC:-cc} $CFLAGS -o "$OUT/test_disc_homed" "$DIR/test_disc_homed.c" "$C/mqtt/disc_homed.c" "$C/mqtt/zb_mqtt.c" "$C/library/zb_fmt.c" "$C/zcl/zcl.c" $C/handlers/*.c "$OUT/cJSON.o" -lm
 cd "$ROOT" && "$OUT/test_disc_homed" "$@"

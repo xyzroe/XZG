@@ -384,6 +384,7 @@ static void test_dispatch(void)
 {
     static const uint16_t cl[] = { 0, 6 };
     zb_device_t *d = mkdev(2, cl, 2);
+    d->power_source = 1; // mains: homed recognizeDevice gives on/off only to mains devices
     uint8_t b[32];
     int n = hex("18 01 0a 00 00 10 01", b);
     CHECK(zb_handlers_rx(d, 2, 6, b, (uint16_t)n, NULL) == 1); // generic: status_2
@@ -549,6 +550,67 @@ static void test_mqtt(void)
     freedev(g_mdev);
 }
 
+// Generic mode = homed recognizeDevice: every cluster of the shared table, one read-attributes response each.
+// Leleka AQ1 (7c2c67fffe5890b4, no description) values are the real ones from the S3 .80 diag (ep 5 0402 = 4590,
+// ep 6 0405 = 2443, ep 7 0403 = 1009, ep 4 0400 = 0, ep 3 000c/0055 = 0.0f): the device itself sends 45.9 on the
+// temperature cluster and 24.43 on the humidity cluster, the mapping is by cluster as in homed.
+typedef struct { uint16_t c; const char *frame, *key; double v; } gen_case_t;
+static void test_generic_table(void)
+{
+    static const gen_case_t cs[] = {
+        { 0x0402, "18 01 01 0000 00 29 ee11", "temperature", 45.9 },      // Leleka ep 5
+        { 0x0405, "18 01 01 0000 00 21 8b09", "humidity", 24.43 },        // Leleka ep 6
+        { 0x0403, "18 01 01 0000 00 29 f103", "pressure", 100.9 },        // Leleka ep 7 (kPa as homed)
+        { 0x0400, "18 01 01 0000 00 21 0000", "illuminance", 0 },         // Leleka ep 4
+        { 0x000C, "18 01 01 5500 00 39 00000000", "analogInput", 0 },     // Leleka ep 3
+        { 0x0400, "18 01 0a 0000 21 1127", "illuminance", 10 },           // 10^((10001-1)/10000) = 10 lx
+        { 0x0405, "18 01 0a 0000 21 1027", "humidity", 100 },
+        { 0x0405, "18 01 0a 0000 21 b80b", "humidity", 30 },              // 3000 -> 30 (homed: <= 100 stays)
+        { 0x0408, "18 01 0a 0000 21 8813", "moisture", 50 },
+        { 0x040D, "18 01 0a 0000 39 6f00d839", "co2", 412 },              // 0.000412 -> ppm
+        { 0x042A, "18 01 0a 0000 39 00004841", "pm25", 12.5 },
+        { 0x042E, "18 01 0a 0000 39 00001643", "voc", 150 },
+        { 0x0008, "18 01 0a 0000 20 19", "level", 25 },
+        { 0x0102, "18 01 0a 0800 20 32", "position", 50 },
+    };
+    static const uint16_t cl[] = { 0 };
+    zb_device_t *d = mkdev(1, cl, 1);
+    d->power_source = 4; // DC = mains (Leleka AQ1)
+    uint8_t b[32];
+    for (size_t i = 0; i < sizeof(cs) / sizeof(cs[0]); i++)
+    {
+        int n = hex(cs[i].frame, b);
+        cJSON_Delete(d->state); d->state = NULL;
+        zb_handlers_rx(d, 1, cs[i].c, b, (uint16_t)n, NULL);
+        const cJSON *v = d->state ? cJSON_GetObjectItem(d->state, cs[i].key) : NULL;
+        bool ok = cJSON_IsNumber(v) && fabs(v->valuedouble - cs[i].v) < 0.01;
+        if (!ok) printf("  generic %04x %s: %s\n", cs[i].c, cs[i].key, v ? cJSON_PrintUnformatted(v) : "missing");
+        CHECK(ok);
+    }
+    int n = hex("18 01 0a 0000 18 01", b); // occupancy bitmap
+    cJSON_Delete(d->state); d->state = NULL;
+    zb_handlers_rx(d, 1, 0x0406, b, (uint16_t)n, NULL);
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItem(d->state, "occupancy")));
+    // power conditions (homed batteryPowered): battery only on battery devices, on/off + level only on mains ones
+    n = hex("18 01 0a 2100 20 c8", b);
+    cJSON_Delete(d->state); d->state = NULL;
+    CHECK(zb_handlers_rx(d, 1, 0x0001, b, (uint16_t)n, NULL) == 0 && zb_generic_find(d, 0x0001) == NULL);
+    d->power_source = 3;
+    CHECK(zb_handlers_rx(d, 1, 0x0001, b, (uint16_t)n, NULL) == 1 && cJSON_GetObjectItem(d->state, "battery"));
+    n = hex("18 01 0a 0000 10 01", b);
+    CHECK(zb_handlers_rx(d, 1, 0x0006, b, (uint16_t)n, NULL) == 0 && zb_generic_find(d, 0x0006) == NULL);
+    // table: every measurement cluster has its homed reporting (attr/type/min/max/change) and one expose
+    const zb_generic_t *g = zb_generic_find(NULL, 0x0402);
+    CHECK(g && g->bind && g->n_rep == 1 && g->rep[0].type == 0x29 && g->rep[0].min == 10 && g->rep[0].max == 3600 && g->rep[0].change == 10);
+    g = zb_generic_find(NULL, 0x040D);
+    CHECK(g && g->n_rep == 1 && g->rep[0].type == 0x39 && !strcmp(g->exposes[0], "co2"));
+    g = zb_generic_find(NULL, 0x0B04);
+    CHECK(g && g->n_rep == 3 && g->rep[2].attr == 0x050B && !strcmp(g->exposes[2], "power"));
+    g = zb_generic_find(NULL, 0x0500);
+    CHECK(g && !g->bind && !strcmp(g->exposes[0], "alarm"));
+    freedev(d);
+}
+
 int main(void)
 {
     zb_handlers_set_tx(mock_tx);
@@ -561,6 +623,7 @@ int main(void)
     test_props_tuya_lumi();
     test_actions();
     test_dispatch();
+    test_generic_table();
     test_mqtt();
     printf("%d passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;

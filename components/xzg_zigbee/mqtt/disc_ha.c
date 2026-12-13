@@ -10,6 +10,7 @@
 #include "zb_disc.h"
 #include "zb_lib.h"
 #include "zb_mqtt.h"
+#include "zb_handlers.h"
 
 // ---------------------------------------------------------------- exposes
 static const char *sfield2(const cJSON *a, const cJSON *b, const char *k)
@@ -75,27 +76,26 @@ static void list_desc(const zb_device_t *d, const zb_desc_t *ds, zb_expose_cb_t 
     }
 }
 
-// generic mode (§3.3): exposes from the in-clusters, same names as the generic property handlers
-typedef struct { const char *name, *unit, *cls, *state, *type; double min, max; } gexp_t;
-#define G_SENSOR(n, u, c) { n, u, c, "measurement", "sensor", 0, 0 }
-static const gexp_t g_batt[] = { G_SENSOR("battery", "%", "battery") };
-static const gexp_t g_switch[] = { { "switch", NULL, NULL, NULL, "switch", 0, 0 } };
-static const gexp_t g_light[] = { { "light", NULL, NULL, NULL, "light", 0, 0 } };
-static const gexp_t g_level[] = { { "level", NULL, NULL, NULL, "number", 0, 254 } };
-static const gexp_t g_cover[] = { { "cover", NULL, NULL, NULL, "cover", 0, 0 } };
-static const gexp_t g_thermo[] = { { "thermostat", NULL, NULL, NULL, "thermostat", 0, 0 } };
-static const gexp_t g_illum[] = { G_SENSOR("illuminance", "lx", "illuminance") };
-static const gexp_t g_temp[] = { G_SENSOR("temperature", "°C", "temperature") };
-static const gexp_t g_press[] = { G_SENSOR("pressure", "hPa", "pressure") };
-static const gexp_t g_hum[] = { G_SENSOR("humidity", "%", "humidity") };
-static const gexp_t g_occ[] = { { "occupancy", NULL, "occupancy", NULL, "binary", 0, 0 } };
-static const gexp_t g_energy[] = { { "energy", "kWh", "energy", "total_increasing", "sensor", 0, 0 } };
-static const gexp_t g_elec[] = { G_SENSOR("voltage", "V", "voltage"), G_SENSOR("current", "A", "current"), G_SENSOR("power", "W", "power") };
-static const struct { uint16_t c; const gexp_t *e; uint8_t n; } g_tab[] = {
-    { 0x0001, g_batt, 1 }, { 0x0006, g_switch, 1 }, { 0x0008, g_level, 1 }, { 0x0104, g_cover, 1 }, { 0x0201, g_thermo, 1 },
-    { 0x0400, g_illum, 1 }, { 0x0402, g_temp, 1 }, { 0x0403, g_press, 1 }, { 0x0405, g_hum, 1 }, { 0x0406, g_occ, 1 },
-    { 0x0702, g_energy, 1 }, { 0x0B04, g_elec, 3 },
+// generic mode (§3.3): exposes of the shared generic table (zb_generic_find = homed recognizeDevice), metadata
+// as homed-common expose.json; the special objects (switch/light/cover/thermostat) carry no unit.
+typedef struct { const char *name, *unit, *cls, *state, *type; } gmeta_t;
+static const gmeta_t g_meta[] = {
+    { "battery", "%", "battery", "measurement", "sensor" }, { "analogInput", NULL, NULL, NULL, "sensor" },
+    { "illuminance", "lx", "illuminance", "measurement", "sensor" }, { "temperature", "°C", "temperature", "measurement", "sensor" },
+    { "pressure", "kPa", "pressure", "measurement", "sensor" }, { "humidity", "%", "humidity", "measurement", "sensor" },
+    { "moisture", "%", "moisture", "measurement", "sensor" }, { "co2", "ppm", "carbon_dioxide", "measurement", "sensor" },
+    { "pm25", "µg/m³", "pm25", "measurement", "sensor" }, { "voc", "ppb", "volatile_organic_compounds_parts", "measurement", "sensor" },
+    { "energy", "kWh", "energy", "increasing", "sensor" }, { "voltage", "V", "voltage", "measurement", "sensor" },
+    { "current", "A", "current", "measurement", "sensor" }, { "power", "W", "power", "measurement", "sensor" },
+    { "occupancy", NULL, "occupancy", NULL, "binary" }, { "alarm", NULL, NULL, NULL, "binary" },
+    { "batteryLow", NULL, "battery", NULL, "binary" }, { "tamper", NULL, "tamper", NULL, "binary" },
 };
+static const gmeta_t *gmeta(const char *name)
+{
+    for (size_t i = 0; i < sizeof(g_meta) / sizeof(g_meta[0]); i++)
+        if (!strcmp(g_meta[i].name, name)) return &g_meta[i];
+    return NULL;
+}
 
 void zb_expose_list(const zb_device_t *d, zb_expose_cb_t cb, void *arg)
 {
@@ -106,48 +106,35 @@ void zb_expose_list(const zb_device_t *d, zb_expose_cb_t cb, void *arg)
         list_desc(d, (const zb_desc_t *)d->desc, cb, arg);
         return;
     }
+    bool light = zb_generic_light(d), multi_opt = d->options && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(d->options, "multiEp"));
     for (int i = 0; d->ep && i < d->n_ep; i++)
     {
         const zb_endpoint_t *e = &d->ep[i];
-        if (!e->in)
-            continue;
-        bool onoff = ep_has(e, 0x0006), level = ep_has(e, 0x0008);
-        for (int j = 0; j < e->n_in; j++)
+        for (int j = 0; e->in && j < e->n_in; j++)
         {
             uint16_t c = e->in[j];
             bool dup = false;
             for (int k = 0; k < j; k++) if (e->in[k] == c) dup = true;
-            if (dup)
+            const zb_generic_t *g = dup ? NULL : zb_generic_find(d, c);
+            if (!g || !g->exposes)
                 continue;
-            for (int k = 0; k < (int)(sizeof(g_tab) / sizeof(g_tab[0])); k++)
+            int eps = 0; // the state suffix rule (zb_handlers_rx): cluster on several endpoints as in- or out-cluster
+            for (int r = 0; r < d->n_ep; r++) if (ep_has(&d->ep[r], c)) eps++;
+            for (const char *const *n = g->exposes; *n; n++)
             {
-                if (g_tab[k].c != c)
-                    continue;
-                const gexp_t *list = g_tab[k].e;
-                int n = g_tab[k].n;
-                if (c == 0x0006 && level) { list = g_light; n = 1; } // on/off + level on one endpoint = light
-                if (c == 0x0008 && onoff)
-                    break; // part of the light
-                for (int q = 0; q < n; q++)
-                {
-                    zb_expose_t x;
-                    memset(&x, 0, sizeof(x));
-                    x.name = list[q].name;
-                    x.ep = e->ep;
-                    int eps = 0;
-                    for (int r = 0; r < d->n_ep; r++) if (ep_has(&d->ep[r], c)) eps++;
-                    x.multi = eps > 1;
-                    zb_fmt_key(x.key, sizeof(x.key), x.name, x.ep, x.multi);
-                    x.unit = list[q].unit;
-                    x.cls = list[q].cls;
-                    x.state = list[q].state;
-                    x.type = list[q].type;
-                    x.access = !strcmp(x.type, "sensor") || !strcmp(x.type, "binary") ? "r" : "rw";
-                    x.min = list[q].min;
-                    x.max = list[q].max;
-                    cb(d, &x, arg);
-                }
-                break;
+                zb_expose_t x;
+                memset(&x, 0, sizeof(x));
+                x.name = c == 0x0006 && light ? "light" : *n;
+                x.ep = e->ep;
+                x.multi = eps > 1 || multi_opt;
+                zb_fmt_key(x.key, sizeof(x.key), x.name, x.ep, x.multi);
+                const gmeta_t *m = gmeta(x.name);
+                x.type = m ? m->type : x.name; // special: type = name
+                x.unit = m ? m->unit : NULL;
+                x.cls = m ? m->cls : NULL;
+                x.state = m ? m->state : NULL;
+                x.access = !strcmp(x.type, "sensor") || !strcmp(x.type, "binary") ? "r" : "rw";
+                cb(d, &x, arg);
             }
         }
     }

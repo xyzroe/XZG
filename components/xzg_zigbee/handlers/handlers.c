@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "handlers_priv.h"
+#include "zb_power.h"
 
 static zb_tx_fn s_tx;
 static zb_desc_opt_fn s_desc_opt;
@@ -209,35 +210,60 @@ void zbh_rgb_to_hs(const uint8_t rgb[3], double *h, double *s)
     if (*h < 0) *h += 360;
 }
 
-// ---- generic mode (§3.3) ----
-typedef struct { uint16_t cluster; const char *const *props; } generic_t;
+// ---- generic mode (§3.3): homed DeviceList::recognizeDevice() (device.cpp), one table for every consumer ----
+// Per in-cluster of an endpoint: properties (state), bind, reportings (homed reporting.h) and exposes
+// (homed-common expose.json names). when: battery/mains-only clusters as in homed (batteryPowered()).
 #define L(...) (const char *const[]){ __VA_ARGS__, NULL }
-static const generic_t s_generic[] = {
-    { ZCL_POWER_CFG, L("batteryPercentage") },
-    { ZCL_ON_OFF, L("status", "statusAction") },
-    { ZCL_LEVEL, L("level", "levelAction") },
-    { ZCL_ANALOG_INPUT, L("analogInput") },
-    { ZCL_WINDOW_COVERING, L("coverPosition", "coverAction") },
-    { ZCL_THERMOSTAT, L("thermostat") },
-    { ZCL_COLOR, L("colorXY", "colorTemperature", "colorMode", "colorAction") },
-    { ZCL_ILLUMINANCE, L("illuminance") },
-    { ZCL_TEMPERATURE, L("temperature") },
-    { ZCL_PRESSURE, L("pressure") },
-    { ZCL_HUMIDITY, L("humidity") },
-    { ZCL_OCCUPANCY, L("occupancy") },
-    { ZCL_CO2, L("co2") },
-    { ZCL_PM25, L("pm25") },
-    { ZCL_IAS_ZONE, L("iasAlarm") },
-    { ZCL_METERING, L("energy") },
-    { ZCL_ELECTRICAL, L("voltage", "current", "power") },
-    { ZCL_TUYA, L("tuyaDataPoints") },
-    { ZCL_LUMI, L("lumiData") },
+#define R(a, t, mn, mx, ch) { a, t, mn, mx, ch }
+static const zb_generic_t s_generic[] = {
+    { ZCL_POWER_CFG, ZB_GEN_BATTERY, L("batteryPercentage"), L("battery"), 1, 1, { R(0x0021, 0x20, 60, 3600, 0) } },
+    { ZCL_ON_OFF, ZB_GEN_MAINS, L("status", "statusAction"), L("switch"), 1, 1, { R(0x0000, 0x10, 0, 600, 0) } }, // "light": zb_generic_light()
+    { ZCL_LEVEL, ZB_GEN_MAINS, L("level", "levelAction"), NULL, 1, 1, { R(0x0000, 0x20, 0, 600, 0) } },          // part of the light
+    { ZCL_ANALOG_INPUT, ZB_GEN_ANY, L("analogInput"), L("analogInput"), 1, 1, { R(0x0055, 0x39, 10, 3600, 0) } },
+    { ZCL_WINDOW_COVERING, ZB_GEN_ANY, L("coverPosition", "coverAction"), L("cover"), 1, 1, { R(0x0008, 0x20, 1, 3600, 0) } },
+    { ZCL_THERMOSTAT, ZB_GEN_ANY, L("thermostat"), L("thermostat"), 1, 2, { R(0x0000, 0x29, 1, 3600, 0), R(0x0012, 0x29, 1, 3600, 0) } },
+    { ZCL_COLOR, ZB_GEN_MAINS, L("colorXY", "colorTemperature", "colorMode", "colorAction"), NULL, 1, 0, { R(0, 0, 0, 0, 0) } }, // part of the light
+    { ZCL_ILLUMINANCE, ZB_GEN_ANY, L("illuminance"), L("illuminance"), 1, 1, { R(0x0000, 0x21, 10, 3600, 10) } },
+    { ZCL_TEMPERATURE, ZB_GEN_ANY, L("temperature"), L("temperature"), 1, 1, { R(0x0000, 0x29, 10, 3600, 10) } },
+    { ZCL_PRESSURE, ZB_GEN_ANY, L("pressure"), L("pressure"), 1, 1, { R(0x0000, 0x29, 10, 3600, 10) } },
+    { ZCL_HUMIDITY, ZB_GEN_ANY, L("humidity"), L("humidity"), 1, 1, { R(0x0000, 0x21, 10, 3600, 10) } },
+    { ZCL_OCCUPANCY, ZB_GEN_ANY, L("occupancy"), L("occupancy"), 1, 1, { R(0x0000, 0x18, 0, 600, 0) } },
+    { 0x0408, ZB_GEN_ANY, L("moisture"), L("moisture"), 1, 1, { R(0x0000, 0x21, 10, 3600, 10) } },
+    { ZCL_CO2, ZB_GEN_ANY, L("co2"), L("co2"), 1, 1, { R(0x0000, 0x39, 10, 3600, 0) } },
+    { ZCL_PM25, ZB_GEN_ANY, L("pm25"), L("pm25"), 1, 1, { R(0x0000, 0x39, 10, 3600, 0) } },
+    { 0x042E, ZB_GEN_ANY, L("voc"), L("voc"), 1, 1, { R(0x0000, 0x39, 10, 3600, 0) } },
+    { ZCL_METERING, ZB_GEN_ANY, L("energy"), L("energy"), 1, 1, { R(0x0000, 0x25, 10, 600, 0) } },
+    { ZCL_ELECTRICAL, ZB_GEN_ANY, L("voltage", "current", "power"), L("voltage", "current", "power"), 1, 3,
+      { R(0x0505, 0x21, 10, 600, 0), R(0x0508, 0x21, 10, 600, 0), R(0x050B, 0x29, 10, 600, 0) } },
+    // zoneType is not read by our interview: homed default branch (alarm) + batteryLow/tamper; enrolment, no bind
+    { ZCL_IAS_ZONE, ZB_GEN_ANY, L("iasAlarm"), L("alarm", "batteryLow", "tamper"), 0, 0, { R(0, 0, 0, 0, 0) } },
+    { ZCL_TUYA, ZB_GEN_ANY, L("tuyaDataPoints"), NULL, 0, 0, { R(0, 0, 0, 0, 0) } },
+    { ZCL_LUMI, ZB_GEN_ANY, L("lumiData"), NULL, 0, 0, { R(0, 0, 0, 0, 0) } },
 };
-const char *const *zb_handlers_generic_props(uint16_t cluster)
+static bool gen_battery(const zb_device_t *d) { return zb_ps_battery((uint8_t)zbh_opt_num(d, "powerSource", d->power_source)); }
+const zb_generic_t *zb_generic_find(const zb_device_t *d, uint16_t cluster)
 {
     for (size_t i = 0; i < sizeof(s_generic) / sizeof(s_generic[0]); i++)
-        if (s_generic[i].cluster == cluster) return s_generic[i].props;
+    {
+        const zb_generic_t *g = &s_generic[i];
+        if (g->cluster != cluster) continue;
+        if (d && g->when == ZB_GEN_BATTERY && !gen_battery(d)) return NULL;
+        if (d && g->when == ZB_GEN_MAINS && gen_battery(d)) return NULL;
+        return g;
+    }
     return NULL;
+}
+bool zb_generic_light(const zb_device_t *d) // homed recognizeLight(): any endpoint with level or color in-cluster
+{
+    for (int i = 0; d && i < d->n_ep; i++)
+        for (int j = 0; d->ep[i].in && j < d->ep[i].n_in; j++)
+            if (d->ep[i].in[j] == ZCL_LEVEL || d->ep[i].in[j] == ZCL_COLOR) return true;
+    return false;
+}
+const char *const *zb_handlers_generic_props(uint16_t cluster)
+{
+    const zb_generic_t *g = zb_generic_find(NULL, cluster);
+    return g ? g->props : NULL;
 }
 
 // ---- endpoint helpers ----
@@ -268,7 +294,8 @@ static bool is_event_key(const char *k)
 int zb_handlers_rx(zb_device_t *d, uint8_t ep, uint16_t cluster, const uint8_t *zcl, uint16_t len, const char *const *props)
 {
     if (!d || !zcl) return 0;
-    const char *const *list = props ? props : zb_handlers_generic_props(cluster);
+    const zb_generic_t *gen = props ? NULL : zb_generic_find(d, cluster);
+    const char *const *list = props ? props : gen ? gen->props : NULL;
     if (!list) return 0;
     cJSON *tmp = cJSON_CreateObject();
     s_cur_ep = ep;

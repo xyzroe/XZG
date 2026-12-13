@@ -125,21 +125,33 @@ static void bind_report(zb_device_t *d)
     if (a->get_info(&in) != ESP_OK)
         return;
     uint8_t b[32];
-    if (!ds) { // generic mode: bind the known in-clusters, report On/Off changes
+    if (!ds) { // generic mode = homed recognizeDevice: bindings + reportings of the shared generic table
         read_scaling(d);
-        static const uint16_t gc[] = {0x0001, 0x0006, 0x0008, 0x0300, 0x0402, 0x0403, 0x0405, 0x0406, 0x0500, 0x0702, 0x0B04};
         for (int k = 0; k < d->n_ep; k++)
-            for (int j = 0; j < d->ep[k].n_in; j++)
-                for (size_t g = 0; g < sizeof(gc) / sizeof(gc[0]); g++)
-                    if (d->ep[k].in[j] == gc[g] && d->ep[k].profile == 0x0104) {
-                        uint16_t n = zdo_build_bind(b, d->ieee, d->ep[k].ep, gc[g], in.ieee, 1);
-                        esp_err_t e = a->send_zdo(d->nwk, 0x0021, b, n);
-                        ZB_LOGI(TAG, "%s generic bind ep %u cluster %04x: %s", d->name, d->ep[k].ep, gc[g], esp_err_to_name(e));
-                        if (gc[g] == 0x0006) {
-                            uint8_t z[] = {0x00, zb_core_tsn(), 0x06, 0x00, 0x00, 0x00, 0x10, 0, 0, 0x58, 0x02};
-                            zb_core_send_zcl(d, d->ep[k].ep, 0x0006, z, sizeof(z));
-                        }
-                    }
+            for (int j = 0; d->ep[k].in && j < d->ep[k].n_in && d->ep[k].profile == 0x0104; j++) {
+                uint16_t c = d->ep[k].in[j];
+                const zb_generic_t *g = zb_generic_find(d, c);
+                if (!g)
+                    continue;
+                if (g->bind) {
+                    uint16_t n = zdo_build_bind(b, d->ieee, d->ep[k].ep, c, in.ieee, 1);
+                    esp_err_t e = a->send_zdo(d->nwk, 0x0021, b, n);
+                    ZB_LOGI(TAG, "%s generic bind ep %u cluster %04x: %s", d->name, d->ep[k].ep, c, esp_err_to_name(e));
+                }
+                for (int r = 0; r < g->n_rep; r++) {
+                    const zb_generic_rep_t *x = &g->rep[r];
+                    uint8_t z[24], *p = z;
+                    *p++ = 0x00; *p++ = zb_core_tsn(); *p++ = 0x06; // configure reporting
+                    *p++ = 0x00; *p++ = x->attr; *p++ = x->attr >> 8; *p++ = x->type;
+                    *p++ = x->min; *p++ = x->min >> 8; *p++ = x->max; *p++ = x->max >> 8;
+                    int vs = zclf_value_size(x->type, NULL, 8);
+                    if (vs > 0 && vs <= 8) // analog types carry a reportable change
+                        for (int q = 0; q < vs; q++)
+                            *p++ = (uint8_t)(x->change >> (8 * (q < 4 ? q : 3)));
+                    esp_err_t e = zb_core_send_zcl(d, d->ep[k].ep, c, z, p - z);
+                    ZB_LOGI(TAG, "%s generic report ep %u %04x/%04x: %s", d->name, d->ep[k].ep, c, x->attr, esp_err_to_name(e));
+                }
+            }
         return;
     }
     for (uint16_t i = 0; i < ds->n_bind; i++) {

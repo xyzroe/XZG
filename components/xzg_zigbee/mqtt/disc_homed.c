@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "disc_homed.h" // in include/: used by zb_mqtt.c and main/zigbee_glue.c
+#include "disc_homed.h"
+#include "zb_handlers.h" // in include/: used by zb_mqtt.c and main/zigbee_glue.c
 #include "zb_lib.h"
 
 // zb core API (zb_core.h): used from the zb core task only (zb_mqtt_tick <- zb_glue_tick, D6)
@@ -32,17 +33,7 @@ static const special_t SPECIAL[] = {
     {"thermostat", "targetTemperature systemMode operationMode fanMode swingMode heatMode", "temperature runningStatus"},
 };
 
-// Generic mode (no library description): exposes per in-cluster (docs §3.3); state key = expose name.
-// Entries with options are writable (number); the standard names get type/unit from homed-common expose.json.
-typedef struct { uint16_t cluster; const char *expose, *opts; } generic_t;
-static const generic_t GENERIC[] = {
-    {0x0006, "switch", NULL},
-    {0x0008, "level", "{\"type\":\"number\",\"min\":0,\"max\":254}"},
-    {0x0300, "colorTemperature", "{\"type\":\"number\",\"unit\":\"K\",\"min\":153,\"max\":500}"},
-    {0x0001, "batteryPercentage", NULL}, {0x0402, "temperature", NULL}, {0x0405, "humidity", NULL},
-    {0x0403, "pressure", NULL}, {0x0400, "illuminance", NULL}, {0x0406, "occupancy", NULL},
-    {0x0702, "energy", NULL}, {0x0B04, "voltage", NULL}, {0x0B04, "current", NULL}, {0x0B04, "power", NULL},
-};
+// Generic mode (no library description): exposes of the shared generic table (zb_generic_find = homed recognizeDevice).
 
 #define KEY_MAX (ZB_LIB_NAME_MAX + 5)
 typedef struct { cJSON *ex, *opt, *bind; char state[128], dev[128]; bool multi; const zb_device_t *d; } bctx_t;
@@ -194,20 +185,27 @@ cJSON *zb_homed_definition(const zb_device_t *d, const char *base)
     }
     else
     {
-        for (size_t g = 0; g < sizeof(GENERIC) / sizeof(GENERIC[0]); g++)
-        {
-            int n = 0; // endpoints with this cluster as in- or out-cluster (the suffix rule of the state handlers)
-            for (int k = 0; k < d->n_ep; k++) n += ep_has(&d->ep[k], GENERIC[g].cluster) != 0;
-            if (!n) continue;
-            c.multi = n > 1 || cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(d->options, "multiEp")); // -> keys "_<ep>"
-            for (int k = 0; k < d->n_ep; k++)
-                for (int j = 0; j < d->ep[k].n_in; j++)
-                    if (d->ep[k].in[j] == GENERIC[g].cluster)
-                    {
-                        if (GENERIC[g].opts) set_key(c.opt, GENERIC[g].expose, cJSON_Parse(GENERIC[g].opts)); // by base name: found for "level_2" too
-                        add_one(&c, NULL, GENERIC[g].expose, d->ep[k].ep);
-                    }
-        }
+        bool light = zb_generic_light(d);
+        for (int k = 0; k < d->n_ep; k++)
+            for (int j = 0; d->ep[k].in && j < d->ep[k].n_in; j++)
+            {
+                uint16_t cl = d->ep[k].in[j];
+                const zb_generic_t *g = zb_generic_find(d, cl);
+                if (!g || !g->exposes) continue;
+                int n = 0; // endpoints with this cluster as in- or out-cluster (the suffix rule of the state handlers)
+                for (int q = 0; q < d->n_ep; q++) n += ep_has(&d->ep[q], cl) != 0;
+                c.multi = n > 1 || cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(d->options, "multiEp")); // -> keys "_<ep>"
+                if (cl == 0x0006 && light && ep_has(&d->ep[k], 0x0008)) // homed options light_<ep>: ["level"]
+                {
+                    char ok[KEY_MAX];
+                    snprintf(ok, sizeof(ok), c.multi ? "light_%u" : "light", (unsigned)d->ep[k].ep);
+                    cJSON *l = cJSON_CreateArray();
+                    cJSON_AddItemToArray(l, cJSON_CreateString("level"));
+                    set_key(c.opt, ok, l);
+                }
+                for (const char *const *e = g->exposes; *e; e++)
+                    add_one(&c, NULL, cl == 0x0006 && light ? "light" : *e, d->ep[k].ep);
+            }
     }
     if (!has_expose(&c, "linkQuality")) add_expose(&c, "linkQuality"); // always in our state (§5)
     add_binding(&c, "linkQuality", false, NULL);
