@@ -7,7 +7,7 @@ const ZB_DEV_FIELDS = ["zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbCh
 const ZB_TOGGLE = ["switch", "light", "binary"];
 const ZB_HYDRATE_MAX = 30; // devices whose values are fetched on load; the rest fill in from zb_state events
 const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "data", listAt: 0,
-  permit: { left: 0, at: 0, total: 1 }, sort: { k: "type", dir: 1 }, map: null, mapPos: {} };
+  permit: { left: 0, at: 0, total: 1 }, sort: { k: "type", dir: 1 }, map: null, mapPos: {}, mapSim: null };
 const zbT = (k, opt) => i18next.t("p.zb." + k, opt);
 
 async function zbFetch(path, body) {
@@ -527,7 +527,7 @@ async function zbSetChange(e) {
   }
 }
 
-// ---- map: SVG, own force layout, drag, filters ----
+// ---- map: d3-force (as homed-web), drag, filters ----
 async function zbMapLoad(scan) {
   try {
     if (scan) {
@@ -574,83 +574,61 @@ function zbMapLinks() {
   return [...seen.values()];
 }
 
-function zbMapLayout(nodes, links, W, H) {
-  const P = ZB.mapPos;
-  nodes.forEach((n, i) => {
-    if (!P[n.ieee]) {
-      const r = n.type === "coordinator" ? 0 : n.type === "router" ? 0.25 : 0.4, a = (i / nodes.length) * 2 * Math.PI;
-      P[n.ieee] = { x: W / 2 + Math.cos(a) * r * W, y: H / 2 + Math.sin(a) * r * H, fixed: n.type === "coordinator" }; // coordinator stays in the centre
-    }
-  });
-  for (let it = 0; it < 200; it++) { // springs on links, repulsion between all nodes
-    nodes.forEach((a) => {
-      const pa = P[a.ieee];
-      if (pa.fixed) return;
-      let fx = (W / 2 - pa.x) * 0.002, fy = (H / 2 - pa.y) * 0.002;
-      nodes.forEach((b) => {
-        if (a === b) return;
-        const pb = P[b.ieee], dx = pa.x - pb.x, dy = pa.y - pb.y, d2 = dx * dx + dy * dy + 1;
-        fx += (dx / d2) * 1500;
-        fy += (dy / d2) * 1500;
-      });
-      links.forEach((l) => {
-        if (l.a !== a && l.b !== a) return;
-        const pb = P[(l.a === a ? l.b : l.a).ieee], dx = pb.x - pa.x, dy = pb.y - pa.y, d = Math.sqrt(dx * dx + dy * dy) + 0.1;
-        fx += (dx / d) * (d - 120) * 0.02;
-        fy += (dy / d) * (d - 120) * 0.02;
-      });
-      pa.x = Math.min(W - 30, Math.max(30, pa.x + Math.max(-10, Math.min(10, fx))));
-      pa.y = Math.min(H - 20, Math.max(20, pa.y + Math.max(-10, Math.min(10, fy))));
-    });
-  }
+let zbD3 = null; // d3 subset (js/d3.min.js, same library as homed-web), loaded only when the map tab opens
+function zbMapLib() {
+  return (zbD3 ||= new Promise((ok, fail) => {
+    const sc = document.createElement("script");
+    sc.src = "/js/d3.min.js";
+    sc.onload = ok;
+    sc.onerror = () => { zbD3 = null; fail(new Error("d3.min.js")); };
+    document.head.appendChild(sc);
+  }));
 }
 
-function zbMapDraw(relayout = true) {
+async function zbMapDraw() {
   const svg = document.getElementById("zbMap"), m = ZB.map;
   if (!svg || !m) return;
-  const W = svg.clientWidth || 800, H = svg.clientHeight || 520;
+  try { await zbMapLib(); } catch (e) { return zbError(e); }
+  const W = svg.clientWidth || 800, H = svg.clientHeight || 520, P = ZB.mapPos;
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-  const links = zbMapLinks(), P = ZB.mapPos, lbl = document.getElementById("zbMapLbl").checked, lq = document.getElementById("zbMapLqi").checked;
-  if (relayout) zbMapLayout(m.nodes, links, W, H);
+  const links = zbMapLinks(), lbl = document.getElementById("zbMapLbl").checked, lq = document.getElementById("zbMapLqi").checked;
   const col = (q) => (q >= 150 ? "#198754" : q >= 80 ? "#fd7e14" : "#dc3545");
-  let h = "";
-  links.forEach((l) => {
-    const a = P[l.a.ieee], b = P[l.b.ieee];
-    const bind = l.kind === "bind";
-    const stroke = bind ? "#6f42c1" : lq ? col(l.lqi) : "#6c757d", w = bind ? 1.5 : lq ? 1 + (l.lqi / 255) * 4 : 1.5;
-    h += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + stroke + '" stroke-width="' + w + '"' + (bind || l.kind === "re" ? ' stroke-dasharray="5 4"' : "") + "><title>" +
-      zbEsc(l.a.name + " ↔ " + l.b.name + (bind ? " bind " + zbCl(l.cluster) : " LQI " + l.lqi + " (" + l.rel + ")")) + "</title></line>";
-    if (lbl && !bind) h += '<text x="' + (a.x + b.x) / 2 + '" y="' + (a.y + b.y) / 2 + '" font-size="10" fill="' + stroke + '">' + l.lqi + "</text>";
-  });
-  m.nodes.forEach((n) => {
-    const p = P[n.ieee], r = n.type === "coordinator" ? 14 : n.type === "router" ? 10 : 7;
-    const fill = n.type === "coordinator" ? "#0d6efd" : n.type === "router" ? "#20c997" : "#adb5bd";
-    h += '<g class="zb-node" data-ieee="' + n.ieee + '" style="cursor:grab"><circle cx="' + p.x + '" cy="' + p.y + '" r="' + r + '" fill="' + fill + '" stroke="' + (n.online === false ? "#dc3545" : "#fff") +
-      '" stroke-width="2"><title>' + zbEsc(n.name + " · " + n.type + " · " + n.nwk + " · " + n.ieee) + "</title></circle>" +
-      (lbl ? '<text x="' + (p.x + r + 3) + '" y="' + (p.y + 4) + '" font-size="12" fill="currentColor">' + zbEsc(n.name || n.ieee) + "</text>" : "") + "</g>";
-  });
-  svg.innerHTML = h;
+  const nodes = m.nodes.map((n) => Object.assign(P[n.ieee] ||= n.type === "coordinator" ? { fx: W / 2, fy: H / 2 } : {}, { n })); // positions survive redraws
+  const byIeee = new Map(nodes.map((x) => [x.n.ieee, x]));
+  links.forEach((l) => { l.source = byIeee.get(l.a.ieee); l.target = byIeee.get(l.b.ieee); });
+  const root = d3.select(svg);
+  root.selectAll("*").remove();
+  if (ZB.mapSim) ZB.mapSim.stop();
+  const ln = root.append("g").selectAll("line").data(links).join("line")
+    .attr("stroke", (l) => (l.kind === "bind" ? "#6f42c1" : lq ? col(l.lqi) : "#6c757d"))
+    .attr("stroke-width", (l) => (l.kind !== "bind" && lq ? 1 + (l.lqi / 255) * 4 : 1.5))
+    .attr("stroke-dasharray", (l) => (l.kind === "bind" || l.kind === "re" ? "5 4" : null));
+  ln.append("title").text((l) => l.a.name + " ↔ " + l.b.name + (l.kind === "bind" ? " bind " + zbCl(l.cluster) : " LQI " + l.lqi + " (" + l.rel + ")"));
+  const lt = root.append("g").selectAll("text").data(lbl ? links.filter((l) => l.kind !== "bind") : []).join("text")
+    .attr("font-size", 10).attr("fill", (l) => (lq ? col(l.lqi) : "#6c757d")).text((l) => l.lqi);
+  const g = root.append("g").selectAll("g").data(nodes).join("g").attr("class", "zb-node").style("cursor", "grab");
+  const r = (x) => (x.n.type === "coordinator" ? 14 : x.n.type === "router" ? 10 : 7);
+  g.append("circle").attr("r", r).attr("fill", (x) => (x.n.type === "coordinator" ? "#0d6efd" : x.n.type === "router" ? "#20c997" : "#adb5bd"))
+    .attr("stroke", (x) => (x.n.online === false ? "#dc3545" : "#fff")).attr("stroke-width", 2)
+    .append("title").text((x) => x.n.name + " · " + x.n.type + " · " + x.n.nwk + " · " + x.n.ieee);
+  if (lbl) g.append("text").attr("x", (x) => r(x) + 3).attr("y", 4).attr("font-size", 12).attr("fill", "currentColor").text((x) => x.n.name || x.n.ieee);
+  const sim = (ZB.mapSim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links.filter((l) => l.kind !== "bind")).distance(120))
+    .force("charge", d3.forceManyBody().strength(-300))
+    .force("x", d3.forceX(W / 2).strength(0.03)).force("y", d3.forceY(H / 2).strength(0.03))
+    .on("tick", () => {
+      nodes.forEach((x) => { x.x = Math.min(W - 30, Math.max(30, x.x)); x.y = Math.min(H - 20, Math.max(20, x.y)); });
+      ln.attr("x1", (l) => l.source.x).attr("y1", (l) => l.source.y).attr("x2", (l) => l.target.x).attr("y2", (l) => l.target.y);
+      lt.attr("x", (l) => (l.source.x + l.target.x) / 2).attr("y", (l) => (l.source.y + l.target.y) / 2);
+      g.attr("transform", (x) => "translate(" + x.x + "," + x.y + ")");
+    }));
+  g.call(d3.drag()
+    .on("start", (e, x) => { if (!e.active) sim.alphaTarget(0.3).restart(); x.fx = x.x; x.fy = x.y; })
+    .on("drag", (e, x) => { x.fx = e.x; x.fy = e.y; })
+    .on("end", (e) => { if (!e.active) sim.alphaTarget(0); })); // dragged node stays pinned
+  if (nodes.every((x) => x.x != null && x.placed)) sim.alpha(0.1);
+  nodes.forEach((x) => (x.placed = true));
   $("#zbMapInfo").text(zbT("map.info", { n: m.nodes.length, l: links.length, t: m.ts ? new Date(m.ts * 1000).toLocaleTimeString() : "—" }));
-}
-
-function zbMapDrag(svg) {
-  let drag = null;
-  const pt = (e) => {
-    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
-    return { x: ((e.clientX - r.left) / r.width) * vb.width, y: ((e.clientY - r.top) / r.height) * vb.height };
-  };
-  svg.addEventListener("pointerdown", (e) => {
-    const g = e.target.closest(".zb-node");
-    if (!g) return;
-    drag = ZB.mapPos[g.dataset.ieee];
-    svg.setPointerCapture(e.pointerId);
-  });
-  svg.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    Object.assign(drag, pt(e), { fixed: true });
-    zbMapDraw(false);
-  });
-  svg.addEventListener("pointerup", () => (drag = null));
 }
 
 function zbTab(name) {
@@ -821,9 +799,8 @@ function zigbeeInit() {
     } else zbDetailOpen(ieee);
   });
   $("#zbDevList").on("click", "#zbDetail", zbDetailClick).on("change", "#zbDetail", zbSetChange);
-  $(".zb-mapopt").on("change", () => zbMapDraw(false));
+  $(".zb-mapopt").on("change", () => zbMapDraw());
   $("#zbMapScan").on("click", () => zbMapLoad(true));
-  zbMapDrag(document.getElementById("zbMap"));
   $("#zbSearch").attr("placeholder", zbT("f.search"));
   zbFormDep();
   zbLoadStatus().then(() => ZB.live && zbLoadDevices());
