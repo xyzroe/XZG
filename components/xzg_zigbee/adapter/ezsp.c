@@ -415,7 +415,7 @@ static esp_err_t negotiate(void)
     b = f.data + f.off;
     if (f.len - f.off < 4 || b[0] != z.ver)
         return ESP_FAIL;
-    char sv[16];
+    char sv[12]; // "15.15.15.15": keeps "EmberZNet <sv> EZSP v<ver>" inside fw[32]
     ezsp_stack_str((uint16_t)(b[2] | (b[3] << 8)), sv, sizeof(sv));
     snprintf(z.info.name, sizeof(z.info.name), "ezsp");
     snprintf(z.info.fw, sizeof(z.info.fw), "EmberZNet %s EZSP v%u", sv, z.ver);
