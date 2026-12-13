@@ -177,3 +177,19 @@ Shared files (`main/api.c`, `main/mqtt.c`, `main/uarts.c`, `main/main.c`, compon
 - Stage 3 HA: every expose appears in HA (.84), availability works, removal clears configs, ≤5 configs/s.
 - Stage 4 Web: `/zigbee` works on mocks (dev server) and on the device without MQTT; SSE live values; rename/remove/reinterview/permit join; settings round-trip.
 - Stage 5 CI DB: nightly dbgen, index + files, collision and unknown-handler report.
+
+## Plain ESP32 + local UART coordinator (measured 2026-12-13, olizig87 .87, ESP32-D0WD-V3 4 MB, no PSRAM, CC2652P7)
+- Build: `idf.py -B build-e32zb -D IDF_TARGET=esp32 -D SDKCONFIG=build-e32zb/sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.zb4mb" build`.
+  Overlay `sdkconfig.defaults.zb4mb`: CONFIG_XZG_ZIGBEE=y + `partitions_4mb_zb.csv` (one 3.125 MB app slot, no app1 =
+  no web app OTA; nvs/otadata/littlefs/coredump at the partitions.csv offsets, so NVS and web FS survive the switch).
+- App sizes: ESP32 no zigbee 1 485 920 B; ESP32 + zigbee 1 582 176 B (+96 KB) = 0x182460, which still fits the
+  standard 0x190000 OTA slot (56 KB / 3.4 % free): the special layout is only needed once the app grows further.
+  S3 + zigbee 1 603 168 B, S3 without 1 506 176 B.
+- Heap (getRootData espHeapSize/Used, KB, same firmware, after start): zbMode 0 = 244/115 (129 KB free);
+  local coordinator on UART1 with 0 devices = 244/191 (53 KB free) -> zigbee costs ~76 KB of internal RAM.
+  Without PSRAM the device table is internal heap: CONFIG_XZG_ZIGBEE_MAX_DEVICES caps zbMaxDev (64 without SPIRAM, 400 with).
+- Transport: zbUart 1|2 = local UART of the board (pins/flow control from the hw config, zb_ctl RST pulse as hard reset,
+  `zstack: hard reset: reset ind`), 115200; uarts.c starts no 6638 bridge on that UART (checked: 6638 closed in local mode,
+  open again after zbMode 0). Mode changes over /api/zigbee/settings need a restart (RESTART_KEYS).
+- Caveat seen on hardware: an ESP without its own NVS "zbNet" re-forms the network even if the adapter NV holds one
+  (CC2652 network 3a49 was replaced by a3a0); moving a radio between coordinators loses the network unless zbNet moves too.
