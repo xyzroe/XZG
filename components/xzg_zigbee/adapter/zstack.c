@@ -484,10 +484,13 @@ static esp_err_t commission(const zb_network_cfg_t *n)
     uint8_t b[16];
     v = 0;
     esp_err_t e = nv_write(ZCD_NV_LOGICAL_TYPE, &v, 1);
-    mt_put16(b, n->pan_id);
+    // homed restoreBackup: form a TEMPORARY network (random pan/ext, same channel + key), then patch the NIB
+    // with the target params. Forming directly with the target PAN fails (bdb status 8) while routers of the
+    // old network are still beaconing that PAN on the channel.
+    mt_put16(b, (uint16_t)(1 + zb_rand() % 0xFFF0));
     if (e == ESP_OK)
         e = nv_write(ZCD_NV_PANID, b, 2);
-    mt_put64(b, n->ext_pan_id);
+    mt_put64(b, ((uint64_t)zb_rand() << 32) | zb_rand());
     if (e == ESP_OK)
         e = nv_write(ZCD_NV_EXTENDED_PAN_ID, b, 8);
     mt_put32(b, 1UL << n->channel);
@@ -500,6 +503,70 @@ static esp_err_t commission(const zb_network_cfg_t *n)
         e = nv_write(ZCD_NV_PRECFGKEYS_ENABLE, &v, 1);
     if (e == ESP_OK)
         e = nv_write(ZCD_NV_ZDO_DIRECT_CB, &v, 1);
+    return e;
+}
+
+static esp_err_t nv_write_ex(uint16_t id, uint16_t sub, const uint8_t *val, uint8_t len)
+{
+    uint8_t d[MT_MAX_DATA];
+    d[0] = 1; // ZSTACK nv system
+    mt_put16(d + 1, id);
+    mt_put16(d + 3, sub);
+    mt_put16(d + 5, 0);
+    d[7] = len;
+    memcpy(d + 8, val, len);
+    return sreq_st(MT_SYS_NV_WRITE, d, 8 + len);
+}
+
+#define ZS_FRAME_COUNTER 0x01000000UL // no backup of the old counter: start far above anything devices saw
+
+// homed ZStack::restoreBackup without device tables: put the target pan/ext/channel into the temporary NIB.
+static esp_err_t restore_params(const zb_network_cfg_t *n)
+{
+    uint8_t nib[128], len = 0;
+    for (int i = 0; i < 10; i++) {
+        len = sizeof(nib);
+        if (nv_read(ZCD_NV_NIB, 0, nib, &len) == ESP_OK && len >= MT_NIB_MIN_LEN && mt_le16(nib + MT_NIB_OFF_PANID) != 0xFFFF)
+            break;
+        len = 0;
+        zb_sleep(3000);
+    }
+    if (len < MT_NIB_MIN_LEN) {
+        ZB_LOGE(TAG, "restore: temporary network not formed");
+        return ESP_FAIL;
+    }
+    nib[MT_NIB_OFF_CHANNEL] = n->channel;
+    mt_put16(nib + MT_NIB_OFF_PANID, n->pan_id);
+    mt_put64(nib + MT_NIB_OFF_EXTPAN, n->ext_pan_id);
+    mt_put32(nib + MT_NIB_OFF_CHANLIST, 1UL << n->channel);
+    uint8_t b[24];
+    esp_err_t e = nv_write(ZCD_NV_NIB, nib, len);
+    uint8_t st = 0;
+    if (e == ESP_OK)
+        e = nv_write(ZCD_NV_STARTUP_OPTION, &st, 1);
+    mt_put64(b, n->ext_pan_id);
+    if (e == ESP_OK)
+        e = nv_write(ZCD_NV_EXTENDED_PAN_ID, b, 8);
+    if (e == ESP_OK)
+        e = nv_write(ZCD_NV_APS_USE_EXT_PANID, b, 8);
+    b[0] = 0; // key seq 0 + key
+    memcpy(b + 1, n->net_key, 16);
+    if (e == ESP_OK)
+        e = nv_write(ZCD_NV_NWK_ACTIVE_KEY_INFO, b, 17);
+    if (e == ESP_OK)
+        e = nv_write(ZCD_NV_NWK_ALTERN_KEY_INFO, b, 17);
+    mt_put16(b, n->pan_id);
+    if (e == ESP_OK)
+        e = nv_write(ZCD_NV_PANID, b, 2);
+    mt_put32(b, ZS_FRAME_COUNTER);
+    mt_put64(b + 4, n->ext_pan_id);
+    if (e == ESP_OK && nv_write_ex(ZCD_NV_EX_NWK_SEC_MATERIAL_TABLE, 0, b, 12) != ESP_OK)
+        ZB_LOGW(TAG, "restore: frame counter write failed");
+    memset(b + 4, 0xFF, 8);
+    if (e == ESP_OK)
+        nv_write_ex(ZCD_NV_EX_NWK_SEC_MATERIAL_TABLE, 1, b, 12);
+    ZB_LOGW(TAG, "restore: NIB set to channel %u pan %04x ext %016llx: %s", n->channel, n->pan_id,
+            (unsigned long long)n->ext_pan_id, e == ESP_OK ? "ok" : "failed");
     return e;
 }
 
@@ -528,6 +595,10 @@ static esp_err_t zs_start(const zb_network_cfg_t *n)
     if (have)
         ZB_LOGI(TAG, "existing network: channel %u pan %04x ext %016llx -> %s", ch, pan, (unsigned long long)ext, match ? "resume" : "re-form");
     bool formed = false;
+    if (!n->pan_id && !n->ext_pan_id && !n->reset_nwk && !have) {
+        ZB_LOGW(TAG, "adopt: radio has no network");
+        return ESP_ERR_NOT_FOUND;
+    }
     if (!match) {
         if (commission(n) != ESP_OK)
             return ESP_FAIL;
@@ -562,8 +633,15 @@ static esp_err_t zs_start(const zb_network_cfg_t *n)
         return ESP_ERR_TIMEOUT;
     }
     z.dev_state = COORD_STARTED;
-    if (formed)
-        register_endpoints(); // endpoints are lost after the clearing reset
+    if (formed) { // temporary network is up: patch params, restart and resume (homed restore flow)
+        if (restore_params(n) != ESP_OK)
+            return ESP_FAIL;
+        soft_reset();
+        z.dev_state = 0;
+        zb_network_cfg_t r = *n;
+        r.reset_nwk = false;
+        return zs_start(&r);
+    }
     if (!read_nib(&z.info.channel, &z.info.pan_id, &ext) || z.info.pan_id == 0xFFFF || !z.info.channel) {
         // NIB is written lazily after formation: report the requested params
         z.info.channel = formed ? n->channel : ch;
@@ -573,6 +651,10 @@ static esp_err_t zs_start(const zb_network_cfg_t *n)
     // refresh ieee (may change after clear) + state
     if (sreq(MT_UTIL_GET_DEVICE_INFO, NULL, 0, &f) == ESP_OK && f.len >= 9 && !f.data[0])
         z.info.ieee = mt_le64(f.data + 1);
+    z.info.ext_pan_id = ext;
+    uint8_t ki[17], kl = sizeof(ki);
+    if (nv_read(ZCD_NV_NWK_ACTIVE_KEY_INFO, 0, ki, &kl) == ESP_OK && kl >= 17)
+        memcpy(z.info.net_key, ki + 1, 16);
     z.info.up = true;
     ZB_LOGI(TAG, "network up: channel %u pan %04x ext %016llx", z.info.channel, z.info.pan_id, (unsigned long long)ext);
     zb_evt_t ev = {.type = ZB_EVT_NET_UP, .ieee = ext, .nwk = z.info.pan_id, .status = formed};

@@ -8,6 +8,8 @@ $(B):
 	mkdir -p $(B)
 $(B)/test_codec: test_codec.c $(C)/adapter/mt.c $(C)/core/zclf.c | $(B)
 	$(CC) $(CFLAGS) -o $@ $^ -lm
+$(B)/test_network: test_network.c $(C)/core/network.c | $(B)
+	$(CC) $(CFLAGS) -Istub -I$(C)/src -o $@ $^
 $(B)/test_trace: test_trace.c $(C)/core/zb_trace.c | $(B)
 	$(CC) $(CFLAGS) -Ihost -o $@ $^
 $(B)/test_attrs: test_attrs.c $(C)/src/zb_attrs.c $(C)/core/zclf.c $(CJ)/cJSON.c | $(B)
@@ -16,7 +18,8 @@ $(B)/test_avail: test_avail.c $(C)/src/zb_avail.c $(CJ)/cJSON.c | $(B)
 	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
 $(B)/test_power: test_power.c | $(B)
 	$(CC) $(CFLAGS) -o $@ $^
-test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_avail
+test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_avail $(B)/test_network
+	$(B)/test_network
 	$(B)/test_codec
 	$(B)/test_trace
 	$(B)/test_attrs

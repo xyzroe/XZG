@@ -8,8 +8,11 @@ typedef enum { ZB_ADP_ZSTACK = 0, ZB_ADP_EZSP, ZB_ADP_ZBOSS, ZB_ADP_ZIGATE, ZB_A
 // hw_reset (optional, UART only): pulse the radio RST line; the adapter uses it for a hard reset.
 typedef struct { const char *url; uint32_t baud; bool rtscts; int uart_num; int tx_pin, rx_pin; void (*hw_reset)(void); } zb_transport_cfg_t;
 typedef struct { uint32_t rx_bytes, tx_bytes; uint32_t connects, errors; } zb_transport_stats_t; // rx: radio->host, tx: host->radio; survives adapter re-init
+// pan_id == 0 && ext_pan_id == 0 && !reset_nwk = ADOPT: resume whatever network the radio holds, never form;
+// start() returns ESP_ERR_NOT_FOUND if the radio has no network.
 typedef struct { uint8_t channel; uint16_t pan_id; uint64_t ext_pan_id; uint8_t net_key[16]; bool reset_nwk; } zb_network_cfg_t;
-typedef struct { char name[16]; char fw[32]; uint64_t ieee; uint16_t pan_id; uint8_t channel; uint8_t tx_power; bool up; zb_transport_stats_t tr; } zb_adapter_info_t;
+typedef struct { char name[16]; char fw[32]; uint64_t ieee; uint16_t pan_id; uint8_t channel; uint8_t tx_power; bool up; zb_transport_stats_t tr;
+                 uint64_t ext_pan_id; uint8_t net_key[16]; } zb_adapter_info_t; // ext/key: read back from the radio (adopt)
 typedef struct { uint16_t dst_nwk; uint8_t dst_ep, src_ep; uint16_t profile, cluster; uint8_t radius; bool group; const uint8_t *data; uint16_t len; uint8_t tsn; } zb_aps_tx_t;
 typedef struct zb_adapter_ops {
   const char *name;
