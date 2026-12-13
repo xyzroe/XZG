@@ -1,3 +1,4 @@
+#include "mqtt.h"
 #include "chip.h"
 #include "access.h"
 #include "captive.h"
@@ -9,6 +10,11 @@
 #include "bt_proxy_glue.h"
 #include "netlog.h"
 #include "fwupdate_logic.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_api.h"
+#include "zigbee_glue.h"
+#include "zb_core.h"
+#endif
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -446,6 +452,8 @@ cJSON *getRootData(bool update_only)
 
     cJSON_AddNumberToObject(json, "espHeapSize", heapSize);
     cJSON_AddNumberToObject(json, "espHeapUsed", heapUsed);
+    cJSON_AddNumberToObject(json, "espHeapMin", esp_get_minimum_free_heap_size() / 1024);
+    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024);
 
     unsigned int totalFs = 0;
     unsigned int usedFs = 0;
@@ -519,6 +527,9 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "mqPublished", mq.published);
     cJSON_AddNumberToObject(json, "mqReceived", mq.received);
     cJSON_AddNumberToObject(json, "wgEn", vpnCfg.wgEnable ? 1 : 0);
+#if CONFIG_XZG_ZIGBEE
+    zigbee_root_status(json); // zbOn, zbState, zbLine, ... (docs/DASHBOARD.md)
+#endif
     cJSON_AddNumberToObject(json, "bleOn", btProxyCfg.bleEnbl ? 1 : 0);
     if (btProxyCfg.bleEnbl)
         cJSON_AddNumberToObject(json, "bleCln", bt_proxy_clients());
@@ -773,8 +784,18 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
         cJSON_AddNumberToObject(json, "uart1Baud", 9600 * hwConfig.uart1.baudRate);
         cJSON_AddNumberToObject(json, "uart2Baud", 9600 * hwConfig.uart2.baudRate);
-        cJSON_AddNumberToObject(json, "uart1Usb", systemCfg.workMode == 1);
-        cJSON_AddNumberToObject(json, "uart2Usb", systemCfg.workMode == 2);
+        // port mode: 0 network bridge, 1 USB bridge (workMode), 2 local Zigbee coordinator (derived from zbCfg)
+        for (int i = 1; i <= 2; i++)
+        {
+            int m = systemCfg.workMode == i;
+#if CONFIG_XZG_ZIGBEE
+            if (zigbee_glue_owns_uart(i))
+                m = 2;
+            if (i == 1)
+                cJSON_AddNumberToObject(json, "zbAvail", 1); // the UI shows the Zigbee option only then
+#endif
+            cJSON_AddNumberToObject(json, i == 1 ? "uart1Usb" : "uart2Usb", m);
+        }
         break;
     case API_PAGE_TOOLS: // Device card: static chip/firmware fields (the live SSE sends only the changing ones)
         json = getRootData(false);
@@ -1248,9 +1269,18 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
     overlay_form(cfg, form);
     if (page == API_PAGE_MQTT)
     {
+        MqttConfigStruct old, cmp;
+        memcpy(&old, &mqttCfg, sizeof(old)); // memcpy (not =): padding and string tails compare too
         deserializeMqttConfigFromJson(&mqttCfg, cfg, mqttSuffixKey);
         saveMqttConfig(&mqttCfg);
-        *restart = true; // the client starts at boot
+        // the client starts at boot; only the discovery switches changed -> live (zigbee discovery polls mqttCfg
+        // and publishes/clears its retained configs, the gateway's own configs are announced now)
+        memcpy(&cmp, &mqttCfg, sizeof(cmp));
+        cmp.discovery = old.discovery;
+        cmp.homed = old.homed;
+        *restart = memcmp(&cmp, &old, sizeof(old)) != 0;
+        if (!*restart)
+            mqtt_discovery_apply();
     }
     else if (page == API_PAGE_LOGS)
     {
@@ -1325,6 +1355,37 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
     if (u1 || u2)
     {
         int wm = cJSON_IsString(u1) && u1->valuestring[0] == '1' ? 1 : (cJSON_IsString(u2) && u2->valuestring[0] == '1' ? 2 : 0);
+        // '2' = local Zigbee coordinator on this UART: stored only as zbCfg.zbMode/zbUart (one source of truth)
+        int zb = cJSON_IsString(u1) && u1->valuestring[0] == '2' ? 1 : (cJSON_IsString(u2) && u2->valuestring[0] == '2' ? 2 : 0);
+        if (cJSON_IsString(u1) && cJSON_IsString(u2) && u1->valuestring[0] == '2' && u2->valuestring[0] == '2')
+            return "Zigbee coordinator: only one UART";
+#if CONFIG_XZG_ZIGBEE
+        if (zb && !uart_cfg_on(uc[zb - 1]))
+            return "Zigbee coordinator: that UART is not configured";
+        if (zb && wm == zb)
+            return "Zigbee coordinator: the UART is in USB mode";
+        int old = zbCfg.zbMode ? zbCfg.zbUart : 0; // 0: off or remote tcp:// (the UART modes are not touched then)
+        const cJSON *cur = zbCfg.zbUart == 1 ? u1 : u2;
+        if (zb && (zbCfg.zbMode != 1 || zbCfg.zbUart != zb))
+        {
+            zbCfg.zbMode = 1;
+            zbCfg.zbUart = zb;
+            if (!zbCfg.zbChannel)
+                zbCfg.zbChannel = 11; // same default as /api/zigbee/config
+            saveZigbeeConfig(&zbCfg);
+            zb_core_forget_network(); // another radio: adopt its network (as /api/zigbee/config)
+            *restart = true;
+        }
+        else if (!zb && old && cJSON_IsString(cur)) // the coordinator's UART switched to network/USB: coordinator off
+        {
+            zbCfg.zbMode = 0;
+            saveZigbeeConfig(&zbCfg);
+            *restart = true;
+        }
+#else
+        if (zb)
+            return "Zigbee coordinator: not in this firmware";
+#endif
         if (wm && !uart_cfg_on(uc[wm - 1]))
             return "USB bridge: that UART is not configured";
         if (wm != systemCfg.workMode)
@@ -1482,6 +1543,24 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         }
         break;
     }
+#if CONFIG_XZG_ZIGBEE
+    case API_PAGE_ZIGBEE:
+    {
+        static const char *const zb_checks[] = {"zbMode"};
+        cJSON *cfg = cJSON_CreateObject();
+        serializeZigbeeConfigToJson(&zbCfg, cfg);
+        default_unchecked(form, zb_checks, 1);
+        overlay_form(cfg, form);
+        const char *bad = zigbee_cfg_save(cfg, &restart);
+        cJSON_Delete(cfg);
+        if (bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        }
+        break;
+    }
+#endif
     default:
         err = ESP_ERR_NOT_SUPPORTED;
     }
@@ -1536,6 +1615,9 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(captive_register(server)); // before the catch-all file handler
     CHECK(access_register(server, &api_get_uri));
     CHECK(access_register(server, &save_params_uri));
+#if CONFIG_XZG_ZIGBEE
+    CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
+#endif
     CHECK(ota_register(server));
     CHECK(mtproxy_register(server));
     CHECK(wsbridge_register(server));

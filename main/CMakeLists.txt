@@ -35,6 +35,8 @@ idf_component_register(
         ota.c
         fwupdate.c
         bt_proxy_glue.c
+        zigbee_glue.c
+        zigbee_api.c
         utils/fs.c
         utils/common.c
         utils/json.c

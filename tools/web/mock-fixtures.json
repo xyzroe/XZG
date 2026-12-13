@@ -428,5 +428,9 @@
     22
    ]
   }
- }
+ },
+ "zigbee-uart1": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "uart1", "u1cln": null } },
+ "zigbee-uart2": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "uart2", "zbAdapter": "ezsp", "zbJoin": 187, "u2cln": null } },
+ "zigbee-tcp": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "tcp", "zbHost": "192.168.168.82:6638", "zbAdapter": "ezsp" } },
+ "zigbee-err": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "tcp", "zbHost": "192.168.168.82:6638", "zbState": "error", "zbDev": 0 } }
 }

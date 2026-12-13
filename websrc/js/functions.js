@@ -47,6 +47,7 @@ const pages = {
   API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
   API_PAGE_BT: { num: 12, str: "/bt", file: "bt.html.gz" },
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
+  API_PAGE_ZIGBEE: { num: 13, str: "/zigbee", file: "zigbee.html.gz" }, // local coordinator, data via /api/zigbee/* (zigbee.js)
 };
 
 const commands = {
@@ -106,7 +107,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -386,6 +387,7 @@ function mtReady() {
 
 function loadPage(url) {
   if (typeof dashStop === "function") dashStop();
+  if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   delete updateValues.zbRole;
   holdPreloader = url === api.pages.API_PAGE_MT.str;
 
@@ -401,6 +403,9 @@ function loadPage(url) {
 
   const pageInit = {
     [api.pages.API_PAGE_BT.str]: btPoll,
+    [api.pages.API_PAGE_ZIGBEE.str]: () => {
+      if (typeof zigbeeInit === "function") zigbeeInit(); // loads its own data from /api/zigbee/*
+    },
     [api.pages.API_PAGE_ROOT.str]: () => dashInit(),
     [api.pages.API_PAGE_NETWORK.str]: () => {
       if ($("#wifiSsid").val().length > 1) {
@@ -445,6 +450,7 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_ABOUT.str]: "l.ab",
   [api.pages.API_PAGE_HARDWARE.str]: "l.hw",
   [api.pages.API_PAGE_LOGS.str]: "l.lg",
+  [api.pages.API_PAGE_ZIGBEE.str]: "l.zb",
   [api.pages.API_PAGE_MT.str]: "l.mt",
 };
 
@@ -563,7 +569,7 @@ function apiGetPage(page, doneCall, loader = true) {
 
         let selectedTimeZone = null;
 
-        fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
+        if (page.str !== api.pages.API_PAGE_ZIGBEE.str) fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
             if (!response.ok) {
               throw new Error("Network response was not ok " + response.statusText);
@@ -676,6 +682,9 @@ const SB_ITEMS = [
     tip: (v) => [sbT("sb.vpn"), v.wgInit && v.wgConnect ? sbT("c.conn") : sbT("sb.wait"), v.wgRemoteAddr, v.wgDeviceAddr] },
   { id: "ble", icon: "bluetooth", href: "/bt", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.ble"), sbT("sb.cl", { n: v.bleCln || 0 })] },
+  { id: "zb", icon: "zigbee", href: "/zigbee", on: (v) => v.zbOn == 1, st: (v) => ({ up: "ok", starting: "busy", down: "warn" })[v.zbState] || "err",
+    tip: (v) => [sbT("l.zb") + " \u00b7 " + sbT("p.zb.st.s." + (v.zbState || "error")), [{ zstack: "Z-Stack", ezsp: "EZSP" }[v.zbAdapter] || v.zbAdapter, v.zbLine === "tcp" ? v.zbHost : (v.zbLine || "").toUpperCase()].filter(Boolean).join(" \u00b7 "),
+      v.zbCh && sbT("p.zb.st.ch", { c: v.zbCh, p: v.zbPan || "-" }), v.zbDev !== undefined && sbT("p.zb.st.devs") + ": " + v.zbDev, v.zbJoin > 0 && sbT("p.zb.pj.left", { n: v.zbJoin })] },
   { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 1 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u1cln }), "\u2191" + v.u1tx + " kB \u2193" + v.u1rx + " kB"] },
   { id: "u2", icon: "activity", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
@@ -801,7 +810,8 @@ function dataReplace(values, navOnly = false) {
       $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
       setTimeout(uartCardsLayout, 0);
     }
-    if (/^uart[12]Usb$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] == 1); // USB bridge: no TCP socket
+    if (/^uart[12]Usb$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] != 0); // USB bridge / Zigbee: no TCP socket
+    if (property === "zbAvail") $("option.zb-port").prop("hidden", false);
     if (/^uart[12]Baud$/.test(property) && !$("#" + property + " option[value='" + values[property] + "']").length) {
       $("#" + property).append(new Option(values[property], values[property])); // non-standard baud still shown
     }
@@ -1078,6 +1088,8 @@ function connectEvents() {
       pinTrace(JSON.parse(e.data)); // every RST/BSL transition (UARTs page)
     } catch (err) {}
   });
+
+  if (typeof zigbeeSse === "function") zigbeeSse(sourceEvents); // zb_* events of the /zigbee page
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {
@@ -2128,8 +2140,8 @@ function radioUnsaved(n) {
 // USB bridge: one UART at most; no TCP socket on it (values are saved with the page form)
 function uartUsbUi(n, on) {
   const other = 3 - n;
-  $("#uart" + n + "TcpPort").prop("disabled", on === "1");
-  if (on === "1") {
+  $("#uart" + n + "TcpPort").prop("disabled", on !== "0"); // USB bridge / Zigbee coordinator: no TCP socket
+  if (on !== "0" && $("#uart" + other + "Usb").val() === on) {
     $("#uart" + other + "Usb").val("0");
     $("#uart" + other + "TcpPort").prop("disabled", false);
   }

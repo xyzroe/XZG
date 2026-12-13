@@ -706,10 +706,10 @@ body.dash-full .col.py-4 { padding: 0 !important; }
 body.dash-full #pageContent { max-width: none; padding: 0; }
 body.dash-full #credits { display: none; }
 .dz { --dz-fg: #1d1f24; --dz-dim: #6d727c; --dz-faint: #c9ccd2; --dz-panel: #fff; --dz-shadow: 0 6px 24px rgba(20, 24, 40, .12);
-  --c-lan: #2563eb; --c-wlan: #0891b2; --c-vpn: #7c3aed; --c-mqtt: #ca8a04; --c-ble: #db2777; --c-u1: #16a34a; --c-u2: #ea580c; --c-ap: #65a30d;
+  --c-lan: #2563eb; --c-wlan: #0891b2; --c-vpn: #7c3aed; --c-mqtt: #ca8a04; --c-ble: #db2777; --c-u1: #16a34a; --c-u2: #ea580c; --c-ap: #65a30d; --c-zb: #0d9488;
   --dz-ok: #16a34a; --dz-warn: #d97706; --dz-err: #dc2626; position: relative; overflow: hidden; color: var(--dz-fg); font-size: 13px; line-height: 1.35; }
 .dark-theme .dz { --dz-fg: #e8eaee; --dz-dim: #8a909c; --dz-faint: #2b2f38; --dz-panel: #1e1e1e; --dz-shadow: 0 6px 24px rgba(0, 0, 0, .5);
-  --c-lan: #60a5fa; --c-wlan: #22d3ee; --c-vpn: #a78bfa; --c-mqtt: #facc15; --c-ble: #f472b6; --c-u1: #4ade80; --c-u2: #fb923c; --c-ap: #a3e635;
+  --c-lan: #60a5fa; --c-wlan: #22d3ee; --c-vpn: #a78bfa; --c-mqtt: #facc15; --c-ble: #f472b6; --c-u1: #4ade80; --c-u2: #fb923c; --c-ap: #a3e635; --c-zb: #2dd4bf;
   --dz-ok: #4ade80; --dz-warn: #fbbf24; --dz-err: #f87171; }
 #dzScene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dz-base { fill: none; stroke-width: 1.6; stroke-linejoin: round; }

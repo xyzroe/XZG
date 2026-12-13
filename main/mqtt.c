@@ -1,4 +1,8 @@
+#include "sdkconfig.h"
 #include "mqtt.h"
+#include "esp_netif.h"
+#include "esp_event.h"
+#include "zigbee_glue.h"
 #include "config.h"
 #include "chip.h"
 #include "uarts.h"
@@ -73,6 +77,43 @@ bool mqtt_publish_log(const char *topic, const char *data, int len)
 }
 
 const char *mqtt_base_topic(void) { return mqttCfg.topic; }
+
+int mqtt_zb_publish(const char *topic, const char *data, int len, int qos, int retain)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    if (c == NULL || !vars.mqttConn || s_suspended)
+        return -1;
+    int id = esp_mqtt_client_publish(c, topic, data, len, qos, retain);
+    if (id >= 0)
+        s_pub_count++;
+    return id;
+}
+
+static void publish_discovery(esp_mqtt_client_handle_t c);
+static void publish_homed_discovery(esp_mqtt_client_handle_t c);
+void mqtt_discovery_apply(void)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    if (c == NULL || !vars.mqttConn)
+        return; // not connected: the connect handler announces
+    if (mqttCfg.discovery && !s_discovery_sent)
+    {
+        esp_mqtt_client_subscribe(c, s_topic_hastatus, 0); // HA birth message (also subscribed on every connect)
+        publish_discovery(c);
+        s_discovery_sent = true;
+    }
+    if (mqttCfg.homed && !s_homed_sent)
+    {
+        publish_homed_discovery(c);
+        s_homed_sent = true;
+    }
+}
+
+int mqtt_zb_subscribe(const char *topic, int qos)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    return (c == NULL || !vars.mqttConn) ? -1 : esp_mqtt_client_subscribe(c, topic, qos);
+}
 
 void mqtt_stats(mqtt_stats_t *out)
 {
@@ -310,7 +351,6 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
     }
 }
 
-static void publish_homed_discovery(esp_mqtt_client_handle_t c);
 
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
 {
@@ -331,17 +371,11 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         {
             esp_mqtt_client_subscribe(client, s_topic_hastatus, 0); // HA birth message
         }
-        if (mqttCfg.discovery && !s_discovery_sent)
-        {
-            publish_discovery(client); // retained, broker keeps it
-            s_discovery_sent = true;
-        }
+        mqtt_discovery_apply(); // HA/HOMEd configs of the gateway: retained, once per boot
         publish_update(true);
-        if (mqttCfg.homed && !s_homed_sent)
-        {
-            publish_homed_discovery(client);
-            s_homed_sent = true;
-        }
+#if CONFIG_XZG_ZIGBEE
+        zigbee_mqtt_connected(); // T/zigbee/... (xzg_zigbee_coordinator)
+#endif
         break;
     case MQTT_EVENT_DISCONNECTED:
         vars.mqttConn = false;
@@ -356,6 +390,11 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                 publish_discovery(client); // HA restarted: re-announce
             }
         }
+#if CONFIG_XZG_ZIGBEE
+        else if (zigbee_mqtt_data(event->topic, event->topic_len, event->data, event->data_len))
+        {
+        }
+#endif
         else
         {
             handle_cmd(event);
@@ -579,6 +618,18 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
     }
     cJSON_Delete(root);
 }
+// Got an IP while disconnected (MQTT starts before the link is up): connect now instead of waiting
+// for reconnect_timeout_ms. Commands published meanwhile (QoS 0, not retained) would be lost.
+static void mqtt_got_ip(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    (void)base;
+    (void)id;
+    (void)data;
+    if (s_client && !vars.mqttConn)
+        esp_mqtt_client_reconnect(s_client);
+}
+
 void mqtt_start(void)
 {
     if (!mqttCfg.enable)
@@ -632,6 +683,8 @@ void mqtt_start(void)
     }
     esp_mqtt_client_register_event(s_client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
     esp_mqtt_client_start(s_client);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, mqtt_got_ip, NULL);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, mqtt_got_ip, NULL);
     ESP_LOGI(TAG, "started, broker %s, client id %s", s_uri, s_client_id);
 
     if (s_pub_task != NULL)

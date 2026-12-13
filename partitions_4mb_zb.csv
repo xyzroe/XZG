@@ -1,0 +1,9 @@
+# Name,     Type, SubType, Offset,  Size, Flags
+# 4 MB flash, ESP32 + local Zigbee coordinator (CONFIG_XZG_ZIGBEE, sdkconfig.defaults.zb4mb).
+# ONE app slot of 3.125 MB (no second OTA slot: app OTA over the web is refused, update over USB/esptool).
+# nvs/otadata/littlefs/coredump keep the offsets of partitions.csv, so settings and the web FS survive a switch.
+nvs,        data, nvs,     0x9000,  0x5000,
+otadata,    data, ota,     0xe000,  0x2000,
+app0,       app,  ota_0,   0x10000, 0x320000,
+littlefs,   data, littlefs,0x330000,0xB0000,
+coredump,   data, coredump,0x3E0000,0x20000,

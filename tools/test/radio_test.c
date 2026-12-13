@@ -1,5 +1,5 @@
 // Host unit test for main/utils/radio_parse.h:
-//   cc -I main -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
+//   cc -I main -I managed_components/xyzroe__xzg_zigbee_coordinator/include -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
 #include <assert.h>
 #include "utils/radio_parse.h"
 
