@@ -1,3 +1,4 @@
+#include "mqtt.h"
 #include "chip.h"
 #include "access.h"
 #include "captive.h"
@@ -1253,9 +1254,18 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
     overlay_form(cfg, form);
     if (page == API_PAGE_MQTT)
     {
+        MqttConfigStruct old, cmp;
+        memcpy(&old, &mqttCfg, sizeof(old)); // memcpy (not =): padding and string tails compare too
         deserializeMqttConfigFromJson(&mqttCfg, cfg, mqttSuffixKey);
         saveMqttConfig(&mqttCfg);
-        *restart = true; // the client starts at boot
+        // the client starts at boot; only the discovery switches changed -> live (zigbee discovery polls mqttCfg
+        // and publishes/clears its retained configs, the gateway's own configs are announced now)
+        memcpy(&cmp, &mqttCfg, sizeof(cmp));
+        cmp.discovery = old.discovery;
+        cmp.homed = old.homed;
+        *restart = memcmp(&cmp, &old, sizeof(old)) != 0;
+        if (!*restart)
+            mqtt_discovery_apply();
     }
     else if (page == API_PAGE_LOGS)
     {

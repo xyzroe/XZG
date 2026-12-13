@@ -89,6 +89,26 @@ int mqtt_zb_publish(const char *topic, const char *data, int len, int qos, int r
     return id;
 }
 
+static void publish_discovery(esp_mqtt_client_handle_t c);
+static void publish_homed_discovery(esp_mqtt_client_handle_t c);
+void mqtt_discovery_apply(void)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    if (c == NULL || !vars.mqttConn)
+        return; // not connected: the connect handler announces
+    if (mqttCfg.discovery && !s_discovery_sent)
+    {
+        esp_mqtt_client_subscribe(c, s_topic_hastatus, 0); // HA birth message (also subscribed on every connect)
+        publish_discovery(c);
+        s_discovery_sent = true;
+    }
+    if (mqttCfg.homed && !s_homed_sent)
+    {
+        publish_homed_discovery(c);
+        s_homed_sent = true;
+    }
+}
+
 int mqtt_zb_subscribe(const char *topic, int qos)
 {
     esp_mqtt_client_handle_t c = s_client;
@@ -331,7 +351,6 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
     }
 }
 
-static void publish_homed_discovery(esp_mqtt_client_handle_t c);
 
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
 {
@@ -352,20 +371,11 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         {
             esp_mqtt_client_subscribe(client, s_topic_hastatus, 0); // HA birth message
         }
-        if (mqttCfg.discovery && !s_discovery_sent)
-        {
-            publish_discovery(client); // retained, broker keeps it
-            s_discovery_sent = true;
-        }
+        mqtt_discovery_apply(); // HA/HOMEd configs of the gateway: retained, once per boot
         publish_update(true);
 #if CONFIG_XZG_ZIGBEE
         zigbee_mqtt_connected(); // T/zigbee/... (components/xzg_zigbee)
 #endif
-        if (mqttCfg.homed && !s_homed_sent)
-        {
-            publish_homed_discovery(client);
-            s_homed_sent = true;
-        }
         break;
     case MQTT_EVENT_DISCONNECTED:
         vars.mqttConn = false;
