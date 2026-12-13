@@ -258,7 +258,7 @@ function zbMsg(text) {
 }
 
 // ---- expanded row: tabs Data / Binds / Reporting / Endpoints / Actions / Diagnostics ----
-const ZB_DTABS = ["data", "attrs", "binds", "reporting", "endpoints", "options", "actions", "diag"];
+const ZB_DTABS = ["data", "attrs", "binds", "reporting", "endpoints", "groups", "options", "actions", "diag"];
 
 function zbDetailOpen(ieee) {
   $("#zbDetail").remove();
@@ -287,6 +287,7 @@ async function zbDetailTab(d) {
     else if (t === "endpoints") body.html(zbEpHtml(d));
     else if (t === "actions") body.html(zbActionsHtml(d));
     else if (t === "options") body.html(zbOptionsHtml(d));
+    else if (t === "groups") body.html(zbDevGroupsHtml(d, await zbGroupsLoad()));
     else {
       const g = await zbFetch("diag?ieee=" + d.ieee);
       if (t === "binds") body.html(zbBindsHtml(d, g));
@@ -484,6 +485,9 @@ async function zbDetailClick(e) {
       await zbFetch("device/diag", { ieee: d.ieee, op: "report", ep: +tr.data("ep"), cluster: +tr.data("cluster"), attr: +tr.data("attr"), type: +tr.data("type"),
         min: +tr.find(".zb-rmin").val(), max: +tr.find(".zb-rmax").val(), change: +tr.find(".zb-rch").val() });
       setTimeout(() => zbFetch("device/diag", { ieee: d.ieee, op: "reporting" }).then(() => setTimeout(() => zbDetailTab(d), 2500)), 1500);
+    } else if (t.hasClass("zb-gact")) {
+      await zbGroupAct(t, d);
+      zbDetailTab(d);
     } else if (t.hasClass("zb-optsave")) await zbOptionsSave(d);
     else if (t.hasClass("zb-act")) await zbDevAction(d, t.data("act"));
   } catch (err) {
@@ -631,10 +635,101 @@ async function zbMapDraw() {
   $("#zbMapInfo").text(zbT("map.info", { n: m.nodes.length, l: links.length, t: m.ts ? new Date(m.ts * 1000).toLocaleTimeString() : "—" }));
 }
 
+// ---- groups (docs/ZIGBEE_INTERFACES.md §9): GET/POST /api/zigbee/groups {action: create|delete|member|set} ----
+async function zbGroupsLoad() {
+  ZB.groups = ((await zbFetch("groups")) || {}).groups || [];
+  return ZB.groups;
+}
+
+function zbGrpBtn(act, text, data, cls) {
+  return '<button type="button" class="btn btn-sm ' + (cls || "btn-outline-secondary") + ' zb-gact" data-act="' + act + '"' +
+    Object.entries(data || {}).map(([k, v]) => " data-" + k + '="' + zbEsc(v) + '"').join("") + ">" + zbEsc(text) + "</button>";
+}
+
+function zbGroupHtml(g) {
+  const ex = (g.exposes || []).filter((e) => e.access !== "r");
+  const ctl = ex.map((e) => { const k = e.key || e.name; return '<span class="d-inline-flex align-items-center gap-1 me-3">' + zbEsc(k) + zbCtl(g, k, e) + "</span>"; }).join("");
+  const mem = (g.members || []).map((m) => "<li>" + zbEsc(m.name || m.ieee) + " <code>" + zbEsc(m.ieee) + "</code> EP " + m.ep + " " +
+    zbGrpBtn("member", zbT("dev.remove"), { id: g.id, ieee: m.ieee, ep: m.ep, cmd: "remove" }) + "</li>").join("");
+  const devs = [...ZB.devs.values()].filter((d) => d.type !== "coordinator");
+  return '<div class="card mb-2" data-gid="' + g.id + '"><div class="card-body p-2"><div class="d-flex align-items-center gap-2 mb-1"><b>' + zbEsc(g.name) + "</b> <span class='text-body-secondary'>#" + g.id +
+    "</span> <span class='badge " + (g.online ? "text-bg-success" : "text-bg-secondary") + "'>" + zbT("av." + (g.online ? "online" : "offline")) + "</span><span class='ms-auto'>" +
+    zbGrpBtn("delete", zbT("g.del"), { id: g.id }, "btn-outline-danger") + "</span></div>" +
+    (ctl ? '<div class="d-flex flex-wrap align-items-center mb-1">' + ctl + "</div>" : "") +
+    '<ul class="small mb-1">' + (mem || "<li class='text-body-secondary'>" + zbT("g.noMembers") + "</li>") + "</ul>" +
+    '<div class="d-flex gap-1"><select class="form-select form-select-sm w-auto zb-gdev">' + devs.map((d) => '<option value="' + d.ieee + '">' + zbEsc(d.name || d.ieee) + "</option>").join("") +
+    '</select><input class="form-control form-control-sm zb-gep" type="number" min="1" max="240" value="1" style="width:5em">' + zbGrpBtn("member", zbT("g.add"), { id: g.id, cmd: "add" }) + "</div></div></div>";
+}
+
+async function zbGroupsRender() {
+  try {
+    const gs = await zbGroupsLoad();
+    $("#zbGrpList").html(gs.map(zbGroupHtml).join("") || '<div class="text-body-secondary">' + zbT("g.none") + "</div>");
+  } catch (e) {
+    $("#zbGrpList").html('<div class="text-danger">' + zbEsc(e.message) + "</div>");
+  }
+}
+
+function zbDevGroupsHtml(d, gs) {
+  const rows = [];
+  gs.forEach((g) => (g.members || []).filter((m) => m.ieee === d.ieee).forEach((m) =>
+    rows.push("<tr><td>" + zbEsc(g.name) + " #" + g.id + "</td><td>" + m.ep + "</td><td>" + zbGrpBtn("member", zbT("dev.remove"), { id: g.id, ieee: d.ieee, ep: m.ep, cmd: "remove" }) + "</td></tr>")));
+  const eps = (d.ep || []).map((e) => e.ep);
+  return '<table class="table table-sm mb-2 w-auto"><thead><tr><th>' + zbT("d.group") + "</th><th>EP</th><th></th></tr></thead><tbody>" +
+    (rows.join("") || "<tr><td colspan=3 class='text-body-secondary'>" + zbT("g.none") + "</td></tr>") + "</tbody></table>" +
+    (gs.length ? '<div class="d-flex gap-1"><select class="form-select form-select-sm w-auto zb-gsel">' + gs.map((g) => '<option value="' + g.id + '">' + zbEsc(g.name) + " #" + g.id + "</option>").join("") +
+      '</select><select class="form-select form-select-sm w-auto zb-gep">' + eps.map((e) => "<option>" + e + "</option>").join("") + "</select>" +
+      zbGrpBtn("member", zbT("g.add"), { ieee: d.ieee, cmd: "add" }) + "</div>" : "");
+}
+
+// one click handler for the Groups tab and the Groups tab of the device card (button data-* = the request)
+async function zbGroupAct(t, d) {
+  const box = t.closest(".card, #zbDetailBody, #zbPaneGroups");
+  const a = t.data("act");
+  if (a === "create") {
+    const id = +$("#zbGrpId").val();
+    const b = { action: "create", id };
+    const name = ($("#zbGrpName").val() || "").trim();
+    if (name) b.name = name;
+    await zbFetch("groups", b);
+    $("#zbGrpId, #zbGrpName").val("");
+  } else if (a === "delete") {
+    if (!confirm(zbT("g.delQ", { n: t.data("id") }))) return;
+    await zbFetch("groups", { action: "delete", id: +t.data("id") });
+  } else {
+    const b = { action: "member", cmd: t.data("cmd"), id: +(t.data("id") || box.find(".zb-gsel").val()), ieee: t.data("ieee") || box.find(".zb-gdev").val(),
+      ep: +(t.data("ep") || box.find(".zb-gep").val()) };
+    t.prop("disabled", true).text("…");
+    try {
+      await zbFetch("groups", b);
+    } catch (e) {
+      // the device did not answer (asleep / gone): offer to drop the membership without it (homed removeGroup force)
+      if (b.cmd !== "remove" || !confirm(zbT("g.forceQ"))) throw e;
+      await zbFetch("groups", { ...b, force: true });
+    }
+  }
+  if (!d) zbGroupsRender();
+}
+
+async function zbGroupSet(e) {
+  const el = e.target;
+  if (!el.classList.contains("zb-set")) return;
+  const id = +$(el).closest("[data-gid]").data("gid");
+  const k = el.dataset.key;
+  const v = el.type === "checkbox" ? (el.checked ? "on" : "off") : el.type === "number" ? +el.value : el.value;
+  try {
+    await zbFetch("groups", { action: "set", id, values: { [k]: v } });
+  } catch (err) {
+    zbError(err);
+  }
+}
+
 function zbTab(name) {
   $("#zbTabs .nav-link").removeClass("active").filter('[data-zbtab="' + name + '"]').addClass("active");
   $("#zbPaneDevices").prop("hidden", name !== "devices");
   $("#zbPaneMap").prop("hidden", name !== "map");
+  $("#zbPaneGroups").prop("hidden", name !== "groups");
+  if (name === "groups") zbGroupsRender();
   $("#zbPaneSettings").prop("hidden", name !== "settings");
   if (name === "map") (ZB.map ? zbMapDraw : zbMapLoad)();
 }
@@ -752,6 +847,7 @@ function zigbeeInit() {
     } else zbDetailOpen(ieee);
   });
   $("#zbDevList").on("click", "#zbDetail", zbDetailClick).on("change", "#zbDetail", zbSetChange);
+  $("#zbPaneGroups").on("click", ".zb-gact", (e) => zbGroupAct($(e.currentTarget)).catch((err) => (zbError(err), zbGroupsRender()))).on("change", zbGroupSet);
   $(".zb-mapopt").on("change", () => zbMapDraw());
   $("#zbMapScan").on("click", () => zbMapLoad(true));
   $("#zbSearch").attr("placeholder", zbT("f.search"));

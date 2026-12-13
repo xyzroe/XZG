@@ -158,7 +158,8 @@
             "tab": {
                 "devices": "Devices",
                 "map": "Map",
-                "settings": "Settings"
+                "settings": "Settings",
+                "groups": "Groups"
             },
             "f": {
                 "search": "Search name, IEEE, model…",
@@ -178,7 +179,8 @@
                     "endpoints": "Clusters / Endpoints",
                     "actions": "Actions",
                     "diag": "Diagnostics",
-                    "options": "Options"
+                    "options": "Options",
+                    "groups": "Groups"
                 },
                 "optHint": "User options of this device (JSON, homed options.json semantics: they win over the description). Examples: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Removing a key deletes it.",
                 "optSave": "Save options",
@@ -237,6 +239,15 @@
                 "labels": "Labels",
                 "hint": "Drag nodes to arrange. Data: Mgmt_Lqi_req neighbor tables of the coordinator and routers.",
                 "info": "{{n}} nodes, {{l}} links, scanned {{t}}"
+            },
+            "g": {
+                "create": "Create group",
+                "del": "Delete group",
+                "delQ": "Delete group {{n}}? The members are asked to leave it.",
+                "add": "Add",
+                "none": "No groups",
+                "noMembers": "No members",
+                "forceQ": "The device did not answer. Remove it from the group anyway?"
             }
         },
         "st": {

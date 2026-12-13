@@ -209,8 +209,44 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         const d = find(u.searchParams.get("ieee"));
         return d ? send(200, d) : fail(404, "notFound");
       }
+      // groups (docs/ZIGBEE_INTERFACES.md §9): the mock applies membership at once (no device answer)
+      const grp = (g) => {
+        const members = s.devices.flatMap((d) => (d.groups || []).filter((x) => x.id === g.id).map((x) => ({ ieee: d.ieee, ep: x.ep, name: d.name, online: true })));
+        const lists = members.map((m) => find(m.ieee).exposes.filter((x) => x.ep === m.ep).map((x) => x.name));
+        const names = lists.length ? lists.reduce((acc, l) => acc.filter((n) => l.includes(n))) : [];
+        const exposes = [...new Set(names)].map((n) => ({ ...find(members[0].ieee).exposes.find((x) => x.name === n), ep: undefined }));
+        return { id: g.id, gid: "group_" + g.id, name: g.name || "group_" + g.id, online: members.length > 0, lqi: 0, members, exposes, state: g.state };
+      };
+      s.groups ||= [];
+      if (ep === "groups" && req.method === "GET") return send(200, { groups: s.groups.map(grp) });
       if (req.method !== "POST") return fail(404, "notFound");
       const b = await body();
+      if (ep === "groups") {
+        const g = s.groups.find((x) => x.id === b?.id);
+        if (b?.action === "create") {
+          if (!Number.isInteger(b.id) || b.id < 1 || b.id > 0xfff7 || g) return fail(400, "badRequest");
+          s.groups.push({ id: b.id, name: b.name || "", state: {} });
+          return ok();
+        }
+        if (!g) return fail(404, "notFound");
+        if (b.action === "delete") {
+          s.groups = s.groups.filter((x) => x !== g);
+          s.devices.forEach((d) => (d.groups = (d.groups || []).filter((x) => x.id !== g.id)));
+          return ok();
+        }
+        if (b.action === "member") {
+          const d = find(b.ieee);
+          if (!d) return fail(404, "notFound");
+          d.groups = (d.groups || []).filter((x) => !(x.id === g.id && x.ep === b.ep));
+          if (b.cmd === "add") d.groups.push({ id: g.id, ep: b.ep });
+          return send(200, { ok: true, status: 0 });
+        }
+        if (b.action === "set" && b.values && typeof b.values === "object") {
+          Object.assign(g.state, b.values);
+          return ok();
+        }
+        return fail(400, "badRequest");
+      }
       if (ep === "permit_join") {
         const time = b?.time ?? 0;
         if (typeof time !== "number" || time < 0 || time > 254) return fail(400, "badRequest");

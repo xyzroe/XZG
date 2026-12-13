@@ -25,6 +25,7 @@
                     <ul class="nav nav-tabs mb-3" id="zbTabs">
                         <li class="nav-item"><button class="nav-link active" data-zbtab="devices" data-i18n="p.zb.tab.devices"></button></li>
                         <li class="nav-item"><button class="nav-link" data-zbtab="map" data-i18n="p.zb.tab.map"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-zbtab="groups" data-i18n="p.zb.tab.groups"></button></li>
                         <li class="nav-item"><button class="nav-link" data-zbtab="settings" data-i18n="p.zb.tab.settings"></button></li>
                     </ul>
                     <div class="zb-pane" id="zbPaneDevices">
@@ -58,6 +59,14 @@
                             </table>
                         </div>
                         <div class="small text-body-secondary mt-2" id="zbDevMsg"></div>
+                    </div>
+                    <div class="zb-pane" id="zbPaneGroups" hidden>
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <input class="form-control form-control-sm w-auto" id="zbGrpId" type="number" min="1" max="65527" placeholder="ID">
+                            <input class="form-control form-control-sm w-auto" id="zbGrpName" type="text" maxlength="31" data-i18n="[placeholder]p.zb.dev.name">
+                            <button type="button" class="btn btn-sm btn-outline-primary zb-gact" data-act="create" data-i18n="p.zb.g.create"></button>
+                        </div>
+                        <div id="zbGrpList"></div>
                     </div>
                     <div class="zb-pane" id="zbPaneMap" hidden>
                         <div class="d-flex flex-wrap align-items-center gap-3 mb-2 small">
