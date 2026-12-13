@@ -700,17 +700,7 @@ function zigbeeSse(es) {
   );
 }
 
-// ---- settings (ZCFG of §6): /api/zigbee/settings, partial POST of the changed keys only ----
-function zbReadForm() {
-  const o = {};
-  ZB_DEV_FIELDS.forEach((k) => {
-    const el = document.getElementById(k);
-    const v = String($(el).val() ?? "").trim(); // .val(): "" for a select without a matching option
-    o[k] = el.id === "zbMode" ? (el.checked ? 1 : 0) : el.type === "checkbox" ? el.checked : el.type === "number" || (el.tagName === "SELECT" && /^\d+$/.test(v)) ? +v : v; // zbMode: 0/1 like the config
-  });
-  return o;
-}
-
+// ---- settings (ZCFG of §6): read from GET /api/zigbee/settings, saved by the common form.saveParams (/saveParams) ----
 function zbFillForm(cfg) {
   ZB.cfg = { ...ZB.cfg, ...cfg };
   ZB_DEV_FIELDS.forEach((k) => {
@@ -723,13 +713,7 @@ function zbFillForm(cfg) {
     }
   });
   zbFormDep();
-  zbDirty();
-}
-
-function zbDirty() {
-  const now = zbReadForm();
-  const changed = Object.keys(now).some((k) => String(now[k]) !== String(ZB.cfg ? ZB.cfg[k] : null));
-  $("#zbCfgSave").prop("disabled", !ZB.cfg || !changed);
+  if (typeof dirtyInit === "function") dirtyInit(); // shared unsaved marker: baseline = the loaded values
 }
 
 function zbFormDep() {
@@ -737,36 +721,6 @@ function zbFormDep() {
   $(".zb-dep-url").toggle(uart === 0);
   $(".zb-dep-uart").toggle(uart !== 0);
 }
-
-async function zbSave(e) {
-  e.preventDefault();
-  const now = zbReadForm();
-  const patch = {};
-  Object.keys(now).forEach((k) => {
-    if (String(now[k]) !== String(ZB.cfg[k])) patch[k] = now[k];
-  });
-  if (!Object.keys(patch).length) return;
-  if ((patch.zbMode ?? ZB.cfg.zbMode) === 1 && (patch.zbUart ?? ZB.cfg.zbUart) === 0 && !/^tcp:\/\/\S+/.test(patch.zbUrl ?? ZB.cfg.zbUrl)) return alert(zbT("cf.urlBad"));
-  const btn = $("#zbCfgSave").prop("disabled", true);
-  const label = btn.text();
-  btn.text("…");
-  try {
-    const r = await zbFetch("settings", patch);
-    zbFillForm(r);
-    if (r.restart) {
-      clearInterval(ZB.poll);
-      setTimeout(() => modalConstructor("restartWait"), 2000);
-    } else {
-      modalConstructor("saveOk");
-      zbLoadStatus();
-    }
-  } catch (err) {
-    zbError(err);
-    zbDirty();
-  }
-  btn.text(label);
-}
-
 
 // ---- page life cycle ----
 function zigbeeStop() {
@@ -780,7 +734,6 @@ function zigbeeInit() {
   ZB.live = true;
   const ch = document.getElementById("zbChannel");
   if (ch.options.length === 1) for (let i = 11; i <= 26; i++) ch.add(new Option(i, i));
-  $("#zbCfgForm").on("submit", zbSave).on("input change", zbDirty);
   $("#zbCfgForm").on("change", "#zbUart", zbFormDep);
   $("#zbPermitBtn").on("click", zbPermit);
   $("#zbTabs").on("click", "[data-zbtab]", (e) => zbTab(e.currentTarget.dataset.zbtab));

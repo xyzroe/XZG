@@ -120,8 +120,36 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     if (s.tick % 3 === 0) emit("zb_device", dev(d));
   }, 3000).unref();
 
+  // the settings rules of main/zigbee_api.c cfg_patch()
+  const applySettings = (b) => {
+    const old = { ...s.settings }, next = { ...s.settings };
+    for (const [k, v] of Object.entries(b)) {
+      if (!(k in LIMITS)) continue; // unknown keys are ignored
+      if (typeof v !== "number") return { error: "badRequest" };
+      if (v < LIMITS[k][0] || v > LIMITS[k][1]) return { error: "badRequest" };
+      next[k] = v;
+    }
+    if (typeof b.zbUrl === "string" && b.zbUrl.length >= 64) return { error: "badRequest" };
+    if (typeof b.zbLibUrl === "string" && b.zbLibUrl.length >= 128) return { error: "badRequest" };
+    if (b.zbUrl !== undefined && typeof b.zbUrl !== "string") return { error: "badRequest" };
+    if (b.zbLibUrl !== undefined && typeof b.zbLibUrl !== "string") return { error: "badRequest" };
+    if (b.zbUrl !== undefined) next.zbUrl = b.zbUrl;
+    if (b.zbLibUrl !== undefined) next.zbLibUrl = b.zbLibUrl;
+    if (next.zbChannel > 0 && next.zbChannel < 11) return { error: "badRequest" };
+    if (next.zbMode === 1 && next.zbUart === 0 && !/^tcp:\/\/\S/.test(next.zbUrl)) return { error: "badRequest" };
+    const restart = RESTART_KEYS.some((k) => old[k] !== next[k]) && (old.zbMode === 1 || next.zbMode === 1);
+    s.settings = next;
+    s.status.mode = next.zbMode;
+    s.status.state = next.zbMode ? "up" : "down";
+    s.status.maxDevices = next.zbMaxDev;
+    s.status.lib.url = next.zbLibUrl;
+    s.status.lib.state = next.zbLibUrl ? "ok" : "off";
+    emit("zb_status", s.status);
+    return { restart };
+  };
+
   const handle = (req, res, u) => {
-    if (!u.pathname.startsWith(BASE)) return false;
+    if (!u.pathname.startsWith(BASE) && u.pathname !== "/saveParams") return false;
     const send = (code, obj) => {
       res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify(obj));
@@ -146,35 +174,21 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     const validIeee = (v) => typeof v === "string" && IEEE.test(v);
 
     const run = async () => {
+      if (u.pathname === "/saveParams") {
+        // the common settings save (functions.js form.saveParams): urlencoded, pageId 13 = Zigbee; other pages just "ok"
+        const raw = await new Promise((r) => { const ch = []; req.on("data", (c) => ch.push(c)); req.on("end", () => r(Buffer.concat(ch).toString("utf8"))); });
+        const f = Object.fromEntries(new URLSearchParams(raw));
+        const txt = (code, t) => { res.writeHead(code, { "Content-Type": "text/plain" }); res.end(t); };
+        if (f.pageId !== "13") return txt(200, "ok");
+        const b = {};
+        for (const k of Object.keys(s.settings)) if (k in f) b[k] = typeof s.settings[k] === "number" ? Number(f[k]) || 0 : f[k];
+        if (!("zbMode" in f)) b.zbMode = 0;
+        const r = applySettings(b);
+        return r.error ? txt(400, r.error) : txt(200, r.restart ? "restart" : "ok");
+      }
       if (ep === "settings") {
         if (req.method === "GET") return send(200, { ...s.settings, restart: false });
-        if (req.method !== "POST") return fail(404, "notFound");
-        const b = await body();
-        if (!b || typeof b !== "object" || Array.isArray(b)) return fail(400, "badRequest");
-        const old = { ...s.settings }, next = { ...s.settings };
-        for (const [k, v] of Object.entries(b)) {
-          if (!(k in LIMITS)) continue; // unknown keys are ignored
-          if (typeof v !== "number") return fail(400, "badRequest");
-          if (v < LIMITS[k][0] || v > LIMITS[k][1]) return fail(400, "badRequest");
-          next[k] = v;
-        }
-        if (typeof b.zbUrl === "string" && b.zbUrl.length >= 64) return fail(400, "badRequest");
-        if (typeof b.zbLibUrl === "string" && b.zbLibUrl.length >= 128) return fail(400, "badRequest");
-        if (b.zbUrl !== undefined && typeof b.zbUrl !== "string") return fail(400, "badRequest");
-        if (b.zbLibUrl !== undefined && typeof b.zbLibUrl !== "string") return fail(400, "badRequest");
-        if (b.zbUrl !== undefined) next.zbUrl = b.zbUrl;
-        if (b.zbLibUrl !== undefined) next.zbLibUrl = b.zbLibUrl;
-        if (next.zbChannel > 0 && next.zbChannel < 11) return fail(400, "badRequest");
-        if (next.zbMode === 1 && next.zbUart === 0 && !/^tcp:\/\/\S/.test(next.zbUrl)) return fail(400, "badRequest");
-        const restart = RESTART_KEYS.some((k) => old[k] !== next[k]) && (old.zbMode === 1 || next.zbMode === 1);
-        s.settings = next;
-        s.status.mode = next.zbMode;
-        s.status.state = next.zbMode ? "up" : "down";
-        s.status.maxDevices = next.zbMaxDev;
-        s.status.lib.url = next.zbLibUrl;
-        s.status.lib.state = next.zbLibUrl ? "ok" : "off";
-        emit("zb_status", s.status);
-        return send(200, { ...s.settings, restart });
+        return fail(404, "notFound");
       }
       if (!on()) return fail(409, "disabled");
       if (ep === "status" && req.method === "GET") {
