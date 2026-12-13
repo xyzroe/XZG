@@ -13,10 +13,15 @@
 //   library/zb_libcore.c - client state machine (cache, ETag, backoff), I/O through hooks
 //   library/libclient.c  - ESP side: esp_http_client + crt bundle, LittleFS, zb_lib task
 
-#define ZB_LIB_SCHEMA 1
+#define ZB_LIB_SCHEMA 1   // v1 description files ("s":1); v2 descriptions carry no "s"
+#define ZB_LIB_SCHEMA2 2  // library layout the client speaks: v2/index.json -> v2/m/<manuf>.json -> v2/d/<content>.json
+#define ZB_LIB_ROOT_HEX 6 // v2 root: hex digits per manufacturer hash prefix
+#define ZB_LIB_MAX_ROOT  (8 * 1024)        // max size of v2/index.json
+#define ZB_LIB_MAX_MANUF (12 * 1024)       // max size of one v2/m/<hash>.json
+#define ZB_LIB_MANUF_FILES 32              // cached manufacturer files (oldest removed)
 #define ZB_LIB_CACHE_DIR   "/fs_data/zb/lib" // LittleFS is mounted at /fs_data; "/zb/lib" in §3.3
 #define ZB_LIB_MAX_DESC    (32 * 1024)       // max size of one /v1/<hash>.json
-#define ZB_LIB_MAX_INDEX   (64 * 1024)       // max size of index.json
+#define ZB_LIB_MAX_INDEX   (64 * 1024)       // max size of v1 index.json (tools/tests only)
 #define ZB_LIB_MAX_BYTES   (256 * 1024)      // LRU limit, §3.3
 #define ZB_LIB_MAX_FILES   500
 #define ZB_LIB_NEG_TTL_S   (24u * 3600u)     // negative cache: 24 h
@@ -66,8 +71,18 @@ int zb_fmt_candidates(const char *manuf, const char *model, uint32_t out[3]);
 // NULL and *schema on bad JSON. count may be NULL.
 uint32_t *zb_fmt_index_load(const char *json, size_t len, int *schema, int *count);
 bool zb_fmt_index_test(const uint32_t *sorted, int count, uint32_t hash);
+// v2 chain (docs/ZIGBEE_LIBRARY.md "Format v2"): FNV-1a32(lower(manuf)); FNV-1a32 of a file body
+uint32_t zb_lib_manuf_hash(const char *manuf);
+uint32_t zb_lib_text_hash(const char *text, size_t len);
+// v2/index.json -> sorted array of manufacturer hash prefixes (top 4*ZB_LIB_ROOT_HEX bits), NULL unless "s" == 2
+uint32_t *zb_fmt_root_load(const char *json, size_t len, int *schema, int *count);
+bool zb_fmt_root_test(const uint32_t *sorted, int count, uint32_t manuf_hash);
+// v2/m/<hash>.json: content hash of model ("" = any model of manuf) -> OK; E_MISMATCH = not listed or other
+// manufacturer (hash collision); E_JSON
+int zb_fmt_manuf_find(const char *json, size_t len, const char *manuf, const char *model, uint32_t *desc);
 
-// Parse a description. manuf/model = what the device reported (NULL/"" = accept any).
+// Parse a description. v1 ("s":1, "m"/"n"): manuf/model = what the device reported (NULL/"" = accept any).
+// v2 (no "s"): manuf/model = the identity matched in the chain ("" = wildcard part), copied into the result.
 // Error codes in *err (if non-NULL): E_SCHEMA ("s" != ZB_LIB_SCHEMA), E_MISMATCH (other
 // manuf/model: hash collision), E_JSON, E_NOMEM. Result has refs = 1.
 zb_desc_t *zb_fmt_desc_parse(const char *json, size_t len, const char *manuf, const char *model, int *err);

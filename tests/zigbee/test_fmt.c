@@ -108,7 +108,9 @@ int main(void)
 
     // errors
     CHECK(zb_fmt_desc_parse("{\"s\":2,\"m\":\"a\",\"n\":\"b\"}", strlen("{\"s\":2,\"m\":\"a\",\"n\":\"b\"}"), "a", "b", &err) == NULL && err == ZB_FMT_E_SCHEMA);
-    CHECK(zb_fmt_desc_parse("{\"m\":\"a\",\"n\":\"b\"}", strlen("{\"m\":\"a\",\"n\":\"b\"}"), "a", "b", &err) == NULL && err == ZB_FMT_E_SCHEMA);
+    d = zb_fmt_desc_parse("{\"m\":\"x\",\"n\":\"y\"}", strlen("{\"m\":\"x\",\"n\":\"y\"}"), "a", "b", &err); // no "s" = v2: identity from the chain
+    CHECK(d && !strcmp(d->manuf, "a") && !strcmp(d->model, "b"));
+    if (d) zb_fmt_desc_free(d);
     CHECK(zb_fmt_desc_parse("{\"s\":1,\"m\":", 12, "a", "b", &err) == NULL && err == ZB_FMT_E_JSON);
     CHECK(zb_fmt_desc_parse(NULL, 0, "a", "b", &err) == NULL);
     CHECK(zb_fmt_desc_parse("", 0, "a", "b", &err) == NULL);
@@ -140,6 +142,32 @@ int main(void)
     CHECK(zb_fmt_index_load("not json", 8, &schema, &count) == NULL);
     CHECK(zb_fmt_index_load("{\"schema\":1}", 12, &schema, &count) == NULL);
     CHECK(zb_fmt_index_load(NULL, 0, &schema, &count) == NULL);
+
+    // v2 chain: root prefixes, manufacturer file, description without s/m/n
+    CHECK(zb_lib_manuf_hash("") == 0x811c9dc5u && zb_lib_manuf_hash("SONOFF") == zb_lib_manuf_hash("sonoff"));
+    CHECK(zb_lib_manuf_hash("sonoff") == 0xad838318u && zb_lib_text_hash("", 0) == 0x811c9dc5u);
+    const char *rt = "{\"s\":2,\"u\":\"x\",\"g\":\"2026-12-12T08:43:47Z\",\"f\":\"20261212\",\"c\":3,\"n\":2,\"m\":\"ad8383811c9d\"}";
+    arr = zb_fmt_root_load(rt, strlen(rt), &schema, &count);
+    CHECK(arr && schema == 2 && count == 2 && arr[0] == 0x811c9d00u && arr[1] == 0xad838300u);
+    CHECK(zb_fmt_root_test(arr, count, zb_lib_manuf_hash("SONOFF")) && zb_fmt_root_test(arr, count, zb_lib_manuf_hash("")));
+    CHECK(!zb_fmt_root_test(arr, count, zb_lib_manuf_hash("MindY")) && !zb_fmt_root_test(NULL, 0, 1));
+    free(arr);
+    CHECK(zb_fmt_root_load("{\"s\":3,\"m\":\"ad8383\"}", 22, &schema, &count) == NULL && schema == 3);
+    CHECK(zb_fmt_root_load("{\"s\":2,\"m\":\"ad838\"}", 21, &schema, &count) == NULL); // not a multiple of 6
+    const char *mf = "{\"n\":\"SONOFF\",\"l\":{\"\":\"0000000a\",\"S60ZBTPF\":\"2b9de1ec\"}}";
+    uint32_t ch = 0;
+    CHECK(zb_fmt_manuf_find(mf, strlen(mf), "sonoff", "S60ZBTPF", &ch) == ZB_FMT_OK && ch == 0x2b9de1ecu);
+    CHECK(zb_fmt_manuf_find(mf, strlen(mf), "SONOFF", "", &ch) == ZB_FMT_OK && ch == 10);
+    CHECK(zb_fmt_manuf_find(mf, strlen(mf), "SONOFF", "s60zbtpf", &ch) == ZB_FMT_E_MISMATCH);   // model is case sensitive
+    CHECK(zb_fmt_manuf_find(mf, strlen(mf), "IKEA", "S60ZBTPF", &ch) == ZB_FMT_E_MISMATCH);     // hash collision guard
+    CHECK(zb_fmt_manuf_find("{", 1, "SONOFF", "", &ch) == ZB_FMT_E_JSON);
+    const char *d2 = "{\"d\":\"Plug\",\"v\":\"sonoff\",\"e\":[{\"ep\":1,\"x\":[\"switch\"]}]}";
+    int e2 = 0;
+    d = zb_fmt_desc_parse(d2, strlen(d2), "SONOFF", "S60ZBTPF", &e2);
+    CHECK(d && !strcmp(d->manuf, "SONOFF") && !strcmp(d->model, "S60ZBTPF") && d->hash == zb_lib_hash("SONOFF", "S60ZBTPF") && d->n_exp == 1);
+    if (d) zb_fmt_desc_free(d);
+    CHECK(zb_fmt_desc_parse(d2, strlen(d2), "", "", &e2) == NULL);                              // v2 needs the identity
+    CHECK(zb_fmt_desc_parse("{\"s\":2,\"m\":\"A\"}", 17, "A", "", &e2) == NULL && e2 == ZB_FMT_E_SCHEMA);
 
     CHECK(zb_fmt_backoff_s(0) == 60 && zb_fmt_backoff_s(1) == 60 && zb_fmt_backoff_s(2) == 300 && zb_fmt_backoff_s(3) == 1800 && zb_fmt_backoff_s(99) == 1800);
 

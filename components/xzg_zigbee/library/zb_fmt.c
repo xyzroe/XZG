@@ -36,6 +36,20 @@ uint32_t zb_lib_hash(const char *manuf, const char *model)
     return h;
 }
 
+uint32_t zb_lib_manuf_hash(const char *manuf)
+{
+    uint32_t h = 2166136261u;
+    for (const char *p = manuf; p && *p; p++) h = (h ^ (uint8_t)tolower((unsigned char)*p)) * 16777619u;
+    return h;
+}
+
+uint32_t zb_lib_text_hash(const char *text, size_t len)
+{
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < len; i++) h = (h ^ (uint8_t)text[i]) * 16777619u;
+    return h;
+}
+
 void zb_lib_hash_str(uint32_t hash, char out[9])
 {
     static const char hex[] = "0123456789abcdef";
@@ -126,6 +140,65 @@ bool zb_fmt_index_test(const uint32_t *sorted, int count, uint32_t hash)
         if (sorted[mid] < hash) lo = mid + 1; else hi = mid - 1;
     }
     return false;
+}
+
+static bool eq_ci(const char *a, const char *b);
+
+// ---- v2 root / manufacturer file ----
+uint32_t *zb_fmt_root_load(const char *json, size_t len, int *schema, int *count)
+{
+    if (schema) *schema = 0;
+    if (count) *count = 0;
+    if (!json || !len) return NULL;
+    cJSON *root = cJSON_ParseWithLength(json, len);
+    if (!root) return NULL;
+    const cJSON *s = cJSON_GetObjectItemCaseSensitive(root, "s"), *m = cJSON_GetObjectItemCaseSensitive(root, "m");
+    int sc = cJSON_IsNumber(s) ? s->valueint : 0;
+    if (schema) *schema = sc;
+    uint32_t *arr = NULL;
+    size_t ml = cJSON_IsString(m) ? strlen(m->valuestring) : 0;
+    int total = (int)(ml / ZB_LIB_ROOT_HEX);
+    if (sc == ZB_LIB_SCHEMA2 && total > 0 && ml % ZB_LIB_ROOT_HEX == 0 && (arr = zb_fmt_alloc((size_t)total * sizeof(uint32_t))))
+    {
+        int n = 0;
+        for (int i = 0; i < total; i++)
+        {
+            char hx[9] = "00000000";
+            memcpy(hx, m->valuestring + i * ZB_LIB_ROOT_HEX, ZB_LIB_ROOT_HEX);
+            uint32_t v;
+            if (zb_fmt_hash_parse(hx, &v) == ZB_FMT_OK) arr[n++] = v;
+        }
+        qsort(arr, (size_t)n, sizeof(uint32_t), cmp_u32);
+        if (count) *count = n;
+        if (!n) { zb_fmt_free(arr); arr = NULL; }
+    }
+    cJSON_Delete(root);
+    return arr;
+}
+
+bool zb_fmt_root_test(const uint32_t *sorted, int count, uint32_t manuf_hash)
+{
+    uint32_t key = (manuf_hash >> (32 - 4 * ZB_LIB_ROOT_HEX)) << (32 - 4 * ZB_LIB_ROOT_HEX);
+    return zb_fmt_index_test(sorted, count, key);
+}
+
+int zb_fmt_manuf_find(const char *json, size_t len, const char *manuf, const char *model, uint32_t *desc)
+{
+    cJSON *root = json && len ? cJSON_ParseWithLength(json, len) : NULL;
+    if (!root) return ZB_FMT_E_JSON;
+    const cJSON *n = cJSON_GetObjectItemCaseSensitive(root, "n"), *l = cJSON_GetObjectItemCaseSensitive(root, "l");
+    int r = ZB_FMT_E_JSON;
+    if (cJSON_IsString(n) && cJSON_IsObject(l))
+    {
+        r = ZB_FMT_E_MISMATCH;
+        if (eq_ci(n->valuestring, manuf)) // else: manufacturer hash collision
+        {
+            const cJSON *it = cJSON_GetObjectItemCaseSensitive(l, model ? model : "");
+            r = cJSON_IsString(it) && zb_fmt_hash_parse(it->valuestring, desc) == ZB_FMT_OK ? ZB_FMT_OK : ZB_FMT_E_MISMATCH;
+        }
+    }
+    cJSON_Delete(root);
+    return r;
 }
 
 // ---- description ----
@@ -291,14 +364,20 @@ zb_desc_t *zb_fmt_desc_parse(const char *json, size_t len, const char *manuf, co
     cJSON *root = cJSON_ParseWithLength(json, len);
     if (!root) return NULL;
     const cJSON *s = cJSON_GetObjectItemCaseSensitive(root, "s");
-    if (!cJSON_IsNumber(s) || s->valueint != ZB_LIB_SCHEMA)
+    if (s && (!cJSON_IsNumber(s) || s->valueint != ZB_LIB_SCHEMA))
     {
         cJSON_Delete(root);
         if (err_) *err_ = ZB_FMT_E_SCHEMA;
         return NULL;
     }
+    // v1 file: identity in "m"/"n"; v2 file (no "s"): identity is the matched manufacturer/model of the chain
     const cJSON *m = cJSON_GetObjectItemCaseSensitive(root, "m"), *n = cJSON_GetObjectItemCaseSensitive(root, "n");
     const char *em = cJSON_IsString(m) ? m->valuestring : "", *en = cJSON_IsString(n) ? n->valuestring : "";
+    if (!s)
+    {
+        em = manuf ? manuf : "";
+        en = model ? model : "";
+    }
     if (!em[0] && !en[0]) { cJSON_Delete(root); return NULL; }               // matches everything: not allowed
     if ((manuf && *manuf && em[0] && !eq_ci(em, manuf)) || (model && *model && en[0] && strcmp(en, model) != 0))
     {
