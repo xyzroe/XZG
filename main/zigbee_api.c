@@ -73,6 +73,10 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
 
     zbCfg = n;
     saveZigbeeConfig(&n);
+    // another radio holds another network: adopt it on the next start instead of re-forming it with the saved
+    // params of the previous one (switching .86 <-> .82 must keep both networks)
+    if (old.zbAdapter != n.zbAdapter || old.zbUart != n.zbUart || (n.zbUart == 0 && strcmp(old.zbUrl, n.zbUrl)))
+        zb_core_forget_network();
     // Restart only matters while the coordinator runs (or is about to); same flow as /saveParams: the device
     // reboots by itself about a second after the response, the web UI waits for it to come back.
     *restart = changed_restart_key && (old.zbMode == 1 || n.zbMode == 1);

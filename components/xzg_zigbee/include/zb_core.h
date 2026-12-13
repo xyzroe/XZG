@@ -43,6 +43,7 @@ uint8_t zb_core_permit_left(void);
 esp_err_t zb_permit_join(uint8_t seconds);   // any task; 0 = close
 void zb_core_set_max_devices(uint16_t n);     // live, any task (no new joins above the limit)
 void zb_core_force_new_network(void);        // before xzg_zigbee_start(): discard zbNet, form a new network
+void zb_core_forget_network(void);           // radio changed (adapter/port/URL): drop zbNet, next start adopts the NCP network
 
 // Optional hooks implemented by other lines (weak; NULL when not linked)
 void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e) __attribute__((weak));          // line D: ZCL -> properties

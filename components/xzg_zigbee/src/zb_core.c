@@ -479,6 +479,12 @@ esp_err_t xzg_zigbee_start(const xzg_zigbee_config_t *cfg)
 
 esp_err_t zb_permit_join(uint8_t seconds) { return zb_cmd_post(ZB_CMD_PERMIT, 0, seconds, NULL, 0); }
 void zb_core_force_new_network(void) { c.force_new = true; }
+void zb_core_forget_network(void)
+{
+    zb_net_params_t p;
+    memset(&p, 0, sizeof(p)); // magic 0 = no saved network
+    zb_kv_set("zbNet", &p, sizeof(p));
+}
 
 void zb_devdb_set_max(uint16_t max_devices);
 void zb_core_set_max_devices(uint16_t n)
