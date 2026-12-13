@@ -81,9 +81,32 @@ static void test_ash(void)
     CHECK(got[0].data[5] == 19 && got[0].data[6] == 2 && got[0].data[7] == 0 && got[0].data[8] == 0x91);
 }
 
+static void test_msg_layouts(void)
+{
+    ezsp_msg_t m;
+    // v19 incomingMessageHandler: ZDO Node_Desc_rsp (0x8002) from ee5e, ieee 7c2c67fffe5890b4, lqi 0xC8
+    static const uint8_t v19[] = {0x00, 0x00, 0x00, 0x02, 0x80, 0x00, 0x00, 0x40, 0x01, 0x00, 0x00, 0x07, 0x5e, 0xee,
+                                  0xb4, 0x90, 0x58, 0xfe, 0xff, 0x67, 0x2c, 0x7c, 0xff, 0xff, 0xc8, 0xc4, 0, 0, 0, 0,
+                                  0x03, 0x07, 0x00, 0x5e};
+    CHECK(ezsp_parse_incoming(19, v19, sizeof(v19), &m));
+    CHECK(m.profile == 0 && m.cluster == 0x8002 && m.nwk == 0xee5e && m.lqi == 0xC8 && m.len == 3 && m.msg[0] == 7);
+    CHECK(!ezsp_parse_incoming(19, v19, sizeof(v19) - 1, &m));
+    // v13 incomingMessageHandler: ZCL from ee5e ep1, profile 0104 cluster 0000
+    static const uint8_t v13[] = {0x00, 0x04, 0x01, 0x00, 0x00, 0x01, 0x01, 0x40, 0x01, 0x00, 0x00, 0x09, 0xa0, 0xc0,
+                                  0x5e, 0xee, 0xff, 0xff, 0x02, 0x18, 0x01};
+    CHECK(ezsp_parse_incoming(13, v13, sizeof(v13), &m));
+    CHECK(m.profile == 0x0104 && m.cluster == 0 && m.src_ep == 1 && m.nwk == 0xee5e && m.lqi == 0xa0 && m.len == 2);
+    // messageSentHandler v19: status 0x66 (DELIVERY_FAILED), seq 0x07
+    static const uint8_t s19[] = {0x66, 0, 0, 0, 0x00, 0x5e, 0xee, 0, 0, 0x02, 0, 0, 0, 0x40, 0x01, 0, 0, 0x07, 0x07, 0, 0};
+    CHECK(ezsp_parse_sent(19, s19, sizeof(s19), &m) && m.status == 0x66 && m.seq == 7 && m.tag == 7 && m.cluster == 2);
+    static const uint8_t s13[] = {0x00, 0x5e, 0xee, 0x04, 0x01, 0x00, 0x00, 0x01, 0x01, 0x40, 0x01, 0, 0, 0x09, 0x09, 0x00, 0};
+    CHECK(ezsp_parse_sent(13, s13, sizeof(s13), &m) && m.status == 0 && m.seq == 9 && m.profile == 0x0104);
+}
+
 int main(void)
 {
     test_ash();
+    test_msg_layouts();
     printf("test_ezsp: %d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
 }

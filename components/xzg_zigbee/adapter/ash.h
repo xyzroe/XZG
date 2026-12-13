@@ -99,6 +99,61 @@ static inline size_t ezsp_frame(uint8_t seq, uint16_t id, const uint8_t *d, size
     return h + len;
 }
 
+// incomingMessageHandler / messageSentHandler layouts (homed ezsp.h: ezsp[V14]IncomingMessageStruct, ...MessageSentStruct)
+typedef struct {
+    uint8_t type, src_ep, dst_ep, seq, lqi, len;
+    uint16_t profile, cluster, nwk;
+    uint16_t tag;
+    uint32_t status; // messageSent only
+    const uint8_t *msg;
+} ezsp_msg_t;
+
+static inline uint16_t ezsp_le16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
+
+// v<14: type profile2 cluster2 srcEp dstEp options2 group2 seq lqi rssi nwk2 binding addrIdx len (19)
+// v14+: type profile2 cluster2 srcEp dstEp options2 group2 seq nwk2 ieee8 binding addrIdx lqi rssi timestamp4 len (31)
+static inline bool ezsp_parse_incoming(uint8_t ver, const uint8_t *d, int n, ezsp_msg_t *m)
+{
+    int hl = ver < 14 ? 19 : 31;
+    if (n < hl || n < hl + d[hl - 1])
+        return false;
+    m->type = d[0];
+    m->profile = ezsp_le16(d + 1);
+    m->cluster = ezsp_le16(d + 3);
+    m->src_ep = d[5];
+    m->dst_ep = d[6];
+    m->seq = d[11];
+    m->nwk = ezsp_le16(d + (ver < 14 ? 14 : 12));
+    m->lqi = d[ver < 14 ? 12 : 24];
+    m->len = d[hl - 1];
+    m->msg = d + hl;
+    m->status = 0;
+    m->tag = 0;
+    return true;
+}
+
+// v<14: type nwk2 profile2 cluster2 srcEp dstEp options2 group2 seq tag status len (17)
+// v14+: status4 type nwk2 profile2 cluster2 srcEp dstEp options2 group2 seq tag2 len (21)
+static inline bool ezsp_parse_sent(uint8_t ver, const uint8_t *d, int n, ezsp_msg_t *m)
+{
+    int o = ver < 14 ? 0 : 4;
+    if (n < (ver < 14 ? 17 : 21))
+        return false;
+    m->status = ver < 14 ? d[15] : (uint32_t)(d[0] | d[1] << 8 | d[2] << 16 | (uint32_t)d[3] << 24);
+    m->type = d[o];
+    m->nwk = ezsp_le16(d + o + 1);
+    m->profile = ezsp_le16(d + o + 3);
+    m->cluster = ezsp_le16(d + o + 5);
+    m->src_ep = d[o + 7];
+    m->dst_ep = d[o + 8];
+    m->seq = d[o + 13];
+    m->tag = ver < 14 ? d[14] : ezsp_le16(d + 18);
+    m->lqi = 0;
+    m->len = 0;
+    m->msg = 0;
+    return true;
+}
+
 typedef void (*ash_frame_cb)(const ash_frame_t *f, void *arg);
 typedef struct {
     uint8_t buf[ASH_MAX_DATA + 3]; // control byte + payload + CRC

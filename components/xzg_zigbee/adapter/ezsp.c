@@ -191,55 +191,32 @@ static void on_handler(const ash_frame_t *f)
             post(&e);
         }
         break;
-    case EZSP_ID_MESSAGE_SENT_HANDLER:
-        if (z.ver < 14) { // type nwk2 profile2 cluster2 srcEp dstEp options2 group2 seq tag status len
-            if (n >= 15) {
-                e.type = ZB_EVT_TX_STATUS;
-                e.status = d[13];
-                e.tsn = d[12];
-                e.src_ep = d[7];
-                if (d[13])
-                    zb_trace_ev("tx error tsn %u ep %u: ezsp 0x%02x", e.tsn, e.src_ep, e.status);
-                post(&e);
-            }
-        } else if (n >= 21) { // v14+: status4 type nwk2 profile2 cluster2 srcEp dstEp options2 group2 seq tag2 len
-            e.type = ZB_EVT_TX_STATUS;
-            e.status = d[3];
-            e.tsn = d[19];
-            e.src_ep = d[11];
-            if (d[3])
-                zb_trace_ev("tx error tsn %u ep %u: ezsp 0x%02x", e.tsn, e.src_ep, e.status);
-            post(&e);
-        }
+    case EZSP_ID_MESSAGE_SENT_HANDLER: {
+        ezsp_msg_t m;
+        if (!ezsp_parse_sent(z.ver, d, n, &m))
+            break;
+        e.type = ZB_EVT_TX_STATUS;
+        e.status = m.status > 0xFF ? 0xFF : (uint8_t)m.status;
+        e.tsn = m.seq;
+        e.src_ep = m.src_ep;
+        if (m.status)
+            zb_trace_ev("tx error %04x cl %04x tsn %u ep %u: ember 0x%02lx", m.nwk, m.cluster, e.tsn, e.src_ep,
+                        (unsigned long)m.status);
+        post(&e);
         break;
+    }
     case EZSP_ID_INCOMING_MESSAGE_HANDLER: {
-        const uint8_t *m;
-        uint8_t ml;
-        if (z.ver < 14) { // type profile2 cluster2 srcEp dstEp options2 group2 seq lqi rssi nwk2 binding addrIdx len
-            if (n < 17 || n < 17 + d[16])
-                break;
-            e.profile = mt_le16(d + 1);
-            e.cluster = mt_le16(d + 3);
-            e.src_ep = d[5];
-            e.dst_ep = d[6];
-            e.lqi = d[10];
-            e.nwk = mt_le16(d + 12);
-            ml = d[16];
-            m = d + 17;
-        } else { // v14+: type profile2 cluster2 srcEp dstEp options2 group2 seq nwk2 ieee8 binding addrIdx lqi rssi timestamp4 len
-            if (n < 27 || n < 27 + d[26])
-                break;
-            e.profile = mt_le16(d + 1);
-            e.cluster = mt_le16(d + 3);
-            e.src_ep = d[5];
-            e.dst_ep = d[6];
-            e.nwk = mt_le16(d + 10);
-            e.lqi = d[21];
-            if (e.nwk == 0) // our own broadcasts come back as loopback messages
-                break;
-            ml = d[26];
-            m = d + 27;
-        }
+        ezsp_msg_t im;
+        if (!ezsp_parse_incoming(z.ver, d, n, &im))
+            break;
+        e.profile = im.profile;
+        e.cluster = im.cluster;
+        e.src_ep = im.src_ep;
+        e.dst_ep = im.dst_ep;
+        e.lqi = im.lqi;
+        e.nwk = im.nwk;
+        const uint8_t *m = im.msg;
+        uint8_t ml = im.len;
         if (e.profile == 0) { // ZDO: the message starts with the transaction sequence number
             if (!ml)
                 break;
@@ -688,7 +665,8 @@ static esp_err_t ez_permit(uint8_t seconds, uint16_t nwk)
     return e;
 }
 
-static esp_err_t send_uni(const zb_aps_tx_t *tx, uint16_t nwk, uint8_t dst_ep, uint16_t profile, uint16_t options)
+static esp_err_t send_uni(const zb_aps_tx_t *tx, uint16_t nwk, uint8_t src_ep, uint8_t dst_ep, uint16_t profile,
+                         uint16_t options)
 {
     uint8_t d[ASH_MAX_DATA], *p = d;
     if (tx->len > sizeof(d) - 24)
@@ -697,7 +675,7 @@ static esp_err_t send_uni(const zb_aps_tx_t *tx, uint16_t nwk, uint8_t dst_ep, u
     p = mt_put16(p, nwk);
     p = mt_put16(p, profile);
     p = mt_put16(p, tx->cluster);
-    *p++ = tx->src_ep ? tx->src_ep : ZB_EP_HA;
+    *p++ = src_ep; // ZDO: 0 (homed unicastRequest)
     *p++ = dst_ep;
     p = mt_put16(p, options);
     p = mt_put16(p, 0); // group
@@ -715,7 +693,7 @@ static esp_err_t ez_send_aps(const zb_aps_tx_t *tx)
 {
     uint16_t opt = (uint16_t)(OPT_RETRY | OPT_ROUTE_DISCOVERY | OPT_ADDRESS_DISCOVERY);
     if (!tx->group)
-        return send_uni(tx, tx->dst_nwk, tx->dst_ep, tx->profile, opt);
+        return send_uni(tx, tx->dst_nwk, tx->src_ep ? tx->src_ep : ZB_EP_HA, tx->dst_ep, tx->profile, opt);
     uint8_t d[ASH_MAX_DATA], *p = d; // sendMulticast
     if (tx->len > sizeof(d) - 24)
         return ESP_ERR_INVALID_SIZE;
@@ -753,7 +731,7 @@ static esp_err_t ez_send_zdo(uint16_t dst, uint16_t cluster, const uint8_t *data
     memcpy(pl + 1, data, len);
     zb_aps_tx_t tx = {.dst_nwk = dst, .dst_ep = 0, .src_ep = 0, .profile = 0, .cluster = cluster, .data = pl,
                       .len = (uint16_t)(len + 1), .tsn = pl[0]};
-    return send_uni(&tx, dst, 0, 0, (uint16_t)(OPT_RETRY | OPT_ROUTE_DISCOVERY));
+    return send_uni(&tx, dst, 0, 0, 0, (uint16_t)(OPT_RETRY | OPT_ROUTE_DISCOVERY | OPT_ADDRESS_DISCOVERY));
 }
 
 static esp_err_t ez_get_info(zb_adapter_info_t *out)
