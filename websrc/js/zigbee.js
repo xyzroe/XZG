@@ -1,4 +1,4 @@
-// /zigbee: local Zigbee coordinator (docs/ZIGBEE_INTERFACES.md §4, §6). REST = /api/zigbee/*, live data = /events
+// /zigbee: local Zigbee coordinator (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §4, §6). REST = /api/zigbee/*, live data = /events
 // SSE (zb_status, zb_device, zb_state, zb_event, zb_permit). Called from functions.js: zigbeeInit, zigbeeStop,
 // zigbeeSse. Mock without hardware: node tools/web/devserver.mjs mock-zigbee 3000  ->  http://localhost:3000/zigbee
 
@@ -635,7 +635,7 @@ async function zbMapDraw() {
   $("#zbMapInfo").text(zbT("map.info", { n: m.nodes.length, l: links.length, t: m.ts ? new Date(m.ts * 1000).toLocaleTimeString() : "—" }));
 }
 
-// ---- groups (docs/ZIGBEE_INTERFACES.md §9): GET/POST /api/zigbee/groups {action: create|delete|member|set} ----
+// ---- groups (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §9): GET/POST /api/zigbee/groups {action: create|delete|member|set} ----
 async function zbGroupsLoad() {
   ZB.groups = ((await zbFetch("groups")) || {}).groups || [];
   return ZB.groups;

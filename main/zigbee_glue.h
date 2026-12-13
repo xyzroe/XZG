@@ -1,4 +1,4 @@
-// Zigbee local coordinator glue: config (NVS key "zbCfg"), start, UART ownership. Component: components/xzg_zigbee
+// Zigbee local coordinator glue: config (NVS key "zbCfg"), start, UART ownership. Component: https://github.com/xyzroe/xzg_zigbee_coordinator
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

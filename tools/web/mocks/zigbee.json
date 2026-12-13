@@ -1,5 +1,5 @@
 {
-  "_comment": "Seed data of the /api/zigbee mock (tools/web/mocks/zigbee.mjs). Shapes follow docs/ZIGBEE_INTERFACES.md §4 (status, DEV, EXP) and §6 (ZCFG).",
+  "_comment": "Seed data of the /api/zigbee mock (tools/web/mocks/zigbee.mjs). Shapes follow https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §4 (status, DEV, EXP) and §6 (ZCFG).",
   "settings": {
     "zbMode": 1,
     "zbAdapter": 0,

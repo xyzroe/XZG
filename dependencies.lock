@@ -170,6 +170,36 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.23.4
+  xyzroe/xzg_btproxy_esphome:
+    component_hash: 50b9232237b244f00aef0b96cfc54fa61386581357cd70e84da296f3f403e2f3
+    dependencies:
+    - name: idf
+      version: '>=6.1'
+    - name: espressif/mdns
+      version: '>=1.0'
+    source:
+      git: https://github.com/xyzroe/xzg_btproxy_esphome.git
+      path: .
+      type: git
+    targets:
+    - esp32
+    - esp32s3
+    version: aabbf164d39cabdc1428865d77bc2bf36d3faa73
+  xyzroe/xzg_zigbee_coordinator:
+    component_hash: 22422a505624b99ded469ad6c937dd92ed33832f66006d8ddd65583728f39994
+    dependencies:
+    - name: idf
+      version: '>=6.1.0'
+    - name: espressif/cjson
+      version: ^1.7.19
+    source:
+      git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
+      path: .
+      type: git
+    targets:
+    - esp32
+    - esp32s3
+    version: f85da197e4b7f0972710cf57b8b8135c29c08a81
 direct_dependencies:
 - espressif/cjson
 - espressif/dp83848
@@ -186,6 +216,8 @@ direct_dependencies:
 - fugo101/wireguard_lwip
 - idf
 - joltwallet/littlefs
-manifest_hash: 03ace0f8b2fdc5bbc5568b1c5084b1c70892ed1c5106bce32c41c22f6efad365
+- xyzroe/xzg_btproxy_esphome
+- xyzroe/xzg_zigbee_coordinator
+manifest_hash: 0a4a33a2471cefd8d912f0567498fceabf43f4aac7d1fc8be3833e6e26bb5def
 target: esp32s3
 version: 3.0.0

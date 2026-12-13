@@ -374,7 +374,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         mqtt_discovery_apply(); // HA/HOMEd configs of the gateway: retained, once per boot
         publish_update(true);
 #if CONFIG_XZG_ZIGBEE
-        zigbee_mqtt_connected(); // T/zigbee/... (components/xzg_zigbee)
+        zigbee_mqtt_connected(); // T/zigbee/... (xzg_zigbee_coordinator)
 #endif
         break;
     case MQTT_EVENT_DISCONNECTED:

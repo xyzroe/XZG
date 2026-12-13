@@ -1,4 +1,4 @@
-// Binds /api/zigbee/* (components/xzg_zigbee/api/zb_http.c) to the web login and the zbCfg settings
+// Binds /api/zigbee/* (xzg_zigbee_coordinator api/zb_http.c) to the web login and the zbCfg settings
 #pragma once
 #include "sdkconfig.h"
 #if CONFIG_XZG_ZIGBEE

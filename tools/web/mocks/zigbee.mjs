@@ -1,5 +1,5 @@
 // Stateful stand-in for the local Zigbee coordinator: /api/zigbee/* and the zb_* SSE events of /events.
-// Shapes follow docs/ZIGBEE_INTERFACES.md §4 (status, DEV, EXP, events) and §6 (ZCFG). Loaded by tools/web/devserver.mjs:
+// Shapes follow https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §4 (status, DEV, EXP, events) and §6 (ZCFG). Loaded by tools/web/devserver.mjs:
 //   node tools/web/devserver.mjs mock-zigbee 3000   ->   http://localhost:3000/zigbee
 // (or any device, then switch with ?dev=mock-zigbee). Seed data: zigbee.json next to this file.
 import fs from "node:fs";
@@ -209,7 +209,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         const d = find(u.searchParams.get("ieee"));
         return d ? send(200, d) : fail(404, "notFound");
       }
-      // groups (docs/ZIGBEE_INTERFACES.md §9): the mock applies membership at once (no device answer)
+      // groups (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §9): the mock applies membership at once (no device answer)
       const grp = (g) => {
         const members = s.devices.flatMap((d) => (d.groups || []).filter((x) => x.id === g.id).map((x) => ({ ieee: d.ieee, ep: x.ep, name: d.name, online: true })));
         const lists = members.map((m) => find(m.ieee).exposes.filter((x) => x.ep === m.ep).map((x) => x.name));

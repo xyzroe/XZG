@@ -2,7 +2,7 @@
 #define RADIO_PARSE_H
 
 // Pure radio protocol helpers (no ESP-IDF), unit-tested on the host:
-//   cc -I main -I components/xzg_zigbee/include -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
+//   cc -I main -I managed_components/xyzroe__xzg_zigbee_coordinator/include -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
 // Ported from XZG-MT web-page/src/tools/ti.ts (ZNP SYS_VERSION, ROM BSL chip description) and
 // sl.ts / sl-version-info.ts / utils/crc.ts (ASH framing, EZSP VERSION_INFO).
 #include <stdbool.h>
@@ -134,7 +134,7 @@ static inline void ti_m33_model(const uint8_t dev[4], const uint8_t revision[4],
 }
 
 // ---------- Silabs ASH / EZSP ----------
-// ASH framing + EZSP split live in the xzg_zigbee component (zb_ash_codec.h).
+// ASH framing + EZSP split live in the xzg_zigbee_coordinator component (zb_ash_codec.h).
 #include "zb_ash_codec.h"
 
 // sl-version-info.ts parseVersionInfoBuild(): getValue(VERSION_INFO) reply -> build number, -1 on error.

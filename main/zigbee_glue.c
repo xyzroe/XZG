@@ -21,7 +21,7 @@ extern ThisConfigStruct hwConfig;
 
 static uint32_t glue_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
-void zb_sse_send(const char *event, const char *json) { events_send(event, json); } // components/xzg_zigbee -> /events
+void zb_sse_send(const char *event, const char *json) { events_send(event, json); } // xzg_zigbee_coordinator -> /events
 
 void zigbee_mqtt_connected(void)
 {
@@ -97,7 +97,7 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     str(o, "zbUrl", c->zbUrl, sizeof(c->zbUrl), "");
     c->zbBaud = num(o, "zbBaud", 115200, 9600, 4000000);
     c->zbChannel = num(o, "zbChannel", 0, 0, 26);
-    str(o, "zbLibUrl", c->zbLibUrl, sizeof(c->zbLibUrl), "");
+    str(o, "zbLibUrl", c->zbLibUrl, sizeof(c->zbLibUrl), "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/zigbee-db");
     c->zbMaxDev = num(o, "zbMaxDev", 150, 1, 400);
     c->zbTxPower = num(o, "zbTxPower", 0, 0, 30);
     // zbHaDisc/zbHomedDisc/zbHaPrefix/zbHomedPrefix of older configs are ignored: the MQTT page owns discovery

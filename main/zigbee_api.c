@@ -14,7 +14,7 @@
 #include "esp_log.h"
 
 // Web side of the local coordinator: the settings are saved by /saveParams (API_PAGE_ZIGBEE, api.c) into the NVS
-// config of zigbee_glue.c, GET /api/zigbee/settings reads them; every other endpoint is served by the component over the core API (docs/ZIGBEE_INTERFACES.md §4, §6).
+// config of zigbee_glue.c, GET /api/zigbee/settings reads them; every other endpoint is served by the component over the core API (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §4, §6).
 
 static const char *const RESTART_KEYS[] = {"zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel"}; // §6: restart required
 

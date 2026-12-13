@@ -401,7 +401,7 @@ static void tcp_task(void *arg)
 static bool start_one(const UartConfig *c, int uart_num, int work_mode)
 {
 #if CONFIG_XZG_ZIGBEE
-    if (zigbee_glue_owns_uart(uart_num == UART_NUM_1 ? 1 : 2)) // local coordinator owns this UART (docs/ZIGBEE_INTERFACES.md §6)
+    if (zigbee_glue_owns_uart(uart_num == UART_NUM_1 ? 1 : 2)) // local coordinator owns this UART (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §6)
         return false;
 #endif
     if (c->txPin == GPIO_NUM_NC || c->rxPin == GPIO_NUM_NC || c->uartLink == OFF)
