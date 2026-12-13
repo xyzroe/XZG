@@ -7,6 +7,9 @@ dependencies:
   joltwallet/littlefs: "^1.23.1"
   espressif/zlib: "^1.4.0"
 
+  xyzroe/xzg_btproxy_esphome:
+    git: https://github.com/xyzroe/xzg_btproxy_esphome.git
+    version: v0.1.0
   espressif/mqtt: "^1.1.0"
   espressif/cjson: "^1.7.19"
   espressif/lan87xx: "^1.1.0"
