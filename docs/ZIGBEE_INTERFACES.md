@@ -101,7 +101,7 @@ Schema rule: firmware supports `schema == ZB_LIB_SCHEMA` (1). Bigger schema -> g
 
 ## 4. REST/SSE (`main/api.c` registers `zb_http_register(server)` from `components/xzg_zigbee/api/zb_http.c`)
 
-All JSON, auth = same as other `/api` handlers. Errors: HTTP 4xx/5xx + `{"error":"text"}`. When mode=off every endpoint except `GET/POST settings` returns 409 `{"error":"disabled"}`.
+All JSON, auth = same as other `/api` handlers. Errors: HTTP 4xx/5xx + `{"error":"text"}`. When mode=off every endpoint except `GET settings` returns 409 `{"error":"disabled"}`.
 
 | Method + path | Request | Response |
 |---|---|---|
@@ -113,7 +113,7 @@ All JSON, auth = same as other `/api` handlers. Errors: HTTP 4xx/5xx + `{"error"
 | POST `/api/zigbee/device/remove` | `{"ieee":"..","force":false}` (force = drop from DB without leave) | `{"ok":true}` |
 | POST `/api/zigbee/device/reinterview` | `{"ieee":".."}` | `{"ok":true}` |
 | POST `/api/zigbee/device/set` | `{"ieee":"..","ep":1,"values":{"status":"on"}}` | `{"ok":true}` |
-| GET/POST `/api/zigbee/settings` | ZCFG (POST: partial object, unknown keys ignored) | ZCFG + `"restart":true` if a restart is required |
+| GET `/api/zigbee/settings` | - | ZCFG (saving: the common `POST /saveParams` with `pageId=13`, form fields = ZCFG keys, answer `ok`/`restart`, errors 400 text `badRequest`/`uartBusy`) |
 | GET `/api/zigbee/map` | - | `{"ts":unix,"busy":false,"nodes":[{"ieee","nwk","type","name","online"}],"links":[{"from":"<nwk>","to":"<nwk>","toIeee","toType","lqi","rel","kind":"lqi"}, {"from","to","cluster","kind":"bind"}]}` (cached Mgmt_Lqi_req tables) |
 | POST `/api/zigbee/map` | `{}` | `{"ok":true}`, starts a scan of the coordinator + all routers (sequential, 4 s timeout each) |
 | GET `/api/zigbee/diag?ieee=..` | - | `{"binds":[{"ep","cluster","dst","dstEp"}/{"ep","cluster","group"}],"reporting":[{"ep","cluster","attr","status","type","min","max","change","src"}],"neighbors":[..],"libBinds":[..],"libReporting":[..],"ts":{"binds","reporting"},"busy"}` |
@@ -151,15 +151,15 @@ typedef struct { uint8_t zbMode; /*0 off 1 local*/ uint8_t zbAdapter; /*zb_adapt
   char zbUrl[64]; /* tcp://192.168.168.87:6638 when zbUart==0 */ uint32_t zbBaud; uint8_t zbChannel; /*11..26, 0 = auto(11)*/
   char zbLibUrl[128]; uint16_t zbMaxDev; uint8_t zbTxPower; } ZigbeeConfigStruct;
 ```
-JSON keys = field names (`zbMode`, `zbAdapter`, ...), the same names are used by `/api/zigbee/settings` (ZCFG). Changing mode/adapter/uart/url/channel -> restart required; libUrl/maxDevices live. Discovery has no zbCfg keys: enable and prefix come from the MQTT page (`mqttCfg.discovery`/`haPrefix` for HA, `mqttCfg.homed`/`homedPrefix` for HOMEd retained `<prefix>/custom/zb_<ieee>`), polled live, so saving the MQTT page re-sends or clears the retained configs without a reboot; old zbCfg keys `zbHaDisc`/`zbHomedDisc`/`zbHaPrefix`/`zbHomedPrefix` are ignored.
+JSON keys = field names (`zbMode`, `zbAdapter`, ...), the same names are used by `/api/zigbee/settings` and the `/saveParams` form (ZCFG). Changing mode/adapter/uart/url/channel -> restart required; libUrl/maxDevices live. Discovery has no zbCfg keys: enable and prefix come from the MQTT page (`mqttCfg.discovery`/`haPrefix` for HA, `mqttCfg.homed`/`homedPrefix` for HOMEd retained `<prefix>/custom/zb_<ieee>`), polled live, so saving the MQTT page re-sends or clears the retained configs without a reboot; old zbCfg keys `zbHaDisc`/`zbHomedDisc`/`zbHaPrefix`/`zbHomedPrefix` are ignored.
 Interaction with `uarts.c`: when `zbMode==1 && zbUart==N`, `uarts.c` skips `start_one()` for UART N (no TCP 6638 server, no mtbridge/USB bridge for it); the glue installs nothing itself, the transport `uart.c` installs the driver with UartConfig pins/baud of that UART and reuses `zb_ctl` for RST/BSL. Hook: `bool zigbee_glue_owns_uart(int n)` (returns false when OFF) called at the top of `start_one()`. With `zbUart==0` (remote tcp) nothing local changes, bridge keeps working.
 Port mode (UART page, 2026-12-13): the existing "Port" select `uart{n}Usb` (0 network bridge, 1 USB bridge = `workMode`) got value 2 =
 local Zigbee coordinator. It is NOT stored separately: GET derives it from `zigbee_glue_owns_uart(n)`, POST `/saveParams` pageId=3 with 2 sets
 `zbMode=1, zbUart=n` (channel 11 if auto, forget zbNet, restart); switching that UART back to 0/1 sets `zbMode=0`. Old configs (zbMode 1 +
 zbUart n) show mode 2 without migration. Errors: both UARTs 2, UART not configured, or USB+Zigbee on one UART -> 400 text;
-`/api/zigbee/settings` with zbUart n while `workMode==n` or UART n has no pins -> 409 `uartBusy`. `zbUart==0` (tcp) leaves port modes alone.
+`/saveParams` (pageId 13) with zbUart n while `workMode==n` or UART n has no pins -> 400 `uartBusy`. `zbUart==0` (tcp) leaves port modes alone.
 `uart{n}Usb` GET also carries `zbAvail` 1 in zigbee firmware (UI shows the option). Root status fields: docs/DASHBOARD.md.
-Start: `zigbee_glue_start()` in `main.c` after network+MQTT start (like `bt_proxy_glue_start`). Web settings page: `/zigbee` (line C) uses `/api/zigbee/settings`, not `/saveParams`.
+Start: `zigbee_glue_start()` in `main.c` after network+MQTT start (like `bt_proxy_glue_start`). Web settings page: `/zigbee` (line C) reads `GET /api/zigbee/settings` and saves through the common `/saveParams` (pageId 13, like every other page).
 
 ## 7. Work lines and file ownership
 
@@ -195,7 +195,7 @@ Shared files (`main/api.c`, `main/mqtt.c`, `main/uarts.c`, `main/main.c`, compon
   Without PSRAM the device table is internal heap: CONFIG_XZG_ZIGBEE_MAX_DEVICES caps zbMaxDev (64 without SPIRAM, 400 with).
 - Transport: zbUart 1|2 = local UART of the board (pins/flow control from the hw config, zb_ctl RST pulse as hard reset,
   `zstack: hard reset: reset ind`), 115200; uarts.c starts no 6638 bridge on that UART (checked: 6638 closed in local mode,
-  open again after zbMode 0). Mode changes over /api/zigbee/settings need a restart (RESTART_KEYS).
+  open again after zbMode 0). Mode changes over /saveParams need a restart (RESTART_KEYS).
 - Caveat seen on hardware: an ESP without its own NVS "zbNet" re-forms the network even if the adapter NV holds one
   (CC2652 network 3a49 was replaced by a3a0); moving a radio between coordinators loses the network unless zbNet moves too.
 
