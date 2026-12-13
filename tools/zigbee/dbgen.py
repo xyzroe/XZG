@@ -256,6 +256,8 @@ def main():
     ap.add_argument("--upstream", help="library version string for index.json (default: git HEAD of --homed-src)")
     ap.add_argument("--implemented", help="file with handler names our firmware implements (one per line): reports the names the DB needs but the firmware lacks")
     ap.add_argument("--report-json", help="also write the report to this file")
+    ap.add_argument("--generated", help="timestamp for index.json (default: commit time of --homed-src HEAD, else SOURCE_DATE_EPOCH, else now) - keeps the output byte-identical for the same input")
+    ap.add_argument("--min-fw", help="minFw for index.json, YYYYMMDD (default: date of --generated)")
     ap.add_argument("--quiet", action="store_true", help="print only the summary")
     a = ap.parse_args()
 
@@ -374,8 +376,18 @@ def main():
     if not upstream and homed_root and os.path.isdir(os.path.join(homed_root, ".git")):
         import subprocess
         upstream = subprocess.run(["git", "rev-parse", "HEAD"], cwd=homed_root, capture_output=True, text=True).stdout.strip()
-    index = {"schema": SCHEMA, "upstream": upstream or "unknown", "generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-             "minFw": datetime.date.today().strftime("%Y%m%d"), "count": len(hashes), "h": ["%08x" % h for h in hashes]}
+    gen = a.generated
+    if not gen and homed_root and os.path.isdir(os.path.join(homed_root, ".git")):
+        import subprocess
+        ct = subprocess.run(["git", "log", "-1", "--format=%ct"], cwd=homed_root, capture_output=True, text=True).stdout.strip()
+        if ct.isdigit():
+            gen = datetime.datetime.fromtimestamp(int(ct), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not gen and os.environ.get("SOURCE_DATE_EPOCH", "").isdigit():
+        gen = datetime.datetime.fromtimestamp(int(os.environ["SOURCE_DATE_EPOCH"]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not gen:
+        gen = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    index = {"schema": SCHEMA, "upstream": upstream or "unknown", "generated": gen,
+             "minFw": a.min_fw or gen[:10].replace("-", ""), "count": len(hashes), "h": ["%08x" % h for h in hashes]}
     itext = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(out, "index.json"), "w", encoding="utf-8") as f:
         f.write(itext)
