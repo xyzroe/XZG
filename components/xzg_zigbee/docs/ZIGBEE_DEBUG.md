@@ -4,11 +4,11 @@
 Logs page (or `POST /saveParams` with `pageId=10&logStdout=on&logLevel=3&logUdpEn=on&logUdpHost=<host>&logUdpPort=6789`)
 starts the UDP sink at runtime, no reboot. Boot lines are buffered and sent once the network is up.
 
-Receiver: `tools/zigbee/logrecv.py` (python3, no deps) writes `~/xzg_development/logs/xzg-80-YYYYMMDD.log`,
+Receiver: `tools/logrecv.py` (python3, no deps) writes `~/xzg_development/logs/xzg-80-YYYYMMDD.log`,
 one local timestamp per line, files older than 7 days removed. Options: `--port --dir --prefix --src --days`.
-Permanent on macOS: copy `tools/zigbee/ua.xzg.logrecv.plist` to `~/Library/LaunchAgents/` (replace HOME_DIR),
+Permanent on macOS: copy `tools/ua.xzg.logrecv.plist` to `~/Library/LaunchAgents/` (replace HOME_DIR),
 `launchctl load ~/Library/LaunchAgents/ua.xzg.logrecv.plist`; stop with `launchctl unload ...`.
-Without launchd: `nohup tools/zigbee/logrecv.py >/dev/null 2>&1 &`.
+Without launchd: `nohup tools/logrecv.py >/dev/null 2>&1 &`.
 
 ## Zigbee trace (tag `zbtr`)
 Level without reflashing: `GET /api/zigbee/log` -> `{"level":1,"dropped":0}`;

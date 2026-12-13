@@ -109,8 +109,25 @@ Host tests need only a C compiler and a cJSON source tree (`managed_components/e
 sh host_test/run.sh        # codec, EZSP/ASH, groups, handlers, discovery goldens, library
 ```
 
-The scripts that exercise the library CI (`run_dbci.sh`, `run_libclient.sh`) need the XZG repository tools and
-homed-service-zigbee; they are skipped otherwise.
+`run_dbci.sh` and `run_libclient.sh` use the tools in `tools/` and need a clone of
+[u236/homed-service-zigbee](https://github.com/u236/homed-service-zigbee) (`HOMED_SRC`, default `~/scratch/homed-zigbee-src`)
+and of `u236/homed-common` (`HOMED_COMMON`); without the clone they print SKIP.
+
+## 📚 Device library and the `zigbee-db` branch
+
+The device descriptions come from HOMEd's `homed-service-zigbee` and are **not stored in the firmware**. The workflow
+`.github/workflows/zigbee-db.yml` (nightly, manual dispatch, push to `tools/**` / `handlers/**`) builds them with
+`tools/dbci.py` (`dbgen.py` + `check_handlers.py`, upstream pinned in `tools/upstream.env`) and publishes the result as
+static files to the orphan branch **`zigbee-db`** of this repository (target repo/branch are configurable, see
+[docs/ZIGBEE_LIBRARY.md](docs/ZIGBEE_LIBRARY.md)). The branch holds `v2/index.json` -> `v2/m/<manufacturer hash>.json` ->
+`v2/d/<content hash>.json` (`v1/` for older firmware), `meta.json`, `coverage.json`, `report.md`.
+
+The firmware downloads it on demand (setting `libUrl` / `zbLibUrl`, empty = generic devices only) from
+`https://raw.githubusercontent.com/<owner>/<repo>/zigbee-db` (no trailing slash; the repository must be public) and caches
+it. For local work: `sh tools/libserver.sh 8099` builds and serves the library, then `libUrl = http://<host>:8099`.
+
+Tools: `dbgen.py`, `dbci.py`, `check_handlers.py`, `libserver.py` / `libserver.sh` / `dbserve.py` (test server), `logrecv.py`
+(+ launchd plist, UDP debug log receiver), `upstream.env` (pin).
 
 ## 📄 License
 

@@ -166,7 +166,7 @@ Start: `zigbee_glue_start()` in `main.c` after network+MQTT start (like `bt_prox
 | Line | Scope | Owns (writes) |
 |---|---|---|
 | A | ZStack driver, tcp/uart transport, network start/permit, ZDO, interview, devdb, core task/queue | `components/xzg_zigbee/{transport,adapter,core}/*`, `src/zb_core.c`, `include/zb_adapter.h`, `include/zb_types.h` (additive) |
-| B | library client + `tools/zigbee/dbgen.py`, `tools/zigbee/dbserve.py`, CI workflow | `components/xzg_zigbee/library/*`, `include/zb_lib.h`, `tools/zigbee/*`, `.github/workflows/zigbee-db.yml` |
+| B | library client + `tools/dbgen.py`, `tools/dbserve.py`, CI workflow | `components/xzg_zigbee/library/*`, `include/zb_lib.h`, `tools/zigbee/*`, `.github/workflows/zigbee-db.yml` |
 | C | web page on mocks + REST/SSE glue | `websrc/html/zigbee.html`, `websrc/js/zigbee*.js`, `tools/web/mocks/zigbee*`, `components/xzg_zigbee/api/*`, nav entry; one-line hook in `main/api.c` |
 | D | properties/actions handlers, ZCL helpers, MQTT state/set/cmd | `components/xzg_zigbee/{handlers,zcl}/*`, `mqtt/zb_mqtt.c`, `include/zb_handlers.h`, `include/zb_mqtt.h`; one-line hook in `main/mqtt.c` |
 | E | HA discovery | `components/xzg_zigbee/mqtt/disc_ha.c`, `include/zb_disc.h` |

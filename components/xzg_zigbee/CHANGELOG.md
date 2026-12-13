@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Library tooling and CI moved into the component: `tools/` (dbgen, dbci, check_handlers, libserver, logrecv) and `.github/workflows/zigbee-db.yml`; `run_dbci.sh` / `run_libclient.sh` no longer need the host repository.
+
 ## 0.1.0
 
 - First standalone release of the component (extracted from XZG_esp-idf).

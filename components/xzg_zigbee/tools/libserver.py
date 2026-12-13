@@ -6,8 +6,8 @@ and fetches <zbLibUrl>/v2/index.json -> v2/m/<manufacturer>.json -> v2/d/<conten
 the v2 client reads <zbLibUrl>/v1/index.json and v1/<hash>.json. A dbgen.py/dbci.py output has both, so
 one server feeds old and new devices during the transition (docs/ZIGBEE_LIBRARY.md).
 
-  python3 tools/zigbee/dbgen.py --out /tmp/zbdb
-  python3 tools/zigbee/libserver.py --dir /tmp/zbdb --port 8099
+  python3 tools/dbgen.py --out /tmp/zbdb
+  python3 tools/libserver.py --dir /tmp/zbdb --port 8099
   curl -i http://127.0.0.1:8099/v2/index.json                           -> 200 + ETag
   curl -i -H 'If-None-Match: "<etag>"' http://127.0.0.1:8099/v1/index.json   -> 304
 

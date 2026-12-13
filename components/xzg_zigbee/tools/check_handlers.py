@@ -2,10 +2,10 @@
 """check_handlers.py - which property/action handler names of the device library the firmware lacks.
 
 Reads the handler tables (zb_props_*[] / zb_actions_*[] = { { "name", fn, ... }, ... }) straight from
-components/xzg_zigbee/handlers/*.c and every <db>/v1/<hash>.json ("p"/"a" lists, docs/ZIGBEE_LIBRARY.md),
+handlers/*.c and every <db>/v1/<hash>.json ("p"/"a" lists, docs/ZIGBEE_LIBRARY.md),
 and prints the unsupported names with the number of descriptions that use them (coverage estimate).
 
-  check_handlers.py --db <dir with v1/> [--handlers components/xzg_zigbee/handlers] [--json out.json] [--md]
+  check_handlers.py --db <dir with v1/> [--handlers handlers] [--json out.json] [--md]
 Exit code 0 always (coverage is informational); --fail-below N exits 1 if model coverage < N %.
 """
 import argparse, glob, json, os, re, sys
@@ -58,7 +58,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--db", required=True)
-    ap.add_argument("--handlers", default=os.path.join(here, "..", "..", "components", "xzg_zigbee", "handlers"))
+    ap.add_argument("--handlers", default=os.path.join(here, "..", "handlers"))
     ap.add_argument("--json")
     ap.add_argument("--md", action="store_true", help="markdown instead of plain text")
     ap.add_argument("--fail-below", type=float)

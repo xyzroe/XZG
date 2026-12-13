@@ -135,7 +135,7 @@ def main():
     ap.add_argument("--common", help="clone of u236/homed-common (expose.json); default: <upstream>/../homed-common")
     ap.add_argument("--out", required=True)
     ap.add_argument("--prev", help="previous build to diff against (default: current content of --out)")
-    ap.add_argument("--handlers", default=os.path.join(HERE, "..", "..", "components", "xzg_zigbee", "handlers"))
+    ap.add_argument("--handlers", default=os.path.join(HERE, "..", "handlers"))
     ap.add_argument("--max-drop", type=float, default=20.0, help="fail if the model count drops by more than this %%")
     a = ap.parse_args()
 

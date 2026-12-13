@@ -1,3 +1,5 @@
+# TEMPORARY monorepo twin of components/xzg_zigbee/.github/workflows/zigbee-db.yml (GitHub only runs workflows
+# from the repo root). Same steps with the component path prefix; REMOVE at the git subtree split.
 # Zigbee device library: build from HOMEd (u236/homed-service-zigbee) and publish as static files
 # (v2: <libUrl>/v2/index.json -> v2/m/<manufacturer>.json -> v2/d/<content>.json; v1/index.json + v1/<hash>.json
 # for firmware before the v2 client) to a branch (default: zigbee-db of this repo).
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       upstream_ref:
-        description: "homed-service-zigbee sha/branch ('' = pinned sha from tools/zigbee/upstream.env, 'branch' = HOMED_ZIGBEE_BRANCH head)"
+        description: "homed-service-zigbee sha/branch ('' = pinned sha from components/xzg_zigbee/tools/upstream.env, 'branch' = HOMED_ZIGBEE_BRANCH head)"
         default: ""
       target_repo:
         description: "owner/repo to publish to ('' = this repo, or repository variable ZIGBEE_DB_REPO)"
@@ -24,9 +26,11 @@ on:
         default: true
   push:
     paths:
-      - "tools/zigbee/**"
+      - "components/xzg_zigbee/tools/**"
       - "components/xzg_zigbee/handlers/**"
+      - "components/xzg_zigbee/host_test/run_dbci.sh"
       - ".github/workflows/zigbee-db.yml"
+      - "components/xzg_zigbee/.github/workflows/zigbee-db.yml"
 
 permissions:
   contents: write
@@ -51,7 +55,7 @@ jobs:
       - name: Resolve upstream refs
         id: ref
         run: |
-          . xzg/tools/zigbee/upstream.env
+          . xzg/components/xzg_zigbee/tools/upstream.env
           REF="${{ inputs.upstream_ref }}"
           if [ -z "$REF" ] && [ "${{ github.event_name }}" = schedule ] && [ "${{ vars.ZIGBEE_DB_TRACK }}" = branch ]; then REF=branch; fi
           [ "$REF" = branch ] && REF="$HOMED_ZIGBEE_BRANCH"
@@ -87,11 +91,11 @@ jobs:
         id: build
         run: |
           set +e
-          python3 xzg/tools/zigbee/dbci.py --upstream homed-service-zigbee --common homed-common --out out --prev prev
+          python3 xzg/components/xzg_zigbee/tools/dbci.py --upstream homed-service-zigbee --common homed-common --out out --prev prev
           rc=$?
           set -e
           cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
-          python3 xzg/tools/zigbee/check_handlers.py --db out > out/unsupported.txt
+          python3 xzg/components/xzg_zigbee/tools/check_handlers.py --db out > out/unsupported.txt
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           exit $rc
 

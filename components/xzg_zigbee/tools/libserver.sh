@@ -1,6 +1,6 @@
 #!/bin/sh
 # Local test server for the zigbee device library: builds the library when needed and serves it.
-# Usage: tools/zigbee/libserver.sh [port] [out-dir] [libserver.py options]   (default 8099 /tmp/zbdb)
+# Usage: tools/libserver.sh [port] [out-dir] [libserver.py options]   (default 8099 /tmp/zbdb)
 DIR=$(cd "$(dirname "$0")" && pwd)
 PORT=$1
 OUT=$2
