@@ -20,7 +20,16 @@ const rd = (p) => fs.readFileSync(path.join(root, p));
 // device switcher (dev only): any gateway by alias/IP, or virtual data from tools/web/mock-fixtures.json
 //   http://localhost:3000/?dev=89 | ?dev=192.168.168.5 | ?dev=mock-full (full|minimal|degraded|s3)  - sticky via the dxdev cookie
 const ALIAS = { 82: "192.168.168.82", 86: "192.168.168.86", 87: "192.168.168.87", 88: "192.168.168.88", 89: "192.168.168.89" };
-const fixtures = () => JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "mock-fixtures.json")));
+// a fixture with "extends" = another fixture whose root is overridden by "root" (keys set to null are removed)
+const fixtures = () => {
+  const all = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "mock-fixtures.json")));
+  for (const [k, f] of Object.entries(all)) if (f.extends && all[f.extends]) {
+    const root = Object.assign({}, all[f.extends].root, f.root);
+    for (const n in root) if (root[n] === null) delete root[n];
+    all[k] = Object.assign({}, all[f.extends], { root });
+  }
+  return all;
+};
 function pick(req) {
   const m = /(?:^|; )dxdev=([^;]+)/.exec(req.headers.cookie || ""), v = m ? decodeURIComponent(m[1]) : "";
   if (v.startsWith("mock-")) return { mock: v.slice(5), host: device };
@@ -31,7 +40,7 @@ function mockSse(res, name) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
   res.write("retry: 2000\n: connected\n\n");
   if (name.startsWith("zigbee")) zigbeeMock.attachSse(res); // + zb_status/zb_device/zb_state/zb_event/zb_permit
-  const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
+  const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ ...(fixtures()[name]?.root || {}), uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
   const t0 = Date.now(); res.on("close", () => clearInterval(t));
 }
 const devSnippet = `<script>fetch("/__devices").then(r=>r.json()).then(d=>{const c=/(?:^|; )dxdev=([^;]+)/.exec(document.cookie),s=document.createElement("select");s.style.cssText="position:fixed;left:6px;bottom:6px;z-index:99999;opacity:.75;font-size:11px";s.innerHTML=d.map(x=>'<option value="'+x.id+'">'+x.id+' '+x.name+'</option>').join("");s.value=c?decodeURIComponent(c[1]):"";s.onchange=()=>{location.href="/?dev="+s.value};document.body.appendChild(s)})</script>`;
