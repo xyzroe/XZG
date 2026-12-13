@@ -1,0 +1,17 @@
+version: "0.1.0"
+description: "Local Zigbee coordinator for ESP32 / ESP32-S3: Z-Stack and EZSP radios over UART or TCP, device interview, ZCL handlers, MQTT with Home Assistant and HOMEd discovery, REST API"
+url: "https://github.com/xyzroe/xzg_zigbee"
+repository: "https://github.com/xyzroe/xzg_zigbee.git"
+documentation: "https://github.com/xyzroe/xzg_zigbee/blob/main/README.md"
+issues: "https://github.com/xyzroe/xzg_zigbee/issues"
+license: "GPL-3.0-only"
+tags: ["zigbee", "coordinator", "zstack", "ezsp", "mqtt", "homeassistant", "homed"]
+targets: ["esp32", "esp32s3"]
+dependencies:
+  idf: ">=6.1.0"
+  espressif/cjson: "^1.7.19"
+files:
+  exclude:
+    - "host_test/**/*"
+    - ".github/**/*"
+    - "examples/**/build/**/*"

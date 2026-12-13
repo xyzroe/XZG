@@ -1,0 +1,11 @@
+build/
+build-*/
+host_test/build/
+host_test/*.dSYM/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+__pycache__/
+*.pyc
+.DS_Store
