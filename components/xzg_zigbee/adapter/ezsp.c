@@ -241,7 +241,7 @@ static void on_handler(const ash_frame_t *f)
         e.type = ZB_EVT_APS_RX;
         e.status = d[0] >= 2 && d[0] <= 5; // 1 = multicast / broadcast addressed
         zb_trace_ev("zcl rx %04x ep %u->%u cl %04x lqi %u %s cmd %02x len %u", e.nwk, e.src_ep, e.dst_ep, e.cluster, e.lqi,
-                    ml >= 3 && (m[1] & 1) ? "spec" : "glob", ml >= 3 ? m[1 + ((m[1] & 4) ? 3 : 1) + 1] : 0xFF, ml);
+                    ml >= 3 && (m[0] & 1) ? "spec" : "glob", ml >= 5 ? m[(m[0] & 4) ? 4 : 2] : 0xFF, ml);
         post_data(&e, m, ml);
         break;
     }
@@ -430,10 +430,10 @@ static esp_err_t add_endpoint(uint8_t ep, uint16_t profile, uint16_t device, con
     p = mt_put16(p, profile);
     p = mt_put16(p, device);
     *p++ = 0; // app flags
-    *p++ = n_in;
+    *p++ = n_in; // counts first, then both lists (homed ezspRegisterEndpointStruct)
+    *p++ = n_out;
     for (uint8_t i = 0; i < n_in; i++)
         p = mt_put16(p, in[i]);
-    *p++ = n_out;
     for (uint8_t i = 0; i < n_out; i++)
         p = mt_put16(p, out[i]);
     return req_st(EZSP_ID_REGISTER_ENDPOINT, d, (uint16_t)(p - d), SREQ_TIMEOUT);
@@ -475,7 +475,8 @@ static void ncp_setup(void)
     uint8_t conc[] = {0x01, 0xF9, 0xFF, 5, 0, 60, 0, 3, 1, 0}; // HIGH_RAM concentrator (homed values)
     req_st(EZSP_ID_SET_CONCENTRATOR, conc, sizeof(conc), SREQ_TIMEOUT);
     const uint8_t one = 1;
-    req_st(EZSP_ID_SET_SOURCE_ROUTE_DISCOVERY_MODE, &one, 1, SREQ_TIMEOUT);
+    ash_frame_t rf; // reply = remaining time (uint32), not a status: homed does not check it
+    req(EZSP_ID_SET_SOURCE_ROUTE_DISCOVERY_MODE, &one, 1, &rf);
     // ep 1: HA gateway; in: basic, identify, time, ota, 0x0501; out: common client clusters (as zstack.c)
     static const uint16_t in[] = {0x0000, 0x0003, 0x000A, 0x0019, 0x0501};
     static const uint16_t out[] = {0x0000, 0x0001, 0x0003, 0x0004, 0x0005, 0x0006, 0x0008, 0x0020, 0x0101, 0x0102, 0x0201,
@@ -577,8 +578,11 @@ static esp_err_t form_net(const zb_network_cfg_t *n)
                               SEC_HAVE_NETWORK_KEY);
     ZB_LOGW(TAG, "forming new network: channel %u pan %04x", n->channel, n->pan_id);
     if (req(EZSP_ID_NETWORK_STATUS, NULL, 0, &f) == ESP_OK && ezsp_status(&f) == 0x02) { // 0x02 = joined
-        req_st(EZSP_ID_LEAVE_NETWORK, opts, z.ver < 14 ? 0 : 1, SREQ_TIMEOUT);
-        zb_sleep(200);
+        z.stack_status = 0; // leave, then wait for stackStatusHandler (homed: NETWORK_DOWN before forming)
+        if (req_st(EZSP_ID_LEAVE_NETWORK, opts, z.ver < 14 ? 0 : 1, SREQ_TIMEOUT) == ESP_OK)
+            for (int i = 0; i < 100 && z.stack_status != STACK_DOWN; i++)
+                zb_sleep(50);
+        ZB_LOGI(TAG, "left old network: stack status 0x%02x", z.stack_status);
     }
     req_st(EZSP_ID_CLEAR_KEY_TABLE, NULL, 0, SREQ_TIMEOUT);
     req(EZSP_ID_CLEAR_TRANSIENT_LINK_KEYS, NULL, 0, &f);
