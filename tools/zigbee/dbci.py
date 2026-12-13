@@ -5,7 +5,8 @@
 
 Runs dbgen.py on the pinned upstream checkout, compares with the previous build (default: what is
 already in --out), and writes into --out (replacing it):
-  v1/index.json, v1/<hash>.json  - served as <libUrl>/v1/... (unchanged client contract)
+  v1/index.json, v1/<hash>.json  - served as <libUrl>/v1/... (firmware before the v2 client)
+  v2/index.json, v2/m/, v2/d/    - manufacturer chain (root -> manufacturer -> description), current client
   meta.json                      - schema, upstream sha, model count, generated (upstream commit time), sizes
   report.md                      - new/changed/removed models, unknown handler names, unconvertible models,
                                    firmware handler coverage (check_handlers.py), size statistics
@@ -20,7 +21,59 @@ import check_handlers  # noqa: E402
 
 SCHEMA = 1
 MAX_DESC = 32 * 1024     # zb_lib.h ZB_LIB_MAX_DESC
-MAX_INDEX = 64 * 1024    # zb_lib.h ZB_LIB_MAX_INDEX
+MAX_INDEX = 64 * 1024    # v1 index.json (old firmware)
+MAX_ROOT = 8 * 1024      # zb_lib.h ZB_LIB_MAX_ROOT  (v2/index.json)
+MAX_MANUF = 12 * 1024    # zb_lib.h ZB_LIB_MAX_MANUF (v2/m/<hash>.json)
+SCHEMA2 = 2
+
+
+def v2_check(stage, prev):
+    """-> (errors, stats) of <stage>/v2 (manufacturer chain) against itself and the previous build"""
+    v2, err = os.path.join(stage, "v2"), []
+    try:
+        root = json.load(open(os.path.join(v2, "index.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return ["v2/index.json missing or invalid"], {}
+    try:
+        proot = json.load(open(os.path.join(prev or "", "v2", "index.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        proot = None
+    if root.get("s") != SCHEMA2:
+        err.append("v2 root schema %r != %d" % (root.get("s"), SCHEMA2))
+    if proot and proot.get("s") != root.get("s"):
+        err.append("v2 schema changed %r -> %r (client compatibility)" % (proot.get("s"), root.get("s")))
+    rsize = os.path.getsize(os.path.join(v2, "index.json"))
+    if rsize > MAX_ROOT:
+        err.append("v2/index.json over %d bytes" % MAX_ROOT)
+    m = root.get("m", "")
+    pre = [m[i:i + 6] for i in range(0, len(m), 6)]
+    mfiles = sorted(glob.glob(os.path.join(v2, "m", "*.json")))
+    dfiles = set(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(v2, "d", "*.json")))
+    if pre != sorted(set(pre)) or set(pre) != set(os.path.basename(f)[:6] for f in mfiles) or root.get("n") != len(mfiles):
+        err.append("v2 root does not match v2/m/*.json")
+    used, msizes, models = set(), [], 0
+    for f in mfiles:
+        msizes.append(os.path.getsize(f))
+        if msizes[-1] > MAX_MANUF:
+            err.append("%s over %d bytes" % (os.path.basename(f), MAX_MANUF))
+        g = json.load(open(f, encoding="utf-8"))
+        if set(g) != {"n", "l"} or not g["l"]:
+            err.append("%s: bad manufacturer file" % os.path.basename(f))
+            continue
+        models += len(g["l"])
+        for model, ch in g["l"].items():
+            if ch not in dfiles:
+                err.append("%s: %s -> %s.json missing" % (os.path.basename(f), model or "*", ch))
+            used.add(ch)
+    if root.get("c") != models:
+        err.append("v2 root count %r != %d models in v2/m" % (root.get("c"), models))
+    if dfiles - used:
+        err.append("v2/d: %d unreferenced files" % len(dfiles - used))
+    dsizes = [os.path.getsize(os.path.join(v2, "d", h + ".json")) for h in sorted(dfiles)]
+    err += ["v2/d/%s.json over %d bytes" % (h, MAX_DESC) for h, n in zip(sorted(dfiles), dsizes) if n > MAX_DESC]
+    st = {"root": rsize, "manufacturers": len(mfiles), "m_avg": sum(msizes) // max(1, len(msizes)), "m_max": max(msizes or [0]),
+          "descriptions": len(dfiles), "d_max": max(dsizes or [0]), "total": rsize + sum(msizes) + sum(dsizes)}
+    return err, st
 DESC_KEYS = {"s", "m", "n", "d", "v", "e", "p", "a", "b", "r", "o", "multi", "poll", "ep"}
 
 
@@ -109,6 +162,8 @@ def main():
 
         stage_v1 = os.path.join(stage, "v1")
         err = regressions(index, files, stage_v1, prev_index, a.max_drop)
+        err2, v2 = v2_check(stage, a.prev if a.prev is not None else a.out)
+        err += err2
         cov = check_handlers.check(stage, check_handlers.firmware_names(a.handlers))
 
         sizes = [os.path.getsize(os.path.join(stage_v1, h + ".json")) for h in files]
@@ -119,7 +174,7 @@ def main():
         meta = {"schema": SCHEMA, "upstream": {"repo": "u236/homed-service-zigbee", "sha": sha},
                 "common": {"repo": "u236/homed-common", "sha": csha or "none"},
                 "generated": index["generated"], "minFw": index["minFw"], "models": index["count"],
-                "bytes": {"index": isize, "total": sum(sizes) + isize, "max": max(sizes), "avg": sum(sizes) // len(sizes)},
+                "v2": dict(v2, schema=SCHEMA2), "bytes": {"index": isize, "total": sum(sizes) + isize, "max": max(sizes), "avg": sum(sizes) // len(sizes)},
                 "coverage": {"descriptions": cov["descriptions"], "fully_supported": cov["fully_supported"]}}
 
         unknown = []
@@ -134,6 +189,8 @@ def main():
               "| models (descriptions) | %d (from %d records, %d files) |" % (index["count"], st["records"], st["files"]),
               "| exact / wildcard | %d / %d |" % (st["exact"], sum(st["wildcard"].values())),
               "| sizes | total %d B, index %d B, max file %d B, average %d B (limits %d / %d) |" % (meta["bytes"]["total"], isize, meta["bytes"]["max"], meta["bytes"]["avg"], MAX_DESC, MAX_INDEX),
+              "| v2 (manufacturer chain, schema %d) | root %d B, %d manufacturer files avg %d B / max %d B, %d unique descriptions max %d B, total %d B (limits %d / %d / %d) |" % (
+                  SCHEMA2, v2.get("root", 0), v2.get("manufacturers", 0), v2.get("m_avg", 0), v2.get("m_max", 0), v2.get("descriptions", 0), v2.get("d_max", 0), v2.get("total", 0), MAX_ROOT, MAX_MANUF, MAX_DESC),
               "| vs previous build | %d new, %d changed, %d removed%s |" % (len(new), len(changed), len(gone), "" if prev_index else " (no previous build)"),
               "| schema regressions | %s |" % (len(err) or "none"), ""]
         if err:
@@ -145,11 +202,12 @@ def main():
                check_handlers.markdown(cov), ""]
 
         if os.path.isdir(a.out):
-            for x in ("v1", "meta.json", "report.md", "coverage.json"):
+            for x in ("v1", "v2", "meta.json", "report.md", "coverage.json"):
                 p = os.path.join(a.out, x)
                 shutil.rmtree(p) if os.path.isdir(p) else (os.remove(p) if os.path.exists(p) else None)
         os.makedirs(a.out, exist_ok=True)
         shutil.copytree(stage_v1, os.path.join(a.out, "v1"))
+        shutil.copytree(os.path.join(stage, "v2"), os.path.join(a.out, "v2"))
         with open(os.path.join(a.out, "meta.json"), "w", encoding="utf-8") as f:
             json.dump(meta, f, indent=1, sort_keys=True)
             f.write("\n")

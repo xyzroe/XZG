@@ -7,6 +7,7 @@ Input:  HOMEd ZigBee "database" (deploy/data/usr/share/homed-zigbee/*.json):
           "options": {...}, "endpointId": 1 | [1, 2]} ] }
 Output: <out>/v1/<hash>.json  - one description per manufacturer+model (docs/ZIGBEE_INTERFACES.md 3.1)
         <out>/v1/index.json   - {"schema":1,"upstream":..,"generated":..,"minFw":..,"count":N,"h":[...]}
+        <out>/v2/...          - manufacturer chain (root -> manufacturer -> description), see write_v2()
         report on stdout (markdown; --report-json for the machine readable form)
 
 Hash = FNV-1a 32 over lower(manufacturer) + 0x1f + model (D4).  An empty part is a wildcard:
@@ -27,7 +28,9 @@ import os
 import re
 import sys
 
-SCHEMA = 1
+SCHEMA = 1                      # v1: index.json + <hash>.json (kept for firmware before the v2 client)
+SCHEMA2 = 2                     # v2: manufacturer chain, see write_v2()
+ROOT_HEX = 6                    # v2 root: 24-bit manufacturer hash prefixes (a filter; false positive = one 404)
 MANUF_MAX = MODEL_MAX = 32      # zb_types.h manuf[33]/model[33]
 NAME_MAX = 30                   # ZB_LIB_NAME_MAX
 DESC_MAX = 16 * 1024            # ZB_LIB_MAX_DESC
@@ -50,6 +53,58 @@ def fnv(text):
 
 def lib_hash(manuf, model):
     return fnv("%s\x1f%s" % (manuf.lower(), model))
+
+
+def manuf_hash(manuf):
+    return fnv(manuf.lower())
+
+
+def write_v2(base, entries, head):
+    """v2 = three small levels instead of one index of every model (docs/ZIGBEE_LIBRARY.md "Format v2"):
+    v2/index.json        {"s":2,"u":upstream,"g":generated,"f":minFw,"c":<descriptions>,"n":<manufacturers>,
+                          "m":"<hex6><hex6>..."}  sorted 24-bit prefixes of fnv(lower(manufacturer)); "" = wildcard group
+    v2/m/<hex8>.json     {"n":"<manufacturer>","l":{"<model>":"<content hash>",...}}  "" model = any model of it;
+                         the wildcard group (manufacturer "") lists models valid for any manufacturer
+    v2/d/<hex8>.json     description without s/m/n (identity comes from the chain), named by fnv(text):
+                         content-addressed, shared by every model with the same description, never changes."""
+    out = os.path.join(base, "v2")
+    for sub in ("m", "d"):
+        os.makedirs(os.path.join(out, sub), exist_ok=True)
+        for old in glob.glob(os.path.join(out, sub, "*.json")):
+            os.remove(old)
+    groups, texts, names = {}, {}, {}
+    for h in sorted(entries):
+        (manuf, model, _), desc = entries[h][0], entries[h][1]
+        body = {k: v for k, v in desc.items() if k not in ("s", "m", "n")}
+        text = json.dumps(body, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        ch = fnv(text)
+        if texts.setdefault(ch, text) != text:
+            sys.exit("v2: content hash collision %08x" % ch)
+        mh = manuf_hash(manuf or "")
+        if names.setdefault(mh, (manuf or "").lower()) != (manuf or "").lower():
+            sys.exit("v2: manufacturer hash collision %08x %s / %s" % (mh, names[mh], manuf))
+        g = groups.setdefault(mh, {"n": manuf or "", "l": {}})
+        g["l"][model or ""] = "%08x" % ch
+    sizes = {"m": [], "d": []}
+    for ch, text in texts.items():
+        raw = text.encode("utf-8")
+        sizes["d"].append(len(raw))
+        with open(os.path.join(out, "d", "%08x.json" % ch), "wb") as f:
+            f.write(raw)
+    for mh, g in groups.items():
+        raw = json.dumps({"n": g["n"], "l": dict(sorted(g["l"].items()))}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        sizes["m"].append(len(raw))
+        with open(os.path.join(out, "m", "%08x.json" % mh), "wb") as f:
+            f.write(raw)
+    pre = sorted(set(("%08x" % mh)[:ROOT_HEX] for mh in groups))
+    root = {"s": SCHEMA2, "u": head["upstream"], "g": head["generated"], "f": head["minFw"], "c": len(entries),
+            "n": len(groups), "m": "".join(pre)}
+    rtext = json.dumps(root, separators=(",", ":"))
+    with open(os.path.join(out, "index.json"), "w", encoding="utf-8") as f:
+        f.write(rtext)
+    return {"root": len(rtext), "manufacturers": len(groups), "m_max": max(sizes["m"]), "m_avg": sum(sizes["m"]) // len(sizes["m"]),
+            "m_total": sum(sizes["m"]), "d_files": len(texts), "d_max": max(sizes["d"]), "d_total": sum(sizes["d"]),
+            "total": len(rtext) + sum(sizes["m"]) + sum(sizes["d"])}
 
 
 def identity(key, model):
@@ -391,14 +446,15 @@ def main():
     itext = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(out, "index.json"), "w", encoding="utf-8") as f:
         f.write(itext)
+    v2 = write_v2(a.out, entries, index)
 
     report = {"homed_src": homed_root, "handlers_known": homed.ok, "tables": {"bindings": sorted(homed.bind), "reportings": sorted(homed.rep)},
-              "expose_meta": len(expose_meta), "index": index, "stats": st, "missing_in_firmware": missing}
+              "expose_meta": len(expose_meta), "index": index, "v2": v2, "stats": st, "missing_in_firmware": missing}
     if a.report_json:
         with open(a.report_json, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=1, ensure_ascii=False)
     if a.quiet:
-        print("dbgen: %d descriptions from %d records in %d files, index %d bytes, max file %d bytes" % (st["descriptions"], st["records"], st["files"], len(itext.encode("utf-8")), st["size_max"]))
+        print("dbgen: %d descriptions from %d records in %d files, index %d bytes, max file %d bytes; v2: root %d B, %d manufacturer files (avg %d B, max %d B), %d unique descriptions, total %d B" % (st["descriptions"], st["records"], st["files"], len(itext.encode("utf-8")), st["size_max"], v2["root"], v2["manufacturers"], v2["m_avg"], v2["m_max"], v2["d_files"], v2["total"]))
         return 0
     print("# dbgen report\n")
     print("| | |\n|---|---|")
@@ -412,6 +468,9 @@ def main():
     for item in sorted(set("%s/%s (%s)" % (s["manufacturer"], s["model"] or "*", s["reason"]) for s in st["skipped"])):
         print("|   %s | |" % item)
     print("| index.json | %d bytes, %d hashes |" % (len(itext.encode("utf-8")), len(hashes)))
+    print("| v2 root index.json | %d bytes, %d manufacturers |" % (v2["root"], v2["manufacturers"]))
+    print("| v2/m/*.json | avg %d bytes, max %d bytes, %d total |" % (v2["m_avg"], v2["m_max"], v2["m_total"]))
+    print("| v2/d/*.json (content-addressed) | %d files, max %d bytes, %d total; v2 total %d bytes |" % (v2["d_files"], v2["d_max"], v2["d_total"], v2["total"]))
     print("| /v1/*.json | %d bytes total, %d bytes max, %d over %d KB |" % (st["size_total"], st["size_max"], len(st["oversize"]), DESC_MAX // 1024))
     for item in st["oversize"]:
         print("|   oversized %s | |" % item)
