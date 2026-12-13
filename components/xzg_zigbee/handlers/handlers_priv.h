@@ -1,5 +1,5 @@
 #pragma once
-// Internal helpers shared by handlers/*.c (line D)
+// Internal helpers shared by handlers/*.c
 #include <stdbool.h>
 #include <stdint.h>
 #include "cJSON.h"

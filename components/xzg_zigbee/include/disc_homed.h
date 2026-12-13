@@ -1,5 +1,5 @@
 #pragma once
-// HOMEd discovery for the local Zigbee coordinator (stage 6, mqtt/disc_homed.c), docs/ZIGBEE_INTERFACES.md §5.
+// HOMEd discovery for the local Zigbee coordinator , docs/ZIGBEE_INTERFACES.md §5.
 //
 // Config-only: one retained device definition per Zigbee device on <<homedPrefix>>/custom/zb_<ieee>
 // (HOMEd Custom >= 2.2.0, "device definitions from retained service topic"). The definition only DESCRIBES

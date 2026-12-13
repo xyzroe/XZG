@@ -1,4 +1,4 @@
-// Host test: HOMEd Custom device definitions (mqtt/disc_homed.c). Run with tests/zigbee/run_homed.sh
+// Host test: HOMEd Custom device definitions (mqtt/disc_homed.c). Run with host_test/run_homed.sh
 // Golden files in homed/: real library descriptions of the two test devices and the definitions we publish.
 #include <stdio.h>
 #include <stdlib.h>
@@ -77,7 +77,7 @@ static zb_device_t *mk(const char *ieee_s, const char *name, const char *manuf, 
     if (desc_file)
     {
         char path[256];
-        snprintf(path, sizeof(path), "tests/zigbee/homed/%s", desc_file);
+        snprintf(path, sizeof(path), "host_test/homed/%s", desc_file);
         char *js = slurp(path);
         d->desc = zb_fmt_desc_parse(js, strlen(js), manuf, model, &(int){0});
         free(js);
@@ -112,7 +112,7 @@ static char *def_str(const zb_device_t *d)
 static void golden(const char *name, const zb_device_t *d)
 {
     char path[256];
-    snprintf(path, sizeof(path), "tests/zigbee/homed/golden_%s.json", name);
+    snprintf(path, sizeof(path), "host_test/homed/golden_%s.json", name);
     char *want = slurp(path), *got = def_str(d);
     CHECK(got && want && !strcmp(got, want));
     free(want); free(got);
@@ -121,7 +121,7 @@ static void golden(const char *name, const zb_device_t *d)
 static void dump(const char *name, const zb_device_t *d)
 {
     char path[256];
-    snprintf(path, sizeof(path), "tests/zigbee/homed/golden_%s.json", name);
+    snprintf(path, sizeof(path), "host_test/homed/golden_%s.json", name);
     char *got = def_str(d);
     FILE *f = fopen(path, "w");
     fputs(got, f); fclose(f);

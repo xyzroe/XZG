@@ -1,5 +1,5 @@
 // Host tool: validate a dbgen.py output directory with the real parser.
-// Usage: checkdb <dir with index.json and <hash>.json>   (tests/zigbee/run.sh runs it when ZBDB=<dir>/v1 is set)
+// Usage: checkdb <dir with index.json and <hash>.json>   (host_test/run.sh runs it when ZBDB=<dir>/v1 is set)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

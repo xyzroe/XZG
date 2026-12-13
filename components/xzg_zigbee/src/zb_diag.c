@@ -1,4 +1,4 @@
-// Diagnostics and network map (stage 4): Mgmt_Lqi_req / Mgmt_Bind_req walks, ZDO bind/unbind, ZCL read/configure
+// Diagnostics and network map : Mgmt_Lqi_req / Mgmt_Bind_req walks, ZDO bind/unbind, ZCL read/configure
 // reporting. All requests are sequential (one outstanding ZDO request at a time) and run in the zb_core task.
 // Results are cached in RAM (PSRAM via cJSON) and served by the REST API (/api/zigbee/map, /api/zigbee/diag).
 #include <stdio.h>

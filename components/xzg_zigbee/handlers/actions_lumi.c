@@ -1,4 +1,4 @@
-// LUMI actions (basic set, homed actions/lumi.cpp), line D
+// LUMI actions (basic set, homed actions/lumi.cpp)
 #include <math.h>
 #include <string.h>
 #include "handlers_priv.h"

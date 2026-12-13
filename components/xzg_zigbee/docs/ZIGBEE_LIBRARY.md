@@ -38,7 +38,7 @@ options and user options.
 
 ## Tests
 
-`tests/zigbee/test_handlers.c`: `test_lumi_motion_golden` (real Aqara RTCGQ01LM frame, occupancy reset via timer),
+`host_test/test_handlers.c`: `test_lumi_motion_golden` (real Aqara RTCGQ01LM frame, occupancy reset via timer),
 `test_generic_options` (vibration reset with per-endpoint timeout, `lumiData`/`warning` mappings, restore,
 S60 voltage golden frame with description divider vs user `acVoltageDivider_1`).
 
@@ -72,8 +72,8 @@ The library is built from HOMEd (`u236/homed-service-zigbee` + `u236/homed-commo
   `GITHUB_TOKEN` is used. A commit is made only when `v1/`, `meta.json` or `coverage.json` change.
 * **Local run / test:** `python3 tools/zigbee/dbci.py --upstream ~/scratch/homed-zigbee-src --common ~/scratch/homed-common --out ~/xzg_development/zigbee-db-local`,
   then `python3 tools/zigbee/libserver.py --dir ~/xzg_development/zigbee-db-local` (zbLibUrl = `http://<host>:8099`).
-  Host tests: `tests/zigbee/run_dbci.sh` (determinism, diff, v1/v2 regression exit code) and `tests/zigbee/run_libclient.sh`
-  (the C client against libserver: cold cache <= 7 requests for 4 devices, warm cache 1 request), both in `tests/zigbee/run.sh`.
+  Host tests: `host_test/run_dbci.sh` (determinism, diff, v1/v2 regression exit code) and `host_test/run_libclient.sh`
+  (the C client against libserver: cold cache <= 7 requests for 4 devices, warm cache 1 request), both in `host_test/run.sh`.
 
 Build of d3a3898 (2026-12-12): 1215 descriptions from 636 records / 21 files (261 exact, 954 wildcard).
 v1: index 13504 B, total 1.32 MB, max file 28561 B, average 1078 B. **v2: root 4896 B, 796 manufacturer files (average 59 B,
@@ -85,7 +85,7 @@ descriptions (top gaps: tuyaCoverMotor 71, tuyaDailyThermostatProgram 39, switch
 `XZG_esp-idf` is private, so `raw.githubusercontent.com` needs a token there; the device must use a public repo.
 1. Create `xyzroe/xzg` (public). Either publish there from this repo (fine-grained PAT with Contents write on
    `xyzroe/xzg` as secret `ZIGBEE_DB_TOKEN`, repository variable `ZIGBEE_DB_REPO=xyzroe/xzg`) or copy
-   `tools/zigbee/{dbgen,dbci,check_handlers}.py`, `upstream.env`, `tests/zigbee/run_dbci.sh` and the workflow there
+   `tools/zigbee/{dbgen,dbci,check_handlers}.py`, `upstream.env`, `host_test/run_dbci.sh` and the workflow there
    (then also check out XZG_esp-idf's `components/xzg_zigbee/handlers` or pass `--handlers`).
 2. Run the workflow once with `workflow_dispatch` (creates branch `zigbee-db`).
 3. Device setting `zbLibUrl = https://raw.githubusercontent.com/xyzroe/xzg/zigbee-db` (no trailing slash, max 127

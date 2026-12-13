@@ -72,7 +72,9 @@ bool zb_kv_set(const char *key, const void *buf, size_t len)
     nvs_close(h);
     return e == ESP_OK;
 }
-const char *zb_fs_root(void) { return "/fs_data/zb"; }
+static const char *s_root = "/zigbee";
+void zb_port_set_root(const char *r) { s_root = r ? r : "/zigbee"; } // r must stay valid (string literal / static)
+const char *zb_fs_root(void) { return s_root; }
 
 void zb_log(char lvl, const char *tag, const char *fmt, ...)
 {

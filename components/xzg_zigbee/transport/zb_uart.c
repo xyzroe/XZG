@@ -1,4 +1,4 @@
-// Local UART transport (skeleton, stage 2): pins are configured by the glue (UartConfig) before open().
+// Local UART transport (skeleton): pins are configured by the glue (UartConfig) before open().
 #include "driver/uart.h"
 #include "zb_port.h"
 #include "zb_transport.h"

@@ -21,7 +21,7 @@ static const zb_http_hooks_t *s_hooks;
 
 void zb_http_set_hooks(const zb_http_hooks_t *hooks) { s_hooks = hooks; }
 
-// ---- weak fallbacks: until the core task (line A) provides the real ones ----
+// ---- weak fallbacks: until the core task provides the real ones ----
 __attribute__((weak)) esp_err_t zb_core_permit_join(uint8_t seconds, uint64_t ieee)
 {
     (void)seconds;

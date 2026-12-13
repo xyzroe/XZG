@@ -1,4 +1,4 @@
-// Tuya actions (basic set, homed actions/tuya.cpp), line D
+// Tuya actions (basic set, homed actions/tuya.cpp)
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

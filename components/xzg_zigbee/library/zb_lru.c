@@ -1,4 +1,4 @@
-// IDF-free part of the library client: LRU table and negative cache (§3.3). Host-tested in tests/zigbee.
+// IDF-free part of the library client: LRU table and negative cache (§3.3). Host-tested in host_test.
 #include <stdio.h>
 #include <string.h>
 #include "zb_lib.h"

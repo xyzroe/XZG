@@ -1,5 +1,5 @@
 // IDF-free part of the library client: hash, index/description parser, warnings.
-// Format: docs/ZIGBEE_INTERFACES.md §3.1/§3.2, docs/ZIGBEE_LIBRARY.md. Host-tested in tests/zigbee.
+// Format: docs/ZIGBEE_INTERFACES.md §3.1/§3.2, docs/ZIGBEE_LIBRARY.md. Host-tested in host_test.
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>

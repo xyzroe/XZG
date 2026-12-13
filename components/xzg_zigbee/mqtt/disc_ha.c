@@ -1,4 +1,4 @@
-// HA MQTT discovery for the local Zigbee coordinator (line E), docs/ZIGBEE_INTERFACES.md §5.
+// HA MQTT discovery for the local Zigbee coordinator, docs/ZIGBEE_INTERFACES.md §5.
 //
 // One retained config per entity on <prefix>/<component>/<ieee>/<key>/config. Each config points HA at the
 // topics that zb_mqtt.c already serves (state / avail / set) and extracts its value with a template, so no

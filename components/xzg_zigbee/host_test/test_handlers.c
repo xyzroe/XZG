@@ -1,4 +1,4 @@
-// Host tests for line D (ZCL helpers, properties, actions, MQTT). Run: tests/zigbee/run.sh
+// Host tests for line D (ZCL helpers, properties, actions, MQTT). Run: host_test/run.sh
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -6,7 +6,7 @@
 #include "zb_handlers.h"
 #include "zb_mqtt.h"
 #include "zb_disc.h"
-#include "../../components/xzg_zigbee/zcl/zb_zcl.h"
+#include "../zcl/zb_zcl.h"
 
 static int g_fail, g_pass;
 #define CHECK(c) do { if (c) g_pass++; else { g_fail++; printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); } } while (0)

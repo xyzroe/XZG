@@ -8,7 +8,7 @@ void zb_mqtt_on_connect(void);                                   // subscribe + 
 bool zb_mqtt_on_data(const char *topic, int tlen, const char *data, int dlen); // true = consumed
 void zb_mqtt_publish_state(uint64_t ieee);
 
-// ---- line D extensions (additive) ----
+// ---- extensions (additive) ----
 // Transport, provided by main/mqtt.c (keeps the esp_mqtt client private there).
 typedef struct {
     int (*pub)(const char *topic, const char *data, int len, int qos, int retain); // <0 = failed / not connected
@@ -18,7 +18,7 @@ typedef struct {
 } zb_mqtt_io_t;
 void zb_mqtt_set_io(const zb_mqtt_io_t *io);
 
-// Core side (line A). find() is used from the core task only (publish_state/tick); set/cmd are called
+// Core side. find() is used from the core task only (publish_state/tick); set/cmd are called
 // from the MQTT task and must copy + post to the core queue (D6). json strings are NUL-terminated.
 typedef struct {
     zb_device_t *(*find)(uint64_t ieee);

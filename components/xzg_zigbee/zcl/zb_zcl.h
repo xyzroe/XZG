@@ -1,6 +1,6 @@
 #pragma once
-// ZCL helpers (line D): frame header, typed values, attribute iteration, command builders.
-// Pure C, no IDF dependencies (host-testable, tests/zigbee/).
+// ZCL helpers: frame header, typed values, attribute iteration, command builders.
+// Pure C, no IDF dependencies (host-testable, host_test/).
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

@@ -1,4 +1,4 @@
-// ZCL helpers (line D), see zb_zcl.h
+// ZCL helpers, see zb_zcl.h
 #include "zb_zcl.h"
 #include <string.h>
 

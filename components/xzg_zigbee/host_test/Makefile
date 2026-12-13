@@ -1,6 +1,6 @@
 # Host unit tests / harness for components/xzg_zigbee (no IDF). `make test`, `make harness`.
-C = ../../components/xzg_zigbee
-CJ ?= $(firstword $(wildcard ../../managed_components/espressif__cjson/cJSON $(HOME)/xzg_development/XZG_esp-idf/managed_components/espressif__cjson/cJSON))
+C = ..
+CJ ?= $(firstword $(wildcard ../../../managed_components/espressif__cjson/cJSON $(HOME)/xzg_development/XZG_esp-idf/managed_components/espressif__cjson/cJSON))
 CFLAGS += -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -g -I$(C)/include -I$(C)/adapter -I$(C)/core -I$(C)/transport -I. -I$(CJ) -DZB_HOST=1
 B = build
 all: test
@@ -9,7 +9,7 @@ $(B):
 $(B)/test_codec: test_codec.c $(C)/adapter/mt.c $(C)/core/zclf.c | $(B)
 	$(CC) $(CFLAGS) -o $@ $^ -lm
 $(B)/test_ezsp: test_ezsp.c $(C)/adapter/ash.c | $(B)
-	$(CC) $(CFLAGS) -I../../main -I../../main/utils -o $@ $^
+	$(CC) $(CFLAGS) -o $@ $^
 $(B)/test_network: test_network.c $(C)/core/network.c | $(B)
 	$(CC) $(CFLAGS) -Istub -I$(C)/src -o $@ $^
 $(B)/test_trace: test_trace.c $(C)/core/zb_trace.c | $(B)

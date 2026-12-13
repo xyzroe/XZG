@@ -1,4 +1,4 @@
-// Common ZCL actions (homed actions/common.cpp), line D
+// Common ZCL actions (homed actions/common.cpp)
 #include <math.h>
 #include <string.h>
 #include "handlers_priv.h"

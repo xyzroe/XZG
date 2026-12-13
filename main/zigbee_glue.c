@@ -7,6 +7,7 @@
 #include <sys/param.h>
 #include "config.h"
 #include "xzg_zigbee.h"
+#include "xzg_zigbee_port.h"
 #include "zb_mqtt.h"
 #include "zb_disc.h"
 #include "disc_homed.h"
@@ -146,6 +147,7 @@ void zigbee_glue_start(void)
                                   : (zb_transport_cfg_t){.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud, .tx_pin = -1, .rx_pin = -1},
         .channel = zbCfg.zbChannel,
         .lib_url = zbCfg.zbLibUrl,
+        .fs_root = "/fs_data/zb",
         .max_devices = MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, CONFIG_XZG_ZIGBEE_MAX_DEVICES),
     };
     esp_err_t e = xzg_zigbee_start(&c);

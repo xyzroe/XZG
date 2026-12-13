@@ -1,5 +1,5 @@
 #pragma once
-// Internal core interfaces (line A)
+// Internal core interfaces
 #include "zb_core.h"
 #include "zb_port.h"
 #include "zb_lib.h"

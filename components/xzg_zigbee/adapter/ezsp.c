@@ -7,9 +7,7 @@
 #include <string.h>
 #include "ash.h"
 #include "mt.h"
-#define mt_fcs zbprobe_mt_fcs // utils/radio_parse.h declares a static mt_fcs of its own (same function); not used here
-#include "utils/radio_parse.h"
-#undef mt_fcs
+#include "zb_ash_codec.h"
 #include "zb_adapter.h"
 #include "zb_port.h"
 #include "zb_trace.h"

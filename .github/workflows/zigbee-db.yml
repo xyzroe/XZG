@@ -1,7 +1,7 @@
 # Zigbee device library: build from HOMEd (u236/homed-service-zigbee) and publish as static files
 # (v2: <libUrl>/v2/index.json -> v2/m/<manufacturer>.json -> v2/d/<content>.json; v1/index.json + v1/<hash>.json
 # for firmware before the v2 client) to a branch (default: zigbee-db of this repo).
-# Docs: docs/ZIGBEE_LIBRARY.md "CI and publishing".
+# Docs: components/xzg_zigbee/docs/ZIGBEE_LIBRARY.md "CI and publishing".
 name: zigbee-db
 
 on:
@@ -99,7 +99,7 @@ jobs:
         env:
           HOMED_SRC: ${{ github.workspace }}/homed-service-zigbee
           HOMED_COMMON: ${{ github.workspace }}/homed-common
-        run: sh xzg/tests/zigbee/run_dbci.sh
+        run: sh xzg/components/xzg_zigbee/host_test/run_dbci.sh
 
       - uses: actions/upload-artifact@v4
         if: always()

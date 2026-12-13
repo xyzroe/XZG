@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "cJSON.h"
 #include "zb_types.h"
-// Discovery hooks, see docs/ZIGBEE_INTERFACES.md §5. Exposes + HA discovery live in mqtt/disc_ha.c (line E).
+// Discovery hooks, see docs/ZIGBEE_INTERFACES.md §5. Exposes + HA discovery live in mqtt/disc_ha.c.
 //
 // One expose of a device, as published by zb_expose_list(): description mode ("e" + "o" of §3.1, device
 // options win) or derived from the in-clusters in generic mode (§3.3). Strings point into the description
@@ -29,7 +29,7 @@ cJSON *zb_expose_json(const zb_device_t *d);
 void zb_disc_publish(const zb_device_t *d);
 void zb_disc_remove(uint64_t ieee);
 
-// ---- HA MQTT discovery (line E) ----
+// ---- HA MQTT discovery ----
 // Retained configs on <prefix>/<component>/<ieee>/<key>/config; every config reads our existing topics
 // (base/zigbee/<ieee>/state|avail|set) through value templates, nothing else is published.
 typedef struct {

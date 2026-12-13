@@ -1,4 +1,4 @@
-// Integration glue (stage 1 PoC): core <-> library <-> handlers <-> MQTT.
+// Integration glue: core <-> library <-> handlers <-> MQTT.
 // Everything here runs in the zb_core task except the MQTT set/cmd entry points (they post to the core queue).
 #include <stdio.h>
 #include <string.h>
@@ -37,7 +37,7 @@ static uint32_t s_boot_ms;
 static void keep_hashes(void);
 static void read_scaling(zb_device_t *d);
 
-// ---------------------------------------------------------------- HA discovery (line E, mqtt/disc_ha.c)
+// ---------------------------------------------------------------- HA discovery
 void zb_disc_publish(const zb_device_t *d) __attribute__((weak));
 void zb_disc_tick(void) __attribute__((weak));
 // core task: announce every device again (after MQTT (re)connect, discovery switched on)
@@ -49,8 +49,8 @@ void zb_disc_resend_hook(void)
         zb_disc_publish(zb_group_at(i));
 }
 
-// ---------------------------------------------------------------- SSE (/events, zb_* names of §4); main provides zb_sse_send
-void zb_sse_send(const char *event, const char *json) __attribute__((weak));
+// ---------------------------------------------------------------- SSE (/events, zb_* names of §4); the host provides zb_sse_send
+#include "xzg_zigbee_port.h"
 static void sse(const char *ev, cJSON *j) // consumes j
 {
     if (zb_sse_send && j) {
@@ -192,7 +192,7 @@ int zb_glue_group_set(uint16_t id, const cJSON *values)
     return n;
 }
 
-// ---------------------------------------------------------------- stage 2: bind + configure reporting from the description
+// ---------------------------------------------------------------- bind + configure reporting from the description
 void zb_diag_read_attrs(zb_device_t *d, uint8_t only_ep, uint16_t only_cl);
 static void bind_report(zb_device_t *d)
 {
@@ -418,7 +418,7 @@ void zb_hook_status(void)
     cJSON_Delete(st);
     if (!up)
         return;
-    // network (re)started: mains devices get bindings/reporting again and a poll of their state (stage 2)
+    // network (re)started: mains devices get bindings/reporting again and a poll of their state 
     for (int i = 0; i < zb_dev_count(); i++) {
         zb_device_t *d = zb_dev_at(i);
         if (d->bound || d->interview != ZB_IV_DONE || !d->rx_on_idle)
@@ -634,7 +634,7 @@ void zb_glue_init(const char *lib_url)
 // ---------------------------------------------------------------- REST (api/zb_http.c weak symbols)
 esp_err_t zb_core_permit_join(uint8_t seconds, uint64_t ieee)
 {
-    (void)ieee; // TODO stage 2: permit via one router
+    (void)ieee; // TODO: permit via one router
     return zb_permit_join(seconds);
 }
 esp_err_t zb_core_rename(uint64_t ieee, const char *name) { return zb_cmd_post(ZB_CMD_RENAME, ieee, 0, name, strlen(name)); }

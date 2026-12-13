@@ -1,4 +1,4 @@
-// Host test: hash, index and description parser (library/zb_fmt.c). Run with tests/zigbee/run.sh
+// Host test: hash, index and description parser (library/zb_fmt.c). Run with host_test/run.sh
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

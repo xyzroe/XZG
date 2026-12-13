@@ -16,7 +16,7 @@ typedef struct
 void zb_http_set_hooks(const zb_http_hooks_t *hooks);
 esp_err_t zb_http_register(httpd_handle_t server);
 
-// Core API used by the REST layer. Implemented by the core task (line A); until then weak fallbacks in api/zb_http.c
+// Core API used by the REST layer. Implemented by the core task; until then weak fallbacks in api/zb_http.c
 // answer "not supported" (status comes from xzg_zigbee.h). Device objects follow DEV of §4.
 esp_err_t zb_core_permit_join(uint8_t seconds, uint64_t ieee); // ieee 0 = whole network, else via that router
 esp_err_t zb_core_rename(uint64_t ieee, const char *name);

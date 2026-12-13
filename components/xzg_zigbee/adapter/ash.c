@@ -1,6 +1,6 @@
 #include "ash.h"
 #include <string.h>
-#include "utils/radio_parse.h"
+#include "zb_ash_codec.h"
 
 size_t ash_encode(uint8_t ctrl, const uint8_t *body, size_t len, uint8_t *out, size_t out_sz)
 {

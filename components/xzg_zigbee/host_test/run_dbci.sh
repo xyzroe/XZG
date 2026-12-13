@@ -4,7 +4,8 @@
 # HOMED_SRC = homed-service-zigbee clone (default ~/scratch/homed-zigbee-src), HOMED_COMMON = homed-common.
 set -e
 DIR=$(cd "$(dirname "$0")" && pwd)
-T="$DIR/../../tools/zigbee"
+T="$DIR/../../../tools/zigbee"
+[ -d "$T" ] || { echo "SKIP (needs the XZG monorepo tools/zigbee)"; exit 0; }
 UP=${HOMED_SRC:-$HOME/scratch/homed-zigbee-src}
 CM=${HOMED_COMMON:-$HOME/scratch/homed-common}
 if [ ! -f "$UP/deploy/data/usr/share/homed-zigbee/lumi.json" ] && [ -z "$(ls "$UP"/deploy/data/usr/share/homed-zigbee/*.json 2>/dev/null)" ]; then

@@ -1,6 +1,6 @@
 // Host unit tests: Zigbee groups = homed groupRequest / restoreGroups / groupAction + the group as a device
 // (exposes = intersection of the members, MQTT state/set/avail, HA + HOMEd discovery). The core/adapter calls are
-// stubbed and the ZCL request is answered by the test like a real device would. Build: make -C tests/zigbee test
+// stubbed and the ZCL request is answered by the test like a real device would. Build: make -C host_test test
 // (test_groups --dump prints the golden strings).
 #include <pthread.h>
 #include <stdio.h>

@@ -6,7 +6,7 @@
 #include "esp_err.h"
 // Device library client, see docs/ZIGBEE_INTERFACES.md §3 and docs/ZIGBEE_LIBRARY.md.
 //
-// Split (everything except libclient.c is IDF-free and covered by tests/zigbee):
+// Split (everything except libclient.c is IDF-free and covered by host_test):
 //   include/zb_lib.h     - public API + data model (this file)
 //   library/zb_fmt.c     - hash, index/description parser, warnings
 //   library/zb_lru.c     - LRU table, negative cache

@@ -1,5 +1,5 @@
 #pragma once
-// Core API for other lines (line A). See docs/ZIGBEE_INTERFACES.md §1/§2/D6.
+// Core API. See docs/ZIGBEE_INTERFACES.md §1/§2/D6.
 // Device structs are owned by the zb_core task. Other tasks: zb_core_lock() around read-only access,
 // or the zb_api_* copy-out helpers, or post a command (zb_cmd_post).
 #include <stdbool.h>
@@ -46,8 +46,8 @@ void zb_core_set_max_devices(uint16_t n);     // live, any task (no new joins ab
 void zb_core_force_new_network(void);        // before xzg_zigbee_start(): discard zbNet, form a new network
 void zb_core_forget_network(void);           // radio changed (adapter/port/URL): drop zbNet, next start adopts the NCP network
 
-// Optional hooks implemented by other lines (weak; NULL when not linked)
-void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e) __attribute__((weak));          // line D: ZCL -> properties
+// Optional hooks implemented by other modules of the component (weak; NULL when not linked)
+void zb_hook_aps_rx(zb_device_t *d, const zb_evt_t *e) __attribute__((weak));          // ZCL -> properties
 void zb_hook_device_event(const zb_device_t *d, const char *event) __attribute__((weak)); // C/D/E: joined/interviewFinished/left/updated
 void zb_hook_status(void) __attribute__((weak));
 // Integration glue (src/zb_glue.c, weak): start of library/MQTT wiring, ZB_CMD_SET, 100 ms tick (core task)

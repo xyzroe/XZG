@@ -1,4 +1,4 @@
-// Host unit tests: MT frame codec + ZCL codec. Build: make -C tests/zigbee test
+// Host unit tests: MT frame codec + ZCL codec. Build: make -C host_test test
 #include <stdio.h>
 #include <string.h>
 #include <math.h>

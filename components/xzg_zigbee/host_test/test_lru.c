@@ -1,4 +1,4 @@
-// Host test: LRU table and negative cache (library/zb_lru.c). Run with tests/zigbee/run.sh
+// Host test: LRU table and negative cache (library/zb_lru.c). Run with host_test/run.sh
 #include <stdio.h>
 #include <string.h>
 #include "zb_lib.h"

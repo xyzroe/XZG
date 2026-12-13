@@ -269,7 +269,7 @@ cJSON *zb_devdb_to_json(const zb_device_t *d)
         cJSON_AddItemToArray(eps, o);
     }
     cJSON_AddItemToObject(j, "opt", d->options ? cJSON_Duplicate(d->options, 1) : cJSON_CreateObject());
-    if (d->state && d->state->child) // last state, restored after a reboot (stage 2)
+    if (d->state && d->state->child) // last state, restored after a reboot 
         cJSON_AddItemToObject(j, "st", cJSON_Duplicate(d->state, 1));
     return j;
 }

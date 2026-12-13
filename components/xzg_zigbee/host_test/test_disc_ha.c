@@ -1,7 +1,7 @@
 // Host tests of the HA discovery (components/xzg_zigbee/mqtt/disc_ha.c), no IDF needed.
 //   test_disc_ha [dir]         golden configs of real devices must match <dir>/<name>.ha.json
 //   test_disc_ha --regen [dir] write the golden files (review the diff before committing)
-// <dir> defaults to tests/zigbee/golden (relative to the repo root: tests/zigbee/run_disc.sh).
+// <dir> defaults to host_test/golden (relative to the repo root: host_test/run_disc.sh).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -474,7 +474,7 @@ static void test_queue(void)
 int main(int argc, char **argv)
 {
     int regen = argc > 1 && !strcmp(argv[1], "--regen");
-    const char *dir = argc > 2 ? argv[2] : argc > 1 && !regen ? argv[1] : "tests/zigbee/golden";
+    const char *dir = argc > 2 ? argv[2] : argc > 1 && !regen ? argv[1] : "host_test/golden";
     snprintf(s_dir, sizeof(s_dir), "%s", dir);
     test_golden(regen);
     if (!regen)

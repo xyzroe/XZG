@@ -1,5 +1,5 @@
 // Device interview: node descriptor -> active endpoints -> simple descriptors -> Basic (manufacturer/model/power/fw)
-// -> library request -> DONE. Runs in the zb_core task. Bind/report (BIND_REPORT) follows in stage 2 (handlers/library).
+// -> library request -> DONE. Runs in the zb_core task. Bind/report (BIND_REPORT) follows in the handlers/library layer.
 #include <stdio.h>
 #include <string.h>
 #include "zb_power.h"
@@ -8,7 +8,7 @@
 #include "zb_zclf.h"
 
 static const char *TAG = "zb_iv";
-esp_err_t zb_lib_request(uint32_t hash, const char *manuf, const char *model) __attribute__((weak)); // line B, optional
+esp_err_t zb_lib_request(uint32_t hash, const char *manuf, const char *model) __attribute__((weak)); // optional
 #define IV_MAX 8
 #define IV_TIMEOUT_MS 4000
 #define IV_RETRIES 4

@@ -1,4 +1,4 @@
-// Common ZCL properties (homed properties/common.cpp + ias.cpp names and scaling), line D
+// Common ZCL properties (homed properties/common.cpp + ias.cpp names and scaling)
 #include <math.h>
 #include <string.h>
 #include "handlers_priv.h"

@@ -1,5 +1,5 @@
 // HOMEd discovery for the local coordinator: retained device definitions for homed-custom >= 2.2.0.
-// See disc_homed.h. IDF-free (host tests: tests/zigbee/test_disc_homed.c).
+// See disc_homed.h. IDF-free (host tests: host_test/test_disc_homed.c).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -1,4 +1,4 @@
-// zb_core task: event queue, device ownership, dispatch (docs/ZIGBEE_INTERFACES.md §1, D6).
+// zb_core task: event queue, device ownership, dispatch (docs/ZIGBEE_INTERFACES.md §1).
 #include <stdio.h>
 #include <string.h>
 #include "sdkconfig.h"
@@ -486,6 +486,7 @@ esp_err_t xzg_zigbee_start(const xzg_zigbee_config_t *cfg)
     c.lock = zb_mutex_new();
     if (!c.q || !c.lock)
         return ESP_ERR_NO_MEM;
+    zb_port_set_root(cfg->fs_root);
     zb_devdb_init(zb_fs_root(), cfg->max_devices);
     zb_devdb_load();
     zb_groups_init();

@@ -1,4 +1,4 @@
-// LUMI (Aqara/Xiaomi) properties, basic set (homed properties/lumi.cpp), line D
+// LUMI (Aqara/Xiaomi) properties, basic set (homed properties/lumi.cpp)
 #include "zb_power.h"
 #include <math.h>
 #include <string.h>

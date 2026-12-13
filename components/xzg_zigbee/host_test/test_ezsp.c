@@ -1,9 +1,9 @@
-// Host unit tests: ASH codec + EZSP frames of adapter/ezsp.c. Build: make -C tests/zigbee test_ezsp
+// Host unit tests: ASH codec + EZSP frames of adapter/ezsp.c. Build: make -C host_test test_ezsp
 // Golden bytes: UG101 examples, and captures from real NCPs (Sonoff Dongle-M, EmberZNet 9.1.0 / EZSP v19).
 #include <stdio.h>
 #include <string.h>
 #include "ash.h"
-#include "utils/radio_parse.h" // ash.c and the driver use these primitives (ash_build, ash_randomize, ezsp_split)
+#include "zb_ash_codec.h" // ash.c and the driver use these primitives (ash_build, ash_randomize, ezsp_split)
 
 static int fails, checks;
 #define CHECK(c) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); } } while (0)

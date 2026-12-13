@@ -1,8 +1,7 @@
 #pragma once
 // ASH (Asynchronous Serial Host) layer of Silicon Labs EZSP NCPs for adapter/ezsp.c: frame codec + streaming
 // splitter. The primitives (CRC-16 CCITT, data randomization, byte stuffing = ash_build, ezsp_split) are the
-// existing ones of main/utils/radio_parse.h; this file only adds what they lack. It does not include mt.h
-// (both declare mt_fcs). Host tests: tests/zigbee/test_ezsp.c.
+// ones of zb_ash_codec.h; this file only adds what they lack. Host tests: test/test_ezsp.c.
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>

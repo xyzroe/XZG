@@ -1,4 +1,4 @@
-// Property/action registry + dispatch (line D). See include/zb_handlers.h
+// Property/action registry + dispatch. See include/zb_handlers.h
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

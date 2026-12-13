@@ -1,4 +1,4 @@
-// Tuya properties (basic set, homed properties/tuya.cpp semantics), line D
+// Tuya properties (basic set, homed properties/tuya.cpp semantics)
 // Data points are described by option "tuyaDataPoints": {"<dp>":{"name":"..","type":"bool|value|enum|raw",
 //   "divider":10,"short":true,"round":true,"invert":true}}; enum labels / min / max come from options[name].
 #include <math.h>

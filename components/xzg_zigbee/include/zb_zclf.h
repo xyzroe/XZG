@@ -1,5 +1,5 @@
 #pragma once
-// ZCL frame + attribute codec (line A). Pure C, host-testable. Helpers for higher layers (handlers live in zcl/ - line D).
+// ZCL frame + attribute codec. Pure C, host-testable. Helpers for higher layers (handlers live in zcl/).
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

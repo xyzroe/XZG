@@ -1,4 +1,4 @@
-// MQTT state/set/cmd/event/availability for the local coordinator (line D), docs/ZIGBEE_INTERFACES.md §5
+// MQTT state/set/cmd/event/availability for the local coordinator, docs/ZIGBEE_INTERFACES.md §5
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -6,9 +6,9 @@
 #include "zb_disc.h"
 #include "disc_homed.h"
 
-// Discovery hook: line E (disc_ha.c) / stage 6 (disc_homed.c) provide the real one.
+// Discovery hook: disc_ha.c and disc_homed.c provide the real one.
 __attribute__((weak)) void zb_disc_remove(uint64_t ieee) { (void)ieee; }
-// HOMEd discovery (stage 6, disc_homed.c): weak so the host tests build without that file.
+// HOMEd discovery : weak so the host tests build without that file.
 __attribute__((weak)) void zb_disc_homed_tick(void) {}
 __attribute__((weak)) void zb_disc_homed_connected(void) {}
 __attribute__((weak)) void zb_disc_homed_remove(uint64_t ieee) { (void)ieee; }
@@ -249,7 +249,7 @@ void zb_mqtt_remove(uint64_t ieee)
     pub(topic, "", 1);
     slot_t *sl = slot(ieee, false);
     if (sl) sl->used = false;
-    zb_disc_remove(ieee); // discovery hook (line E / stage 6)
+    zb_disc_remove(ieee); // discovery hook
     zb_disc_homed_remove(ieee);
 }
 

@@ -1,6 +1,6 @@
 #pragma once
-// Tiny OS abstraction so that driver + core logic also run on a host (tests/zigbee harness).
-// ESP implementation: core/zb_port_esp.c; host: tests/zigbee/port_posix.c
+// Tiny OS abstraction so that driver + core logic also run on a host (host_test harness).
+// ESP implementation: core/zb_port_esp.c; host: host_test/port_posix.c
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -32,7 +32,8 @@ void zb_free(void *p);
 // Small persistent key/value blobs (NVS on ESP, files on host)
 bool zb_kv_get(const char *key, void *buf, size_t len);
 bool zb_kv_set(const char *key, const void *buf, size_t len);
-const char *zb_fs_root(void);       // "/fs_data/zb" on ESP
+const char *zb_fs_root(void);       // directory of the device DB / library cache (xzg_zigbee_config_t.fs_root)
+void zb_port_set_root(const char *r);
 
 void zb_log(char lvl, const char *tag, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 #define ZB_LOGE(t, ...) zb_log('E', t, __VA_ARGS__)
