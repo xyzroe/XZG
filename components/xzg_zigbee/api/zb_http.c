@@ -4,6 +4,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "zb_http.h"
+#include "zb_types.h"
 #include "xzg_zigbee.h"
 #include "esp_log.h"
 #include "../core/zb_trace.h"
@@ -365,7 +366,7 @@ static esp_err_t groups_req(httpd_req_t *req, bool on, const cJSON *cfg, httpd_m
         b = one ? cJSON_CreateObject() : NULL;
         if (b) cJSON_AddNumberToObject(b, "id", id);
     }
-    if (!b) return method == HTTP_POST ? body_fail(req, err) : fail(req, 400, "badRequest");
+    if (!b) return method == HTTP_POST ? body_fail(req, e) : fail(req, 400, "badRequest");
     if (method == HTTP_DELETE) cJSON_AddStringToObject(b, "action", "delete");
     cJSON *out = NULL;
     e = zb_api_group_cmd ? zb_api_group_cmd(b, &out) : ESP_ERR_NOT_SUPPORTED;
