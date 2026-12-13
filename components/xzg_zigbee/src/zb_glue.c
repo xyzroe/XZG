@@ -358,8 +358,7 @@ static void keep_hashes(void)
     zb_lib_keep(h, n);
 }
 
-#define AVAIL_MAINS_MS (10u * 60u * 1000u)
-#define AVAIL_BATT_MS (25u * 3600u * 1000u)
+#include "zb_avail.h"
 #define STATE_SAVE_MS 60000u
 
 void zb_diag_cmd(const cJSON *j);
@@ -420,19 +419,35 @@ void zb_glue_tick(void) // 100 ms, core task
         } else
             s_pend.ieee = 0;
     }
-    static uint32_t last;
+    static uint32_t last, ping_last;
     if (now - last < 1000)
         return;
     last = now;
+    if (!ping_last || now - ping_last >= ZB_AVAIL_PING_MS) { // homed pingDevices: Read Basic 0x0000 of silent mains devices
+        ping_last = now ? now : 1;
+        for (int i = 0; i < zb_dev_count(); i++) {
+            zb_device_t *d = zb_dev_at(i);
+            if (!zb_avail_need_ping(now, d->seen_ms ? d->seen_ms : s_boot_ms, d->rx_on_idle, d->active, d->removed))
+                continue;
+            for (int k = 0; k < d->n_ep; k++)
+                for (int j = 0; j < d->ep[k].n_in; j++)
+                    if (d->ep[k].in[j] == 0x0000) {
+                        uint8_t z[8];
+                        uint16_t id = 0x0000;
+                        size_t len = zclf_build_read(z, sizeof(z), zb_core_tsn(), 0, &id, 1);
+                        esp_err_t e = zb_core_send_zcl(d, d->ep[k].ep, 0x0000, z, len);
+                        ZB_LOGI(TAG, "%s: ping (read basic ep %u): %s", d->name, d->ep[k].ep, esp_err_to_name(e));
+                        zb_trace_ev("%s %04x ping ep %u", d->name, d->nwk, d->ep[k].ep);
+                    }
+        }
+    }
     for (int i = 0; i < zb_dev_count(); i++) {
         zb_device_t *d = zb_dev_at(i);
         if (d->removed)
             continue;
         zb_handlers_reset_restore(d); // active value restored from flash / library or options loaded later: still falls back
         uint32_t seen = d->seen_ms ? d->seen_ms : s_boot_ms;
-        int to = d->options ? cJSON_GetObjectItem(d->options, "availTimeout") ? cJSON_GetObjectItem(d->options, "availTimeout")->valueint : 0 : 0;
-        uint32_t lim = to > 0 ? (uint32_t)to * 1000u : (d->rx_on_idle ? AVAIL_MAINS_MS : AVAIL_BATT_MS);
-        if (!d->offline && now - seen > lim) {
+        if (!d->offline && zb_avail_expired(now, seen, zb_avail_timeout_ms(d->options, d->rx_on_idle))) {
             d->offline = true;
             ZB_LOGW(TAG, "%s: offline (silent %lu s)", d->name, (unsigned long)((now - seen) / 1000));
             zb_trace_ev("%s %04x offline (silent %lu s)", d->name, d->nwk, (unsigned long)((now - seen) / 1000));

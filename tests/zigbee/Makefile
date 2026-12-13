@@ -12,17 +12,20 @@ $(B)/test_trace: test_trace.c $(C)/core/zb_trace.c | $(B)
 	$(CC) $(CFLAGS) -Ihost -o $@ $^
 $(B)/test_attrs: test_attrs.c $(C)/src/zb_attrs.c $(C)/core/zclf.c $(CJ)/cJSON.c | $(B)
 	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
+$(B)/test_avail: test_avail.c $(C)/src/zb_avail.c $(CJ)/cJSON.c | $(B)
+	$(CC) $(CFLAGS) -I$(C)/src -o $@ $^ -lm
 $(B)/test_power: test_power.c | $(B)
 	$(CC) $(CFLAGS) -o $@ $^
-test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power
+test: $(B)/test_codec $(B)/test_trace $(B)/test_attrs $(B)/test_power $(B)/test_avail
 	$(B)/test_codec
 	$(B)/test_trace
 	$(B)/test_attrs
 	$(B)/test_power
+	$(B)/test_avail
 .PHONY: all test
 
 CORE = $(C)/adapter/mt.c $(C)/adapter/zstack.c $(C)/transport/zb_tcp.c $(C)/core/zclf.c $(C)/core/zdo.c $(C)/core/devdb.c \
-       $(C)/core/interview.c $(C)/core/network.c $(C)/core/zb_trace.c $(C)/src/zb_core.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c $(C)/src/zb_glue.c $(C)/src/zb_diag.c $(C)/src/zb_attrs.c \
+       $(C)/core/interview.c $(C)/core/network.c $(C)/core/zb_trace.c $(C)/src/zb_core.c $(C)/library/libclient.c $(C)/library/zb_fmt.c $(C)/library/zb_lru.c $(C)/src/zb_glue.c $(C)/src/zb_diag.c $(C)/src/zb_attrs.c $(C)/src/zb_avail.c \
        $(C)/zcl/zcl.c $(wildcard $(C)/handlers/*.c) $(C)/mqtt/zb_mqtt.c port_posix.c $(CJ)/cJSON.c
 HCFLAGS = $(CFLAGS) -Ihost -I$(C)/src -I$(C)/zcl -I$(C)/handlers -pthread
 $(B)/harness: harness.c $(CORE) | $(B)
