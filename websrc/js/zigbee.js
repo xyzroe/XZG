@@ -67,6 +67,7 @@ function zbPaintStatus() {
 async function zbLoadStatus() {
   try {
     ZB.status = await zbFetch("status");
+    zbLoadClusterNames();
     zbNotice(0);
     zbPaintStatus();
     if (ZB.status.permitJoin > 0) zbPermitSet(ZB.status.permitJoin);
@@ -124,9 +125,23 @@ function zbAgo(ts) {
 }
 const zbEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const zbHex = (n, w = 4) => "0x" + Number(n).toString(16).padStart(w, "0");
-const ZB_CL = { 0: "Basic", 1: "Power", 3: "Identify", 4: "Groups", 5: "Scenes", 6: "On/Off", 8: "Level", 10: "Time", 25: "OTA", 33: "GreenPower",
+let ZB_CL = { 0: "Basic", 1: "Power", 3: "Identify", 4: "Groups", 5: "Scenes", 6: "On/Off", 8: "Level", 10: "Time", 25: "OTA", 33: "GreenPower",
   0x101: "DoorLock", 0x102: "Cover", 0x201: "Thermostat", 0x300: "Color", 0x400: "Illuminance", 0x402: "Temperature", 0x403: "Pressure",
   0x405: "Humidity", 0x406: "Occupancy", 0x500: "IAS Zone", 0x702: "Metering", 0xb04: "Electrical", 0xef00: "Tuya", 0xfcc0: "Lumi" };
+// Full name catalog comes from the component (GET lib without a query); the map above stays as the fallback until it arrives.
+let zbClLoaded = false;
+async function zbLoadClusterNames() {
+  if (zbClLoaded) return;
+  try {
+    const j = await zbFetch("lib");
+    if (j && j.clusters) {
+      ZB_CL = Object.assign({}, ZB_CL, j.clusters);
+      zbClLoaded = true;
+    }
+  } catch {
+    /* older component without the catalog: keep the built-in names */
+  }
+}
 const zbCl = (c) => (ZB_CL[c] ? ZB_CL[c] + " " : "") + "(" + zbHex(c) + ")";
 const zbVal = (v) => (typeof v === "number" ? String(Math.round(v * 100) / 100) : v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
