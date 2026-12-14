@@ -441,7 +441,7 @@
         "btn": 34,
         "btnPlr": 1,
         "ledMode": 15,
-        "ledModePlr": 1,
+        "ledModePlr": 0,
         "ledPwr": 14,
         "ledPwrPlr": 0
       }
