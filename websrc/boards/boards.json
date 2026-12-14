@@ -478,6 +478,20 @@
       }
     },
     {
+      "name": "T-ETH-Lite-ESP32",
+      "vendor": "LilyGO",
+      "logo": "",
+      "css": "",
+      "eth": {
+        "phy": "RTL8201",
+        "addr": 0,
+        "pwr": 12,
+        "mdc": 23,
+        "mdio": 18,
+        "clk": "0_IN"
+      }
+    },
+    {
       "name": "ESP-Thread-BR-S3",
       "vendor": "Espressif",
       "logo": "",

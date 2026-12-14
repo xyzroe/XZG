@@ -1,3 +1,7 @@
+#include "sdkconfig.h"
+#if CONFIG_SPIRAM
+#include "esp_psram.h"
+#endif
 #include "mqtt.h"
 #include "chip.h"
 #include "access.h"
@@ -344,9 +348,15 @@ cJSON *getRootData(bool update_only)
             esp_flash_get_size(NULL, &flash_size); // image-header size when the chip cannot tell
         }
         cJSON_AddNumberToObject(json, "espFlashSize", flash_size / (1024 * 1024));
-        // In-package PSRAM (ESP32-D0WDR2-V3, PICO-V3-02) from the chip features: 2 MB, reported even though the firmware
-        // does not enable it (its CS/CLK are GPIO16/17, used by the radio UART / ETH clock on some boards)
-        cJSON_AddNumberToObject(json, "espPsram", (chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? 2 : 0);
+        // PSRAM the firmware really mapped (CONFIG_SPIRAM + IGNORE_NOTFOUND: boards without it run unchanged);
+        // espPsramType 1 = in-package (D0WDR2-V3, PICO-V3-02), 2 = external chip (WROVER-like modules)
+#if CONFIG_SPIRAM
+        size_t psram = esp_psram_is_initialized() ? esp_psram_get_size() : 0;
+#else
+        size_t psram = 0;
+#endif
+        cJSON_AddNumberToObject(json, "espPsram", psram / (1024 * 1024));
+        cJSON_AddNumberToObject(json, "espPsramType", (chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? 1 : 2);
 
         cJSON_AddNumberToObject(json, "espFlashType", (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? 1 : 2);
     }
@@ -446,14 +456,15 @@ cJSON *getRootData(bool update_only)
 
     cJSON_AddNumberToObject(json, "espCpu", chip_cpu_load());
 
-    int heapSize = heap_caps_get_total_size(MALLOC_CAP_DEFAULT) / 1024;
-    int heapFree = esp_get_free_heap_size() / 1024;                    
+    // Internal RAM only: PSRAM (when present) is far larger and would hide internal heap pressure
+    int heapSize = heap_caps_get_total_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
+    int heapFree = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
     int heapUsed = heapSize - heapFree;
 
     cJSON_AddNumberToObject(json, "espHeapSize", heapSize);
     cJSON_AddNumberToObject(json, "espHeapUsed", heapUsed);
-    cJSON_AddNumberToObject(json, "espHeapMin", esp_get_minimum_free_heap_size() / 1024);
-    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024);
+    cJSON_AddNumberToObject(json, "espHeapMin", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024);
+    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024);
 
     unsigned int totalFs = 0;
     unsigned int usedFs = 0;

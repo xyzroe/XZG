@@ -899,6 +899,7 @@ function dataReplace(values, navOnly = false) {
           }
           break;
         case "espFlashType":
+        case "espPsramType":
           updateValues[property] = values[property];
           valueToSet = { 1: i18next.t("p.st.dic.efti"), 2: i18next.t("p.st.dic.efte") }[valueToSet] ?? valueToSet;
           break;

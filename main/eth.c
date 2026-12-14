@@ -56,7 +56,11 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
             esp_netif_bridge_add_port(eth_netif, bridge_port);
         }
         esp_netif_create_ip6_linklocal(eth_netif);
-        ESP_LOGI(__func__, "link up %d Mbps", vars.ethSpeed);
+        {
+            eth_duplex_t dup = ETH_DUPLEX_HALF;
+            esp_eth_ioctl(*(esp_eth_handle_t *)event_data, ETH_CMD_G_DUPLEX_MODE, &dup);
+            ESP_LOGI(__func__, "link up %d Mbps %s duplex", vars.ethSpeed, dup == ETH_DUPLEX_FULL ? "full" : "half");
+        }
         break;
     case ETHERNET_EVENT_DISCONNECTED:
         vars.connectedEther = false;

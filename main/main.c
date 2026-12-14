@@ -6,6 +6,11 @@
 #include "esp_netif.h"
 #include "esp_mac.h"
 #include "esp_system.h"
+#include "esp_heap_caps.h"
+#include "driver/gpio.h"
+#if CONFIG_SPIRAM
+#include "esp_psram.h"
+#endif
 
 #include "config.h"
 #include "board.h"
@@ -78,8 +83,28 @@ static void uart_select(void)
     gpio_set_level(m->uartSelPin, systemCfg.workMode ? m->uartSelPlr : !m->uartSelPlr);
 }
 
+// CONFIG_SPIRAM probes PSRAM on GPIO16 (CS) / GPIO17 (CLK) of ESP32-D0WD; when nothing answers
+// (SPIRAM_IGNORE_NOTFOUND) both pins stay routed to the SPI signals. Boards use them for the ETH clock, PHY power or
+// radio RST/UART, so hand them back as plain GPIOs.
+static void psram_release_pins(void)
+{
+#if CONFIG_SPIRAM && CONFIG_IDF_TARGET_ESP32
+    if (!esp_psram_is_initialized())
+    {
+        gpio_reset_pin(GPIO_NUM_16);
+        gpio_reset_pin(GPIO_NUM_17);
+    }
+    else
+    {
+        ESP_LOGI("main", "PSRAM %u KB, internal free %u KB", (unsigned)(esp_psram_get_size() / 1024),
+                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+    }
+#endif
+}
+
 void app_main(void)
 {
+    psram_release_pins();
     initNVS();
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());

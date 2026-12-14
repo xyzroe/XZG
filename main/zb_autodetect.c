@@ -16,6 +16,10 @@ static bool probe_open(int tx, int rx, int baud)
     const uart_config_t cfg = {.baud_rate = baud, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
                                .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
                                .source_clk = UART_SCLK_DEFAULT};
+    if (tx < 0 || rx < 0) // board without a radio UART (e.g. T-ETH-Lite): never fall back to the default UART1 pins
+    {
+        return false;
+    }
     if (uart_driver_install(PROBE_UART, 512, 0, 0, NULL, 0) != ESP_OK)
     {
         return false;
