@@ -456,15 +456,28 @@ cJSON *getRootData(bool update_only)
 
     cJSON_AddNumberToObject(json, "espCpu", chip_cpu_load());
 
-    // Internal RAM only: PSRAM (when present) is far larger and would hide internal heap pressure
-    int heapSize = heap_caps_get_total_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
-    int heapFree = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
-    int heapUsed = heapSize - heapFree;
-
+    // espHeap* = internal RAM (DMA-capable, the scarce one); espPsram* = external RAM (only when mapped as heap);
+    // espHeapAll* = both together (what malloc() can really use). Sizes in KB.
+    const uint32_t capI = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    int heapSize = heap_caps_get_total_size(capI) / 1024;
+    int heapFree = heap_caps_get_free_size(capI) / 1024;
     cJSON_AddNumberToObject(json, "espHeapSize", heapSize);
-    cJSON_AddNumberToObject(json, "espHeapUsed", heapUsed);
-    cJSON_AddNumberToObject(json, "espHeapMin", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024);
-    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024);
+    cJSON_AddNumberToObject(json, "espHeapUsed", heapSize - heapFree);
+    cJSON_AddNumberToObject(json, "espHeapMin", heap_caps_get_minimum_free_size(capI) / 1024);
+    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(capI) / 1024);
+
+    int psSize = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1024;
+    int psFree = heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;
+    cJSON_AddNumberToObject(json, "espPsramHeapSize", psSize);
+    if (psSize > 0)
+    {
+        cJSON_AddNumberToObject(json, "espPsramHeapUsed", psSize - psFree);
+        cJSON_AddNumberToObject(json, "espPsramHeapMin", heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024);
+        cJSON_AddNumberToObject(json, "espPsramHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024);
+    }
+    cJSON_AddNumberToObject(json, "espHeapAllSize", heapSize + psSize);
+    cJSON_AddNumberToObject(json, "espHeapAllUsed", (heapSize - heapFree) + (psSize - psFree));
+    cJSON_AddNumberToObject(json, "espHeapAllMin", heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT) / 1024);
 
     unsigned int totalFs = 0;
     unsigned int usedFs = 0;

@@ -696,7 +696,7 @@ const SB_ITEMS = [
     st: (v) => (/^downloading/.test(v.updState) ? "busy" : "info"),
     tip: (v) => [/^downloading/.test(v.updState) ? sbT("sb.updp") + " " + v.updProgress + "%" : v.updAvail ? sbT("sb.upd") : sbT("sb.fs"), v.updAvail && v.updLatest] },
   { id: "sys", icon: "cpu", href: "/", on: (v) => sbSysBad(v) > 0, st: (v) => (sbSysBad(v) > 1 ? "err" : "warn"),
-    tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"] },
+    tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"].concat(v.espPsramHeapSize > 0 ? ["PSRAM " + v.espPsramHeapUsed + "/" + v.espPsramHeapSize + " kB"] : []) },
 ];
 function uartCardsLayout() {
   const n = $(".radio-card:not([hidden])").length; // one enabled UART: its card takes the full width
@@ -851,8 +851,26 @@ function dataReplace(values, navOnly = false) {
         case "espCpu":
           updateProgressBar("prgCpu", valueToSet, 0, 100);
           break;
-        case "espHeapSize":
+        case "espHeapSize": {
           updateProgressBar("prgHeap", values.espHeapUsed, 1, valueToSet);
+          const hc = document.getElementById("espHeapUsed")?.closest("td");
+          if (hc) hc.title = i18next.t("p.st.dic.hmin") + ": " + values.espHeapMin + " " + i18next.t("p.st.dic.kb") + ", " + i18next.t("p.st.dic.hblk") + ": " + values.espHeapBlock + " " + i18next.t("p.st.dic.kb");
+          break;
+        }
+        case "espPsramHeapSize": {
+          // 0 = no PSRAM mapped as heap: hide both the PSRAM row and the combined row
+          const has = valueToSet > 0;
+          document.getElementById("espPsramHeapRow")?.toggleAttribute("hidden", !has);
+          document.getElementById("espHeapAllRow")?.toggleAttribute("hidden", !has);
+          if (has) {
+            updateProgressBar("prgPsramHeap", values.espPsramHeapUsed, 0, valueToSet);
+            const pc = document.getElementById("espPsramHeapCell");
+            if (pc) pc.title = i18next.t("p.st.dic.hmin") + ": " + values.espPsramHeapMin + " " + i18next.t("p.st.dic.kb") + ", " + i18next.t("p.st.dic.hblk") + ": " + values.espPsramHeapBlock + " " + i18next.t("p.st.dic.kb");
+          }
+          break;
+        }
+        case "espHeapAllSize":
+          updateProgressBar("prgHeapAll", values.espHeapAllUsed, 0, valueToSet);
           break;
         case "espNvsSize":
           updateProgressBar("prgNvs", values.espNvsUsed, 0, valueToSet);

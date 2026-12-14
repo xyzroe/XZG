@@ -4,7 +4,7 @@
 const MAP={wsta:"sb.wifi",wap:"sb.ap",chan:"p.ne.apCh",auth:"p.ne.wifi.sc",ip:"p.ne.ip",mask:"p.ne.mask",gw:"p.ne.gw",dns:"p.ne.dns",mac:"c.mac",speed:"c.csp",ipv6:"p.ne.ipv6",ssid:"p.ne.wifi.ssid",signal:"p.ne.wifi.rssi",apcl:"p.ne.apCli",
  broker:"p.mq.desc",since:"p.st.mq.since",traffic:"p.st.mq.traffic",laddr:"p.st.wgc.lip",raddr:"p.st.wgc.ed",adv:"p.bl.st.advRate",clients:"p.bl.st.clients",conns:"p.bl.st.connUsed",socket:"p.st.zbc.scc",
  role:"p.uart.rc.role",radio:"p.uart.rc.model",fw:"p.uart.rc.fw",ieee:"p.uart.rc.ieee",up:"p.st.dic.du",cpu:"p.st.dic.cpu",heap:"p.st.dic.ehs",fs:"p.st.dic.efss",temp:"p.st.dic.et",ver:"p.st.c.fv",idf:"p.st.dic.idf",
- chip:"p.st.c.hv",time:"p.st.dic.lt",hw:"p.hw.brd",host:"c.host",nvs:"p.st.dic.ens",psram:"p.st.dic.psr",temp1w:"p.st.dic.et1",gcc:"p.st.dic.gcc",dhcp:"p.ne.dhcp",disc:"c.disconn",linkdown:"c.nc",err:"p.uart.rc.nd",raw:"p.uart.rc.raw"},LIT={usb:"USB",tx:"TX",rx:"RX",rtt:"RTT",flash:"Flash"};
+ chip:"p.st.c.hv",time:"p.st.dic.lt",hw:"p.hw.brd",host:"c.host",nvs:"p.st.dic.ens",psram:"p.st.dic.psr",psheap:"p.st.dic.phs",temp1w:"p.st.dic.et1",gcc:"p.st.dic.gcc",dhcp:"p.ne.dhcp",disc:"c.disconn",linkdown:"c.nc",err:"p.uart.rc.nd",raw:"p.uart.rc.raw"},LIT={usb:"USB",tx:"TX",rx:"RX",rtt:"RTT",flash:"Flash"};
 const t=k=>MAP[k]?i18next.t(MAP[k]):(LIT[k]||k);
 const $=s=>document.querySelector(s);
 // ---------- state ----------
@@ -53,7 +53,7 @@ function model(){
   c.forEach(x=>x.rows=x.rows.filter(Boolean));
   const sys={id:"sys",name:r.deviceId||"XZG",s:r.espCpu>90||num(r.deviceTemp)>80||r.espHeapUsed/r.espHeapSize>.9?"warn":"ok",
    sum:`${t("up")} ${dur(U)}`+(r.deviceTemp?` · ${r.deviceTemp}°C`:""),
-   bars:[[t("cpu"),r.espCpu,100,r.espCpu+"%"],[t("heap"),r.espHeapUsed,r.espHeapSize,`${r.espHeapUsed}/${r.espHeapSize} KB`],[t("fs"),r.espFsUsed,r.espFsSize,`${r.espFsUsed}/${r.espFsSize} KB`],[t("nvs"),r.espNvsUsed,r.espNvsSize,`${r.espNvsUsed}/${r.espNvsSize}`]].filter(b=>b[1]!==undefined&&b[2]>0),
+   bars:[[t("cpu"),r.espCpu,100,r.espCpu+"%"],[t("heap"),r.espHeapUsed,r.espHeapSize,`${r.espHeapUsed}/${r.espHeapSize} KB`],[t("psheap"),r.espPsramHeapUsed,r.espPsramHeapSize,`${r.espPsramHeapUsed}/${r.espPsramHeapSize} KB`],[t("fs"),r.espFsUsed,r.espFsSize,`${r.espFsUsed}/${r.espFsSize} KB`],[t("nvs"),r.espNvsUsed,r.espNvsSize,`${r.espNvsUsed}/${r.espNvsSize}`]].filter(b=>b[1]!==undefined&&b[2]>0),
    rows:[row("host",r.deviceId),row("hw",r.hwRev),row("chip",r.espModel&&`${r.espModel} · ${r.espCores}× ${r.espFreq} MHz`),row("flash",r.espFlashSize&&`${r.espFlashSize} MB`+(r.espFlashType===1?" (int.)":"")),r.espPsram?row("psram",r.espPsram+" MB"):null,row("temp",r.deviceTemp&&r.deviceTemp+" °C"),row("temp1w",r["1wTemp"]&&r["1wTemp"]+" °C"),row("up",dur(U)),row("ver",r.VERSION),row("idf",r.idfVersion),row("gcc",r.gccVersion),row("time",r.localTime),r.updAvail?[i18next.t("p.st.fu.a",{v:r.updLatest}),""]:null].filter(Boolean)};
   return{c,sys,hw:r.hwRev||"",uarts:c.filter(x=>x.uart),rad:c.filter(x=>x.rad)}}
 // ---------- layout ----------

@@ -1,5 +1,6 @@
 #include "access.h"
 #include "fsapi.h"
+#include "esp_heap_caps.h"
 #include "ota.h"
 #include <dirent.h>
 #include <errno.h>
@@ -122,7 +123,7 @@ static esp_err_t list_get(httpd_req_t *req)
     char esc[PATH_MAX_LEN * 2];
     json_str(esc, sizeof(esc), path);
     snprintf(buf, sizeof(buf), "{\"path\":\"%s\",\"total\":%u,\"used\":%u,\"heap\":%u,\"items\":[", esc,
-             (unsigned)total, (unsigned)used, (unsigned)esp_get_free_heap_size());
+             (unsigned)total, (unsigned)used, (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     esp_err_t r = httpd_resp_send_chunk(req, buf, HTTPD_RESP_USE_STRLEN);
     // two passes (dirs first) instead of buffering the listing
     bool first = true;

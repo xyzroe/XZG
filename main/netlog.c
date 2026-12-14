@@ -857,6 +857,7 @@ cJSON *netlog_status(void)
         else
             cJSON_AddBoolToObject(j, "conn", s->conn);
     }
-    cJSON_AddNumberToObject(o, "heapFree", esp_get_free_heap_size());
+    cJSON_AddNumberToObject(o, "heapFree", heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    cJSON_AddNumberToObject(o, "psramFree", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
     return o;
 }
