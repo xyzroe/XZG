@@ -696,7 +696,7 @@ const SB_ITEMS = [
     st: (v) => (/^downloading/.test(v.updState) ? "busy" : "info"),
     tip: (v) => [/^downloading/.test(v.updState) ? sbT("sb.updp") + " " + v.updProgress + "%" : v.updAvail ? sbT("sb.upd") : sbT("sb.fs"), v.updAvail && v.updLatest] },
   { id: "sys", icon: "cpu", href: "/", on: (v) => sbSysBad(v) > 0, st: (v) => (sbSysBad(v) > 1 ? "err" : "warn"),
-    tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"] },
+    tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"].concat(v.espPsramHeapSize > 0 ? ["PSRAM " + v.espPsramHeapUsed + "/" + v.espPsramHeapSize + " kB"] : []) },
 ];
 function uartCardsLayout() {
   const n = $(".radio-card:not([hidden])").length; // one enabled UART: its card takes the full width

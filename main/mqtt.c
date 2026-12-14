@@ -426,7 +426,7 @@ static void publish_state(void)
         cJSON_AddNullToObject(o, "temp");
     }
     cJSON_AddNumberToObject(o, "cpu", chip_cpu_load());
-    cJSON_AddNumberToObject(o, "heap", esp_get_free_heap_size() / 1024);
+    cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024);
     cJSON_AddNumberToObject(o, "uptime", (int)(esp_timer_get_time() / 1000000LL));
     cJSON_AddNumberToObject(o, "clients", uarts_clients());
     cJSON_AddStringToObject(o, "ip", ip_now());
