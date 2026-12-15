@@ -153,7 +153,7 @@
                 "timeout": "No answer from the device",
                 "tooLarge": "Request too large",
                 "noMem": "Out of memory",
-                "uartBusy": "That UART is the USB bridge: choose another port mode on the UART page"
+                "uartBusy": "That UART cannot run the coordinator: it has no pins, is the USB bridge or its role is Raw (Hardware / UART pages)"
             },
             "tab": {
                 "devices": "Devices",
@@ -712,7 +712,7 @@
             "traffic": "Traffic",
             "rc": {
                 "role": "Role",
-                "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+                "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Local Zigbee needs a role other than Raw",
                 "raw": "Raw (bridge only)",
                 "zs": "Z-Stack (TI)",
                 "ez": "EZSP (Silabs)",

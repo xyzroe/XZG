@@ -11,10 +11,10 @@ const BASE = "/api/zigbee/";
 const IEEE = /^[0-9a-f]{16}$/;
 const INTERVIEW = ["new", "nodeDesc", "activeEp", "simpleDesc", "basic", "library", "bindReport", "done"];
 const LIMITS = { // ZCFG ranges of §6 / §10
-  zbMode: [0, 1], zbAdapter: [0, 4], zbUart: [0, 2], zbBaud: [9600, 4000000], zbChannel: [0, 26],
+  zbPort: [0, 3], zbAdapter: [0, 4], zbBaud: [9600, 4000000], zbChannel: [0, 26],
   zbMaxDev: [1, 400], zbTxPower: [0, 30],
 };
-const RESTART_KEYS = ["zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel"];
+const RESTART_KEYS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel"];
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -136,11 +136,13 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     if (b.zbUrl !== undefined) next.zbUrl = b.zbUrl;
     if (b.zbLibUrl !== undefined) next.zbLibUrl = b.zbLibUrl;
     if (next.zbChannel > 0 && next.zbChannel < 11) return { error: "badRequest" };
-    if (next.zbMode === 1 && next.zbUart === 0 && !/^tcp:\/\/\S/.test(next.zbUrl)) return { error: "badRequest" };
-    const restart = RESTART_KEYS.some((k) => old[k] !== next[k]) && (old.zbMode === 1 || next.zbMode === 1);
+    if (next.zbPort === 3 && !/^tcp:\/\/\S/.test(next.zbUrl)) return { error: "badRequest" };
+    if ((next.zbPort === 1 || next.zbPort === 2) && next["zbAdp" + next.zbPort] < 0) return { error: "uartBusy" }; // raw role
+    if (next.zbPort !== 3) next.zbUrl = "";
+    const restart = RESTART_KEYS.some((k) => old[k] !== next[k]) && (old.zbPort > 0 || next.zbPort > 0);
     s.settings = next;
-    s.status.mode = next.zbMode;
-    s.status.state = next.zbMode ? "up" : "down";
+    s.status.mode = next.zbPort > 0 ? 1 : 0;
+    s.status.state = next.zbPort > 0 ? "up" : "down";
     s.status.maxDevices = next.zbMaxDev;
     s.status.lib.url = next.zbLibUrl;
     s.status.lib.state = next.zbLibUrl ? "ok" : "off";
@@ -157,7 +159,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     const fail = (code, error) => send(code, { error });
     const ok = () => send(200, { ok: true });
     const ep = u.pathname.slice(BASE.length);
-    const on = () => s.settings.zbMode === 1;
+    const on = () => s.settings.zbPort > 0;
     const body = () =>
       new Promise((resolve) => {
         const ch = [];
@@ -182,7 +184,6 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         if (f.pageId !== "13") return txt(200, "ok");
         const b = {};
         for (const k of Object.keys(s.settings)) if (k in f) b[k] = typeof s.settings[k] === "number" ? Number(f[k]) || 0 : f[k];
-        if (!("zbMode" in f)) b.zbMode = 0;
         const r = applySettings(b);
         return r.error ? txt(400, r.error) : txt(200, r.restart ? "restart" : "ok");
       }
