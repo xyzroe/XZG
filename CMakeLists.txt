@@ -18,11 +18,16 @@ if(DEFINED ENV{XZG_VERSION_DATE} AND NOT "$ENV{XZG_VERSION_DATE}" STREQUAL "")
 else()
     string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
 endif()
-execute_process(COMMAND git describe --always --dirty --abbrev=7 --exclude "*"
+# "-dirty" ignores dependencies.lock: the component manager rewrites it for each target (esp32 / esp32s3)
+execute_process(COMMAND git rev-parse --short=7 HEAD
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE XZG_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
+execute_process(COMMAND git status --porcelain --untracked-files=no -- . ":(exclude)dependencies.lock" ":(exclude)tools/web/yarn.lock" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_TREE_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 if(NOT XZG_GIT_REV)
     set(XZG_GIT_REV "nogit")
+elseif(XZG_TREE_DIRTY)
+    set(XZG_GIT_REV "${XZG_GIT_REV}-dirty")
 endif()
 set(PROJECT_VER "${XZG_BUILD_DATE} (${XZG_GIT_REV})")
 # ESP-IDF checkout commit for the detailed IDF version
@@ -40,8 +45,6 @@ execute_process(COMMAND git log -1 --format=%h --abbrev=7 -- websrc WORKING_DIRE
                 OUTPUT_VARIABLE XZG_FS_REV OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 execute_process(COMMAND git status --porcelain -- websrc WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
                 OUTPUT_VARIABLE XZG_WEB_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-execute_process(COMMAND git status --porcelain --untracked-files=no -- . ":(exclude)dependencies.lock" ":(exclude)tools/web/yarn.lock" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                OUTPUT_VARIABLE XZG_TREE_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 if(NOT XZG_COMMIT)
     set(XZG_COMMIT "nogit")
     set(XZG_COMMIT_TS "0")
