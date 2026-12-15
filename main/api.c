@@ -1560,6 +1560,9 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
         cJSON *cfg = cJSON_CreateObject();
         serializeZigbeeConfigToJson(&zbCfg, cfg);
+        // virtual line (UART modes + zbUrl, as GET /api/zigbee/settings shows it): without it the form's zbPort is
+        // dropped and the save keeps the old line. TCP needs a tcp://host:port zbUrl, else 400 badRequest
+        cJSON_AddNumberToObject(cfg, "zbPort", zigbee_glue_line());
         overlay_form(cfg, form);
         const char *bad = zigbee_cfg_save(cfg, &restart);
         cJSON_Delete(cfg);
