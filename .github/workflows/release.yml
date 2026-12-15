@@ -1,39 +1,107 @@
-# Builds firmware + LittleFS and publishes a GitHub Release for tags v*.
-# The tag must be pushed on the exact commit that is built (v<YYYYMMDD>-<hash7>, see docs/OTA_UPDATE.md).
-# Manual local alternative: idf.py build && tools/release/make_release.py --repo owner/name --publish
+# Firmware builds for all variants (app + LittleFS + merged USB image + manifest.json, see docs/OTA_UPDATE.md).
+#  - push to master       -> prerelease "nightly" (tag "nightly" moved to the commit, assets replaced)
+#  - push of tag YYYYMMDD -> release YYYYMMDD (second release that day: YYYYMMDD.1, .2, ...); version "YYYYMMDD (hash)"
+#  - workflow_dispatch    -> build only (artifacts), nothing published; publish=nightly to refresh the nightly by hand
 name: release
 on:
   push:
-    tags: ["v*"]
+    branches: [master]
+    tags: ["2[0-9][0-9][0-9][0-9][0-9][0-9][0-9]", "2[0-9][0-9][0-9][0-9][0-9][0-9][0-9].[0-9]*"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "none | nightly"
+        default: none
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
-    # Project uses ESP-IDF v6.1.1; tag assumed to exist, fall back to espressif/idf:latest if it does not.
     container: espressif/idf:v6.1.1
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: esp32,        target: esp32,   defaults: "sdkconfig.defaults" }
+          - { variant: esp32-zb4mb,  target: esp32,   defaults: "sdkconfig.defaults;sdkconfig.defaults.zb4mb" }
+          - { variant: esp32-zb8mb,  target: esp32,   defaults: "sdkconfig.defaults;sdkconfig.defaults.zb8mb" }
+          - { variant: esp32s3-zb,   target: esp32s3, defaults: "sdkconfig.defaults;sdkconfig.defaults.esp32s3;sdkconfig.defaults.s3zb" }
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # full history: CMake/make_release use git log for metadata
-      - name: Git safe directory
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          fetch-depth: 0   # CMake derives version/commit/FS revision from git history
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@v4
         with:
-          node-version: 20  # gulp web build
+          node-version: 20  # web build
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/Espressif/ComponentManager
+          key: idfcm-${{ matrix.target }}-${{ hashFiles('main/idf_component.yml') }}
       - name: Build
         run: |
-          . $IDF_PATH/export.sh
-          idf.py build
-      - name: Assemble release
-        run: python3 tools/release/make_release.py --repo "$GITHUB_REPOSITORY" --out dist --notes "Release of ${GITHUB_SHA::7}"
-      - name: Translators block
-        run: tools/release/translators.sh > translators.md || true
-      - uses: softprops/action-gh-release@v2
+          if [ "$GITHUB_REF_TYPE" = tag ]; then export XZG_VERSION_DATE="$GITHUB_REF_NAME" XZG_RELEASE_TAG="$GITHUB_REF_NAME"; fi
+          [ "$GITHUB_REF_TYPE" = branch ] && [ "$GITHUB_REF_NAME" = master ] && export XZG_RELEASE_TAG=nightly
+          . "$IDF_PATH/export.sh"
+          B=build-${{ matrix.variant }}
+          idf.py -B $B -D IDF_TARGET=${{ matrix.target }} -D SDKCONFIG=$B/sdkconfig -D SDKCONFIG_DEFAULTS="${{ matrix.defaults }}" build
+          idf.py -B $B merge-bin
+          mkdir -p out/$B && cp $B/XZG_esp-idf.bin $B/littlefs.bin $B/merged-binary.bin $B/project_description.json $B/sdkconfig out/$B/
+          cp fs_data/fsrev.txt out/
+          grep -m1 project_version $B/project_description.json
+      - uses: actions/upload-artifact@v4
         with:
-          files: dist/*
-          body_path: translators.md
-          generate_release_notes: true
+          name: fw-${{ matrix.variant }}
+          path: out/
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' || (github.ref_name == 'master' && (github.event_name == 'push' || inputs.publish == 'nightly'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fw-*
+          merge-multiple: true
+          path: .
+      - name: Assemble
+        run: |
+          mkdir -p fs_data && mv fsrev.txt fs_data/
+          TAG=$([ "$GITHUB_REF_TYPE" = tag ] && echo "$GITHUB_REF_NAME" || echo nightly)
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          python3 tools/release/make_release.py --tag "$TAG" --out dist --notes "${GITHUB_SHA::7}" \
+            esp32=build-esp32 esp32-zb4mb=build-esp32-zb4mb esp32-zb8mb=build-esp32-zb8mb esp32s3-zb=build-esp32s3-zb
+          tools/release/translators.sh > notes.md || true
+          ls -l dist
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" dist/* --clobber
+          else gh release create "$TAG" dist/* --verify-tag --title "XZG $TAG" --notes-file notes.md --generate-notes; fi
+      - name: Publish nightly
+        if: github.ref_type == 'branch'
+        run: |
+          git tag -f nightly "$GITHUB_SHA" && git push -f origin refs/tags/nightly
+          V=$(python3 -c 'import json;print(json.load(open("dist/manifest.json"))["version"])')
+          N="Automatic build of every merge into master. Not a stable release. Current: $V"
+          if gh release view nightly >/dev/null 2>&1; then gh release edit nightly --prerelease --title "XZG nightly $V" --notes "$N"
+          else gh release create nightly --prerelease --title "XZG nightly $V" --notes "$N"; fi
+          gh release upload nightly dist/* --clobber
+          for a in $(gh release view nightly --json assets -q '.assets[].name'); do
+            [ -e "dist/$a" ] || gh release delete-asset nightly "$a" -y
+          done

@@ -12,7 +12,12 @@ execute_process(
 
 # One firmware version string everywhere (web root, firmware slots, mDNS, backup): "YYYYMMDD (<git short>[-dirty])".
 # Set before project(): it becomes the app description version shown in the slot list and is also the VERSION macro.
-string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
+# CI release builds set XZG_VERSION_DATE to the release tag (YYYYMMDD or YYYYMMDD.N) and XZG_RELEASE_TAG to the tag itself.
+if(DEFINED ENV{XZG_VERSION_DATE} AND NOT "$ENV{XZG_VERSION_DATE}" STREQUAL "")
+    set(XZG_BUILD_DATE "$ENV{XZG_VERSION_DATE}")
+else()
+    string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
+endif()
 execute_process(COMMAND git describe --always --dirty --abbrev=7 --exclude "*"
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE XZG_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
@@ -52,7 +57,11 @@ endif()
 if(XZG_WEB_DIRTY)
     set(XZG_FS_REV "${XZG_FS_REV}-dirty")
 endif()
-set(XZG_RELEASE_TAG "v${XZG_COMMIT_DATE}-${XZG_COMMIT}")
+if(DEFINED ENV{XZG_RELEASE_TAG} AND NOT "$ENV{XZG_RELEASE_TAG}" STREQUAL "")
+    set(XZG_RELEASE_TAG "$ENV{XZG_RELEASE_TAG}")
+else()
+    set(XZG_RELEASE_TAG "v${XZG_COMMIT_DATE}-${XZG_COMMIT}")
+endif()
 # FS image revision marker, read at runtime (fwupdate.c); written after the web build above, picked up by the littlefs image
 file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/fs_data)
 file(WRITE ${CMAKE_SOURCE_DIR}/fs_data/fsrev.txt "${XZG_FS_REV}")

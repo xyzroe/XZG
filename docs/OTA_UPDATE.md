@@ -48,8 +48,10 @@ URLs: latest manifest `https://github.com/<repo>/releases/latest/download/manife
 ## Web
 General: "Automatic update check" switch + repo field. Tools (or About): card *Firmware update*: current/latest version, last check time, buttons *Check* / *Install*, progress bar, error, FS-outdated warning. A badge/notice on the main page when `updAvail` or `fsStale`. i18n keys in all `websrc/json/*.json`.
 
-## Release procedure
-1. Commit everything (a dirty tree is refused), `idf.py build`.
-2. Tag + CI: `git tag v<YYYYMMDD>-<hash7> && git push origin <tag>` — `.github/workflows/release.yml` builds that commit and attaches `XZG_esp-idf.bin`, `littlefs.bin`, `manifest.json`.
-3. Local alternative: `tools/release/make_release.py --repo owner/name --notes "text" --publish` (writes `dist/`, prints the tag, refuses an existing tag unless `--force`). `--allow-dirty` only for tests.
-4. Check: `python3 tools/test/release_test.py`. `manifest.version` is read from the app descriptor, so it equals the firmware `VERSION` string.
+## Release procedure (CI, `.github/workflows/release.yml`)
+Variants (matrix): `esp32` (partitions.csv, radio only), `esp32-zb4mb`, `esp32-zb8mb`, `esp32s3-zb`.
+- Every push to `master` -> prerelease `nightly`: tag `nightly` is force-moved to the commit, assets replaced (one stable URL `releases/download/nightly/...`, no tag/release spam; `nightly` is a prerelease so `releases/latest` never points at it).
+- Stable: `git tag 20261215 && git push origin 20261215` (second release the same day: `20261215.1`, `.2`, ...). CI builds with `XZG_VERSION_DATE`/`XZG_RELEASE_TAG` = tag, so firmware `VERSION` = `"20261215 (<hash7>)"` and `XZG_RELEASE_TAG` = `20261215`.
+- Manual `workflow_dispatch`: build only (artifacts); `publish=nightly` on master refreshes the nightly.
+Assets per variant V and tag T: `xzg-V-T.bin` (app), `xzg-V-T-fs.bin` (LittleFS), `xzg-V-T-full.bin` (merged image, flash at 0x0 over USB); plus `manifest.json` and the legacy `XZG_esp-idf.bin`/`littlefs.bin` (= esp32, read by current fwupdate.c). Manifest: schema-1 top level (esp32, unchanged contract) + `variants.{V}` = `{chip, version, commit, flash, ptable, ota, app{file,size,sha256,max}, fs{file,size,sha256,rev}, full{file,size,sha256,offset}}`. Names do not contain the repo/owner; firmware should pick `variants[<own variant>]` (TODO in fwupdate.c).
+Local: `idf.py build && idf.py merge-bin && tools/release/make_release.py [--tag T] esp32=build` writes `dist/`. Check: `python3 tools/test/release_test.py`.
