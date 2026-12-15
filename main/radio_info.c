@@ -8,6 +8,8 @@
 #if CONFIG_XZG_ZIGBEE
 #include "zigbee_glue.h"
 #include "xzg_zigbee.h"
+#include "zb_autodetect.h"
+#include "driver/uart.h"
 #endif
 #include "zb_ash_codec.h"
 #include "esp_log.h"
@@ -62,6 +64,8 @@ static volatile uint32_t s_jobs; // bit idx: identify, bit 4+idx: refresh
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 static bool idx_ok(int idx) { return idx >= 0 && idx < RADIO_UARTS; }
+// chip model only through a ROM loader: TI BSL (Z-Stack) / Espressif ROM (ZBOSS on ESP32-H2/C6)
+static bool has_model_rom(uart_role_t r) { return r == UART_ROLE_ZSTACK || r == UART_ROLE_ZBOSS; }
 
 static const char *role_name(uart_role_t r)
 {
@@ -305,34 +309,40 @@ static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms
     bool ok;
     zb_radio_io_t io;
     zb_ctl_io(idx, &io);
+    if (identify && (role == UART_ROLE_ZSTACK || role == UART_ROLE_ZBOSS))
+    {
+        // chip model from the ROM loader (TI BSL / Espressif ROM): the running stack does not report it
+        char model[40] = "";
+        uint8_t ie[8] = {0};
+        bool can = zb_ctl_can_bsl(idx);
+        zb_ctl_busy(idx, true); // manual pin forcing refused for the whole BSL session
+        bool got = can && (role == UART_ROLE_ZSTACK ? zb_radio_ti_identify(&io, model, sizeof(model), ie)
+                                                    : zb_radio_esp_identify(&io, model, sizeof(model), cfg_baud(idx)));
+        zb_ctl_busy(idx, false);
+        if (got)
+        {
+            snprintf(t.model, sizeof(t.model), "%s", model);
+            char ieee[24];
+            zb_radio_ieee_str(ie, ieee, sizeof(ieee));
+            if (ieee[0]) { snprintf(t.ieee, sizeof(t.ieee), "%s", ieee); }
+            t.model_err[0] = 0;
+            t.model_ts_ms = now_ms();
+        }
+        else
+        {
+            snprintf(t.model_err, sizeof(t.model_err), "%s", can ? "no BSL answer" : "no BSL lines");
+        }
+        if (can && role == UART_ROLE_ZSTACK && !znp_wait_app(&io, 8000))
+        {
+            ESP_LOGW(TAG, "uart%d: no Z-Stack after BSL", idx + 1);
+        }
+        else if (can && role == UART_ROLE_ZBOSS)
+        {
+            vTaskDelay(pdMS_TO_TICKS(1000)); // NCP boot after "run"
+        }
+    }
     if (role == UART_ROLE_ZSTACK)
     {
-        if (identify)
-        {
-            char model[40] = "";
-            uint8_t ie[8] = {0};
-            bool can = zb_ctl_can_bsl(idx);
-            zb_ctl_busy(idx, true); // manual pin forcing refused for the whole BSL session
-            bool got = can && zb_radio_ti_identify(&io, model, sizeof(model), ie);
-            zb_ctl_busy(idx, false);
-            if (got)
-            {
-                snprintf(t.model, sizeof(t.model), "%s", model);
-                char ieee[24];
-                zb_radio_ieee_str(ie, ieee, sizeof(ieee));
-                if (ieee[0]) { snprintf(t.ieee, sizeof(t.ieee), "%s", ieee); }
-                t.model_err[0] = 0;
-                t.model_ts_ms = now_ms();
-            }
-            else
-            {
-                snprintf(t.model_err, sizeof(t.model_err), "%s", can ? "no BSL answer" : "no BSL lines");
-            }
-            if (can && !znp_wait_app(&io, 8000))
-            {
-                ESP_LOGW(TAG, "uart%d: no Z-Stack after BSL", idx + 1);
-            }
-        }
         ok = probe_zstack(&io, &t);
     }
     else if (role == UART_ROLE_ZBOSS)
@@ -378,7 +388,7 @@ static void boot_fill(int idx)
     bool identify = true; // BSL once per boot only (it reboots the radio)
     for (int attempt = 0; attempt < 8; attempt++)
     {
-        const char *r = run_probe(idx, identify && s_ri[idx].role == UART_ROLE_ZSTACK, true, 5000);
+        const char *r = run_probe(idx, identify && has_model_rom(s_ri[idx].role), true, 5000);
         if (!r && s_ri[idx].role == UART_ROLE_EZSP && !s_ri[idx].ieee[0] && !s_ri[idx].boot_only && attempt < 2)
         {
             // version answered but the follow-up commands timed out (busy ESP at boot): one more full pass
@@ -428,6 +438,10 @@ static void radio_task(void *arg)
                 if (jobs & (JOB_IDENTIFY(i) | JOB_REFRESH(i)))
                 {
                     bool ident = (jobs & JOB_IDENTIFY(i)) != 0;
+                    for (int w = 0; w < 50 && zb_ctl_is_busy(i); w++) // a manual RESET still running
+                    {
+                        vTaskDelay(pdMS_TO_TICKS(100));
+                    }
                     // after a role change the UART / coordinator restarts: "off"/"busy" are transient, retry
                     for (int a = 0; a < 6; a++)
                     {
@@ -472,6 +486,55 @@ void radio_info_start(const ThisConfigStruct *hw)
         s_ri[i].role = u[i]->uartRole < UART_ROLE_MAX ? u[i]->uartRole : UART_ROLE_RAW;
         ri_clear_identity(&s_ri[i]);
     }
+#if CONFIG_XZG_ZIGBEE
+    // local coordinator UART: read the identity ONCE now, before zigbee_glue_start() takes the UART (the running stack
+    // does not report the chip model); kept in RAM, shown like a probed UART (radio_info_json)
+    int line = zigbee_glue_line();
+    if (line >= 1 && line <= RADIO_UARTS && s_ri[line - 1].role != UART_ROLE_RAW)
+    {
+        int i = line - 1;
+        zb_radio_io_t lines;
+        zb_ctl_io(i, &lines);
+        zb_radio_info_t r;
+        bool can = zb_ctl_can_bsl(i);
+        zb_ctl_busy(i, true);
+        bool ok = zb_autodetect_identify(i ? UART_NUM_2 : UART_NUM_1, u[i]->txPin, u[i]->rxPin, zbCfg.zbBaud, s_ri[i].role,
+                                         can ? &lines : NULL, &r);
+        zb_ctl_busy(i, false);
+        ri_t *t = &s_ri[i];
+        snprintf(t->model, sizeof(t->model), "%s", r.chip);
+        if (r.chip[0]) { t->model_ts_ms = now_ms(); }
+        else { snprintf(t->model_err, sizeof(t->model_err), "%s", can ? "no BSL answer" : "no BSL lines"); }
+        if (ok)
+        {
+            const char *fw = r.fw;
+            if (!strncmp(fw, "ZBOSS ", 6)) { fw += 6; }
+            snprintf(t->fw, sizeof(t->fw), "%.39s", fw);
+            zb_radio_ieee_str(r.ieee, t->ieee, sizeof(t->ieee));
+            if (s_ri[i].role == UART_ROLE_ZSTACK)
+            {
+                t->product = r.znp.product;
+                t->transport = r.znp.transport;
+                t->fw_rev = r.znp.rev;
+                snprintf(t->proto, sizeof(t->proto), "%u.%u.%u", r.znp.major, r.znp.minor, r.znp.maint);
+                if (r.znp.has_rev) { snprintf(t->fw, sizeof(t->fw), "%lu", (unsigned long)r.znp.rev); }
+            }
+            else if (s_ri[i].role == UART_ROLE_ZBOSS)
+            {
+                snprintf(t->proto, sizeof(t->proto), "ZBOSS NCP %lu", (unsigned long)r.zboss.protocol);
+            }
+            else
+            {
+                ezsp_fill(t, &r.ezsp, 0);
+            }
+            t->baud = (int)zbCfg.zbBaud;
+            t->ts_ms = now_ms();
+        }
+        t->valid = ok;
+        t->tried = true;
+        t->from_boot = true;
+    }
+#endif
     xTaskCreate(radio_task, "radio_info", 4096, NULL, 3, &s_task);
 }
 
@@ -491,7 +554,30 @@ void radio_info_set_role(int idx, uart_role_t role)
     xSemaphoreGive(s_data);
     if (changed && role != UART_ROLE_RAW)
     {
-        queue_job(idx, JOB_REFRESH(idx)); // app-level only; the chip model needs "Identify chip"
+        // the cached model belonged to the old role: read it again (ROM loader) where possible, else app-level only
+        queue_job(idx, has_model_rom(role) && zb_ctl_can_bsl(idx) ? JOB_IDENTIFY(idx) : JOB_REFRESH(idx));
+    }
+}
+
+void radio_info_invalidate(int idx, bool reread)
+{
+    if (!idx_ok(idx) || !s_data)
+    {
+        return;
+    }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    ri_clear_identity(&s_ri[idx]); // manual RESET / BSL: the chip may be reflashed - nothing cached is trusted any more
+    uart_role_t role = s_ri[idx].role;
+    xSemaphoreGive(s_data);
+    if (reread && role != UART_ROLE_RAW && uart_running(idx)) // local: the coordinator owns the UART (shows its data)
+    {
+        queue_job(idx, has_model_rom(role) && zb_ctl_can_bsl(idx) ? JOB_IDENTIFY(idx) : JOB_REFRESH(idx));
+    }
+    else
+    {
+        char ev[16];
+        snprintf(ev, sizeof(ev), "%d", idx + 1);
+        events_send("radio", ev);
     }
 }
 
@@ -502,7 +588,7 @@ bool radio_info_identify(int idx, const char **reason)
         r = "bad uart";
     else if (s_ri[idx].role == UART_ROLE_RAW)
         r = "raw";
-    else if (s_ri[idx].role != UART_ROLE_ZSTACK)
+    else if (!has_model_rom(s_ri[idx].role))
         r = "unsupported";
     else if (!zb_ctl_can_bsl(idx))
         r = "no BSL lines";
@@ -566,11 +652,16 @@ cJSON *radio_info_json(int idx, radio_op_t op)
     }
 #if CONFIG_XZG_ZIGBEE
     // local mode: the coordinator owns the UART (no probe possible): show what the running stack reports
-    if (!uart_running(idx) && zigbee_glue_line() == idx + 1 && !t.valid)
+    if (!uart_running(idx) && zigbee_glue_line() == idx + 1)
     {
-        cJSON *zs = xzg_zigbee_status_json();
+        cJSON *zs = t.valid ? NULL : xzg_zigbee_status_json(); // boot read failed: what the running stack reports
         const cJSON *zf = zs ? cJSON_GetObjectItem(zs, "fw") : NULL, *zi = zs ? cJSON_GetObjectItem(zs, "ieee") : NULL;
-        if (cJSON_IsString(zf) && zf->valuestring[0])
+        if (t.valid)
+        {
+            cJSON_ReplaceItemInObject(o, "ok", cJSON_CreateBool(true));
+            cJSON_DeleteItemFromObject(o, "reason");
+        }
+        else if (cJSON_IsString(zf) && zf->valuestring[0])
         {
             snprintf(t.fw, sizeof(t.fw), "%s", zf->valuestring);
             if (cJSON_IsString(zi) && strlen(zi->valuestring) == 16) // "80f1b2..." -> "80:F1:B2:..." as the probe shows it

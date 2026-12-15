@@ -2179,6 +2179,7 @@ function radioApplyRole(n, role) {
   $("#ri" + n + "box").prop("hidden", role === 0);
   $c.find(".ri-probe, .ri-seq").prop("hidden", role === 0);
   $c.find(".ri-zs").prop("hidden", role !== 1);
+  $c.find(".ri-idf").prop("hidden", role !== 1 && role !== 3); // chip model via the ROM loader: TI BSL / Espressif ROM (ZBOSS)
   $c.find(".ri-probe button, .ri-seq button").prop(disbl, unsaved);
   $c.find(".ri-probe, .ri-seq").attr("title", unsaved ? i18next.t("p.uart.rc.nsv") : null);
   radioResult(n, null); // a role change clears the last button result

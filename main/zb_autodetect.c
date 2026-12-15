@@ -14,7 +14,9 @@
 
 typedef struct
 {
-    const zb_detect_cfg_t *c;
+    const zb_detect_cfg_t *c;    // autodetect: pins / levels of the candidate
+    const zb_radio_io_t *lines;  // identify: control lines of zb_ctl (NULL = c's plain GPIOs)
+    int port, tx, rx;
     bool open;
 } det_ctx_t;
 
@@ -32,7 +34,7 @@ static bool drive_pin(int pin, int level)
 static void io_close(det_ctx_t *d)
 {
     if (d->open)
-        uart_driver_delete(PROBE_UART);
+        uart_driver_delete(d->port);
     d->open = false;
 }
 
@@ -42,12 +44,12 @@ static bool io_set_baud(void *ctx, int baud)
     io_close(d);
     const uart_config_t cfg = {.baud_rate = baud, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
                                .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT};
-    if (uart_driver_install(PROBE_UART, 512, 0, 0, NULL, 0) != ESP_OK)
+    if (uart_driver_install(d->port, 512, 0, 0, NULL, 0) != ESP_OK)
         return false;
-    if (uart_param_config(PROBE_UART, &cfg) != ESP_OK ||
-        uart_set_pin(PROBE_UART, d->c->tx, d->c->rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK)
+    if (uart_param_config(d->port, &cfg) != ESP_OK ||
+        uart_set_pin(d->port, d->tx, d->rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK)
     {
-        uart_driver_delete(PROBE_UART);
+        uart_driver_delete(d->port);
         return false;
     }
     d->open = true;
@@ -56,19 +58,22 @@ static bool io_set_baud(void *ctx, int baud)
 
 static int io_write(void *ctx, const uint8_t *b, size_t n)
 {
-    return ((det_ctx_t *)ctx)->open ? uart_write_bytes(PROBE_UART, b, n) : -1;
+    det_ctx_t *d = ctx;
+    return d->open ? uart_write_bytes(d->port, b, n) : -1;
 }
 
 static int io_read(void *ctx, uint8_t *b, size_t max, int timeout_ms)
 {
-    if (!((det_ctx_t *)ctx)->open)
-        return -1;
-    return uart_read_bytes(PROBE_UART, b, max, pdMS_TO_TICKS(timeout_ms));
+    det_ctx_t *d = ctx;
+    return d->open ? uart_read_bytes(d->port, b, max, pdMS_TO_TICKS(timeout_ms)) : -1;
 }
 
 static bool io_line(void *ctx, zb_radio_line_t line, int state)
 {
-    const zb_detect_cfg_t *c = ((det_ctx_t *)ctx)->c;
+    const det_ctx_t *d = ctx;
+    if (d->lines)
+        return d->lines->line(d->lines->ctx, line, state);
+    const zb_detect_cfg_t *c = d->c;
     int pin = line == ZB_RADIO_LINE_RST ? c->rst : c->bsl;
     int act = line == ZB_RADIO_LINE_RST ? c->rstAct : c->bslAct;
     if (pin < 0 || !GPIO_IS_VALID_OUTPUT_GPIO(pin))
@@ -104,7 +109,7 @@ void zb_autodetect(const zb_detect_cfg_t *c, zb_detect_t *out)
     memset(out, 0, sizeof(*out));
     out->role = UART_ROLE_RAW;
     out->bslAct = c->bslAct;
-    det_ctx_t d = {.c = c};
+    det_ctx_t d = {.c = c, .port = PROBE_UART, .tx = c->tx, .rx = c->rx};
     const zb_radio_io_t io = {.write = io_write, .read = io_read, .line = io_line, .set_baud = io_set_baud, .log = io_log, .ctx = &d};
     const zb_radio_detect_cfg_t dc = {.want = to_proto(c->want), .pref_baud = c->prefBaud, .may_reset = c->mayReset && c->rst >= 0};
     zb_radio_detect_t r;
@@ -118,4 +123,37 @@ void zb_autodetect(const zb_detect_cfg_t *c, zb_detect_t *out)
     snprintf(out->blVer, sizeof(out->blVer), "%s", r.bl_ver);
     ESP_LOGI(TAG, "tx %d rx %d rst %d bsl %d -> role %d baud %d%s%s%s", c->tx, c->rx, c->rst, c->bsl, out->role, out->baud,
              out->bootOnly ? " bootloader-only v" : "", out->bootOnly ? out->blVer : "", r.bsl_inverted ? " (bsl inverted)" : "");
+}
+
+bool zb_autodetect_identify(int port, int tx, int rx, int baud, uart_role_t role, const zb_radio_io_t *lines,
+                            zb_radio_info_t *out)
+{
+    det_ctx_t d = {.lines = lines && lines->line ? lines : NULL, .port = port, .tx = tx, .rx = rx};
+    const zb_radio_io_t io = {.write = io_write, .read = io_read, .line = d.lines ? io_line : NULL, .set_baud = io_set_baud,
+                              .log = io_log, .ctx = &d};
+    char chip[40] = "";
+    uint8_t ie[8] = {0};
+    bool ok = io_set_baud(&d, baud);
+    // ROM loader first: it does not need the application (which may still be booting together with the ESP32)
+    if (ok && d.lines)
+    {
+        if (role == UART_ROLE_ZSTACK)
+            zb_radio_ti_identify(&io, chip, sizeof(chip), ie);
+        else if (role == UART_ROLE_ZBOSS)
+            zb_radio_esp_identify(&io, chip, sizeof(chip), baud);
+    }
+    bool got = false;
+    for (int i = 0; ok && !got && i < 8; i++) // application up: ~1-2 s after the reset / "run"
+    {
+        vTaskDelay(pdMS_TO_TICKS(i ? 1000 : 300));
+        got = zb_radio_probe(&io, to_proto(role), false, out);
+    }
+    ok = got;
+    if (chip[0])
+        snprintf(out->chip, sizeof(out->chip), "%s", chip);
+    if (!out->ieee[0] && !out->ieee[7])
+        memcpy(out->ieee, ie, 8);
+    io_close(&d);
+    ESP_LOGI(TAG, "identify uart%d role %d: %s chip=%s fw=%s", port, role, ok ? "ok" : "no answer", out->chip, out->fw);
+    return ok;
 }

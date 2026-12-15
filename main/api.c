@@ -909,6 +909,10 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             httpd_resp_set_status(req, "409 Conflict");
             return httpd_resp_sendstr(req, "busy");
         }
+        if (seq != ZB_SEQ_REJOIN)
+        {
+            radio_info_invalidate(idx, seq == ZB_SEQ_RESET); // BSL: may get reflashed; RESET: read again
+        }
         return httpd_resp_sendstr(req, "ok");
     }
     case CMD_UART_PIN: // &uart=1|2&pin=rst|bsl&level=0|1: runtime only, configured pins only
