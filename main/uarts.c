@@ -165,6 +165,21 @@ bool uarts_stats(int idx, uart_stats_t *out)
     return true;
 }
 
+bool uarts_port_stats(int idx, uart_stats_t *out)
+{
+    if (uarts_stats(idx, out))
+        return true;
+#if CONFIG_XZG_ZIGBEE
+    if (zigbee_glue_line() == idx + 1 && zigbee_line_bytes(&out->rx_bytes, &out->tx_bytes))
+    {
+        out->clients = 0;
+        out->connect_ms = 0;
+        return true;
+    }
+#endif
+    return false;
+}
+
 static void clients_changed(void)
 {
     int n = uarts_clients();

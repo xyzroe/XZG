@@ -685,9 +685,9 @@ const SB_ITEMS = [
   { id: "zb", icon: "zigbee", href: "/zigbee", on: (v) => v.zbOn == 1, st: (v) => ({ up: "ok", starting: "busy", down: "warn" })[v.zbState] || "err",
     tip: (v) => [sbT("l.zb") + " \u00b7 " + sbT("p.zb.st.s." + (v.zbState || "error")), [{ zstack: "Z-Stack", ezsp: "EZSP" }[v.zbAdapter] || v.zbAdapter, v.zbLine === "tcp" ? v.zbHost : (v.zbLine || "").toUpperCase()].filter(Boolean).join(" \u00b7 "),
       v.zbCh && sbT("p.zb.st.ch", { c: v.zbCh, p: v.zbPan || "-" }), v.zbDev !== undefined && sbT("p.zb.st.devs") + ": " + v.zbDev, v.zbJoin > 0 && sbT("p.zb.pj.left", { n: v.zbJoin })] },
-  { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
+  { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined && !(v.zbOn && v.zbLine === "uart1"), st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 1 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u1cln }), "\u2191" + v.u1tx + " kB \u2193" + v.u1rx + " kB"] },
-  { id: "u2", icon: "activity", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
+  { id: "u2", icon: "activity", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined && !(v.zbOn && v.zbLine === "uart2"), st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 2 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u2cln }), "\u2191" + v.u2tx + " kB \u2193" + v.u2rx + " kB"] },
   { id: "log", icon: "terminal", href: "/logs", on: (v) => v.logOn > 0, st: (v) => (v.logBad ? "err" : "ok"),
     tip: (v) => [sbT("sb.log"), sbT("sb.sinks", { on: v.logOn, bad: v.logBad })] },
@@ -1102,6 +1102,11 @@ function connectEvents() {
     },
     false
   );
+
+  sourceEvents.addEventListener("radio", function (e) {
+    const n = parseInt(e.data, 10); // radio_info refreshed this UART (boot fill / role change / identify)
+    if ((n === 1 || n === 2) && $("#ri" + n + "model").length) radioLoad(n);
+  });
 
   sourceEvents.addEventListener("pins", function (e) {
     try {
@@ -2174,6 +2179,7 @@ function radioApplyRole(n, role) {
   $("#ri" + n + "box").prop("hidden", role === 0);
   $c.find(".ri-probe, .ri-seq").prop("hidden", role === 0);
   $c.find(".ri-zs").prop("hidden", role !== 1);
+  $c.find(".ri-idf").prop("hidden", role !== 1 && role !== 3); // chip model via the ROM loader: TI BSL / Espressif ROM (ZBOSS)
   $c.find(".ri-probe button, .ri-seq button").prop(disbl, unsaved);
   $c.find(".ri-probe, .ri-seq").attr("title", unsaved ? i18next.t("p.uart.rc.nsv") : null);
   radioResult(n, null); // a role change clears the last button result

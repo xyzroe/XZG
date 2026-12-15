@@ -509,7 +509,7 @@ cJSON *getRootData(bool update_only)
         cJSON_AddNumberToObject(json, "flashMode", uarts_flash_mode() ? 1 : 0);
         for (int i = 0; i < 2; i++)
         {
-            if (!uarts_stats(i, &st))
+            if (!uarts_port_stats(i, &st))
                 continue;
             char key[12];
             snprintf(key, sizeof(key), "u%dcln", i + 1);
@@ -908,6 +908,10 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         {
             httpd_resp_set_status(req, "409 Conflict");
             return httpd_resp_sendstr(req, "busy");
+        }
+        if (seq != ZB_SEQ_REJOIN)
+        {
+            radio_info_invalidate(idx, seq == ZB_SEQ_RESET); // BSL: may get reflashed; RESET: read again
         }
         return httpd_resp_sendstr(req, "ok");
     }

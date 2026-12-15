@@ -2,6 +2,7 @@
 #define ZB_AUTODETECT_H
 
 #include "config.h"
+#include "zb_radio.h"
 #include <stdbool.h>
 
 // Board autodetect helper, runs BEFORE uarts_start(): listens on a raw UART1 for a live radio on the given pins.
@@ -37,5 +38,9 @@ typedef struct
 void zb_autodetect(const zb_detect_cfg_t *c, zb_detect_t *out);
 // Puts the radio of the chosen board back into normal application mode (bsl idle, one reset pulse, lines stay idle).
 void zb_autodetect_restore(int rst, int rstAct, int bsl, int bslAct);
+// Identity of the radio on a raw UART that nobody owns yet (local coordinator UART, before it starts): firmware,
+// IEEE and, with control lines (zb_ctl io), the chip model through the ROM loader (TI BSL / Espressif ROM; disruptive).
+bool zb_autodetect_identify(int port, int tx, int rx, int baud, uart_role_t role, const zb_radio_io_t *lines,
+                            zb_radio_info_t *out);
 
 #endif
