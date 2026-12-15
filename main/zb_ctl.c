@@ -1,57 +1,24 @@
 // Radio control lines (RST / BSL) per UART. The PINS come from the UART's own hw config (uartN rstPin/bslPin), the
-// SEQUENCES from the UART's ROLE (one table below) - identical code path for UART1 and UART2:
-//   ZSTACK (TI CC26xx/CC2538 ROM BSL: BSL pin sampled while RST is released) - reset, bsl, run, rejoin
-//   EZSP   (Silabs Gecko bootloader: BTL pin held during reset, XZG-MT utils/control.ts enterBootloader/makeReset)
-//   RAW    no sequences at all; only manual pin control (zb_ctl_manual_set, MT /sc, /gpio).
+// SEQUENCES from the UART's ROLE through the component table (zb_radio_seq, xzg_zigbee_coordinator radio part):
+//   ZSTACK / EZSP / ZBOSS - reset, bsl, run (+ rejoin for ZSTACK); RAW - none, only manual pin control
+//   (zb_ctl_manual_set, MT /sc, /gpio). Identical code path for UART1 and UART2.
 // Lines are active low (asserted = 0, idle = 1) unless the board entry says otherwise (uart rstPlr / bslPlr = active level).
 #include "zb_ctl.h"
 #include "uarts.h"
 #include "soc/soc_caps.h"
 #include "events.h"
+#include "esp_log.h"
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#define LINE_RST 0
-#define LINE_BSL 1
-
-typedef struct
-{
-    uint8_t line;     // LINE_RST / LINE_BSL
-    uint8_t asserted; // 1 = drive the active level
-    uint16_t ms;      // wait after the step
-} seq_step_t;
-
-typedef struct
-{
-    const seq_step_t *steps;
-    uint8_t n;
-} seq_t;
-
-#define SEQ(...) {(const seq_step_t[]){__VA_ARGS__}, sizeof((seq_step_t[]){__VA_ARGS__}) / sizeof(seq_step_t)}
-#define NOSEQ {NULL, 0}
-
-// [role][action] - the one place that defines what each button / probe does on the lines.
-static const seq_t s_seq[UART_ROLE_MAX][ZB_SEQ_MAX] = {
-    [UART_ROLE_RAW] = {NOSEQ, NOSEQ, NOSEQ, NOSEQ},
-    [UART_ROLE_ZSTACK] = {
-        [ZB_SEQ_RESET] = SEQ({LINE_RST, 1, 50}, {LINE_RST, 0, 500}),
-        [ZB_SEQ_BSL] = SEQ({LINE_RST, 1, 0}, {LINE_BSL, 1, 50}, {LINE_RST, 0, 500}, {LINE_BSL, 0, 500}),
-        [ZB_SEQ_RUN] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 50}, {LINE_RST, 0, 500}),
-        [ZB_SEQ_REJOIN] = SEQ({LINE_BSL, 1, 250}, {LINE_BSL, 0, 500}),
-    },
-    [UART_ROLE_EZSP] = {
-        [ZB_SEQ_RESET] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 300}, {LINE_RST, 0, 500}),
-        [ZB_SEQ_BSL] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 300}, {LINE_BSL, 1, 300}, {LINE_RST, 0, 600}, {LINE_BSL, 0, 300}),
-        [ZB_SEQ_RUN] = SEQ({LINE_BSL, 0, 0}, {LINE_RST, 1, 300}, {LINE_RST, 0, 500}),
-        [ZB_SEQ_REJOIN] = NOSEQ,
-    },
-};
+#define LINE_RST ZB_RADIO_LINE_RST
+#define LINE_BSL ZB_RADIO_LINE_BSL
 
 static const char *s_line_names[2] = {"rst", "bsl"};
-static const char *s_seq_names[ZB_SEQ_MAX] = {"reset", "bsl", "run", "rejoin"};
 
 typedef struct
 {
@@ -221,14 +188,14 @@ static bool seq_ok(int idx, zb_seq_t a)
     {
         return false;
     }
-    const seq_t *s = &s_seq[s_role[idx]][a];
-    if (!s->n)
+    unsigned m = zb_radio_seq_lines(zb_ctl_proto(s_role[idx]), a);
+    if (!m)
     {
         return false;
     }
-    for (int i = 0; i < s->n; i++)
+    for (int l = 0; l < 2; l++)
     {
-        if (s_line[idx][s->steps[i].line].pin == GPIO_NUM_NC)
+        if ((m & (1u << l)) && s_line[idx][l].pin == GPIO_NUM_NC)
         {
             return false;
         }
@@ -242,34 +209,35 @@ bool zb_ctl_run(int idx, zb_seq_t a)
 {
     if (!seq_ok(idx, a))
     {
-        ESP_LOGW("zb_ctl", "uart%d: no %s seq (role %d)", idx + 1, a < ZB_SEQ_MAX ? s_seq_names[a] : "?",
+        ESP_LOGW("zb_ctl", "uart%d: no %s seq (role %d)", idx + 1, zb_radio_seq_name(a),
                  idx_ok(idx) ? s_role[idx] : -1);
         return false;
     }
-    ESP_LOGW("zb_ctl", "uart%d %s", idx + 1, s_seq_names[a]);
+    ESP_LOGW("zb_ctl", "uart%d %s", idx + 1, zb_radio_seq_name(a));
     if (a != ZB_SEQ_BSL)
     {
         uarts_exclusive(false); // reset / run / rejoin leave flash mode
     }
     zb_ctl_busy(idx, true);
-    const seq_t *s = &s_seq[s_role[idx]][a];
+    int n = 0;
+    const zb_radio_step_t *st = zb_radio_seq(zb_ctl_proto(s_role[idx]), a, &n);
     s_line[idx][LINE_RST].forced = s_line[idx][LINE_BSL].forced = false;
     char tr[96];
     int tl = 0;
-    for (int i = 0; i < s->n; i++)
+    for (int i = 0; i < n; i++)
     {
-        line_set(idx, s->steps[i].line, s->steps[i].asserted);
+        line_set(idx, st[i].line, st[i].asserted);
         int rl = 1, bl = 1;
         zb_ctl_level_info(idx, &rl, &bl); // real pad levels after the step
         if (tl < (int)sizeof(tr) - 16)
-            tl += snprintf(tr + tl, sizeof(tr) - tl, " R%dB%d/%u", rl, bl, s->steps[i].ms);
-        if (s->steps[i].ms)
+            tl += snprintf(tr + tl, sizeof(tr) - tl, " R%dB%d/%u", rl, bl, st[i].ms);
+        if (st[i].ms)
         {
-            vTaskDelay(pdMS_TO_TICKS(s->steps[i].ms));
+            vTaskDelay(pdMS_TO_TICKS(st[i].ms));
         }
     }
     zb_ctl_busy(idx, false);
-    ESP_LOGI("zb_ctl", "uart%d %s trace:%s", idx + 1, s_seq_names[a], tl ? tr : "");
+    ESP_LOGI("zb_ctl", "uart%d %s trace:%s", idx + 1, zb_radio_seq_name(a), tl ? tr : "");
     return true;
 }
 
@@ -420,4 +388,31 @@ cJSON *zb_ctl_pin_json(int idx)
         cJSON_AddBoolToObject(j, "forced", s_line[idx][l].forced);
     }
     return o;
+}
+
+zb_radio_proto_t zb_ctl_proto(uart_role_t r)
+{
+    return r == UART_ROLE_ZSTACK ? ZB_RADIO_ZSTACK : r == UART_ROLE_EZSP ? ZB_RADIO_EZSP : r == UART_ROLE_ZBOSS ? ZB_RADIO_ZBOSS : ZB_RADIO_ANY;
+}
+
+// ---- zb_radio_io_t host side over a bridged UART (ctx = idx) ----
+static int io_write(void *ctx, const uint8_t *d, size_t n) { return uarts_probe_write((int)(intptr_t)ctx, d, n); }
+static int io_read(void *ctx, uint8_t *d, size_t max, int timeout_ms) { return uarts_probe_read((int)(intptr_t)ctx, d, max, timeout_ms); }
+static bool io_baud(void *ctx, int baud) { return uarts_set_baud((int)(intptr_t)ctx, baud); }
+static void io_log(void *ctx, const char *msg) { ESP_LOGI("zb_radio", "uart%d %s", (int)(intptr_t)ctx + 1, msg); }
+static bool io_line(void *ctx, zb_radio_line_t line, int state)
+{
+    int idx = (int)(intptr_t)ctx;
+    if (!idx_ok(idx) || line > LINE_BSL || s_line[idx][line].pin == GPIO_NUM_NC)
+    {
+        return false;
+    }
+    s_line[idx][line].forced = false;
+    line_set(idx, line, state == ZB_RADIO_ASSERT); // RELEASE = idle (USB bridge: pin_drive releases idle lines itself)
+    return true;
+}
+
+void zb_ctl_io(int idx, zb_radio_io_t *io)
+{
+    *io = (zb_radio_io_t){.write = io_write, .read = io_read, .line = io_line, .set_baud = io_baud, .log = io_log, .ctx = (void *)(intptr_t)idx};
 }

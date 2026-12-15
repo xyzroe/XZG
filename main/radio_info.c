@@ -2,7 +2,7 @@
 #include "radio_info.h"
 #include "uarts.h"
 #include "zb_ctl.h"
-#include "zbprobe.h"
+#include "zb_ash_codec.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -58,7 +58,7 @@ static bool idx_ok(int idx) { return idx >= 0 && idx < RADIO_UARTS; }
 
 static const char *role_name(uart_role_t r)
 {
-    return r == UART_ROLE_ZSTACK ? "zstack" : r == UART_ROLE_EZSP ? "ezsp" : "raw";
+    return r == UART_ROLE_RAW || r >= UART_ROLE_MAX ? "raw" : zb_radio_proto_name(zb_ctl_proto(r));
 }
 
 static bool uart_running(int idx)
@@ -76,12 +76,12 @@ static void ri_clear_identity(ri_t *t)
 }
 
 // ZNP: wait until the application answers again (after a reset / BSL session).
-static bool znp_wait_app(int idx, int ms)
+static bool znp_wait_app(const zb_radio_io_t *io, int ms)
 {
     int64_t dl = now_ms() + ms;
     while (now_ms() < dl)
     {
-        if (znp_ping(idx, NULL, NULL))
+        if (zb_radio_znp_ping(io, NULL))
         {
             return true;
         }
@@ -90,18 +90,18 @@ static bool znp_wait_app(int idx, int ms)
     return false;
 }
 
-static bool probe_zstack(int idx, ri_t *t)
+static bool probe_zstack(const zb_radio_io_t *io, ri_t *t)
 {
     uint16_t cap = 0;
-    int rtt = 0;
     znp_version_t v;
-    if (!znp_ping(idx, &cap, &rtt))
+    int64_t t0 = now_ms();
+    if (!zb_radio_znp_ping(io, &cap))
     {
         return false;
     }
     t->cap = cap;
-    t->rtt = rtt;
-    if (znp_version(idx, &v, NULL))
+    t->rtt = (int)(now_ms() - t0);
+    if (zb_radio_znp_version(io, &v))
     {
         t->transport = v.transport;
         t->product = v.product;
@@ -112,14 +112,41 @@ static bool probe_zstack(int idx, ri_t *t)
         else
             snprintf(t->fw, sizeof(t->fw), "%s", t->proto);
     }
+    uint8_t ie[8];
+    if (zb_radio_znp_ieee(io, ie, NULL))
+    {
+        zb_radio_ieee_str(ie, t->ieee, sizeof(t->ieee));
+    }
+    return true;
+}
+
+static bool probe_zboss(const zb_radio_io_t *io, ri_t *t)
+{
+    zb_radio_info_t r;
+    int64_t t0 = now_ms();
+    if (!zb_radio_probe(io, ZB_RADIO_ZBOSS, false, &r))
+    {
+        return false;
+    }
+    t->rtt = (int)(now_ms() - t0);
+    snprintf(t->fw, sizeof(t->fw), "%s", r.fw[0] ? r.fw + (strncmp(r.fw, "ZBOSS ", 6) ? 0 : 6) : "");
+    snprintf(t->proto, sizeof(t->proto), "ZBOSS NCP %lu", (unsigned long)r.zboss.protocol);
+    zb_radio_ieee_str(r.ieee, t->ieee, sizeof(t->ieee));
     return true;
 }
 
 static const int s_scan_bauds[] = {115200, 460800, 921600, 230400, 57600};
-
 static int cfg_baud(int idx) { return (idx == 0 ? hwConfig.uart1.baudRate : hwConfig.uart2.baudRate) * 9600; }
 
-static void ezsp_fill(ri_t *t, const ezsp_info_t *e, int rtt)
+static void bl_ver_str(uint16_t v, char *out, size_t size)
+{
+    if (v == 0xFFFF || v == 0)
+        out[0] = 0;
+    else
+        snprintf(out, size, "%u.%02u.%02u", (v >> 12) & 0xF, (v >> 8) & 0xF, v & 0xFF);
+}
+
+static void ezsp_fill(ri_t *t, const zb_radio_ezsp_info_t *e, int rtt)
 {
     char sv[20];
     ezsp_stack_str(e->stack_ver, sv, sizeof(sv));
@@ -131,10 +158,10 @@ static void ezsp_fill(ri_t *t, const ezsp_info_t *e, int rtt)
     t->product = e->stack_type;
     t->build = e->build;
     t->rtt = rtt;
-    snprintf(t->ieee, sizeof(t->ieee), "%s", e->eui64);
+    zb_radio_ieee_str(e->eui64, t->ieee, sizeof(t->ieee));
     snprintf(t->board, sizeof(t->board), "%s", e->board);
     snprintf(t->mfg, sizeof(t->mfg), "%s", e->mfg);
-    ezsp_bl_ver_str(e->bl_ver, t->bl, sizeof(t->bl));
+    bl_ver_str(e->bl_ver, t->bl, sizeof(t->bl));
     if (e->chip[0])
     {
         snprintf(t->model, sizeof(t->model), "%s", e->chip);
@@ -144,9 +171,21 @@ static void ezsp_fill(ri_t *t, const ezsp_info_t *e, int rtt)
     t->boot_only = false;
 }
 
+static bool ezsp_try(const zb_radio_io_t *io, ri_t *t)
+{
+    zb_radio_ezsp_info_t e;
+    int64_t t0 = now_ms();
+    if (!zb_radio_ezsp_probe(io, &e))
+    {
+        return false;
+    }
+    ezsp_fill(t, &e, (int)(now_ms() - t0));
+    return true;
+}
+
 // No answer at the configured baud: try the usual NCP bauds (cheap ASH RST), and the Gecko bootloader menu at 115200.
 // A baud that works is kept (runtime + config), the original one is restored when nothing answers.
-static bool ezsp_scan(int idx, ri_t *t)
+static bool ezsp_scan(const zb_radio_io_t *io, int idx, ri_t *t)
 {
     int cur = cfg_baud(idx);
     bool ok = false;
@@ -157,38 +196,28 @@ static bool ezsp_scan(int idx, ri_t *t)
         {
             continue;
         }
-        if (b != cur && ezsp_ping(idx, 2000))
+        if (b != cur && zb_radio_ezsp_ping(io, 2000) && ezsp_try(io, t))
         {
-            ezsp_info_t e;
-            int rtt = 0;
-            if (ezsp_probe(idx, &e, &rtt))
+            t->baud = b;
+            ESP_LOGW(TAG, "uart%d: EZSP at %d baud (cfg %d)", idx + 1, b, cur);
+            if (b / 9600 <= 255 && b % 9600 == 0)
             {
-                ezsp_fill(t, &e, rtt);
-                t->baud = b;
-                ESP_LOGW(TAG, "uart%d: EZSP at %d baud (cfg %d)", idx + 1, b, cur);
-                if (b / 9600 <= 255 && b % 9600 == 0)
-                {
-                    (idx == 0 ? &hwConfig.uart1 : &hwConfig.uart2)->baudRate = b / 9600;
-                    saveHwConfig(&hwConfig);
-                }
-                ok = true;
-                break;
+                (idx == 0 ? &hwConfig.uart1 : &hwConfig.uart2)->baudRate = b / 9600;
+                saveHwConfig(&hwConfig);
             }
+            ok = true;
+            break;
         }
-        if (b == 115200)
+        char ver[16] = "";
+        if (b == 115200 && zb_radio_gecko_menu(io, ver, sizeof(ver)))
         {
-            char ver[16] = "";
-            if (ezsp_bl_menu(idx, ver, sizeof(ver)))
-            {
-                snprintf(t->bl, sizeof(t->bl), "%s", ver);
-                snprintf(t->fw, sizeof(t->fw), "bootloader only");
-                snprintf(t->proto, sizeof(t->proto), "Gecko bootloader");
-                t->boot_only = true;
-                t->baud = b;
-                ESP_LOGW(TAG, "uart%d: only Gecko bootloader v%s", idx + 1, ver);
-                ok = true;
-                break;
-            }
+            snprintf(t->bl, sizeof(t->bl), "%s", ver);
+            snprintf(t->fw, sizeof(t->fw), "bootloader only");
+            snprintf(t->proto, sizeof(t->proto), "Gecko bootloader");
+            t->boot_only = true;
+            t->baud = b;
+            ESP_LOGW(TAG, "uart%d: only Gecko bootloader v%s", idx + 1, ver);
+            ok = true;
         }
     }
     if (!ok)
@@ -198,17 +227,14 @@ static bool ezsp_scan(int idx, ri_t *t)
     return ok;
 }
 
-static bool probe_ezsp(int idx, ri_t *t, bool scan)
+static bool probe_ezsp(const zb_radio_io_t *io, int idx, ri_t *t, bool scan)
 {
-    ezsp_info_t e;
-    int rtt = 0;
-    if (ezsp_probe(idx, &e, &rtt))
+    if (ezsp_try(io, t))
     {
-        ezsp_fill(t, &e, rtt);
         t->baud = cfg_baud(idx);
         return true;
     }
-    return scan && ezsp_scan(idx, t);
+    return scan && ezsp_scan(io, idx, t);
 }
 
 // One probe of UART idx. identify: TI BSL chip model first (disruptive). Returns NULL or the failure reason.
@@ -239,32 +265,45 @@ static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms
     xSemaphoreGive(s_data);
 
     bool ok;
+    zb_radio_io_t io;
+    zb_ctl_io(idx, &io);
     if (role == UART_ROLE_ZSTACK)
     {
         if (identify)
         {
-            char model[40] = "", ieee[24] = "";
-            if (ti_bsl_identify(idx, model, sizeof(model), ieee, sizeof(ieee)))
+            char model[40] = "";
+            uint8_t ie[8] = {0};
+            bool can = zb_ctl_can_bsl(idx);
+            zb_ctl_busy(idx, true); // manual pin forcing refused for the whole BSL session
+            bool got = can && zb_radio_ti_identify(&io, model, sizeof(model), ie);
+            zb_ctl_busy(idx, false);
+            if (got)
             {
                 snprintf(t.model, sizeof(t.model), "%s", model);
+                char ieee[24];
+                zb_radio_ieee_str(ie, ieee, sizeof(ieee));
                 if (ieee[0]) { snprintf(t.ieee, sizeof(t.ieee), "%s", ieee); }
                 t.model_err[0] = 0;
                 t.model_ts_ms = now_ms();
             }
             else
             {
-                snprintf(t.model_err, sizeof(t.model_err), "%s", zb_ctl_can_bsl(idx) ? "no BSL answer" : "no BSL lines");
+                snprintf(t.model_err, sizeof(t.model_err), "%s", can ? "no BSL answer" : "no BSL lines");
             }
-            if (zb_ctl_can_bsl(idx) && !znp_wait_app(idx, 8000))
+            if (can && !znp_wait_app(&io, 8000))
             {
                 ESP_LOGW(TAG, "uart%d: no Z-Stack after BSL", idx + 1);
             }
         }
-        ok = probe_zstack(idx, &t);
+        ok = probe_zstack(&io, &t);
+    }
+    else if (role == UART_ROLE_ZBOSS)
+    {
+        ok = probe_zboss(&io, &t);
     }
     else
     {
-        ok = probe_ezsp(idx, &t, from_boot);
+        ok = probe_ezsp(&io, idx, &t, from_boot);
     }
     uarts_probe_end(idx);
     xSemaphoreGive(s_probe);
@@ -472,7 +511,7 @@ cJSON *radio_info_json(int idx, radio_op_t op)
         return o; // raw: no identity
     }
     cJSON_AddBoolToObject(o, "valid", t.valid);
-    cJSON_AddStringToObject(o, "type", t.role == UART_ROLE_ZSTACK ? "znp" : "ezsp");
+    cJSON_AddStringToObject(o, "type", t.role == UART_ROLE_ZSTACK ? "znp" : t.role == UART_ROLE_ZBOSS ? "zboss" : "ezsp");
     cJSON_AddStringToObject(o, "model", t.model[0] ? t.model : "unknown");
     if (t.model_err[0]) { cJSON_AddStringToObject(o, "modelErr", t.model_err); }
     if (t.model_ts_ms) { cJSON_AddNumberToObject(o, "modelAge", (double)((now - t.model_ts_ms) / 1000)); }
