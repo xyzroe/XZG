@@ -160,10 +160,10 @@
       "eth": {
         "phy": "LAN8720",
         "addr": 0,
-        "pwr": 12,
+        "pwr": 2,
         "mdc": 23,
         "mdio": 18,
-        "clk": "17_OUT"
+        "clk": "0_IN"
       },
       "uart1": {
         "tx": 33,
