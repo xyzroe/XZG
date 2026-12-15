@@ -6,6 +6,7 @@
 #include "sdkconfig.h"
 #include "esp_log.h"
 #include "driver/gpio.h"
+#include "soc/soc_caps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -659,5 +660,55 @@ const char *board_uart_modes_check(const ThisConfigStruct *cfg)
         if (u[i]->uartRole == UART_ROLE_RAW)
             return "Zigbee coordinator: set the radio role of that UART (Hardware page)";
     }
+    return NULL;
+}
+
+// UART pins vs Ethernet (RMII fixed pins on the internal EMAC, MDC/MDIO/PHY power, SPI PHY pins), the misc pins and
+// each other: a UART on the PHY power pin (GPIO12 on T-ETH-Lite) cuts the network off. NULL = ok, else the error text
+const char *board_pins_check(const ThisConfigStruct *c)
+{
+    static char err[72];
+    struct { int pin; const char *name; } used[24];
+    int n = 0;
+#define USE(p, s) do { if ((p) >= 0) { used[n].pin = (p); used[n++].name = (s); } } while (0)
+    const EthConfig *e = &c->eth;
+    if (e->phyType == ETH_PHY_W5500)
+    {
+        USE(e->sclkPin, "Ethernet SCLK"); USE(e->mosiPin, "Ethernet MOSI"); USE(e->misoPin, "Ethernet MISO");
+        USE(e->csPin, "Ethernet CS"); USE(e->intPin, "Ethernet INT");
+    }
+    else if (e->phyType != ETH_PHY_NONE)
+    {
+        USE(e->mdcPin, "Ethernet MDC"); USE(e->mdiPin, "Ethernet MDIO");
+#if SOC_EMAC_SUPPORTED
+        static const int rmii[] = {19, 21, 22, 25, 26, 27}; // ESP32 EMAC: TXD0, TX_EN, TXD1, RXD0, RXD1, CRS_DV
+        for (int i = 0; i < 6; i++) USE(rmii[i], "Ethernet RMII");
+        static const int clk[] = {0, 0, 16, 17};
+        USE(clk[e->clkMode & 3], "Ethernet clock");
+#endif
+    }
+    if (e->phyType != ETH_PHY_NONE) USE(e->pwrPin, "Ethernet PHY power/reset");
+    const MistConfig *m = &c->mist;
+    USE(m->btnPin, "button"); USE(m->uartSelPin, "UART select"); USE(m->ledModePin, "mode LED");
+    USE(m->ledPwrPin, "power LED"); USE(m->oneWirePin, "1-Wire");
+    static const char *const pn[] = {"TX", "RX", "RST", "BSL", "RTS", "CTS"};
+    const UartConfig *u[2] = {&c->uart1, &c->uart2};
+    for (int i = 0; i < 2; i++)
+    {
+        const int pp[6] = {u[i]->txPin, u[i]->rxPin, u[i]->rstPin, u[i]->bslPin, u[i]->rtsPin, u[i]->ctsPin};
+        for (int k = 0; k < 6; k++)
+        {
+            if (pp[k] < 0) continue;
+            for (int j = 0; j < n; j++)
+                if (used[j].pin == pp[k])
+                {
+                    snprintf(err, sizeof(err), "UART%d %s: GPIO %d is used by %s", i + 1, pn[k], pp[k], used[j].name);
+                    return err;
+                }
+            used[n].pin = pp[k];
+            used[n++].name = i ? "UART2" : "UART1";
+        }
+    }
+#undef USE
     return NULL;
 }

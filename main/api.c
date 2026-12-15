@@ -668,6 +668,9 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     return o;
 }
 
+static const char *s_form_bad; // first form key with a bad value (hw_from_form)
+static char s_form_bad_key[16];
+
 static bool form_int(const cJSON *f, const char *key, int *out)
 {
     const cJSON *it = cJSON_GetObjectItem(f, key);
@@ -675,7 +678,15 @@ static bool form_int(const cJSON *f, const char *key, int *out)
     {
         return false;
     }
-    *out = atoi(it->valuestring);
+    char *end;
+    long l = strtol(it->valuestring, &end, 10);
+    if (*end || l < -128 || l > 1000000)
+    {
+        strlcpy(s_form_bad_key, key, sizeof(s_form_bad_key)); // the caller reuses its key buffer
+        s_form_bad = s_form_bad_key; // a number the save would silently drop: the form gets a 400 instead of "ok"
+        return false;
+    }
+    *out = (int)l;
     return true;
 }
 
@@ -685,10 +696,12 @@ static bool form_int(const cJSON *f, const char *key, int *out)
         field = v;               \
     }
 
-static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
+// NULL = ok, else the first key whose value was not taken (not a number, out of range, unknown name)
+static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
 {
     int v;
     const cJSON *it;
+    s_form_bad = NULL;
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardName")) && it->valuestring[0])
         strlcpy(c->board, it->valuestring, sizeof(c->board));
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardVendor")))
@@ -698,9 +711,17 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardCss")))
         strlcpy(c->css, it->valuestring, sizeof(c->css));
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethPhy")))
+    {
         c->eth.phyType = board_phy_from_name(it->valuestring);
+        if (c->eth.phyType == ETH_PHY_NONE && it->valuestring[0] && strcasecmp(it->valuestring, board_phy_name(ETH_PHY_NONE)))
+            s_form_bad = "ethPhy";
+    }
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethClk")))
+    {
         c->eth.clkMode = board_clk_from_name(it->valuestring);
+        if (strcmp(it->valuestring, board_clk_name(c->eth.clkMode)))
+            s_form_bad = "ethClk";
+    }
     FORM_SET("ethAddr", c->eth.addr);
     FORM_SET("ethMdc", c->eth.mdcPin);
     FORM_SET("ethMdio", c->eth.mdiPin);
@@ -711,8 +732,11 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("ethMiso", c->eth.misoPin);
     FORM_SET("ethCs", c->eth.csPin);
     FORM_SET("ethInt", c->eth.intPin);
-    if (form_int(f, "ethMhz", &v) && v >= 1 && v <= 80)
-        c->eth.spiMhz = v;
+    if (form_int(f, "ethMhz", &v))
+    {
+        if (v >= 1 && v <= 80) c->eth.spiMhz = v;
+        else s_form_bad = "ethMhz";
+    }
     FORM_SET("mistBtn", c->mist.btnPin);
     FORM_SET("mistBtnPlr", c->mist.btnPlr);
     FORM_SET("mistLedPwr", c->mist.ledPwrPin);
@@ -722,8 +746,11 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("mistUartSel", c->mist.uartSelPin);
     FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
     FORM_SET("oneWire", c->mist.oneWirePin);
-    if (form_int(f, "tempOffset", &v) && v >= -127 && v <= 127)
-        c->tempOffset = (uint8_t)(int8_t)v;
+    if (form_int(f, "tempOffset", &v))
+    {
+        if (v >= -127 && v <= 127) c->tempOffset = (uint8_t)(int8_t)v;
+        else s_form_bad = "tempOffset";
+    }
     UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -735,8 +762,11 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
             FORM_SET(key, *pp[k]);
         }
         snprintf(key, sizeof(key), "%duartRole", i + 1);
-        if (form_int(f, key, &v) && v >= 0 && v < UART_ROLE_MAX)
-            u[i]->uartRole = (uart_role_t)v;
+        if (form_int(f, key, &v))
+        {
+            if (v >= 0 && v < UART_ROLE_MAX) u[i]->uartRole = (uart_role_t)v;
+            else s_form_bad = i ? "2uartRole" : "1uartRole";
+        }
         snprintf(key, sizeof(key), "%duartRstPlr", i + 1);
         if (form_int(f, key, &v))
             u[i]->rstPlr = v ? 1 : 0;
@@ -751,6 +781,7 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
             u[i]->uartLink = OFF;
     }
     c->status = HW_USER;
+    return s_form_bad;
 }
 
 static cJSON *hw_state(void)
@@ -1501,10 +1532,20 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     case API_PAGE_HARDWARE:
     {
         ThisConfigStruct tmp = hwConfig;
-        hw_from_form(&tmp, form);
+        const char *form_bad = hw_from_form(&tmp, form);
         const UartConfig *uu[2] = {&tmp.uart1, &tmp.uart2};
         static char pin_err[64];
-        const char *mode_bad = board_uart_modes_check(&tmp); // e.g. a local Zigbee UART set to raw / without pins
+        if (form_bad)
+            snprintf(pin_err, sizeof(pin_err), "Bad value: %s", form_bad);
+        // e.g. a local Zigbee UART set to raw / without pins, or a UART pin on the Ethernet PHY
+        const char *mode_bad = form_bad ? pin_err : board_uart_modes_check(&tmp);
+        if (!mode_bad && (mode_bad = board_pins_check(&tmp)))
+        {
+            // only a new clash: a preset that already shares a pin (China-GW: UART1 RST = PHY power) still saves
+            strlcpy(pin_err, mode_bad, sizeof(pin_err));
+            const char *old = board_pins_check(&hwConfig);
+            mode_bad = old && !strcmp(old, pin_err) ? NULL : pin_err;
+        }
         if (mode_bad)
         {
             cJSON_Delete(form);
