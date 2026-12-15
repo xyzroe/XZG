@@ -18,6 +18,7 @@
 #include "driver/uart.h"
 #include "board.h"
 #include "zb_adapter.h"
+#include "zb_core.h"
 
 extern ThisConfigStruct hwConfig;
 
@@ -157,6 +158,17 @@ void zigbee_glue_start(void)
     };
     esp_err_t e = xzg_zigbee_start(&c);
     ESP_LOGI(TAG, "local coordinator %s: %s", on_uart ? (line == ZB_LINE_UART2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));
+}
+
+bool zigbee_line_bytes(uint32_t *rx, uint32_t *tx)
+{
+    const zb_adapter_ops_t *a = zb_core_adapter();
+    zb_adapter_info_t in = {0};
+    if (!a || !a->get_info || a->get_info(&in) != ESP_OK)
+        return false;
+    *rx = in.tr.rx_bytes;
+    *tx = in.tr.tx_bytes;
+    return true;
 }
 
 // Compact copy of the §4 status for the root status (same pattern as wgEn/wgConnect, bleOn/bleCln)

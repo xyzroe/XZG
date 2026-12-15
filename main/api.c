@@ -509,7 +509,7 @@ cJSON *getRootData(bool update_only)
         cJSON_AddNumberToObject(json, "flashMode", uarts_flash_mode() ? 1 : 0);
         for (int i = 0; i < 2; i++)
         {
-            if (!uarts_stats(i, &st))
+            if (!uarts_port_stats(i, &st))
                 continue;
             char key[12];
             snprintf(key, sizeof(key), "u%dcln", i + 1);
