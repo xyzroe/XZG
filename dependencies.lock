@@ -199,7 +199,7 @@ dependencies:
     targets:
     - esp32
     - esp32s3
-    version: b7e364559534837e28b86ff1d4a1ba04877281a7
+    version: 1830ca28871c95aa8feeb9d74f4f262250908d15
 direct_dependencies:
 - espressif/cjson
 - espressif/dp83848
@@ -218,6 +218,6 @@ direct_dependencies:
 - joltwallet/littlefs
 - xyzroe/xzg_btproxy_esphome
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: 92be32c0532e1c3190c5e01572c3d0b24232f910841bc9cf5b1adf0bc1454f61
+manifest_hash: fed8b89b37b496789162186856111b68844809af2f512d02df8c38d31658af48
 target: esp32s3
 version: 3.0.0
