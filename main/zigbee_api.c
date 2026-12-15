@@ -28,6 +28,8 @@ static cJSON *cfg_get(void)
     if (!j) return NULL;
     serializeZigbeeConfigToJson(&zbCfg, j);
     cJSON_AddNumberToObject(j, "zbPort", zigbee_glue_line()); // virtual: the UART modes (hw config) + zbUrl
+    // virtual, read by the component's API guard (zb_http.c: 409 "disabled" unless zbMode==1): on = any line
+    cJSON_AddNumberToObject(j, "zbMode", zigbee_glue_line() != ZB_LINE_OFF ? 1 : 0);
     cJSON_AddNumberToObject(j, "zbAdp1", zigbee_adapter_for_role(hwConfig.uart1.uartRole)); // read-only: a UART line
     cJSON_AddNumberToObject(j, "zbAdp2", zigbee_adapter_for_role(hwConfig.uart2.uartRole)); // takes the UART role
     return j;
