@@ -64,9 +64,8 @@ jobs:
           path: out/
           retention-days: 14
 
-  publish:
+  release:  # always assembles dist/ (checked on every run); publishes only from tags or master
     needs: build
-    if: github.ref_type == 'tag' || (github.ref_name == 'master' && (github.event_name == 'push' || inputs.publish == 'nightly'))
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -88,13 +87,18 @@ jobs:
             esp32=build-esp32 esp32-zb4mb=build-esp32-zb4mb esp32-zb8mb=build-esp32-zb8mb esp32s3-zb=build-esp32s3-zb
           tools/release/translators.sh > notes.md || true
           ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 14
       - name: Publish release
         if: github.ref_type == 'tag'
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" dist/* --clobber
           else gh release create "$TAG" dist/* --verify-tag --title "XZG $TAG" --notes-file notes.md --generate-notes; fi
       - name: Publish nightly
-        if: github.ref_type == 'branch'
+        if: github.ref_type == 'branch' && github.ref_name == 'master' && (github.event_name == 'push' || inputs.publish == 'nightly')
         run: |
           git tag -f nightly "$GITHUB_SHA" && git push -f origin refs/tags/nightly
           V=$(python3 -c 'import json;print(json.load(open("dist/manifest.json"))["version"])')

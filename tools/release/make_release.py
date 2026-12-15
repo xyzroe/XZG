@@ -2,7 +2,7 @@
 """Assemble release assets for one or more build variants (schema: docs/OTA_UPDATE.md).
 
   make_release.py --tag 20261215 --out dist esp32=build esp32-zb4mb=build-zb4mb ...
-  make_release.py --out dist                    # local: variant esp32 from build/, tag v<date>-<hash>
+  make_release.py --out dist                    # local: variant esp32 from build/, tag nightly
 
 Per variant V and release tag T: xzg-V-T.bin (app), xzg-V-T-fs.bin (LittleFS), xzg-V-T-full.bin (merged image for
 USB flashing at 0x0, if <build>/merged-binary.bin exists). One manifest.json: top level = variant esp32 in the
@@ -104,16 +104,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("builds", nargs="*", help="variant=build_dir (default esp32=build)")
     ap.add_argument("--out", default=os.path.join(root, "dist"))
-    ap.add_argument("--tag", help="release tag (YYYYMMDD[.N] or nightly); default v<date>-<hash7>")
-    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "xyzroe/XZG"))
+    ap.add_argument("--tag", default="nightly", help="release tag: YYYYMMDD[.N] or nightly")
     ap.add_argument("--notes", default="")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
     builds = [b.split("=", 1) for b in (a.builds or ["esp32=" + os.path.join(root, "build")])]
     os.makedirs(a.out, exist_ok=True)
     commit = git("rev-parse", "--short=7", "HEAD", root=root)
-    tag = a.tag or "v%s-%s" % (git("show", "-s", "--format=%cd", "--date=format:%Y%m%d", "HEAD", root=root), commit)
-    if re.fullmatch(r"\d{8}(\.\d+)?", tag) is None and tag != "nightly" and not tag.startswith("v"):
+    tag = a.tag
+    if re.fullmatch(r"\d{8}(\.\d+)?", tag) is None and tag != "nightly":
         die("bad tag " + tag)
     variants = {n: variant(root, n, os.path.abspath(d), tag, a.out, a.allow_dirty) for n, d in builds}
     for n, v in variants.items():
@@ -124,7 +123,7 @@ def main():
     first = variants.get(LEGACY) or next(iter(variants.values()))
     man = {"schema": 1, "chip": first["chip"], "version": first["version"], "tag": tag, "commit": commit,
            "ts": int(git("show", "-s", "--format=%ct", "HEAD", root=root)),
-           "notes": " ".join(a.notes.split())[:200], "url": "https://github.com/%s/releases/tag/%s" % (a.repo, tag)}
+           "notes": " ".join(a.notes.split())[:200]}
     if LEGACY in variants:  # fixed names read by fwupdate.c (APP_FILE/FS_FILE)
         lv = variants[LEGACY]
         man["app"] = {"file": "XZG_esp-idf.bin", "size": lv["app"]["size"], "sha256": lv["app"]["sha256"]}
