@@ -6,10 +6,8 @@
 
 typedef struct
 {
-  uint8_t zbMode;     // 0 off (bridge 6638), 1 local coordinator
-  uint8_t zbAdapter;  // zb_adapter_type_t
-  uint8_t zbUart;     // 0 remote tcp (zbUrl), 1 uart1, 2 uart2
-  char zbUrl[64];     // tcp://host:port
+  uint8_t zbAdapter;  // zb_adapter_type_t, only for the TCP line (a UART line takes it from the UART role)
+  char zbUrl[64];     // tcp://host:port; used (= coordinator on over TCP) only while no UART is in local mode
   uint32_t zbBaud;
   uint8_t zbChannel;  // 11..26, 0 = auto
   char zbLibUrl[128]; // library base URL, empty = generic only
@@ -24,9 +22,11 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *obj);
 void loadZigbeeConfig(ZigbeeConfigStruct *c);
 void saveZigbeeConfig(const ZigbeeConfigStruct *c);
 
-void zigbee_glue_start(void);       // after network + MQTT; no-op when zbMode == 0
-bool zigbee_glue_owns_uart(int n); // n = 1|2; true: uarts.c must not start a bridge on it
-bool zigbee_uart_conflict(int n);  // n = 1|2; true: UARTn has no pins or is the USB bridge (systemCfg.workMode)
+// Coordinator line (= zbPort of the Zigbee page): UART1|2 in local mode (hw config), else TCP when zbUrl is set, else off
+enum { ZB_LINE_OFF = 0, ZB_LINE_UART1 = 1, ZB_LINE_UART2 = 2, ZB_LINE_TCP = 3 };
+int zigbee_glue_line(void);
+int zigbee_adapter_for_role(int role); // uart_role_t -> zb_adapter_type_t, -1 for raw
+void zigbee_glue_start(void);       // after network + MQTT; no-op when the line is off
 void zigbee_root_status(cJSON *root); // zb* fields of the root status (status bar / dashboard), docs/DASHBOARD.md
 void zigbee_mqtt_connected(void);                                              // main/mqtt.c on connect
 bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen); // true = consumed

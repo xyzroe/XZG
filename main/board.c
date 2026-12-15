@@ -3,6 +3,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "sdkconfig.h"
 #include "esp_log.h"
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
@@ -99,7 +100,7 @@ static const fld_t uart_flds[] = {
     FLD(UartConfig, bslPin, "bsl", 0), FLD(UartConfig, rtsPin, "rts", 0), FLD(UartConfig, ctsPin, "cts", 0),
     FLD(UartConfig, baudRate, "baud", 0), FLD(UartConfig, dataBits, "dataBits", 0), FLD(UartConfig, parity, "parity", 0),
     FLD(UartConfig, stopBits, "stopBits", 0), FLD(UartConfig, flowCtrl, "flowCtrl", 0), FLD(UartConfig, tcpPort, "tcpPort", 0),
-    FLD(UartConfig, uartLink, "link", 0), FLD(UartConfig, uartRole, "role", 0),
+    FLD(UartConfig, uartLink, "link", 0), FLD(UartConfig, uartRole, "role", 0), FLD(UartConfig, mode, "mode", 0),
     FLD(UartConfig, rstPlr, "rstPlr", 0), FLD(UartConfig, bslPlr, "bslPlr", 0),
 };
 static const fld_t misc_flds[] = {
@@ -181,6 +182,8 @@ static void uart_from_json(UartConfig *u, const cJSON *obj)
     flds_from_json(u, obj, uart_flds, sizeof(uart_flds) / sizeof(*uart_flds), true);
     if (u->uartRole < 0 || u->uartRole >= UART_ROLE_MAX)
         u->uartRole = UART_ROLE_RAW; // stale value -> raw
+    if (u->mode < 0 || u->mode >= PORT_MODE_MAX)
+        u->mode = PORT_MODE_NET;
     if (u->uartLink == OFF && u->txPin != GPIO_NUM_NC && u->rxPin != GPIO_NUM_NC)
         u->uartLink = LAN; // pins assigned = port exists (the web UI has no separate link switch)
 }
@@ -623,4 +626,38 @@ cJSON *board_candidates(void)
 bool board_needs_attention(const ThisConfigStruct *cfg)
 {
     return cfg->status == HW_CONFIRM || cfg->status == HW_MANUAL;
+}
+
+bool uart_cfg_on(const UartConfig *u)
+{
+    return u->uartLink != OFF && u->rxPin != GPIO_NUM_NC && u->txPin != GPIO_NUM_NC && GPIO_IS_VALID_GPIO(u->rxPin) &&
+           GPIO_IS_VALID_OUTPUT_GPIO(u->txPin); // same test the bridge applies at start
+}
+
+int board_uart_with_mode(const ThisConfigStruct *cfg, port_mode_t m)
+{
+    return cfg->uart1.mode == m ? 1 : cfg->uart2.mode == m ? 2 : 0;
+}
+
+// The one check of the UART port modes (UARTs page, Zigbee page, USB commands): NULL = ok, else the error text
+const char *board_uart_modes_check(const ThisConfigStruct *cfg)
+{
+    const UartConfig *u[2] = {&cfg->uart1, &cfg->uart2};
+    if (u[0]->mode == u[1]->mode && u[0]->mode != PORT_MODE_NET)
+        return u[0]->mode == PORT_MODE_USB ? "USB bridge: only one UART" : "Zigbee coordinator: only one UART";
+    for (int i = 0; i < 2; i++)
+    {
+        if (u[i]->mode == PORT_MODE_NET)
+            continue;
+        if (!uart_cfg_on(u[i]))
+            return "That UART is not configured (pins)";
+        if (u[i]->mode != PORT_MODE_LOCAL)
+            continue;
+#if !CONFIG_XZG_ZIGBEE
+        return "Zigbee coordinator: not in this firmware";
+#endif
+        if (u[i]->uartRole == UART_ROLE_RAW)
+            return "Zigbee coordinator: set the radio role of that UART (Hardware page)";
+    }
+    return NULL;
 }

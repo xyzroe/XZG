@@ -537,7 +537,6 @@ cJSON *getRootData(bool update_only)
             cJSON_AddNumberToObject(json, key, zb_ctl_is_busy(i) || uarts_flash_mode());
         }
     }
-    cJSON_AddNumberToObject(json, "workMode", systemCfg.workMode);
     cJSON_AddStringToObject(json, "VERSION", VERSION);
     fwu_add_root(json);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
@@ -615,6 +614,7 @@ void schedule_restart(void)
 // ---------- Hardware (flat keys = element ids of hardware.html) ----------
 
 static const char *const HW_UART_PINS[6] = {"Rx", "Tx", "Rts", "Cts", "Rst", "Bsl"};
+static const char *const HW_UART_EXTRA[3] = {"Role", "RstPlr", "BslPlr"}; // radio role, active level of RST / BSL
 
 static cJSON *hw_to_flat(const ThisConfigStruct *c)
 {
@@ -657,6 +657,12 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
             snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
             cJSON_AddNumberToObject(o, key, pins[k]);
         }
+        const int extra[] = {u[i]->uartRole, u[i]->rstPlr, u[i]->bslPlr};
+        for (int k = 0; k < 3; k++)
+        {
+            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_EXTRA[k]);
+            cJSON_AddNumberToObject(o, key, extra[k]);
+        }
     }
     cJSON_AddItemToObject(o, "hwCand", board_candidates());
     return o;
@@ -678,12 +684,6 @@ static bool form_int(const cJSON *f, const char *key, int *out)
     {                            \
         field = v;               \
     }
-
-static bool uart_cfg_on(const UartConfig *u)
-{
-    return u->uartLink != OFF && u->rxPin != GPIO_NUM_NC && u->txPin != GPIO_NUM_NC && GPIO_IS_VALID_GPIO(u->rxPin) &&
-           GPIO_IS_VALID_OUTPUT_GPIO(u->txPin); // same test the bridge applies at start
-}
 
 static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
 {
@@ -734,6 +734,15 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
             snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
             FORM_SET(key, *pp[k]);
         }
+        snprintf(key, sizeof(key), "%duartRole", i + 1);
+        if (form_int(f, key, &v) && v >= 0 && v < UART_ROLE_MAX)
+            u[i]->uartRole = (uart_role_t)v;
+        snprintf(key, sizeof(key), "%duartRstPlr", i + 1);
+        if (form_int(f, key, &v))
+            u[i]->rstPlr = v ? 1 : 0;
+        snprintf(key, sizeof(key), "%duartBslPlr", i + 1);
+        if (form_int(f, key, &v))
+            u[i]->bslPlr = v ? 1 : 0;
         // pins decide whether the port exists: both RX/TX set -> bridge on, otherwise UART2 off
         bool pins = u[i]->rxPin != GPIO_NUM_NC && u[i]->txPin != GPIO_NUM_NC;
         if (pins && u[i]->uartLink == OFF)
@@ -804,22 +813,15 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddNumberToObject(json, "uart2TcpPort", hwConfig.uart2.tcpPort);
         cJSON_AddBoolToObject(json, "uart1On", uart_cfg_on(&hwConfig.uart1));
         cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
-        cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole);
+        cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole); // read-only here (Hardware page)
         cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
         cJSON_AddNumberToObject(json, "uart1Baud", 9600 * hwConfig.uart1.baudRate);
         cJSON_AddNumberToObject(json, "uart2Baud", 9600 * hwConfig.uart2.baudRate);
-        // port mode: 0 network bridge, 1 USB bridge (workMode), 2 local Zigbee coordinator (derived from zbCfg)
-        for (int i = 1; i <= 2; i++)
-        {
-            int m = systemCfg.workMode == i;
+        cJSON_AddNumberToObject(json, "uart1Mode", hwConfig.uart1.mode); // port_mode_t: 0 network, 1 USB, 2 local
+        cJSON_AddNumberToObject(json, "uart2Mode", hwConfig.uart2.mode);
 #if CONFIG_XZG_ZIGBEE
-            if (zigbee_glue_owns_uart(i))
-                m = 2;
-            if (i == 1)
-                cJSON_AddNumberToObject(json, "zbAvail", 1); // the UI shows the Zigbee option only then
+        cJSON_AddNumberToObject(json, "zbAvail", 1); // the UI offers the local mode only then
 #endif
-            cJSON_AddNumberToObject(json, i == 1 ? "uart1Usb" : "uart2Usb", m);
-        }
         break;
     case API_PAGE_TOOLS: // Device card: static chip/firmware fields (the live SSE sends only the changing ones)
         json = getRootData(false);
@@ -899,7 +901,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         }
         return send_json(req, zb_ctl_pin_json(idx));
     }
-    case CMD_UART_ROLE: // &uart=1|2&role=0|1|2: persisted at once, the radio_info cache follows
+    case CMD_UART_ROLE: // &uart=1|2&role=0..3: persisted at once, the radio_info cache follows (UI: Hardware page)
     {
         char rb[4];
         int idx = cmd_uart_idx(query);
@@ -909,6 +911,8 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad role");
         }
         UartConfig *u = idx ? &hwConfig.uart2 : &hwConfig.uart1;
+        if (u->mode == PORT_MODE_LOCAL && atoi(rb) == UART_ROLE_RAW)
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "UART is in local Zigbee mode: raw role not allowed");
         if (u->uartRole != (uart_role_t)atoi(rb))
         {
             u->uartRole = (uart_role_t)atoi(rb);
@@ -966,14 +970,19 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         {
             char ub[8];
             wm = httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK ? atoi(ub) : 1;
-            const UartConfig *uc = wm == 2 ? &hwConfig.uart2 : &hwConfig.uart1;
-            if ((wm != 1 && wm != 2) || !uart_cfg_on(uc))
-            {
+            if (wm != 1 && wm != 2)
                 return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "No such uart");
-            }
         }
-        systemCfg.workMode = wm;
-        saveSystemConfig(&systemCfg);
+        ThisConfigStruct hw = hwConfig; // USB on that UART (unless it is local), the other USB one back to network
+        UartConfig *uu[2] = {&hw.uart1, &hw.uart2};
+        for (int i = 0; i < 2; i++)
+            if (uu[i]->mode != PORT_MODE_LOCAL)
+                uu[i]->mode = wm == i + 1 ? PORT_MODE_USB : PORT_MODE_NET;
+        const char *bad = wm && uu[wm - 1]->mode != PORT_MODE_USB ? "UART is in local Zigbee mode" : board_uart_modes_check(&hw);
+        if (bad)
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        hwConfig = hw;
+        saveHwConfig(&hwConfig);
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
@@ -1339,26 +1348,8 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
     for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); i++)
         if (p1 == reserved[i] || p2 == reserved[i])
             return "TCP port is reserved (80, 443, 8765)";
-    // roles (uart1Role / uart2Role): applied at once, no restart
     UartConfig *uc[2] = {&hwConfig.uart1, &hwConfig.uart2};
-    for (int i = 0; i < 2; i++)
-    {
-        char k[12];
-        snprintf(k, sizeof(k), "uart%dRole", i + 1);
-        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
-            continue;
-        int r = atoi(it->valuestring);
-        if (r < 0 || r >= UART_ROLE_MAX)
-            return "Bad UART role";
-        if (uc[i]->uartRole != (uart_role_t)r)
-        {
-            uc[i]->uartRole = (uart_role_t)r;
-            saveHwConfig(&hwConfig);
-            zb_ctl_set_role(i, uc[i]->uartRole);
-            radio_info_set_role(i, uc[i]->uartRole);
-        }
-    }
-    // baud (uartNBaud): saved and applied at once; USB bridge (uartNUsb) -> workMode, needs a restart
+    // baud (uartNBaud): saved and applied at once
     for (int i = 0; i < 2; i++)
     {
         char k[12];
@@ -1375,49 +1366,40 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
             uarts_set_baud(i, bd);
         }
     }
-    const cJSON *u1 = cJSON_GetObjectItem(form, "uart1Usb"), *u2 = cJSON_GetObjectItem(form, "uart2Usb");
-    if (u1 || u2)
+    // port modes (uartNMode: 0 network, 1 USB, 2 local Zigbee): one check for all conflicts, restart when changed
+    ThisConfigStruct hw = hwConfig;
+    UartConfig *hu[2] = {&hw.uart1, &hw.uart2};
+    for (int i = 0; i < 2; i++)
     {
-        int wm = cJSON_IsString(u1) && u1->valuestring[0] == '1' ? 1 : (cJSON_IsString(u2) && u2->valuestring[0] == '1' ? 2 : 0);
-        // '2' = local Zigbee coordinator on this UART: stored only as zbCfg.zbMode/zbUart (one source of truth)
-        int zb = cJSON_IsString(u1) && u1->valuestring[0] == '2' ? 1 : (cJSON_IsString(u2) && u2->valuestring[0] == '2' ? 2 : 0);
-        if (cJSON_IsString(u1) && cJSON_IsString(u2) && u1->valuestring[0] == '2' && u2->valuestring[0] == '2')
-            return "Zigbee coordinator: only one UART";
+        char k[12];
+        snprintf(k, sizeof(k), "uart%dMode", i + 1);
+        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
+            continue;
+        int m = atoi(it->valuestring);
+        if (m < 0 || m >= PORT_MODE_MAX)
+            return "Bad UART mode";
+        hu[i]->mode = (port_mode_t)m;
+    }
+    const char *bad = board_uart_modes_check(&hw);
+    if (bad)
+        return bad;
+    if (hw.uart1.mode != hwConfig.uart1.mode || hw.uart2.mode != hwConfig.uart2.mode)
+    {
 #if CONFIG_XZG_ZIGBEE
-        if (zb && !uart_cfg_on(uc[zb - 1]))
-            return "Zigbee coordinator: that UART is not configured";
-        if (zb && wm == zb)
-            return "Zigbee coordinator: the UART is in USB mode";
-        int old = zbCfg.zbMode ? zbCfg.zbUart : 0; // 0: off or remote tcp:// (the UART modes are not touched then)
-        const cJSON *cur = zbCfg.zbUart == 1 ? u1 : u2;
-        if (zb && (zbCfg.zbMode != 1 || zbCfg.zbUart != zb))
+        int zb_old = board_uart_with_mode(&hwConfig, PORT_MODE_LOCAL), zb_new = board_uart_with_mode(&hw, PORT_MODE_LOCAL);
+        if (zb_new && zb_new != zb_old)
         {
-            zbCfg.zbMode = 1;
-            zbCfg.zbUart = zb;
+            zbCfg.zbUrl[0] = '\0'; // a UART line replaces the TCP one
             if (!zbCfg.zbChannel)
                 zbCfg.zbChannel = 11; // same default as /api/zigbee/config
             saveZigbeeConfig(&zbCfg);
             zb_core_forget_network(); // another radio: adopt its network (as /api/zigbee/config)
-            *restart = true;
         }
-        else if (!zb && old && cJSON_IsString(cur)) // the coordinator's UART switched to network/USB: coordinator off
-        {
-            zbCfg.zbMode = 0;
-            saveZigbeeConfig(&zbCfg);
-            *restart = true;
-        }
-#else
-        if (zb)
-            return "Zigbee coordinator: not in this firmware";
 #endif
-        if (wm && !uart_cfg_on(uc[wm - 1]))
-            return "USB bridge: that UART is not configured";
-        if (wm != systemCfg.workMode)
-        {
-            systemCfg.workMode = wm;
-            saveSystemConfig(&systemCfg);
-            *restart = true;
-        }
+        hwConfig.uart1.mode = hw.uart1.mode;
+        hwConfig.uart2.mode = hw.uart2.mode;
+        saveHwConfig(&hwConfig);
+        *restart = true;
     }
     if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)
     {
@@ -1522,6 +1504,12 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         hw_from_form(&tmp, form);
         const UartConfig *uu[2] = {&tmp.uart1, &tmp.uart2};
         static char pin_err[64];
+        const char *mode_bad = board_uart_modes_check(&tmp); // e.g. a local Zigbee UART set to raw / without pins
+        if (mode_bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, mode_bad);
+        }
         for (int i = 0; i < 2; i++)
         {
             bool tx_bad = uu[i]->txPin != GPIO_NUM_NC && !GPIO_IS_VALID_OUTPUT_GPIO(uu[i]->txPin);
@@ -1570,10 +1558,8 @@ static esp_err_t save_params_handler(httpd_req_t *req)
 #if CONFIG_XZG_ZIGBEE
     case API_PAGE_ZIGBEE:
     {
-        static const char *const zb_checks[] = {"zbMode"};
         cJSON *cfg = cJSON_CreateObject();
         serializeZigbeeConfigToJson(&zbCfg, cfg);
-        default_unchecked(form, zb_checks, 1);
         overlay_form(cfg, form);
         const char *bad = zigbee_cfg_save(cfg, &restart);
         cJSON_Delete(cfg);

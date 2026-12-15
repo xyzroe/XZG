@@ -92,7 +92,6 @@ const char *hwLedUsbIsKey = "hwLedUsbIs";
 const char *hwLedPwrIsKey = "hwLedPwrIs";
 // const char *hwUartSelIsKey = "hwUartSelIs";
 const char *hwZigbeeIsKey = "hwZigbeeIs";
-const char *workModeKey = "workMode";
 const char *connectedSocketKey = "connectedSocket";
 const char *connectedClientsKey = "connectedClients";
 const char *socketTimeKey = "socketTime";

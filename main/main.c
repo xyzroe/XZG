@@ -80,7 +80,7 @@ static void uart_select(void)
     }
     gpio_reset_pin(m->uartSelPin);
     gpio_set_direction(m->uartSelPin, GPIO_MODE_OUTPUT);
-    gpio_set_level(m->uartSelPin, systemCfg.workMode ? m->uartSelPlr : !m->uartSelPlr);
+    gpio_set_level(m->uartSelPin, board_uart_with_mode(&hwConfig, PORT_MODE_USB) ? m->uartSelPlr : !m->uartSelPlr);
 }
 
 // CONFIG_SPIRAM probes PSRAM on GPIO16 (CS) / GPIO17 (CLK) of ESP32-D0WD; when nothing answers
@@ -147,12 +147,12 @@ void app_main(void)
     net_mdns_start();
     temp1w_start(hwConfig.mist.oneWirePin);
     timesync_start();
-    uarts_start(&hwConfig, systemCfg.workMode);
+    uarts_start(&hwConfig);
     radio_info_start(&hwConfig); // boot identity fill (background, gated like any probe)
     mtbridge_start(); // XZG-MT bridge emulation API on :8765
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
 #if CONFIG_XZG_ZIGBEE
-    zigbee_glue_start(); // no-op unless zbCfg.zbMode
+    zigbee_glue_start(); // no-op unless a UART is local or zbUrl is set
 #endif
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
 

@@ -118,7 +118,6 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     cJSON_AddBoolToObject(obj, nmEnableKey, config->nmEnable);
     cJSON_AddStringToObject(obj, nmStartHourKey, config->nmStart);
     cJSON_AddStringToObject(obj, nmEndHourKey, config->nmEnd);
-    cJSON_AddNumberToObject(obj, "workMode", config->workMode);
     cJSON_AddStringToObject(obj, updCheckTimeKey, config->updCheckTime);
     cJSON_AddStringToObject(obj, updCheckDayKey, config->updCheckDay);
     cJSON_AddBoolToObject(obj, updAutoInstKey, config->updAutoInst);
@@ -220,9 +219,6 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     config->nmEnable = getBoolFromJson(obj, nmEnableKey, false);
     strlcpy(config->nmStart, getStringFromJson(obj, nmStartHourKey, NM_START_TIME), sizeof(config->nmStart));
     strlcpy(config->nmEnd, getStringFromJson(obj, nmEndHourKey, NM_END_TIME), sizeof(config->nmEnd));
-    config->workMode = getIntFromJson(obj, "workMode", 0);
-    if (config->workMode > 2)
-        config->workMode = 1;
     strlcpy(config->updCheckTime, getStringFromJson(obj, updCheckTimeKey, UPD_CHK_TIME), sizeof(config->updCheckTime));
     strlcpy(config->updCheckDay, getStringFromJson(obj, updCheckDayKey, UPD_CHK_DAY), sizeof(config->updCheckDay));
     config->updAutoInst = getBoolFromJson(obj, updAutoInstKey, false);

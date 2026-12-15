@@ -398,12 +398,10 @@ static void tcp_task(void *arg)
     }
 }
 
-static bool start_one(const UartConfig *c, int uart_num, int work_mode)
+static bool start_one(const UartConfig *c, int uart_num)
 {
-#if CONFIG_XZG_ZIGBEE
-    if (zigbee_glue_owns_uart(uart_num == UART_NUM_1 ? 1 : 2)) // local coordinator owns this UART (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §6)
+    if (c->mode == PORT_MODE_LOCAL) // local coordinator owns this UART (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §6)
         return false;
-#endif
     if (c->txPin == GPIO_NUM_NC || c->rxPin == GPIO_NUM_NC || c->uartLink == OFF)
     {
         return false;
@@ -411,7 +409,7 @@ static bool start_one(const UartConfig *c, int uart_num, int work_mode)
     bridge_t *b = &s_br[s_nbr++];
     b->uart = uart_num;
     b->port = c->tcpPort ? c->tcpPort : 6638;
-    b->link = work_mode == uart_num ? USB : LAN; // workMode 1|2 = the UART bridged to the USB port
+    b->link = c->mode == PORT_MODE_USB ? USB : LAN;
     b->lock = xSemaphoreCreateMutex();
     for (int i = 0; i < MAX_CONN; i++)
     {
@@ -494,11 +492,11 @@ void uarts_exclusive(bool on)
 
 bool uarts_flash_mode(void) { return s_exclusive; }
 
-void uarts_start(const ThisConfigStruct *hw, int work_mode)
+void uarts_start(const ThisConfigStruct *hw)
 {
     zb_ctl_init(hw);
-    start_one(&hw->uart1, UART_NUM_1, work_mode);
+    start_one(&hw->uart1, UART_NUM_1);
 #if SOC_UART_HP_NUM > 2
-    start_one(&hw->uart2, UART_NUM_2, work_mode);
+    start_one(&hw->uart2, UART_NUM_2);
 #endif
 }
