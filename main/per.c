@@ -1,4 +1,6 @@
 #include "per.h"
+#include "board.h"
+extern ThisConfigStruct hwConfig;
 #include "zb_ctl.h"
 #include "events.h"
 #include "timesync.h"
@@ -110,9 +112,17 @@ static bool pressed(void) { return gpio_get_level(s_m.btnPin) != (int)s_m.btnPlr
 
 static void usb_mode_toggle(void)
 {
-    systemCfg.workMode = systemCfg.workMode ? 0 : 1; // the button toggles USB on UART1
-    saveSystemConfig(&systemCfg);
-    ESP_LOGW(TAG, "work mode -> %s, restart", systemCfg.workMode ? "USB" : "network");
+    UartConfig *u = &hwConfig.uart1; // the button toggles USB on UART1 (a local coordinator there stays)
+    if (u->mode == PORT_MODE_LOCAL || !uart_cfg_on(u))
+    {
+        ESP_LOGW(TAG, "UART1 is local Zigbee / not configured: mode kept");
+        return;
+    }
+    u->mode = u->mode == PORT_MODE_USB ? PORT_MODE_NET : PORT_MODE_USB;
+    if (hwConfig.uart2.mode == PORT_MODE_USB)
+        hwConfig.uart2.mode = PORT_MODE_NET;
+    saveHwConfig(&hwConfig);
+    ESP_LOGW(TAG, "UART1 mode -> %s, restart", u->mode == PORT_MODE_USB ? "USB" : "network");
     vTaskDelay(pdMS_TO_TICKS(300));
     esp_restart();
 }
@@ -158,7 +168,7 @@ static void btn_task(void *arg)
         default:
             break;
         }
-        per_led_set(MODE_LED, systemCfg.workMode ? LED_ON : LED_OFF);
+        per_led_set(MODE_LED, board_uart_with_mode(&hwConfig, PORT_MODE_USB) ? LED_ON : LED_OFF);
     }
 }
 
@@ -185,7 +195,7 @@ void per_start(const MistConfig *m)
     if (vars.hwLedPwrIs)
         per_led_set(POWER_LED, s_clients > 0 ? LED_ON : LED_BLINK_1Hz);
     if (vars.hwLedUsbIs)
-        per_led_set(MODE_LED, systemCfg.workMode ? LED_ON : LED_OFF);
+        per_led_set(MODE_LED, board_uart_with_mode(&hwConfig, PORT_MODE_USB) ? LED_ON : LED_OFF);
 
     if (vars.hwBtnIs)
     {

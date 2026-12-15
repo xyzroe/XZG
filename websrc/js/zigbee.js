@@ -3,7 +3,7 @@
 // zigbeeSse. Mock without hardware: node tools/web/devserver.mjs mock-zigbee 3000  ->  http://localhost:3000/zigbee
 
 const ZB_API = "/api/zigbee/";
-const ZB_DEV_FIELDS = ["zbMode", "zbAdapter", "zbUart", "zbUrl", "zbBaud", "zbChannel", "zbLibUrl", "zbMaxDev"];
+const ZB_DEV_FIELDS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel", "zbLibUrl", "zbMaxDev"];
 const ZB_TOGGLE = ["switch", "light", "binary"];
 const ZB_HYDRATE_MAX = 30; // devices whose values are fetched on load; the rest fill in from zb_state events
 const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "data", listAt: 0,
@@ -826,10 +826,14 @@ function zbFillForm(cfg) {
   if (typeof dirtyInit === "function") dirtyInit(); // shared unsaved marker: baseline = the loaded values
 }
 
+// zbPort: 0 off, 1|2 = that UART in local mode (its radio type follows the UART role, Hardware page), 3 = remote TCP
 function zbFormDep() {
-  const uart = +document.getElementById("zbUart").value;
-  $(".zb-dep-url").toggle(uart === 0);
-  $(".zb-dep-uart").toggle(uart !== 0);
+  const port = +document.getElementById("zbPort").value, uart = port === 1 || port === 2;
+  $("#zbUrl").prop("disabled", port !== 3);
+  $("#zbAdapter").prop("disabled", port !== 3);
+  if (uart && ZB.cfg && ZB.cfg["zbAdp" + port] >= 0) $("#zbAdapter").val(ZB.cfg["zbAdp" + port]);
+  if (!uart && ZB.cfg) $("#zbAdapter").val(ZB.cfg.zbAdapter);
+  $(".zb-dep-uart").toggle(uart);
 }
 
 // ---- page life cycle ----
@@ -844,7 +848,7 @@ function zigbeeInit() {
   ZB.live = true;
   const ch = document.getElementById("zbChannel");
   if (ch.options.length === 1) for (let i = 11; i <= 26; i++) ch.add(new Option(i, i));
-  $("#zbCfgForm").on("change", "#zbUart", zbFormDep);
+  $("#zbCfgForm").on("change", "#zbPort", zbFormDep);
   $("#zbPermitBtn").on("click", zbPermit);
   $("#zbTabs").on("click", "[data-zbtab]", (e) => zbTab(e.currentTarget.dataset.zbtab));
   $("#zbSearch, #zbFType, #zbFAvail").on("input change", zbRender);

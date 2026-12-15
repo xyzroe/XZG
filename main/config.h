@@ -51,8 +51,18 @@ typedef enum
   UART_ROLE_RAW = 0,    // plain bridge, no firmware-side radio traffic
   UART_ROLE_ZSTACK = 1, // TI Z-Stack ZNP (MT protocol)
   UART_ROLE_EZSP = 2,   // Silabs EmberZNet NCP (ASH + EZSP)
+  UART_ROLE_ZBOSS = 3,  // ZBOSS NCP
   UART_ROLE_MAX
 } uart_role_t;
+
+// What a UART port is used for (hw config key "mode"); one value per port, so USB and local exclude each other there
+typedef enum
+{
+  PORT_MODE_NET = 0,   // TCP bridge on tcpPort
+  PORT_MODE_USB = 1,   // bridged to the USB port
+  PORT_MODE_LOCAL = 2, // local Zigbee coordinator of this firmware (needs a radio role, not raw)
+  PORT_MODE_MAX
+} port_mode_t;
 
 typedef enum
 {
@@ -167,6 +177,7 @@ typedef struct
   uint16_t tcpPort;
   uart_link_t uartLink;
   uart_role_t uartRole;
+  port_mode_t mode;
   uint8_t rstPlr; // active level of the RST line (0 = active low, the default)
   uint8_t bslPlr; // active level of the BSL/BTL line (1 on boards where HIGH enters the bootloader, e.g. Sonoff Dongle-M)
 
@@ -386,8 +397,6 @@ typedef struct
   char nmStart[6];
   char nmEnd[6];
 
-  // WORK_MODE_t prevWorkMode; // for button // WORK_MODE_t
-  uint8_t workMode; // 0 = network (TCP bridge), 1 / 2 = USB bridge on UART1 / UART2
 
   // ZB_ROLE_t zbRole;
   // char zbFw[30];

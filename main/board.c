@@ -3,8 +3,10 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "sdkconfig.h"
 #include "esp_log.h"
 #include "driver/gpio.h"
+#include "soc/soc_caps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -99,7 +101,7 @@ static const fld_t uart_flds[] = {
     FLD(UartConfig, bslPin, "bsl", 0), FLD(UartConfig, rtsPin, "rts", 0), FLD(UartConfig, ctsPin, "cts", 0),
     FLD(UartConfig, baudRate, "baud", 0), FLD(UartConfig, dataBits, "dataBits", 0), FLD(UartConfig, parity, "parity", 0),
     FLD(UartConfig, stopBits, "stopBits", 0), FLD(UartConfig, flowCtrl, "flowCtrl", 0), FLD(UartConfig, tcpPort, "tcpPort", 0),
-    FLD(UartConfig, uartLink, "link", 0), FLD(UartConfig, uartRole, "role", 0),
+    FLD(UartConfig, uartLink, "link", 0), FLD(UartConfig, uartRole, "role", 0), FLD(UartConfig, mode, "mode", 0),
     FLD(UartConfig, rstPlr, "rstPlr", 0), FLD(UartConfig, bslPlr, "bslPlr", 0),
 };
 static const fld_t misc_flds[] = {
@@ -181,6 +183,8 @@ static void uart_from_json(UartConfig *u, const cJSON *obj)
     flds_from_json(u, obj, uart_flds, sizeof(uart_flds) / sizeof(*uart_flds), true);
     if (u->uartRole < 0 || u->uartRole >= UART_ROLE_MAX)
         u->uartRole = UART_ROLE_RAW; // stale value -> raw
+    if (u->mode < 0 || u->mode >= PORT_MODE_MAX)
+        u->mode = PORT_MODE_NET;
     if (u->uartLink == OFF && u->txPin != GPIO_NUM_NC && u->rxPin != GPIO_NUM_NC)
         u->uartLink = LAN; // pins assigned = port exists (the web UI has no separate link switch)
 }
@@ -623,4 +627,88 @@ cJSON *board_candidates(void)
 bool board_needs_attention(const ThisConfigStruct *cfg)
 {
     return cfg->status == HW_CONFIRM || cfg->status == HW_MANUAL;
+}
+
+bool uart_cfg_on(const UartConfig *u)
+{
+    return u->uartLink != OFF && u->rxPin != GPIO_NUM_NC && u->txPin != GPIO_NUM_NC && GPIO_IS_VALID_GPIO(u->rxPin) &&
+           GPIO_IS_VALID_OUTPUT_GPIO(u->txPin); // same test the bridge applies at start
+}
+
+int board_uart_with_mode(const ThisConfigStruct *cfg, port_mode_t m)
+{
+    return cfg->uart1.mode == m ? 1 : cfg->uart2.mode == m ? 2 : 0;
+}
+
+// The one check of the UART port modes (UARTs page, Zigbee page, USB commands): NULL = ok, else the error text
+const char *board_uart_modes_check(const ThisConfigStruct *cfg)
+{
+    const UartConfig *u[2] = {&cfg->uart1, &cfg->uart2};
+    if (u[0]->mode == u[1]->mode && u[0]->mode != PORT_MODE_NET)
+        return u[0]->mode == PORT_MODE_USB ? "USB bridge: only one UART" : "Zigbee coordinator: only one UART";
+    for (int i = 0; i < 2; i++)
+    {
+        if (u[i]->mode == PORT_MODE_NET)
+            continue;
+        if (!uart_cfg_on(u[i]))
+            return "That UART is not configured (pins)";
+        if (u[i]->mode != PORT_MODE_LOCAL)
+            continue;
+#if !CONFIG_XZG_ZIGBEE
+        return "Zigbee coordinator: not in this firmware";
+#endif
+        if (u[i]->uartRole == UART_ROLE_RAW)
+            return "Zigbee coordinator: set the radio role of that UART (Hardware page)";
+    }
+    return NULL;
+}
+
+// UART pins vs Ethernet (RMII fixed pins on the internal EMAC, MDC/MDIO/PHY power, SPI PHY pins), the misc pins and
+// each other: a UART on the PHY power pin (GPIO12 on T-ETH-Lite) cuts the network off. NULL = ok, else the error text
+const char *board_pins_check(const ThisConfigStruct *c)
+{
+    static char err[72];
+    struct { int pin; const char *name; } used[24];
+    int n = 0;
+#define USE(p, s) do { if ((p) >= 0) { used[n].pin = (p); used[n++].name = (s); } } while (0)
+    const EthConfig *e = &c->eth;
+    if (e->phyType == ETH_PHY_W5500)
+    {
+        USE(e->sclkPin, "Ethernet SCLK"); USE(e->mosiPin, "Ethernet MOSI"); USE(e->misoPin, "Ethernet MISO");
+        USE(e->csPin, "Ethernet CS"); USE(e->intPin, "Ethernet INT");
+    }
+    else if (e->phyType != ETH_PHY_NONE)
+    {
+        USE(e->mdcPin, "Ethernet MDC"); USE(e->mdiPin, "Ethernet MDIO");
+#if SOC_EMAC_SUPPORTED
+        static const int rmii[] = {19, 21, 22, 25, 26, 27}; // ESP32 EMAC: TXD0, TX_EN, TXD1, RXD0, RXD1, CRS_DV
+        for (int i = 0; i < 6; i++) USE(rmii[i], "Ethernet RMII");
+        static const int clk[] = {0, 0, 16, 17};
+        USE(clk[e->clkMode & 3], "Ethernet clock");
+#endif
+    }
+    if (e->phyType != ETH_PHY_NONE) USE(e->pwrPin, "Ethernet PHY power/reset");
+    const MistConfig *m = &c->mist;
+    USE(m->btnPin, "button"); USE(m->uartSelPin, "UART select"); USE(m->ledModePin, "mode LED");
+    USE(m->ledPwrPin, "power LED"); USE(m->oneWirePin, "1-Wire");
+    static const char *const pn[] = {"TX", "RX", "RST", "BSL", "RTS", "CTS"};
+    const UartConfig *u[2] = {&c->uart1, &c->uart2};
+    for (int i = 0; i < 2; i++)
+    {
+        const int pp[6] = {u[i]->txPin, u[i]->rxPin, u[i]->rstPin, u[i]->bslPin, u[i]->rtsPin, u[i]->ctsPin};
+        for (int k = 0; k < 6; k++)
+        {
+            if (pp[k] < 0) continue;
+            for (int j = 0; j < n; j++)
+                if (used[j].pin == pp[k])
+                {
+                    snprintf(err, sizeof(err), "UART%d %s: GPIO %d is used by %s", i + 1, pn[k], pp[k], used[j].name);
+                    return err;
+                }
+            used[n].pin = pp[k];
+            used[n++].name = i ? "UART2" : "UART1";
+        }
+    }
+#undef USE
+    return NULL;
 }

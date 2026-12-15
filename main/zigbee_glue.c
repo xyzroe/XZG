@@ -16,6 +16,8 @@
 #include "esp_timer.h"
 #include "zb_ctl.h"
 #include "driver/uart.h"
+#include "board.h"
+#include "zb_adapter.h"
 
 extern ThisConfigStruct hwConfig;
 
@@ -25,7 +27,7 @@ void zb_sse_send(const char *event, const char *json) { events_send(event, json)
 
 void zigbee_mqtt_connected(void)
 {
-    if (zbCfg.zbMode)
+    if (zigbee_glue_line())
     {
         zb_mqtt_on_connect();
         zb_disc_on_connect(); // HA discovery: retained configs again (the broker may be new)
@@ -46,7 +48,7 @@ static const zb_disc_io_t s_disc_io = {.pub = mqtt_zb_publish, .base = mqtt_base
 
 bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen)
 {
-    return zbCfg.zbMode && zb_mqtt_on_data(topic, tlen, data, dlen);
+    return zigbee_glue_line() && zb_mqtt_on_data(topic, tlen, data, dlen);
 }
 
 #define TAG "zb_glue"
@@ -56,9 +58,7 @@ extern MqttConfigStruct mqttCfg; // mqttCfg.homedPrefix: the HOMEd prefix (as in
 
 void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
 {
-    cJSON_AddNumberToObject(o, "zbMode", c->zbMode);
     cJSON_AddNumberToObject(o, "zbAdapter", c->zbAdapter);
-    cJSON_AddNumberToObject(o, "zbUart", c->zbUart);
     cJSON_AddStringToObject(o, "zbUrl", c->zbUrl);
     cJSON_AddNumberToObject(o, "zbBaud", c->zbBaud);
     cJSON_AddNumberToObject(o, "zbChannel", c->zbChannel);
@@ -80,20 +80,9 @@ static void str(const cJSON *o, const char *k, char *dst, size_t sz, const char 
     strlcpy(dst, cJSON_IsString(v) ? v->valuestring : def, sz);
 }
 
-static bool flag(const cJSON *o, const char *k, bool def)
-{
-    const cJSON *v = cJSON_GetObjectItem(o, k);
-    if (cJSON_IsBool(v)) return cJSON_IsTrue(v);
-    if (cJSON_IsNumber(v)) return v->valueint != 0;
-    if (cJSON_IsString(v)) return strcmp(v->valuestring, "on") == 0 || strcmp(v->valuestring, "1") == 0 || strcmp(v->valuestring, "true") == 0;
-    return def;
-}
-
 void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
 {
-    c->zbMode = num(o, "zbMode", 0, 0, 1);
     c->zbAdapter = num(o, "zbAdapter", 0, 0, 4);
-    c->zbUart = num(o, "zbUart", 0, 0, 2);
     str(o, "zbUrl", c->zbUrl, sizeof(c->zbUrl), "");
     c->zbBaud = num(o, "zbBaud", 115200, 9600, 4000000);
     c->zbChannel = num(o, "zbChannel", 0, 0, 26);
@@ -123,14 +112,30 @@ void loadZigbeeConfig(ZigbeeConfigStruct *c)
 static void glue_reset1(void) { zb_ctl_run(0, ZB_SEQ_RESET); }
 static void glue_reset2(void) { zb_ctl_run(1, ZB_SEQ_RESET); }
 
+int zigbee_glue_line(void)
+{
+    int n = board_uart_with_mode(&hwConfig, PORT_MODE_LOCAL);
+    if (n)
+        return n;
+    return strncmp(zbCfg.zbUrl, "tcp://", 6) == 0 && zbCfg.zbUrl[6] ? ZB_LINE_TCP : ZB_LINE_OFF;
+}
+
+int zigbee_adapter_for_role(int role)
+{
+    return role == UART_ROLE_ZSTACK ? ZB_ADP_ZSTACK : role == UART_ROLE_EZSP ? ZB_ADP_EZSP : role == UART_ROLE_ZBOSS ? ZB_ADP_ZBOSS : -1;
+}
+
 void zigbee_glue_start(void)
 {
-    if (!zbCfg.zbMode)
+    const int line = zigbee_glue_line();
+    if (!line)
         return;
-    // zbUart 0 = remote tcp:// (zbUrl); 1|2 = local UART1|2 of this board (uarts.c leaves it alone, no bridge port)
-    const UartConfig *uc = zbCfg.zbUart == 2 ? &hwConfig.uart2 : &hwConfig.uart1;
-    if (zbCfg.zbUart && (uc->txPin == GPIO_NUM_NC || uc->rxPin == GPIO_NUM_NC)) {
-        ESP_LOGE(TAG, "UART%d has no pins on this board", zbCfg.zbUart);
+    // UART1|2 = local UART of this board (uarts.c leaves it alone, no bridge port); TCP = remote tcp:// (zbUrl)
+    const bool on_uart = line != ZB_LINE_TCP;
+    const UartConfig *uc = line == ZB_LINE_UART2 ? &hwConfig.uart2 : &hwConfig.uart1;
+    const char *bad = on_uart ? board_uart_modes_check(&hwConfig) : NULL;
+    if (bad) {
+        ESP_LOGE(TAG, "UART%d: %s", line, bad);
         return;
     }
     static const zb_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic, .now_ms = glue_ms};
@@ -139,11 +144,11 @@ void zigbee_glue_start(void)
     zb_disc_homed_set_io(&io); // HOMEd Custom device definitions (mqtt/disc_homed.c), prefix = mqttCfg.homedPrefix
     zb_disc_homed_set_cfg(disc_homed_enabled, disc_homed_prefix); // live: polled in the core task
     xzg_zigbee_config_t c = {
-        .adapter = (zb_adapter_type_t)zbCfg.zbAdapter,
-        .transport = zbCfg.zbUart ? (zb_transport_cfg_t){.url = "uart", .baud = zbCfg.zbBaud, .rtscts = uc->flowCtrl,
-                                                         .uart_num = zbCfg.zbUart == 2 ? UART_NUM_2 : UART_NUM_1,
+        .adapter = (zb_adapter_type_t)(on_uart ? zigbee_adapter_for_role(uc->uartRole) : zbCfg.zbAdapter),
+        .transport = on_uart ? (zb_transport_cfg_t){.url = "uart", .baud = zbCfg.zbBaud, .rtscts = uc->flowCtrl,
+                                                         .uart_num = line == ZB_LINE_UART2 ? UART_NUM_2 : UART_NUM_1,
                                                          .tx_pin = uc->txPin, .rx_pin = uc->rxPin,
-                                                         .hw_reset = !zb_ctl_can_reset(zbCfg.zbUart - 1) ? NULL : zbCfg.zbUart == 2 ? glue_reset2 : glue_reset1}
+                                                         .hw_reset = !zb_ctl_can_reset(line - 1) ? NULL : line == ZB_LINE_UART2 ? glue_reset2 : glue_reset1}
                                   : (zb_transport_cfg_t){.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud, .tx_pin = -1, .rx_pin = -1},
         .channel = zbCfg.zbChannel,
         .lib_url = zbCfg.zbLibUrl,
@@ -151,31 +156,21 @@ void zigbee_glue_start(void)
         .max_devices = MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, CONFIG_XZG_ZIGBEE_MAX_DEVICES),
     };
     esp_err_t e = xzg_zigbee_start(&c);
-    ESP_LOGI(TAG, "local coordinator %s: %s", zbCfg.zbUart ? (zbCfg.zbUart == 2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));
-}
-
-bool zigbee_glue_owns_uart(int n)
-{
-    return zbCfg.zbMode == 1 && zbCfg.zbUart == n;
-}
-
-bool zigbee_uart_conflict(int n)
-{
-    const UartConfig *uc = n == 2 ? &hwConfig.uart2 : &hwConfig.uart1;
-    return uc->txPin == GPIO_NUM_NC || uc->rxPin == GPIO_NUM_NC || systemCfg.workMode == n;
+    ESP_LOGI(TAG, "local coordinator %s: %s", on_uart ? (line == ZB_LINE_UART2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));
 }
 
 // Compact copy of the §4 status for the root status (same pattern as wgEn/wgConnect, bleOn/bleCln)
 void zigbee_root_status(cJSON *r)
 {
-    cJSON_AddNumberToObject(r, "zbOn", zbCfg.zbMode);
-    if (!zbCfg.zbMode)
+    const int line = zigbee_glue_line();
+    cJSON_AddNumberToObject(r, "zbOn", line != ZB_LINE_OFF);
+    if (!line)
         return;
     cJSON *s = xzg_zigbee_status_json();
     const cJSON *t = cJSON_GetObjectItem(s, "transport");
     cJSON_AddStringToObject(r, "zbState", cJSON_GetStringValue(cJSON_GetObjectItem(s, "state")));
-    cJSON_AddStringToObject(r, "zbLine", zbCfg.zbUart == 2 ? "uart2" : zbCfg.zbUart == 1 ? "uart1" : "tcp");
-    if (!zbCfg.zbUart)
+    cJSON_AddStringToObject(r, "zbLine", line == ZB_LINE_UART2 ? "uart2" : line == ZB_LINE_UART1 ? "uart1" : "tcp");
+    if (line == ZB_LINE_TCP)
         cJSON_AddStringToObject(r, "zbHost", zbCfg.zbUrl + 6); // host:port without "tcp://"
     cJSON_AddStringToObject(r, "zbAdapter", cJSON_GetStringValue(cJSON_GetObjectItem(s, "adapter")));
     cJSON_AddNumberToObject(r, "zbCh", cJSON_GetNumberValue(cJSON_GetObjectItem(s, "channel")));

@@ -810,7 +810,7 @@ function dataReplace(values, navOnly = false) {
       $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
       setTimeout(uartCardsLayout, 0);
     }
-    if (/^uart[12]Usb$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] != 0); // USB bridge / Zigbee: no TCP socket
+    if (/^uart[12]Mode$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] != 0); // USB bridge / Zigbee: no TCP socket
     if (property === "zbAvail") $("option.zb-port").prop("hidden", false);
     if (/^uart[12]Baud$/.test(property) && !$("#" + property + " option[value='" + values[property] + "']").length) {
       $("#" + property).append(new Option(values[property], values[property])); // non-standard baud still shown
@@ -821,6 +821,7 @@ function dataReplace(values, navOnly = false) {
       radioLast[n] = null;
       radioApplyRole(n, radioSavedRole[n]);
       pinLoad(n);
+      $("#uart" + n + "Mode option[value='2']").prop("disabled", radioSavedRole[n] === 0); // local Zigbee needs a radio role (Hardware page)
     }
     if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
       pinLive(property, values[property]); // SSE root_update, ~1 s
@@ -2156,12 +2157,12 @@ function radioUnsaved(n) {
   return radioCurRole(n) !== radioSavedRole[n];
 }
 
-// USB bridge: one UART at most; no TCP socket on it (values are saved with the page form)
-function uartUsbUi(n, on) {
+// Port mode (0 network, 1 USB, 2 local Zigbee): only network has a TCP socket; USB and local each on one UART at most
+function uartModeUi(n, m) {
   const other = 3 - n;
-  $("#uart" + n + "TcpPort").prop("disabled", on !== "0"); // USB bridge / Zigbee coordinator: no TCP socket
-  if (on !== "0" && $("#uart" + other + "Usb").val() === on) {
-    $("#uart" + other + "Usb").val("0");
+  $("#uart" + n + "TcpPort").prop("disabled", m !== "0");
+  if (m !== "0" && $("#uart" + other + "Mode").val() === m) {
+    $("#uart" + other + "Mode").val("0");
     $("#uart" + other + "TcpPort").prop("disabled", false);
   }
 }
@@ -2873,6 +2874,12 @@ function boardToForm(b) {
     "2uartCts": v(u2.cts),
     "2uartRst": v(u2.rst),
     "2uartBsl": v(u2.bsl),
+    "1uartRstPlr": u1.rstPlr ?? 0,
+    "1uartBslPlr": u1.bslPlr ?? 0,
+    "1uartRole": u1.role ?? 0,
+    "2uartRstPlr": u2.rstPlr ?? 0,
+    "2uartBslPlr": u2.bslPlr ?? 0,
+    "2uartRole": u2.role ?? 0,
   };
 }
 

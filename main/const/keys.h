@@ -88,7 +88,6 @@ extern const char *hwLedUsbIsKey;
 extern const char *hwLedPwrIsKey;
 extern const char *hwUartSelIsKey;
 extern const char *hwZigbeeIsKey;
-extern const char *workModeKey;
 extern const char *connectedSocketKey;
 extern const char *connectedClientsKey;
 extern const char *socketTimeKey;

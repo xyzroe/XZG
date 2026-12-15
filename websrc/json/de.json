@@ -423,7 +423,7 @@
         "uart": {
             "rc": {
                 "role": "Rolle",
-                "rtt": "Was die Firmware an diesem UART erwartet: Raw = reine Brücke (kein Firmware-Verkehr), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+                "rtt": "Was die Firmware an diesem UART erwartet: Raw = reine Brücke (kein Firmware-Verkehr), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Lokales Zigbee braucht eine andere Rolle als Raw",
                 "raw": "Raw (nur Brücke)",
                 "zs": "Z-Stack (TI)",
                 "ez": "EZSP (Silabs)",

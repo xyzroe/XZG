@@ -86,13 +86,11 @@
                         <form id="zbCfgForm" class="saveParams" method="POST" action="saveParams" autocomplete="off">
                             <table class="table cfgTable">
                                 <tbody>
-                                <tr><td><label for="zbMode" data-i18n="p.zb.cf.mode;p.zb.cf.modeT[title]"></label></td>
-                                    <td><div class="form-check form-switch"><input id="zbMode" name="zbMode" value="1" class="form-check-input" type="checkbox" role="switch"></div></td></tr>
+                                <tr><td><label for="zbPort" data-i18n="p.zb.cf.uart;p.zb.cf.modeT[title]"></label></td>
+                                    <td><select class="form-select" id="zbPort" name="zbPort"><option value="0" data-i18n="c.dis"></option><option value="3" data-i18n="p.zb.cf.tcp"></option><option value="1" data-i18n="p.zb.cf.u1"></option><option value="2" data-i18n="p.zb.cf.u2"></option></select></td></tr>
                                 <tr><td><label for="zbAdapter" data-i18n="p.zb.cf.adapter"></label></td>
                                     <td><select class="form-select" id="zbAdapter" name="zbAdapter"><option value="0" data-i18n="p.zb.cf.ad.zstack"></option><option value="1">EZSP</option><option value="2">ZBOSS</option><option value="3">ZiGate</option><option value="4">ESP Zigbee</option></select></td></tr>
-                                <tr><td><label for="zbUart" data-i18n="p.zb.cf.uart"></label></td>
-                                    <td><select class="form-select" id="zbUart" name="zbUart"><option value="0" data-i18n="p.zb.cf.tcp"></option><option value="1" data-i18n="p.zb.cf.u1"></option><option value="2" data-i18n="p.zb.cf.u2"></option></select></td></tr>
-                                <tr class="zb-dep-url"><td><label for="zbUrl" data-i18n="p.zb.cf.url"></label></td>
+                                <tr><td><label for="zbUrl" data-i18n="p.zb.cf.url"></label></td>
                                     <td><input class="form-control" id="zbUrl" name="zbUrl" type="text" maxlength="63" placeholder="tcp://192.168.168.87:6638"></td></tr>
                                 <tr class="zb-dep-uart"><td><label for="zbBaud" data-i18n="p.zb.cf.baud"></label></td>
                                     <td><select class="form-select" id="zbBaud" name="zbBaud"><option value="115200">115200</option><option value="230400">230400</option><option value="460800">460800</option><option value="921600">921600</option></select></td></tr>
