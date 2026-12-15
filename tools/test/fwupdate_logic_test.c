@@ -11,6 +11,7 @@ int main(void)
     assert(!fwul_repo_valid("/b", 48) && !fwul_repo_valid("a/", 48) && !fwul_repo_valid("a/b/c", 48));
     assert(!fwul_repo_valid("a/b?x", 48) && !fwul_repo_valid("a b/c", 48) && !fwul_repo_valid("abc/def", 7) && fwul_repo_valid("abc/def", 8));
     assert(fwul_tag_valid("v20261202-abc1234", 40) && !fwul_tag_valid("v20261202-abc1234-dirty", 40));
+    assert(fwul_tag_valid("20261215", 40) && fwul_tag_valid("20261215.1", 40) && fwul_tag_valid("nightly", 40));
     assert(!fwul_tag_valid("", 40) && !fwul_tag_valid("x1", 40) && !fwul_tag_valid("v1/../x", 40));
     assert(fwul_rev_valid("1a2b3c4") && !fwul_rev_valid("1a2b3c4-dirty") && !fwul_rev_valid("nogit") && !fwul_rev_valid(""));
     uint8_t h[32];

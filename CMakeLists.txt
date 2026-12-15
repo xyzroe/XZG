@@ -12,12 +12,22 @@ execute_process(
 
 # One firmware version string everywhere (web root, firmware slots, mDNS, backup): "YYYYMMDD (<git short>[-dirty])".
 # Set before project(): it becomes the app description version shown in the slot list and is also the VERSION macro.
-string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
-execute_process(COMMAND git describe --always --dirty --abbrev=7 --exclude "*"
+# CI release builds set XZG_VERSION_DATE to the release tag (YYYYMMDD or YYYYMMDD.N) and XZG_RELEASE_TAG to the tag itself.
+if(DEFINED ENV{XZG_VERSION_DATE} AND NOT "$ENV{XZG_VERSION_DATE}" STREQUAL "")
+    set(XZG_BUILD_DATE "$ENV{XZG_VERSION_DATE}")
+else()
+    string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
+endif()
+# "-dirty" ignores dependencies.lock: the component manager rewrites it for each target (esp32 / esp32s3)
+execute_process(COMMAND git rev-parse --short=7 HEAD
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE XZG_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
+execute_process(COMMAND git status --porcelain --untracked-files=no -- . ":(exclude)dependencies.lock" ":(exclude)tools/web/yarn.lock" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_TREE_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 if(NOT XZG_GIT_REV)
     set(XZG_GIT_REV "nogit")
+elseif(XZG_TREE_DIRTY)
+    set(XZG_GIT_REV "${XZG_GIT_REV}-dirty")
 endif()
 set(PROJECT_VER "${XZG_BUILD_DATE} (${XZG_GIT_REV})")
 # ESP-IDF checkout commit for the detailed IDF version
@@ -35,8 +45,6 @@ execute_process(COMMAND git log -1 --format=%h --abbrev=7 -- websrc WORKING_DIRE
                 OUTPUT_VARIABLE XZG_FS_REV OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 execute_process(COMMAND git status --porcelain -- websrc WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
                 OUTPUT_VARIABLE XZG_WEB_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-execute_process(COMMAND git status --porcelain --untracked-files=no -- . ":(exclude)dependencies.lock" ":(exclude)tools/web/yarn.lock" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                OUTPUT_VARIABLE XZG_TREE_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 if(NOT XZG_COMMIT)
     set(XZG_COMMIT "nogit")
     set(XZG_COMMIT_TS "0")
@@ -52,7 +60,11 @@ endif()
 if(XZG_WEB_DIRTY)
     set(XZG_FS_REV "${XZG_FS_REV}-dirty")
 endif()
-set(XZG_RELEASE_TAG "v${XZG_COMMIT_DATE}-${XZG_COMMIT}")
+if(DEFINED ENV{XZG_RELEASE_TAG} AND NOT "$ENV{XZG_RELEASE_TAG}" STREQUAL "")
+    set(XZG_RELEASE_TAG "$ENV{XZG_RELEASE_TAG}")
+else()
+    set(XZG_RELEASE_TAG "v${XZG_COMMIT_DATE}-${XZG_COMMIT}")
+endif()
 # FS image revision marker, read at runtime (fwupdate.c); written after the web build above, picked up by the littlefs image
 file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/fs_data)
 file(WRITE ${CMAKE_SOURCE_DIR}/fs_data/fsrev.txt "${XZG_FS_REV}")
