@@ -1,7 +1,14 @@
 // Radio identity cache per UART (RAM only), see radio_info.h.
 #include "radio_info.h"
+#include <stdlib.h>
 #include "uarts.h"
 #include "zb_ctl.h"
+#include "events.h"
+#include "sdkconfig.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_glue.h"
+#include "xzg_zigbee.h"
+#endif
 #include "zb_ash_codec.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -120,7 +127,7 @@ static bool probe_zstack(const zb_radio_io_t *io, ri_t *t)
     return true;
 }
 
-static bool probe_zboss(const zb_radio_io_t *io, ri_t *t)
+static bool zboss_try(const zb_radio_io_t *io, ri_t *t)
 {
     zb_radio_info_t r;
     int64_t t0 = now_ms();
@@ -137,6 +144,37 @@ static bool probe_zboss(const zb_radio_io_t *io, ri_t *t)
 
 static const int s_scan_bauds[] = {115200, 460800, 921600, 230400, 57600};
 static int cfg_baud(int idx) { return (idx == 0 ? hwConfig.uart1.baudRate : hwConfig.uart2.baudRate) * 9600; }
+
+// ZBOSS NCP (ESP32-H2/C6) usually runs at 460800 while a fresh raw UART is 115200: no answer at the configured
+// baud -> try the usual NCP bauds; a baud that answers is kept (runtime + config), else the original one is restored.
+static bool probe_zboss(const zb_radio_io_t *io, int idx, ri_t *t)
+{
+    int cur = cfg_baud(idx);
+    if (zboss_try(io, t))
+    {
+        t->baud = cur;
+        return true;
+    }
+    static const int bauds[] = {460800, 115200, 921600, 230400};
+    for (unsigned i = 0; i < sizeof(bauds) / sizeof(bauds[0]); i++)
+    {
+        int b = bauds[i];
+        if (b == cur || !uarts_set_baud(idx, b))
+        {
+            continue;
+        }
+        if (zboss_try(io, t))
+        {
+            t->baud = b;
+            ESP_LOGW(TAG, "uart%d: ZBOSS at %d baud (cfg %d)", idx + 1, b, cur);
+            (idx == 0 ? &hwConfig.uart1 : &hwConfig.uart2)->baudRate = b / 9600;
+            saveHwConfig(&hwConfig);
+            return true;
+        }
+    }
+    uarts_set_baud(idx, cur);
+    return false;
+}
 
 static void bl_ver_str(uint16_t v, char *out, size_t size)
 {
@@ -299,7 +337,7 @@ static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms
     }
     else if (role == UART_ROLE_ZBOSS)
     {
-        ok = probe_zboss(&io, &t);
+        ok = probe_zboss(&io, idx, &t);
     }
     else
     {
@@ -374,6 +412,9 @@ static void radio_task(void *arg)
             set_busy(i, true);
             boot_fill(i);
             set_busy(i, false);
+            char ev[16];
+            snprintf(ev, sizeof(ev), "%d", i + 1);
+            events_send("radio", ev);
         }
     }
     for (;;)
@@ -386,8 +427,21 @@ static void radio_task(void *arg)
             {
                 if (jobs & (JOB_IDENTIFY(i) | JOB_REFRESH(i)))
                 {
-                    run_probe(i, (jobs & JOB_IDENTIFY(i)) != 0, false, 10000);
+                    bool ident = (jobs & JOB_IDENTIFY(i)) != 0;
+                    // after a role change the UART / coordinator restarts: "off"/"busy" are transient, retry
+                    for (int a = 0; a < 6; a++)
+                    {
+                        const char *r = run_probe(i, ident, false, 10000);
+                        if (!r || (strcmp(r, "busy") && strcmp(r, "off")))
+                        {
+                            break;
+                        }
+                        vTaskDelay(pdMS_TO_TICKS(3000));
+                    }
                     set_busy(i, false);
+                    char ev[16];
+                    snprintf(ev, sizeof(ev), "%d", i + 1);
+                    events_send("radio", ev); // UI re-reads radioInfo of this UART
                 }
             }
         }
@@ -510,6 +564,29 @@ cJSON *radio_info_json(int idx, radio_op_t op)
     {
         return o; // raw: no identity
     }
+#if CONFIG_XZG_ZIGBEE
+    // local mode: the coordinator owns the UART (no probe possible): show what the running stack reports
+    if (!uart_running(idx) && zigbee_glue_line() == idx + 1 && !t.valid)
+    {
+        cJSON *zs = xzg_zigbee_status_json();
+        const cJSON *zf = zs ? cJSON_GetObjectItem(zs, "fw") : NULL, *zi = zs ? cJSON_GetObjectItem(zs, "ieee") : NULL;
+        if (cJSON_IsString(zf) && zf->valuestring[0])
+        {
+            snprintf(t.fw, sizeof(t.fw), "%s", zf->valuestring);
+            if (cJSON_IsString(zi) && strlen(zi->valuestring) == 16) // "80f1b2..." -> "80:F1:B2:..." as the probe shows it
+            {
+                uint8_t ie[8];
+                for (int k = 0; k < 8; k++) { ie[7 - k] = (uint8_t)strtoul((char[3]){zi->valuestring[2 * k], zi->valuestring[2 * k + 1], 0}, NULL, 16); }
+                zb_radio_ieee_str(ie, t.ieee, sizeof(t.ieee));
+            }
+            cJSON_ReplaceItemInObject(o, "ok", cJSON_CreateBool(true));
+            cJSON_DeleteItemFromObject(o, "reason");
+            t.valid = true;
+        }
+        cJSON_AddBoolToObject(o, "local", true);
+        cJSON_Delete(zs);
+    }
+#endif
     cJSON_AddBoolToObject(o, "valid", t.valid);
     cJSON_AddStringToObject(o, "type", t.role == UART_ROLE_ZSTACK ? "znp" : t.role == UART_ROLE_ZBOSS ? "zboss" : "ezsp");
     cJSON_AddStringToObject(o, "model", t.model[0] ? t.model : "unknown");

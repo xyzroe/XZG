@@ -1103,6 +1103,11 @@ function connectEvents() {
     false
   );
 
+  sourceEvents.addEventListener("radio", function (e) {
+    const n = parseInt(e.data, 10); // radio_info refreshed this UART (boot fill / role change / identify)
+    if ((n === 1 || n === 2) && $("#ri" + n + "model").length) radioLoad(n);
+  });
+
   sourceEvents.addEventListener("pins", function (e) {
     try {
       pinTrace(JSON.parse(e.data)); // every RST/BSL transition (UARTs page)
