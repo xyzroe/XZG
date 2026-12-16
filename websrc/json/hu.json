@@ -84,7 +84,7 @@
             },
             "ntp": {
                 "desc": "NTP",
-                "dhcp": "Use NTP server from DHCP (replaces server 1)",
+                "dhcp": "NTP-szerver lekérése DHCP-ről (automatikus)",
                 "zone": "Időzóna",
                 "server": {
                     "n": "NTP szerver",

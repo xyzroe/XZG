@@ -119,7 +119,7 @@
             },
             "ntp": {
                 "desc": "Configuration NTP",
-                "dhcp": "Use NTP server from DHCP (replaces server 1)",
+                "dhcp": "Obtenir le serveur NTP via DHCP (auto)",
                 "server": {
                     "n": "serveur NTP",
                     "ph": "pool.ntp.org",
