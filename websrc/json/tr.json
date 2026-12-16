@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "NTP yapılandırması",
+                "dhcp": "Use NTP server from DHCP (replaces server 1)",
                 "server": {
                     "n": "NTP sunucusu",
                     "ph": "havuz.ntp.org",

@@ -75,6 +75,7 @@ extern const char *disableLedsKey;
 extern const char *timeZoneKey;
 extern const char *ntpServ1Key;
 extern const char *ntpServ2Key;
+extern const char *ntpDhcpKey;
 extern const char *nmStartHourKey;
 extern const char *nmEndHourKey;
 extern const char *nmEnableKey;

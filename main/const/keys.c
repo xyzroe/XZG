@@ -77,6 +77,7 @@ const char *disableLedsKey = "disableLeds";
 const char *timeZoneKey = "timeZone";
 const char *ntpServ1Key = "ntpServ1";
 const char *ntpServ2Key = "ntpServ2";
+const char *ntpDhcpKey = "ntpDhcp";
 const char *nmStartHourKey = "startHour";
 const char *nmEndHourKey = "endHour";
 const char *nmEnableKey = "nightMode";

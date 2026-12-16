@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "NTP構成",
+                "dhcp": "Use NTP server from DHCP (replaces server 1)",
                 "server": {
                     "n": "NTPサーバー",
                     "ph": "プール.ntp.org",

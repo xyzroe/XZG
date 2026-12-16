@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "NTP配置",
+                "dhcp": "Use NTP server from DHCP (replaces server 1)",
                 "server": {
                     "n": "NTP服务器",
                     "ph": "pool.ntp.org",

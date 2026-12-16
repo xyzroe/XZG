@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "Konfiguracja NTP",
+                "dhcp": "Use NTP server from DHCP (replaces server 1)",
                 "server": {
                     "n": "Serwer NTP",
                     "ph": "basen.ntp.org",
