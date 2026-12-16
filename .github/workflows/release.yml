@@ -36,14 +36,14 @@ jobs:
           - { variant: esp32-zb8mb,  target: esp32,   defaults: "sdkconfig.defaults;sdkconfig.defaults.zb8mb" }
           - { variant: esp32s3-zb,   target: esp32s3, defaults: "sdkconfig.defaults;sdkconfig.defaults.esp32s3;sdkconfig.defaults.s3zb" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # CMake derives version/commit/FS revision from git history
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20  # web build
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/Espressif/ComponentManager
           key: idfcm-${{ matrix.target }}-${{ hashFiles('main/idf_component.yml') }}
@@ -59,7 +59,7 @@ jobs:
           python3 tools/release/size_report.py emit $B out/$B/size.json --fs-dir fs_data
           cp fs_data/fsrev.txt out/
           grep -m1 project_version $B/project_description.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fw-${{ matrix.variant }}
           path: out/
@@ -71,10 +71,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: fw-*
           merge-multiple: true
@@ -91,7 +91,7 @@ jobs:
       - name: Size report
         run: |
           python3 tools/release/size_report.py report . --summary "$GITHUB_STEP_SUMMARY" --md notes.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
