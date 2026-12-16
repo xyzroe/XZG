@@ -56,6 +56,7 @@ jobs:
           idf.py -B $B -D IDF_TARGET=${{ matrix.target }} -D SDKCONFIG=$B/sdkconfig -D SDKCONFIG_DEFAULTS="${{ matrix.defaults }}" build
           idf.py -B $B merge-bin
           mkdir -p out/$B && cp $B/XZG_esp-idf.bin $B/littlefs.bin $B/merged-binary.bin $B/project_description.json $B/sdkconfig out/$B/
+          python3 tools/release/size_report.py emit $B out/$B/size.json --fs-dir fs_data
           cp fs_data/fsrev.txt out/
           grep -m1 project_version $B/project_description.json
       - uses: actions/upload-artifact@v4
@@ -87,6 +88,9 @@ jobs:
             esp32=build-esp32 esp32-zb4mb=build-esp32-zb4mb esp32-zb8mb=build-esp32-zb8mb esp32s3-zb=build-esp32s3-zb
           tools/release/translators.sh > notes.md || true
           ls -l dist
+      - name: Size report
+        run: |
+          python3 tools/release/size_report.py report . --summary "$GITHUB_STEP_SUMMARY" --md notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: dist
