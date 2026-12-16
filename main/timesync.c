@@ -4,6 +4,7 @@
 #include "esp_sntp.h"
 #include "const/zones.h"
 #include <time.h>
+#include "lwip/ip_addr.h"
 
 #define TAG "timesync"
 #define VALID_AFTER 1700000000 // 2023-11-14
@@ -67,19 +68,32 @@ static void xzg_sntp_restart(void)
     }
     const char *s1 = networkCfg.ntpServ1[0] ? networkCfg.ntpServ1 : NTP_SERV_1;
     const char *s2 = networkCfg.ntpServ2[0] ? networkCfg.ntpServ2 : NTP_SERV_2;
-    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG_MULTIPLE(2, ESP_SNTP_SERVER_LIST(s1, s2));
+    // 3 lwIP slots: 0 = filled by lwIP from the DHCP lease (option 42), must have NO name (a name beats an address);
+    // 1/2 = the static fallbacks from the settings. lwIP clears/overwrites only slot 0 for DHCP, so the fallbacks survive.
+    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG_MULTIPLE(3, ESP_SNTP_SERVER_LIST(NULL, s1, s2));
     cfg.start = true;
-    cfg.server_from_dhcp = false;
+    cfg.server_from_dhcp = networkCfg.ntpDhcp;
+    if (!networkCfg.ntpDhcp)
+        esp_sntp_setserver(0, NULL); // auto selection is off: drop a server left over from an earlier lease
     if (esp_netif_sntp_init(&cfg) == ESP_OK)
     {
         s_sntp_on = true;
-        ESP_LOGI(TAG, "SNTP: %s, %s", s1, s2);
+        ESP_LOGI(TAG, "SNTP: %s, %s%s", s1, s2, networkCfg.ntpDhcp ? " (+ NTP server from DHCP when the lease has one)" : " (DHCP NTP off)");
     }
 }
 
 static void ip_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
+    // the DHCP-provided address lives in lwIP slot 0 and survives deinit/init (init only sets names): restart is safe
     xzg_sntp_restart(); // a new address -> ask again right away
+    if (networkCfg.ntpDhcp)
+    {
+        const ip_addr_t *d = esp_sntp_getserver(0);
+        if (d && !ip_addr_isany(d))
+            ESP_LOGI(TAG, "SNTP: server from DHCP %s (fallbacks stay in slots 1/2)", ipaddr_ntoa(d));
+        else
+            ESP_LOGI(TAG, "SNTP: DHCP lease has no NTP server, using the configured ones");
+    }
 }
 
 static void night_eval(void)

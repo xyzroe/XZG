@@ -1,0 +1,3 @@
+# Overlay: ESP32-S3 (8 MB) with the local Zigbee coordinator (EZSP/Z-Stack) enabled.
+# idf.py -B build-s3zb -D IDF_TARGET=esp32s3 -D SDKCONFIG=build-s3zb/sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.esp32s3;sdkconfig.defaults.s3zb" build
+CONFIG_XZG_ZIGBEE=y

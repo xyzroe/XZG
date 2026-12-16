@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "NTP配置",
+                "dhcp": "通过 DHCP 获取 NTP 服务器(自动)",
                 "server": {
                     "n": "NTP服务器",
                     "ph": "pool.ntp.org",

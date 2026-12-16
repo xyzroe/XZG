@@ -84,6 +84,7 @@
             },
             "ntp": {
                 "desc": "NTP",
+                "dhcp": "Získat NTP server z DHCP (automaticky)",
                 "zone": "Časové pásmo",
                 "server": {
                     "n": "NTP server",

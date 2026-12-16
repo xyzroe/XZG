@@ -101,7 +101,7 @@
         "st": "Status",
         "to": "Werkzeuge",
         "vp": "VPN",
-        "bl": "BLE-Proxy",
+        "bl": "BT-Proxy",
         "in": "Integrationen",
         "sy": "Einstellungen",
         "ua": "UARTs"
@@ -123,6 +123,7 @@
             },
             "ntp": {
                 "desc": "NTP-Konfiguration",
+                "dhcp": "NTP-Server per DHCP beziehen (automatisch)",
                 "server": {
                     "n": "NTP-Server",
                     "ph": "pool.ntp.org",
@@ -240,6 +241,10 @@
                 "efs": "Arbeitspeicher",
                 "psr": "PSRAM",
                 "ehs": "Aktuell verwendeter Speicher",
+                "phs": "PSRAM-Heap",
+                "hall": "Heap gesamt",
+                "hmin": "min. frei",
+                "hblk": "größter Block",
                 "et": "Temperatur",
                 "kb": "KiB",
                 "mb": "Mb",
@@ -419,7 +424,7 @@
         "uart": {
             "rc": {
                 "role": "Rolle",
-                "rtt": "Was die Firmware an diesem UART erwartet: Raw = reine Brücke (kein Firmware-Verkehr), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+                "rtt": "Was die Firmware an diesem UART erwartet: Raw = reine Brücke (kein Firmware-Verkehr), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Lokales Zigbee braucht eine andere Rolle als Raw",
                 "raw": "Raw (nur Brücke)",
                 "zs": "Z-Stack (TI)",
                 "ez": "EZSP (Silabs)",
@@ -448,7 +453,7 @@
         },
         "bl": {
             "desc": "Einstellungen",
-            "enb": "BLE-Advertisement-Proxy aktivieren",
+            "enb": "BT-Advertisement-Proxy aktivieren",
             "mode": {
                 "n": "Scan-Modus",
                 "p": "Passiv",
@@ -464,7 +469,7 @@
             },
             "mc": {
                 "n": "Max. Verbindungen",
-                "tt": "BLE-Verbindungen 1..4"
+                "tt": "BT-Verbindungen 1..4"
             },
             "mcl": {
                 "n": "Max. API-Clients",

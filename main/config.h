@@ -51,8 +51,18 @@ typedef enum
   UART_ROLE_RAW = 0,    // plain bridge, no firmware-side radio traffic
   UART_ROLE_ZSTACK = 1, // TI Z-Stack ZNP (MT protocol)
   UART_ROLE_EZSP = 2,   // Silabs EmberZNet NCP (ASH + EZSP)
+  UART_ROLE_ZBOSS = 3,  // ZBOSS NCP
   UART_ROLE_MAX
 } uart_role_t;
+
+// What a UART port is used for (hw config key "mode"); one value per port, so USB and local exclude each other there
+typedef enum
+{
+  PORT_MODE_NET = 0,   // TCP bridge on tcpPort
+  PORT_MODE_USB = 1,   // bridged to the USB port
+  PORT_MODE_LOCAL = 2, // local Zigbee coordinator of this firmware (needs a radio role, not raw)
+  PORT_MODE_MAX
+} port_mode_t;
 
 typedef enum
 {
@@ -64,6 +74,7 @@ typedef enum
   ETH_PHY_RTL8201,
   ETH_PHY_KSZ80XX,
   ETH_PHY_GENERIC,
+  ETH_PHY_W5500, // SPI MAC+PHY, no RMII/EMAC needed
   ETH_PHY_MAX
 } eth_type_t;
 
@@ -137,6 +148,14 @@ typedef struct
   gpio_num_t mdiPin;
   eth_type_t phyType;
   eth_clock_mode_t clkMode;
+  // SPI PHYs (W5500): pwrPin is the RST pin, intPin -1 = polling
+  int8_t spiHost; // SPI peripheral number: 2 = SPI2, 3 = SPI3
+  gpio_num_t sclkPin;
+  gpio_num_t mosiPin;
+  gpio_num_t misoPin;
+  gpio_num_t csPin;
+  gpio_num_t intPin;
+  uint8_t spiMhz;
   // int pwrAltPin;
 } EthConfig;
 
@@ -158,6 +177,7 @@ typedef struct
   uint16_t tcpPort;
   uart_link_t uartLink;
   uart_role_t uartRole;
+  port_mode_t mode;
   uint8_t rstPlr; // active level of the RST line (0 = active low, the default)
   uint8_t bslPlr; // active level of the BSL/BTL line (1 on boards where HIGH enters the bootloader, e.g. Sonoff Dongle-M)
 
@@ -288,6 +308,7 @@ typedef struct
 
   char ntpServ1[50];
   char ntpServ2[50];
+  bool ntpDhcp; // default true: use the NTP server from the DHCP lease (option 42) when it has one; servers 1/2 are always the fallbacks
 
   bool disableWeb; // when socket connected
   bool webAuth;
@@ -377,8 +398,6 @@ typedef struct
   char nmStart[6];
   char nmEnd[6];
 
-  // WORK_MODE_t prevWorkMode; // for button // WORK_MODE_t
-  uint8_t workMode; // 0 = network (TCP bridge), 1 = USB bridge
 
   // ZB_ROLE_t zbRole;
   // char zbFw[30];

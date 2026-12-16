@@ -6,6 +6,11 @@
 #include "esp_netif.h"
 #include "esp_mac.h"
 #include "esp_system.h"
+#include "esp_heap_caps.h"
+#include "driver/gpio.h"
+#if CONFIG_SPIRAM
+#include "esp_psram.h"
+#endif
 
 #include "config.h"
 #include "board.h"
@@ -16,7 +21,10 @@
 #include "webserver.h"
 #include "fwupdate.h"
 #include "net_mdns.h"
-#include "ble_proxy_glue.h"
+#include "bt_proxy_glue.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_glue.h"
+#endif
 #include "mtbridge.h"
 #include "temp1w.h"
 #include "per.h"
@@ -72,11 +80,31 @@ static void uart_select(void)
     }
     gpio_reset_pin(m->uartSelPin);
     gpio_set_direction(m->uartSelPin, GPIO_MODE_OUTPUT);
-    gpio_set_level(m->uartSelPin, systemCfg.workMode ? m->uartSelPlr : !m->uartSelPlr);
+    gpio_set_level(m->uartSelPin, board_uart_with_mode(&hwConfig, PORT_MODE_USB) ? m->uartSelPlr : !m->uartSelPlr);
+}
+
+// CONFIG_SPIRAM probes PSRAM on GPIO16 (CS) / GPIO17 (CLK) of ESP32-D0WD; when nothing answers
+// (SPIRAM_IGNORE_NOTFOUND) both pins stay routed to the SPI signals. Boards use them for the ETH clock, PHY power or
+// radio RST/UART, so hand them back as plain GPIOs.
+static void psram_release_pins(void)
+{
+#if CONFIG_SPIRAM && CONFIG_IDF_TARGET_ESP32
+    if (!esp_psram_is_initialized())
+    {
+        gpio_reset_pin(GPIO_NUM_16);
+        gpio_reset_pin(GPIO_NUM_17);
+    }
+    else
+    {
+        ESP_LOGI("main", "PSRAM %u KB, internal free %u KB", (unsigned)(esp_psram_get_size() / 1024),
+                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+    }
+#endif
 }
 
 void app_main(void)
 {
+    psram_release_pins();
     initNVS();
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
@@ -91,9 +119,12 @@ void app_main(void)
     loadVpnConfig(&vpnCfg);
     loadLogConfig(&logCfg);
     loadAccessConfig(&accessCfg);
-    loadBleProxyConfig(&bleProxyCfg);
+    loadBtProxyConfig(&btProxyCfg);
+#if CONFIG_XZG_ZIGBEE
+    loadZigbeeConfig(&zbCfg);
+#endif
     make_device_id(); // before BLE: the ESPHome node name comes from it
-    ble_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
+    bt_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
     netlog_init(); // log level + hook; sinks wait for the network themselves
 
     hardware_init();
@@ -116,10 +147,13 @@ void app_main(void)
     net_mdns_start();
     temp1w_start(hwConfig.mist.oneWirePin);
     timesync_start();
-    uarts_start(&hwConfig, systemCfg.workMode);
+    uarts_start(&hwConfig);
     radio_info_start(&hwConfig); // boot identity fill (background, gated like any probe)
     mtbridge_start(); // XZG-MT bridge emulation API on :8765
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
+#if CONFIG_XZG_ZIGBEE
+    zigbee_glue_start(); // no-op unless a UART is local or zbUrl is set
+#endif
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
 
     ESP_LOGW(TAG, "%s started", systemCfg.deviceId);

@@ -5,7 +5,7 @@
 #include "config.h"
 
 // Start UART<->TCP bridges from the hardware config. usb_mode: bridge UART1 to the USB (UART0) instead of TCP.
-void uarts_start(const ThisConfigStruct *hw, bool usb_mode);
+void uarts_start(const ThisConfigStruct *hw); // per port: UartConfig.mode (network / USB bridge; local = left to Zigbee)
 int uarts_clients(void); // currently connected TCP clients (all bridges)
 
 typedef struct
@@ -16,6 +16,9 @@ typedef struct
     uint32_t tx_bytes;   // network -> UART
 } uart_stats_t;
 bool uarts_stats(int idx, uart_stats_t *out); // idx 0 = UART1 bridge, 1 = UART2 bridge; false if not running
+// Port traffic for the UI in any mode: bridge counters (network/USB) or, in local mode, the coordinator's own
+// transport counters (one source per port, nothing counted twice). false if the port carries nothing.
+bool uarts_port_stats(int idx, uart_stats_t *out);
 
 // Runtime baud change of a running bridge (idx 0 = UART1, 1 = UART2). false if the bridge is not running.
 bool uarts_set_baud(int idx, int baud);

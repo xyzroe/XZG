@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Board table for autodetect. Same entry shape is stored in NVS as hw-config. Pins: -1/absent = not used. *Plr: active level for LEDs/uartSel, idle (not pressed) level for btn. clk: <gpio>_IN|_OUT. logo/css: file in LittleFS (e.g. /img/vendor/x.svg) or URL, empty = default. uart1 rstPlr/bslPlr: active level of the RST/BSL line (default 0 = active low; Sonoff Dongle-M bslPlr 1: HIGH enters the bootloader). baud: UART speed / 9600 (96 = 921600), probed first by autodetect.",
+  "comment": "Board table for autodetect. Same entry shape is stored in NVS as hw-config. Pins: -1/absent = not used. *Plr: active level for LEDs/uartSel, idle (not pressed) level for btn. clk: <gpio>_IN|_OUT. logo/css: file in LittleFS (e.g. /img/vendor/x.svg) or URL, empty = default. uart1 rstPlr/bslPlr: active level of the RST/BSL line (default 0 = active low; Sonoff Dongle-M bslPlr 1: HIGH enters the bootloader). baud: UART speed / 9600 (96 = 921600), probed first by autodetect. chip: build target the entry applies to (default esp32, e.g. esp32s3). eth.phy W5500 = SPI Ethernet: host (2=SPI2,3=SPI3), sclk/mosi/miso/cs/int (int -1 = polling), mhz; pwr = RST pin.",
   "boards": [
     {
       "name": "SLS-classic",
@@ -160,10 +160,10 @@
       "eth": {
         "phy": "LAN8720",
         "addr": 0,
-        "pwr": 12,
+        "pwr": 2,
         "mdc": 23,
         "mdio": 18,
-        "clk": "17_OUT"
+        "clk": "0_IN"
       },
       "uart1": {
         "tx": 33,
@@ -441,7 +441,7 @@
         "btn": 34,
         "btnPlr": 1,
         "ledMode": 15,
-        "ledModePlr": 1,
+        "ledModePlr": 0,
         "ledPwr": 14,
         "ledPwrPlr": 0
       }
@@ -475,6 +475,51 @@
         "ledModePlr": 1,
         "ledPwr": 14,
         "ledPwrPlr": 1
+      }
+    },
+    {
+      "name": "T-ETH-Lite-ESP32",
+      "vendor": "LilyGO",
+      "logo": "",
+      "css": "",
+      "eth": {
+        "phy": "RTL8201",
+        "addr": 0,
+        "pwr": 12,
+        "mdc": 23,
+        "mdio": 18,
+        "clk": "0_IN"
+      }
+    },
+    {
+      "name": "ESP-Thread-BR-S3",
+      "vendor": "Espressif",
+      "logo": "",
+      "css": "",
+      "chip": "esp32s3",
+      "eth": {
+        "phy": "W5500",
+        "addr": 1,
+        "pwr": 40,
+        "host": 2,
+        "sclk": 21,
+        "mosi": 45,
+        "miso": 38,
+        "cs": 41,
+        "int": 39,
+        "mhz": 36
+      },
+      "uart1": {
+        "tx": 18,
+        "rx": 17,
+        "rst": 7,
+        "bsl": 8,
+        "baud": 48,
+        "role": 3
+      },
+      "misc": {
+        "btn": 0,
+        "btnPlr": 1
       }
     }
   ]

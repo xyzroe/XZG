@@ -1,0 +1,34 @@
+// Zigbee local coordinator glue: config (NVS key "zbCfg"), start, UART ownership. Component: https://github.com/xyzroe/xzg_zigbee_coordinator
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#include "cJSON.h"
+
+typedef struct
+{
+  uint8_t zbAdapter;  // zb_adapter_type_t, only for the TCP line (a UART line takes it from the UART role)
+  char zbUrl[64];     // tcp://host:port; used (= coordinator on over TCP) only while no UART is in local mode
+  uint32_t zbBaud;
+  uint8_t zbChannel;  // 11..26, 0 = auto
+  char zbLibUrl[128]; // library base URL, empty = generic only
+  uint16_t zbMaxDev;  // 1..400, default 150
+  uint8_t zbTxPower;
+} ZigbeeConfigStruct;
+
+extern ZigbeeConfigStruct zbCfg;
+
+void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *obj);
+void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *obj);
+void loadZigbeeConfig(ZigbeeConfigStruct *c);
+void saveZigbeeConfig(const ZigbeeConfigStruct *c);
+
+// Coordinator line (= zbPort of the Zigbee page): UART1|2 in local mode (hw config), else TCP when zbUrl is set, else off
+enum { ZB_LINE_OFF = 0, ZB_LINE_UART1 = 1, ZB_LINE_UART2 = 2, ZB_LINE_TCP = 3 };
+int zigbee_glue_line(void);
+bool zigbee_line_bytes(uint32_t *rx, uint32_t *tx); // coordinator transport counters (rx: radio->host), false when not running
+int zigbee_adapter_for_role(int role); // uart_role_t -> zb_adapter_type_t, -1 for raw
+void zigbee_glue_start(void);       // after network + MQTT; no-op when the line is off
+void zigbee_root_status(cJSON *root); // zb* fields of the root status (status bar / dashboard), docs/DASHBOARD.md
+void zigbee_mqtt_connected(void);                                              // main/mqtt.c on connect
+bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen); // true = consumed
+cJSON *zigbee_status_json(void);

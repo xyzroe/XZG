@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "Konfiguracja NTP",
+                "dhcp": "Pobierz serwer NTP z DHCP (automatycznie)",
                 "server": {
                     "n": "Serwer NTP",
                     "ph": "basen.ntp.org",

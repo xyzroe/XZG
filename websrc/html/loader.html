@@ -13,7 +13,9 @@
     <script type="text/javascript" src="/js/bootstrap.bundle.min.js"></script>
     <script type="text/javascript" src="/js/masonry.js"></script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script type="text/javascript" src="/js/dash.js" defer="defer"></script>
     <script type="text/javascript" src="/js/functions.js" defer="defer"></script>
+    <script type="text/javascript" src="/js/zigbee.js" defer="defer"></script>
 </head>
 
 <body>
@@ -68,10 +70,11 @@
                     <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start"
                         id="menu">
                         <li class="nav-item" data-pages="/"><a href="/" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#house" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.st"></span></a></li>
+                        <li class="nav-item" id="navZigbee" data-pages="/zigbee" hidden><a href="/zigbee" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.zb"></span></a></li>
                         <li class="nav-sep" aria-hidden="true"></li>
                         <li class="nav-item" data-pages="/uarts,/mt"><a href="/uarts" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#activity" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ua"></span></a></li>
                         <li class="nav-item" data-pages="/network,/vpn"><a href="/network" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.ne"></span></a></li>
-                        <li class="nav-item" data-pages="/mqtt,/ble"><a href="/mqtt" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#plug" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.in"></span></a></li>
+                        <li class="nav-item" data-pages="/mqtt,/bt"><a href="/mqtt" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#plug" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.in"></span></a></li>
                         <li class="nav-sep" aria-hidden="true"></li>
                         <li class="nav-item" data-pages="/general,/hardware"><a href="/general" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sliders" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.sy"></span></a></li>
                         <li class="nav-item" data-pages="/tools,/logs,/debug"><a href="/tools" class="nav-link align-middle"><svg width="25" height="25" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#systemTools" /></svg> <span class="ms-1 d-none d-sm-inline" data-i18n="l.to"></span></a></li>

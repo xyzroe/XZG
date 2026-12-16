@@ -1,0 +1,23 @@
+# ESP32-S3 overrides (merged by IDF on top of sdkconfig.defaults when IDF_TARGET=esp32s3).
+# Target board: ESP Thread BR / Zigbee GW (ESP32-S3-WROOM-1 N8R2: 8 MB flash, 2 MB quad PSRAM) + W5500 SPI ETH.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=n
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_8mb.csv"
+
+# 2 MB quad PSRAM
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_QUAD=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+
+# No internal EMAC on S3 (CONFIG_ETH_USE_ESP32_EMAC does not exist there); SPI ETH stays enabled.
+CONFIG_ETH_USE_SPI_ETHERNET=y
+
+# BT: S3 controller is BLE-only and uses BT_CTRL_* instead of BTDM_* (BTDM_* lines in sdkconfig.defaults are ignored here).
+CONFIG_BT_CTRL_BLE_MAX_ACT=6
+CONFIG_BT_CTRL_BLE_SCAN_DUPL=n
+
+# Console on the native USB (USB-Serial-JTAG), UART0 stays the primary console.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

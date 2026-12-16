@@ -1,4 +1,0 @@
-host_test/server_main
-host_test/server_main_asan
-host_test/*.dSYM/
-host_test/test_*[!.c]

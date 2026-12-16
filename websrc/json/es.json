@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "Configuración NTP",
+                "dhcp": "Obtener servidor NTP por DHCP (automático)",
                 "server": {
                     "n": "Servidor NTP",
                     "ph": "pool.ntp.org",

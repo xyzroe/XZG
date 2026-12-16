@@ -45,8 +45,9 @@ const pages = {
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
   API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
-  API_PAGE_BLE: { num: 12, str: "/ble", file: "ble.html.gz" },
+  API_PAGE_BT: { num: 12, str: "/bt", file: "bt.html.gz" },
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
+  API_PAGE_ZIGBEE: { num: 13, str: "/zigbee", file: "zigbee.html.gz" }, // local coordinator, data via /api/zigbee/* (zigbee.js)
 };
 
 const commands = {
@@ -106,7 +107,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/ble": "bluetooth", "/general": "gear", "/hardware": "cpu", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -154,7 +155,7 @@ document.addEventListener("scroll", function () {
 // ESP32 GPIO facts shown live in the pin lists
 const GPIO_INPUT_ONLY = [34, 35, 36, 39]; // no output driver
 const GPIO_NOTE = { 0: "strapping", 1: "console TX", 2: "strapping", 3: "console RX", 12: "strapping", 15: "strapping" };
-const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn)$/; // everything else drives the pin
+const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn|ethMiso|ethInt)$/; // everything else drives the pin
 
 function gpioRoleName(id) {
   const m = id.match(/^(\d)uart(\w+)$/);
@@ -221,7 +222,9 @@ function makeGPIOs() {
   const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]; // ESP32 usable GPIOs
   const ethernetClkModes = ["0_IN", "0_OUT", "16_OUT", "17_OUT"];
 
-  setTimeout(() => {
+  fetch(apiParamUrl + "chip").then((r) => r.json()).catch(() => ({})).then((chip) => {
+    chipInfo = chip;
+    const pins = chip.target && chip.target !== "esp32" ? chip.gpios : validPins; // ESP32 keeps its fixed list
     document.querySelectorAll(".gpio-select").forEach((select) => {
       select.innerHTML = "";
       const add = (value, text) => {
@@ -231,13 +234,15 @@ function makeGPIOs() {
         select.appendChild(option);
       };
       add(-1, "None");
-      (select.id === "ethClk" ? ethernetClkModes : validPins).forEach((v) => add(v, `${v}`));
+      (select.id === "ethClk" ? ethernetClkModes : pins).forEach((v) => add(v, `${v}`));
       select.addEventListener("change", updateOptions);
     });
+    gpiosReady = true;
+    if (hwForm) setFormValues(hwForm);
     updateOptions();
     const ethPhy = document.getElementById("ethPhy");
     if (ethPhy) ethPhy.addEventListener("change", disableEthPhy);
-  }, 50);
+  });
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -247,15 +252,23 @@ document.addEventListener("DOMContentLoaded", function () {
   changeLanguage(savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"));
 });
 
-// PHY "None": hide the table rows of the PHY-related fields
+// Ethernet rows: PHY "None" hides everything, W5500 shows the SPI rows, other PHYs the EMAC rows. Chips without
+// EMAC (chip.emac === false) offer no EMAC PHYs.
+let chipInfo = {};
+let gpiosReady = false;
+let hwForm = null;
 function disableEthPhy() {
   const ethPhy = document.getElementById("ethPhy");
   if (!ethPhy) return;
-  const none = ethPhy.value === "None";
-  ["ethAddr", "ethClk", "ethMdc", "ethMdio", "ethPwr"].forEach((id) => {
-    const row = document.getElementById(id).closest("tr");
-    if (row) row.style.display = none ? "none" : "";
+  const phy = ethPhy.value;
+  const noEmac = chipInfo.emac === false;
+  Array.from(ethPhy.options).forEach((o) => {
+    o.hidden = o.disabled = noEmac && o.value !== "None" && o.value !== "W5500";
   });
+  document.querySelectorAll(".eth-emac").forEach((r) => (r.style.display = phy === "None" || phy === "W5500" || noEmac ? "none" : ""));
+  document.querySelectorAll(".eth-spi").forEach((r) => (r.style.display = phy === "W5500" ? "" : "none"));
+  const pwr = document.getElementById("ethPwr").closest("tr");
+  if (pwr) pwr.style.display = phy === "None" ? "none" : "";
 }
 
 function identifyLed(event, element, led) {
@@ -373,6 +386,8 @@ function mtReady() {
 }
 
 function loadPage(url) {
+  if (typeof dashStop === "function") dashStop();
+  if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   delete updateValues.zbRole;
   holdPreloader = url === api.pages.API_PAGE_MT.str;
 
@@ -384,9 +399,14 @@ function loadPage(url) {
 
 
   document.body.classList.toggle("mt-full", url === api.pages.API_PAGE_MT.str); // MT iframe: edge-to-edge
+  document.body.classList.toggle("dash-full", url === api.pages.API_PAGE_ROOT.str); // dashboard: edge-to-edge
 
   const pageInit = {
-    [api.pages.API_PAGE_BLE.str]: blePoll,
+    [api.pages.API_PAGE_BT.str]: btPoll,
+    [api.pages.API_PAGE_ZIGBEE.str]: () => {
+      if (typeof zigbeeInit === "function") zigbeeInit(); // loads its own data from /api/zigbee/*
+    },
+    [api.pages.API_PAGE_ROOT.str]: () => dashInit(),
     [api.pages.API_PAGE_NETWORK.str]: () => {
       if ($("#wifiSsid").val().length > 1) {
         setTimeout(() => $("#collapseWifiPass").collapse("show"), 500);
@@ -423,13 +443,14 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_UARTS.str]: "l.ua",
   [api.pages.API_PAGE_MQTT.str]: "l.mq",
   [api.pages.API_PAGE_VPN.str]: "l.vp",
-  [api.pages.API_PAGE_BLE.str]: "l.bl",
+  [api.pages.API_PAGE_BT.str]: "l.bl",
   [api.pages.API_PAGE_SECURITY.str]: "l.se",
   [api.pages.API_PAGE_TOOLS.str]: "p.to.sc",
   [api.pages.API_PAGE_DEBUG.str]: "p.to.dt",
   [api.pages.API_PAGE_ABOUT.str]: "l.ab",
   [api.pages.API_PAGE_HARDWARE.str]: "l.hw",
   [api.pages.API_PAGE_LOGS.str]: "l.lg",
+  [api.pages.API_PAGE_ZIGBEE.str]: "l.zb",
   [api.pages.API_PAGE_MT.str]: "l.mt",
 };
 
@@ -495,7 +516,7 @@ function apiGetPage(page, doneCall, loader = true) {
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
-          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BT.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
@@ -548,7 +569,7 @@ function apiGetPage(page, doneCall, loader = true) {
 
         let selectedTimeZone = null;
 
-        fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
+        if (page.str !== api.pages.API_PAGE_ZIGBEE.str) fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
             if (!response.ok) {
               throw new Error("Network response was not ok " + response.statusText);
@@ -629,9 +650,18 @@ function setTitleAndActivateTooltip(element, newTitle) {
   }
 }
 
-function showCardDrawIcon(property) {
-  const card = { ethConn: "ttEt", apState: "ttAp", wifiMode: "ttWi", mqConnect: "ttMq", wgInit: "ttWg" }[property];
+function showCardDrawIcon(property, values) {
+  const card = { ethConn: "ttEt", apState: "ttAp", wifiMode: "ttWi" }[property];
   if (card) showDivById(card);
+  // feature stat cards (MQTT, VPN, BT proxy): visible only while the feature is on
+  const feat = { mqBroker: ["ttMq", (v) => !!v && v !== "-"], wgEn: ["ttVp", (v) => !!v], bleOn: ["ttBt", (v) => !!v] }[property];
+  if (feat) {
+    const el = document.getElementById(feat[0]);
+    if (el && el.hidden === feat[1](values[property])) {
+      el.hidden = !el.hidden;
+      setTimeout(relayoutMasonry, 0);
+    }
+  }
 }
 
 // ---------- header status bar ----------
@@ -650,11 +680,14 @@ const SB_ITEMS = [
     tip: (v) => [sbT("sb.mqtt"), v.mqConnect ? sbT("c.conn") : sbT("sb.wait"), v.mqBroker, v.mqConnect && "\u2191" + v.mqPublished + " \u2193" + v.mqReceived] },
   { id: "vpn", icon: "vpn", href: "/vpn", on: (v) => v.wgEn, st: (v) => (v.wgInit && v.wgConnect ? "ok" : "warn"),
     tip: (v) => [sbT("sb.vpn"), v.wgInit && v.wgConnect ? sbT("c.conn") : sbT("sb.wait"), v.wgRemoteAddr, v.wgDeviceAddr] },
-  { id: "ble", icon: "bluetooth", href: "/ble", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
+  { id: "ble", icon: "bluetooth", href: "/bt", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.ble"), sbT("sb.cl", { n: v.bleCln || 0 })] },
-  { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
+  { id: "zb", icon: "zigbee", href: "/zigbee", on: (v) => v.zbOn == 1, st: (v) => ({ up: "ok", starting: "busy", down: "warn" })[v.zbState] || "err",
+    tip: (v) => [sbT("l.zb") + " \u00b7 " + sbT("p.zb.st.s." + (v.zbState || "error")), [{ zstack: "Z-Stack", ezsp: "EZSP" }[v.zbAdapter] || v.zbAdapter, v.zbLine === "tcp" ? v.zbHost : (v.zbLine || "").toUpperCase()].filter(Boolean).join(" \u00b7 "),
+      v.zbCh && sbT("p.zb.st.ch", { c: v.zbCh, p: v.zbPan || "-" }), v.zbDev !== undefined && sbT("p.zb.st.devs") + ": " + v.zbDev, v.zbJoin > 0 && sbT("p.zb.pj.left", { n: v.zbJoin })] },
+  { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined && !(v.zbOn && v.zbLine === "uart1"), st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 1 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u1cln }), "\u2191" + v.u1tx + " kB \u2193" + v.u1rx + " kB"] },
-  { id: "u2", icon: "activity", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined, st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
+  { id: "u2", icon: "activity", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined && !(v.zbOn && v.zbLine === "uart2"), st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 2 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u2cln }), "\u2191" + v.u2tx + " kB \u2193" + v.u2rx + " kB"] },
   { id: "log", icon: "terminal", href: "/logs", on: (v) => v.logOn > 0, st: (v) => (v.logBad ? "err" : "ok"),
     tip: (v) => [sbT("sb.log"), sbT("sb.sinks", { on: v.logOn, bad: v.logBad })] },
@@ -663,7 +696,7 @@ const SB_ITEMS = [
     st: (v) => (/^downloading/.test(v.updState) ? "busy" : "info"),
     tip: (v) => [/^downloading/.test(v.updState) ? sbT("sb.updp") + " " + v.updProgress + "%" : v.updAvail ? sbT("sb.upd") : sbT("sb.fs"), v.updAvail && v.updLatest] },
   { id: "sys", icon: "cpu", href: "/", on: (v) => sbSysBad(v) > 0, st: (v) => (sbSysBad(v) > 1 ? "err" : "warn"),
-    tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"] },
+    tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"].concat(v.espPsramHeapSize > 0 ? ["PSRAM " + v.espPsramHeapUsed + "/" + v.espPsramHeapSize + " kB"] : []) },
 ];
 function uartCardsLayout() {
   const n = $(".radio-card:not([hidden])").length; // one enabled UART: its card takes the full width
@@ -756,13 +789,14 @@ function compressIPv6(addr) {
 }
 
 function dataReplace(values, navOnly = false) {
+  if (typeof dashFeed === "function") dashFeed(values); // main page dashboard (dash.js)
   var clockButton = document.getElementById("clock");
   if (clockButton) {
     clockButton.textContent = extractTime(values.localTime);
   }
 
   for (const property in values) {
-    showCardDrawIcon(property);
+    showCardDrawIcon(property, values);
     let $elements = navOnly ? $("nav.navbar [id='" + property + "'], .live-stats [id='" + property + "']") : $("[id='" + property + "']");
     if (property == "zbRole") {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
@@ -776,18 +810,25 @@ function dataReplace(values, navOnly = false) {
       $("#radioCard" + property[4]).prop("hidden", !values[property]); // radio card only for an enabled UART
       setTimeout(uartCardsLayout, 0);
     }
+    if (/^uart[12]Mode$/.test(property)) $("#uart" + property[4] + "TcpPort").prop(disbl, values[property] != 0); // USB bridge / Zigbee: no TCP socket
+    if (property === "zbAvail") $("option.zb-port").prop("hidden", false);
+    if (/^uart[12]Baud$/.test(property) && !$("#" + property + " option[value='" + values[property] + "']").length) {
+      $("#" + property).append(new Option(values[property], values[property])); // non-standard baud still shown
+    }
     if (property === "uart1Role" || property === "uart2Role") {
       const n = parseInt(property[4], 10); // page data arrives after the page callback
       radioSavedRole[n] = parseInt(values[property], 10) || 0;
       radioLast[n] = null;
       radioApplyRole(n, radioSavedRole[n]);
       pinLoad(n);
+      $("#uart" + n + "Mode option[value='2']").prop("disabled", radioSavedRole[n] === 0); // local Zigbee needs a radio role (Hardware page)
     }
     if (/^u[12](rst|bsl)Lvl$/.test(property) || /^u[12]pinBusy$/.test(property)) {
       pinLive(property, values[property]); // SSE root_update, ~1 s
     }
-    if (property == "updAvail" || property == "updLatest" || property == "fsStale") updNoticeSet(property, values[property]);
+    if (property == "updAvail" || property == "updLatest" || property == "fsStale") updNoticeSet(property, values[property]); // device card on tools
     if (property == "ethIPv6") showDivById("ethIPv6Row");
+    if (property == "wifiIPv6" && values[property] != "noConn") showDivById("wifiIPv6Row");
     if (property == "u2cln") showDivById("u2box"); // second UART bridge exists
     if ((property == "espUpdAvail" || property == "rcpUpdAvail") && values[property] == 1) toastConstructor(property);
     if (property == "zbFwSaved" && values[property] == 1) $('td[id="zigbeeFwRev"]').addClass("fst-italic");
@@ -811,8 +852,26 @@ function dataReplace(values, navOnly = false) {
         case "espCpu":
           updateProgressBar("prgCpu", valueToSet, 0, 100);
           break;
-        case "espHeapSize":
+        case "espHeapSize": {
           updateProgressBar("prgHeap", values.espHeapUsed, 1, valueToSet);
+          const hc = document.getElementById("espHeapUsed")?.closest("td");
+          if (hc) hc.title = i18next.t("p.st.dic.hmin") + ": " + values.espHeapMin + " " + i18next.t("p.st.dic.kb") + ", " + i18next.t("p.st.dic.hblk") + ": " + values.espHeapBlock + " " + i18next.t("p.st.dic.kb");
+          break;
+        }
+        case "espPsramHeapSize": {
+          // 0 = no PSRAM mapped as heap: hide both the PSRAM row and the combined row
+          const has = valueToSet > 0;
+          document.getElementById("espPsramHeapRow")?.toggleAttribute("hidden", !has);
+          document.getElementById("espHeapAllRow")?.toggleAttribute("hidden", !has);
+          if (has) {
+            updateProgressBar("prgPsramHeap", values.espPsramHeapUsed, 0, valueToSet);
+            const pc = document.getElementById("espPsramHeapCell");
+            if (pc) pc.title = i18next.t("p.st.dic.hmin") + ": " + values.espPsramHeapMin + " " + i18next.t("p.st.dic.kb") + ", " + i18next.t("p.st.dic.hblk") + ": " + values.espPsramHeapBlock + " " + i18next.t("p.st.dic.kb");
+          }
+          break;
+        }
+        case "espHeapAllSize":
+          updateProgressBar("prgHeapAll", values.espHeapAllUsed, 0, valueToSet);
           break;
         case "espNvsSize":
           updateProgressBar("prgNvs", values.espNvsUsed, 0, valueToSet);
@@ -859,6 +918,7 @@ function dataReplace(values, navOnly = false) {
           }
           break;
         case "espFlashType":
+        case "espPsramType":
           updateValues[property] = values[property];
           valueToSet = { 1: i18next.t("p.st.dic.efti"), 2: i18next.t("p.st.dic.efte") }[valueToSet] ?? valueToSet;
           break;
@@ -887,14 +947,12 @@ function dataReplace(values, navOnly = false) {
           valueToSet = { 0: i18next.t("c.err"), 1: i18next.t("p.st.wc.mcl"), 2: i18next.t("p.st.wc.map") }[valueToSet] ?? valueToSet;
           break;
         case "wgInit":
-          valueToSet = i18next.t(valueToSet ? "c.init" : "c.err");
+          valueToSet = i18next.t(valueToSet ? "c.ok" : "c.err");
           break;
-
         case "ethIPv6":
         case "wifiIPv6":
           {
             // RFC 5952 compressed form; link like IPv4 only when globally routable
-            // (link-local fe80::/ULA fc00::/7 cannot be opened from a browser)
             const compressed = compressIPv6(valueToSet);
             $(this).attr("title", compressed);
             if (/^[23]/.test(compressed)) {
@@ -1045,11 +1103,18 @@ function connectEvents() {
     false
   );
 
+  sourceEvents.addEventListener("radio", function (e) {
+    const n = parseInt(e.data, 10); // radio_info refreshed this UART (boot fill / role change / identify)
+    if ((n === 1 || n === 2) && $("#ri" + n + "model").length) radioLoad(n);
+  });
+
   sourceEvents.addEventListener("pins", function (e) {
     try {
       pinTrace(JSON.parse(e.data)); // every RST/BSL transition (UARTs page)
     } catch (err) {}
   });
+
+  if (typeof zigbeeSse === "function") zigbeeSse(sourceEvents); // zb_* events of the /zigbee page
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {
@@ -1232,6 +1297,7 @@ function modalAddCancel() {
 
 function updateProgressBar(id, current, min, max) {
   const progressBar = document.getElementById(id);
+  if (!progressBar) return;
   const width = ((current - min) / (max - min)) * 100;
   progressBar.style.width = width + "%";
 
@@ -1828,7 +1894,9 @@ function applyDeps() {
       const ok = String($(this).data("dep")).split(",").every((t) => {
         t = t.trim();
         const neg = t[0] === "!";
-        const c = $(neg ? t.slice(1) : t);
+        // the Network page has status cells with the same id as the checkbox (loaded by [id=...]): only checkboxes count
+        const id = (neg ? t.slice(1) : t).replace(/^#/, ""); // [id=..] matches every duplicate (a plain #id returns only the first)
+        const c = $("[id='" + id + "']").filter(":checkbox");
         return c.length && (neg ? !c.prop(chck) : c.prop(chck) && !c.prop(disbl));
       });
       $(this).prop(disbl, !ok);
@@ -2096,6 +2164,16 @@ function radioUnsaved(n) {
   return radioCurRole(n) !== radioSavedRole[n];
 }
 
+// Port mode (0 network, 1 USB, 2 local Zigbee): only network has a TCP socket; USB and local each on one UART at most
+function uartModeUi(n, m) {
+  const other = 3 - n;
+  $("#uart" + n + "TcpPort").prop("disabled", m !== "0");
+  if (m !== "0" && $("#uart" + other + "Mode").val() === m) {
+    $("#uart" + other + "Mode").val("0");
+    $("#uart" + other + "TcpPort").prop("disabled", false);
+  }
+}
+
 function radioApplyRole(n, role) {
   if (role === undefined) role = radioCurRole(n);
   const $c = $("#radioCard" + n);
@@ -2103,6 +2181,7 @@ function radioApplyRole(n, role) {
   $("#ri" + n + "box").prop("hidden", role === 0);
   $c.find(".ri-probe, .ri-seq").prop("hidden", role === 0);
   $c.find(".ri-zs").prop("hidden", role !== 1);
+  $c.find(".ri-idf").prop("hidden", role !== 1 && role !== 3); // chip model via the ROM loader: TI BSL / Espressif ROM (ZBOSS)
   $c.find(".ri-probe button, .ri-seq button").prop(disbl, unsaved);
   $c.find(".ri-probe, .ri-seq").attr("title", unsaved ? i18next.t("p.uart.rc.nsv") : null);
   radioResult(n, null); // a role change clears the last button result
@@ -2775,6 +2854,13 @@ function boardToForm(b) {
     ethMdc: v(e.mdc),
     ethMdio: v(e.mdio),
     ethPwr: v(e.pwr),
+    ethHost: e.host ?? 2,
+    ethSclk: v(e.sclk),
+    ethMosi: v(e.mosi),
+    ethMiso: v(e.miso),
+    ethCs: v(e.cs),
+    ethInt: v(e.int),
+    ethMhz: e.mhz ?? 20,
     mistBtn: v(m.btn),
     mistBtnPlr: m.btnPlr ?? 1,
     mistLedPwr: v(m.ledPwr),
@@ -2796,6 +2882,12 @@ function boardToForm(b) {
     "2uartCts": v(u2.cts),
     "2uartRst": v(u2.rst),
     "2uartBsl": v(u2.bsl),
+    "1uartRstPlr": u1.rstPlr ?? 0,
+    "1uartBslPlr": u1.bslPlr ?? 0,
+    "1uartRole": u1.role ?? 0,
+    "2uartRstPlr": u2.rstPlr ?? 0,
+    "2uartBslPlr": u2.bslPlr ?? 0,
+    "2uartRole": u2.role ?? 0,
   };
 }
 
@@ -2810,7 +2902,8 @@ function setFormValues(values) {
 function hardwarePageInit() {
   $.get(apiParamUrl + "hw", function (hw) {
     // gpio selects are filled asynchronously by makeGPIOs()
-    setTimeout(() => setFormValues(hw), 150);
+    hwForm = hw;
+    if (gpiosReady) setFormValues(hw);
     const cand = hw.hwCand || [];
     if (hw.hwStatus == 2 || hw.hwStatus == 3) {
       let text = i18next.t(hw.hwStatus == 2 ? "p.hw.confirm" : "p.hw.manual");
@@ -2854,9 +2947,10 @@ function applyHwState() {
 $(document).ready(applyHwState);
 
 // BLE proxy live status: /api?action=1&param=ble, polled every 2 s while the page is open
-function blePoll() {
+function btPoll() {
   if (!document.getElementById("bleAdvRate")) return; // left the page
-  fetch(apiParamUrl + "ble")
+  if (document.getElementById("ttBt").hidden) return setTimeout(btPoll, 2000); // BT proxy off: nothing to poll
+  fetch(apiParamUrl + "bt")
     .then((r) => r.json())
     .then((d) => {
       $("#bleAdvRate").text(d.advRate + " /s");
@@ -2872,7 +2966,7 @@ function blePoll() {
       });
     })
     .catch(() => {})
-    .finally(() => setTimeout(blePoll, 2000));
+    .finally(() => setTimeout(btPoll, 2000));
 }
 
 // Login (access.c): a 401 from any request sends the browser to the login form
@@ -2891,7 +2985,7 @@ function blePoll() {
   });
 })();
 
-// ---- main page: update notice badge (root JSON updAvail / updLatest / fsStale) ----
+// ---- device card (tools): update notice badge (root JSON updAvail / updLatest / fsStale) ----
 const updNotice = { updAvail: false, updLatest: "", fsStale: false };
 function updNoticeSet(key, val) {
   updNotice[key] = val;

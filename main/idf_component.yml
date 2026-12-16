@@ -7,6 +7,12 @@ dependencies:
   joltwallet/littlefs: "^1.23.1"
   espressif/zlib: "^1.4.0"
 
+  xyzroe/xzg_btproxy_esphome:
+    git: https://github.com/xyzroe/xzg_btproxy_esphome.git
+    version: v0.1.0
+  xyzroe/xzg_zigbee_coordinator:
+    git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
+    version: v0.4.1
   espressif/mqtt: "^1.1.0"
   espressif/cjson: "^1.7.19"
   espressif/lan87xx: "^1.1.0"
@@ -14,6 +20,10 @@ dependencies:
   espressif/rtl8201: "^1.0.0"
   espressif/dp83848: "^1.0.0"
   espressif/ksz80xx: "^1.0.0"
+  espressif/w5500:
+    version: "^1.0.0"
+    rules: # SPI Ethernet only on chips without internal EMAC (ESP32-S3)
+      - if: "target in [esp32s3]"
   espressif/mdns: "*"
   espressif/ds18b20: "*"
   espressif/onewire_bus: "*"

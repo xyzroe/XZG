@@ -21,5 +21,9 @@ void mqtt_stats(mqtt_stats_t *out);
 bool mqtt_log_ready(void);
 bool mqtt_publish_log(const char *topic, const char *data, int len);
 const char *mqtt_base_topic(void);
+// MQTT page saved with only the discovery switches changed: announce now (no reboot); zigbee discovery polls mqttCfg itself
+void mqtt_discovery_apply(void);
+int mqtt_zb_publish(const char *topic, const char *data, int len, int qos, int retain); // zigbee (zb_mqtt_io_t)
+int mqtt_zb_subscribe(const char *topic, int qos);
 
 #endif // MQTT_H

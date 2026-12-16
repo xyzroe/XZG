@@ -45,7 +45,7 @@ function vendorCss() {
 function scriptsgz() {
   return gulp
     .src("../../websrc/js/*.js")
-    .pipe(uglify())
+    .pipe(uglify({ output: { comments: /@license/ } })) // keep vendor license headers marked @license
     .pipe(gulp.dest("../../websrc/min/js/"))
     .pipe(gzip({ append: true }))
     .pipe(gulp.dest("../../fs_data/js/"));

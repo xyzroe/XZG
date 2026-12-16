@@ -1,6 +1,26 @@
 <div id="main">
     <form class="saveParams" method="POST" action="saveParams" id="netCfg">
         <div class="row masonry">
+            <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttEt" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.st.te"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                                <tr><td data-i18n="c.cst"></td><td id="ethConn"></td></tr>
+                                <tr><td data-i18n="c.csp"></td><td id="ethSpd"></td></tr>
+                                <tr><td data-i18n="p.ne.dhcp"></td><td id="ethDhcp"></td></tr>
+                                <tr><td data-i18n="p.ne.ip"></td><td id="ethIp"></td></tr>
+                                <tr><td data-i18n="p.ne.mask"></td><td id="ethMask"></td></tr>
+                                <tr><td data-i18n="p.ne.gw"></td><td id="ethGate"></td></tr>
+                                <tr><td data-i18n="p.ne.dns"></td><td id="ethDns1"></td></tr>
+                                <tr><td data-i18n="c.mac"></td><td id="ethMac"></td></tr>
+                                <tr id="ethIPv6Row" hidden><td data-i18n="p.ne.ipv6"></td><td id="ethIPv6"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
             <div class="col-sm-12 col-md-6 mb-4" id="ethCfg">
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.ne.descEth"></span></div>
@@ -58,6 +78,34 @@
                                 data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="50"
                                 required>
                         </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" id="ntpDhcp" type="checkbox" role="switch" name="ntpDhcp">
+                            <label class="form-check-label" for="ntpDhcp" data-i18n="p.ge.ntp.dhcp"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttWi" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.st.tw"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                                <tr><td data-i18n="c.cst"></td><td id="wifiConn"></td></tr>
+                                <tr><td data-i18n="c.mode"></td><td id="wifiMode"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.ssid"></td><td id="wifiSsid"></td></tr>
+                                <tr><td data-i18n="p.ne.dhcp"></td><td id="wifiDhcp"></td></tr>
+                                <tr><td data-i18n="p.ne.ip"></td><td id="wifiIp"></td></tr>
+                                <tr><td data-i18n="p.ne.mask"></td><td id="wifiMask"></td></tr>
+                                <tr><td data-i18n="p.ne.gw"></td><td id="wifiGate"></td></tr>
+                                <tr><td data-i18n="p.ne.dns"></td><td id="wifiDns1"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.rssi"></td><td>
+                                    <div class="progress progress-div"><div id="prgRssi" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                    <div class="progress-text"><span id="wifiRssi"></span></div></div></td></tr>
+                                <tr><td data-i18n="c.mac"></td><td id="wifiMac"></td></tr>
+                                <tr id="wifiIPv6Row" hidden><td data-i18n="p.ne.ipv6"></td><td id="wifiIPv6"></td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -171,6 +219,23 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttAp" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.ne.ap"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                                <tr><td data-i18n="c.mode"></td><td id="apState"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.ssid"></td><td id="apName"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.ch"></td><td id="apChan"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.sc"></td><td id="apAuth"></td></tr>
+                                <tr><td data-i18n="p.ne.apCli"></td><td id="apCli"></td></tr>
+                                <tr><td data-i18n="p.ne.ip"></td><td id="apAddr"></td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

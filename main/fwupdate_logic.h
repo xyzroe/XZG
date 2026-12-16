@@ -39,7 +39,7 @@ static inline bool fwul_ends_dirty(const char *s)
 // Usable in a release URL; a dirty build never has a release
 static inline bool fwul_tag_valid(const char *s, size_t size)
 {
-    return s && s[0] == 'v' && strlen(s) < size && fwul_name_n(s, strlen(s)) && !fwul_ends_dirty(s);
+    return s && (s[0] == 'v' || (s[0] >= '0' && s[0] <= '9') || strcmp(s, "nightly") == 0) && strlen(s) < size && fwul_name_n(s, strlen(s)) && !fwul_ends_dirty(s);
 }
 
 // Any GitHub release tag picked by the user in the web release list (not only our v<date>-<hash>)

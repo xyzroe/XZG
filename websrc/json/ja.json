@@ -119,6 +119,7 @@
             },
             "ntp": {
                 "desc": "NTP構成",
+                "dhcp": "DHCPからNTPサーバーを取得(自動)",
                 "server": {
                     "n": "NTPサーバー",
                     "ph": "プール.ntp.org",

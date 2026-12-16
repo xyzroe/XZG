@@ -98,7 +98,11 @@ cJSON *chip_info_json(void)
     cJSON_AddStringToObject(o, "family", chip_family());
     cJSON_AddStringToObject(o, "model", get_chip_model());
     cJSON_AddStringToObject(o, "target", CONFIG_IDF_TARGET);
-    cJSON_AddBoolToObject(o, "emac", SOC_EMAC_SUPPORTED);
+    #if SOC_EMAC_SUPPORTED
+    cJSON_AddBoolToObject(o, "emac", true);
+#else
+    cJSON_AddBoolToObject(o, "emac", false); /* SOC_EMAC_SUPPORTED is undefined on chips without EMAC */
+#endif
     cJSON_AddBoolToObject(o, "wifi", SOC_WIFI_SUPPORTED);
     cJSON_AddNumberToObject(o, "uarts", SOC_UART_HP_NUM);
     float t;

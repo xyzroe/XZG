@@ -1,5 +1,6 @@
 {
     "l": {
+        "zb": "Zigbee",
         "st": "Status",
         "ge": "General",
         "ne": "Network",
@@ -13,11 +14,242 @@
         "hw": "Hardware",
         "lg": "Logs",
         "mt": "MT",
-        "bl": "BLE proxy",
+        "bl": "BT proxy",
         "in": "Integrations",
         "sy": "Settings"
     },
     "p": {
+        "zb": {
+            "t": "Zigbee network",
+            "st": {
+                "state": "State",
+                "adapter": "Adapter",
+                "ieee": "Coordinator IEEE",
+                "net": "Channel / PAN",
+                "extPan": "Extended PAN",
+                "lib": "Library",
+                "cached": "{{n}} descriptions cached",
+                "devs": "Devices",
+                "libOff": "off (generic devices only)",
+                "s": {
+                    "up": "running",
+                    "starting": "starting",
+                    "down": "stopped",
+                    "error": "error"
+                },
+                "ch": "ch {{c}} · PAN {{p}}",
+                "tr": "Transport",
+                "trb": "RX / TX",
+                "trc": "Connections",
+                "trcn": "{{n}}",
+                "tren": "errors: {{n}}"
+            },
+            "pj": {
+                "n": "Permit join",
+                "btn": "Permit join",
+                "stop": "Stop",
+                "left": "Joining open for {{n}} s",
+                "closed": "Joining closed"
+            },
+            "dev": {
+                "t": "Devices",
+                "name": "Name",
+                "model": "Model",
+                "type": "Type",
+                "lqi": "LQI",
+                "seen": "Last seen",
+                "state": "State",
+                "empty": "No devices yet. Permit join, then pair the device.",
+                "router": "router",
+                "end": "end device",
+                "coord": "coordinator",
+                "mains": "mains",
+                "battery": "battery",
+                "pwrMains": "Mains powered",
+                "pwrBattery": "Battery {{n}}%",
+                "inactive": "inactive",
+                "now": "just now",
+                "never": "never",
+                "ago": "{{t}} ago",
+                "lib": {
+                    "ok": "library",
+                    "generic": "generic",
+                    "missing": "no description",
+                    "pending": "loading",
+                    "none": "no description"
+                },
+                "iv": {
+                    "new": "new, interview pending",
+                    "nodeDesc": "interview: node descriptor",
+                    "activeEp": "interview: endpoints",
+                    "simpleDesc": "interview: endpoint descriptors",
+                    "basic": "interview: basic clusters",
+                    "library": "interview: device library",
+                    "bindReport": "interview: bindings",
+                    "done": "interviewed",
+                    "failed": "interview failed"
+                },
+                "rename": "Rename",
+                "reinterview": "Interview again",
+                "remove": "Remove",
+                "renameQ": "New name for \"{{n}}\":",
+                "renameT": "1-47 characters",
+                "reinterviewQ": "Interview \"{{n}}\" again? Its properties are re-read from the device.",
+                "reinterviewing": "\"{{n}}\": interview started",
+                "removeQ": "Remove \"{{n}}\"? The device is told to leave the network.",
+                "forceQ": "\"{{n}}\" does not answer. Forget it anyway?",
+                "avail": "Availability",
+                "coordName": "Coordinator"
+            },
+            "det": {
+                "ieee": "IEEE",
+                "nwk": "Network address",
+                "ep": "Endpoints",
+                "lib": "Description",
+                "exp": "Property",
+                "acc": "Type / access",
+                "val": "Value",
+                "noExp": "No properties known for this device"
+            },
+            "ev": {
+                "joined": "\"{{n}}\" joined",
+                "interviewFinished": "\"{{n}}\" interviewed",
+                "left": "\"{{n}}\" left",
+                "libraryMissing": "No description for \"{{n}}\", generic mode",
+                "limitReached": "Device limit reached, \"{{n}}\" was rejected"
+            },
+            "cf": {
+                "t": "Settings",
+                "mode": "Local coordinator",
+                "modeT": "On: XZG runs its own Zigbee network. Off: serial bridge to an external coordinator",
+                "ad": {
+                    "zstack": "TI Z-Stack (CC2652 and similar)"
+                },
+                "adapter": "Radio type",
+                "uart": "Connection",
+                "tcp": "Remote, TCP bridge",
+                "u1": "UART 1",
+                "u2": "UART 2",
+                "url": "Coordinator address",
+                "baud": "Baud rate",
+                "channel": "Channel",
+                "auto": "Auto (11)",
+                "libUrl": "Description library URL",
+                "libUrlT": "Base URL of the device description database, e.g. http://192.168.168.91:8099/v1. Empty = generic devices only",
+                "maxDev": "Device limit",
+                "save": "Save",
+                "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"
+            },
+            "err": {
+                "disabled": "The local coordinator is off. Turn it on in the settings below.",
+                "unsupported": "This firmware does not provide the Zigbee coordinator API.",
+                "notReady": "Zigbee settings are not available yet.",
+                "unreachable": "Coordinator status is not available.",
+                "failed": "Request failed",
+                "busy": "The coordinator is busy",
+                "notFound": "Device not found",
+                "badRequest": "Invalid request",
+                "notSupported": "Not supported by the coordinator yet",
+                "timeout": "No answer from the device",
+                "tooLarge": "Request too large",
+                "noMem": "Out of memory",
+                "uartBusy": "That UART cannot run the coordinator: it has no pins, is the USB bridge or its role is Raw (Hardware / UART pages)"
+            },
+            "tab": {
+                "devices": "Devices",
+                "map": "Map",
+                "settings": "Settings",
+                "groups": "Groups"
+            },
+            "f": {
+                "search": "Search name, IEEE, model…",
+                "allTypes": "All types",
+                "allAvail": "Any availability"
+            },
+            "av": {
+                "online": "online",
+                "offline": "offline"
+            },
+            "d": {
+                "tab": {
+                    "data": "Data",
+                    "attrs": "Attributes",
+                    "binds": "Binds",
+                    "reporting": "Reporting",
+                    "endpoints": "Clusters / Endpoints",
+                    "actions": "Actions",
+                    "diag": "Diagnostics",
+                    "options": "Options",
+                    "groups": "Groups"
+                },
+                "optHint": "User options of this device (JSON, homed options.json semantics: they win over the description). Examples: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Removing a key deletes it.",
+                "optSave": "Save options",
+                "optDesc": "Description options (read-only)",
+                "optUser": "Device options",
+                "optBad": "Invalid JSON object",
+                "optOk": "Saved",
+                "interview": "Interview",
+                "lib": "Description",
+                "power": "Power source",
+                "options": "Options",
+                "in": "In clusters",
+                "out": "Out clusters",
+                "manufCode": "Manufacturer code",
+                "readAt": "Read from the device:",
+                "notRead": "not read yet",
+                "read": "Read from device",
+                "cluster": "Cluster",
+                "target": "Target",
+                "group": "Group",
+                "bind": "Bind",
+                "libBinds": "Bindings from the description",
+                "attr": "Attribute",
+                "typeSt": "Type / status",
+                "change": "Change",
+                "apply": "Apply",
+                "forceRemove": "Force remove",
+                "actHint": "Remove = the device is told to leave. Force remove = only forget it here (for devices that do not answer).",
+                "ast": {
+                    "ok": "ok",
+                    "okH": "Read from the device",
+                    "unsupported": "not supported",
+                    "unsupportedH": "The device answered UNSUPPORTED_ATTRIBUTE (0x86): it does not have this attribute",
+                    "error": "read error",
+                    "errorH": "The device answered with an error status",
+                    "timeout": "no answer",
+                    "timeoutH": "Request sent, no answer within 10 s (sleeping/offline device?)",
+                    "pending": "reading…",
+                    "pendingH": "Request sent, waiting for the answer",
+                    "notRead": "not read",
+                    "notReadH": "Not requested yet"
+                },
+                "reread": "re-read",
+                "readAll": "Read all",
+                "astCol": "Status",
+                "astHint": "Attributes are read after the interview and on request. \"not supported\" = the device itself said it has no such attribute; \"no answer\" = no reply (battery devices answer only while awake)."
+            },
+            "map": {
+                "scan": "Scan network",
+                "scanning": "Scanning neighbor tables…",
+                "rr": "Router ↔ router",
+                "re": "Router ↔ end device",
+                "co": "Coordinator",
+                "bind": "Bindings",
+                "lqi": "LQI colour/width",
+                "labels": "Labels",
+                "hint": "Drag nodes to arrange. Data: Mgmt_Lqi_req neighbor tables of the coordinator and routers.",
+                "info": "{{n}} nodes, {{l}} links, scanned {{t}}"
+            },
+            "g": {
+                "create": "Create group",
+                "del": "Delete group",
+                "delQ": "Delete group {{n}}? The members are asked to leave it.",
+                "add": "Add",
+                "none": "No groups",
+                "noMembers": "No members",
+                "forceQ": "The device did not answer. Remove it from the group anyway?"
+            }
+        },
         "st": {
             "dic": {
                 "tt": "Device",
@@ -30,6 +262,10 @@
                 "psr": "PSRAM",
                 "mb": "Mb",
                 "ehs": "Heap",
+                "phs": "PSRAM heap",
+                "hall": "Total heap",
+                "hmin": "min free",
+                "hblk": "largest block",
                 "kb": "KiB",
                 "efti": "internal",
                 "efte": "external",
@@ -44,7 +280,7 @@
                 "cpu": "CPU load"
             },
             "te": "Ethernet",
-            "tw": "WiFi",
+            "tw": "Wi-Fi",
             "mq": {
                 "since": "Connected for",
                 "traffic": "Messages sent / received"
@@ -97,6 +333,7 @@
             },
             "ntp": {
                 "desc": "NTP",
+                "dhcp": "Get NTP server from DHCP (auto)",
                 "zone": "Timezone",
                 "server": {
                     "n": "NTP server",
@@ -461,6 +698,10 @@
             "clear": "Clear"
         },
         "uart": {
+            "baud": "Baud rate",
+            "usb": "Port",
+            "usb0": "Network",
+            "usb1": "USB",
             "u1": "UART 1",
             "u2": "UART 2",
             "tcp": {
@@ -472,7 +713,7 @@
             "traffic": "Traffic",
             "rc": {
                 "role": "Role",
-                "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+                "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Local Zigbee needs a role other than Raw",
                 "raw": "Raw (bridge only)",
                 "zs": "Z-Stack (TI)",
                 "ez": "EZSP (Silabs)",
@@ -512,6 +753,7 @@
             "misc": "Buttons, LEDs, sensors",
             "uart": "UART pins",
             "plr": "Active level",
+            "toff": "Temp offset",
             "btn": "Button",
             "ledp": "Power LED",
             "ledm": "Mode LED",
@@ -538,7 +780,7 @@
             },
             "mc": {
                 "n": "Max connections",
-                "tt": "BLE connections 1..4"
+                "tt": "BT connections 1..4"
             },
             "mcl": {
                 "n": "Max API clients",
@@ -719,7 +961,7 @@
         "ap": "Access point",
         "mqtt": "MQTT",
         "vpn": "VPN (WireGuard)",
-        "ble": "BLE proxy",
+        "ble": "BT proxy",
         "u": "UART{{n}} bridge",
         "log": "Remote logs",
         "upd": "Update available",

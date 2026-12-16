@@ -95,6 +95,7 @@ void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
 
     cJSON_AddStringToObject(obj, ntpServ1Key, config->ntpServ1);
     cJSON_AddStringToObject(obj, ntpServ2Key, config->ntpServ2);
+    cJSON_AddBoolToObject(obj, ntpDhcpKey, config->ntpDhcp);
 
     cJSON_AddBoolToObject(obj, disableWebKey, config->disableWeb);
     cJSON_AddBoolToObject(obj, webAuthKey, config->webAuth);
@@ -118,7 +119,6 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     cJSON_AddBoolToObject(obj, nmEnableKey, config->nmEnable);
     cJSON_AddStringToObject(obj, nmStartHourKey, config->nmStart);
     cJSON_AddStringToObject(obj, nmEndHourKey, config->nmEnd);
-    cJSON_AddNumberToObject(obj, "workMode", config->workMode);
     cJSON_AddStringToObject(obj, updCheckTimeKey, config->updCheckTime);
     cJSON_AddStringToObject(obj, updCheckDayKey, config->updCheckDay);
     cJSON_AddBoolToObject(obj, updAutoInstKey, config->updAutoInst);
@@ -197,6 +197,7 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
 
     strlcpy(config->ntpServ1, getStringFromJson(obj, ntpServ1Key, NTP_SERV_1), sizeof(config->ntpServ1));
     strlcpy(config->ntpServ2, getStringFromJson(obj, ntpServ2Key, NTP_SERV_2), sizeof(config->ntpServ2));
+    config->ntpDhcp = getBoolFromJson(obj, ntpDhcpKey, true);
 
     config->disableWeb = getBoolFromJson(obj, disableWebKey, false);
     config->webAuth = getBoolFromJson(obj, webAuthKey, false);
@@ -220,7 +221,6 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     config->nmEnable = getBoolFromJson(obj, nmEnableKey, false);
     strlcpy(config->nmStart, getStringFromJson(obj, nmStartHourKey, NM_START_TIME), sizeof(config->nmStart));
     strlcpy(config->nmEnd, getStringFromJson(obj, nmEndHourKey, NM_END_TIME), sizeof(config->nmEnd));
-    config->workMode = getIntFromJson(obj, "workMode", 0) ? 1 : 0;
     strlcpy(config->updCheckTime, getStringFromJson(obj, updCheckTimeKey, UPD_CHK_TIME), sizeof(config->updCheckTime));
     strlcpy(config->updCheckDay, getStringFromJson(obj, updCheckDayKey, UPD_CHK_DAY), sizeof(config->updCheckDay));
     config->updAutoInst = getBoolFromJson(obj, updAutoInstKey, false);

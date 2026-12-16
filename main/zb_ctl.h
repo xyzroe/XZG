@@ -3,22 +3,28 @@
 
 #include "config.h"
 #include "cJSON.h"
+#include "zb_radio.h"
 
 #define ZB_CTL_UARTS 2 // idx 0 = uart1, 1 = uart2
 
-typedef enum
-{
-    ZB_SEQ_RESET = 0,
-    ZB_SEQ_BSL,    // enter the bootloader (TI ROM BSL / Silabs Gecko bootloader)
-    ZB_SEQ_RUN,    // leave the bootloader: BSL released + reset
-    ZB_SEQ_REJOIN, // TI router rejoin pulse on the BSL line
-    ZB_SEQ_MAX
-} zb_seq_t;
+// Sequences come from the component's table (zb_radio_seq), per UART role.
+typedef zb_radio_seq_t zb_seq_t;
+#define ZB_SEQ_RESET ZB_RADIO_SEQ_RESET
+#define ZB_SEQ_BSL ZB_RADIO_SEQ_BSL       // enter the bootloader (TI ROM BSL / Gecko bootloader / serial DFU)
+#define ZB_SEQ_RUN ZB_RADIO_SEQ_RUN       // leave the bootloader: BSL released + reset
+#define ZB_SEQ_REJOIN ZB_RADIO_SEQ_REJOIN // TI router rejoin pulse on the BSL line
+#define ZB_SEQ_MAX ZB_RADIO_SEQ_MAX
+
+zb_radio_proto_t zb_ctl_proto(uart_role_t role); // RAW -> ZB_RADIO_ANY (no sequences)
+// zb_radio_io_t over the bridged UART idx (the caller owns it: uarts_probe_begin): UART read/write/baud, RST/BSL
+// through this module (same pins, polarity, USB release and SSE trace as the buttons).
+void zb_ctl_io(int idx, zb_radio_io_t *io);
 
 // Radio control lines per UART: pins from the UART's hw config (rstPin/bslPin), sequences from its role
 // (zb_ctl.c table; RAW has none). Same code path for UART1 and UART2.
 void zb_ctl_init(const ThisConfigStruct *hw);
 void zb_ctl_set_role(int idx, uart_role_t role);
+void zb_ctl_set_usb(int idx, bool on); // UART is bridged to a USB-UART chip: idle RST/BSL = released (input + pull), never driven
 bool zb_ctl_run(int idx, zb_seq_t seq); // false: no such sequence for the role, or a needed pin is missing
 bool zb_ctl_has_seq(int idx, zb_seq_t seq);
 // Same, in a short-lived task: returns at once (false = no sequence / busy). Line transitions go out as SSE "pins".

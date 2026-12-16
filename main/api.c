@@ -1,3 +1,8 @@
+#include "sdkconfig.h"
+#if CONFIG_SPIRAM
+#include "esp_psram.h"
+#endif
+#include "mqtt.h"
 #include "chip.h"
 #include "access.h"
 #include "captive.h"
@@ -6,9 +11,14 @@
 #include "backup.h"
 #include "fsapi.h"
 #include "partmgr.h"
-#include "ble_proxy_glue.h"
+#include "bt_proxy_glue.h"
 #include "netlog.h"
 #include "fwupdate_logic.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_api.h"
+#include "zigbee_glue.h"
+#include "zb_core.h"
+#endif
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -136,6 +146,9 @@ static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filena
         }
     }
     httpd_resp_set_type(req, type);
+    // web UI files change between firmware releases; without this header browsers keep serving a
+    // stale copy from their heuristic cache (dashboard updates only after a manual page reload)
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
     free(base_filename);
     return is_gz ? httpd_resp_set_hdr(req, "Content-Encoding", "gzip") : ESP_OK;
 }
@@ -335,9 +348,15 @@ cJSON *getRootData(bool update_only)
             esp_flash_get_size(NULL, &flash_size); // image-header size when the chip cannot tell
         }
         cJSON_AddNumberToObject(json, "espFlashSize", flash_size / (1024 * 1024));
-        // In-package PSRAM (ESP32-D0WDR2-V3, PICO-V3-02) from the chip features: 2 MB, reported even though the firmware
-        // does not enable it (its CS/CLK are GPIO16/17, used by the radio UART / ETH clock on some boards)
-        cJSON_AddNumberToObject(json, "espPsram", (chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? 2 : 0);
+        // PSRAM the firmware really mapped (CONFIG_SPIRAM + IGNORE_NOTFOUND: boards without it run unchanged);
+        // espPsramType 1 = in-package (D0WDR2-V3, PICO-V3-02), 2 = external chip (WROVER-like modules)
+#if CONFIG_SPIRAM
+        size_t psram = esp_psram_is_initialized() ? esp_psram_get_size() : 0;
+#else
+        size_t psram = 0;
+#endif
+        cJSON_AddNumberToObject(json, "espPsram", psram / (1024 * 1024));
+        cJSON_AddNumberToObject(json, "espPsramType", (chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? 1 : 2);
 
         cJSON_AddNumberToObject(json, "espFlashType", (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? 1 : 2);
     }
@@ -437,12 +456,28 @@ cJSON *getRootData(bool update_only)
 
     cJSON_AddNumberToObject(json, "espCpu", chip_cpu_load());
 
-    int heapSize = heap_caps_get_total_size(MALLOC_CAP_DEFAULT) / 1024;
-    int heapFree = esp_get_free_heap_size() / 1024;                    
-    int heapUsed = heapSize - heapFree;
-
+    // espHeap* = internal RAM (DMA-capable, the scarce one); espPsram* = external RAM (only when mapped as heap);
+    // espHeapAll* = both together (what malloc() can really use). Sizes in KB.
+    const uint32_t capI = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    int heapSize = heap_caps_get_total_size(capI) / 1024;
+    int heapFree = heap_caps_get_free_size(capI) / 1024;
     cJSON_AddNumberToObject(json, "espHeapSize", heapSize);
-    cJSON_AddNumberToObject(json, "espHeapUsed", heapUsed);
+    cJSON_AddNumberToObject(json, "espHeapUsed", heapSize - heapFree);
+    cJSON_AddNumberToObject(json, "espHeapMin", heap_caps_get_minimum_free_size(capI) / 1024);
+    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(capI) / 1024);
+
+    int psSize = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1024;
+    int psFree = heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;
+    cJSON_AddNumberToObject(json, "espPsramHeapSize", psSize);
+    if (psSize > 0)
+    {
+        cJSON_AddNumberToObject(json, "espPsramHeapUsed", psSize - psFree);
+        cJSON_AddNumberToObject(json, "espPsramHeapMin", heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024);
+        cJSON_AddNumberToObject(json, "espPsramHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024);
+    }
+    cJSON_AddNumberToObject(json, "espHeapAllSize", heapSize + psSize);
+    cJSON_AddNumberToObject(json, "espHeapAllUsed", (heapSize - heapFree) + (psSize - psFree));
+    cJSON_AddNumberToObject(json, "espHeapAllMin", heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT) / 1024);
 
     unsigned int totalFs = 0;
     unsigned int usedFs = 0;
@@ -474,7 +509,7 @@ cJSON *getRootData(bool update_only)
         cJSON_AddNumberToObject(json, "flashMode", uarts_flash_mode() ? 1 : 0);
         for (int i = 0; i < 2; i++)
         {
-            if (!uarts_stats(i, &st))
+            if (!uarts_port_stats(i, &st))
                 continue;
             char key[12];
             snprintf(key, sizeof(key), "u%dcln", i + 1);
@@ -515,9 +550,12 @@ cJSON *getRootData(bool update_only)
     cJSON_AddNumberToObject(json, "mqPublished", mq.published);
     cJSON_AddNumberToObject(json, "mqReceived", mq.received);
     cJSON_AddNumberToObject(json, "wgEn", vpnCfg.wgEnable ? 1 : 0);
-    cJSON_AddNumberToObject(json, "bleOn", bleProxyCfg.bleEnbl ? 1 : 0);
-    if (bleProxyCfg.bleEnbl)
-        cJSON_AddNumberToObject(json, "bleCln", ble_proxy_clients());
+#if CONFIG_XZG_ZIGBEE
+    zigbee_root_status(json); // zbOn, zbState, zbLine, ... (docs/DASHBOARD.md)
+#endif
+    cJSON_AddNumberToObject(json, "bleOn", btProxyCfg.bleEnbl ? 1 : 0);
+    if (btProxyCfg.bleEnbl)
+        cJSON_AddNumberToObject(json, "bleCln", bt_proxy_clients());
     {
         int on, bad;
         netlog_summary(&on, &bad);
@@ -576,6 +614,7 @@ void schedule_restart(void)
 // ---------- Hardware (flat keys = element ids of hardware.html) ----------
 
 static const char *const HW_UART_PINS[6] = {"Rx", "Tx", "Rts", "Cts", "Rst", "Bsl"};
+static const char *const HW_UART_EXTRA[3] = {"Role", "RstPlr", "BslPlr"}; // radio role, active level of RST / BSL
 
 static cJSON *hw_to_flat(const ThisConfigStruct *c)
 {
@@ -591,6 +630,13 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "ethMdc", c->eth.mdcPin);
     cJSON_AddNumberToObject(o, "ethMdio", c->eth.mdiPin);
     cJSON_AddNumberToObject(o, "ethPwr", c->eth.pwrPin);
+    cJSON_AddNumberToObject(o, "ethHost", c->eth.spiHost);
+    cJSON_AddNumberToObject(o, "ethSclk", c->eth.sclkPin);
+    cJSON_AddNumberToObject(o, "ethMosi", c->eth.mosiPin);
+    cJSON_AddNumberToObject(o, "ethMiso", c->eth.misoPin);
+    cJSON_AddNumberToObject(o, "ethCs", c->eth.csPin);
+    cJSON_AddNumberToObject(o, "ethInt", c->eth.intPin);
+    cJSON_AddNumberToObject(o, "ethMhz", c->eth.spiMhz);
     cJSON_AddNumberToObject(o, "mistBtn", c->mist.btnPin);
     cJSON_AddNumberToObject(o, "mistBtnPlr", c->mist.btnPlr);
     cJSON_AddNumberToObject(o, "mistLedPwr", c->mist.ledPwrPin);
@@ -600,6 +646,7 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "mistUartSel", c->mist.uartSelPin);
     cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
     cJSON_AddNumberToObject(o, "oneWire", c->mist.oneWirePin);
+    cJSON_AddNumberToObject(o, "tempOffset", (int8_t)c->tempOffset);
     const UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -610,10 +657,19 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
             snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
             cJSON_AddNumberToObject(o, key, pins[k]);
         }
+        const int extra[] = {u[i]->uartRole, u[i]->rstPlr, u[i]->bslPlr};
+        for (int k = 0; k < 3; k++)
+        {
+            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_EXTRA[k]);
+            cJSON_AddNumberToObject(o, key, extra[k]);
+        }
     }
     cJSON_AddItemToObject(o, "hwCand", board_candidates());
     return o;
 }
+
+static const char *s_form_bad; // first form key with a bad value (hw_from_form)
+static char s_form_bad_key[16];
 
 static bool form_int(const cJSON *f, const char *key, int *out)
 {
@@ -622,7 +678,15 @@ static bool form_int(const cJSON *f, const char *key, int *out)
     {
         return false;
     }
-    *out = atoi(it->valuestring);
+    char *end;
+    long l = strtol(it->valuestring, &end, 10);
+    if (*end || l < -128 || l > 1000000)
+    {
+        strlcpy(s_form_bad_key, key, sizeof(s_form_bad_key)); // the caller reuses its key buffer
+        s_form_bad = s_form_bad_key; // a number the save would silently drop: the form gets a 400 instead of "ok"
+        return false;
+    }
+    *out = (int)l;
     return true;
 }
 
@@ -632,16 +696,12 @@ static bool form_int(const cJSON *f, const char *key, int *out)
         field = v;               \
     }
 
-static bool uart_cfg_on(const UartConfig *u)
-{
-    return u->uartLink != OFF && u->rxPin != GPIO_NUM_NC && u->txPin != GPIO_NUM_NC && GPIO_IS_VALID_GPIO(u->rxPin) &&
-           GPIO_IS_VALID_OUTPUT_GPIO(u->txPin); // same test the bridge applies at start
-}
-
-static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
+// NULL = ok, else the first key whose value was not taken (not a number, out of range, unknown name)
+static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
 {
     int v;
     const cJSON *it;
+    s_form_bad = NULL;
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardName")) && it->valuestring[0])
         strlcpy(c->board, it->valuestring, sizeof(c->board));
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardVendor")))
@@ -651,13 +711,32 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardCss")))
         strlcpy(c->css, it->valuestring, sizeof(c->css));
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethPhy")))
+    {
         c->eth.phyType = board_phy_from_name(it->valuestring);
+        if (c->eth.phyType == ETH_PHY_NONE && it->valuestring[0] && strcasecmp(it->valuestring, board_phy_name(ETH_PHY_NONE)))
+            s_form_bad = "ethPhy";
+    }
     if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethClk")))
+    {
         c->eth.clkMode = board_clk_from_name(it->valuestring);
+        if (strcmp(it->valuestring, board_clk_name(c->eth.clkMode)))
+            s_form_bad = "ethClk";
+    }
     FORM_SET("ethAddr", c->eth.addr);
     FORM_SET("ethMdc", c->eth.mdcPin);
     FORM_SET("ethMdio", c->eth.mdiPin);
     FORM_SET("ethPwr", c->eth.pwrPin);
+    FORM_SET("ethHost", c->eth.spiHost);
+    FORM_SET("ethSclk", c->eth.sclkPin);
+    FORM_SET("ethMosi", c->eth.mosiPin);
+    FORM_SET("ethMiso", c->eth.misoPin);
+    FORM_SET("ethCs", c->eth.csPin);
+    FORM_SET("ethInt", c->eth.intPin);
+    if (form_int(f, "ethMhz", &v))
+    {
+        if (v >= 1 && v <= 80) c->eth.spiMhz = v;
+        else s_form_bad = "ethMhz";
+    }
     FORM_SET("mistBtn", c->mist.btnPin);
     FORM_SET("mistBtnPlr", c->mist.btnPlr);
     FORM_SET("mistLedPwr", c->mist.ledPwrPin);
@@ -667,6 +746,11 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("mistUartSel", c->mist.uartSelPin);
     FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
     FORM_SET("oneWire", c->mist.oneWirePin);
+    if (form_int(f, "tempOffset", &v))
+    {
+        if (v >= -127 && v <= 127) c->tempOffset = (uint8_t)(int8_t)v;
+        else s_form_bad = "tempOffset";
+    }
     UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
@@ -677,6 +761,18 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
             snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
             FORM_SET(key, *pp[k]);
         }
+        snprintf(key, sizeof(key), "%duartRole", i + 1);
+        if (form_int(f, key, &v))
+        {
+            if (v >= 0 && v < UART_ROLE_MAX) u[i]->uartRole = (uart_role_t)v;
+            else s_form_bad = i ? "2uartRole" : "1uartRole";
+        }
+        snprintf(key, sizeof(key), "%duartRstPlr", i + 1);
+        if (form_int(f, key, &v))
+            u[i]->rstPlr = v ? 1 : 0;
+        snprintf(key, sizeof(key), "%duartBslPlr", i + 1);
+        if (form_int(f, key, &v))
+            u[i]->bslPlr = v ? 1 : 0;
         // pins decide whether the port exists: both RX/TX set -> bridge on, otherwise UART2 off
         bool pins = u[i]->rxPin != GPIO_NUM_NC && u[i]->txPin != GPIO_NUM_NC;
         if (pins && u[i]->uartLink == OFF)
@@ -685,6 +781,7 @@ static void hw_from_form(ThisConfigStruct *c, const cJSON *f)
             u[i]->uartLink = OFF;
     }
     c->status = HW_USER;
+    return s_form_bad;
 }
 
 static cJSON *hw_state(void)
@@ -737,9 +834,9 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         json = cJSON_CreateObject();
         serializeLogConfigToJson(&logCfg, json);
         break;
-    case API_PAGE_BLE:
+    case API_PAGE_BT:
         json = cJSON_CreateObject();
-        serializeBleProxyConfigToJson(&bleProxyCfg, json);
+        serializeBtProxyConfigToJson(&btProxyCfg, json);
         break;
     case API_PAGE_UARTS:
         json = cJSON_CreateObject();
@@ -747,10 +844,19 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddNumberToObject(json, "uart2TcpPort", hwConfig.uart2.tcpPort);
         cJSON_AddBoolToObject(json, "uart1On", uart_cfg_on(&hwConfig.uart1));
         cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
-        cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole);
+        cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole); // read-only here (Hardware page)
         cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
+        cJSON_AddNumberToObject(json, "uart1Baud", 9600 * hwConfig.uart1.baudRate);
+        cJSON_AddNumberToObject(json, "uart2Baud", 9600 * hwConfig.uart2.baudRate);
+        cJSON_AddNumberToObject(json, "uart1Mode", hwConfig.uart1.mode); // port_mode_t: 0 network, 1 USB, 2 local
+        cJSON_AddNumberToObject(json, "uart2Mode", hwConfig.uart2.mode);
+#if CONFIG_XZG_ZIGBEE
+        cJSON_AddNumberToObject(json, "zbAvail", 1); // the UI offers the local mode only then
+#endif
         break;
-    case API_PAGE_TOOLS:
+    case API_PAGE_TOOLS: // Device card: static chip/firmware fields (the live SSE sends only the changing ones)
+        json = getRootData(false);
+        break;
     case API_PAGE_MT:
     case API_PAGE_ABOUT:
     case API_PAGE_SECURITY:
@@ -803,6 +909,10 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             httpd_resp_set_status(req, "409 Conflict");
             return httpd_resp_sendstr(req, "busy");
         }
+        if (seq != ZB_SEQ_REJOIN)
+        {
+            radio_info_invalidate(idx, seq == ZB_SEQ_RESET); // BSL: may get reflashed; RESET: read again
+        }
         return httpd_resp_sendstr(req, "ok");
     }
     case CMD_UART_PIN: // &uart=1|2&pin=rst|bsl&level=0|1: runtime only, configured pins only
@@ -826,7 +936,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         }
         return send_json(req, zb_ctl_pin_json(idx));
     }
-    case CMD_UART_ROLE: // &uart=1|2&role=0|1|2: persisted at once, the radio_info cache follows
+    case CMD_UART_ROLE: // &uart=1|2&role=0..3: persisted at once, the radio_info cache follows (UI: Hardware page)
     {
         char rb[4];
         int idx = cmd_uart_idx(query);
@@ -836,6 +946,8 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad role");
         }
         UartConfig *u = idx ? &hwConfig.uart2 : &hwConfig.uart1;
+        if (u->mode == PORT_MODE_LOCAL && atoi(rb) == UART_ROLE_RAW)
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "UART is in local Zigbee mode: raw role not allowed");
         if (u->uartRole != (uart_role_t)atoi(rb))
         {
             u->uartRole = (uart_role_t)atoi(rb);
@@ -886,12 +998,30 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         return httpd_resp_sendstr(req, "ok");
     }
     case CMD_ADAP_LAN:
-    case CMD_ADAP_USB:
-        systemCfg.workMode = atoi(val) == CMD_ADAP_USB ? 1 : 0;
-        saveSystemConfig(&systemCfg);
+    case CMD_ADAP_USB: // &uart=1|2: which UART is bridged to the USB port (default 1)
+    {
+        int wm = 0;
+        if (atoi(val) == CMD_ADAP_USB)
+        {
+            char ub[8];
+            wm = httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK ? atoi(ub) : 1;
+            if (wm != 1 && wm != 2)
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "No such uart");
+        }
+        ThisConfigStruct hw = hwConfig; // USB on that UART (unless it is local), the other USB one back to network
+        UartConfig *uu[2] = {&hw.uart1, &hw.uart2};
+        for (int i = 0; i < 2; i++)
+            if (uu[i]->mode != PORT_MODE_LOCAL)
+                uu[i]->mode = wm == i + 1 ? PORT_MODE_USB : PORT_MODE_NET;
+        const char *bad = wm && uu[wm - 1]->mode != PORT_MODE_USB ? "UART is in local Zigbee mode" : board_uart_modes_check(&hw);
+        if (bad)
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        hwConfig = hw;
+        saveHwConfig(&hwConfig);
         httpd_resp_sendstr(req, "ok");
         schedule_restart();
         return ESP_OK;
+    }
     case CMD_LED_ACT:
     {
         char led[8], act[8];
@@ -1029,8 +1159,8 @@ static esp_err_t api_get_handler(httpd_req_t *req)
         }
         if (strcmp(val, "update") == 0)
             return send_json(req, fwu_json());
-        if (strcmp(val, "ble") == 0)
-            return send_json(req, ble_proxy_status_json());
+        if (strcmp(val, "bt") == 0)
+            return send_json(req, bt_proxy_status_json());
         if (strcmp(val, "pinState") == 0)
         {
             char ub[4] = "";
@@ -1207,9 +1337,18 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
     overlay_form(cfg, form);
     if (page == API_PAGE_MQTT)
     {
+        MqttConfigStruct old, cmp;
+        memcpy(&old, &mqttCfg, sizeof(old)); // memcpy (not =): padding and string tails compare too
         deserializeMqttConfigFromJson(&mqttCfg, cfg, mqttSuffixKey);
         saveMqttConfig(&mqttCfg);
-        *restart = true; // the client starts at boot
+        // the client starts at boot; only the discovery switches changed -> live (zigbee discovery polls mqttCfg
+        // and publishes/clears its retained configs, the gateway's own configs are announced now)
+        memcpy(&cmp, &mqttCfg, sizeof(cmp));
+        cmp.discovery = old.discovery;
+        cmp.homed = old.homed;
+        *restart = memcmp(&cmp, &old, sizeof(old)) != 0;
+        if (!*restart)
+            mqtt_discovery_apply();
     }
     else if (page == API_PAGE_LOGS)
     {
@@ -1244,24 +1383,58 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
     for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); i++)
         if (p1 == reserved[i] || p2 == reserved[i])
             return "TCP port is reserved (80, 443, 8765)";
-    // roles (uart1Role / uart2Role): applied at once, no restart
     UartConfig *uc[2] = {&hwConfig.uart1, &hwConfig.uart2};
+    // baud (uartNBaud): saved and applied at once
     for (int i = 0; i < 2; i++)
     {
         char k[12];
-        snprintf(k, sizeof(k), "uart%dRole", i + 1);
+        snprintf(k, sizeof(k), "uart%dBaud", i + 1);
         if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
             continue;
-        int r = atoi(it->valuestring);
-        if (r < 0 || r >= UART_ROLE_MAX)
-            return "Bad UART role";
-        if (uc[i]->uartRole != (uart_role_t)r)
+        int bd = atoi(it->valuestring);
+        if (bd < 1200 || bd > 2000000)
+            return "Bad baud rate";
+        if (bd % 9600 == 0 && bd / 9600 <= 255 && uc[i]->baudRate != bd / 9600)
         {
-            uc[i]->uartRole = (uart_role_t)r;
+            uc[i]->baudRate = bd / 9600;
             saveHwConfig(&hwConfig);
-            zb_ctl_set_role(i, uc[i]->uartRole);
-            radio_info_set_role(i, uc[i]->uartRole);
+            uarts_set_baud(i, bd);
         }
+    }
+    // port modes (uartNMode: 0 network, 1 USB, 2 local Zigbee): one check for all conflicts, restart when changed
+    ThisConfigStruct hw = hwConfig;
+    UartConfig *hu[2] = {&hw.uart1, &hw.uart2};
+    for (int i = 0; i < 2; i++)
+    {
+        char k[12];
+        snprintf(k, sizeof(k), "uart%dMode", i + 1);
+        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
+            continue;
+        int m = atoi(it->valuestring);
+        if (m < 0 || m >= PORT_MODE_MAX)
+            return "Bad UART mode";
+        hu[i]->mode = (port_mode_t)m;
+    }
+    const char *bad = board_uart_modes_check(&hw);
+    if (bad)
+        return bad;
+    if (hw.uart1.mode != hwConfig.uart1.mode || hw.uart2.mode != hwConfig.uart2.mode)
+    {
+#if CONFIG_XZG_ZIGBEE
+        int zb_old = board_uart_with_mode(&hwConfig, PORT_MODE_LOCAL), zb_new = board_uart_with_mode(&hw, PORT_MODE_LOCAL);
+        if (zb_new && zb_new != zb_old)
+        {
+            zbCfg.zbUrl[0] = '\0'; // a UART line replaces the TCP one
+            if (!zbCfg.zbChannel)
+                zbCfg.zbChannel = 11; // same default as /api/zigbee/config
+            saveZigbeeConfig(&zbCfg);
+            zb_core_forget_network(); // another radio: adopt its network (as /api/zigbee/config)
+        }
+#endif
+        hwConfig.uart1.mode = hw.uart1.mode;
+        hwConfig.uart2.mode = hw.uart2.mode;
+        saveHwConfig(&hwConfig);
+        *restart = true;
     }
     if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)
     {
@@ -1363,9 +1536,25 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     case API_PAGE_HARDWARE:
     {
         ThisConfigStruct tmp = hwConfig;
-        hw_from_form(&tmp, form);
+        const char *form_bad = hw_from_form(&tmp, form);
         const UartConfig *uu[2] = {&tmp.uart1, &tmp.uart2};
         static char pin_err[64];
+        if (form_bad)
+            snprintf(pin_err, sizeof(pin_err), "Bad value: %s", form_bad);
+        // e.g. a local Zigbee UART set to raw / without pins, or a UART pin on the Ethernet PHY
+        const char *mode_bad = form_bad ? pin_err : board_uart_modes_check(&tmp);
+        if (!mode_bad && (mode_bad = board_pins_check(&tmp)))
+        {
+            // only a new clash: a preset that already shares a pin (China-GW: UART1 RST = PHY power) still saves
+            strlcpy(pin_err, mode_bad, sizeof(pin_err));
+            const char *old = board_pins_check(&hwConfig);
+            mode_bad = old && !strcmp(old, pin_err) ? NULL : pin_err;
+        }
+        if (mode_bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, mode_bad);
+        }
         for (int i = 0; i < 2; i++)
         {
             bool tx_bad = uu[i]->txPin != GPIO_NUM_NC && !GPIO_IS_VALID_OUTPUT_GPIO(uu[i]->txPin);
@@ -1388,15 +1577,15 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     case API_PAGE_LOGS:
         err = save_cfg_page(page, form, &restart);
         break;
-    case API_PAGE_BLE:
+    case API_PAGE_BT:
     {
         static const char *const ble_checks[] = {"bleEnbl"};
         cJSON *cfg = cJSON_CreateObject();
-        serializeBleProxyConfigToJson(&bleProxyCfg, cfg);
+        serializeBtProxyConfigToJson(&btProxyCfg, cfg);
         default_unchecked(form, ble_checks, 1);
         overlay_form(cfg, form);
-        deserializeBleProxyConfigFromJson(&bleProxyCfg, cfg);
-        saveBleProxyConfig(&bleProxyCfg);
+        deserializeBtProxyConfigFromJson(&btProxyCfg, cfg);
+        saveBtProxyConfig(&btProxyCfg);
         cJSON_Delete(cfg);
         restart = true;
         break;
@@ -1411,6 +1600,25 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         }
         break;
     }
+#if CONFIG_XZG_ZIGBEE
+    case API_PAGE_ZIGBEE:
+    {
+        cJSON *cfg = cJSON_CreateObject();
+        serializeZigbeeConfigToJson(&zbCfg, cfg);
+        // virtual line (UART modes + zbUrl, as GET /api/zigbee/settings shows it): without it the form's zbPort is
+        // dropped and the save keeps the old line. TCP needs a tcp://host:port zbUrl, else 400 badRequest
+        cJSON_AddNumberToObject(cfg, "zbPort", zigbee_glue_line());
+        overlay_form(cfg, form);
+        const char *bad = zigbee_cfg_save(cfg, &restart);
+        cJSON_Delete(cfg);
+        if (bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        }
+        break;
+    }
+#endif
     default:
         err = ESP_ERR_NOT_SUPPORTED;
     }
@@ -1465,6 +1673,9 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(captive_register(server)); // before the catch-all file handler
     CHECK(access_register(server, &api_get_uri));
     CHECK(access_register(server, &save_params_uri));
+#if CONFIG_XZG_ZIGBEE
+    CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
+#endif
     CHECK(ota_register(server));
     CHECK(mtproxy_register(server));
     CHECK(wsbridge_register(server));

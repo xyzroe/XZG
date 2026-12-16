@@ -1,7 +1,10 @@
-// Host unit test for main/utils/radio_parse.h:
-//   cc -I main -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
+// Host unit test for the radio parsers XZG uses from xzg_zigbee_coordinator (include/zb_radio_parse.h, zb_ash_codec.h):
+//   cc -I managed_components/xyzroe__xzg_zigbee_coordinator/include -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
 #include <assert.h>
-#include "utils/radio_parse.h"
+#include <stdio.h>
+#include <string.h>
+#include "zb_radio_parse.h"
+#include "zb_ash_codec.h"
 
 static bool eq(const uint8_t *a, const uint8_t *b, size_t n) { return memcmp(a, b, n) == 0; }
 
@@ -15,9 +18,6 @@ int main(void)
            v.maint == 1 && v.product == 1 && v.transport == 2);
     assert(znp_parse_version(sv, 5, &v) && !v.has_rev && v.rev == 0);
     assert(!znp_parse_version(sv, 4, &v));
-    // MT FCS of SYS_VERSION request (len 0, 0x21 0x02) = 0x23
-    uint8_t mt[] = {0x00, 0x21, 0x02};
-    assert(mt_fcs(mt, 3) == 0x23);
 
     // BSL checksum: GET_CHIP_ID (0x28) -> frame 03 28 28
     uint8_t gc[] = {0x28};
