@@ -95,6 +95,7 @@ void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
 
     cJSON_AddStringToObject(obj, ntpServ1Key, config->ntpServ1);
     cJSON_AddStringToObject(obj, ntpServ2Key, config->ntpServ2);
+    cJSON_AddBoolToObject(obj, ntpDhcpKey, config->ntpDhcp);
 
     cJSON_AddBoolToObject(obj, disableWebKey, config->disableWeb);
     cJSON_AddBoolToObject(obj, webAuthKey, config->webAuth);
@@ -197,6 +198,7 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
 
     strlcpy(config->ntpServ1, getStringFromJson(obj, ntpServ1Key, NTP_SERV_1), sizeof(config->ntpServ1));
     strlcpy(config->ntpServ2, getStringFromJson(obj, ntpServ2Key, NTP_SERV_2), sizeof(config->ntpServ2));
+    config->ntpDhcp = getBoolFromJson(obj, ntpDhcpKey, false);
 
     config->disableWeb = getBoolFromJson(obj, disableWebKey, false);
     config->webAuth = getBoolFromJson(obj, webAuthKey, false);

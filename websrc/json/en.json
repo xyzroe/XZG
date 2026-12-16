@@ -333,6 +333,7 @@
             },
             "ntp": {
                 "desc": "NTP",
+                "dhcp": "Use NTP server from DHCP (replaces server 1)",
                 "zone": "Timezone",
                 "server": {
                     "n": "NTP server",

@@ -69,16 +69,19 @@ static void xzg_sntp_restart(void)
     const char *s2 = networkCfg.ntpServ2[0] ? networkCfg.ntpServ2 : NTP_SERV_2;
     esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG_MULTIPLE(2, ESP_SNTP_SERVER_LIST(s1, s2));
     cfg.start = true;
-    cfg.server_from_dhcp = false;
+    cfg.server_from_dhcp = networkCfg.ntpDhcp;
     if (esp_netif_sntp_init(&cfg) == ESP_OK)
     {
         s_sntp_on = true;
-        ESP_LOGI(TAG, "SNTP: %s, %s", s1, s2);
+        ESP_LOGI(TAG, "SNTP: %s, %s%s", s1, s2, networkCfg.ntpDhcp ? " (+DHCP)" : "");
     }
 }
 
 static void ip_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
+    // DHCP mode: lwIP puts the lease's NTP server into slot 0 itself; re-initialising here would overwrite it
+    if (networkCfg.ntpDhcp && s_sntp_on)
+        return;
     xzg_sntp_restart(); // a new address -> ask again right away
 }
 

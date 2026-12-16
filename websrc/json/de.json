@@ -123,6 +123,7 @@
             },
             "ntp": {
                 "desc": "NTP-Konfiguration",
+                "dhcp": "NTP-Server per DHCP übernehmen (ersetzt Server 1)",
                 "server": {
                     "n": "NTP-Server",
                     "ph": "pool.ntp.org",
