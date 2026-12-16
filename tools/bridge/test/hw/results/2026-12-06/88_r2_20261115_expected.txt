@@ -1,0 +1,4 @@
+legacy hwRev=Multi_12 deviceTemp~34.7 tempOffset=47(legacy auto, not web-settable)
+hostname=migtest88c timeZone=Europe/Berlin ntp1=pool.ntp.org ntp2=time.cloudflare.com refreshLogs=9
+socketPort=6639 serialSpeed=115200 workMode=1
+mqtt enable server=192.168.168.91 port=1884 user=miguser pass=migpass topic=xzgmig88c interval=50 reconnect=20 discovery=true

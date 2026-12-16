@@ -1,0 +1,12 @@
+menu "XZG migration bridge"
+config BRIDGE_DRY_RUN
+    bool "Dry run (download + verify, never run the finisher, boot back to legacy)"
+    default y
+config BRIDGE_MANIFEST_URL
+    string "Release manifest URL (https)"
+    default "https://github.com/xyzroe/XZG_esp-idf/releases/latest/download/manifest.json"
+config BRIDGE_COUNTDOWN_S
+    int "Countdown before the final step (s)"
+    range 5 300
+    default 30
+endmenu

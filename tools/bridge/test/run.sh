@@ -1,0 +1,42 @@
+#!/bin/sh
+# Host unit test; no ESP headers. cJSON comes from the espressif/cjson managed component (IDF 6.x no longer ships it):
+# CJSON_DIR=<dir with cJSON.c, e.g. .../espressif__cjson/cJSON>, else ../managed_components (after one `idf.py build`), else the repo-root managed_components.
+set -e
+cd "$(dirname "$0")"
+CJ="${CJSON_DIR:-}"
+if [ -z "$CJ" ]; then
+  for d in ../managed_components/espressif__cjson ../../../managed_components/espressif__cjson; do
+    [ -f "$d/cJSON/cJSON.c" ] && CJ="$d/cJSON" && break
+  done
+fi
+[ -f "$CJ/cJSON.c" ] || { echo "cJSON.c not found; set CJSON_DIR or build once (idf.py build)"; exit 2; }
+OUT="${TMPDIR:-/tmp}/bridge_test_import"
+cc -std=c11 -w -g -c -I"$CJ" "$CJ/cJSON.c" -o "$OUT.cjson.o"   # third-party: no -Werror
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_import.c ../main/legacy_import.c "$OUT.cjson.o" -o "$OUT"
+"$OUT"
+
+# real-device fixture (sanitized Olizig .87 NVS + configHw.json)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_fixture.c ../main/legacy_import.c "$OUT.cjson.o" -o "$OUT.fixture"
+
+# board resolve (Multi_N -> candidates)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_boards.c ../main/legacy_boards.c "$OUT.cjson.o" -o "$OUT.boards"
+"$OUT.boards"
+"$OUT.fixture"
+
+# flash plan (pure); otadata CRC checked against IDF's host esp_rom_crc32_le
+IDF="${IDF_PATH:-$HOME/esp/v6.1.1}"
+cc -std=c11 -w -g -c -I"$IDF/components/esp_rom/include" "$IDF/components/esp_rom/linux/esp_rom_crc.c" -o "$OUT.crc.o"
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main test_plan.c ../main/flash_plan.c "$OUT.crc.o" -o "$OUT.plan"
+"$OUT.plan"
+
+# manifest parsing, URL rules, image header checks, state machine (pure)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_manifest.c ../main/manifest.c ../main/bridge_sm.c "$OUT.cjson.o" -o "$OUT.manifest"
+"$OUT.manifest"
+
+# post-rollback recovery decision + reinstall plan (pure)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main test_recovery.c ../main/recovery.c ../main/flash_plan.c "$OUT.crc.o" -o "$OUT.recovery"
+"$OUT.recovery"

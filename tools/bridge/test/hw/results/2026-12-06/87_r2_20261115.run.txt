@@ -1,0 +1,8 @@
+[     0s] legacy up
+[    33s] bridge upload done code=200 8s
+[    37s] manifest override sent
+[   234s] RESULT NEW_FW_UP
+[   234s] partinfo: {"fw":"20261206 (fb3a424)","idf":"v6.1.1 (051e4c4)","gcc":"15.2.0","chip":"ESP32-D0WD-V3","board":"Olizig","reset":"software","coredump":{"present":false},"app":[{"label":"app0","addr":"0x10000","size":1638400,"running":false,"boot":false,"empty":false,"version":"8d5c4cd-dirty","project":"xzg_bridge","date":"Dec  6 2026","time":"14:17:19","idf":"v6.1.1","state":"valid"},{"label":"app1","addr":"0x1
+[   248s] NVS namespaces: hw-config phy system-config vpn-config mqtt-config storage bridge
+[   248s] bridge lines: ytes) | bridge: imported 60 of 76 legacy keys | bridge: ETH started (LAN8720, clk 17_OUT, dhcp) | bridge: network up: eth 192.168.168.87 | bridge: fetching manifest http://192.168.168.91:8099/manifest.json (runtime override) | bridge: plan: bridge 0x150000 (956784 B) -> self-copy to app0 first, image 1478464 B -> 0x | bridge: image 20261206 (fb3a424) found (1478464 B), plan ok; nothing written yet | bridge: POINT OF NO RETURN: do not power off | bridge: marker storage/migrated=153 ok | bridge: downloading http://192.168.168.91:8099/target.bin (1478464 B) | bridge: image 20261206 (fb3a424) verified (SHA-256, size, header), staged | bridge: legacy settings erase: done | bridge: ERASE_LEGACY ok
+[   248s] boot markers: ['rst:0x1 (POWERON_RESET)', 'rst:0xc (SW_CPU_RESET)', 'rst:0xc (SW_CPU_RESET)', 'rst:0xc (SW_CPU_RESET)', 'rst:0x3 (SW_RESET)', 'ESP-IDF v6.1.1 2nd stage bootloader', 'Project name:     XZG_esp-idf']
