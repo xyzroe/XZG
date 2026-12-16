@@ -1894,7 +1894,9 @@ function applyDeps() {
       const ok = String($(this).data("dep")).split(",").every((t) => {
         t = t.trim();
         const neg = t[0] === "!";
-        const c = $(neg ? t.slice(1) : t);
+        // the Network page has status cells with the same id as the checkbox (loaded by [id=...]): only checkboxes count
+        const id = (neg ? t.slice(1) : t).replace(/^#/, ""); // [id=..] matches every duplicate (a plain #id returns only the first)
+        const c = $("[id='" + id + "']").filter(":checkbox");
         return c.length && (neg ? !c.prop(chck) : c.prop(chck) && !c.prop(disbl));
       });
       $(this).prop(disbl, !ok);

@@ -308,7 +308,7 @@ typedef struct
 
   char ntpServ1[50];
   char ntpServ2[50];
-  bool ntpDhcp; // take the NTP server from the DHCP lease (replaces server 1; server 2 stays as a fallback)
+  bool ntpDhcp; // default true: use the NTP server from the DHCP lease (option 42) when it has one; servers 1/2 are always the fallbacks
 
   bool disableWeb; // when socket connected
   bool webAuth;
