@@ -55,3 +55,10 @@ esp_err_t certs_write(const char *pem, size_t n)
     if (e != ESP_OK) return e;
     return read_all(p) == dst ? ESP_OK : ESP_ERR_INVALID_CRC;   /* read-back + verify; active switches only now */
 }
+
+unsigned certs_seq(void)
+{
+    uint32_t q = 0;
+    if (s_buf && s_active >= 0) memcpy(&q, s_buf + s_active * CERTS_COPY + 8, 4);
+    return q;
+}

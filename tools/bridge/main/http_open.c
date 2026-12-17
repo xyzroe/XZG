@@ -30,7 +30,12 @@ esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *le
     if (!h) { SET_ERR("http init failed"); return NULL; }
     for (int i = 0; i < 6; i++) {
         esp_err_t e = esp_http_client_open(h, 0);
-        if (e != ESP_OK) { SET_ERR("connect failed: %s", esp_err_to_name(e)); break; }
+        if (e != ESP_OK) {
+            int tc = 0, tf = 0;
+            esp_http_client_get_and_clear_last_tls_error(h, &tc, &tf);
+            SET_ERR("connect failed: 0x%x tls -0x%x flags 0x%x", e, -tc, tf);   /* mbedTLS code + x509 verify flags */
+            break;
+        }
         *len = esp_http_client_fetch_headers(h);
         int st = esp_http_client_get_status_code(h);
         if (st == 200) return h;

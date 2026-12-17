@@ -7,6 +7,10 @@
 #include "esp_app_desc.h"
 #include "esp_mac.h"
 #include "net.h"
+#include "certs.h"
+#include "http_open.h"
+#include "psa/crypto.h"
+#include <stdlib.h>
 
 extern const uint8_t page_gz_start[] asm("_binary_loader_html_gz_start");
 extern const uint8_t page_gz_end[] asm("_binary_loader_html_gz_end");
@@ -27,9 +31,9 @@ static esp_err_t h_status(httpd_req_t *r)
     net_describe(ip, sizeof ip);
     esp_read_mac(mac, ESP_MAC_ETH);
     snprintf(b, sizeof b, "{\"ver\":\"%s\",\"ip\":\"%s\",\"mac\":\"" MACSTR "\",\"app\":%d,\"busy\":%d,\"ph\":\"%c\",\"done\":%lu,"
-             "\"total\":%lu,\"err\":%d,\"rec\":%d,\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
+             "\"total\":%lu,\"err\":%d,\"rec\":%d,\"certs\":%u,\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
              g_ldr.busy, g_ldr.ph ? g_ldr.ph : 'i', (unsigned long)g_ldr.done, (unsigned long)g_ldr.total, g_ldr.failed,
-             g_ldr.recovery, m);
+             g_ldr.recovery, certs_seq(), m);
     httpd_resp_set_type(r, "application/json");
     return httpd_resp_sendstr(r, b);
 }
@@ -59,12 +63,51 @@ static esp_err_t h_upload(httpd_req_t *r)
     return ESP_OK;
 }
 
+/* POST /certs: body = PEM roots -> certs_write (inactive copy, verify, switch); roots reloaded */
+static esp_err_t h_certs(httpd_req_t *r)
+{
+    size_t n = r->content_len, got = 0;
+    char *b = n && n < 8000 ? malloc(n + 1) : NULL;
+    if (!b) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "size");
+    while (got < n) { int k = httpd_req_recv(r, b + got, n - got); if (k <= 0) break; got += k; }
+    b[got] = 0;
+    esp_err_t e = got == n ? certs_write(b, n + 1) : ESP_FAIL;
+    free(b);
+    g_http_roots = certs_load();
+    char o[48];
+    snprintf(o, sizeof o, "{\"rc\":%d,\"certs\":%u}", e, certs_seq());
+    return httpd_resp_sendstr(r, o);
+}
+
+/* POST /probe?<url>: TLS/http download check without flashing -> {"st","size","sha"} */
+static esp_err_t h_probe(httpd_req_t *r)
+{
+    char url[300], err[80] = "", o[200], hex[65] = "";
+    static uint8_t buf[2048];
+    int64_t len = 0;
+    uint32_t sz = 0;
+    if (httpd_req_get_url_query_str(r, url, sizeof url) != ESP_OK) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "url");
+    esp_http_client_handle_t h = http_open(url, false, &len, err, sizeof err);
+    if (h) {
+        psa_hash_operation_t hs = PSA_HASH_OPERATION_INIT;
+        uint8_t d[32]; size_t dl; int k;
+        psa_hash_setup(&hs, PSA_ALG_SHA_256);
+        while ((k = esp_http_client_read(h, (char *)buf, sizeof buf)) > 0) { psa_hash_update(&hs, buf, k); sz += k; }
+        psa_hash_finish(&hs, d, 32, &dl);
+        for (int i = 0; i < 32; i++) sprintf(hex + 2 * i, "%02x", d[i]);
+        esp_http_client_close(h); esp_http_client_cleanup(h);
+    }
+    snprintf(o, sizeof o, "{\"ok\":%d,\"size\":%lu,\"sha\":\"%s\",\"err\":\"%s\"}", h != NULL, (unsigned long)sz, hex, err);
+    httpd_resp_set_type(r, "application/json");
+    return httpd_resp_sendstr(r, o);
+}
+
 void ldr_web_start(void)
 {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     httpd_handle_t s;
     c.stack_size = 8192;
-    c.max_uri_handlers = 5;
+    c.max_uri_handlers = 7;
     if (httpd_start(&s, &c) != ESP_OK) return;
     const httpd_uri_t u[] = {
         {.uri = "/", .method = HTTP_GET, .handler = h_root},
@@ -72,6 +115,8 @@ void ldr_web_start(void)
         {.uri = "/upload", .method = HTTP_POST, .handler = h_upload},
         {.uri = "/boot", .method = HTTP_POST, .handler = h_req},
         {.uri = "/retry", .method = HTTP_POST, .handler = h_req},
+        {.uri = "/certs", .method = HTTP_POST, .handler = h_certs},
+        {.uri = "/probe", .method = HTTP_POST, .handler = h_probe},
     };
-    for (int i = 0; i < 5; i++) httpd_register_uri_handler(s, &u[i]);
+    for (int i = 0; i < 7; i++) httpd_register_uri_handler(s, &u[i]);
 }

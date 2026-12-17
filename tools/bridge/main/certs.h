@@ -8,3 +8,5 @@ const char *certs_load(void);
 /* writes pem (NUL-terminated, <= CERTS_MAX_DATA incl. NUL) into the inactive copy with seq+1, reads back and verifies;
    the new copy becomes active only after verification (old one untouched). */
 esp_err_t certs_write(const char *pem, size_t len_with_nul);
+/* seq of the active copy, 0 = none (after certs_load/certs_write) */
+unsigned certs_seq(void);
