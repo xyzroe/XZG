@@ -11,6 +11,9 @@
 #include "http_open.h"
 #include "psa/crypto.h"
 #include <stdlib.h>
+#include "nvs.h"
+#include "cJSON.h"
+#include "sdkconfig.h"
 
 extern const uint8_t page_gz_start[] asm("_binary_loader_html_gz_start");
 extern const uint8_t page_gz_end[] asm("_binary_loader_html_gz_end");
@@ -59,10 +62,15 @@ static esp_err_t h_upload(httpd_req_t *r)
     if (e == ESP_OK) ldr_msg("upload installed");
     else ldr_msg("upload failed: %s", err);
     httpd_resp_sendstr(r, g_ldr.msg);
-    if (e == ESP_OK) { g_ldr.app = true; g_ldr.req = LDR_REQ_BOOT; }
+    if (e == ESP_OK) {   /* command done: drop op 2 so a later fallback to factory does not wait for an upload again */
+        nvs_handle_t h;
+        if (nvs_open("ldr", NVS_READWRITE, &h) == ESP_OK) { nvs_erase_key(h, "op"); nvs_set_u8(h, "state", 2); nvs_commit(h); nvs_close(h); }
+        g_ldr.app = true; g_ldr.req = LDR_REQ_BOOT;
+    }
     return ESP_OK;
 }
 
+#ifdef CONFIG_XZG_LDR_TEST_ENDPOINTS
 /* POST /certs: body = PEM roots -> certs_write (inactive copy, verify, switch); roots reloaded */
 static esp_err_t h_certs(httpd_req_t *r)
 {
@@ -102,12 +110,49 @@ static esp_err_t h_probe(httpd_req_t *r)
     return httpd_resp_sendstr(r, o);
 }
 
+#endif
+
+/* POST /wifi: JSON {"wifiSsid","wifiPass","ethEnbl"?} merged into storage/network-config (same blob as the app), then reboot */
+static esp_err_t h_wifi(httpd_req_t *r)
+{
+    char b[256];
+    int n = r->content_len < sizeof b ? httpd_req_recv(r, b, r->content_len) : -1;
+    if (n <= 0) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "size");
+    b[n] = 0;
+    cJSON *in = cJSON_Parse(b), *cur = NULL;
+    const cJSON *ss = cJSON_GetObjectItem(in, "wifiSsid");
+    if (!cJSON_IsString(ss) || !ss->valuestring[0]) { cJSON_Delete(in); return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "ssid"); }
+    nvs_handle_t h;
+    if (nvs_open("storage", NVS_READWRITE, &h) != ESP_OK) { cJSON_Delete(in); return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "nvs"); }
+    size_t l = 0;
+    if (nvs_get_blob(h, "network-config", NULL, &l) == ESP_OK && l > 1) {
+        char *o = malloc(l);
+        if (o && nvs_get_blob(h, "network-config", o, &l) == ESP_OK) cur = cJSON_Parse(o);
+        free(o);
+    }
+    if (!cur) cur = cJSON_CreateObject();
+    cJSON_DeleteItemFromObject(cur, "wifiEnbl");
+    cJSON_AddTrueToObject(cur, "wifiEnbl");
+    for (const char *k[] = {"wifiSsid", "wifiPass", "ethEnbl"}, **p = k; p < k + 3; p++) {
+        cJSON *v = cJSON_DetachItemFromObject(in, *p);
+        if (v) { cJSON_DeleteItemFromObject(cur, *p); cJSON_AddItemToObject(cur, *p, v); }
+    }
+    char *js = cJSON_PrintUnformatted(cur);
+    esp_err_t e = js ? nvs_set_blob(h, "network-config", js, strlen(js) + 1) : ESP_ERR_NO_MEM;
+    if (e == ESP_OK) e = nvs_commit(h);
+    nvs_close(h);
+    free(js); cJSON_Delete(cur); cJSON_Delete(in);
+    httpd_resp_sendstr(r, e == ESP_OK ? "ok" : "fail");
+    if (e == ESP_OK) g_ldr.req = LDR_REQ_RESTART;
+    return ESP_OK;
+}
+
 void ldr_web_start(void)
 {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     httpd_handle_t s;
     c.stack_size = 8192;
-    c.max_uri_handlers = 7;
+    c.max_uri_handlers = 8;
     if (httpd_start(&s, &c) != ESP_OK) return;
     const httpd_uri_t u[] = {
         {.uri = "/", .method = HTTP_GET, .handler = h_root},
@@ -115,8 +160,11 @@ void ldr_web_start(void)
         {.uri = "/upload", .method = HTTP_POST, .handler = h_upload},
         {.uri = "/boot", .method = HTTP_POST, .handler = h_req},
         {.uri = "/retry", .method = HTTP_POST, .handler = h_req},
+        {.uri = "/wifi", .method = HTTP_POST, .handler = h_wifi},
+#ifdef CONFIG_XZG_LDR_TEST_ENDPOINTS
         {.uri = "/certs", .method = HTTP_POST, .handler = h_certs},
         {.uri = "/probe", .method = HTTP_POST, .handler = h_probe},
+#endif
     };
-    for (int i = 0; i < 7; i++) httpd_register_uri_handler(s, &u[i]);
+    for (size_t i = 0; i < sizeof u / sizeof u[0]; i++) httpd_register_uri_handler(s, &u[i]);
 }

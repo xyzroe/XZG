@@ -10,6 +10,11 @@ config XZG_LDR_PROFILE_LOADER
     bool "LOADER (permanent factory loader)"
 endchoice
 
+config XZG_LDR_TEST_ENDPOINTS
+    bool "LOADER: test-only endpoints /certs (roots update) and /probe (TLS download check)"
+    depends on XZG_LDR_PROFILE_LOADER
+    default n
+
 menu "XZG migration bridge"
     depends on XZG_LDR_PROFILE_LEGACY_BRIDGE
 config BRIDGE_DRY_RUN

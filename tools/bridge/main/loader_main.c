@@ -204,6 +204,7 @@ void app_main(void)
         g_ldr.req = LDR_REQ_NONE;
         if (r == LDR_REQ_BOOT) boot_app(true);
         if (r == LDR_REQ_REINSTALL) run_url(h, true);
+        if (r == LDR_REQ_RESTART) { vTaskDelay(pdMS_TO_TICKS(500)); esp_restart(); }
         vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
