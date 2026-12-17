@@ -2,8 +2,13 @@
 #include "http_open.h"
 #include <string.h>
 #include <stdio.h>
+#include "sdkconfig.h"
+#ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
 #include "esp_crt_bundle.h"
+#endif
 #include "manifest.h"
+
+const char *g_http_roots;
 
 #define SET_ERR(...) snprintf(err, errlen, __VA_ARGS__)
 
@@ -13,8 +18,14 @@ esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *le
     if (!br_url_allowed(url, allow_http)) { SET_ERR("URL not allowed: %.80s", url); return NULL; }
     esp_http_client_config_t c = {
         .url = url, .timeout_ms = 15000, .buffer_size = 4096, .buffer_size_tx = 4096,   /* GitHub CDN redirect URLs are ~1 KB */
-        .crt_bundle_attach = esp_crt_bundle_attach, .max_redirection_count = 5, .keep_alive_enable = false,
+#ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+        .crt_bundle_attach = g_http_roots ? NULL : esp_crt_bundle_attach,
+#endif
+        .cert_pem = g_http_roots, .max_redirection_count = 5, .keep_alive_enable = false,
     };
+#ifndef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+    if (!g_http_roots && strncmp(url, "http://", 7)) { SET_ERR("no TLS roots (certs partition empty)"); return NULL; }
+#endif
     esp_http_client_handle_t h = esp_http_client_init(&c);
     if (!h) { SET_ERR("http init failed"); return NULL; }
     for (int i = 0; i < 6; i++) {

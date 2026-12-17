@@ -40,3 +40,10 @@ cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$
 # post-rollback recovery decision + reinstall plan (pure)
 cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main test_recovery.c ../main/recovery.c ../main/flash_plan.c "$OUT.crc.o" -o "$OUT.recovery"
 "$OUT.recovery"
+
+# certs partition format + roots (needs OpenSSL headers; MacPorts /opt/local or system)
+OSSL="${OPENSSL_DIR:-/opt/local}"
+python3 ../mkcerts.py ../certs/loader_roots.pem "$OUT.certs.bin" >/dev/null
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$OSSL/include" -L"$OSSL/lib" \
+   test_certs.c ../main/certs_fmt.c -lcrypto -o "$OUT.certs"
+"$OUT.certs" "$OUT.certs.bin"

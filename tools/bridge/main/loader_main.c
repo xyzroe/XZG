@@ -16,6 +16,7 @@
 #include "net.h"
 #include "manifest.h"
 #include "http_open.h"
+#include "certs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -66,7 +67,8 @@ esp_err_t ldr_install(ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *s
     psa_hash_operation_t hs = PSA_HASH_OPERATION_INIT;
     esp_err_t e = ESP_FAIL;
     if (!p || (size && size > p->size)) { snprintf(err, errlen, "image does not fit"); return ESP_ERR_INVALID_SIZE; }
-    g_ldr.busy = true; g_ldr.done = 0; g_ldr.total = size;
+    g_ldr.busy = true; g_ldr.failed = false; g_ldr.done = 0; g_ldr.total = size;
+    if (!g_ldr.ph) g_ldr.ph = 'w';
     psa_hash_setup(&hs, PSA_ALG_SHA_256);
     for (;;) {
         int n = 0, k;
@@ -86,6 +88,7 @@ esp_err_t ldr_install(ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *s
     uint8_t got[32]; size_t gl;
     psa_hash_finish(&hs, got, sizeof got, &gl);
     if (sha && memcmp(got, sha, 32)) { snprintf(err, errlen, "SHA-256 mismatch"); goto out; }
+    g_ldr.ph = 'c';
     e = esp_ota_end(oh);   /* esp_image_verify */
     oh = 0;
     if (e != ESP_OK) snprintf(err, errlen, "image verify failed");
@@ -93,6 +96,8 @@ out:
     if (oh) esp_ota_abort(oh);
     psa_hash_abort(&hs);
     g_ldr.busy = false;
+    g_ldr.failed = e != ESP_OK;
+    g_ldr.ph = e == ESP_OK ? 'o' : 0;
     return e;
 }
 
@@ -101,8 +106,9 @@ static int http_rd(void *ctx, uint8_t *b, int max) { return esp_http_client_read
 static esp_err_t install_url(const char *url, uint32_t size, const uint8_t *sha, char *err, int errlen)
 {
     int64_t len = 0;
+    g_ldr.ph = 'd'; g_ldr.failed = false;
     esp_http_client_handle_t h = http_open(url, sha != NULL, &len, err, errlen);   /* http only with a SHA-256 */
-    if (!h) return ESP_FAIL;
+    if (!h) { g_ldr.ph = 0; g_ldr.failed = true; return ESP_FAIL; }
     esp_err_t e = ldr_install(http_rd, h, size ? size : (len > 0 ? (uint32_t)len : 0), sha, err, errlen);
     esp_http_client_close(h);
     esp_http_client_cleanup(h);
@@ -179,6 +185,9 @@ void app_main(void)
     if (!op && !g_ldr.recovery) boot_app(false);
     if (!op) { g_ldr.recovery = true; ldr_msg("no bootable app"); }
 
+    esp_app_desc_t ad;
+    g_ldr.app = ota0() && esp_ota_get_partition_description(ota0(), &ad) == ESP_OK;
+    g_http_roots = certs_load();   /* roots ONLY from the certs partition; NULL -> https refused, http+SHA/upload still work */
     cJSON *net = NULL, *hw = NULL;
     if (nvs_open("storage", NVS_READONLY, &st) == ESP_OK) {
         net = load_blob(st, "network-config");

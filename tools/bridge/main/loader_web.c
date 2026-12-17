@@ -1,40 +1,43 @@
-// LOADER profile web server: status, raw .bin upload into ota_0, recovery actions.
-// TODO(S5): upload auth (tok / storage accessCfg check_pass), /ldr/status JSON, localized page (S8).
+// LOADER profile web server: gzipped single-file page (web/loader.html), /status JSON, open .bin upload into ota_0
+// (LAN only, no auth by owner decision), /retry ("reinstall last"), /boot ("boot anyway").
 #include "loader.h"
 #include <stdio.h>
 #include <string.h>
 #include "esp_http_server.h"
+#include "esp_app_desc.h"
+#include "esp_mac.h"
 #include "net.h"
+
+extern const uint8_t page_gz_start[] asm("_binary_loader_html_gz_start");
+extern const uint8_t page_gz_end[] asm("_binary_loader_html_gz_end");
 
 static esp_err_t h_root(httpd_req_t *r)
 {
-    char b[256], ip[48];
+    httpd_resp_set_type(r, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+    return httpd_resp_send(r, (const char *)page_gz_start, page_gz_end - page_gz_start);
+}
+
+static esp_err_t h_status(httpd_req_t *r)
+{
+    char b[320], m[100], ip[48], *o = m;
+    uint8_t mac[6];
+    for (const char *s = g_ldr.msg; *s && o < m + sizeof m - 1; s++) *o++ = (*s == '"' || *s == '\\') ? '\'' : *s;
+    *o = 0;
     net_describe(ip, sizeof ip);
-    httpd_resp_set_type(r, "text/html");
-    httpd_resp_sendstr_chunk(r, "<!doctype html><meta name=viewport content='width=device-width'><title>XZG loader</title><h3>XZG loader</h3>");
-    snprintf(b, sizeof b, "<p>%s | %s | %lu/%lu%s</p>", ip, g_ldr.msg, (unsigned long)g_ldr.done, (unsigned long)g_ldr.total,
-             g_ldr.recovery ? " | RECOVERY" : "");
-    httpd_resp_sendstr_chunk(r, b);
-    /* EN default + RU (owner: only two languages); ?l=ru switches */
-    bool ru = strstr(r->uri, "l=ru") != NULL;
-    httpd_resp_sendstr_chunk(r, ru ? "<p><a href=/>EN</a> | RU</p>" : "<p>EN | <a href=/?l=ru>RU</a></p>");
-    httpd_resp_sendstr_chunk(r, "<input type=file id=f><button onclick=\"fetch('/upload',{method:'POST',body:f.files[0]})"
-        ".then(r=>r.text()).then(alert)\">");
-    httpd_resp_sendstr_chunk(r, ru ? "Загрузить .bin" : "Upload .bin");
-    httpd_resp_sendstr_chunk(r, "</button><form method=post action=/reinstall><button>");
-    httpd_resp_sendstr_chunk(r, ru ? "Переустановить последнюю" : "Reinstall last");
-    httpd_resp_sendstr_chunk(r, "</button></form><form method=post action=/boot><button>");
-    httpd_resp_sendstr_chunk(r, ru ? "Всё равно загрузить" : "Boot anyway");
-    httpd_resp_sendstr_chunk(r, "</button></form>");
-    return httpd_resp_sendstr_chunk(r, NULL);
+    esp_read_mac(mac, ESP_MAC_ETH);
+    snprintf(b, sizeof b, "{\"ver\":\"%s\",\"ip\":\"%s\",\"mac\":\"" MACSTR "\",\"app\":%d,\"busy\":%d,\"ph\":\"%c\",\"done\":%lu,"
+             "\"total\":%lu,\"err\":%d,\"rec\":%d,\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
+             g_ldr.busy, g_ldr.ph ? g_ldr.ph : 'i', (unsigned long)g_ldr.done, (unsigned long)g_ldr.total, g_ldr.failed,
+             g_ldr.recovery, m);
+    httpd_resp_set_type(r, "application/json");
+    return httpd_resp_sendstr(r, b);
 }
 
 static esp_err_t h_req(httpd_req_t *r)
 {
     if (!g_ldr.busy) g_ldr.req = r->uri[1] == 'b' ? LDR_REQ_BOOT : LDR_REQ_REINSTALL;
-    httpd_resp_set_status(r, "303 See Other");
-    httpd_resp_set_hdr(r, "Location", "/");
-    return httpd_resp_send(r, NULL, 0);
+    return httpd_resp_sendstr(r, "ok");
 }
 
 static int up_rd(void *ctx, uint8_t *b, int max)
@@ -47,20 +50,13 @@ static esp_err_t h_upload(httpd_req_t *r)
 {
     char err[80] = "";
     if (g_ldr.busy) return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "busy");
+    g_ldr.ph = 'w';
     esp_err_t e = ldr_install(up_rd, r, r->content_len, NULL, err, sizeof err);
-    ldr_msg(e == ESP_OK ? "upload installed" : "upload failed: %s", err);
+    if (e == ESP_OK) ldr_msg("upload installed");
+    else ldr_msg("upload failed: %s", err);
     httpd_resp_sendstr(r, g_ldr.msg);
-    if (e == ESP_OK) g_ldr.req = LDR_REQ_BOOT;
+    if (e == ESP_OK) { g_ldr.app = true; g_ldr.req = LDR_REQ_BOOT; }
     return ESP_OK;
-}
-
-static esp_err_t h_status(httpd_req_t *r)
-{
-    char b[200];
-    snprintf(b, sizeof b, "{\"msg\":\"%s\",\"done\":%lu,\"total\":%lu,\"busy\":%d,\"recovery\":%d,\"proto\":%d}", g_ldr.msg,
-             (unsigned long)g_ldr.done, (unsigned long)g_ldr.total, g_ldr.busy, g_ldr.recovery, LDR_PROTO);
-    httpd_resp_set_type(r, "application/json");
-    return httpd_resp_sendstr(r, b);
 }
 
 void ldr_web_start(void)
@@ -71,11 +67,11 @@ void ldr_web_start(void)
     c.max_uri_handlers = 5;
     if (httpd_start(&s, &c) != ESP_OK) return;
     const httpd_uri_t u[] = {
-        {.uri = "/status", .method = HTTP_GET, .handler = h_status},
         {.uri = "/", .method = HTTP_GET, .handler = h_root},
+        {.uri = "/status", .method = HTTP_GET, .handler = h_status},
         {.uri = "/upload", .method = HTTP_POST, .handler = h_upload},
         {.uri = "/boot", .method = HTTP_POST, .handler = h_req},
-        {.uri = "/reinstall", .method = HTTP_POST, .handler = h_req},
+        {.uri = "/retry", .method = HTTP_POST, .handler = h_req},
     };
     for (int i = 0; i < 5; i++) httpd_register_uri_handler(s, &u[i]);
 }

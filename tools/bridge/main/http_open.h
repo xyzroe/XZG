@@ -7,3 +7,5 @@
 /* opens url, follows up to 5 redirects, returns a client positioned at the body (status 200) or NULL (err filled).
    allow_http: plain http allowed (caller must then verify a SHA-256). Close with esp_http_client_close+cleanup. */
 esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *len, char *err, int errlen);
+/* PEM roots (NUL-terminated) used instead of the built-in bundle; LOADER sets it from the certs partition (no fallback) */
+extern const char *g_http_roots;

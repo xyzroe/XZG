@@ -13,7 +13,8 @@ typedef int (*ldr_read_cb)(void *ctx, uint8_t *buf, int max);   /* >0 bytes, 0 E
 struct ldr_status {
     char msg[96];
     volatile uint32_t done, total;
-    volatile bool busy, recovery;
+    volatile bool busy, recovery, failed, app;
+    volatile char ph;   /* d download, w write (upload), c verify, o done, 0 idle */
     volatile int req;
 };
 extern struct ldr_status g_ldr;

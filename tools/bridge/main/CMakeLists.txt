@@ -1,9 +1,19 @@
 if(CONFIG_XZG_LDR_PROFILE_LOADER)
     # LOADER: network + http(s) download + ota_0 writer + tiny web server + crash-loop recovery only.
     idf_component_register(SRCS "loader_main.c" "loader_web.c" "net.c" "http_open.c" "manifest.c"
+                                "certs.c" "certs_fmt.c"
                            INCLUDE_DIRS "."
                            REQUIRES nvs_flash spi_flash esp_partition app_update bootloader_support mbedtls
                                     esp_netif esp_wifi esp_eth esp_event esp_timer esp_http_client esp_http_server lwip)
+    # page: web/loader.html (hand-minified source) gzipped at build time
+    idf_build_get_property(python PYTHON)
+    set(gz "${CMAKE_CURRENT_BINARY_DIR}/loader.html.gz")
+    add_custom_command(OUTPUT "${gz}"
+        COMMAND ${python} -c "import gzip,sys;open(sys.argv[2],'wb').write(gzip.compress(open(sys.argv[1],'rb').read(),9,mtime=0))"
+                "${COMPONENT_DIR}/../web/loader.html" "${gz}"
+        DEPENDS "${COMPONENT_DIR}/../web/loader.html" VERBATIM)
+    add_custom_target(loader_page DEPENDS "${gz}")
+    target_add_binary_data(${COMPONENT_LIB} "${gz}" BINARY DEPENDS loader_page)
     return()
 endif()
 
