@@ -7,6 +7,7 @@
 #include "esp_app_desc.h"
 #include "esp_mac.h"
 #include "net.h"
+#include "esp_partition.h"
 #include "certs.h"
 #include "http_open.h"
 #include "psa/crypto.h"
@@ -53,12 +54,40 @@ static int up_rd(void *ctx, uint8_t *b, int max)
     return k == HTTPD_SOCK_ERR_TIMEOUT ? httpd_req_recv(ctx, (char *)b, max) : k;
 }
 
+/* /upload?t=fs: raw littlefs image -> erase + write the littlefs partition (size <= partition), read-back compare */
+static esp_err_t fs_upload(httpd_req_t *r, char *err, int errlen)
+{
+    static uint8_t b[4096], v[4096];
+    const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x83, NULL);
+    size_t n = r->content_len, off = 0;
+    if (!p || !n || n > p->size || n % 4096) { snprintf(err, errlen, "fs image size %u (max %lu, 4 KB multiple)", (unsigned)n, p ? (unsigned long)p->size : 0); return ESP_ERR_INVALID_SIZE; }
+    g_ldr.busy = true; g_ldr.failed = false; g_ldr.ph = 'w'; g_ldr.done = 0; g_ldr.total = n;
+    esp_err_t e = esp_partition_erase_range(p, 0, p->size);
+    while (e == ESP_OK && off < n) {
+        int k = 0, m;
+        while (k < (int)sizeof b && off + k < n && (m = up_rd(r, b + k, sizeof b - k)) > 0) k += m;
+        if (k <= 0) { e = ESP_FAIL; snprintf(err, errlen, "upload interrupted"); break; }
+        if ((e = esp_partition_write(p, off, b, k)) == ESP_OK && (e = esp_partition_read(p, off, v, k)) == ESP_OK && memcmp(b, v, k)) e = ESP_ERR_INVALID_CRC;
+        off += k; g_ldr.done = off;
+    }
+    if (e != ESP_OK && !err[0]) snprintf(err, errlen, "fs write 0x%x", e);
+    g_ldr.busy = false; g_ldr.failed = e != ESP_OK; g_ldr.ph = e == ESP_OK ? 'o' : 0;
+    return e;
+}
+
 static esp_err_t h_upload(httpd_req_t *r)
 {
     char err[80] = "";
     if (g_ldr.busy) return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "busy");
+    char q[16] = "";
+    bool fs = httpd_req_get_url_query_str(r, q, sizeof q) == ESP_OK && !strcmp(q, "t=fs");
     g_ldr.ph = 'w';
-    esp_err_t e = ldr_install(up_rd, r, r->content_len, NULL, err, sizeof err);
+    esp_err_t e = fs ? fs_upload(r, err, sizeof err) : ldr_install(up_rd, r, r->content_len, NULL, err, sizeof err);
+    if (fs) {   /* FS only: stay in the loader, the app upload/boot comes separately */
+        if (e == ESP_OK) ldr_msg("fs image written");
+        else ldr_msg("fs upload failed: %s", err);
+        return httpd_resp_sendstr(r, g_ldr.msg);
+    }
     if (e == ESP_OK) ldr_msg("upload installed");
     else ldr_msg("upload failed: %s", err);
     httpd_resp_sendstr(r, g_ldr.msg);
