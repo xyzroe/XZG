@@ -84,6 +84,7 @@ static void start_ap(void *arg)
     if (!s_ap_if) s_ap_if = esp_netif_create_default_wifi_ap();
     if (!s_wifi_on) {
         wifi_init_config_t ic = WIFI_INIT_CONFIG_DEFAULT();
+        ic.wifi_task_stack_size = 6144;   /* WPA3 off -> IDF default 3072 overflows in the WPA2 handshake (software SHA/PBKDF2) */
         esp_wifi_init(&ic);
         esp_wifi_set_storage(WIFI_STORAGE_RAM);
         s_wifi_on = true;
@@ -148,6 +149,7 @@ static void sta_start(const cJSON *n)
     s_sta_if = esp_netif_create_default_wifi_sta();
     apply_ip(s_sta_if, &s_sta_ip);
     wifi_init_config_t ic = WIFI_INIT_CONFIG_DEFAULT();
+    ic.wifi_task_stack_size = 6144;
     esp_wifi_init(&ic);
     esp_wifi_set_storage(WIFI_STORAGE_RAM);   /* never touch the legacy "nvs.net80211" data */
     s_wifi_on = true;

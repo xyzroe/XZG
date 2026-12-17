@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>XZG loader</title><style>
+:root{--bg:#f4f5f7;--cd:#fff;--tx:#1d2330;--mu:#6b7280;--ln:#e3e6eb;--ac:#047cc3;--ok:#1f9d55;--er:#d93025;--wa:#e08a00}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--cd:#1e1e1e;--tx:#e6e6e6;--mu:#9c9c9c;--ln:#2c2c2c;--ac:#ff9200;--ok:#3ccf7a;--er:#ff5a50;--wa:#ffb340}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.c{width:min(440px,92vw);background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:22px;box-shadow:0 6px 24px #0002}
+h1{margin:0;font-size:19px;display:flex;align-items:center;gap:9px}h1 i{width:11px;height:11px;border-radius:50%;background:var(--ac)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+button{font:inherit;border:0;border-radius:9px;padding:9px 14px;cursor:pointer;background:var(--ac);color:#fff;font-weight:600}
+button.g{background:none;border:1px solid var(--ln);color:var(--tx);padding:5px 10px;font-size:13px}button:disabled{opacity:.5;cursor:default}
+#ph{font-weight:600}#ms{color:var(--mu);font-size:13px;min-height:19px;word-break:break-word}
+.b{height:8px;background:var(--ln);border-radius:9px;margin:12px 0 4px;overflow:hidden}.b i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.e #ph,.e #ms{color:var(--er)}.e .b i{background:var(--er)}.k .b i{background:var(--ok)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:16px 0;padding:12px 0;border:solid var(--ln);border-width:1px 0;font-size:13px}dt{color:var(--mu)}dd{margin:0;font-family:ui-monospace,monospace}
+.r{display:flex;gap:8px;flex-wrap:wrap}.r button{flex:1}label{flex:1 1 100%}#f,#ff{display:none}details{margin-top:14px;font-size:13px}summary{cursor:pointer;color:var(--mu)}details .r{margin-top:8px}details input{flex:1 1 100%;font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx)}
+label button{width:100%}
+</style></head><body><main class=c id=c><header><h1><i></i>XZG loader</h1><button class=g id=lg></button></header>
+<div id=ph></div><div class=b><i id=pb></i></div><div id=ms></div>
+<dl><dt data-t=v></dt><dd id=v>–</dd><dt>IP</dt><dd id=ip>–</dd><dt>MAC</dt><dd id=mc>–</dd></dl>
+<div class=r><label><input type=file id=f accept=.bin><button id=up data-t=u></button></label><label><input type=file id=ff accept=.bin><button class=g id=uf data-t=uf></button></label><button id=rt data-t=r></button><button class=g id=bt data-t=b></button></div><details><summary data-t=wf></summary><div class=r><input id=ws placeholder=SSID><input id=wp type=password placeholder=Password><button id=wb data-t=sv></button></div></details></main>
+<script>
+var D={en:{v:"Loader",u:"Upload firmware .bin",uf:"Upload filesystem .bin",r:"Retry",b:"Boot app",l:"RU",i:"Idle",d:"Downloading",w:"Writing",c:"Verifying",o:"Done, starting app",e:"Error",n:"No app installed",x:"Offline",fm:"Filesystem missing",wf:"Wi-Fi settings",sv:"Save and restart"},
+ru:{v:"Загрузчик",u:"Загрузить прошивку .bin",uf:"Загрузить файловую систему .bin",r:"Повторить",b:"Запустить",l:"EN",i:"Ожидание",d:"Загрузка",w:"Запись",c:"Проверка",o:"Готово, запуск",e:"Ошибка",n:"Прошивка не установлена",x:"Нет связи",fm:"Файловая система не установлена",wf:"Настройки Wi-Fi",sv:"Сохранить и перезапустить"}},
+L=localStorage.l||(/^ru/i.test(navigator.language)?"ru":"en"),S={},$=function(i){return document.getElementById(i)};
+function t(){var d=D[L];document.documentElement.lang=L;lg.textContent=d.l;document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=d[e.dataset.t]});r()}
+function r(){var d=D[L],p=S.total?Math.min(100,S.done*100/S.total):S.ok?100:0;c.className=S.err||S.x||S.fs=="missing"?"c e":S.ok?"c k":"c";ph.textContent=S.x?d.x:S.err?d.e:(S.ph!='i'&&d[S.ph])||(S.fs=='missing'?d.fm:S.app?d.i:d.n);ms.textContent=S.msg||"";pb.style.width=p+"%";
+v.textContent=S.ver||"–";ip.textContent=S.ip||"–";mc.textContent=S.mac||"–";up.disabled=uf.disabled=rt.disabled=bt.disabled=!!S.busy}
+function g(){fetch("/status").then(function(x){return x.json()}).then(function(j){S=j},function(){S.x=1}).then(function(){r();setTimeout(g,1500)})}
+function q(u){fetch(u,{method:"POST"}).then(g)}
+lg.onclick=function(){L=localStorage.l=L=="ru"?"en":"ru";t()};up.onclick=function(){f.click()};rt.onclick=function(){q("/retry")};bt.onclick=function(){q("/boot")};
+function U(f,u){var x=new XMLHttpRequest,b=f.files[0];if(!b)return;S={busy:1,ph:"w",total:b.size,done:0};x.upload.onprogress=function(e){S.done=e.loaded;r()};x.onloadend=function(){S.msg=x.responseText;f.value="";g()};x.open("POST",u);x.send(b);r()}
+f.onchange=function(){U(f,"/upload")};ff.onchange=function(){U(ff,"/upload?t=fs")};uf.onclick=function(){ff.click()};
+wb.onclick=function(){fetch("/wifi",{method:"POST",body:JSON.stringify({wifiSsid:ws.value,wifiPass:wp.value})}).then(function(){S.msg="";g()})};
+t();g()
+</script></body></html>
