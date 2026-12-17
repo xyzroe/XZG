@@ -9,4 +9,5 @@ void ldr_handoff_init(void);              // boot: read + log + clear the loader
 // ESP_ERR_NOT_SUPPORTED without a loader partition; *why gets a short reason on refusal.
 esp_err_t ldr_handoff_start(const ldr_cmd_t *c, const char **why);
 void ldr_get_result(ldr_result_t *out);
+const char *ldr_version(void);            // factory loader app version, "none"/"unsupported"
 esp_err_t ldr_handoff_register(httpd_handle_t server);   // GET /api/loader/status

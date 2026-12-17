@@ -9,6 +9,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
+#include <string.h>
 
 static const char *TAG = "ldr";
 static ldr_result_t s_res = {.state = LDR_ST_NONE};
@@ -91,6 +92,21 @@ esp_err_t ldr_handoff_start(const ldr_cmd_t *c, const char **why)
 }
 
 void ldr_get_result(ldr_result_t *out) { *out = s_res; }
+
+const char *ldr_version(void)
+{
+    static char v[33];
+    if (!v[0])
+    {
+        esp_app_desc_t d;
+        const esp_partition_t *f = factory();
+        if (f && esp_ota_get_partition_description(f, &d) == ESP_OK)
+            strlcpy(v, d.version, sizeof(v));
+        else
+            strlcpy(v, f ? "none" : "unsupported", sizeof(v));
+    }
+    return v;
+}
 
 static esp_err_t status_get(httpd_req_t *req)
 {

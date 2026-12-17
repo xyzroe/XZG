@@ -281,6 +281,7 @@
             },
             "c": {
                 "fv": "FW-Revision",
+                "lv": "Loader",
                 "hv": "HW-Version"
             },
             "zr": {
