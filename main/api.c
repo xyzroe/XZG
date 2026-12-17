@@ -9,6 +9,7 @@
 #include "api.h"
 #include "wg.h"
 #include "backup.h"
+#include "ldr_handoff.h"
 #include "fsapi.h"
 #include "partmgr.h"
 #include "bt_proxy_glue.h"
@@ -538,6 +539,7 @@ cJSON *getRootData(bool update_only)
         }
     }
     cJSON_AddStringToObject(json, "VERSION", VERSION);
+    cJSON_AddStringToObject(json, "ldrVersion", ldr_version());
     fwu_add_root(json);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
     cJSON_AddStringToObject(json, "idfVersion", chip_idf_info());
@@ -1668,6 +1670,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(events_register(server));
     CHECK(netlog_register(server));
     CHECK(backup_register(server));
+    CHECK(ldr_handoff_register(server));
     CHECK(fsapi_register(server));
     CHECK(partmgr_register(server));
     CHECK(captive_register(server)); // before the catch-all file handler

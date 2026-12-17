@@ -20,6 +20,7 @@
 #include "wg.h"
 #include "webserver.h"
 #include "fwupdate.h"
+#include "ldr_handoff.h"
 #include "net_mdns.h"
 #include "bt_proxy_glue.h"
 #if CONFIG_XZG_ZIGBEE
@@ -143,6 +144,7 @@ void app_main(void)
     wifi_schedule_ap_fallback();
 
     webserver_start();
+    ldr_handoff_init(); // loader result (if any) -> log + /api/loader/status
     fwu_init(); // release check, forced FS update, app rollback confirmation
     net_mdns_start();
     temp1w_start(hwConfig.mist.oneWirePin);

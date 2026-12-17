@@ -5,6 +5,7 @@ idf_component_register(
         mqtt.c 
         wg.c
         backup.c
+        ldr_handoff.c
         fsapi.c
         partmgr.c
         api.c

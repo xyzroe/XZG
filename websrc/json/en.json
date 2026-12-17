@@ -305,6 +305,7 @@
             },
             "c": {
                 "fv": "Firmware",
+                "lv": "Loader",
                 "hv": "Hardware"
             },
             "zr": {
