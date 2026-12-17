@@ -18,11 +18,11 @@ label button{width:100%}
 <dl><dt data-t=v></dt><dd id=v>–</dd><dt>IP</dt><dd id=ip>–</dd><dt>MAC</dt><dd id=mc>–</dd></dl>
 <div class=r><label><input type=file id=f accept=.bin><button id=up data-t=u></button></label><label><input type=file id=ff accept=.bin><button class=g id=uf data-t=uf></button></label><button id=rt data-t=r></button><button class=g id=bt data-t=b></button></div><details><summary data-t=wf></summary><div class=r><input id=ws placeholder=SSID><input id=wp type=password placeholder=Password><button id=wb data-t=sv></button></div></details></main>
 <script>
-var D={en:{v:"Loader",u:"Upload firmware .bin",uf:"Upload filesystem .bin",r:"Retry",b:"Boot app",l:"RU",i:"Idle",d:"Downloading",w:"Writing",c:"Verifying",o:"Done, starting app",e:"Error",n:"No app installed",x:"Offline",wf:"Wi-Fi settings",sv:"Save and restart"},
-ru:{v:"Загрузчик",u:"Загрузить прошивку .bin",uf:"Загрузить файловую систему .bin",r:"Повторить",b:"Запустить",l:"EN",i:"Ожидание",d:"Загрузка",w:"Запись",c:"Проверка",o:"Готово, запуск",e:"Ошибка",n:"Прошивка не установлена",x:"Нет связи",wf:"Настройки Wi-Fi",sv:"Сохранить и перезапустить"}},
+var D={en:{v:"Loader",u:"Upload firmware .bin",uf:"Upload filesystem .bin",r:"Retry",b:"Boot app",l:"RU",i:"Idle",d:"Downloading",w:"Writing",c:"Verifying",o:"Done, starting app",e:"Error",n:"No app installed",x:"Offline",fm:"Filesystem missing",wf:"Wi-Fi settings",sv:"Save and restart"},
+ru:{v:"Загрузчик",u:"Загрузить прошивку .bin",uf:"Загрузить файловую систему .bin",r:"Повторить",b:"Запустить",l:"EN",i:"Ожидание",d:"Загрузка",w:"Запись",c:"Проверка",o:"Готово, запуск",e:"Ошибка",n:"Прошивка не установлена",x:"Нет связи",fm:"Файловая система не установлена",wf:"Настройки Wi-Fi",sv:"Сохранить и перезапустить"}},
 L=localStorage.l||(/^ru/i.test(navigator.language)?"ru":"en"),S={},$=function(i){return document.getElementById(i)};
 function t(){var d=D[L];document.documentElement.lang=L;lg.textContent=d.l;document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=d[e.dataset.t]});r()}
-function r(){var d=D[L],p=S.total?Math.min(100,S.done*100/S.total):S.ok?100:0;c.className=S.err||S.x?"c e":S.ok?"c k":"c";ph.textContent=S.x?d.x:S.err?d.e:(S.ph!='i'&&d[S.ph])||(S.app?d.i:d.n);ms.textContent=S.msg||"";pb.style.width=p+"%";
+function r(){var d=D[L],p=S.total?Math.min(100,S.done*100/S.total):S.ok?100:0;c.className=S.err||S.x||S.fs=="missing"?"c e":S.ok?"c k":"c";ph.textContent=S.x?d.x:S.err?d.e:(S.ph!='i'&&d[S.ph])||(S.fs=='missing'?d.fm:S.app?d.i:d.n);ms.textContent=S.msg||"";pb.style.width=p+"%";
 v.textContent=S.ver||"–";ip.textContent=S.ip||"–";mc.textContent=S.mac||"–";up.disabled=uf.disabled=rt.disabled=bt.disabled=!!S.busy}
 function g(){fetch("/status").then(function(x){return x.json()}).then(function(j){S=j},function(){S.x=1}).then(function(){r();setTimeout(g,1500)})}
 function q(u){fetch(u,{method:"POST"}).then(g)}

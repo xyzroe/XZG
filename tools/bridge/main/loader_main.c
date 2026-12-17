@@ -46,6 +46,19 @@ static void bounce_check(void)
     if (s_bounce >= BOUNCE_MAX) g_ldr.recovery = true;
 }
 
+/* Cheapest robust FS check: littlefs keeps its superblock (with the "littlefs" magic at byte 8) in the metadata pair
+   at blocks 0/1, so every valid image (ours, or an older device's existing FS) has it in one of the two; an erased or
+   foreign partition does not. No marker written by the loader is needed, so pre-existing FS images pass. */
+bool ldr_fs_ok(void)
+{
+    const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x83, NULL);
+    char m[8];
+    g_ldr.fs = false;
+    for (int b = 0; p && b < 2 && !g_ldr.fs; b++)
+        g_ldr.fs = esp_partition_read(p, b * 4096 + 8, m, 8) == ESP_OK && !memcmp(m, "littlefs", 8);
+    return g_ldr.fs;
+}
+
 /* ota_0 bootable: not ABORTED, image verifies (esp_ota_set_boot_partition runs esp_image_verify) */
 static bool boot_app(bool force)
 {
@@ -53,6 +66,7 @@ static bool boot_app(bool force)
     esp_ota_img_states_t st;
     if (!p) return false;
     if (!force && esp_ota_get_state_partition(p, &st) == ESP_OK && st == ESP_OTA_IMG_ABORTED) return false;
+    if (!force && !ldr_fs_ok()) return false;   /* app is useless without its FS: only "Boot anyway" overrides */
     if (esp_ota_set_boot_partition(p) != ESP_OK) return false;
     s_bounce = 0;
     esp_restart();
@@ -158,7 +172,8 @@ static void run_url(nvs_handle_t h, bool last)
             if (size) nvs_set_u32(h, "last_size", size);
             nvs_erase_key(h, "op");
             set_result(h, 2, 0);
-            boot_app(true);
+            boot_app(false);   /* FS missing -> stay (page offers the FS upload) */
+            ldr_msg("installed; filesystem missing");
         }
         ldr_msg("failed: %s", err);
         set_result(h, 3, e);
@@ -181,12 +196,13 @@ void app_main(void)
         nvs_get_u8(h, "op", &op);
         nvs_commit(h);
     }
-    if (op && ver > LDR_PROTO) { ldr_msg("command protocol %u not supported", ver); op = 0; g_ldr.recovery = true; }
-    if (!op && !g_ldr.recovery) boot_app(false);
-    if (!op) { g_ldr.recovery = true; ldr_msg("no bootable app"); }
-
     esp_app_desc_t ad;
     g_ldr.app = ota0() && esp_ota_get_partition_description(ota0(), &ad) == ESP_OK;
+    ldr_fs_ok();
+    if (op && ver > LDR_PROTO) { ldr_msg("command protocol %u not supported", ver); op = 0; g_ldr.recovery = true; }
+    if (!op && !g_ldr.recovery) boot_app(false);
+    if (!op) { g_ldr.recovery = true; ldr_msg(g_ldr.app && !ldr_fs_ok() ? "filesystem missing" : "no bootable app"); }
+
     g_http_roots = certs_load();   /* roots ONLY from the certs partition; NULL -> https refused, http+SHA/upload still work */
     cJSON *net = NULL, *hw = NULL;
     if (nvs_open("storage", NVS_READONLY, &st) == ESP_OK) {
@@ -202,7 +218,8 @@ void app_main(void)
     for (;;) {   /* recovery: web upload, "reinstall last", "boot anyway" */
         int r = g_ldr.req;
         g_ldr.req = LDR_REQ_NONE;
-        if (r == LDR_REQ_BOOT) boot_app(true);
+        if (r == LDR_REQ_BOOT) boot_app(true);   /* explicit "Boot anyway" */
+        if (r == LDR_REQ_AUTO && !boot_app(false)) ldr_msg(g_ldr.fs ? "app not bootable" : "filesystem missing");
         if (r == LDR_REQ_REINSTALL) run_url(h, true);
         if (r == LDR_REQ_RESTART) { vTaskDelay(pdMS_TO_TICKS(500)); esp_restart(); }
         vTaskDelay(pdMS_TO_TICKS(500));

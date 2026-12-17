@@ -35,9 +35,9 @@ static esp_err_t h_status(httpd_req_t *r)
     net_describe(ip, sizeof ip);
     esp_read_mac(mac, ESP_MAC_ETH);
     snprintf(b, sizeof b, "{\"ver\":\"%s\",\"ip\":\"%s\",\"mac\":\"" MACSTR "\",\"app\":%d,\"busy\":%d,\"ph\":\"%c\",\"done\":%lu,"
-             "\"total\":%lu,\"err\":%d,\"rec\":%d,\"certs\":%u,\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
+             "\"total\":%lu,\"err\":%d,\"rec\":%d,\"fs\":\"%s\",\"certs\":%u,\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
              g_ldr.busy, g_ldr.ph ? g_ldr.ph : 'i', (unsigned long)g_ldr.done, (unsigned long)g_ldr.total, g_ldr.failed,
-             g_ldr.recovery, certs_seq(), m);
+             g_ldr.recovery, g_ldr.fs ? "ok" : "missing", certs_seq(), m);
     httpd_resp_set_type(r, "application/json");
     return httpd_resp_sendstr(r, b);
 }
@@ -84,7 +84,7 @@ static esp_err_t h_upload(httpd_req_t *r)
     g_ldr.ph = 'w';
     esp_err_t e = fs ? fs_upload(r, err, sizeof err) : ldr_install(up_rd, r, r->content_len, NULL, err, sizeof err);
     if (fs) {   /* FS only: stay in the loader, the app upload/boot comes separately */
-        if (e == ESP_OK) ldr_msg("fs image written");
+        if (e == ESP_OK) { ldr_msg("fs image written"); ldr_fs_ok(); if (g_ldr.app) g_ldr.req = LDR_REQ_AUTO; }
         else ldr_msg("fs upload failed: %s", err);
         return httpd_resp_sendstr(r, g_ldr.msg);
     }
@@ -94,7 +94,7 @@ static esp_err_t h_upload(httpd_req_t *r)
     if (e == ESP_OK) {   /* command done: drop op 2 so a later fallback to factory does not wait for an upload again */
         nvs_handle_t h;
         if (nvs_open("ldr", NVS_READWRITE, &h) == ESP_OK) { nvs_erase_key(h, "op"); nvs_set_u8(h, "state", 2); nvs_commit(h); nvs_close(h); }
-        g_ldr.app = true; g_ldr.req = LDR_REQ_BOOT;
+        g_ldr.app = true; g_ldr.req = LDR_REQ_AUTO;   /* boots only if the FS is valid */
     }
     return ESP_OK;
 }
