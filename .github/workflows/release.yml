@@ -23,7 +23,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.1.1
+    container:
+      image: espressif/idf:v6.1.1
+      volumes:
+        - /:/host   # lets the job prune preinstalled host SDKs (runner disk is ~full)
     defaults:
       run:
         shell: bash
@@ -36,6 +39,12 @@ jobs:
           - { variant: esp32-zb8mb,  target: esp32,   defaults: "sdkconfig.defaults;sdkconfig.defaults.zb8mb" }
           - { variant: esp32s3-zb,   target: esp32s3, defaults: "sdkconfig.defaults;sdkconfig.defaults.esp32s3;sdkconfig.defaults.s3zb" }
     steps:
+      - name: Free runner disk space
+        run: |
+          rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/usr/local/.ghcup \
+                 /host/opt/hostedtoolcache/CodeQL /host/usr/local/share/boost /host/usr/local/share/powershell \
+                 /host/usr/share/swift /host/usr/local/julia* /host/opt/az || true
+          df -h / /host | tail -2
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # CMake derives version/commit/FS revision from git history
