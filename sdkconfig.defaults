@@ -123,3 +123,10 @@ CONFIG_XZG_ZIGBEE_RADIO=y
 
 # WireGuard: one tunnel, one peer (912 B per slot, library default 16)
 CONFIG_WIREGUARD_MAX_PEERS=1
+
+# Flash: parts nothing here uses (no TLS server, no console, own AP is WPA2 or open)
+CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
+CONFIG_MBEDTLS_SSL_RENEGOTIATION=n
+CONFIG_MDNS_ENABLE_CONSOLE_CLI=n
+CONFIG_ESP_WIFI_ENABLE_SAE_PK=n
+CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n
