@@ -56,11 +56,13 @@ typedef struct
 static ri_t s_ri[RADIO_UARTS];
 static SemaphoreHandle_t s_data;  // short: protects s_ri
 static SemaphoreHandle_t s_probe; // long: one firmware probe at a time
-static TaskHandle_t s_task;
-static volatile uint32_t s_jobs; // bit idx: identify, bit 4+idx: refresh
+static portMUX_TYPE s_job_mux = portMUX_INITIALIZER_UNLOCKED;
+static bool s_task_on;           // the task lives only while there are jobs
+static uint32_t s_jobs;          // bit idx: identify, bit 4+idx: refresh, bit 8: boot fill
 
 #define JOB_IDENTIFY(i) (1u << (i))
 #define JOB_REFRESH(i) (1u << (4 + (i)))
+#define JOB_BOOT (1u << 8)
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 static bool idx_ok(int idx) { return idx >= 0 && idx < RADIO_UARTS; }
@@ -412,7 +414,7 @@ static void boot_fill(int idx)
     }
 }
 
-static void radio_task(void *arg)
+static void boot_job(void)
 {
     vTaskDelay(pdMS_TO_TICKS(1500)); // radios boot together with the ESP32
     for (int i = 0; i < RADIO_UARTS; i++)
@@ -427,11 +429,25 @@ static void radio_task(void *arg)
             events_send("radio", ev);
         }
     }
+}
+
+static void radio_task(void *arg)
+{
     for (;;)
     {
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-        uint32_t jobs;
-        while ((jobs = __atomic_exchange_n(&s_jobs, 0, __ATOMIC_SEQ_CST)) != 0)
+        portENTER_CRITICAL(&s_job_mux);
+        uint32_t jobs = s_jobs;
+        s_jobs = 0;
+        s_task_on = jobs != 0;
+        portEXIT_CRITICAL(&s_job_mux);
+        if (!jobs)
+        {
+            vTaskDelete(NULL);
+        }
+        if (jobs & JOB_BOOT)
+        {
+            boot_job();
+        }
         {
             for (int i = 0; i < RADIO_UARTS; i++)
             {
@@ -462,13 +478,31 @@ static void radio_task(void *arg)
     }
 }
 
+static bool run_job(uint32_t bit)
+{
+    portENTER_CRITICAL(&s_job_mux);
+    s_jobs |= bit;
+    bool start = !s_task_on;
+    s_task_on = true;
+    portEXIT_CRITICAL(&s_job_mux);
+    if (start && xTaskCreate(radio_task, "radio_info", 4096, NULL, 3, NULL) != pdPASS)
+    {
+        portENTER_CRITICAL(&s_job_mux);
+        s_jobs = 0;
+        s_task_on = false;
+        portEXIT_CRITICAL(&s_job_mux);
+        ESP_LOGE("radio", "no memory for the task");
+        return false;
+    }
+    return true;
+}
+
 static void queue_job(int idx, uint32_t bit)
 {
     set_busy(idx, true);
-    __atomic_fetch_or(&s_jobs, bit, __ATOMIC_SEQ_CST);
-    if (s_task)
+    if (!run_job(bit))
     {
-        xTaskNotifyGive(s_task);
+        set_busy(idx, false);
     }
 }
 
@@ -535,7 +569,10 @@ void radio_info_start(const ThisConfigStruct *hw)
         t->from_boot = true;
     }
 #endif
-    xTaskCreate(radio_task, "radio_info", 4096, NULL, 3, &s_task);
+    if (s_ri[0].role != UART_ROLE_RAW || s_ri[1].role != UART_ROLE_RAW)
+    {
+        run_job(JOB_BOOT);
+    }
 }
 
 void radio_info_set_role(int idx, uart_role_t role)
