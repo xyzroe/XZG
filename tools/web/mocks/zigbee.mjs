@@ -64,7 +64,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         ({ ep: d.ep[0].ep, cluster: c, attr: a, st, ...(st === "ok" ? { type, value } : {}), ...(st === "unsupported" ? { status: 0x86 } : st === "error" ? { status: 0x87 } : {}), ts: now() })) : []),
       neighbors: [], ts: { binds: now(), reporting: now() }, libBinds: [], libReporting: [], busy: false };
   };
-  const dev = (d) => { const { ep, exposes, state, options, warnings, ...rest } = d; return rest; };
+  const dev = (d) => { const { ep, exposes, state, options, warnings, desc, descOptions, mute, ...rest } = d; return rest; };
   const count = () => s.devices.filter((d) => d.type !== "coord").length;
 
   // network life: permit-join countdown, uptime, link quality, sensor values, interviews, a device joining
@@ -292,14 +292,26 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         } else return fail(400, "badRequest");
         return ok();
       }
+      if (ep === "device/options") {
+        for (const [k, v] of Object.entries(b.options || {})) v === null ? delete d.options[k] : (d.options[k] = v);
+        return ok();
+      }
       if (ep === "device/set") {
         if (!Number.isInteger(b.ep) || !d.ep.some((e) => e.ep === b.ep) || !b.values || typeof b.values !== "object") return fail(400, "badRequest");
-        for (const [k, v] of Object.entries(b.values)) {
-          if (!d.exposes.some((x) => x.name === k && x.ep === b.ep && x.access !== "r")) return fail(400, "badRequest");
-          d.state[k] = v;
-        }
-        d.lastSeen = now();
-        emit("zb_state", { ieee: d.ieee, ep: b.ep, values: b.values });
+        // state keys behind an expose: a light has status/level/..., the others use their own key; read-only values are refused
+        const sub = { light: ["status", "level", "color", "colorTemperature"], switch: ["status"], lock: ["status"], cover: ["cover", "position"], thermostat: ["targetTemperature", "systemMode"] };
+        const base = (k) => k.replace(/_\d+$/, "");
+        const known = (k) => !d.exposes.length ? k in d.state : d.exposes.some((x) => (sub[base(x.name)] ? sub[base(x.name)].includes(base(k)) : (x.key || x.name) === k && !["sensor", "binary"].includes(x.type)));
+        if (!Object.keys(b.values).every(known)) return fail(400, "badRequest");
+        console.log("set", d.name, "ep", b.ep, JSON.stringify(b.values));
+        if (d.mute) return ok(); // "mute": true in the seed = a device that never answers
+        setTimeout(() => {
+          const v = { ...b.values };
+          if ("cover" in v) (v.position = v.cover === "open" ? 100 : v.cover === "close" ? 0 : d.state.position), (v.cover = v.position ? "open" : "closed");
+          Object.assign(d.state, v);
+          d.lastSeen = now();
+          emit("zb_state", { ieee: d.ieee, ep: b.ep, values: v });
+        }, 600);
         return ok();
       }
       return fail(404, "notFound");

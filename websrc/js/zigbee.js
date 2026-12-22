@@ -4,10 +4,8 @@
 
 const ZB_API = "/api/zigbee/";
 const ZB_DEV_FIELDS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel", "zbLibUrl", "zbMaxDev"];
-const ZB_TOGGLE = ["switch", "light", "binary"];
-const ZB_HYDRATE_MAX = 30; // devices whose values are fetched on load; the rest fill in from zb_state events
-const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "data", listAt: 0,
-  permit: { left: 0, at: 0, total: 1 }, sort: { k: "type", dir: 1 }, map: null, mapPos: {}, mapSim: null };
+const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "state", cat: "", listAt: 0, vis: new Set(), drag: 0,
+  permit: { left: 0, at: 0, total: 1 }, map: null, mapPos: {}, mapSim: null };
 const zbT = (k, opt) => i18next.t("p.zb." + k, opt);
 
 async function zbFetch(path, body) {
@@ -29,7 +27,7 @@ async function zbFetch(path, body) {
 
 function zbError(e) {
   if (!e || e.status === 401) return; // 401: the global fetch wrapper goes to the login page
-  alert(zbT("err." + e.message, { defaultValue: e.message || zbT("err.failed") }));
+  zbMsg(zbT("err." + e.message, { defaultValue: e.message || zbT("err.failed") }), true);
 }
 
 // ---- menu entry: only firmware that serves /api/zigbee gets the tab (404 = old image / not built in) ----
@@ -56,13 +54,9 @@ function zbPaintStatus() {
   if (!s) return;
   const cls = { up: "success", starting: "warning", down: "danger", error: "danger" }[s.state] || "secondary";
   $("#zbState").text(zbT("st.s." + s.state, { defaultValue: s.state || "—" })).attr("class", "badge text-bg-" + cls);
-  const lib = s.lib || {};
-  $("#zbSummary").text([s.adapter && s.adapter + (s.fw ? " " + s.fw : ""), s.channel && zbT("st.ch", { c: s.channel, p: s.panId }),
-    zbT("st.devs") + " " + (s.devices || 0) + "/" + (s.maxDevices || 0),
-    zbT("st.lib") + ": " + (lib.state && lib.state !== "off" ? lib.state : zbT("st.libOff"))].filter(Boolean).join(" · "));
   zbNotice(s.storage === "full" || s.storage === "noCache" ? zbT("st.fs." + s.storage) : 0);
   $("#zbPermitBtn").prop("disabled", s.state !== "up");
-  if (ZB.live) zbRender();
+  if (ZB.live) (zbRender(), ZB.open === "coord" && ZB.tab === "coord" && zbSetHtml(document.getElementById("zbDetailBody"), zbCoordHtml()));
 }
 
 async function zbLoadStatus() {
@@ -100,7 +94,9 @@ function zbPermitPaint() {
   $("#zbPermitBar").css("width", Math.min(100, (left / (ZB.permit.total || 1)) * 100) + "%");
   $("#zbPermitLeft").text(open ? zbT("pj.left", { n: left }) : zbT("pj.closed"));
   $("#zbPermitBtn").text(open ? zbT("pj.stop") : zbT("pj.btn"));
-  $("#zbPermitTime").prop("disabled", open);
+  $("#zbPermitTime").prop("hidden", open);
+  $("#zbPermitBtn").toggleClass("btn-primary", open).toggleClass("btn-outline-primary", !open);
+  $("#zbEmptyPj").text(open ? zbT("pj.stop") : zbT("pj.btn"));
 }
 
 async function zbPermit() {
@@ -116,14 +112,7 @@ async function zbPermit() {
 }
 
 
-// ---- device table: one table, the coordinator is its first row ----
-function zbAgo(ts) {
-  if (!ts) return zbT("dev.never");
-  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
-  if (s < 5) return zbT("dev.now");
-  const t = s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min" : s < 86400 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d";
-  return zbT("dev.ago", { t });
-}
+// ---- device model: what a device can do, from its exposes, state and description options ----
 const zbEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const zbHex = (n, w = 4) => "0x" + Number(n).toString(16).padStart(w, "0");
 let ZB_CL = { 0: "Basic", 1: "Power", 3: "Identify", 4: "Groups", 5: "Scenes", 6: "On/Off", 8: "Level", 10: "Time", 25: "OTA", 33: "GreenPower",
@@ -146,173 +135,593 @@ async function zbLoadClusterNames() {
 const zbCl = (c) => (ZB_CL[c] ? ZB_CL[c] + " " : "") + "(" + zbHex(c) + ")";
 const zbVal = (v) => (typeof v === "number" ? String(Math.round(v * 100) / 100) : v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
-function zbCoordRow() {
-  const s = ZB.status || {};
-  return { ieee: s.ieee || "", nwk: "0000", name: zbT("dev.coordName"), type: "coordinator", manuf: s.adapter || "", model: s.fw || "", lqi: null,
-    lastSeen: null, online: s.state === "up", coord: true, interview: "done" };
+function zbAgo(ts) {
+  if (!ts) return zbT("dev.never");
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (s < 5) return zbT("dev.now");
+  const [u, n] = s < 60 ? ["s", 1] : s < 3600 ? ["min", 60] : s < 86400 ? ["h", 3600] : ["d", 86400], t = Math.floor(s / n) + " " + zbT("ui.u." + u);
+  return zbT("dev.ago", { t });
 }
 
-function zbRows() {
-  const q = ($("#zbSearch").val() || "").toLowerCase(), ft = $("#zbFType").val(), fa = $("#zbFAvail").val();
-  const rows = [zbCoordRow(), ...ZB.devs.values()].filter((d) => {
-    if (ft && d.type !== ft && !(ft === "coordinator" && d.coord)) return false;
-    const on = d.online !== false;
-    if (fa && (fa === "online") !== on) return false;
-    return !q || [d.name, d.ieee, d.nwk, d.manuf, d.model].some((x) => String(x || "").toLowerCase().includes(q));
-  });
-  const { k, dir } = ZB.sort, ord = { coordinator: 0, router: 1, end: 2 };
-  rows.sort((a, b) => {
-    if (a.coord) return -1;
-    if (b.coord) return 1;
-    let x = a[k], y = b[k];
-    if (k === "type") (x = ord[x] ?? 3), (y = ord[y] ?? 3);
-    if (k === "model") (x = (a.manuf || "") + a.model), (y = (b.manuf || "") + b.model);
-    if (k === "online") (x = a.online !== false ? 1 : 0), (y = b.online !== false ? 1 : 0);
-    if (x == null) return 1;
-    if (y == null) return -1;
-    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * dir || String(a.name).localeCompare(String(b.name));
-  });
-  return rows;
+function zbCoordRow() {
+  const s = ZB.status || {};
+  return { ieee: s.ieee || "", nwk: "0000", name: zbT("dev.coordName"), type: "coordinator", manuf: s.adapter || "", model: s.fw || "", online: s.state === "up", coord: true };
 }
 
 // fallback units by state key (base without "_<ep>"), used when the device has no expose for the key
-const ZB_UNITS = { temperature: "°C", humidity: "%", moisture: "%", pressure: "kPa", illuminance: "lx", co2: "ppm", battery: "%", voltage: "V",
-  current: "A", power: "W", energy: "kWh", pm1: "µg/m³", pm10: "µg/m³", pm25: "µg/m³", voc: "ppb", formaldehyde: "mg/m³" };
-const ZB_PRIO = ["status", "temperature", "humidity", "co2", "pressure", "illuminance", "occupancy", "contact", "power", "battery", "level", "action"];
+const ZB_UNITS = { temperature: "°C", targetTemperature: "°C", humidity: "%", moisture: "%", pressure: "kPa", illuminance: "lx", co2: "ppm", battery: "%", voltage: "V",
+  current: "A", power: "W", energy: "kWh", pm1: "µg/m³", pm10: "µg/m³", pm25: "µg/m³", voc: "ppb", formaldehyde: "mg/m³", position: "%" };
+const ZB_PRIO = ["waterLeak", "smoke", "gas", "carbonMonoxide", "alarm", "sos", "action", "contact", "occupancy", "motion", "presenceStatus", "temperature", "humidity", "co2", "pm25", "voc",
+  "moisture", "pressure", "illuminance", "power", "energy", "current", "voltage"];
+// true / false text (p.zb.ui.v.*), 1 = alarm when true
+const ZB_BIN = { contact: ["open", "closed"], windowOpen: ["open", "closed"], occupancy: ["motion", "clear"], motion: ["motion", "clear"], vibration: ["detected", "clear"],
+  waterLeak: ["leak", "dry", 1], smoke: ["detected", "clear", 1], gas: ["detected", "clear", 1], carbonMonoxide: ["detected", "clear", 1], alarm: ["alarm", "clear", 1],
+  sos: ["alarm", "clear", 1], tamper: ["detected", "clear", 1], fault: ["yes", "no", 1], batteryLow: ["yes", "no", 1] };
+const ZB_COMP = ["switch", "light", "cover", "lock", "thermostat"];
 const zbBase = (k) => k.replace(/_\d+$/, "");
-function zbUnit(d, k) {
-  const e = (d.exposes || []).find((x) => (x.key || x.name) === k);
-  return (e && e.unit) || ZB_UNITS[zbBase(k)] || "";
+const zbSuf = (k) => (/_(\d+)$/.exec(k) || [])[1] || "";
+const zbOn = (v) => v === "on" || v === true || v === 1;
+const zbHas = (o, k) => o[k] !== undefined && o[k] !== null;
+const zbUi = (k, o) => zbT("ui." + k, o);
+const zbHuman = (k) => (k = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase()).charAt(0).toUpperCase() + k.slice(1);
+const zbKey = (k) => zbT("k." + zbBase(k), { defaultValue: zbHuman(zbBase(k)) }) + (zbSuf(k) ? " " + zbSuf(k) : "");
+
+function zbOpt(d, k) {
+  const o = d.descOptions || {}, v = o[k] ?? o[zbBase(k)];
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
-function zbFmt(d, k, v) {
-  const u = zbUnit(d, k);
-  return zbVal(v) + (u ? " " + u : "");
+const zbEnum = (e) => (Array.isArray(e) ? e : e && typeof e === "object" ? Object.values(e) : null); // the library has lists and {"0":"off"} maps
+
+function zbModel(d) {
+  const st = d.state || {}, dop = d.descOptions || {}, ctl = [], sens = [], cfg = [];
+  let ex = d.exposes || [];
+  const has = (ep, c) => (d.ep || []).some((e) => e.ep === ep && (e.in || []).includes(c));
+  if (!ex.length) // no description: the state keys tell what there is
+    ex = Object.keys(st).map((k) => {
+      const b = zbBase(k), n = zbSuf(k), t = { status: "switch", cover: "cover", targetTemperature: "thermostat" }[b];
+      return /^(level|color|colorTemperature|position|systemMode|running)$/.test(b) ? null : { name: b, key: k, ep: +n || ((d.ep || [])[0] || {}).ep || 1, type: t && b === "status" && zbHas(st, k.replace("status", "level")) ? "light" : t };
+    }).filter(Boolean);
+  ex.forEach((e) => {
+    const key = e.key || e.name, b = zbBase(e.name), n = zbSuf(key), o = { ...zbOpt(d, key), ...e };
+    const t = ZB_COMP.includes(b) ? b : ZB_COMP.includes(o.type) ? o.type : "";
+    const sk = (x) => (n && (zbHas(st, x + "_" + n) || !zbHas(st, x)) ? x + "_" + n : x);
+    if (key === "linkQuality" || b === "thermostatProgram") return;
+    if (t) {
+      const c = { t, ep: e.ep || 1, n, on: sk("status") };
+      if (t === "light") {
+        const lo = [].concat(Array.isArray(dop["light_" + n]) ? dop["light_" + n] : Array.isArray(dop.light) ? dop.light : []);
+        if (zbHas(st, sk("level")) || lo.includes("level") || has(c.ep, 8)) c.lv = sk("level");
+        if (zbHas(st, sk("colorTemperature")) || lo.includes("colorTemperature") || dop["colorTemperature" + (n && "_" + n)]) c.ct = sk("colorTemperature");
+        if (zbHas(st, sk("color")) || lo.includes("color")) c.co = sk("color");
+      } else if (t === "cover") (c.cv = sk("cover")), (c.pos = sk("position"));
+      else if (t === "thermostat") (c.cur = sk("temperature")), (c.set = sk("targetTemperature")), (c.mode = sk("systemMode")), (c.run = sk("running"));
+      else if (t === "lock") c.valve = dop[b] === "valve" || /valve/i.test((d.desc || {}).text || "");
+      if (!ctl.some((x) => x.t === t && x.on === c.on && x.ep === c.ep)) ctl.push(c);
+    } else if (/^(toggle|number|select|button|time)$/.test(o.type)) {
+      if (!/^(level|colorTemperature)$/.test(b) || !(d.exposes || []).some((x) => x.type === "light" || zbBase(x.name) === "light")) cfg.push({ k: key, ep: e.ep || 1, o });
+    } else if (!(ctl.some((c) => c.cur === key))) sens.push({ k: key, o });
+  });
+  const pr = (s) => ((s = ZB_PRIO.indexOf(zbBase(s.k))) < 0 ? 99 : s);
+  sens.sort((a, b) => pr(a) - pr(b));
+  return { ctl, sens: sens.filter((s) => !ctl.some((c) => c.cur === s.k || c.pos === s.k)), cfg, kind: zbKind(d, ctl, sens) };
 }
 
-function zbKeyVals(d) {
-  if (d.coord) return "";
-  const st = d.state || {}, all = Object.keys(st).filter((k) => k !== "linkQuality");
-  const ks = [];
-  ZB_PRIO.forEach((p) => all.forEach((k) => zbBase(k) === p && !ks.includes(k) && ks.push(k)));
-  all.forEach((k) => !ks.includes(k) && ks.push(k));
-  return ks.slice(0, 4).map((k) => '<span class="badge text-bg-light border me-1">' + zbEsc(k) + ": " + zbEsc(zbFmt(d, k, st[k])) + "</span>").join("");
+function zbKind(d, ctl, sens) {
+  const h = (...k) => k.some((x) => sens.some((s) => zbBase(s.k) === x)), c = (t) => ctl.some((x) => x.t === t), txt = ((d.desc || {}).text || "") + " " + (d.model || "");
+  if (c("light")) return "light";
+  if (c("cover")) return "cover";
+  if (c("thermostat")) return "climate";
+  if (c("lock")) return ctl.some((x) => x.valve) ? "valve" : "lock";
+  if (c("switch")) return h("power", "energy") || (d.descOptions || {}).switch === "outlet" || /plug|outlet|socket/i.test(txt) ? "plug" : "switch";
+  if (h("waterLeak")) return "leak";
+  if (h("smoke", "gas", "carbonMonoxide")) return "smoke";
+  if (h("contact")) return "door";
+  if (h("occupancy", "motion", "presenceStatus")) return "motion";
+  if (h("action", "scene")) return "remote";
+  if (h("co2", "voc", "pm25", "pm10", "formaldehyde")) return "air";
+  if (h("temperature", "humidity", "pressure")) return "climateS";
+  return sens.length ? "sensor" : d.type === "router" ? "router" : "other";
+}
+// filter chips: kind -> group
+const ZB_CAT = { light: "light", switch: "power", plug: "power", valve: "power", lock: "power", cover: "cover", climate: "climate", remote: "remote", router: "other", other: "other" };
+const zbCat = (k) => ZB_CAT[k] || "sensor";
+
+// value as the user reads it: {t: text, u: unit, a: alarm}
+function zbRead(d, k, v, o = {}) {
+  const b = zbBase(k), bin = ZB_BIN[b];
+  if (v == null || v === "") return { t: "—", u: "" };
+  if (typeof v === "boolean" || (bin && (v === "on" || v === "off"))) {
+    const y = zbOn(v), w = bin || ["yes", "no"];
+    return { t: zbUi("v." + w[y ? 0 : 1]), u: "", a: y && !!w[2] };
+  }
+  if (typeof v === "number") {
+    const u = o.unit || ZB_UNITS[b] || "", dg = { "%": 0, lx: 0, ppm: 0, ppb: 0, "°C": 1, W: 1 }[u] ?? (u === "V" && v >= 50 ? 0 : 2);
+    let t = v.toFixed(dg).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+    try { t = v.toLocaleString(i18next.language, { maximumFractionDigits: dg }); } catch { /* keep t */ }
+    return { t, u };
+  }
+  if (typeof v === "object") return { t: JSON.stringify(v), u: "" };
+  return { t: /^\w+$/.test(v) ? zbUi("v." + v, { defaultValue: zbHuman(v) }) : String(v), u: "" };
 }
 
-// power icon from API "power" (Basic 0x0007, homed rules): mains = plug, battery = battery with %, unknown = nothing
-const ZB_SVG_PLUG = '<path d="M5 1v4M11 1v4M3 5h10v3a5 5 0 0 1-10 0zM8 13v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
-const ZB_SVG_BAT = '<rect x="1" y="4.5" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="13.5" y="6.5" width="1.5" height="3" rx=".5"/>';
-function zbPwrIcon(d) {
-  const p = d.power;
-  if (p !== "mains" && p !== "battery") return "";
-  const b = (d.state || {}).battery, has = typeof b === "number";
-  const tip = p === "mains" ? zbT("dev.pwrMains") : has ? zbT("dev.pwrBattery", { n: Math.round(b) }) : zbT("dev.battery");
-  const lvl = p === "battery" && has ? '<rect x="2.5" y="6" height="4" width="' + (9 * Math.max(0, Math.min(100, b)) / 100).toFixed(1) + '"/>' : "";
-  const cls = p === "mains" ? "text-primary" : has && b < 20 ? "text-danger" : "text-success";
-  return ' <span class="zb-pwr ' + cls + '" title="' + zbEsc(tip) + '"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-3px">' +
-    (p === "mains" ? ZB_SVG_PLUG : ZB_SVG_BAT + lvl) + "</svg></span>";
+// ---- icons (24x24, stroke) ----
+const ZB_I = {
+  light: '<path d="M9 18h6M10 21h4M8.5 15c-1.8-1.3-3-3.2-3-5.5a6.5 6.5 0 0 1 13 0c0 2.3-1.2 4.2-3 5.5z"/>',
+  switch: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 7v10M9 7h6v10H9z"/>',
+  plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  cover: '<path d="M3 4h18M5 4v13M19 4v13M5 8h14M5 12h14M5 16h14M12 16v4"/>',
+  climate: '<path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0zM12 9v7M18 5h3M18 9h2"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/>',
+  valve: '<path d="M3 13h18v5H3zM12 13V7M8 7h8M12 7V4"/>',
+  leak: '<path d="M12 3c3.5 4.5 6 7.3 6 11a6 6 0 0 1-12 0c0-3.7 2.5-6.5 6-11zM9 15a3 3 0 0 0 3 3"/>',
+  smoke: '<path d="M4 9a8 3 0 0 1 16 0v2H4zM7 15c2-1.5 3 1.5 5 0s3 1.5 5 0M7 19c2-1.5 3 1.5 5 0s3 1.5 5 0"/>',
+  door: '<path d="M4 21h16M6 21V4l9-1v18M15 5h3v16M12 12v1"/>',
+  motion: '<circle cx="12" cy="5" r="2"/><path d="M12 8v6M12 10l4 2M12 10l-4 2M12 14l3 6M12 14l-3 6M20 7a8 8 0 0 1 0 8M4 7a8 8 0 0 0 0 8"/>',
+  remote: '<rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M11 14h2M11 17h2"/>',
+  air: '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2"/>',
+  climateS: '<path d="M8 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0zM10 9v7M18 6c1.5 2 2.5 3.2 2.5 4.7a2.5 2.5 0 0 1-5 0C15.5 9.2 16.5 8 18 6z"/>',
+  sensor: '<circle cx="12" cy="12" r="3"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16"/>',
+  router: '<rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01M12 14v-4M9 7.5a4 4 0 0 1 6 0M6.5 5a8 8 0 0 1 11 0"/>',
+  other: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9.5 10a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 16h.01"/>',
+  bat: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21.5 11v2M6 10v4M9 10v4"/>', power: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', net: '<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="17" cy="19" r="2"/><path d="m6.5 6.5 3.7 3.7M17.3 7.3l-3.4 3M13 14.3l3 3"/>' };
+const zbI = (n, c = "") => '<svg class="zc-i ' + c + '" viewBox="0 0 24 24" aria-hidden="true">' + (ZB_I[n] || ZB_I.sensor) + "</svg>";
+const ZB_KI = { battery: "bat", batteryLow: "bat", temperature: "climate", floorTemperature: "climate", humidity: "leak", moisture: "leak", waterLeak: "leak", illuminance: "sun", occupancy: "motion", motion: "motion", contact: "door", windowOpen: "door",
+  smoke: "smoke", gas: "smoke", power: "power", energy: "power", current: "power", voltage: "power", action: "remote", co2: "air", voc: "air", pm25: "air", pm10: "air", pressure: "air" };
+
+// ---- pictures: zigbee2mqtt.io, loaded by the browser (never through the gateway); js/zbimg.js maps library models to their names ----
+const ZB_PIC = "https://www.zigbee2mqtt.io/images/devices/";
+const ZP = { map: null, net: 0, fail: 0, wait: [], busy: false, bad: null }; // net: 0 unknown, 1 reachable, -1 not reachable (10 min)
+const zbStore = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
+const zbPicsOn = () => zbStore(localStorage, "zbPics") !== "0";
+function zbPicLoad() {
+  if (ZP.map || !zbPicsOn()) return;
+  ZP.map = {};
+  try { ZP.bad = JSON.parse(zbStore(localStorage, "zbNoPic") || "{}"); } catch { ZP.bad = {}; }
+  if (Date.now() - (+zbStore(sessionStorage, "zbNoNet") || 0) < 6e5) ZP.net = -1;
+  const s = document.createElement("script");
+  s.src = "/js/zbimg.js";
+  s.onload = () => {
+    (window.ZB_IMG || "").split(";").forEach((l) => { const i = l.indexOf(":"); l.slice(i + 1).split(",").forEach((k) => (ZP.map[k] = l.slice(0, i))); });
+    ZP.ok = true;
+    if (ZB.live) zbRender(), ZB.open && zbDlgHead();
+  };
+  document.head.appendChild(s);
+}
+function zbPicName(d) {
+  if (!ZP.ok || !zbPicsOn() || d.coord || !d.model) return "";
+  let n = ZP.map[d.manuf];
+  if (!/^_T/.test(d.manuf || "") || n === undefined) n = ZP.map[d.model];
+  if (n === undefined) n = /^[\w.-]*\d[\w.-]*$/.test(d.model) && !/^TS0/.test(d.model) ? d.model : ""; // the usual case: the model id is the picture name
+  return n && Date.now() - (ZP.bad[n] || 0) > 7 * 864e5 ? n : "";
+}
+function zbPicFill(root) {
+  root.querySelectorAll(".zc-pic[data-img]:not([data-done])").forEach((el) => {
+    el.dataset.done = 1;
+    if (el.dataset.img) ZP.wait.push(el);
+  });
+  zbPicNext();
+}
+function zbPicNext() {
+  if (ZP.net < 0) return void (ZP.wait = []);
+  if (!ZP.net && ZP.busy) return; // the first picture finds out whether there is internet
+  const el = ZP.wait.shift();
+  if (!el) return;
+  if (!el.isConnected) return zbPicNext();
+  const n = el.dataset.img, im = new Image();
+  im.alt = "";
+  im.decoding = "async";
+  im.referrerPolicy = "no-referrer";
+  if (ZP.net) im.loading = "lazy";
+  ZP.busy = true;
+  im.onload = () => { el.classList.add("ok"); ZP.net = 1; ZP.busy = false; zbPicNext(); };
+  im.onerror = () => {
+    im.remove();
+    ZP.busy = false;
+    if (ZP.net) (ZP.bad[n] = Date.now()), zbStore(localStorage, "zbNoPic", JSON.stringify(ZP.bad));
+    else if (++ZP.fail > 1) (ZP.net = -1), zbStore(sessionStorage, "zbNoNet", Date.now());
+    zbPicNext();
+  };
+  im.src = ZB_PIC + encodeURIComponent(n) + ".png";
+  el.appendChild(im);
+  if (ZP.net) zbPicNext();
 }
 
-function zbRowHtml(d) {
-  const typ = zbT("dev." + (d.coord ? "coord" : d.type === "router" ? "router" : "end"));
-  const on = d.online !== false;
-  const lib = d.coord ? "" : ' <span class="badge text-bg-' + (d.lib === "ok" ? "info" : "secondary") + '">' + zbEsc(zbT("dev.lib." + (d.lib || "none"))) + "</span>";
-  const iv = d.coord || d.interview === "done" ? "" : ' <span class="badge text-bg-warning">' + zbEsc(zbT("dev.iv." + d.interview, { defaultValue: d.interview })) + "</span>";
-  return '<tr class="zb-dev' + (ZB.open === d.ieee ? " table-active" : "") + '" data-ieee="' + zbEsc(d.ieee) + '" role="button">' +
-    "<td><b>" + zbEsc(d.name || d.model || d.ieee) + "</b>" + iv + "</td>" +
-    '<td class="font-monospace small">' + zbEsc(d.ieee) + "<br>" + zbEsc(d.nwk) + "</td>" +
-    "<td>" + typ + zbPwrIcon(d) + "</td>" +
-    "<td>" + zbEsc(d.manuf || "") + "<br><small>" + zbEsc(d.model || "") + "</small>" + lib + "</td>" +
-    "<td>" + (d.lqi == null ? "—" : d.lqi) + "</td>" +
-    '<td class="zb-seen" data-ts="' + (d.lastSeen || 0) + '">' + (d.coord ? "—" : zbAgo(d.lastSeen)) + "</td>" +
-    '<td><span class="badge text-bg-' + (on ? "success" : "danger") + '">' + zbT("av." + (on ? "online" : "offline")) + "</span></td>" +
-    "<td>" + zbKeyVals(d) + "</td></tr>";
+// ---- controls (cards and detail): every input carries the full state key and the endpoint of its expose ----
+const zbPend = (d, ...k) => (k.some((x) => x && d.pend && d.pend[x]) ? " zc-pend" : "");
+const zbAt = (c, k) => ' data-key="' + zbEsc(k) + '" data-ep="' + c.ep + '"';
+function zbSwitch(d, c, k, label) {
+  return '<span class="form-check form-switch zc-sw' + zbPend(d, k) + '"><input class="form-check-input zb-set" type="checkbox" role="switch" aria-label="' + zbEsc(label) + '"' + zbAt(c, k) + (zbOn((d.state || {})[k]) ? " checked" : "") + "></span>";
+}
+function zbRange(d, c, k, o) {
+  const v = Math.max(o.min, Math.min(o.max, +(d.state || {})[k] || o.min));
+  return '<div class="zc-row' + zbPend(d, k) + '">' + zbI(o.i, "dim") + '<input type="range" class="zb-set zc-r ' + (o.c || "") + '" aria-label="' + zbEsc(zbKey(k)) + '"' + zbAt(c, k) + ' min="' + o.min + '" max="' + o.max + '" data-u="' + o.u +
+    '" value="' + v + '" style="--p:' + (((v - o.min) / (o.max - o.min || 1)) * 100).toFixed(1) + '%"><output>' + zbRangeText(o.u, v, o.max) + "</output></div>";
+}
+const zbRangeText = (u, v, max) => (u === "K" ? Math.round(1e4 / v) * 100 + " K" : u === "l" ? Math.max(1, Math.round((v / max) * 100)) + " %" : v + " %");
+const zbChan = (d, c) => (c.n ? zbKey(c.t + "_" + c.n) : zbKey(c.t));
+const zbLim = (d, k, a, b) => { const o = zbOpt(d, k); return { min: +(o.min ?? a), max: +(o.max ?? b) }; };
+
+function zbCtlHtml(d, c, quick) {
+  const st = d.state || {}, on = zbOn(st[c.on]);
+  let h = "";
+  if (/switch|light|lock/.test(c.t) && !quick)
+    h += '<div class="zc-row"><span class="zc-l">' + zbEsc(zbChan(d, c)) + "</span>" + (zbHas(st, c.on) ? '<span class="zc-dim">' + zbUi("v." + (c.t === "lock" ? (on ? "open" : "closed") : on ? "on" : "off")) + "</span>" : "") + zbSwitch(d, c, c.on, zbChan(d, c)) + "</div>";
+  if (c.lv) h += zbRange(d, c, c.lv, { ...zbLim(d, c.lv, 1, 254), i: "sun", u: "l" });
+  if (c.ct) h += zbRange(d, c, c.ct, { ...zbLim(d, c.ct, 153, 500), i: "climate", u: "K", c: "zc-ct" });
+  if (c.co) {
+    const v = Array.isArray(st[c.co]) ? st[c.co] : [255, 255, 255];
+    h += '<div class="zc-row' + zbPend(d, c.co) + '"><span class="zc-l">' + zbKey("color") + '</span><input type="color" class="zb-set zc-co" aria-label="' + zbKey("color") + '"' + zbAt(c, c.co) + ' value="#' + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("") + '"></div>';
+  }
+  if (c.t === "cover") {
+    const b = (v, i) => '<button type="button" class="zc-b zb-cmd" data-v="' + v + '"' + zbAt(c, c.cv) + ' title="' + zbUi("c." + v) + '" aria-label="' + zbUi("c." + v) + '">' + zbI(i) + "</button>";
+    h += '<div class="zc-row zc-bs' + zbPend(d, c.cv) + '">' + (c.n ? '<span class="zc-l">' + zbEsc(zbChan(d, c)) + "</span>" : "") + b("open", "up") + b("stop", "stop") + b("close", "down") + "</div>";
+    if (zbHas(st, c.pos)) h += zbRange(d, c, c.pos, { min: 0, max: 100, i: "cover", u: "%" });
+  }
+  if (c.t === "thermostat") {
+    const sp = st[c.set], b = (s, t) => '<button type="button" class="zc-b zb-step" data-v="' + s + '"' + zbAt(c, c.set) + ' aria-label="' + zbUi("c." + (s > 0 ? "warmer" : "cooler")) + '">' + t + "</button>";
+    const en = zbEnum(zbOpt(d, c.mode).enum) || ["off", "heat", "cool", "auto"], m = st[c.mode];
+    h += '<div class="zc-row zc-th"><span class="zc-big">' + zbRead(d, "temperature", st[c.cur]).t + "<small>°C</small>" + (st[c.run] ? '<i class="zc-heat" title="' + zbUi("c.running") + '"></i>' : "") + '</span><span class="zc-sp' + zbPend(d, c.set) + '">' +
+      b(-0.5, "−") + "<b>" + zbRead(d, "temperature", sp).t + "°</b>" + b(0.5, "+") + "</span></div>";
+    if (zbHas(st, c.mode) || zbOpt(d, c.mode).enum) h += '<div class="zc-row' + zbPend(d, c.mode) + '"><span class="zc-l">' + zbKey("systemMode") + "</span>" + zbSelect(d, c, c.mode, m && !en.includes(m) ? [m, ...en] : en) + "</div>";
+  }
+  return h;
+}
+function zbSelect(d, c, k, en) {
+  const v = (d.state || {})[k];
+  return '<select class="form-select form-select-sm w-auto zb-set"' + zbAt(c, k) + ' aria-label="' + zbEsc(zbKey(k)) + '">' + (en.some((o) => String(o) === String(v)) ? "" : '<option value="" selected disabled>—</option>') +
+    en.map((o) => '<option value="' + zbEsc(o) + '"' + (String(o) === String(v) ? " selected" : "") + ">" + zbEsc(zbRead(d, "", String(o)).t) + "</option>").join("") + "</select>";
+}
+function zbTile(d, s) {
+  const r = zbRead(d, s.k, (d.state || {})[s.k], s.o);
+  return '<div class="zc-t' + (r.a ? " bad" : "") + '" title="' + zbEsc(zbKey(s.k)) + '">' + zbI(ZB_KI[zbBase(s.k)] || "sensor", "dim") + "<span><b>" + zbEsc(r.t) + (r.u ? " <small>" + zbEsc(r.u) + "</small>" : "") + "</b><em>" + zbEsc(zbKey(s.k)) + "</em></span></div>";
+}
+
+// ---- cards ----
+function zbBat(d) {
+  const st = d.state || {}, b = st.battery, low = st.batteryLow === true || (typeof b === "number" && b < 15);
+  if (d.power !== "battery" && !zbHas(st, "battery") && !zbHas(st, "batteryLow")) return "";
+  const n = typeof b === "number" ? Math.round(b) : null;
+  return '<span class="zc-bat' + (low ? " bad" : "") + '" title="' + zbEsc(n != null ? zbT("dev.pwrBattery", { n }) : zbT("dev.battery")) + '"><svg viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="3"/><path d="M24.5 5v4"/>' +
+    (n != null || low ? '<rect class="f" x="3.5" y="3.5" height="7" rx="1" width="' + (16 * Math.max(6, Math.min(100, n ?? 8)) / 100).toFixed(1) + '"/>' : "") + "</svg>" + (n != null ? n + "%" : "") + "</span>";
+}
+function zbSig(d) {
+  const q = d.lqi || 0, n = q >= 150 ? 4 : q >= 100 ? 3 : q >= 50 ? 2 : q > 0 ? 1 : 0;
+  return '<span class="zc-sig s' + n + '" title="LQI ' + q + ' / 255"><i></i><i></i><i></i><i></i> ' + (q || "—") + "</span>";
+}
+const zbName = (d) => d.name || d.model || d.ieee;
+const zbSub = (d) => (d.desc && d.desc.text) || [/^_T/.test(d.manuf || "") ? "Tuya" : d.manuf, d.model].filter(Boolean).join(" ") || zbUi("unknown");
+const zbPicHtml = (d, k) => { const n = zbPicName(d); return '<span class="zc-pic" data-keep="' + k + "|" + zbEsc(n) + '" data-img="' + zbEsc(n) + '">' + zbI(k) + "</span>"; };
+const ZB_IV = ["new", "nodeDesc", "activeEp", "simpleDesc", "basic", "library", "bindReport", "done"];
+
+function zbCardHtml(d) {
+  const m = (d.m = zbModel(d)), off = d.online === false, one = m.ctl.filter((c) => /switch|light|lock/.test(c.t)), q = one.length === 1 ? one[0] : null;
+  const isOn = m.ctl.some((c) => /switch|light/.test(c.t) && zbOn((d.state || {})[c.on])), iv = d.interview && d.interview !== "done";
+  let b = "";
+  if (d.interview === "failed") b = '<div class="zc-note bad">' + zbUi("ivFail") + '</div><button type="button" class="btn btn-sm btn-outline-primary zb-retry">' + zbUi("retry") + "</button>";
+  else if (iv) {
+    const i = Math.max(0, ZB_IV.indexOf(d.interview)) + 1;
+    b = '<div class="zc-note">' + zbUi("iv", { n: i, t: ZB_IV.length }) + '</div><div class="progress" style="height:4px"><div class="progress-bar" style="width:' + (i / ZB_IV.length) * 100 + '%"></div></div>';
+  } else if (!d.hyd && !d.state) b = '<div class="zc-sk"></div><div class="zc-sk w"></div>';
+  else {
+    b = m.ctl.map((c) => zbCtlHtml(d, c, c === q)).join("");
+    const st = d.state || {}, s = m.sens.filter((x) => !/^battery/.test(x.k) && zbHas(st, x.k) && !(d.power === "battery" && zbBase(x.k) === "voltage") && !(/^(tamper|fault|alarm|sos)/.test(x.k) && !zbOn(st[x.k])));
+    const n = m.ctl.length ? 3 : 4, show = s.slice(0, s.length === n + 1 ? n + 1 : n);
+    if (show.length) b += '<div class="zc-ts">' + show.map((x) => zbTile(d, x)).join("") + "</div>";
+    if (s.length > show.length) b += '<div class="zc-more">' + zbUi("more", { n: s.length - show.length }) + "</div>";
+    if (!b && !q) b = '<div class="zc-note">' + zbUi(m.sens.length ? "wait" : m.kind === "router" ? "repeater" : "noVal") + "</div>";
+  }
+  return '<div class="zc' + (off ? " off" : "") + (isOn ? " on" : "") + '" data-ieee="' + zbEsc(d.ieee) + '"><div class="zc-h">' + zbPicHtml(d, m.kind) + '<div class="zc-n"><button type="button" class="zc-name zb-open">' + zbEsc(zbName(d)) +
+    '</button><div class="zc-sub">' + zbEsc(zbSub(d)) + "</div></div>" + (off ? '<span class="zc-off">' + zbT("av.offline") + "</span>" : "") + (q && !iv && d.state ? zbSwitch(d, q, q.on, zbName(d)) : "") + '</div><div class="zc-body">' + b +
+    '</div><div class="zc-f"><span class="zc-seen" data-ts="' + (d.lastSeen || 0) + '">' + zbAgo(d.lastSeen) + "</span>" + zbBat(d) + zbSig(d) + "</div></div>";
+}
+
+// new HTML into the existing nodes: keeps focus, running animations, pictures and the slider under the finger
+function zbMorph(a, b) {
+  if (a.nodeName !== b.nodeName) return void a.replaceWith(b);
+  if (a.nodeType === 3) return void (a.data !== b.data && (a.data = b.data));
+  if (a.dataset && a.dataset.keep && a.dataset.keep === b.dataset.keep) return;
+  if (a.type === "range" && Date.now() - ZB.drag < 2500 && a === ZB.dragEl) return;
+  for (const t of [...a.attributes]) if (!b.hasAttribute(t.name) && t.name !== "open" && t.name !== "disabled") a.removeAttribute(t.name);
+  for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value);
+  const x = [...a.childNodes], y = [...b.childNodes];
+  y.forEach((n, i) => (x[i] ? zbMorph(x[i], n) : a.appendChild(n)));
+  x.slice(y.length).forEach((n) => n.remove());
+  if (a.type === "checkbox") a.checked = b.checked;
+  else if (/^(INPUT|SELECT)$/.test(a.nodeName) && (a !== document.activeElement || a.nodeName === "SELECT" || a.type === "range")) a.value = b.value;
+}
+function zbSetHtml(el, h) {
+  if (!el || el._h === h) return;
+  const t = document.createElement(el.nodeName);
+  t.innerHTML = h;
+  const x = [...el.childNodes], y = [...t.childNodes];
+  y.forEach((n, i) => (x[i] ? zbMorph(x[i], n) : el.appendChild(n)));
+  x.slice(y.length).forEach((n) => n.remove());
+  el._h = h;
+  zbPicFill(el);
+}
+
+function zbRows() {
+  const q = ($("#zbSearch").val() || "").trim().toLowerCase(), f = ZB.cat, s = $("#zbSort").val() || "name", n = (d) => zbName(d);
+  return [...ZB.devs.values()].filter((d) => (!f || (f === "offline" ? d.online === false : f === "battery" ? zbLow(d) : zbCat((d.m || (d.m = zbModel(d))).kind) === f)) &&
+    (!q || [d.name, d.ieee, d.nwk, d.manuf, d.model, d.type, (d.desc || {}).text].some((x) => String(x || "").toLowerCase().includes(q))))
+    .sort((a, b) => (s === "seen" ? (b.lastSeen || 0) - (a.lastSeen || 0) : s === "lqi" ? (a.lqi || 0) - (b.lqi || 0) : s === "kind" ? (a.m || zbModel(a)).kind.localeCompare((b.m || zbModel(b)).kind) : 0) ||
+      n(a).localeCompare(n(b), undefined, { numeric: true }));
+}
+const zbLow = (d) => { const s = d.state || {}; return s.batteryLow === true || (typeof s.battery === "number" && s.battery < 15); };
+
+function zbChips() {
+  const c = {}, add = (k) => (c[k] = (c[k] || 0) + 1);
+  ZB.devs.forEach((d) => {
+    if (d.hyd || d.state) add(zbCat((d.m || zbModel(d)).kind));
+    if (d.online === false) add("offline");
+    if (zbLow(d)) add("battery");
+  });
+  if (ZB.cat && !c[ZB.cat]) ZB.cat = "";
+  zbSetHtml(document.getElementById("zbChips"), [""].concat(["light", "power", "cover", "climate", "sensor", "remote", "other", "offline", "battery"].filter((k) => c[k]))
+    .map((k) => '<button type="button" class="zc-chip' + (k === ZB.cat ? " on" : "") + (k === "offline" || k === "battery" ? " bad" : "") + '" data-cat="' + k + '" aria-pressed="' + (k === ZB.cat) + '">' + zbUi("cat." + (k || "all")) + " <b>" + (k ? c[k] : ZB.devs.size) + "</b></button>").join(""));
+  const off = c.offline || 0;
+  $("#zbSummary").text(zbUi("sum", { n: ZB.devs.size }) + (off ? " · " + zbUi("sumOff", { n: off }) : ""));
 }
 
 function zbRender() {
-  const tb = document.getElementById("zbDevList");
-  if (!tb) return;
-  const sp = zbT("f.search");
-  if (sp !== "f.search" && !sp.startsWith("p.zb")) $("#zbSearch").attr("placeholder", sp); // after i18next is ready
-  const rows = zbRows();
-  let h = rows.map(zbRowHtml).join("");
-  if (!ZB.devs.size) h += '<tr><td colspan="8" class="text-body-secondary">' + zbT("dev.empty") + "</td></tr>";
-  const keep = ZB.open && rows.some((r) => r.ieee === ZB.open) ? document.getElementById("zbDetail") : null;
-  tb.innerHTML = h;
-  $(".zb-devs th[data-sort]").each((_, th) => $(th).toggleClass("zb-sorted", th.dataset.sort === ZB.sort.k).attr("data-dir", ZB.sort.dir));
-  if (keep) $(tb).find('tr[data-ieee="' + ZB.open + '"]').after(keep);
-  else if (ZB.open) zbDetailOpen(ZB.open);
+  const g = document.getElementById("zbGrid");
+  if (!g) return;
+  zbChips();
+  $("#zbSearch").attr("placeholder", zbT("f.search"));
+  const st = (ZB.status || {}).state, rows = zbRows(), msg = document.getElementById("zbEmpty");
+  const h = ZB.devs.size ? (rows.length ? "" : "<p>" + zbUi("noMatch") + "</p>") : !ZB.listAt ? "" :
+    zbI("net") + "<h5>" + zbUi("empty") + "</h5><p>" + zbUi("emptyT") + '</p><button type="button" class="btn btn-primary" id="zbEmptyPj"' + (st === "up" ? "" : " disabled") + ">" + zbT(zbPermitLeft() ? "pj.stop" : "pj.btn") + "</button>";
+  zbSetHtml(msg, h);
+  msg.hidden = !h;
+  $(".zc-tools").prop("hidden", !ZB.devs.size);
+  if (!ZB.listAt && !ZB.devs.size) return void (g.innerHTML = ZB.status ? '<div class="zc"><div class="zc-sk"></div><div class="zc-sk w"></div><div class="zc-sk"></div></div>'.repeat(3) : "");
+  const old = {};
+  [...g.children].forEach((e) => (e.dataset.ieee ? (old[e.dataset.ieee] = e) : e.remove()));
+  let at = g.firstElementChild;
+  rows.forEach((d) => {
+    let e = old[d.ieee];
+    delete old[d.ieee];
+    if (!e) {
+      e = document.createElement("div");
+      e.className = "zc-w";
+      e.dataset.ieee = d.ieee;
+      if (ZB.io) ZB.io.observe(e);
+    }
+    if (e === at) at = at.nextElementSibling;
+    else g.insertBefore(e, at);
+    zbSetHtml(e, zbCardHtml(d));
+  });
+  Object.values(old).forEach((e) => (ZB.io && ZB.io.unobserve(e), e.remove()));
+}
+
+function zbUpdate(d) {
+  const e = [...(document.getElementById("zbGrid") || { children: [] }).children].find((x) => x.dataset.ieee === d.ieee);
+  if (e) zbSetHtml(e, zbCardHtml(d));
+  else d.m = zbModel(d);
+  if (ZB.open === d.ieee) zbDlgLive(d);
+  clearTimeout(ZB.chipT);
+  ZB.chipT = setTimeout(() => ZB.live && zbChips(), 300);
 }
 
 async function zbLoadDevices() {
   try {
-    const r = await zbFetch("devices");
-    const seen = new Set();
+    const r = await zbFetch("devices"), seen = new Set();
     (r.devices || []).forEach((d) => {
       seen.add(d.ieee);
-      ZB.devs.set(d.ieee, { ...(ZB.devs.get(d.ieee) || {}), ...d });
+      const c = ZB.devs.get(d.ieee);
+      ZB.devs.set(d.ieee, Object.assign(c || {}, d, { hyd: c && c.hyd && c.lib === d.lib && c.interview === d.interview }));
     });
     [...ZB.devs.keys()].forEach((k) => !seen.has(k) && ZB.devs.delete(k));
     ZB.listAt = Date.now();
     zbRender();
-    // values for the "key values" column: device details of the first devices, the rest by SSE
-    for (const d of [...ZB.devs.values()].filter((x) => !x.state).slice(0, 30)) {
-      if (!ZB.live) break;
-      try {
-        Object.assign(d, await zbFetch("device?ieee=" + d.ieee));
-      } catch {
-        /* next time */
-      }
-    }
-    zbRender();
+    zbHydrate();
   } catch (e) {
-    if (e.status !== 409) console.warn("zigbee:", e.message);
+    if (e.status !== 409 && e.status !== 404 && ZB.live) (clearTimeout(ZB.lt), (ZB.lt = setTimeout(() => ZB.live && zbLoadDevices(), 5000)));
   }
 }
 
-function zbMsg(text) {
-  $("#zbDevMsg").text(text);
+// exposes and values: one request at a time (small gateways), cards in view first
+async function zbHydrate() {
+  if (ZB.hy) return;
+  ZB.hy = true;
+  for (let fails = 0; ZB.live && fails < 3; ) {
+    const todo = [...ZB.devs.values()].filter((d) => !d.hyd && (d.interview === "done" || d.interview === "failed" || !d.interview) && (d.try || 0) < 3);
+    const d = todo.find((x) => ZB.vis.has(x.ieee)) || todo[0];
+    if (!d) break;
+    try {
+      d.try = (d.try || 0) + 1;
+      zbTake(d, await zbFetch("device?ieee=" + d.ieee));
+      fails = 0;
+      zbUpdate(d);
+    } catch {
+      fails++;
+    }
+    await new Promise((r) => setTimeout(r, fails ? 2000 : ZB.vis.has(d.ieee) ? 0 : 120));
+  }
+  ZB.hy = false;
+  if (ZB.live) zbChips();
+}
+// device answer -> list entry; values just sent and not confirmed yet stay
+function zbTake(d, full) {
+  Object.assign(d, full, { hyd: true, try: 0 });
+  d.state = d.state || {};
+  for (const k in d.pend || {}) if (d.pend[k].want !== undefined) d.state[k] = d.pend[k].want;
 }
 
-// ---- expanded row: tabs Data / Binds / Reporting / Endpoints / Actions / Diagnostics ----
-const ZB_DTABS = ["data", "attrs", "binds", "reporting", "endpoints", "groups", "options", "actions", "diag"];
+function zbMsg(text, bad) {
+  const dl = document.getElementById("zbDlg"), old = document.getElementById("zbSnack");
+  if (old) old.remove();
+  $('<div id="zbSnack" role="status" class="zc-snack' + (bad ? " bad" : "") + '"></div>').text(text).appendTo(dl && dl.open ? dl : "#main");
+  clearTimeout(ZB.snT);
+  ZB.snT = setTimeout(() => $("#zbSnack").remove(), bad ? 7000 : 4000);
+}
 
+// ---- commands: shown at once, confirmed by zb_state; without a report the state of the gateway is read back ----
+async function zbSend(d, ep, k, v, show = true) {
+  const old = (d.state = d.state || {})[k], p = { want: show ? v : undefined };
+  (d.pend = d.pend || {})[k] = p;
+  if (show) d.state[k] = v;
+  zbUpdate(d);
+  try {
+    await zbFetch("device/set", { ieee: d.ieee, ep: +ep || 1, values: { [k]: v } });
+    setTimeout(() => zbConfirm(d, k, p), 7000); // the gateway repeats the command after 3 s
+  } catch (e) {
+    if (d.pend[k] === p) {
+      delete d.pend[k];
+      if (show) old === undefined ? delete d.state[k] : (d.state[k] = old);
+    }
+    zbUpdate(d);
+    zbError(e);
+  }
+}
+async function zbConfirm(d, k, p) {
+  if (!ZB.live || !d.pend || d.pend[k] !== p) return;
+  try {
+    const f = await zbFetch("device?ieee=" + d.ieee), g = (f.state || {})[k];
+    if (d.pend[k] !== p) return;
+    delete d.pend[k];
+    zbTake(d, f);
+    const same = p.want === undefined || Array.isArray(p.want) || (typeof g === "number" ? Math.abs(g - p.want) <= Math.max(1, Math.abs(p.want) * 0.03) : String(g) === String(p.want));
+    if (!same) zbMsg(zbUi("noAck", { n: zbName(d) }), true);
+  } catch {
+    delete d.pend[k];
+  }
+  zbUpdate(d);
+}
+const zbDevOf = (el) => ZB.devs.get((el.closest("[data-ieee]") || { dataset: {} }).dataset.ieee);
+
+function zbSetChange(e) {
+  const el = e.target;
+  if (!el.classList.contains("zb-set")) return;
+  const d = zbDevOf(el), k = el.dataset.key;
+  if (!d) return;
+  ZB.dragEl = null;
+  const cur = (d.state || {})[k];
+  let v = el.value;
+  if (el.type === "checkbox") v = typeof cur === "boolean" || (cur === undefined && zbBase(k) !== "status") ? el.checked : el.checked ? "on" : "off";
+  else if (el.type === "color") v = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
+  else if (el.type === "range" || el.type === "number") {
+    if (v === "" || !el.checkValidity()) return void (el.reportValidity && el.reportValidity());
+    v = +v;
+  }
+  zbSend(d, el.dataset.ep, k, v);
+}
+function zbInput(e) {
+  const el = e.target;
+  if (el.type !== "range" || !el.classList.contains("zb-set")) return;
+  ZB.drag = Date.now();
+  ZB.dragEl = el;
+  el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min || 1)) * 100 + "%");
+  el.nextElementSibling.textContent = zbRangeText(el.dataset.u, +el.value, +el.max);
+}
+// buttons of a card or of the detail; true = handled
+function zbCmdClick(e) {
+  const t = e.target.closest("button"), d = t && zbDevOf(t);
+  if (!d) return false;
+  const k = t.dataset.key;
+  if (t.classList.contains("zb-cmd")) zbSend(d, t.dataset.ep, k, t.dataset.v, false);
+  else if (t.classList.contains("zb-step")) {
+    const o = zbLim(d, k, 5, 35), v = Math.max(o.min, Math.min(o.max, (+(d.state || {})[k] || 20) + +t.dataset.v)), ep = t.dataset.ep;
+    (d.pend = d.pend || {})[k] = { want: v };
+    (d.state = d.state || {})[k] = v;
+    zbUpdate(d);
+    clearTimeout(d.spT);
+    d.spT = setTimeout(() => zbSend(d, ep, k, v), 700); // several taps = one command
+  } else if (t.classList.contains("zb-retry")) zbFetch("device/reinterview", { ieee: d.ieee }).then(() => zbMsg(zbT("dev.reinterviewing", { n: zbName(d) }))).catch(zbError);
+  else return false;
+  return true;
+}
+
+// ---- device detail: <dialog>, tabs State / Settings / Device / Advanced (the expert tabs) ----
+const ZB_ADV = ["groups", "binds", "reporting", "endpoints", "attrs", "options", "diag"];
 function zbDetailOpen(ieee) {
-  $("#zbDetail").remove();
+  const dl = document.getElementById("zbDlg"), coord = ieee === "coord";
+  if (!coord && !ZB.devs.has(ieee)) return;
   ZB.open = ieee;
-  const tr = $('#zbDevList tr[data-ieee="' + ieee + '"]');
-  if (!tr.length) return;
-  $("#zbDevList tr").removeClass("table-active");
-  tr.addClass("table-active");
-  const d = ieee === (ZB.status || {}).ieee ? zbCoordRow() : ZB.devs.get(ieee);
-  const tabs = d.coord ? ["data", "diag"] : ZB_DTABS;
-  if (!tabs.includes(ZB.tab)) ZB.tab = "data";
-  tr.after('<tr id="zbDetail"><td colspan="8" class="bg-body-tertiary"><ul class="nav nav-pills nav-sm mb-2">' +
-    tabs.map((t) => '<li class="nav-item"><button class="nav-link py-1' + (t === ZB.tab ? " active" : "") + '" data-dtab="' + t + '">' + zbT("d.tab." + t) + "</button></li>").join("") +
-    '</ul><div id="zbDetailBody"></div></td></tr>');
-  zbDetailTab(d);
+  ZB.tab = coord ? "coord" : "state";
+  dl.dataset.ieee = coord ? "" : ieee;
+  zbDlgHead();
+  if (!dl.open) dl.showModal();
+  document.body.style.overflow = "hidden";
+  zbDetailTab(coord ? zbCoordRow() : ZB.devs.get(ieee));
+}
+function zbDetailClose() {
+  const dl = document.getElementById("zbDlg");
+  ZB.open = null;
+  document.body.style.overflow = "";
+  if (dl && dl.open) dl.close();
+}
+function zbDlgHead() {
+  const c = ZB.open === "coord", d = c ? zbCoordRow() : ZB.devs.get(ZB.open);
+  if (!d) return;
+  const adv = ZB_ADV.includes(ZB.tab), b = (t, on, x = "") => '<button type="button" class="' + (x || "zd-tab") + (on ? " on" : "") + '" data-dtab="' + t + '" aria-selected="' + on + '" role="tab">' + zbT("d.tab." + t, { defaultValue: "" }) + "</button>";
+  const u = (t, on) => '<button type="button" class="zd-tab' + (on ? " on" : "") + '" data-dtab="' + t + '" aria-selected="' + on + '" role="tab">' + zbUi("tab." + t) + "</button>";
+  zbSetHtml(document.getElementById("zbDlgHead"), '<div class="zd-h">' + zbPicHtml(d, c ? "net" : (d.m || zbModel(d)).kind) + '<div class="zc-n"><h5>' + zbEsc(zbName(d)) + '</h5><div class="zc-sub">' + zbEsc(zbSub(d)) + "</div>" +
+    (c ? "" : '<div class="zc-f"><span class="zc-seen" data-ts="' + (d.lastSeen || 0) + '">' + zbAgo(d.lastSeen) + "</span>" + (d.online === false ? '<span class="zc-off">' + zbT("av.offline") + "</span>" : "") + zbBat(d) + zbSig(d) + "</div>") +
+    '</div><button type="button" class="zc-b zd-x" aria-label="' + zbUi("close") + '">' + zbI("x") + '</button></div><div class="zd-tabs" role="tablist">' + (c ? u("coord", ZB.tab === "coord") + u("raw", ZB.tab === "raw") :
+      u("state", ZB.tab === "state") + ((d.m || {}).cfg || []).slice(0, 1).map(() => u("config", ZB.tab === "config")).join("") + u("device", ZB.tab === "device") + u("adv", adv)) + "</div>" +
+    (adv ? '<div class="zd-tabs zd-sub" role="tablist">' + ZB_ADV.map((t) => b(t, t === ZB.tab, "zc-chip")).join("") + "</div>" : ""));
+}
+
+// tabs that follow the live state
+function zbDlgLive(d) {
+  zbDlgHead();
+  const f = { state: zbStateHtml, config: zbConfigHtml }[ZB.tab];
+  if (f) zbSetHtml(document.getElementById("zbDetailBody"), f(d));
+}
+function zbStateHtml(d) {
+  const m = d.m || zbModel(d), st = d.state || {}, all = m.sens.filter((s) => zbHas(st, s.k) || (d.exposes || []).length);
+  const keys = [...new Set([...(d.exposes || []).map((e) => e.key || e.name).filter((k) => zbHas(st, k)), ...Object.keys(st)])];
+  return (m.ctl.length ? '<div class="zd-ctl">' + m.ctl.map((c) => zbCtlHtml(d, c)).join("") + "</div>" : "") +
+    (all.length ? '<div class="zc-ts zd-ts">' + all.map((s) => zbTile(d, s)).join("") + "</div>" : m.ctl.length ? "" : '<p class="zc-note">' + zbT("det.noExp") + "</p>") +
+    (keys.length ? "<details><summary>" + zbUi("raw") + '</summary><table class="table table-sm mb-0"><tbody>' + keys.map((k) => "<tr><td>" + zbEsc(k) + "</td><td>" + zbEsc(zbVal(st[k])) + "</td></tr>").join("") + "</tbody></table></details>" : "");
+}
+function zbConfigHtml(d) {
+  const st = d.state || {};
+  return '<div class="zd-cfg">' + (d.m || zbModel(d)).cfg.map((c) => {
+    const o = c.o, k = c.k, v = st[k], en = zbEnum(o.enum);
+    let h;
+    if (o.type === "button") h = '<button type="button" class="btn btn-sm btn-outline-primary zb-cmd" data-v="' + zbEsc((en || [true])[0]) + '"' + zbAt(c, k) + ">" + zbUi("run") + "</button>";
+    else if (en && o.type !== "toggle") h = zbSelect(d, c, k, en);
+    else if (o.type === "toggle") h = zbSwitch(d, c, k, zbKey(k));
+    else if (o.type === "number") h = '<input class="form-control form-control-sm zb-set" type="number" step="' + zbEsc(o.step ?? "any") + '"' + zbAt(c, k) + (zbHas(o, "min") ? ' min="' + zbEsc(o.min) + '"' : "") + (zbHas(o, "max") ? ' max="' + zbEsc(o.max) + '"' : "") + ' value="' + zbEsc(v ?? "") + '" aria-label="' + zbEsc(zbKey(k)) + '"><small>' + zbEsc(o.unit || "") + "</small>";
+    else h = '<input class="form-control form-control-sm zb-set" type="text"' + zbAt(c, k) + ' value="' + zbEsc(v ?? "") + '" aria-label="' + zbEsc(zbKey(k)) + '">';
+    const lim = o.type === "number" && zbHas(o, "min") && zbHas(o, "max") ? "<em>" + zbEsc(o.min + " … " + o.max) + "</em>" : "";
+    return '<div class="zc-row' + zbPend(d, k) + '"><span class="zc-l">' + zbEsc(zbKey(k)) + lim + "</span>" + h + "</div>";
+  }).join("") + '</div><p class="zc-note">' + zbUi(d.power === "battery" ? "cfgSleep" : "cfgNote") + "</p>";
+}
+function zbDeviceHtml(d) {
+  return '<label class="form-label small mb-1" for="zbRename">' + zbT("dev.name") + '</label><div class="d-flex gap-2 mb-3"><input class="form-control" id="zbRename" maxlength="47" value="' + zbEsc(d.name) + '"><button type="button" class="btn btn-outline-primary zb-act" data-act="rename">' + zbT("dev.rename") + "</button></div>" +
+    zbKv([[zbT("d.lib"), zbEsc(zbT("dev.lib." + (d.lib || "none"))) + (d.desc ? "<br>" + zbEsc(d.desc.text) + " <code>" + zbEsc(d.desc.hash) + "</code>" : "")], [zbUi("maker"), zbEsc(d.manuf || "—")], [zbT("dev.model"), zbEsc(d.model || "—")],
+      ["IEEE", "<code>" + zbEsc(d.ieee) + "</code>"], ["NWK", "<code>" + zbEsc(d.nwk) + "</code>"], [zbT("dev.type"), zbEsc(zbT("dev." + (d.type === "router" ? "router" : "end")))], [zbT("d.power"), zbEsc(zbT("dev." + d.power, { defaultValue: d.power || "—" }))],
+      ["FW", zbEsc(d.fw || "—")], [zbT("d.interview"), zbEsc(zbT("dev.iv." + d.interview, { defaultValue: d.interview }))], ...(d.warnings || []).map((w) => ["⚠", zbEsc(w)])]) +
+    '<div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm btn-outline-secondary zb-act" data-act="reinterview">' + zbT("dev.reinterview") + '</button><button type="button" class="btn btn-sm btn-outline-danger zb-act" data-act="remove">' + zbT("dev.remove") +
+    '</button><button type="button" class="btn btn-sm btn-danger zb-act" data-act="force">' + zbT("d.forceRemove") + '</button></div><p class="zc-note mt-2">' + zbT("d.actHint") + "</p>";
 }
 
 async function zbDetailTab(d) {
-  const body = $("#zbDetailBody").html('<div class="text-body-secondary">…</div>');
-  const t = ZB.tab;
+  const t = ZB.tab, el = document.getElementById("zbDetailBody"), key = ZB.open + t, put = (h) => ZB.live && ZB.open + ZB.tab === key && ((el._h = null), $(el).html(h));
+  zbDlgHead();
   try {
-    if (d.coord) return body.html(t === "data" ? zbCoordHtml() : "<pre class='small mb-0'>" + zbEsc(JSON.stringify(ZB.status, null, 1)) + "</pre>");
+    if (d.coord) return put(t === "coord" ? zbCoordHtml() : "<pre class='small mb-0'>" + zbEsc(JSON.stringify(ZB.status, null, 1)) + "</pre>");
+    if (t === "state" || t === "config") {
+      put("");
+      zbDlgLive(d);
+    } else put('<div class="zc-sk"></div><div class="zc-sk w"></div>');
     const full = await zbFetch("device?ieee=" + d.ieee);
-    Object.assign(d, full);
-    if (t === "data") body.html(zbDataHtml(d));
-    else if (t === "endpoints") body.html(zbEpHtml(d));
-    else if (t === "actions") body.html(zbActionsHtml(d));
-    else if (t === "options") body.html(zbOptionsHtml(d));
-    else if (t === "groups") body.html(zbDevGroupsHtml(d, await zbGroupsLoad()));
-    else {
+    zbTake(d, full);
+    zbUpdate(d);
+    if (t === "device") put(zbDeviceHtml(d));
+    else if (t === "endpoints") put(zbEpHtml(d));
+    else if (t === "options") put(zbOptionsHtml(d));
+    else if (t === "groups") put(zbDevGroupsHtml(d, await zbGroupsLoad()));
+    else if (t !== "state" && t !== "config") {
       const g = await zbFetch("diag?ieee=" + d.ieee);
-      if (t === "binds") body.html(zbBindsHtml(d, g));
-      else if (t === "reporting") body.html(zbRepHtml(d, g));
-      else if (t === "attrs") body.html(zbAttrsHtml(d, g));
-      else body.html("<pre class='small mb-0' style='max-height:400px'>" + zbEsc(JSON.stringify({ device: full, diag: g }, null, 1)) + "</pre>");
+      put(t === "binds" ? zbBindsHtml(d, g) : t === "reporting" ? zbRepHtml(d, g) : t === "attrs" ? zbAttrsHtml(d, g) : "<pre class='small mb-0'>" + zbEsc(JSON.stringify({ device: full, diag: g }, null, 1)) + "</pre>");
     }
   } catch (e) {
-    body.html('<div class="text-danger">' + zbEsc(e.message) + "</div>");
+    if (t !== "state" && t !== "config") put('<div class="text-danger">' + zbEsc(zbT("err." + e.message, { defaultValue: e.message })) + "</div>");
   }
 }
 
@@ -328,33 +737,6 @@ function zbCoordHtml() {
     [zbT("st.net"), zbEsc(s.channel + " / " + s.panId)], [zbT("st.extPan"), zbEsc(s.extPanId)], [zbT("st.lib"), zbEsc(JSON.stringify(s.lib || {}))],
     [zbT("st.tr"), zbEsc(tr.type || "—")], [zbT("st.trb"), "↓ " + kb(tr.rx) + " kB · ↑ " + kb(tr.tx) + " kB"],
     [zbT("st.trc"), zbT("st.trcn", { n: tr.connects ?? "—" }) + " · " + zbT("st.tren", { n: tr.errors ?? "—" })]]);
-}
-
-function zbCtl(d, key, e) {
-  const v = (d.state || {})[key];
-  const acc = e && e.type;
-  if (key === "status" || /^status_\d+$/.test(key))
-    return '<div class="form-check form-switch m-0"><input class="form-check-input zb-set" type="checkbox" data-key="' + key + '"' + (v === "on" ? " checked" : "") + "></div>";
-  if (e && Array.isArray(e.enum))
-    return '<select class="form-select form-select-sm w-auto zb-set" data-key="' + key + '">' + e.enum.map((o) => "<option" + (o === v ? " selected" : "") + ">" + zbEsc(o) + "</option>").join("") + "</select>";
-  if (acc === "number" || /level|colorTemperature/.test(key))
-    return '<input class="form-control form-control-sm w-auto zb-set" type="number" data-key="' + key + '" value="' + zbEsc(v ?? "") + '"' + (e && e.min != null ? ' min="' + e.min + '"' : "") + (e && e.max != null ? ' max="' + e.max + '"' : "") + ">";
-  return "";
-}
-
-function zbDataHtml(d) {
-  const st = d.state || {}, ex = d.exposes || [];
-  // composite exposes (light/cover/thermostat) live in their sub-keys (status_1, level, ...): no own row
-  const keys = [...new Set([...ex.filter((e) => st[e.key || e.name] !== undefined || !/^(light|cover|thermostat)$/.test(e.type)).map((e) => e.key || e.name), ...Object.keys(st)])];
-  const rows = keys.map((k) => {
-    const e = ex.find((x) => (x.key || x.name) === k);
-    return "<tr><td>" + zbEsc(k) + "</td><td class='zb-v' data-key='" + zbEsc(k) + "'>" + zbEsc(zbFmt(d, k, st[k])) + "</td><td>" + zbCtl(d, k, e) + "</td></tr>";
-  });
-  const info = zbKv([[zbT("d.interview"), zbEsc(zbT("dev.iv." + d.interview, { defaultValue: d.interview }))],
-    [zbT("d.lib"), zbEsc(zbT("dev.lib." + (d.lib || "none"))) + (d.desc ? " · " + zbEsc(d.desc.vendor + " · " + d.desc.text) + " <code>" + zbEsc(d.desc.hash) + "</code>" : "")],
-    [zbT("d.power"), zbEsc(d.power)], ["FW", zbEsc(d.fw || "—")], [zbT("d.options"), "<code>" + zbEsc(JSON.stringify(d.options || {})) + "</code>"]]);
-  return '<div class="row"><div class="col-lg-7"><table class="table table-sm mb-2"><thead><tr><th>' + zbT("det.exp") + "</th><th>" + zbT("det.val") +
-    "</th><th></th></tr></thead><tbody>" + (rows.join("") || "<tr><td colspan=3>" + zbT("det.noExp") + "</td></tr>") + "</tbody></table></div><div class='col-lg-5'>" + info + "</div></div>";
 }
 
 function zbEpHtml(d) {
@@ -430,15 +812,6 @@ function zbAttrsHtml(d, g) {
     (rows.join("") || "<tr><td colspan=5>" + zbT("d.notRead") + "</td></tr>") + "</tbody></table>";
 }
 
-function zbActionsHtml(d) {
-  return "<div class='d-flex flex-wrap gap-2 align-items-center'><input class='form-control form-control-sm w-auto' id='zbRename' maxlength='47' value='" + zbEsc(d.name) + "'>" +
-    "<button class='btn btn-sm btn-outline-primary zb-act' data-act='rename'>" + zbT("dev.rename") + "</button>" +
-    "<button class='btn btn-sm btn-outline-secondary zb-act' data-act='reinterview'>" + zbT("dev.reinterview") + "</button>" +
-    "<button class='btn btn-sm btn-outline-danger zb-act' data-act='remove'>" + zbT("dev.remove") + "</button>" +
-    "<button class='btn btn-sm btn-danger zb-act' data-act='force'>" + zbT("d.forceRemove") + "</button></div>" +
-    "<div class='small text-body-secondary mt-2'>" + zbT("d.actHint") + "</div>";
-}
-
 // ---- Options tab: user device options (homed options.json), merged on the device; removed keys are sent as null ----
 function zbOptionsHtml(d) {
   const o = d.options || {};
@@ -466,27 +839,30 @@ async function zbOptionsSave(d) {
 }
 
 async function zbDetailClick(e) {
+  if (e.target.id === "zbDlg") return zbDetailClose(); // backdrop
   const t = $(e.target).closest("button");
   if (!t.length) return;
+  if (t.hasClass("zd-x")) return zbDetailClose();
   const d = ZB.devs.get(ZB.open);
-  if (t.data("dtab")) {
-    ZB.tab = t.data("dtab");
-    $("#zbDetail .nav-link").removeClass("active");
-    t.addClass("active");
+  const tab = t[0].dataset.dtab; // not .data(): jQuery caches it and the tab buttons are reused
+  if (tab) {
+    ZB.tab = tab === "adv" ? ZB.adv || ZB_ADV[0] : tab;
+    if (ZB_ADV.includes(ZB.tab)) ZB.adv = ZB.tab;
     return zbDetailTab(d || zbCoordRow());
   }
-  if (!d) return;
+  if (!d || zbCmdClick(e)) return;
+  const at = ZB.tab;
   try {
     if (t.hasClass("zb-aread")) {
       const b = { ieee: d.ieee, op: "attrs" };
       if (t.data("ep") != null) (b.ep = +t.data("ep")), (b.cluster = +t.data("cluster"));
       await zbFetch("device/diag", b);
       t.prop("disabled", true).text("…");
-      setTimeout(() => ZB.open === d.ieee && zbDetailTab(d), 3500);
+      setTimeout(() => ZB.open === d.ieee && ZB.tab === at && zbDetailTab(d), 3500);
     } else if (t.hasClass("zb-diag")) {
       await zbFetch("device/diag", { ieee: d.ieee, op: t.data("op") });
       t.prop("disabled", true).text("…");
-      setTimeout(() => ZB.open === d.ieee && zbDetailTab(d), 3500);
+      setTimeout(() => ZB.open === d.ieee && ZB.tab === at && zbDetailTab(d), 3500);
     } else if (t.hasClass("zb-bind") || t.hasClass("zb-unbind")) {
       const un = t.hasClass("zb-unbind");
       const dstSel = un ? t.data("dst") : $("#zbBDst").val();
@@ -495,12 +871,12 @@ async function zbDetailClick(e) {
       if (grp !== "" && grp != null) body.group = +grp;
       else (body.dst = dstSel), (body.dstEp = +(un ? t.data("dstep") : $("#zbBDstEp").val()));
       await zbFetch("device/diag", body);
-      setTimeout(() => ZB.open === d.ieee && zbDetailTab(d), 3500);
+      setTimeout(() => ZB.open === d.ieee && ZB.tab === at && zbDetailTab(d), 3500);
     } else if (t.hasClass("zb-report")) {
       const tr = t.closest("tr");
       await zbFetch("device/diag", { ieee: d.ieee, op: "report", ep: +tr.data("ep"), cluster: +tr.data("cluster"), attr: +tr.data("attr"), type: +tr.data("type"),
         min: +tr.find(".zb-rmin").val(), max: +tr.find(".zb-rmax").val(), change: +tr.find(".zb-rch").val() });
-      setTimeout(() => zbFetch("device/diag", { ieee: d.ieee, op: "reporting" }).then(() => setTimeout(() => zbDetailTab(d), 2500)), 1500);
+      setTimeout(() => zbFetch("device/diag", { ieee: d.ieee, op: "reporting" }).then(() => setTimeout(() => ZB.open === d.ieee && ZB.tab === "reporting" && zbDetailTab(d), 2500)), 1500);
     } else if (t.hasClass("zb-gact")) {
       await zbGroupAct(t, d);
       zbDetailTab(d);
@@ -519,6 +895,8 @@ async function zbDevAction(d, what) {
     await zbFetch("device/rename", { ieee: d.ieee, name });
     d.name = name;
     zbRender();
+    zbDlgHead();
+    zbMsg(zbUi("renamed"));
   } else if (what === "reinterview") {
     if (!confirm(zbT("dev.reinterviewQ", { n }))) return;
     await zbFetch("device/reinterview", { ieee: d.ieee });
@@ -527,25 +905,11 @@ async function zbDevAction(d, what) {
     if (!confirm(zbT(what === "force" ? "dev.forceQ" : "dev.removeQ", { n }))) return;
     await zbFetch("device/remove", { ieee: d.ieee, force: what === "force" });
     ZB.devs.delete(d.ieee);
-    ZB.open = null;
+    zbDetailClose();
     zbRender();
   }
 }
 
-async function zbSetChange(e) {
-  const el = e.target;
-  if (!el.classList.contains("zb-set")) return;
-  const d = ZB.devs.get(ZB.open);
-  if (!d) return;
-  const k = el.dataset.key;
-  const v = el.type === "checkbox" ? (el.checked ? "on" : "off") : el.type === "number" ? +el.value : el.value;
-  const m = /_(\d+)$/.exec(k);
-  try {
-    await zbFetch("device/set", { ieee: d.ieee, ep: m ? +m[1] : (d.ep && d.ep[0] && d.ep[0].ep) || 1, values: { [m ? k.replace(/_\d+$/, "") : k]: v } });
-  } catch (err) {
-    zbError(err);
-  }
-}
 
 // ---- map: d3-force (as homed-web), drag, filters ----
 async function zbMapLoad(scan) {
@@ -761,27 +1125,28 @@ function zbOnStatus(s) {
 
 function zbOnDevice(x) {
   if (!x || !x.ieee) return;
-  const cur = ZB.devs.get(x.ieee);
-  if (!cur) ZB.devs.set(x.ieee, x);
-  else Object.assign(cur, x);
-  zbRender();
+  const d = ZB.devs.get(x.ieee);
+  if (!d) {
+    ZB.devs.set(x.ieee, x);
+    zbRender();
+  } else {
+    if (d.lib !== x.lib || d.interview !== x.interview) (d.hyd = false), (d.try = 0); // new exposes
+    Object.assign(d, x);
+    zbUpdate(d);
+  }
+  zbHydrate();
 }
 
 function zbOnState(x) {
   const d = x && ZB.devs.get(x.ieee);
   if (!d) return;
-  d.state = { ...(d.state || {}), ...(x.values || {}) };
-  if (x.values && x.values.linkQuality != null) d.lqi = x.values.linkQuality;
+  const v = x.values || {};
+  d.state = { ...(d.state || {}), ...v };
+  for (const k in d.pend || {}) if (k in v || (zbBase(k) === "cover" && Object.keys(v).some((y) => zbBase(y) === "position"))) delete d.pend[k];
+  if (v.linkQuality != null) d.lqi = v.linkQuality;
   d.lastSeen = Math.floor(Date.now() / 1000);
   d.online = true;
-  const tr = $('#zbDevList tr.zb-dev[data-ieee="' + d.ieee + '"]');
-  if (tr.length) tr.replaceWith(zbRowHtml(d));
-  if (ZB.open === d.ieee && ZB.tab === "data")
-    Object.entries(x.values || {}).forEach(([k, v]) => {
-      const td = $('#zbDetail td.zb-v[data-key="' + k + '"]');
-      td.text(zbFmt(d, k, v));
-      $('#zbDetail .zb-set[data-key="' + k + '"][type=checkbox]').prop("checked", v === "on");
-    });
+  zbUpdate(d);
 }
 
 function zbOnEvent(x) {
@@ -791,7 +1156,7 @@ function zbOnEvent(x) {
   const t = { joined: "ev.joined", interviewFinished: "ev.interviewFinished", left: "ev.left", libraryMissing: "ev.libraryMissing", limitReached: "ev.limitReached" }[x.event];
   if (t) zbMsg(zbT(t, { n }));
   if (x.event === "left" && x.ieee) {
-    if (ZB.open === x.ieee) ZB.open = null;
+    if (ZB.open === x.ieee) zbDetailClose();
     ZB.devs.delete(x.ieee);
     zbRender();
   }
@@ -842,6 +1207,9 @@ function zigbeeStop() {
   ZB.live = false;
   clearInterval(ZB.poll);
   clearInterval(ZB.tick);
+  if (ZB.io) ZB.io.disconnect();
+  ZB.vis.clear();
+  zbDetailClose();
 }
 
 function zigbeeInit() {
@@ -852,26 +1220,26 @@ function zigbeeInit() {
   $("#zbCfgForm").on("change", "#zbPort", zbFormDep);
   $("#zbPermitBtn").on("click", zbPermit);
   $("#zbTabs").on("click", "[data-zbtab]", (e) => zbTab(e.currentTarget.dataset.zbtab));
-  $("#zbSearch, #zbFType, #zbFAvail").on("input change", zbRender);
-  $(".zb-devs thead").on("click", "th[data-sort]", (e) => {
-    const k = e.currentTarget.dataset.sort;
-    ZB.sort = { k, dir: ZB.sort.k === k ? -ZB.sort.dir : 1 };
-    zbRender();
-  });
-  $("#zbDevList").on("click", "tr.zb-dev", (e) => {
-    const ieee = e.currentTarget.dataset.ieee;
-    if (ZB.open === ieee) {
-      ZB.open = null;
-      $("#zbDetail").remove();
-      $(e.currentTarget).removeClass("table-active");
-    } else zbDetailOpen(ieee);
-  });
-  $("#zbDevList").on("click", "#zbDetail", zbDetailClick).on("change", "#zbDetail", zbSetChange);
+  ZB.io = window.IntersectionObserver && new IntersectionObserver((l) => l.forEach((x) => ZB.vis[x.isIntersecting ? "add" : "delete"](x.target.dataset.ieee)), { rootMargin: "300px" });
+  $("#zbSearch, #zbSort").on("input change", zbRender);
+  $("#zbSort").val(zbStore(localStorage, "zbSort") || "name").on("change", (e) => zbStore(localStorage, "zbSort", e.target.value));
+  $("#zbChips").on("click", "[data-cat]", (e) => ((ZB.cat = e.currentTarget.dataset.cat), zbRender()));
+  $("#zbEmpty").on("click", "#zbEmptyPj", zbPermit);
+  $("#zbCoordBtn").on("click", () => zbDetailOpen("coord"));
+  $("#zbGrid").on("click", (e) => {
+    if (zbCmdClick(e) || e.target.closest("input,select,label,.zc-row,.form-switch")) return;
+    const c = e.target.closest(".zc-w");
+    if (c) zbDetailOpen(c.dataset.ieee);
+  }).on("change", zbSetChange).on("input", zbInput);
+  $("#zbDlg").on("click", zbDetailClick).on("change", zbSetChange).on("input", zbInput).on("close", zbDetailClose);
+  $("#zbPics").prop("checked", zbPicsOn()).on("change", (e) => (zbStore(localStorage, "zbPics", e.target.checked ? "1" : "0"), zbPicLoad(), zbRender()));
+  zbPicLoad();
+  ZB.listAt = 0;
   $("#zbPaneGroups").on("click", ".zb-gact", (e) => zbGroupAct($(e.currentTarget)).catch((err) => (zbError(err), zbGroupsRender()))).on("change", zbGroupSet);
   $(".zb-mapopt").on("change", () => zbMapDraw());
   $("#zbMapScan").on("click", () => zbMapLoad(true));
-  $("#zbSearch").attr("placeholder", zbT("f.search"));
   zbFormDep();
+  if (!i18next.isInitialized) i18next.on("initialized", () => setTimeout(() => ZB.live && zbRender(), 0));
   zbLoadStatus().then(() => ZB.live && zbLoadDevices());
   zbFillForm({});
   zbFetch("settings").then(zbFillForm).catch((e) => e.status !== 404 && console.warn("zigbee:", e.message));
@@ -881,7 +1249,10 @@ function zigbeeInit() {
   }, 30000); // fallback when SSE is not connected
   ZB.tick = setInterval(() => {
     zbPermitPaint();
-    $("#zbDevList td.zb-seen").each((_, td) => +td.dataset.ts && (td.textContent = zbAgo(+td.dataset.ts)));
+    document.querySelectorAll("#zbGrid .zc-seen, #zbDlg .zc-seen").forEach((x) => {
+      const t = zbAgo(+x.dataset.ts);
+      if (x.textContent !== t) x.textContent = t;
+    });
   }, 1000);
 }
 

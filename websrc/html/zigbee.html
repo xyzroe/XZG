@@ -4,11 +4,12 @@
             <div class="alert alert-warning mb-0" id="zbNoticeText"></div>
         </div>
         <div class="col-12 mb-4">
-            <div class="card">
+            <div class="card zb">
                 <div class="card-header d-flex flex-wrap align-items-center gap-2">
                     <span class="fw-bold me-2"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.zb.t"></span></span>
                     <span class="badge text-bg-secondary" id="zbState">-</span>
-                    <small class="text-body-secondary" id="zbSummary"></small>
+                    <small class="zc-dim" id="zbSummary"></small>
+                    <button type="button" class="zc-b" id="zbCoordBtn" data-i18n="p.zb.ui.coordBtn[title]"><svg class="zc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
                     <div class="ms-auto d-flex align-items-center gap-2">
                         <small class="text-body-secondary" id="zbPermitLeft" data-i18n="p.zb.pj.closed"></small>
                         <select class="form-select form-select-sm w-auto" id="zbPermitTime">
@@ -21,44 +22,25 @@
                     <div class="progress w-100 zb-permit" style="height:3px" hidden><div class="progress-bar" id="zbPermitBar" role="progressbar"></div></div>
                 </div>
                 <div class="card-body">
-                    <style>.zb-devs th[data-sort]{cursor:pointer;white-space:nowrap}.zb-devs th.zb-sorted::after{content:" ▲"}.zb-devs th.zb-sorted[data-dir="-1"]::after{content:" ▼"}#zbTabs,#zbDetail .nav{display:flex!important;flex-direction:row!important;flex-wrap:wrap}#zbTabs .nav-item,#zbDetail .nav-item{width:auto!important;display:block}</style>
-                    <ul class="nav nav-tabs mb-3" id="zbTabs">
+                    <ul class="nav nav-tabs mb-3 flex-row" id="zbTabs">
                         <li class="nav-item"><button class="nav-link active" data-zbtab="devices" data-i18n="p.zb.tab.devices"></button></li>
                         <li class="nav-item"><button class="nav-link" data-zbtab="map" data-i18n="p.zb.tab.map"></button></li>
                         <li class="nav-item"><button class="nav-link" data-zbtab="groups" data-i18n="p.zb.tab.groups"></button></li>
                         <li class="nav-item"><button class="nav-link" data-zbtab="settings" data-i18n="p.zb.tab.settings"></button></li>
                     </ul>
                     <div class="zb-pane" id="zbPaneDevices">
-                        <div class="d-flex flex-wrap gap-2 mb-2">
-                            <input class="form-control form-control-sm w-auto flex-grow-1" id="zbSearch" type="search">
-                            <select class="form-select form-select-sm w-auto" id="zbFType">
-                                <option value="" data-i18n="p.zb.f.allTypes"></option>
-                                <option value="coordinator" data-i18n="p.zb.dev.coord"></option>
-                                <option value="router" data-i18n="p.zb.dev.router"></option>
-                                <option value="end" data-i18n="p.zb.dev.end"></option>
-                            </select>
-                            <select class="form-select form-select-sm w-auto" id="zbFAvail">
-                                <option value="" data-i18n="p.zb.f.allAvail"></option>
-                                <option value="online" data-i18n="p.zb.av.online"></option>
-                                <option value="offline" data-i18n="p.zb.av.offline"></option>
+                        <div class="zc-tools" hidden>
+                            <div class="zc-chips" id="zbChips"></div>
+                            <input class="form-control form-control-sm" id="zbSearch" type="search">
+                            <select class="form-select form-select-sm" id="zbSort" data-i18n="p.zb.ui.sort.t[title]">
+                                <option value="name" data-i18n="p.zb.ui.sort.name"></option>
+                                <option value="kind" data-i18n="p.zb.ui.sort.kind"></option>
+                                <option value="seen" data-i18n="p.zb.ui.sort.seen"></option>
+                                <option value="lqi" data-i18n="p.zb.ui.sort.lqi"></option>
                             </select>
                         </div>
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover align-middle mb-0 zb-devs">
-                                <thead><tr>
-                                    <th data-sort="name" data-i18n="p.zb.dev.name"></th>
-                                    <th data-sort="ieee">IEEE / NWK</th>
-                                    <th data-sort="type" data-i18n="p.zb.dev.type"></th>
-                                    <th data-sort="model" data-i18n="p.zb.dev.model"></th>
-                                    <th data-sort="lqi" data-i18n="p.zb.dev.lqi"></th>
-                                    <th data-sort="lastSeen" data-i18n="p.zb.dev.seen"></th>
-                                    <th data-sort="online" data-i18n="p.zb.dev.avail"></th>
-                                    <th data-i18n="p.zb.dev.state"></th>
-                                </tr></thead>
-                                <tbody id="zbDevList"></tbody>
-                            </table>
-                        </div>
-                        <div class="small text-body-secondary mt-2" id="zbDevMsg"></div>
+                        <div class="zc-grid" id="zbGrid"></div>
+                        <div class="zc-empty" id="zbEmpty" hidden></div>
                     </div>
                     <div class="zb-pane" id="zbPaneGroups" hidden>
                         <div class="d-flex flex-wrap gap-2 mb-2">
@@ -104,9 +86,11 @@
                             </table>
                             <div class="d-flex justify-content-center"><button type="submit" class="btn btn-outline-primary col-6" id="zbCfgSave" data-i18n="p.zb.cf.save"></button></div>
                         </form>
+                        <label class="form-check mt-3 mb-0"><input type="checkbox" class="form-check-input" id="zbPics"> <span data-i18n="p.zb.ui.pics"></span></label>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    <dialog id="zbDlg" class="zb zd"><div id="zbDlgHead" tabindex="-1" autofocus></div><div id="zbDetailBody"></div></dialog>
 </div>
