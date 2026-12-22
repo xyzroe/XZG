@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include "cJSON.h"
 
+// Devices database: branch "ddb" of the component repository
+#define ZB_LIB_REPO "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/"
+#define ZB_LIB_URL_DEFAULT ZB_LIB_REPO "ddb"
+
 typedef struct
 {
   uint8_t zbAdapter;  // zb_adapter_type_t, only for the TCP line (a UART line takes it from the UART role)

@@ -56,9 +56,7 @@ bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen)
 
 #define TAG "zb_glue"
 
-// Devices database: branch "ddb". Its old name "zigbee-db" (default of earlier firmware, saved in NVS and backups) is dead.
-#define ZB_LIB_REPO "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/"
-#define ZB_LIB_URL_DEFAULT ZB_LIB_REPO "ddb"
+// Old name of the database branch (default of earlier firmware, saved in NVS and backups): dead.
 #define ZB_LIB_URL_OLD ZB_LIB_REPO "zigbee-db"
 
 ZigbeeConfigStruct zbCfg;

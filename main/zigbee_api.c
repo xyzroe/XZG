@@ -32,6 +32,7 @@ static cJSON *cfg_get(void)
     cJSON_AddNumberToObject(j, "zbMode", zigbee_glue_line() != ZB_LINE_OFF ? 1 : 0);
     cJSON_AddNumberToObject(j, "zbAdp1", zigbee_adapter_for_role(hwConfig.uart1.uartRole)); // read-only: a UART line
     cJSON_AddNumberToObject(j, "zbAdp2", zigbee_adapter_for_role(hwConfig.uart2.uartRole)); // takes the UART role
+    cJSON_AddStringToObject(j, "zbLibDef", ZB_LIB_URL_DEFAULT); // read-only: offered when zbLibUrl does not work
     return j;
 }
 

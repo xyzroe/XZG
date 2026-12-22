@@ -34,6 +34,9 @@
                     "full": "The file system is full: device records and groups are not saved, new devices are lost after a restart. Delete files that are not needed.",
                     "noCache": "The file system is almost full: device descriptions are not stored and are downloaded again after every restart."
                 },
+                "libBad": "Description library not available: {{u}} ({{e}}). New devices work without a description.",
+                "libNoAnswer": "no answer",
+                "libUseDef": "Use the default library",
                 "libOff": "off (generic devices only)",
                 "s": {
                     "up": "running",
@@ -141,7 +144,7 @@
                 "channel": "Channel",
                 "auto": "Auto (11)",
                 "libUrl": "Description library URL",
-                "libUrlT": "Base URL of the device description database, e.g. http://192.168.168.91:8099/v1. Empty = generic devices only",
+                "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
                 "maxDev": "Device limit",
                 "save": "Save",
                 "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"

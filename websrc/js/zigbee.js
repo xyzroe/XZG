@@ -48,6 +48,17 @@ function zbNotice(text) {
   if (text) $("#zbNoticeText").text(text);
 }
 
+// library URL without a usable index.json (twice or more in a row): say so and offer the default library
+function zbLibNotice(lib) {
+  if (!(lib.fails > 1)) return;
+  const def = (ZB.cfg || {}).zbLibDef, url = lib.url || (ZB.cfg || {}).zbLibUrl || "";
+  zbNotice(zbT("st.libBad", { u: url, e: lib.http ? "HTTP " + lib.http : zbT("st.libNoAnswer"), interpolation: { escapeValue: false } })); // set as text
+  if (!def || def === url) return;
+  $("<button type='button' class='btn btn-sm btn-warning ms-2'></button>").text(zbT("st.libUseDef")).on("click", () => {
+    $("#zbLibUrl").val(def);
+    $("#zbCfgForm").trigger("submit");
+  }).appendTo("#zbNoticeText");
+}
 
 function zbPaintStatus() {
   const s = ZB.status;
@@ -55,6 +66,7 @@ function zbPaintStatus() {
   const cls = { up: "success", starting: "warning", down: "danger", error: "danger" }[s.state] || "secondary";
   $("#zbState").text(zbT("st.s." + s.state, { defaultValue: s.state || "—" })).attr("class", "badge text-bg-" + cls);
   zbNotice(s.storage === "full" || s.storage === "noCache" ? zbT("st.fs." + s.storage) : 0);
+  if (s.storage !== "full") zbLibNotice(s.lib || {});
   $("#zbPermitBtn").prop("disabled", s.state !== "up");
   if (ZB.live) (zbRender(), ZB.open === "coord" && ZB.tab === "coord" && zbSetHtml(document.getElementById("zbDetailBody"), zbCoordHtml()));
 }
@@ -1190,6 +1202,7 @@ function zbFillForm(cfg) {
   });
   zbFormDep();
   if (typeof dirtyInit === "function") dirtyInit(); // shared unsaved marker: baseline = the loaded values
+  if (ZB.cfg.zbLibDef) zbPaintStatus(); // the library warning needs the default URL
 }
 
 // zbPort: 0 off, 1|2 = that UART in local mode (its radio type follows the UART role, Hardware page), 3 = remote TCP
