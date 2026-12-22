@@ -888,7 +888,7 @@ static bool start_scheduled(int64_t now)
     bool dayOk = systemCfg.updCheckDay[0] == '*' || atoi(systemCfg.updCheckDay) % 7 == lt.tm_wday;
     bool retry = tv && s_next_check != INT64_MAX && now >= s_next_check;
     bool due = tv && dayOk && lt.tm_yday != s_sched_yday && lt.tm_hour * 60 + lt.tm_min >= hh * 60 + mm;
-    if (!(due || retry) || !start(JOB_CHECK))
+    if (!(due || retry) || start(JOB_CHECK) != NULL)
     {
         return false;
     }
@@ -907,11 +907,23 @@ static void auto_install(void)
     {
         return;
     }
+    lock();
+    bool failed = s_st.state == FWU_ERROR, go = s_st.state == FWU_IDLE && s_st.available;
+    unlock();
+    if (failed && s_next_check != INT64_MAX)
+    {
+        return; // the check is repeated later the same day
+    }
     s_auto_pending = false;
     const char *why;
-    lock();
-    bool go = s_st.state == FWU_IDLE && s_st.available;
-    unlock();
+#if !CONFIG_IDF_TARGET_ESP32 || CONFIG_XZG_ZIGBEE
+    // The updater reads only the plain esp32 files of a release: it would replace this image with one without Zigbee
+    if (go && systemCfg.updAutoInst)
+    {
+        ESP_LOGW(TAG, "%s is out, no automatic install for this image", s_st.latest);
+        go = false;
+    }
+#endif
     if (go && systemCfg.updAutoInst)
     {
         ESP_LOGW(TAG, "auto install");
