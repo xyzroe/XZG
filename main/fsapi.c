@@ -17,6 +17,7 @@
 #define TAG "fsapi"
 #define FS_ROOT "/fs_data"
 #define FS_PART "littlefs"
+#define FS_RESERVE (16 * 1024) // free space an upload must leave
 #define PATH_MAX_LEN 200
 #define IO_CHUNK 1024
 
@@ -213,10 +214,9 @@ static esp_err_t put_post(httpd_req_t *req)
     size_t len = req->content_len;
     size_t total = 0, used = 0;
     esp_littlefs_info(FS_PART, &total, &used);
-    struct stat st;
-    size_t old = stat(path, &st) == 0 && !S_ISDIR(st.st_mode) ? st.st_size : 0;
-    // LittleFS needs block-sized slack for metadata and the temp copy of the old file
-    if (len == 0 || len + 8192 > total - used + old)
+    // the old copy stays until the new one is complete, and LittleFS needs free blocks for its metadata: without them
+    // even a delete can fail
+    if (len == 0 || used + len + FS_RESERVE > total)
     {
         httpd_resp_set_hdr(req, "Connection", "close"); // the unread body must not be parsed as the next request
         return err_send(req, len ? HTTPD_413_CONTENT_TOO_LARGE : HTTPD_411_LENGTH_REQUIRED, len ? "not enough space" : "empty body");

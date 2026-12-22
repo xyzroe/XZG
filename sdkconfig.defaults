@@ -26,6 +26,9 @@ CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT=y
 
 # UART bridge + LittleFS: flash ops must not stall UART ISR
 CONFIG_UART_ISR_IN_IRAM=y
+# A full LittleFS leaves a stale program cache behind and the next write or delete asserts (lfs_bd_prog, lfs.c:263);
+# without asserts it returns an error and stays consistent
+CONFIG_LITTLEFS_ASSERTS=n
 CONFIG_LITTLEFS_USE_MTIME=y
 CONFIG_LITTLEFS_MTIME_USE_SECONDS=y
 # esp_netif's lwIP netif callback reads netif->state as an esp_netif; the WireGuard netif (plain lwIP netif)

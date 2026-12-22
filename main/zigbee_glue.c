@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <sys/param.h>
 #include "config.h"
+#include "esp_littlefs.h"
 #include "xzg_zigbee.h"
 #include "xzg_zigbee_port.h"
 #include "zb_mqtt.h"
@@ -134,6 +135,12 @@ int zigbee_adapter_for_role(int role)
     return role == UART_ROLE_ZSTACK ? ZB_ADP_ZSTACK : role == UART_ROLE_EZSP ? ZB_ADP_EZSP : role == UART_ROLE_ZBOSS ? ZB_ADP_ZBOSS : -1;
 }
 
+static size_t fs_free(void)
+{
+    size_t total = 0, used = 0;
+    return esp_littlefs_info("littlefs", &total, &used) == ESP_OK && total > used ? total - used : 0;
+}
+
 void zigbee_glue_start(void)
 {
     const int line = zigbee_glue_line();
@@ -162,6 +169,7 @@ void zigbee_glue_start(void)
         .channel = zbCfg.zbChannel,
         .lib_url = zbCfg.zbLibUrl,
         .fs_root = "/fs_data/zb",
+        .fs_free = fs_free,
         .max_devices = MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, CONFIG_XZG_ZIGBEE_MAX_DEVICES),
     };
     esp_err_t e = xzg_zigbee_start(&c);
