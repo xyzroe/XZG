@@ -9,7 +9,7 @@ dependencies:
 
   xyzroe/xzg_btproxy_esphome:
     git: https://github.com/xyzroe/xzg_btproxy_esphome.git
-    version: v0.1.0
+    version: v0.1.1
   xyzroe/xzg_zigbee_coordinator:
     git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
     version: v0.5.1
