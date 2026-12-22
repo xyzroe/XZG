@@ -74,6 +74,7 @@
                 "lib": {
                     "ok": "library",
                     "generic": "generic",
+                    "nomem": "not enough memory",
                     "missing": "no description",
                     "pending": "loading",
                     "none": "no description"
