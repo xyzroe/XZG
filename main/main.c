@@ -1,5 +1,6 @@
 #include "access.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "esp_log.h"
 #include "esp_event.h"
@@ -7,6 +8,7 @@
 #include "esp_mac.h"
 #include "esp_system.h"
 #include "esp_heap_caps.h"
+#include "cJSON.h"
 #include "driver/gpio.h"
 #if CONFIG_SPIRAM
 #include "esp_psram.h"
@@ -103,8 +105,16 @@ static void psram_release_pins(void)
 #endif
 }
 
+// JSON trees (API answers, Zigbee device state and descriptions, discovery) are many small blocks: malloc() would keep
+// them all internal (SPIRAM_MALLOC_ALWAYSINTERNAL). PSRAM first, internal RAM on boards without it. Plain free() fits both.
+static void *json_malloc(size_t n)
+{
+    return heap_caps_malloc_prefer(n, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+
 void app_main(void)
 {
+    cJSON_InitHooks(&(cJSON_Hooks){.malloc_fn = json_malloc, .free_fn = free}); // before any other cJSON use
     psram_release_pins();
     initNVS();
     ESP_ERROR_CHECK(esp_netif_init());
