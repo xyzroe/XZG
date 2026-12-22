@@ -17,7 +17,7 @@
 
 esp_err_t webserver_start();
 
-#define HTTPD_STACK_SIZE 10240 // measured peak ~2.6 KB; margin for OTA, restore, fw upload
+#define HTTPD_STACK_SIZE 8192 // measured peak 4.3 KB (all pages, API, backup, restore, upload)
 #define MAX_POST_SIZE 4096
 
 #endif // WEBSERVER_H

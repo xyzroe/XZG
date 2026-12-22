@@ -28,6 +28,8 @@ extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
 extern SystemConfigStruct systemCfg;
 
+#define ETH_RX_STACK 3072 // measured peak 1.2 KB (default 4096)
+
 esp_eth_handle_t eth_handle = NULL;
 static esp_netif_t *eth_netif = NULL; // ETH netif, or the bridge netif (br0) that owns the IP in bridge mode
 static esp_netif_t *bridge_port = NULL; // the ETH port of the bridge (apMode 2)
@@ -177,6 +179,7 @@ static esp_eth_mac_t *create_spi_mac(const EthConfig *cfg)
         w.poll_period_ms = 10;
     }
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
+    mac_config.rx_task_stack_size = ETH_RX_STACK;
     esp_eth_mac_t *mac = esp_eth_mac_new_w5500(&w, &mac_config);
     if (!mac)
     {
@@ -218,6 +221,7 @@ static esp_eth_mac_t *create_mac(const EthConfig *cfg)
         break;
     }
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
+    mac_config.rx_task_stack_size = ETH_RX_STACK;
     return esp_eth_mac_new_esp32(&emac, &mac_config);
 #else
     (void)cfg; /* no internal EMAC on this chip (e.g. ESP32-S3); SPI MAC comes with W5500 (WP2) */
