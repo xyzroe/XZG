@@ -147,15 +147,15 @@ dependencies:
       type: service
     version: 1.4.0
   fugo101/wireguard_lwip:
-    component_hash: 91b3cbfb049cec6ce092f212659d90cda87ba5a85bbba2a1a22def01e641ef8a
+    component_hash: be174834b56f2ea8f64a2f273578db8107745374b4273602ebb4e9dcadbd036c
     dependencies:
     - name: idf
       require: private
-      version: '>=6.0,<7.0'
+      version: '>=5.3,<7.0'
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 1.0.5
+    version: 2.0.1
   idf:
     source:
       type: idf
@@ -218,6 +218,6 @@ direct_dependencies:
 - joltwallet/littlefs
 - xyzroe/xzg_btproxy_esphome
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: dd4fbfdcacd8e485e865fa2e0afe6ddd2e429a36b55ee099d263b7f84b771b9d
+manifest_hash: d694150906548bd0bc1861783f8e9ed83290d869633db5a9c74b20105e55101f
 target: esp32s3
 version: 3.0.0

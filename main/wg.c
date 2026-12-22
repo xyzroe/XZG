@@ -16,6 +16,9 @@
 
 extern VpnConfigStruct vpnCfg;
 
+#define POLL_S 2
+#define RECONNECT_S 120
+
 static struct netif s_netif, *s_nif;
 static struct wireguardif_init_data s_init;
 static struct wireguardif_peer s_peer;
@@ -39,6 +42,10 @@ static void up_cb(void *arg)
     {
         return;
     }
+    s_nif->mtu = 1420; // library default 1280 is for Tailscale
+#if LWIP_IPV6
+    s_nif->mtu6 = 1420;
+#endif
     netif_set_up(s_nif);
     if (vpnCfg.wgMakeDefault)
     {
@@ -53,7 +60,27 @@ static void up_cb(void *arg)
 
 static void poll_cb(void *arg)
 {
+    static uint8_t down;
     s_connected = s_up && wireguardif_peer_is_up(s_nif, s_peer_idx, NULL, NULL) == ERR_OK;
+    down = s_connected ? 0 : down + 1;
+    if (s_up && down >= RECONNECT_S / POLL_S) // the library gives up after ~90 s without an answer
+    {
+        down = 0;
+        wireguardif_connect(s_nif, s_peer_idx);
+    }
+}
+
+static void poll_timer(void *arg)
+{
+    static bool was;
+    bool on = s_connected;
+    if (on != was)
+    {
+        was = on;
+        s_connected_ms = on ? (uint32_t)(esp_timer_get_time() / 1000) : 0;
+        ESP_LOGI(TAG, "peer %s", on ? "up" : "down");
+    }
+    tcpip_callback(poll_cb, NULL);
 }
 
 static bool b64_key(const char *in, uint8_t *out)
@@ -97,21 +124,13 @@ static void wg_task(void *arg)
     tcpip_callback(up_cb, NULL);
     ESP_LOGI(TAG, "tunnel %s -> %s:%u", ip4addr_ntoa(&vpnCfg.wgLocalIP), vpnCfg.wgEndAddr, s_peer.endport_port);
 
-    for (bool was = false;; was = s_connected)
+    const esp_timer_create_args_t args = {.callback = poll_timer, .name = "wg", .skip_unhandled_events = true};
+    esp_timer_handle_t t;
+    if (esp_timer_create(&args, &t) != ESP_OK || esp_timer_start_periodic(t, POLL_S * 1000000ULL) != ESP_OK)
     {
-        vTaskDelay(pdMS_TO_TICKS(2000));
-        tcpip_callback(poll_cb, NULL);
-        if (s_connected && !was)
-        {
-            s_connected_ms = (uint32_t)(esp_timer_get_time() / 1000);
-            ESP_LOGI(TAG, "peer up");
-        }
-        else if (!s_connected && was)
-        {
-            s_connected_ms = 0;
-            ESP_LOGW(TAG, "peer down");
-        }
+        ESP_LOGE(TAG, "timer failed");
     }
+    vTaskDelete(NULL);
 }
 
 void wg_start(void)

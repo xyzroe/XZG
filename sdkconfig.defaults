@@ -120,3 +120,6 @@ CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
 # Radio helpers of xzg_zigbee_coordinator (chip/firmware probe, RST/BSL sequences, autodetect) in every build;
 # the full coordinator (CONFIG_XZG_ZIGBEE) only in the zb4mb / s3zb overlays.
 CONFIG_XZG_ZIGBEE_RADIO=y
+
+# WireGuard: one tunnel, one peer (912 B per slot, library default 16)
+CONFIG_WIREGUARD_MAX_PEERS=1

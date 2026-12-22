@@ -27,4 +27,4 @@ dependencies:
   espressif/mdns: "*"
   espressif/ds18b20: "*"
   espressif/onewire_bus: "*"
-  fugo101/wireguard_lwip: "^1.0.5"
+  fugo101/wireguard_lwip: "^2.0.1"
