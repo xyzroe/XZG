@@ -104,6 +104,7 @@
     },
     "p": {
         "ge": {
+            "mtb": "API da ponte XZG-MT (porta 8765)",
             "host": {
                 "n": "nome de anfitrião",
                 "ph": "Acesse o dispositivo pela rede usando este nome.local",

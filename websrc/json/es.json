@@ -104,6 +104,7 @@
     },
     "p": {
         "ge": {
+            "mtb": "API del puente XZG-MT (puerto 8765)",
             "host": {
                 "n": "Nombre de host",
                 "ph": "Acceda al dispositivo a través de la red usando este nombre.local",

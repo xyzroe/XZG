@@ -104,6 +104,7 @@
     },
     "p": {
         "ge": {
+            "mtb": "API mostka XZG-MT (port 8765)",
             "host": {
                 "n": "Nazwa hosta",
                 "ph": "Uzyskaj dostęp do urządzenia przez sieć, używając tej nazwy.local",

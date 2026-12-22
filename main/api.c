@@ -1521,8 +1521,15 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         }
         static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns", "updAutoCheck"};
         default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
+        if (cJSON_GetObjectItem(form, "mtBridgeForm")) // absent = older page or a script without this switch: keep the value
+        {
+            static const char *const mt[] = {"mtBridge"};
+            default_unchecked(form, mt, 1);
+        }
+        bool mtOld = systemCfg.mtBridge;
         overlay_form(cfg, form);
         deserializeSystemConfigFromJson(&systemCfg, cfg);
+        restart |= systemCfg.mtBridge != mtOld;
         cJSON_Delete(cfg);
         saveSystemConfig(&systemCfg);
         per_apply_config();

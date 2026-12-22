@@ -69,6 +69,7 @@
             }
         },
         "ge": {
+            "mtb": "API mostu XZG-MT (port 8765)",
             "host": {
                 "n": "Název hostitele",
                 "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",

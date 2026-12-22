@@ -104,6 +104,7 @@
     },
     "p": {
         "ge": {
+            "mtb": "XZG-MT köprü API’si (port 8765)",
             "host": {
                 "n": "Ana makine adı",
                 "ph": "Bu adı kullanarak ağ üzerinden cihaza erişin.yerel",

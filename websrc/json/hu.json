@@ -69,6 +69,7 @@
             }
         },
         "ge": {
+            "mtb": "XZG-MT híd API (8765-ös port)",
             "host": {
                 "n": "Hostnév",
                 "ph": "Az eszköz elérése a name.local néven",

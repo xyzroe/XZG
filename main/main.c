@@ -175,7 +175,10 @@ void app_main(void)
     heapdiag_step("uarts");
     radio_info_start(&hwConfig); // boot identity fill (background, gated like any probe)
     heapdiag_step("radioinfo");
-    mtbridge_start(); // XZG-MT bridge emulation API on :8765
+    if (systemCfg.mtBridge)
+    {
+        mtbridge_start(); // XZG-MT bridge emulation API on :8765
+    }
     heapdiag_step("mtbridge");
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
     heapdiag_step("mqtt");

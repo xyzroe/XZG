@@ -108,6 +108,7 @@
     },
     "p": {
         "ge": {
+            "mtb": "XZG-MT-Bridge-API (Port 8765)",
             "host": {
                 "n": "Device ID",
                 "ph": "Zugriff zum Gerät über das Netzwerk mit name.local",
