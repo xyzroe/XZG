@@ -1,0 +1,11 @@
+menu "XZG firmware"
+
+    config XZG_HEAPDIAG
+        bool "Heap and task stack diagnostics"
+        default n
+        select FREERTOS_USE_TRACE_FACILITY
+        help
+            Records free internal heap after every start step and adds /api?action=1&param=heapDiag:
+            heap by capability, start steps, stack never used per task. For measurements only.
+
+endmenu

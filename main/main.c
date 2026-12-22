@@ -28,6 +28,7 @@
 #if CONFIG_XZG_ZIGBEE
 #include "zigbee_glue.h"
 #endif
+#include "heapdiag.h"
 #include "mtbridge.h"
 #include "temp1w.h"
 #include "per.h"
@@ -116,10 +117,12 @@ void app_main(void)
 {
     cJSON_InitHooks(&(cJSON_Hooks){.malloc_fn = json_malloc, .free_fn = free}); // before any other cJSON use
     psram_release_pins();
+    heapdiag_step("start");
     initNVS();
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(mount_storage("/fs_data"));
+    heapdiag_step("fs");
 
     chip_init();
     printNVSFreeSpace();
@@ -134,13 +137,17 @@ void app_main(void)
 #if CONFIG_XZG_ZIGBEE
     loadZigbeeConfig(&zbCfg);
 #endif
+    heapdiag_step("config");
     make_device_id(); // before BLE: the ESPHome node name comes from it
     bt_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
+    heapdiag_step("ble");
     netlog_init(); // log level + hook; sinks wait for the network themselves
+    heapdiag_step("netlog");
 
     hardware_init();
     uart_select();
     per_start(&hwConfig.mist);
+    heapdiag_step("hw");
 
     if (networkCfg.ethEnable && hwConfig.eth.phyType != ETH_PHY_NONE)
     {
@@ -150,23 +157,33 @@ void app_main(void)
         }
     }
 
+    heapdiag_step("eth");
     start_wifi();
     wifi_schedule_ap_fallback();
 
+    heapdiag_step("wifi");
     webserver_start();
+    heapdiag_step("httpd");
     ldr_handoff_init(); // loader result (if any) -> log + /api/loader/status
     fwu_init(); // release check, forced FS update, app rollback confirmation
     net_mdns_start();
+    heapdiag_step("mdns");
     temp1w_start(hwConfig.mist.oneWirePin);
     timesync_start();
+    heapdiag_step("time");
     uarts_start(&hwConfig);
+    heapdiag_step("uarts");
     radio_info_start(&hwConfig); // boot identity fill (background, gated like any probe)
+    heapdiag_step("radioinfo");
     mtbridge_start(); // XZG-MT bridge emulation API on :8765
+    heapdiag_step("mtbridge");
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
+    heapdiag_step("mqtt");
 #if CONFIG_XZG_ZIGBEE
     zigbee_glue_start(); // no-op unless a UART is local or zbUrl is set
 #endif
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
+    heapdiag_step("end");
 
     ESP_LOGW(TAG, "%s started", systemCfg.deviceId);
 }

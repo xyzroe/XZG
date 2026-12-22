@@ -1,3 +1,4 @@
+#include "heapdiag.h"
 #include "sdkconfig.h"
 #if CONFIG_SPIRAM
 #include "esp_psram.h"
@@ -1131,6 +1132,10 @@ static esp_err_t api_get_handler(httpd_req_t *req)
         {
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing param");
         }
+#if CONFIG_XZG_HEAPDIAG
+        if (strcmp(val, "heapDiag") == 0)
+            return send_json(req, heapdiag_json());
+#endif
         if (strcmp(val, "root") == 0)
             return send_json(req, getRootData(false));
         if (strcmp(val, "hw") == 0)

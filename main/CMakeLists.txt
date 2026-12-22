@@ -32,6 +32,7 @@ idf_component_register(
         temp1w.c
         ota.c
         fwupdate.c
+        heapdiag.c
         bt_proxy_glue.c
         zigbee_glue.c
         zigbee_api.c
