@@ -570,13 +570,21 @@ function zbMsg(text, bad) {
 }
 
 // ---- commands: shown at once, confirmed by zb_state; without a report the state of the gateway is read back ----
+// the endpoint of a command: a key without "_<ep>" goes to the endpoint that has its cluster (the API needs an endpoint, and an
+// expose of the library without one says 1), as MQTT does. No such cluster (Tuya and other own clusters) = the endpoint of the expose
+const ZB_KEY_CL = { status: 6, powerOnStatus: 6, switchType: 7, level: 8, cover: 258, position: 258, targetTemperature: 513, systemMode: 513, color: 768, colorTemperature: 768, occupancyTimeout: 1030 };
+function zbCmdEp(d, k, ep) {
+  if (zbSuf(k)) return +ep || 1; // the gateway takes the endpoint from the key; a Tuya "status_2" stays on the endpoint of the expose
+  const eps = d.ep || [], c = ZB_KEY_CL[k], own = eps.find((e) => e.ep === +ep), has = (e) => (e.in || []).includes(c);
+  return ((own && has(own) ? own : eps.find(has)) || own || eps[0] || { ep: +ep || 1 }).ep;
+}
 async function zbSend(d, ep, k, v, show = true) {
   const old = (d.state = d.state || {})[k], p = { want: show ? v : undefined };
   (d.pend = d.pend || {})[k] = p;
   if (show) d.state[k] = v;
   zbUpdate(d);
   try {
-    await zbFetch("device/set", { ieee: d.ieee, ep: +ep || 1, values: { [k]: v } });
+    await zbFetch("device/set", { ieee: d.ieee, ep: zbCmdEp(d, k, ep), values: { [k]: v } });
     setTimeout(() => zbConfirm(d, k, p), 7000); // the gateway repeats the command after 3 s
   } catch (e) {
     if (d.pend[k] === p) {
