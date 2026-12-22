@@ -9,7 +9,7 @@ CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_QUAD=y
 CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_SPIRAM_USE_MALLOC=y
-CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
 # NimBLE host and mDNS from PSRAM only, no fallback. OK here because this image needs PSRAM to boot at all (no
 # IGNORE_NOTFOUND); drop both lines if S3 boards without PSRAM get supported. Never in the common or esp32 defaults.
 CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
