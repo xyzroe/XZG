@@ -611,21 +611,22 @@ async function zbConfirm(d, k, p) {
 }
 const zbDevOf = (el) => ZB.devs.get((el.closest("[data-ieee]") || { dataset: {} }).dataset.ieee);
 
+// value of a changed control in the type of the state key; undefined = not valid
+function zbInVal(el, k, cur) {
+  if (el.type === "checkbox") return typeof cur === "boolean" || (cur === undefined && zbBase(k) !== "status") ? el.checked : el.checked ? "on" : "off";
+  if (el.type === "color") return [1, 3, 5].map((i) => parseInt(el.value.slice(i, i + 2), 16));
+  if (el.type !== "range" && el.type !== "number") return el.value;
+  if (el.value !== "" && el.checkValidity()) return +el.value;
+  el.reportValidity();
+}
 function zbSetChange(e) {
   const el = e.target;
   if (!el.classList.contains("zb-set")) return;
   const d = zbDevOf(el), k = el.dataset.key;
   if (!d) return;
   ZB.dragEl = null;
-  const cur = (d.state || {})[k];
-  let v = el.value;
-  if (el.type === "checkbox") v = typeof cur === "boolean" || (cur === undefined && zbBase(k) !== "status") ? el.checked : el.checked ? "on" : "off";
-  else if (el.type === "color") v = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
-  else if (el.type === "range" || el.type === "number") {
-    if (v === "" || !el.checkValidity()) return void (el.reportValidity && el.reportValidity());
-    v = +v;
-  }
-  zbSend(d, el.dataset.ep, k, v);
+  const v = zbInVal(el, k, (d.state || {})[k]);
+  if (v !== undefined) zbSend(d, el.dataset.ep, k, v);
 }
 function zbInput(e) {
   const el = e.target;
@@ -697,19 +698,19 @@ function zbStateHtml(d) {
     (all.length ? '<div class="zc-ts zd-ts">' + all.map((s) => zbTile(d, s)).join("") + "</div>" : m.ctl.length ? "" : '<p class="zc-note">' + zbT("det.noExp") + "</p>") +
     (keys.length ? "<details><summary>" + zbUi("raw") + '</summary><table class="table table-sm mb-0"><tbody>' + keys.map((k) => "<tr><td>" + zbEsc(k) + "</td><td>" + zbEsc(zbVal(st[k])) + "</td></tr>").join("") + "</tbody></table></details>" : "");
 }
+function zbCfgRow(d, c) {
+  const o = c.o, k = c.k, v = (d.state || {})[k], en = zbEnum(o.enum);
+  let h;
+  if (o.type === "button") h = '<button type="button" class="btn btn-sm btn-outline-primary zb-cmd" data-v="' + zbEsc((en || [true])[0]) + '"' + zbAt(c, k) + ">" + zbUi("run") + "</button>";
+  else if (en && o.type !== "toggle") h = zbSelect(d, c, k, en);
+  else if (o.type === "toggle") h = zbSwitch(d, c, k, zbKey(k));
+  else if (o.type === "number") h = '<input class="form-control form-control-sm zb-set" type="number" step="' + zbEsc(o.step ?? "any") + '"' + zbAt(c, k) + (zbHas(o, "min") ? ' min="' + zbEsc(o.min) + '"' : "") + (zbHas(o, "max") ? ' max="' + zbEsc(o.max) + '"' : "") + ' value="' + zbEsc(v ?? "") + '" aria-label="' + zbEsc(zbKey(k)) + '"><small>' + zbEsc(o.unit || "") + "</small>";
+  else h = '<input class="form-control form-control-sm zb-set" type="text"' + zbAt(c, k) + ' value="' + zbEsc(v ?? "") + '" aria-label="' + zbEsc(zbKey(k)) + '">';
+  const lim = o.type === "number" && zbHas(o, "min") && zbHas(o, "max") ? "<em>" + zbEsc(o.min + " … " + o.max) + "</em>" : "";
+  return '<div class="zc-row' + zbPend(d, k) + '"><span class="zc-l">' + zbEsc(zbKey(k)) + lim + "</span>" + h + "</div>";
+}
 function zbConfigHtml(d) {
-  const st = d.state || {};
-  return '<div class="zd-cfg">' + (d.m || zbModel(d)).cfg.map((c) => {
-    const o = c.o, k = c.k, v = st[k], en = zbEnum(o.enum);
-    let h;
-    if (o.type === "button") h = '<button type="button" class="btn btn-sm btn-outline-primary zb-cmd" data-v="' + zbEsc((en || [true])[0]) + '"' + zbAt(c, k) + ">" + zbUi("run") + "</button>";
-    else if (en && o.type !== "toggle") h = zbSelect(d, c, k, en);
-    else if (o.type === "toggle") h = zbSwitch(d, c, k, zbKey(k));
-    else if (o.type === "number") h = '<input class="form-control form-control-sm zb-set" type="number" step="' + zbEsc(o.step ?? "any") + '"' + zbAt(c, k) + (zbHas(o, "min") ? ' min="' + zbEsc(o.min) + '"' : "") + (zbHas(o, "max") ? ' max="' + zbEsc(o.max) + '"' : "") + ' value="' + zbEsc(v ?? "") + '" aria-label="' + zbEsc(zbKey(k)) + '"><small>' + zbEsc(o.unit || "") + "</small>";
-    else h = '<input class="form-control form-control-sm zb-set" type="text"' + zbAt(c, k) + ' value="' + zbEsc(v ?? "") + '" aria-label="' + zbEsc(zbKey(k)) + '">';
-    const lim = o.type === "number" && zbHas(o, "min") && zbHas(o, "max") ? "<em>" + zbEsc(o.min + " … " + o.max) + "</em>" : "";
-    return '<div class="zc-row' + zbPend(d, k) + '"><span class="zc-l">' + zbEsc(zbKey(k)) + lim + "</span>" + h + "</div>";
-  }).join("") + '</div><p class="zc-note">' + zbUi(d.power === "battery" ? "cfgSleep" : "cfgNote") + "</p>";
+  return '<div class="zd-cfg">' + (d.m || zbModel(d)).cfg.map((c) => zbCfgRow(d, c)).join("") + '</div><p class="zc-note">' + zbUi(d.power === "battery" ? "cfgSleep" : "cfgNote") + "</p>";
 }
 function zbDeviceHtml(d) {
   return '<label class="form-label small mb-1" for="zbRename">' + zbT("dev.name") + '</label><div class="d-flex gap-2 mb-3"><input class="form-control" id="zbRename" maxlength="47" value="' + zbEsc(d.name) + '"><button type="button" class="btn btn-outline-primary zb-act" data-act="rename">' + zbT("dev.rename") + "</button></div>" +
@@ -1046,16 +1047,24 @@ function zbGrpBtn(act, text, data, cls) {
     Object.entries(data || {}).map(([k, v]) => " data-" + k + '="' + zbEsc(v) + '"').join("") + ">" + zbEsc(text) + "</button>";
 }
 
+// a group is controlled as a device with one endpoint: the clusters all members have (known after their details are loaded)
+function zbGrpCtl(g) {
+  const eps = (g.members || []).map((m) => (((ZB.devs.get(m.ieee) || {}).ep || []).find((e) => e.ep === m.ep) || {}).in || []);
+  const d = { ieee: "", state: g.state || {}, exposes: (g.exposes || []).filter((e) => e.access !== "r"), ep: [{ ep: 1, in: (eps[0] || []).filter((c) => eps.every((l) => l.includes(c))) }] };
+  if (!d.exposes.length) return "";
+  const m = zbModel(d);
+  return m.ctl.map((c) => zbCtlHtml(d, c)).join("") + m.cfg.map((c) => zbCfgRow(d, c)).join("");
+}
+
 function zbGroupHtml(g) {
-  const ex = (g.exposes || []).filter((e) => e.access !== "r");
-  const ctl = ex.map((e) => { const k = e.key || e.name; return '<span class="d-inline-flex align-items-center gap-1 me-3">' + zbEsc(k) + zbCtl(g, k, e) + "</span>"; }).join("");
+  const ctl = zbGrpCtl(g);
   const mem = (g.members || []).map((m) => "<li>" + zbEsc(m.name || m.ieee) + " <code>" + zbEsc(m.ieee) + "</code> EP " + m.ep + " " +
     zbGrpBtn("member", zbT("dev.remove"), { id: g.id, ieee: m.ieee, ep: m.ep, cmd: "remove" }) + "</li>").join("");
   const devs = [...ZB.devs.values()].filter((d) => d.type !== "coordinator");
   return '<div class="card mb-2" data-gid="' + g.id + '"><div class="card-body p-2"><div class="d-flex align-items-center gap-2 mb-1"><b>' + zbEsc(g.name) + "</b> <span class='text-body-secondary'>#" + g.id +
     "</span> <span class='badge " + (g.online ? "text-bg-success" : "text-bg-secondary") + "'>" + zbT("av." + (g.online ? "online" : "offline")) + "</span><span class='ms-auto'>" +
     zbGrpBtn("delete", zbT("g.del"), { id: g.id }, "btn-outline-danger") + "</span></div>" +
-    (ctl ? '<div class="d-flex flex-wrap align-items-center mb-1">' + ctl + "</div>" : "") +
+    (ctl ? '<div class="zb-gctl mb-2">' + ctl + "</div>" : "") +
     '<ul class="small mb-1">' + (mem || "<li class='text-body-secondary'>" + zbT("g.noMembers") + "</li>") + "</ul>" +
     '<div class="d-flex gap-1"><select class="form-select form-select-sm w-auto zb-gdev">' + devs.map((d) => '<option value="' + d.ieee + '">' + zbEsc(d.name || d.ieee) + "</option>").join("") +
     '</select><input class="form-control form-control-sm zb-gep" type="number" min="1" max="240" value="1" style="width:5em">' + zbGrpBtn("member", zbT("g.add"), { id: g.id, cmd: "add" }) + "</div></div></div>";
@@ -1111,17 +1120,33 @@ async function zbGroupAct(t, d) {
   if (!d) zbGroupsRender();
 }
 
-async function zbGroupSet(e) {
-  const el = e.target;
-  if (!el.classList.contains("zb-set")) return;
-  const id = +$(el).closest("[data-gid]").data("gid");
-  const k = el.dataset.key;
-  const v = el.type === "checkbox" ? (el.checked ? "on" : "off") : el.type === "number" ? +el.value : el.value;
+const zbGrpOf = (el) => (ZB.groups || []).find((g) => g.id === +(el.closest("[data-gid]") || { dataset: {} }).dataset.gid);
+async function zbGroupSend(el, g, k, v, show = true) {
+  const box = el.closest(".zb-gctl"), st = (g.state = g.state || {}), old = st[k], draw = () => zbSetHtml(box, zbGrpCtl(g));
+  if (show) st[k] = v;
+  draw();
   try {
-    await zbFetch("groups", { action: "set", id, values: { [k]: v } });
+    await zbFetch("groups", { action: "set", id: g.id, values: { [k]: v } });
   } catch (err) {
+    if (show && st[k] === v) old === undefined ? delete st[k] : (st[k] = old);
+    box._h = null; // the control itself was changed by the user
+    draw();
     zbError(err);
   }
+}
+function zbGroupSet(e) {
+  const el = e.target, g = el.classList.contains("zb-set") && zbGrpOf(el), k = el.dataset.key;
+  if (!g) return;
+  ZB.dragEl = null;
+  const v = zbInVal(el, k, (g.state || {})[k]);
+  if (v !== undefined) zbGroupSend(el, g, k, v);
+}
+function zbGroupBtn(e) {
+  const t = e.currentTarget, g = zbGrpOf(t), k = t.dataset.key;
+  if (!g) return;
+  if (t.classList.contains("zb-cmd")) return void zbGroupSend(t, g, k, t.dataset.v, false);
+  const o = zbLim(g, k, 5, 35);
+  zbGroupSend(t, g, k, Math.max(o.min, Math.min(o.max, (+(g.state || {})[k] || 20) + +t.dataset.v)));
 }
 
 function zbTab(name) {
@@ -1256,7 +1281,7 @@ function zigbeeInit() {
   $("#zbPics").prop("checked", zbPicsOn()).on("change", (e) => (zbStore(localStorage, "zbPics", e.target.checked ? "1" : "0"), zbPicLoad(), zbRender()));
   zbPicLoad();
   ZB.listAt = 0;
-  $("#zbPaneGroups").on("click", ".zb-gact", (e) => zbGroupAct($(e.currentTarget)).catch((err) => (zbError(err), zbGroupsRender()))).on("change", zbGroupSet);
+  $("#zbPaneGroups").on("click", ".zb-gact", (e) => zbGroupAct($(e.currentTarget)).catch((err) => (zbError(err), zbGroupsRender()))).on("click", ".zb-cmd,.zb-step", zbGroupBtn).on("change", zbGroupSet).on("input", zbInput);
   $(".zb-mapopt").on("change", () => zbMapDraw());
   $("#zbMapScan").on("click", () => zbMapLoad(true));
   zbFormDep();
