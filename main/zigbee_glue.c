@@ -54,6 +54,11 @@ bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen)
 
 #define TAG "zb_glue"
 
+// Devices database: branch "ddb". Its old name "zigbee-db" (default of earlier firmware, saved in NVS and backups) is dead.
+#define ZB_LIB_REPO "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/"
+#define ZB_LIB_URL_DEFAULT ZB_LIB_REPO "ddb"
+#define ZB_LIB_URL_OLD ZB_LIB_REPO "zigbee-db"
+
 ZigbeeConfigStruct zbCfg;
 extern MqttConfigStruct mqttCfg; // mqttCfg.homedPrefix: the HOMEd prefix (as in main/mqtt.c)
 
@@ -87,7 +92,10 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     str(o, "zbUrl", c->zbUrl, sizeof(c->zbUrl), "");
     c->zbBaud = num(o, "zbBaud", 115200, 9600, 4000000);
     c->zbChannel = num(o, "zbChannel", 0, 0, 26);
-    str(o, "zbLibUrl", c->zbLibUrl, sizeof(c->zbLibUrl), "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/zigbee-db");
+    str(o, "zbLibUrl", c->zbLibUrl, sizeof(c->zbLibUrl), ZB_LIB_URL_DEFAULT);
+    const char *rest = c->zbLibUrl + strlen(ZB_LIB_URL_OLD); // only the project's own URL; a fork or a local server stays
+    if (!strncmp(c->zbLibUrl, ZB_LIB_URL_OLD, strlen(ZB_LIB_URL_OLD)) && (!*rest || *rest == '/'))
+        strlcpy(c->zbLibUrl, ZB_LIB_URL_DEFAULT, sizeof(c->zbLibUrl)); // the next save stores it
     c->zbMaxDev = num(o, "zbMaxDev", 150, 1, 400);
     c->zbTxPower = num(o, "zbTxPower", 0, 0, 30);
     // zbHaDisc/zbHomedDisc/zbHaPrefix/zbHomedPrefix of older configs are ignored: the MQTT page owns discovery
