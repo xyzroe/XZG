@@ -1,12 +1,12 @@
 # ESP32 only (IDF loads <defaults>.esp32 for target esp32, also next to sdkconfig.defaults.zb4mb).
 # PSRAM: one image for every ESP32 board. Boards without PSRAM boot unchanged (IGNORE_NOTFOUND); main.c releases
 # GPIO16/17 after a failed probe. WROVER-like modules (LilyGO T-ETH-Lite: 8 MB) and ESP32-D0WDR2-V3 (Dongle-M: 2 MB,
-# CS16/CLK6) get it as heap: malloc() >= 4 KB goes to PSRAM, smaller blocks, stacks and DMA stay internal.
+# CS16/CLK6) get it as heap: malloc() >= 1 KB goes to PSRAM, smaller blocks, stacks and DMA stay internal.
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_IGNORE_NOTFOUND=y
 CONFIG_SPIRAM_TYPE_AUTO=y
 CONFIG_SPIRAM_SPEED_40M=y
 CONFIG_SPIRAM_USE_MALLOC=y
-CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=n
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=n
