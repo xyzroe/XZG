@@ -24,6 +24,7 @@ esp_err_t wifi_bridge_add_ap_port(esp_netif_br_glue_handle_t glue);
 void wifi_start_ap(void);
 // Starts AP if neither Ethernet nor Wi-Fi STA is connected after a delay.
 void wifi_schedule_ap_fallback(void);
+void wifi_network_up(void); // link/IP is back: the fallback AP goes off when nobody uses it
 esp_err_t wifi_scan_start(void);
 cJSON *wifi_scan_results(void);
 int wifi_get_rssi(void);

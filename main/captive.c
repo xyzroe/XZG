@@ -30,8 +30,10 @@ static void dns_task(void *arg)
         vTaskDelete(NULL);
         return;
     }
+    struct timeval tv = {.tv_sec = 2};
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
     uint8_t buf[256];
-    for (;;)
+    while (portal_on)
     {
         struct sockaddr_in from;
         socklen_t fl = sizeof(from);
@@ -66,6 +68,13 @@ static void dns_task(void *arg)
         }
         sendto(sock, buf, len, 0, (struct sockaddr *)&from, fl);
     }
+    close(sock);
+    dns_running = false;
+    if (portal_on) // started again while this task was ending
+    {
+        captive_dns_start();
+    }
+    vTaskDelete(NULL);
 }
 
 void captive_dns_start(void)
@@ -80,6 +89,11 @@ void captive_dns_start(void)
     {
         dns_running = false;
     }
+}
+
+void captive_dns_stop(void)
+{
+    portal_on = false; // the task ends within 2 s
 }
 
 static esp_err_t probe_handler(httpd_req_t *req)

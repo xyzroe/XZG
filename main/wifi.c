@@ -3,6 +3,7 @@
 #include "esp_mac.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "captive.h"
 
 extern SysVarsStruct vars;
@@ -10,14 +11,22 @@ extern NetworkConfigStruct networkCfg;
 extern SystemConfigStruct systemCfg;
 
 #define AP_FALLBACK_DELAY_MS 60000 // STA gets a full minute before the fallback AP comes up
+#define WIFI_OFF_DELAY_MS 30000    // driver (~40 KB) unloaded this long after a scan / after the network is back
 
 static esp_netif_t *sta_netif = NULL;
 static esp_netif_t *ap_netif = NULL;
+static bool driver_up = false;
 static bool wifi_started = false;
+static bool ap_on_demand = false; // the AP runs only because there was no network
 static bool ap_bridged = false;
 static bool sta_enabled = false;
-static bool scan_running = false;
+static volatile bool scan_running = false;
 static esp_timer_handle_t ap_timer = NULL;
+static esp_timer_handle_t off_timer = NULL;
+static SemaphoreHandle_t s_lock = NULL; // driver load/unload against scan and AP start
+
+static void wifi_schedule_off(void);
+static esp_err_t start_ap(void);
 
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
@@ -46,6 +55,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
         {
             esp_wifi_connect();
         }
+        wifi_schedule_off();
         break;
     case WIFI_EVENT_AP_STACONNECTED:
         ESP_LOGI(__func__, "AP client connected");
@@ -62,6 +72,7 @@ static void ip_event_handler(void *arg, esp_event_base_t event_base, int32_t eve
         ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
         ESP_LOGI(__func__, "IP " IPSTR, IP2STR(&event->ip_info.ip));
         vars.connectedWifi = true;
+        wifi_network_up();
         print_routing_table();
     }
 }
@@ -86,38 +97,56 @@ static void wifi_apply_static_ip(void)
     esp_netif_set_dns_info(sta_netif, ESP_NETIF_DNS_BACKUP, &dns);
 }
 
-// Wi-Fi driver is always initialised so scanning and AP fallback work on ETH-only setups.
-static void wifi_init_once(void)
+// Loads the driver when STA, AP or a scan needs it (wifi_off_task unloads it). The netifs and handlers stay: mDNS keeps
+// pointers to the netifs.
+static esp_err_t wifi_load(void)
 {
-    if (sta_netif)
+    if (!sta_netif)
     {
-        return;
+        sta_netif = esp_netif_create_default_wifi_sta();
+        esp_netif_set_route_prio(sta_netif, 20); // below Ethernet, above the fallback AP
+        if (systemCfg.deviceId[0])
+        {
+            esp_netif_set_hostname(sta_netif, systemCfg.deviceId);
+        }
+        ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL));
+        ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &ip_event_handler, NULL));
     }
-    sta_netif = esp_netif_create_default_wifi_sta();
-    esp_netif_set_route_prio(sta_netif, 20); // below Ethernet, above the fallback AP
-    if (systemCfg.deviceId[0])
+    if (driver_up)
     {
-        esp_netif_set_hostname(sta_netif, systemCfg.deviceId);
+        return ESP_OK;
     }
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+    esp_err_t err = esp_wifi_init(&cfg);
+    if (err != ESP_OK)
+    {
+        ESP_LOGE(__func__, "init: %s", esp_err_to_name(err));
+        return err;
+    }
+    driver_up = true;
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
-    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL));
-    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &ip_event_handler, NULL));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    return ESP_OK;
 }
 
-static void wifi_ensure_started(void)
+static esp_err_t wifi_ensure_started(void)
 {
     if (!wifi_started)
     {
-        ESP_ERROR_CHECK(esp_wifi_start());
+        esp_err_t err = esp_wifi_start();
+        if (err != ESP_OK)
+        {
+            ESP_LOGE(__func__, "start: %s", esp_err_to_name(err));
+            return err;
+        }
         wifi_started = true;
     }
+    return ESP_OK;
 }
 
 bool start_wifi(void)
 {
+    s_lock = xSemaphoreCreateMutex();
     strlcpy(vars.wifiMac, getWifiMacAddress(), sizeof(vars.wifiMac));
 
     sta_enabled = networkCfg.wifiEnable && networkCfg.wifiSsid[0];
@@ -133,7 +162,7 @@ bool start_wifi(void)
         ESP_LOGI(__func__, "STA disabled");
         return false;
     }
-    wifi_init_once();
+    ESP_ERROR_CHECK(wifi_load());
 
     wifi_config_t wifi_config = {0};
     strlcpy((char *)wifi_config.sta.ssid, networkCfg.wifiSsid, sizeof(wifi_config.sta.ssid));
@@ -147,14 +176,18 @@ bool start_wifi(void)
         // and with it the Ethernet bridge
         wifi_start_ap();
     }
-    wifi_ensure_started();
+    ESP_ERROR_CHECK(wifi_ensure_started());
     ESP_LOGI(__func__, "STA connecting to '%s'", networkCfg.wifiSsid);
     return true;
 }
 
 esp_err_t wifi_bridge_add_ap_port(esp_netif_br_glue_handle_t glue)
 {
-    wifi_init_once();
+    esp_err_t err = wifi_load();
+    if (err != ESP_OK)
+    {
+        return err;
+    }
     esp_netif_inherent_config_t cfg = ESP_NETIF_INHERENT_DEFAULT_WIFI_AP();
     cfg.flags = ESP_NETIF_FLAG_AUTOUP; // bridged ports carry no other flags
     cfg.ip_info = NULL;                // the bridge owns the IP
@@ -163,7 +196,7 @@ esp_err_t wifi_bridge_add_ap_port(esp_netif_br_glue_handle_t glue)
     {
         return ESP_FAIL;
     }
-    esp_err_t err = esp_wifi_set_default_wifi_ap_handlers();
+    err = esp_wifi_set_default_wifi_ap_handlers();
     if (err == ESP_OK)
     {
         err = esp_netif_br_glue_add_wifi_port(glue, ap_netif);
@@ -177,11 +210,22 @@ esp_err_t wifi_bridge_add_ap_port(esp_netif_br_glue_handle_t glue)
 
 void wifi_start_ap(void)
 {
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    start_ap();
+    xSemaphoreGive(s_lock);
+}
+
+static esp_err_t start_ap(void)
+{
     if (vars.apStarted)
     {
-        return;
+        return ESP_OK;
     }
-    wifi_init_once();
+    esp_err_t err = wifi_load();
+    if (err != ESP_OK)
+    {
+        return err;
+    }
     if (!ap_netif)
     {
         ap_netif = esp_netif_create_default_wifi_ap();
@@ -202,7 +246,11 @@ void wifi_start_ap(void)
     }
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
-    wifi_ensure_started();
+    err = wifi_ensure_started();
+    if (err != ESP_OK)
+    {
+        return err;
+    }
     vars.apStarted = true;
     if (!ap_bridged)
     {
@@ -227,11 +275,21 @@ void wifi_start_ap(void)
     {
         ESP_LOGW(__func__, "AP '%s' up, 192.168.4.1", (char *)ap.ap.ssid);
     }
+    return ESP_OK;
 }
 
 static void ap_fallback_task(void *arg)
 {
     wifi_start_ap(); // may run esp_wifi_init(): keep it off the small esp_timer stack
+    if (!vars.apStarted) // no memory
+    {
+        wifi_schedule_off();
+        wifi_schedule_ap_fallback();
+    }
+    else if (vars.connectedEther || vars.connectedWifi) // the network came back meanwhile
+    {
+        wifi_network_up();
+    }
     vTaskDelete(NULL);
 }
 
@@ -240,6 +298,7 @@ static void ap_fallback_cb(void *arg)
     if (!vars.connectedEther && !vars.connectedWifi)
     {
         ESP_LOGW(__func__, "No network after %d s", AP_FALLBACK_DELAY_MS / 1000);
+        ap_on_demand = !vars.apStarted;
         if (xTaskCreate(ap_fallback_task, "ap_fb", 4096, NULL, 5, NULL) != pdPASS)
         {
             wifi_start_ap();
@@ -262,10 +321,86 @@ void wifi_schedule_ap_fallback(void)
     esp_timer_start_once(ap_timer, (uint64_t)AP_FALLBACK_DELAY_MS * 1000);
 }
 
-esp_err_t wifi_scan_start(void)
+// ---------- Unload ----------
+
+static bool link_ok(void) { return vars.connectedEther || vars.connectedWifi; }
+
+// A link alone (switch without DHCP) must not take the AP away
+static bool ip_ok(void)
 {
-    wifi_init_once();
-    wifi_ensure_started();
+    esp_netif_ip_info_t ip = {0};
+    esp_netif_t *eth = vars.connectedEther ? esp_netif_get_handle_from_ifkey("ETH_DEF") : NULL;
+    return vars.connectedWifi || (eth && esp_netif_get_ip_info(eth, &ip) == ESP_OK && ip.ip.addr);
+}
+
+// Stops the fallback AP once the network is back and nobody uses it, then unloads a driver nothing needs
+static void wifi_off_task(void *arg)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (vars.apStarted && ap_on_demand && !ap_bridged && ip_ok())
+    {
+        wifi_sta_list_t list = {0};
+        if (esp_wifi_ap_get_sta_list(&list) == ESP_OK && list.num == 0)
+        {
+            captive_dns_stop();
+            esp_wifi_set_mode(WIFI_MODE_STA);
+            vars.apStarted = false;
+            ap_on_demand = false;
+            ESP_LOGW(__func__, "fallback AP off");
+        }
+    }
+    if (driver_up && !sta_enabled && !vars.apStarted && !ap_bridged && !scan_running)
+    {
+        esp_wifi_stop();
+        esp_err_t err = esp_wifi_deinit();
+        wifi_started = false;
+        driver_up = err != ESP_OK;
+        ESP_LOGI(__func__, "driver unloaded: %s", esp_err_to_name(err));
+    }
+    bool again = vars.apStarted && ap_on_demand && link_ok(); // AP client still connected, or no IP yet
+    xSemaphoreGive(s_lock);
+    if (again)
+    {
+        wifi_schedule_off();
+    }
+    vTaskDelete(NULL);
+}
+
+static void wifi_off_cb(void *arg)
+{
+    if (xTaskCreate(wifi_off_task, "wifi_off", 4096, NULL, 4, NULL) != pdPASS)
+    {
+        wifi_schedule_off();
+    }
+}
+
+static void wifi_schedule_off(void)
+{
+    const esp_timer_create_args_t args = {.callback = wifi_off_cb, .name = "wifi_off"};
+    if (!off_timer && esp_timer_create(&args, &off_timer) != ESP_OK)
+    {
+        return;
+    }
+    esp_timer_stop(off_timer); // restart the delay
+    esp_timer_start_once(off_timer, (uint64_t)WIFI_OFF_DELAY_MS * 1000);
+}
+
+void wifi_network_up(void)
+{
+    if (vars.apStarted && ap_on_demand)
+    {
+        wifi_schedule_off();
+    }
+}
+
+static esp_err_t scan_start(void)
+{
+    esp_err_t err = wifi_load();
+    if (err != ESP_OK || (err = wifi_ensure_started()) != ESP_OK)
+    {
+        wifi_schedule_off();
+        return err;
+    }
     if (scan_running)
     {
         return ESP_OK;
@@ -274,8 +409,21 @@ esp_err_t wifi_scan_start(void)
     {
         esp_wifi_disconnect(); // a pending connect blocks the scan
     }
-    esp_err_t err = esp_wifi_scan_start(NULL, false);
-    scan_running = err == ESP_OK;
+    scan_running = true; // before the call: SCAN_DONE may come first
+    err = esp_wifi_scan_start(NULL, false);
+    if (err != ESP_OK)
+    {
+        scan_running = false;
+        wifi_schedule_off();
+    }
+    return err;
+}
+
+esp_err_t wifi_scan_start(void)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    esp_err_t err = scan_start();
+    xSemaphoreGive(s_lock);
     return err;
 }
 
