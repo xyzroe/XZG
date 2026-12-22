@@ -30,6 +30,10 @@
                 "lib": "Library",
                 "cached": "{{n}} descriptions cached",
                 "devs": "Devices",
+                "fs": {
+                    "full": "The file system is full: device records and groups are not saved, new devices are lost after a restart. Delete files that are not needed.",
+                    "noCache": "The file system is almost full: device descriptions are not stored and are downloaded again after every restart."
+                },
                 "libOff": "off (generic devices only)",
                 "s": {
                     "up": "running",

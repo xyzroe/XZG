@@ -14,6 +14,9 @@
 #include "wifi.h"
 #include "eth.h"
 #include "fwupdate.h"
+#if CONFIG_XZG_ZIGBEE
+#include "mqtt_stream.h"
+#endif
 
 #define TAG "mqtt"
 
@@ -88,6 +91,19 @@ int mqtt_zb_publish(const char *topic, const char *data, int len, int qos, int r
         s_pub_count++;
     return id;
 }
+
+#if CONFIG_XZG_ZIGBEE
+int mqtt_zb_publish_gen(const char *topic, size_t len, int retain, zb_mqtt_gen_fn gen, void *ctx)
+{
+    esp_mqtt_client_handle_t c = s_client;
+    if (c == NULL || !vars.mqttConn || s_suspended)
+        return -1;
+    int id = mqtt_stream_publish(c, topic, len, retain, gen, ctx);
+    if (id >= 0)
+        s_pub_count++;
+    return id;
+}
+#endif
 
 static void publish_discovery(esp_mqtt_client_handle_t c);
 static void publish_homed_discovery(esp_mqtt_client_handle_t c);
@@ -675,6 +691,14 @@ void mqtt_start(void)
         cfg.credentials.authentication.password = mqttCfg.pass;
     }
 
+#if CONFIG_XZG_ZIGBEE
+    cfg.network.transport = mqtt_stream_transport(); // plain TCP that can also send generated payloads
+    if (cfg.network.transport == NULL)
+    {
+        ESP_LOGE(TAG, "no memory for the transport");
+        return;
+    }
+#endif
     s_client = esp_mqtt_client_init(&cfg);
     if (s_client == NULL)
     {

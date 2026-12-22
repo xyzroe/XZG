@@ -60,6 +60,7 @@ function zbPaintStatus() {
   $("#zbSummary").text([s.adapter && s.adapter + (s.fw ? " " + s.fw : ""), s.channel && zbT("st.ch", { c: s.channel, p: s.panId }),
     zbT("st.devs") + " " + (s.devices || 0) + "/" + (s.maxDevices || 0),
     zbT("st.lib") + ": " + (lib.state && lib.state !== "off" ? lib.state : zbT("st.libOff"))].filter(Boolean).join(" · "));
+  zbNotice(s.storage === "full" || s.storage === "noCache" ? zbT("st.fs." + s.storage) : 0);
   $("#zbPermitBtn").prop("disabled", s.state !== "up");
   if (ZB.live) zbRender();
 }

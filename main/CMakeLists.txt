@@ -3,6 +3,7 @@ idf_component_register(
     SRCS 
         main.c 
         mqtt.c 
+        mqtt_stream.c
         wg.c
         backup.c
         ldr_handoff.c

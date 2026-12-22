@@ -13,6 +13,7 @@
 #include "zb_disc.h"
 #include "disc_homed.h"
 #include "mqtt.h"
+#include "mqtt_stream.h"
 #include "events.h"
 #include "esp_timer.h"
 #include "zb_ctl.h"
@@ -154,7 +155,7 @@ void zigbee_glue_start(void)
         ESP_LOGE(TAG, "UART%d: %s", line, bad);
         return;
     }
-    static const zb_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic, .now_ms = glue_ms};
+    static const zb_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic, .now_ms = glue_ms, .pub_gen = mqtt_zb_publish_gen};
     zb_mqtt_set_io(&io);
     zb_disc_set_io(&s_disc_io);
     zb_disc_homed_set_io(&io); // HOMEd Custom device definitions (mqtt/disc_homed.c), prefix = mqttCfg.homedPrefix
