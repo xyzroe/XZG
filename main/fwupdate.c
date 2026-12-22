@@ -28,8 +28,7 @@
 
 #define FSREV_FILE "/fs_data/fsrev.txt"
 #define NVS_NS "fwu"
-#define APP_FILE "XZG_esp-idf.bin"
-#define FS_FILE "littlefs.bin"
+#define LEGACY_VARIANT "esp32" // also at the top level of the manifest; releases before "variants" have only this one
 
 #define TASK_STACK 10240
 #define TICK_S 5
@@ -68,7 +67,8 @@ typedef enum
 
 typedef struct
 {
-    uint32_t size;
+    char file[64];
+    uint32_t size; // app: 0 = cannot be installed over the network on this board (one app slot)
     uint8_t sha[32];
 } asset_t;
 
@@ -337,7 +337,7 @@ static bool json_str(const cJSON *o, const char *key, char *out, size_t size)
 static bool json_asset(const cJSON *o, uint32_t min, uint32_t max, asset_t *a)
 {
     const cJSON *size = cJSON_GetObjectItem(o, "size"), *sha = cJSON_GetObjectItem(o, "sha256");
-    if (!cJSON_IsNumber(size) || size->valuedouble < min || size->valuedouble > max || !cJSON_IsString(sha))
+    if (!json_str(o, "file", a->file, sizeof(a->file)) || !fwul_file_valid(a->file, sizeof(a->file)) || !cJSON_IsNumber(size) || size->valuedouble < min || size->valuedouble > max || !cJSON_IsString(sha))
     {
         return false;
     }
@@ -354,15 +354,29 @@ static const char *manifest_parse(const char *body, manifest_t *m)
     }
     const char *err = NULL;
     const cJSON *schema = cJSON_GetObjectItem(j, "schema"), *ts = cJSON_GetObjectItem(j, "ts");
-    const cJSON *fs = cJSON_GetObjectItem(j, "fs");
+    // Only the files of this image's own variant: another one would replace it with e.g. a firmware without Zigbee
+    const cJSON *v = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "variants"), XZG_VARIANT);
+    if (!v && strcmp(XZG_VARIANT, LEGACY_VARIANT) == 0)
+    {
+        v = j;
+    }
+    const cJSON *fs = cJSON_GetObjectItem(v, "fs");
     const esp_partition_t *app = esp_ota_get_next_update_partition(NULL);
+    if (app == esp_ota_get_running_partition())
+    {
+        app = NULL;
+    }
     const esp_partition_t *fsp = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "littlefs");
     char chip[12];
     if (!cJSON_IsNumber(schema) || schema->valueint != 1)
     {
         err = "manifest: unknown schema";
     }
-    else if (!json_str(j, "chip", chip, sizeof(chip)) || strcmp(chip, "esp32") != 0)
+    else if (!v)
+    {
+        err = "this release has no image for this board";
+    }
+    else if (!json_str(v, "chip", chip, sizeof(chip)) || strcmp(chip, CONFIG_IDF_TARGET) != 0)
     {
         err = "manifest: wrong chip";
     }
@@ -371,7 +385,7 @@ static const char *manifest_parse(const char *body, manifest_t *m)
     {
         err = "manifest: bad version data";
     }
-    else if (!app || !json_asset(cJSON_GetObjectItem(j, "app"), 64 * 1024, app->size, &m->app))
+    else if (app && !json_asset(cJSON_GetObjectItem(v, "app"), 64 * 1024, app->size, &m->app))
     {
         err = "manifest: bad app entry";
     }
@@ -480,10 +494,10 @@ static bool flash_matches(const esp_partition_t *p, const asset_t *a, uint8_t *b
 
 // Streams one asset. IMG_UNKNOWN: hash only; otherwise the flash is written and, after the hash matched, finished.
 // Any failure aborts the writer, so an incomplete app never becomes the boot partition.
-static res_t download(const char *tag, const char *file, const asset_t *a, img_type_t type, char *err, size_t errSize)
+static res_t download(const char *tag, const asset_t *a, img_type_t type, char *err, size_t errSize)
 {
     char url[192];
-    release_url(url, sizeof(url), tag, file);
+    release_url(url, sizeof(url), tag, a->file);
     uint8_t *buf = malloc(IO_BUF);
     if (!buf)
     {
@@ -631,7 +645,7 @@ static void job_install(void)
     a = s_app;
     unlock();
     ESP_LOGW(TAG, "install %s", tag);
-    if (download(tag, APP_FILE, &a, IMG_APP, err, sizeof(err)) == RES_OK)
+    if (download(tag, &a, IMG_APP, err, sizeof(err)) == RES_OK)
     {
         nvs_save_tag(tag);
         reboot();
@@ -699,7 +713,7 @@ static void job_fs(manifest_t *m)
     // Pass 1 checks the file before the old filesystem is erased; pointless when that is already gone
     if (r == RES_OK && !ota_fs_incomplete())
     {
-        r = download(m->tag, FS_FILE, &m->fs, IMG_UNKNOWN, err, sizeof(err));
+        r = download(m->tag, &m->fs, IMG_UNKNOWN, err, sizeof(err));
         set_progress(0, 1);
     }
     bool counted = r == RES_BAD;
@@ -707,7 +721,7 @@ static void job_fs(manifest_t *m)
     {
         counted = true;
         fs_tries_set(tries + 1); // before the erase: survives a crash or power loss
-        r = download(m->tag, FS_FILE, &m->fs, IMG_FS, err, sizeof(err));
+        r = download(m->tag, &m->fs, IMG_FS, err, sizeof(err));
         if (r == RES_OK)
         {
             fs_tries_set(0);
@@ -763,7 +777,7 @@ static const char *start(job_t job)
     const char *why = s_job != JOB_NONE ? "update task is busy" : NULL;
     if (!why && job == JOB_INSTALL)
     {
-        why = !s_st.available ? "no update available" : !ota_trylock() ? "another update is running" : NULL;
+        why = !s_st.available ? "no update available" : !s_app.size ? "one app slot: update over USB" : !ota_trylock() ? "another update is running" : NULL;
     }
     if (!why)
     {
@@ -916,18 +930,13 @@ static void auto_install(void)
     }
     s_auto_pending = false;
     const char *why;
-#if !CONFIG_IDF_TARGET_ESP32 || CONFIG_XZG_ZIGBEE
-    // The updater reads only the plain esp32 files of a release: it would replace this image with one without Zigbee
-    if (go && systemCfg.updAutoInst)
-    {
-        ESP_LOGW(TAG, "%s is out, no automatic install for this image", s_st.latest);
-        go = false;
-    }
-#endif
     if (go && systemCfg.updAutoInst)
     {
         ESP_LOGW(TAG, "auto install");
-        fwu_install(&why);
+        if (!fwu_install(&why))
+        {
+            ESP_LOGW(TAG, "%s", why);
+        }
     }
 }
 

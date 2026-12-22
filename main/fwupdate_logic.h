@@ -76,6 +76,13 @@ static inline bool fwul_sha_parse(const char *s, uint8_t out[32])
 }
 
 // Unknown own commit time (0): any other tag counts as newer
+// Release asset name from the manifest: becomes the last part of the download URL
+static inline bool fwul_file_valid(const char *s, size_t size)
+{
+    size_t n = s ? strlen(s) : 0;
+    return n && n < size && s[0] != '.' && strspn(s, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == n;
+}
+
 static inline bool fwul_newer(uint32_t rel_ts, const char *rel_tag, uint32_t own_ts, const char *own_tag)
 {
     return own_ts ? rel_ts > own_ts : strcmp(rel_tag, own_tag) != 0;
