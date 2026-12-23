@@ -1639,8 +1639,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         // dropped and the save keeps the old line. TCP needs a tcp://host:port zbUrl, else 400 badRequest
         cJSON_AddNumberToObject(cfg, "zbPort", zigbee_glue_line());
         overlay_form(cfg, form);
-        const cJSON *nn = cJSON_GetObjectItem(form, "zbNewNet"); // the user confirmed: other channel = new network
-        const char *bad = zigbee_cfg_save(cfg, cJSON_IsString(nn) && !strcmp(nn->valuestring, "1"), &restart);
+        const char *bad = zigbee_cfg_save(cfg, form, &restart);
         cJSON_Delete(cfg);
         if (bad)
         {

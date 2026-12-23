@@ -494,7 +494,7 @@ function apiGetPage(page, doneCall, loader = true) {
             }
           }
 
-          const newNet = this.id === "zbCfgForm" ? zbChannelAsk() : 0; // other channel = new Zigbee network
+          const newNet = this.id === "zbCfgForm" ? zbNetAsk() : 0; // 1 = overwrite the Zigbee network of the radio
           if (newNet < 0) return;
           const btn = $("form.saveParams button[type='submit']");
           spiner.appendTo(btn);
@@ -533,8 +533,9 @@ function apiGetPage(page, doneCall, loader = true) {
                 modalConstructor("saveOk");
               }
             },
-            error: function () {
-              alert(i18next.t("c.erss"));
+            error: function (x) {
+              const t = "p.zb.err." + (x && x.responseText); // texts of the Zigbee settings (uartBusy, badPanId ...)
+              alert(i18next.t("c.erss") + (page.num === api.pages.API_PAGE_ZIGBEE.num && i18next.exists(t) ? ": " + i18next.t(t) : ""));
             },
             complete: function () {
               spiner.remove();

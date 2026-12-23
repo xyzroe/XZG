@@ -1248,14 +1248,86 @@ function zbFormDep() {
   $(".zb-dep-uart").toggle(uart);
 }
 
-// Submit of the settings: 0 = the network stays, 1 = the user confirmed a new network on another channel, -1 = cancelled
-function zbChannelAsk() {
-  const c = ZB.cfg || {}, el = document.getElementById("zbChannel"), now = +c.zbChannel || 11, want = +el.value || 11, port = +document.getElementById("zbPort").value;
-  if (!port || port !== +c.zbPort || want === now) return 0; // line switched on or changed: the network of the radio is adopted
-  if (port === 3 && document.getElementById("zbUrl").value !== c.zbUrl) return 0;
-  if (confirm(zbT("cf.chQ", { n: want }))) return 1;
-  el.value = c.zbChannel;
-  el.dispatchEvent(new Event("change", { bubbles: true })); // unsaved marker
+// ---- network parameters: the saved ones (read-only) and those for a new network ("" = generated) ----
+// the same rules as zb_net_req_parse() of the component
+function zbNetCheck(id, v) {
+  const x = v.trim().replace(/^0x/i, "").replace(/[:\- ]/g, ""), len = { zbPanId: 4, zbExtPanId: 16, zbNetKey: 32 }[id];
+  if (!x) return true;
+  if (!/^[0-9a-f]+$/i.test(x) || x.length > len || (id !== "zbPanId" && x.length !== len) || /^(0+|f+)$/i.test(id === "zbPanId" ? x.padStart(4, "0") : x)) return false;
+  return id !== "zbPanId" || parseInt(x, 16) < 0xfffe;
+}
+
+function zbNetValid(e) {
+  const el = e.target;
+  el.setCustomValidity(zbNetCheck(el.id, el.value) ? "" : zbT("net.bad." + el.id));
+  el.classList.toggle("is-invalid", !el.checkValidity());
+}
+
+async function zbNetLoad() {
+  let n = {};
+  try {
+    n = await zbFetch("network");
+  } catch {
+    /* coordinator off or an older firmware */
+  }
+  ZB.net = n;
+  if (!ZB.live) return;
+  $("#zbNetNow").prop("hidden", !n.exists);
+  if (!n.exists) return;
+  $("#zbNowCh").text(n.channel);
+  $("#zbNowPan").text(n.panId);
+  $("#zbNowExt").text(n.extPanId);
+  $("#zbNowKey").text(n.keyKnown ? "\u2022".repeat(16) : zbT("net.keyNo"));
+  $("#zbKeyShow").text(zbT("net.show"));
+  $("#zbKeyShow, #zbKeyCopy").prop("hidden", !n.keyKnown);
+}
+
+const zbNetKey = () => zbFetch("network?key=1").then((n) => n.key || "");
+
+async function zbKeyShow() {
+  if (ZB.keyOn) return (ZB.keyOn = false), zbNetLoad();
+  try {
+    $("#zbNowKey").text(await zbNetKey());
+    $("#zbKeyShow").text(zbT("net.hide"));
+    ZB.keyOn = true;
+  } catch (e) {
+    zbError(e);
+  }
+}
+
+async function zbKeyCopy() {
+  try {
+    const key = await zbNetKey();
+    if (navigator.clipboard) await navigator.clipboard.writeText(key);
+    else { // plain http
+      const t = $("<textarea>").val(key).appendTo("body").trigger("select");
+      document.execCommand("copy");
+      t.remove();
+    }
+    $("#zbKeyCopy").text(zbT("net.copied"));
+    setTimeout(() => $("#zbKeyCopy").text(zbT("net.copy")), 2000);
+  } catch (e) {
+    zbError(e);
+  }
+}
+
+// "Overwrite the network": the common submit with ZB.over set
+function zbNetOver() {
+  const f = document.getElementById("zbCfgForm");
+  if (!+document.getElementById("zbPort").value) return zbMsg(zbT("err.disabled"), true);
+  if (!f.reportValidity()) return;
+  ZB.over = true;
+  f.requestSubmit(document.getElementById("zbCfgSave"));
+  ZB.over = false;
+}
+
+// Submit of the settings: 0 = the network of the radio stays, 1 = the user confirmed to overwrite it, -1 = cancelled
+function zbNetAsk() {
+  const c = ZB.cfg || {}, el = document.getElementById("zbChannel"), port = +document.getElementById("zbPort").value;
+  const own = $(".zb-net").toArray().some((x) => x.value.trim());
+  const same = port && port === +c.zbPort && (port !== 3 || document.getElementById("zbUrl").value === c.zbUrl); // else: another radio, adopted
+  if (!ZB.over && !(same && ZB.net && ZB.net.exists && (own || (+el.value || 11) !== (+c.zbChannel || 11)))) return 0;
+  if (confirm(zbT("net.overQ", { ch: +el.value || 11 }))) return 1;
   return -1;
 }
 
@@ -1274,7 +1346,12 @@ function zigbeeInit() {
   ZB.live = true;
   const ch = document.getElementById("zbChannel");
   if (ch.options.length === 1) for (let i = 11; i <= 26; i++) ch.add(new Option(i, i));
-  $("#zbCfgForm").on("change", "#zbPort", zbFormDep);
+  $("#zbCfgForm").on("change", "#zbPort", zbFormDep).on("input", ".zb-net", zbNetValid);
+  $("#zbKeyShow").on("click", zbKeyShow);
+  $("#zbKeyCopy").on("click", zbKeyCopy);
+  $("#zbNetOver").on("click", zbNetOver);
+  ZB.keyOn = false;
+  zbNetLoad();
   $("#zbPermitBtn").on("click", zbPermit);
   $("#zbTabs").on("click", "[data-zbtab]", (e) => zbTab(e.currentTarget.dataset.zbtab));
   ZB.io = window.IntersectionObserver && new IntersectionObserver((l) => l.forEach((x) => ZB.vis[x.isIntersecting ? "add" : "delete"](x.target.dataset.ieee)), { rootMargin: "300px" });

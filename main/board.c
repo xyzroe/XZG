@@ -669,7 +669,7 @@ done:
             cfg->uart1.bslPlr = detected.bslAct ? 1 : 0;
         }
         keep_uart_modes(cfg, first, modes);
-        cfg->status = cnt == 1 ? HW_AUTO : HW_CONFIRM;
+        cfg->status = cnt == 1 || strcmp(cfg->board, prev) == 0 ? HW_AUTO : HW_CONFIRM; // the known board still fits: nothing to ask
     }
     else
     {

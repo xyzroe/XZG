@@ -75,15 +75,41 @@
                                 <tr><td><label for="zbUrl" data-i18n="p.zb.cf.url"></label></td>
                                     <td><input class="form-control" id="zbUrl" name="zbUrl" type="text" maxlength="63" placeholder="tcp://192.168.168.87:6638"></td></tr>
                                 <tr class="zb-dep-uart"><td><label for="zbBaud" data-i18n="p.zb.cf.baud"></label></td>
-                                    <td><select class="form-select" id="zbBaud" name="zbBaud"><option value="0" data-i18n="p.zb.cf.auto"></option><option value="115200">115200</option><option value="230400">230400</option><option value="460800">460800</option><option value="921600">921600</option></select></td></tr>
-                                <tr><td><label for="zbChannel" data-i18n="p.zb.cf.channel"></label></td>
-                                    <td><select class="form-select" id="zbChannel" name="zbChannel"><option value="0" data-i18n="p.zb.cf.auto"></option></select></td></tr>
+                                    <td><select class="form-select" id="zbBaud" name="zbBaud"><option value="0" data-i18n="p.zb.cf.autoB"></option><option value="115200">115200</option><option value="230400">230400</option><option value="460800">460800</option><option value="921600">921600</option></select></td></tr>
                                 <tr><td><label for="zbLibUrl" data-i18n="p.zb.cf.libUrl;p.zb.cf.libUrlT[title]"></label></td>
                                     <td><input class="form-control" id="zbLibUrl" name="zbLibUrl" type="text" maxlength="127" placeholder="https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb"></td></tr>
                                 <tr><td><label for="zbMaxDev" data-i18n="p.zb.cf.maxDev"></label></td>
                                     <td><input class="form-control" id="zbMaxDev" name="zbMaxDev" type="number" min="1" max="400" step="1" required></td></tr>
                                 </tbody>
                             </table>
+                            <div id="zbNetNow" hidden>
+                                <h6 class="mt-3" data-i18n="p.zb.net.now"></h6>
+                                <table class="table cfgTable">
+                                    <tbody>
+                                    <tr><td data-i18n="p.zb.cf.channel"></td><td class="font-monospace" id="zbNowCh"></td></tr>
+                                    <tr><td data-i18n="p.zb.net.pan"></td><td class="font-monospace" id="zbNowPan"></td></tr>
+                                    <tr><td data-i18n="p.zb.net.ext"></td><td class="font-monospace text-break" id="zbNowExt"></td></tr>
+                                    <tr><td data-i18n="p.zb.net.key"></td><td><span class="font-monospace text-break" id="zbNowKey"></span>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" id="zbKeyShow" data-i18n="p.zb.net.show"></button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary ms-1" id="zbKeyCopy" data-i18n="p.zb.net.copy"></button></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <h6 class="mt-3" data-i18n="p.zb.net.new"></h6>
+                            <div class="small text-body-secondary mb-2" data-i18n="p.zb.net.hint"></div>
+                            <table class="table cfgTable">
+                                <tbody>
+                                <tr><td><label for="zbChannel" data-i18n="p.zb.cf.channel"></label></td>
+                                    <td><select class="form-select" id="zbChannel" name="zbChannel"><option value="0" data-i18n="p.zb.cf.auto"></option></select></td></tr>
+                                <tr><td><label for="zbPanId" data-i18n="p.zb.net.pan"></label></td>
+                                    <td><input class="form-control font-monospace zb-net" id="zbPanId" name="zbPanId" type="text" maxlength="6" autocomplete="off" spellcheck="false" data-i18n="p.zb.net.auto[placeholder]"></td></tr>
+                                <tr><td><label for="zbExtPanId" data-i18n="p.zb.net.ext"></label></td>
+                                    <td><input class="form-control font-monospace zb-net" id="zbExtPanId" name="zbExtPanId" type="text" maxlength="23" autocomplete="off" spellcheck="false" data-i18n="p.zb.net.auto[placeholder]"></td></tr>
+                                <tr><td><label for="zbNetKey" data-i18n="p.zb.net.key"></label></td>
+                                    <td><input class="form-control font-monospace zb-net" id="zbNetKey" name="zbNetKey" type="text" maxlength="47" autocomplete="off" spellcheck="false" data-i18n="p.zb.net.auto[placeholder]"></td></tr>
+                                </tbody>
+                            </table>
+                            <div class="d-flex justify-content-center mb-3"><button type="button" class="btn btn-outline-danger col-6" id="zbNetOver" data-i18n="p.zb.net.over"></button></div>
                             <div class="d-flex justify-content-center"><button type="submit" class="btn btn-outline-primary col-6" id="zbCfgSave" data-i18n="p.zb.cf.save"></button></div>
                         </form>
                         <label class="form-check mt-3 mb-0"><input type="checkbox" class="form-check-input" id="zbPics"> <span data-i18n="p.zb.ui.pics"></span></label>

@@ -7,5 +7,7 @@
 
 esp_err_t zigbee_api_register(httpd_handle_t server);
 // /saveParams page API_PAGE_ZIGBEE: cfg = zbCfg overlaid with the form; NULL = saved, else the error text
-const char *zigbee_cfg_save(const cJSON *cfg, bool new_net, bool *restart);
+// form keys that are not settings: zbPanId, zbExtPanId, zbNetKey (hex, "" = generate) for the network to form when the radio
+// has none; zbNewNet=1 = the user confirmed to overwrite the network the radio holds
+const char *zigbee_cfg_save(const cJSON *cfg, const cJSON *form, bool *restart);
 #endif

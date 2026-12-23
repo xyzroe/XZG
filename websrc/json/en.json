@@ -127,6 +127,27 @@
                 "libraryMissing": "No description for \"{{n}}\", generic mode",
                 "limitReached": "Device limit reached, \"{{n}}\" was rejected"
             },
+            "net": {
+                "now": "Current network",
+                "new": "New network",
+                "hint": "Used when the radio has no network yet. Empty = generated. A network that the radio already holds is always kept, unless you overwrite it.",
+                "pan": "PAN ID",
+                "ext": "Extended PAN ID",
+                "key": "Network key",
+                "auto": "Generated automatically",
+                "show": "Show",
+                "hide": "Hide",
+                "copy": "Copy",
+                "copied": "Copied",
+                "keyNo": "not provided by the radio",
+                "over": "Overwrite the network in the radio",
+                "overQ": "The network in the radio will be deleted and a new one formed on channel {{ch}}. ALL paired devices are lost and have to be paired again. Continue?",
+                "bad": {
+                    "zbPanId": "1 to 4 hex digits, 0001 to FFFD",
+                    "zbExtPanId": "16 hex digits, not all 0 or all F",
+                    "zbNetKey": "32 hex digits, not all 0 or all F"
+                }
+            },
             "cf": {
                 "t": "Settings",
                 "mode": "Local coordinator",
@@ -142,12 +163,12 @@
                 "url": "Coordinator address",
                 "baud": "Baud rate",
                 "channel": "Channel",
+                "autoB": "Auto (by radio type)",
                 "auto": "Auto (11)",
                 "libUrl": "Description library URL",
                 "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
                 "maxDev": "Device limit",
                 "save": "Save",
-                "chQ": "Channel {{n}} means a NEW Zigbee network: all devices have to be paired again. Continue?",
                 "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"
             },
             "err": {
@@ -163,7 +184,9 @@
                 "timeout": "No answer from the device",
                 "tooLarge": "Request too large",
                 "noMem": "Out of memory",
-                "uartBusy": "That UART cannot run the coordinator: it has no pins, is the USB bridge or its role is Raw (Hardware / UART pages)"
+                "badPanId": "PAN ID: 1 to 4 hex digits, 0001 to FFFD",
+                "badExtPanId": "Extended PAN ID: 16 hex digits, not all 0 or all F",
+                "badNetKey": "Network key: 32 hex digits, not all 0 or all F", "uartBusy": "That UART cannot run the coordinator: it has no pins, is the USB bridge or its role is Raw (Hardware / UART pages)"
             },
             "tab": {
                 "devices": "Devices",

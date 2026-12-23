@@ -70,8 +70,12 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `main/board.c` — board table `websrc/boards/boards.json` (copied minified to `fs_data/boards.json`), hw config ⇄ JSON
   (same shape in NVS key `hw-config`), autodetect. Status: 0 unknown, 1 auto, 2 confirm (several matches, candidates in
   NVS `hw-cand`), 3 manual, 4 user. Status 2/3 → web UI redirects to `/hardware` until the user saves.
+  *Detect again*: all PHYs are switched off before the first probe, the board selected before wins if it still matches (`board_pick()`).
   A picked board or a new autodetect keeps the UART port modes (local Zigbee, USB) of the user, unless the profile has its own
   `mode` (ESP-Thread-BR-S3: 2) or the port cannot do it (`board_apply()`, rule: `port_modes_pick()` in `utils/logic.h`).
+- `main/zigbee_glue.c`, `main/zigbee_api.c` — local coordinator (component `xzg_zigbee_coordinator`). The network the radio holds is never replaced on its
+  own; `zbChannel` follows it. `/saveParams` pageId 13 also takes `zbPanId`, `zbExtPanId`, `zbNetKey` (hex, empty = generated; used when the radio has no
+  network) and `zbNewNet=1` (the user confirmed to overwrite the network). They are kept in the component's NVS `zbNet`, read back with `GET /api/zigbee/network`.
 - `main/ota.c` — `POST /update` raw body, app or LittleFS image detected by content. `main/net_mdns.c`, `main/temp1w.c`.
 - Device name: only `systemCfg.deviceId` (Device ID card on General). It is used by mDNS, DHCP hostname, AP SSID, MQTT/HA, BLE proxy node name. No `hostname` field exists. JSON keys come from the config serializers (no hand-written copies); no legacy/compat code: devices are re-flashed constantly.
 - `main/bt_proxy_glue.{c,h}` + external component `xyzroe/xzg_btproxy_esphome` — optional ESPHome-compatible Bluetooth proxy (NimBLE observer + GATT client, API server :6053 plaintext or Noise, entities, filters), page `/bt`, off by default (`bleEnbl`). Spec/plan: `docs/BT_PROXY_PLAN.md`, `docs/BT_PROXY_PROTOCOL.md`; host tests in `xyzroe/xzg_btproxy_esphome (git dependency)/host_test` and `py_test` (aioesphomeapi venv, `setup.sh`).

@@ -51,7 +51,7 @@ static size_t field_capacity(const char *key)
 }
 
 // current config overlaid with the keys of the patch (unknown keys ignored), then validated and saved
-static esp_err_t cfg_patch(const cJSON *patch, bool new_net, bool *restart)
+static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *restart)
 {
     if (!cJSON_IsObject(patch)) return ESP_ERR_INVALID_ARG;
     const ZigbeeConfigStruct old = zbCfg;
@@ -113,16 +113,13 @@ static esp_err_t cfg_patch(const cJSON *patch, bool new_net, bool *restart)
         saveHwConfig(&hwConfig);
     }
 
-    // Another channel = another network, all devices have to be paired again: only when the user confirmed it (zbNewNet).
-    // Else the channel of the running network stays (a page that was open since before the network was adopted, scripts).
     const bool other_radio = old.zbAdapter != n.zbAdapter || old_line != line || (line == ZB_LINE_TCP && strcmp(old.zbUrl, n.zbUrl));
+    // Another channel or identity = another network, all devices have to be paired again: only with net->overwrite (the
+    // user confirmed it). Else the running network stays (a page that was open since before it was adopted, scripts).
     zb_adapter_info_t in = {0};
     const zb_adapter_ops_t *a = old_line ? zb_core_adapter() : NULL;
     const bool up = a && a->get_info && a->get_info(&in) == ESP_OK && in.channel;
-    new_net = new_net && line && !other_radio;
-    if (new_net && !n.zbChannel) n.zbChannel = 11; // "auto"
-    if (new_net && !zb_core_request_new_network(n.zbChannel)) return ESP_ERR_NO_MEM;
-    if (up && !other_radio && !new_net && n.zbChannel != in.channel)
+    if (up && !other_radio && !net->overwrite && n.zbChannel != in.channel)
     {
         ESP_LOGW("zb_api", "channel %u ignored, the network is on %u (a new network needs zbNewNet=1)", n.zbChannel, in.channel);
         n.zbChannel = in.channel;
@@ -134,8 +131,13 @@ static esp_err_t cfg_patch(const cJSON *patch, bool new_net, bool *restart)
     // params of the previous one (switching .86 <-> .82 must keep both networks)
     if (other_radio)
         zb_core_forget_network();
+    // own parameters: for a radio without a network, or instead of the one it holds (overwrite); used at the next start
+    zb_net_req_t r = *net;
+    r.channel = n.zbChannel;
+    const bool request = line && (r.overwrite || ((r.pan_id || r.ext_pan_id || memcmp(r.net_key, (uint8_t[16]){0}, 16)) && !up));
+    if (request && !zb_core_request_network(&r)) return ESP_ERR_NO_MEM;
     // Restart only matters while the coordinator runs (or is about to); /saveParams schedules it after the answer
-    *restart = (changed_restart_key || new_net) && (old_line || line);
+    *restart = (changed_restart_key || request) && (old_line || line);
     if (old_line && !*restart) { // live keys (§6)
         if (strcmp(old.zbLibUrl, n.zbLibUrl))
             zb_lib_set_url(n.zbLibUrl);
@@ -146,9 +148,16 @@ static esp_err_t cfg_patch(const cJSON *patch, bool new_net, bool *restart)
     return ESP_OK;
 }
 
-const char *zigbee_cfg_save(const cJSON *cfg, bool new_net, bool *restart)
+const char *zigbee_cfg_save(const cJSON *cfg, const cJSON *form, bool *restart)
 {
-    esp_err_t e = cfg_patch(cfg, new_net, restart);
+    zb_net_req_t net = {0};
+    const char *bad = zb_net_req_parse(cJSON_GetStringValue(cJSON_GetObjectItem(form, "zbPanId")), cJSON_GetStringValue(cJSON_GetObjectItem(form, "zbExtPanId")),
+                                       cJSON_GetStringValue(cJSON_GetObjectItem(form, "zbNetKey")), &net);
+    if (bad) return bad;
+    const char *nn = cJSON_GetStringValue(cJSON_GetObjectItem(form, "zbNewNet"));
+    net.overwrite = nn && !strcmp(nn, "1");
+    esp_err_t e = cfg_patch(cfg, &net, restart);
+    memset(&net, 0, sizeof(net));
     return e == ESP_OK ? NULL : e == ESP_ERR_NOT_ALLOWED ? "uartBusy" : e == ESP_ERR_NO_MEM ? "noMem" : "badRequest";
 }
 
