@@ -34,6 +34,7 @@ int main(int argc, char **argv)
         printf("root %d: %s\n", ++n, cn);
         X509_free(x);
     }
+    BIO_free(bio);
     assert(n >= 1);
     printf("test_certs: OK (%d roots)\n", n);
     return 0;
