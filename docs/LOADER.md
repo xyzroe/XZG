@@ -5,7 +5,7 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 
 - Build: `tools/bridge/build_loader.sh esp32` or `esp32s3` -> `tools/bridge/build-loader-<chip>/xzg_loader.bin`. One binary per chip for
   every flash size (it reads the installed table) and with or without PSRAM (it does not use PSRAM).
-- Size gate: 90 % of the slot = 707788 B. CI build of 2026-12-23 (run 51279715007, d5b8b51): ESP32 678032 B (86.2 %), ESP32-S3 687152 B (87.4 %).
+- Size gate: 90 % of the slot = 707788 B. Local build of 2026-12-23 (bdbfc43): ESP32 679120 B (86.4 % of the slot), ESP32-S3 688256 B (87.5 %).
 - Network: Ethernet (ESP32: internal EMAC, LAN8720 driver or the generic PHY driver; ESP32-S3: W5500) and Wi-Fi client with the settings
   of the app (NVS `storage`), 2.4 GHz only. No address after 60 s: open access point `XZG-LOADER-XXXX`, http://192.168.4.1.
 
@@ -16,7 +16,7 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 | no command, app or web files missing | page |
 | op 1, 3, 6 | downloads app, web files, or both. A reset repeats the command without the parts already installed (`done`) |
 | op 2, 4 | page, waits 10 minutes for an upload, then starts the old app if it is still complete |
-| op 7, or a new app that crashed before it confirmed itself | installs the last good release, once. If app0 already holds exactly this release: page |
+| op 7, or a new app that crashed before it confirmed itself | installs the last good release, once. If none is known, or app0 already holds exactly this release: page, see "Page after a crash loop" |
 | new app that was reset without a crash before it confirmed itself | starts it again, at most twice, then as above |
 | unknown operation or newer protocol | reports "not supported", starts the app |
 | the loader itself crashed 3 times in a row | page, the command is not run |
@@ -48,6 +48,22 @@ A command is finished when `state` is OK or FAILED; the keys stay until the app 
 | `POST /last`, `POST /latest` | last good release; newest release (app + web files) |
 | `POST /boot` | starts the app, even without web files |
 | `POST /wifi` | `{"wifiSsid","wifiPass","ethEnbl"?}`, saves and restarts |
+
+### Page after a crash loop
+The app records every build that ran for 10 minutes: version, size and SHA-256 of the `.bin` file (`good_*` in NVS), also when it came over
+USB or through the page and is no release. **There is no copy of the image, on any flash size** (one app slot): the loader can download a
+release again, a build that is no release has to be uploaded by the owner. Keep the `.bin` files you flash.
+
+| Known | Page says |
+|---|---|
+| last good build | *The last good build is `20261223 (bdbfc43)`, SHA-256 `...`. The device keeps no copy of it: upload its .bin file again.* Compare with `shasum -a 256 file.bin` |
+| the crashing build is the last good build itself | *upload another firmware or install the latest release* |
+| none (no build ran for 10 minutes yet, or NVS erased) | *no good build is known* |
+
+With a last good release on record the button *Install last good release* is there as well. If that release is another build than the one
+in `app0`, the loader has installed it by itself before (once), even when a USB build was good later: a running older release is better than a
+page. `GET /status`: `good` (version, "" = unknown), `gsha` (64 hex), `grel` (1 = it is the last good release), `gsame` (1 = it is what
+`app0` holds), `crash` (1 = the page is up because the app crashes).
 
 Answers: 200, 401 token missing or wrong, 409 busy, 500 with the error text. With `tok` in NVS every POST needs `X-Ldr-Token`; the page
 takes it from the address (`http://<ip>/#<token>`) or from `sessionStorage.ldr`. Switching the power off and on removes the token, so a lost

@@ -74,6 +74,7 @@ the loader writes `state`, `done`, `err`, `msg`; the app publishes and erases th
 - The app sends op 1 (release), 2 (upload) and 7. It writes a token only with op 2, where the page receives it. With op 1 and 7 nobody
   would know the token, so the recovery page would be locked.
 - `cand_*` = what the loader installed last. The app copies it to `last_*` after 10 minutes of uptime, so `last_*` always works.
+- `good_ver`, `good_size`, `good_sha` = the build that last ran for 10 minutes, release or not (SHA-256 of the `.bin` file). Shown on the loader page; no copy of the image exists.
 - `crash` = private to the app: crash resets of the running build without 10 minutes of uptime in between (5 = op 7).
 - With `tok` set, every POST to the loader needs the header `X-Ldr-Token: <tok>`. The token stays valid until the app starts again.
 - Release location: `XZG_RELEASE_BASE`, one constant. Local server: `-D XZG_RELEASE_BASE=http://<host>:<port>`.
@@ -110,4 +111,4 @@ loader's `GET /status` on the same address and posts the file to `/upload` with 
 
 Loader `GET /status`: `ver, ip, mac, app, busy, ph, done, total, err, rec, fs, certs, msg`, `proto` (number, tells the page that this is
 the loader), `auth` (1 = token needed), `last` (1 = a last good release is known), `op` (pending command, 0 = none), `variant`
-(chip + installed table). The other requests and the behaviour: [LOADER.md](LOADER.md).
+(chip + installed table), `good`, `gsha`, `grel`, `gsame`, `crash` (last good build, [LOADER.md](LOADER.md)). The other requests and the behaviour: [LOADER.md](LOADER.md).

@@ -68,12 +68,15 @@ they join, so the interview never completes. Loading itself drops nothing (unfin
    (`ldr/state`, `err`, `msg`) and erases it, starts Zigbee on `/persist/zb`.
 6. 30 s later the app marks itself valid. After 10 minutes of uptime it copies `cand_*` (what the loader installed
    last) to `last_*`: the **last good release**. A build that crashes in between never becomes "last good".
+   It also records version, size and SHA-256 of the running build (`good_*`), release or not. That is information for the
+   loader page only: no copy of the image is kept, on any flash size.
 7. Crash loop of a running app: 5 crash resets (panic, watchdog) without 10 minutes of uptime in between -> the app hands
    over to the loader with op 7 (recover): the last good release is installed, once. The time of the crash does not
    matter: a build either reaches 10 minutes, becomes "last good" and clears the counter, or it gives up. The counter is in
    NVS (`ldr/crash`, written only after a crash), belongs to one build, and is neither cleared nor raised by a normal
    restart or a power cycle. If `app0` already is the last good release, installing it again cannot help: the loader
-   shows its page.
+   shows its page. **A build that is no release (USB, upload) cannot be restored automatically:** without a last good release
+   the page opens too, names the last good build and asks for its file ([LOADER.md](LOADER.md), "Page after a crash loop").
 
 ## 4. Update flow (one app slot; the loader installs)
 
