@@ -3,7 +3,8 @@
 usage: hw.py NAME --port /dev/cu.usbserial-X --ip A.B.C.D --legacy DIR/XZG_20240914 --bridge xzg_bridge.bin [--slot app0|app1]
              [--cut REGEX [--delay S] [--count N]] [--expect new|usb] [--max-min 12]
 --legacy: path prefix of the old release files (.full.bin, .ota.bin). A fresh full image runs in app0, so the bridge lands in app1;
---slot app0 updates the old firmware once over the air first. --cut: reset over EN (RTS) S seconds after REGEX in the UART log, like
+--slot app0 updates the old firmware once over the air first. --keep-nvs: as after a USB recovery
+that left the settings and the journal of a failed migration in place. --cut: reset over EN (RTS) S seconds after REGEX in the UART log, like
 a power cut. The bridge must be built with XZG_RELEASE_BASE of the test server (test/serve.py). Needs the IDF environment.
 Log: /tmp/wp5/hw/NAME.log. Exit 0 = the expected result and all settings kept."""
 import argparse, json, os, re, subprocess, sys, threading, time, urllib.parse, urllib.request
@@ -16,14 +17,16 @@ for k in ("port", "ip", "legacy", "bridge"):
 ap.add_argument("--slot", choices=["app0", "app1"], default="app1")
 ap.add_argument("--cut"); ap.add_argument("--delay", type=float, default=0); ap.add_argument("--count", type=int, default=1)
 ap.add_argument("--expect", choices=["new", "usb"], default="new")
+ap.add_argument("--keep-nvs", action="store_true", help="flash the old firmware without erasing NVS and journal")
 ap.add_argument("--max-min", type=float, default=12)
 a = ap.parse_args()
 VER = re.search(r"(\d{8})$", a.legacy)[1]
 W = "/tmp/wp5/hw"; os.makedirs(W, exist_ok=True)
 T0 = time.time()
-SET = {1: {"timeZone": "Europe/Kyiv", "ntpServ1": "ntp1.test.local", "ntpServ2": "ntp2.test.local", "socketPort": "6639"},
-       7: {"enable": "1", "server": "192.168.168.91", "port": "1884", "user": "miguser", "pass": "migpass", "topic": "xzgbridge",
-           "interval": "45", "reconnectInt": "20", "discovery": "0"}}
+SET = {1: {"timeZoneName": "Europe/Kyiv", "ntpServ1": "ntp1.test.local", "ntpServ2": "ntp2.test.local"},
+       3: {"baud": "115200", "port": "6639"},
+       7: {"MqttEnable": "on", "MqttServer": "192.168.168.91", "MqttPort": "1884", "MqttUser": "miguser", "MqttPass": "migpass",
+           "MqttTopic": "xzgbridge", "MqttInterval": "45", "mqttReconnect": "20"}}   # nothing listens on this port
 
 
 def say(m):
@@ -57,7 +60,13 @@ def upload(path):
     say("uploaded %s: HTTP %s" % (os.path.basename(path), r.stdout))
 
 
-for cmd in (["erase-flash"], ["write-flash", "--flash-size", "keep", "0x0", a.legacy + ".full.bin"]):
+steps = [["erase-flash"], ["write-flash", "--flash-size", "keep", "0x0", a.legacy + ".full.bin"]]
+if a.keep_nvs:
+    d = open(a.legacy + ".full.bin", "rb").read()
+    for f, b in (("lo", d[0x1000:0x9000]), ("hi", d[0xE000:0x3F0000])):
+        open("%s/%s.bin" % (W, f), "wb").write(b)
+    steps = [["write-flash", "--flash-size", "keep", "0x1000", W + "/lo.bin", "0xE000", W + "/hi.bin"]]
+for cmd in steps:
     subprocess.run([sys.executable, "-m", "esptool", "--port", a.port, "--baud", "460800"] + cmd, check=True, stdout=subprocess.DEVNULL)
 say("old firmware %s flashed" % VER)
 if not wait(old_up, 150, "old firmware"):
@@ -66,12 +75,32 @@ if a.slot == "app0":
     upload(a.legacy + ".ota.bin"); time.sleep(15)
     if not wait(old_up, 150, "old firmware after its own update"):
         sys.exit(2)
-for page, kv in SET.items():
-    get("/saveParams", 20, urllib.parse.urlencode({"pageId": page, **kv}).encode())
-time.sleep(5)
+
+
+def missing():
+    """settings the old firmware does not show (it returns them in a response header)"""
+    out = []
+    for page, kv in SET.items():
+        try:
+            r = urllib.request.urlopen("http://%s/api?action=0&page=%d" % (a.ip, page), timeout=10).headers.get("respValuesArr") or "{}"
+            have = [str(v) for v in json.loads(r).values()]
+        except (OSError, ValueError):
+            have = []
+        out += [v for v in kv.values() if v not in ("on", "115200") and v not in have]
+    return out
+
+
+for _ in range(4):
+    for page, kv in SET.items():
+        get("/saveParams", 20, urllib.parse.urlencode({"pageId": page, **kv}).encode())
+        time.sleep(5)
+    if not missing():
+        break
+say("settings not taken by the old firmware: %s" % missing())
+time.sleep(10)
 
 ot = "%s/%s-otadata.bin" % (W, a.name)
-subprocess.run([sys.executable, "-m", "esptool", "--port", a.port, "--baud", "460800", "read-flash", "0xE000", "0x2000", ot], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([sys.executable, "-m", "esptool", "--port", a.port, "--baud", "115200", "read-flash", "0xE000", "0x2000", ot], check=True, stdout=subprocess.DEVNULL)
 d = open(ot, "rb").read()
 say("otadata of the old firmware (seq, state): " + str([(d[o:o + 4][::-1].hex(), d[o + 24:o + 28][::-1].hex()) for o in (0, 4096)]))
 s = serial.Serial(); s.port = a.port; s.baudrate = 115200; s.timeout = 0.005; s.dtr = False; s.rts = False; s.open()
@@ -97,6 +126,9 @@ def reader():
 threading.Thread(target=reader, daemon=True).start()
 if not wait(old_up, 90, "old firmware after opening the port"):
     sys.exit(2)
+time.sleep(5)
+LOST = missing()
+say("missing in the old firmware before the bridge: %s" % LOST)
 upload(a.bridge)
 
 
@@ -126,10 +158,10 @@ say("new firmware is up")
 print(get("/partinfo")[:900])
 flat = json.dumps(json.loads(get("/backup", 10) or "{}").get("cfg", {}))
 bad = 0
-for v in [v for kv in SET.values() for v in kv.values() if len(v) > 1]:
+for v in [v for kv in SET.values() for v in kv.values() if v not in ("on", "115200") and v not in LOST]:
     hit = '"%s"' % v in flat or re.search(r": %s\b" % re.escape(v), flat)
     bad += not hit
     if not hit:
         say("setting lost: " + v)
-say("PASS" if not bad else "FAIL: %d settings" % bad)
-sys.exit(bad != 0)
+say("PASS" if not bad and not LOST else "FAIL: test settings were not in the old firmware" if not bad else "FAIL: %d settings" % bad)
+sys.exit(bool(bad or LOST))

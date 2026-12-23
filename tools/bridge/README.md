@@ -43,7 +43,7 @@ Such a **test build** also accepts plain http and another manifest at run time: 
 | 8 `persist` blank (the app formats only a blank one), first sectors of `littlefs` and coredump blank | new areas | repeated |
 | 9 Old settings erased, loader command written (op 6: app + web files of the same release) | NVS | repeated |
 | 10 Everything of 7-9 verified again | journal | repeated |
-| 11 Finisher: **bootloader**, **table** | 0x1000-0x9000 | **USB needed**, about 0.5 s in total |
+| 11 Finisher: **bootloader**, **table** | 0x1000-0x9000 | **USB needed**, 0.52-0.57 s in total (measured) |
 | 12 otadata blank, reset: the bootloader starts the loader | otadata | bridge or loader starts, both continue |
 | 13 Loader: app + web files (docs/LOADER.md); the app overwrites the bridge | app0, littlefs | loader repeats |
 
@@ -99,8 +99,31 @@ write protection, failing sectors, damaged downloads and images, a loader the bo
 or table write; nothing outside the planned ranges changes; until the point of no return the old firmware is unchanged; the end state is
 always the same. The bootloader is a model, not the real one.
 
-**Hardware: nothing of this version has run on a board yet.** 8 and 16 MB cannot be tested here (no such ESP32 board with USB access).
-Tools: `test/hw/hw.py`, `test/serve.py`. Results of the first generation (two app slots, 2026-12) are in MIGRATION.md.
+### Hardware: Olizig (.87), ESP32 4 MB, Ethernet, 2026-12-23
+`test/hw/hw.py`, release server in the LAN over plain http. PASS = new app runs, all 12 test settings (time zone, NTP, socket port, MQTT) kept.
+Reset = EN pulled low through RTS.
+
+| Case | Old firmware | Result |
+|---|---|---|
+| Full run, bridge in app1 | 20240914, 20261115 | PASS, PASS |
+| Full run, bridge in app0 (old firmware updated once before) | 20240914, 20261115 | PASS, PASS |
+| Reset in the countdown | 20261115 | starts again with countdown, PASS |
+| Reset during the self-copy | 20240914 | PASS |
+| Reset during the loader download, three times | 20261115 | PASS |
+| Same, once, bridge in app0 | 20240914 | PASS |
+| Reset after the old settings were erased; just before the last step; just after it | both | PASS (3 runs) |
+| Reset while the loader installs the app, twice | 20261115 | PASS |
+| Reset 0.05, 0.25 and 0.45 s after "caches off" (bootloader write) | both | **does not start, USB needed** (3 of 3) |
+| Reset at 0.53, 0.60 and 0.65 s (table done, otadata, end) | both | new firmware starts (3 of 3) |
+| After a cut at 0.25 s: old firmware flashed over USB, NVS and journal kept, migrated again | both | countdown and new import, PASS (2 runs) |
+
+- Time in the last step: bootloader 449-504 ms, table 47-67 ms, otadata 88-128 ms (no power cut there is fatal). No reset hit the
+  table write itself; by design it is fatal too.
+- otadata as the old firmware leaves it: VALID or UNDEFINED; 20261115 also NEW after its own update. All handled.
+
+**Not tested on hardware:** 8 and 16 MB (no such ESP32 board with USB access), https and the real release server, Wi-Fi only boards,
+other boards than the Olizig, a loader refused by the bootloader, failing flash sectors, broken NVS (the first two of these three are simulated).
+First generation (two app slots, 2026-12): MIGRATION.md.
 
 ## Settings import
 - `main/legacy_import.{c,h}`: pure mapping layer. `legacy_import_to_json(ops, out)` reads the legacy Preferences namespaces
