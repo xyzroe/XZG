@@ -148,19 +148,17 @@ jobs:
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/download-artifact@v8
         with:
-          name: fw-esp32-4mb
+          pattern: fw-esp32-*mb
+          merge-multiple: true
           path: fw
       - uses: actions/cache@v6
         with:
           path: ~/.cache/Espressif/ComponentManager
           key: idfcm-bridge-${{ hashFiles('tools/bridge/main/idf_component.yml') }}
-      - name: Build bridge (real run; payload = bootloader + table of esp32-4mb)
+      - name: Build bridge (real run; payload = bootloaders + tables of esp32-4mb, -8mb, -16mb)
         run: |
           . "$IDF_PATH/export.sh"
-          mkdir -p b4/bootloader b4/partition_table
-          cp fw/build-esp32-4mb/bootloader/bootloader.bin b4/bootloader/
-          cp fw/build-esp32-4mb/partition_table/partition-table.bin b4/partition_table/
-          tools/bridge/gen_payload.sh "$PWD/b4"
+          tools/bridge/gen_payload.sh "$PWD/fw"
           cd tools/bridge
           idf.py -B ../../build-bridge -D BRIDGE_REAL_RUN=1 -D SDKCONFIG=../../build-bridge/sdkconfig build
           cd ../..

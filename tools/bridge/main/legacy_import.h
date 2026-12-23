@@ -57,9 +57,6 @@ cJSON *legacy_hw_resolve(cJSON *hw, const cJSON *boards_root);
 // Printable copy (malloc, caller frees) with secrets (passwords, private/preshared keys) replaced by "***".
 char *legacy_import_print_masked(const cJSON *blob);
 
-// Import guard: 0 when the migration marker (storage/migrated) already exists (legacy namespaces may be erased, the
-// import would only produce defaults and overwrite good storage/* blobs).
-int legacy_import_allowed(int marker_present);
 
 // Erases (via erase callback, 0 = ok) only the legacy namespaces that exist according to ops->ns_exists. Returns the
 // number erased, -1 on the first failure. Idempotent. Never touches `storage`.

@@ -1,14 +1,12 @@
-// Migration bridge: boot_point_to_safe -> import settings -> network -> manifest + size check (no writes) -> warning + countdown (cancel ok)
-// -> download+stage+verify (POINT OF NO RETURN) -> finisher.
+// Migration bridge: decide from the flash (bridge_core.c) -> import settings -> network -> manifest + size checks (no writes) ->
+// warning + countdown (cancel ok) -> POINT OF NO RETURN -> [copy to app0] -> loader + certs -> finisher -> the loader installs the app.
 // CONFIG_BRIDGE_DRY_RUN: no flash write except otadata/NVS "storage"; after the countdown it boots back to the legacy slot.
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include "esp_log.h"
 #include "esp_ota_ops.h"
-#include "esp_flash.h"
 #include "esp_system.h"
 #include "esp_app_desc.h"
 #include "payload.h"
@@ -18,13 +16,12 @@
 #include "nvs.h"
 #include "legacy_import.h"
 #include "legacy_lfs.h"
-#include "flash_plan.h"
+#include "bridge_core.h"
 #include "flash_writer.h"
-#include "manifest.h"
 #include "fetch.h"
 #include "net.h"
 #include "bridge.h"
-#include "recovery.h"
+#include "loader_logic.h"
 
 #ifdef CONFIG_BRIDGE_DRY_RUN
 #define DRY 1
@@ -33,21 +30,25 @@
 #endif
 #define COUNTDOWN_S CONFIG_BRIDGE_COUNTDOWN_S
 
-/* new bootloader + partition table (embedded zlib-compressed, see payload.c); NULL on OOM / corrupt payload */
-static bool payload_load(uint8_t **tbl, uint8_t **bl, size_t *bl_len)
+#define MANIFEST_DEF XZG_RELEASE_BASE "/latest/download/manifest.json"
+#define HTTP_BASE (!strncmp(XZG_RELEASE_BASE, "http://", 7))   /* test build with a release server in the LAN */
+
+/* new bootloader + partition table for this flash size (embedded, see payload.c); false on OOM / corrupt payload */
+static bool payload_load(const xzg_layout_t *lay, uint8_t **tbl, uint8_t **bl, size_t *bl_len)
 {
     size_t tl = 0;
-    *tbl = payload_table(&tl);
-    *bl = payload_bootloader(bl_len);
-    if (*tbl && *bl && tl == FP_TABLE_LEN) return true;
+    const xzg_layout_t *l = NULL;
+    *tbl = payload_table(lay->flash_mb, &tl);
+    *bl = payload_bootloader(lay->flash_mb, bl_len);
+    if (*tbl && *bl && tl == FP_TABLE_LEN && fw_table_check(*tbl, &l) == FP_TABLE_TARGET && l->flash_mb == lay->flash_mb &&
+        fw_bootloader_check(*bl, *bl_len, lay->flash_mb) == ESP_OK) return true;
     free(*tbl); free(*bl); *tbl = *bl = NULL;
     return false;
 }
 
 struct br_status g_br = {.countdown = -1, .legacy_ok = true};
 static struct br_sm s_sm;
-static uint32_t s_slot, s_bsize;
-static struct fp_jrec s_j;          /* journal at boot */
+static struct br_core s_c;
 static cJSON *s_net, *s_hw;
 
 static void msg(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -58,14 +59,6 @@ static void msg(const char *fmt, ...)
     vsnprintf(g_br.msg, sizeof g_br.msg, fmt, ap);
     va_end(ap);
     printf("bridge: %s\n", g_br.msg);
-}
-
-static int slot_idx(uint32_t addr) { return addr == FP_LEG_APP0 ? 0 : 1; }
-
-static void journal(enum fp_state st, uint32_t size, uint32_t crc)
-{
-    struct fp_jrec r = {.state = st, .running_slot = s_slot, .image_size = size, .staged_crc = crc, .reserved = {s_bsize, 0}};
-    if (fw_journal_append(&r) != ESP_OK) printf("bridge: journal append %d failed\n", st);
 }
 
 /* ---- settings import: legacy namespaces stay intact; IDF blobs go to "storage" (same format as main/config.c) ---- */
@@ -93,19 +86,6 @@ static int put_blob(nvs_handle_t h, const char *key, const cJSON *j, char **summ
     return rc;
 }
 
-/* marker present (storage/migrated, u32) -> the migration already ran: legacy namespaces may be erased */
-static bool marker_present(void)
-{
-    nvs_handle_t h;
-    uint32_t v;
-    bool ok = false;
-    if (nvs_open("storage", NVS_READONLY, &h) == ESP_OK) {
-        ok = nvs_get_u32(h, "migrated", &v) == ESP_OK;
-        nvs_close(h);
-    }
-    return ok;
-}
-
 static cJSON *load_blob(nvs_handle_t h, const char *key)
 {
     size_t len = 0;
@@ -117,8 +97,8 @@ static cJSON *load_blob(nvs_handle_t h, const char *key)
     return j;
 }
 
-/* import skipped: take the network/hw blobs for the bring-up from storage (already migrated) */
-static bool skip_import(void)
+/* restarted after the point of no return: the settings are in "storage" already, the legacy ones may be erased */
+static void load_storage(void)
 {
     nvs_handle_t h;
     if (nvs_open("storage", NVS_READONLY, &h) == ESP_OK) {
@@ -126,21 +106,18 @@ static bool skip_import(void)
         s_hw = load_blob(h, LEGACY_NS_HW);
         nvs_close(h);
     }
-    msg("import skipped (already migrated)");
-    return true;
+    printf("bridge: import skipped (already migrated)\n");
 }
 
-/* one-shot cleanup right before the finisher (legacy is unusable here; idempotent after a reset) */
-static void erase_legacy(void)
+int br_core_erase_legacy(void)
 {
-    int n = legacy_erase_legacy_namespaces();
-    msg("legacy settings erase: %s", n ? "FAILED (continuing, harmless leftovers)" : "done");
+    int n = legacy_erase_legacy_namespaces();   /* idempotent */
     printf("bridge: ERASE_LEGACY %s\n", n ? "failed" : "ok");
+    return n;
 }
 
 static bool do_import(void)
 {
-    if (!legacy_import_allowed(marker_present())) return skip_import();
     struct legacy_import_result r;
     if (legacy_import_to_json(legacy_nvs_ops(), &r) != 0) { msg("legacy import failed"); return false; }
     if (!r.hw) {   /* 20240914 and older: board only in LittleFS /configHw.json (read-only mount) */
@@ -173,18 +150,6 @@ static bool do_import(void)
     return !bad;
 }
 
-static void write_marker(void)
-{
-    nvs_handle_t h;
-    uint32_t ts = (uint32_t)time(NULL), rb = 0;
-    if (nvs_open("storage", NVS_READWRITE, &h) != ESP_OK) return;
-    nvs_set_u32(h, "migrated", ts);
-    nvs_commit(h);
-    nvs_get_u32(h, "migrated", &rb);
-    nvs_close(h);
-    printf("bridge: marker storage/migrated=%lu %s\n", (unsigned long)ts, rb == ts ? "ok" : "READ-BACK FAILED");
-}
-
 static void get_manifest_url(char *out, size_t n, bool *override)
 {
     nvs_handle_t h;
@@ -194,7 +159,7 @@ static void get_manifest_url(char *out, size_t n, bool *override)
         if (nvs_get_str(h, "manifest_url", out, &l) == ESP_OK && out[0]) *override = true;
         nvs_close(h);
     }
-    if (!*override) strlcpy(out, CONFIG_BRIDGE_MANIFEST_URL, n);
+    if (!*override) strlcpy(out, MANIFEST_DEF, n);
 }
 
 static void warn_uart(void)
@@ -204,164 +169,118 @@ static void warn_uart(void)
            "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n\n", BR_WARN_EN, BR_WARN_RU);
 }
 
-/* finisher was interrupted after it started (table/bootloader written): continue from flash truth, never from scratch */
-static void try_resume(void)
+static struct br_release s_r;
+static char s_app_url[LDR_URL_MAX + 1], s_fs_url[LDR_URL_MAX + 1];
+static bool s_http;     /* plain http allowed */
+static char s_err[160];
+
+static bool file_url(const struct br_file *f, char *out, size_t n, char *err, int errlen)
 {
-    struct fp_jrec j; int idx;
-    if (fw_journal_read(&j, &idx) != ESP_OK || j.state < FP_ST_SAFE_SET || j.state >= FP_ST_DONE) return;
-    printf("bridge: journal state %lu (finisher interrupted)\n", (unsigned long)j.state);
-    if (DRY) { printf("bridge: DRY RUN: resume skipped\n"); return; }
-    struct fp_plan p;
-    if (fp_make_plan(j.running_slot, j.reserved[0], j.image_size, &p) != FP_OK) return;
-    static uint8_t tbl[FP_TABLE_LEN], bl[64];
-    struct fp_observed o = {.running_slot = esp_ota_get_running_partition()->address};
-    esp_flash_read(NULL, tbl, FP_TABLE_ADDR, FP_TABLE_LEN);
-    o.table = fp_table_classify(tbl, FP_TABLE_LEN);
-    esp_flash_read(NULL, bl, FP_BOOT_ADDR, sizeof bl);
-    uint8_t *new_tbl, *new_bl; size_t new_bl_len;
-    if (!payload_load(&new_tbl, &new_bl, &new_bl_len)) { printf("bridge: resume: embedded payload unavailable\n"); return; }
-    o.bootloader_is_new = !memcmp(bl, new_bl, sizeof bl);
-    uint32_t crc = 0;
-    o.staged_crc_ok = fw_staged_crc(&p, &crc) == ESP_OK && crc == j.staged_crc;
-    int from = fp_resume(j.state, &p, &o);
-    printf("bridge: resume from state %d\n", from);
-    if (from < FP_ST_SAFE_SET) { free(new_tbl); free(new_bl); return; }
-    warn_uart();
-    erase_legacy();
-    esp_err_t e = fw_finish(&p, from, j.staged_crc, new_tbl, new_bl, new_bl_len);
-    free(new_tbl); free(new_bl);
-    printf("bridge: resume finisher failed: %s\n", esp_err_to_name(e));
+    if (ldr_file_url(g_br.manifest_url, s_r.tag, f->file, out, n) == 0) return true;
+    snprintf(err, errlen, "URL of %s is too long", f->file);
+    return false;
 }
 
-/* ---- post-rollback recovery (migration finished, new fw in app1 reset before it was marked valid -> bootloader chose app0) ---- */
-static void bounce_store(uint8_t v)
+/* manifest -> sizes and plan -> all four files are on the server. No flash writes: failure or cancel leaves legacy untouched */
+static bool check_release(void)
 {
-    nvs_handle_t h;
-    if (nvs_open("bridge", NVS_READWRITE, &h) != ESP_OK) return;
-    nvs_set_u8(h, "bounce", v);
-    nvs_commit(h);
-    nvs_close(h);
-}
-
-static uint8_t bounce_load(void)
-{
-    nvs_handle_t h;
-    uint8_t v = 0;
-    if (nvs_open("bridge", NVS_READONLY, &h) == ESP_OK) { nvs_get_u8(h, "bounce", &v); nvs_close(h); }
-    return v;
-}
-
-/* bounce reset + otadata -> app1 NEW + restart (real mode); dry run: only logs. Returns only on failure / dry run. */
-static void boot_main(enum br_rec_req req)
-{
-    struct br_rec_out o;
-    br_rec_after(req, &o);
-    if (DRY) { msg("DRY RUN: would set bounce=%u and boot the main firmware (app1, NEW)", o.bounce); return; }
-    bounce_store(o.bounce);
-    esp_err_t e = fw_otadata_select(o.slot, o.ota_state);
-    msg("booting the main firmware (app1 0x%x): %s", FP_DEST, esp_err_to_name(e));
-    if (e == ESP_OK) { vTaskDelay(pdMS_TO_TICKS(1500)); esp_restart(); }
-}
-
-/* download -> verify -> write ONLY the app image into app1 (no table/bootloader/legacy work). Idempotent: otadata keeps
-   pointing to app0 (= this bridge) until the image is written and SHA-256 verified, so a power loss returns here. */
-static void reinstall(void)
-{
-    static struct br_manifest m;
-    static struct fp_plan p;
-    static char app_url[512], e[120];
-    bool ovr;
-    uint32_t crc = 0;
-    get_manifest_url(g_br.manifest_url, sizeof g_br.manifest_url, &ovr);
-    if (!net_wait_time(30000) && !ovr) printf("bridge: no SNTP time yet (TLS may fail)\n");
-    msg("fetching manifest %s%s", g_br.manifest_url, ovr ? " (runtime override)" : "");
-    if (fetch_manifest(g_br.manifest_url, ovr, &m, e, sizeof e) != ESP_OK) { msg("manifest: %s", e); return; }
-    if (br_app_url(g_br.manifest_url, &m, app_url, sizeof app_url)) { msg("app URL too long"); return; }
-    if (br_rec_plan(m.app_size, &p) != FP_OK) { msg("image %lu B does not fit app1", (unsigned long)m.app_size); return; }
-    strlcpy(g_br.version, m.version, sizeof g_br.version);
-    if (fetch_probe_app(app_url, ovr, &m, e, sizeof e) != ESP_OK) { msg("app: %s", e); return; }
-    if (!DRY) {
-        esp_err_t oe = fw_otadata_select(0, FP_OTA_IMG_VALID);   /* app0 = bridge while app1 is incomplete */
-        if (oe != ESP_OK) { msg("otadata -> bridge failed: %s", esp_err_to_name(oe)); return; }
-    }
-    msg("downloading %s (%lu B) -> app1 0x%x%s", app_url, (unsigned long)m.app_size, FP_DEST, DRY ? " [dry run: verify only, no flash write]" : "");
-    if (fetch_app(app_url, ovr, &m, DRY ? NULL : &p, &crc, e, sizeof e) != ESP_OK) { msg("app: %s", e); return; }
-    msg("image %s verified (SHA-256, size, header, read-back)%s", m.version, DRY ? " [dry run]" : ", written to app1");
-    boot_main(BR_REQ_REINSTALL);
-}
-
-/* called before the migration flow; returns when this is not a post-rollback start */
-static void recovery_check(void)
-{
-    static uint8_t tbl[FP_TABLE_LEN];
-    const esp_partition_t *run = esp_ota_get_running_partition();
-    uint32_t running = run ? run->address : 0;
-    if (esp_flash_read(NULL, tbl, FP_TABLE_ADDR, FP_TABLE_LEN) != ESP_OK) return;
-    uint8_t b = bounce_load(), nb = b;
-    enum br_rec_act a = br_rec_decide(fp_table_classify(tbl, FP_TABLE_LEN), running, s_j.state, b, &nb);
-    if (a == BR_REC_NONE) return;
-    if (a == BR_REC_RETRY_MAIN) {
-        msg("rollback detected, trying the main firmware again (%u/%d)", nb, BR_REC_MAX_BOUNCE);
-        if (DRY) printf("bridge: DRY RUN: bounce not stored, otadata untouched; entering recovery mode instead\n");
-        else {
-            bounce_store(nb);
-            esp_err_t e = fw_otadata_select(1, FP_OTA_IMG_NEW);
-            if (e == ESP_OK) { vTaskDelay(pdMS_TO_TICKS(1000)); esp_restart(); }
-            msg("otadata -> app1 failed (%s); recovery mode", esp_err_to_name(e));
-        }
-    } else msg("main firmware failed to start twice; recovery mode");
-    /* RECOVERY: network from the storage blobs, page with reinstall / try again; never returns */
-    g_br.recovery = true;
-    g_br.legacy_ok = false;
-    skip_import();   /* network/hw blobs from storage; overwrites g_br.msg */
-    msg("%s", a == BR_REC_STAY ? "main firmware failed to start twice; recovery mode" : "recovery mode (retry could not be started)");
     bool ovr;
     get_manifest_url(g_br.manifest_url, sizeof g_br.manifest_url, &ovr);
-    net_start(s_net, s_hw);
-    web_start();
-    while (!net_wait_ip(10000)) printf("bridge: recovery: waiting for network\n");
-    for (;;) {
-        int r = g_br.req;
-        if (r == BR_REQ_RETRY) { g_br.busy = true; boot_main(BR_REQ_RETRY); }
-        else if (r == BR_REQ_REINSTALL) { g_br.busy = true; reinstall(); }
-        g_br.busy = false;
-        g_br.req = BR_REQ_NONE;
-        vTaskDelay(pdMS_TO_TICKS(500));
+    s_http = ovr || HTTP_BASE;
+    if (!net_wait_time(30000) && !s_http) printf("bridge: no SNTP time yet (TLS may fail)\n");
+    msg("reading %s%s", g_br.manifest_url, ovr ? " (runtime override)" : "");
+    if (fetch_manifest(g_br.manifest_url, s_http, s_c.lay, &s_r, s_err, sizeof s_err) != ESP_OK) return false;
+    int pe = br_core_plan(&s_c, &s_r);
+    if (pe != FP_OK) {
+        snprintf(s_err, sizeof s_err, "no plan (%d): bridge %lu B at 0x%lx, loader %lu B", pe, (unsigned long)s_c.bridge_size,
+                 (unsigned long)s_c.slot, (unsigned long)s_r.loader.size);
+        return false;
     }
+    strlcpy(g_br.version, s_r.version, sizeof g_br.version);
+    snprintf(g_br.plan, sizeof g_br.plan, "flash %lu MB, layout %u MB; bridge at 0x%lx (%lu B)%s; loader %lu B -> 0x%lx",
+             (unsigned long)(s_c.phys >> 20), s_c.lay->flash_mb, (unsigned long)s_c.slot, (unsigned long)s_c.bridge_size,
+             s_c.plan.self_copy ? ", is copied to app0 first" : "", (unsigned long)s_r.loader.size, (unsigned long)s_c.lay->loader_off);
+    printf("bridge: plan: %s\n", g_br.plan);
+    if (!file_url(&s_r.app, s_app_url, sizeof s_app_url, s_err, sizeof s_err) || !file_url(&s_r.fs, s_fs_url, sizeof s_fs_url, s_err, sizeof s_err)) return false;
+    const struct br_file *f[] = {&s_r.loader, &s_r.certs, &s_r.app, &s_r.fs};
+    for (int i = 0; i < 4; i++) {
+        char u[LDR_URL_MAX + 1];
+        if (!file_url(f[i], u, sizeof u, s_err, sizeof s_err) || fetch_probe(u, s_http, f[i], s_err, sizeof s_err) != ESP_OK) return false;
+    }
+    uint8_t *t, *b; size_t bl;
+    if (!payload_load(s_c.lay, &t, &b, &bl)) { snprintf(s_err, sizeof s_err, "embedded bootloader or table unusable"); return false; }
+    free(t); free(b);
+    msg("release %s found, all files are there", s_r.version);
+    return true;
 }
 
-/* app1 bridge: copy itself to app0 (journal SELFCOPYING -> SELFCOPIED), otadata -> app0, restart. Returns only on failure. */
-static esp_err_t self_copy(const struct fp_plan *p, uint32_t size)
+static esp_err_t get_file(void *ctx, const struct br_file *f, const char *project, uint32_t addr, char *err, int errlen)
 {
-    esp_err_t e = ESP_OK;
-    bool eq = false;
-    if (s_j.state != FP_ST_SELFCOPIED || fw_selfcopy_check(p, &eq) != ESP_OK || !eq) {
-        journal(FP_ST_SELFCOPYING, size, 0);
-        s_sm.legacy_ok = g_br.legacy_ok = false;
-        msg("copying the bridge to app0 (%lu B) - do not power off", (unsigned long)p->bridge_extent);
-        if ((e = fw_selfcopy_to_app0(p)) != ESP_OK) return e;
-        journal(FP_ST_SELFCOPIED, size, 0);
-    }
-    if ((e = fw_otadata_select(0, FP_OTA_IMG_VALID)) != ESP_OK) return e;
-    msg("bridge copied to app0, restarting from there");
-    vTaskDelay(pdMS_TO_TICKS(500));
-    esp_restart();
-    return ESP_FAIL;
+    char u[LDR_URL_MAX + 1];
+    if (!file_url(f, u, sizeof u, err, errlen)) return ESP_ERR_INVALID_SIZE;
+    msg("downloading %s (%lu B)%s", f->file, (unsigned long)f->size, addr ? "" : " [dry run: verify only]");
+    return fetch_file(u, s_http, f, project, addr, err, errlen);
 }
+
+static bool stage(void)
+{
+    if (!DRY) return br_core_stage(&s_c, &s_r, s_app_url, s_fs_url, get_file, NULL, s_err, sizeof s_err) == ESP_OK;
+    return get_file(NULL, &s_r.loader, BR_PROJECT_LDR, 0, s_err, sizeof s_err) == ESP_OK &&
+           get_file(NULL, &s_r.certs, NULL, 0, s_err, sizeof s_err) == ESP_OK &&
+           get_file(NULL, &s_r.app, BR_PROJECT_DEF, 0, s_err, sizeof s_err) == ESP_OK;
+}
+
+static void legacy_gone(void) { s_sm.legacy_ok = g_br.legacy_ok = false; }
 
 static void terminal(void)
 {
-    enum br_act a = br_sm_action(&s_sm);
+    g_br.st = s_sm.st;
     g_br.countdown = -1;
-    if (a == BR_ACT_BOOT_LEGACY) {
-        int legacy = !slot_idx(s_slot);
-        esp_err_t e = fw_otadata_select(legacy, FP_OTA_IMG_VALID);
-        msg("%s: booting the legacy firmware (slot 0x%lx): %s", br_sm_name(s_sm.st), (unsigned long)(legacy ? FP_LEG_APP1 : FP_LEG_APP0),
-            esp_err_to_name(e));
+    if (br_sm_action(&s_sm) == BR_ACT_BOOT_LEGACY) {
+        /* the other slot of whatever table is installed; IDF verifies the image before it selects it */
+        const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
+        esp_err_t e = p ? esp_ota_set_boot_partition(p) : ESP_ERR_NOT_FOUND;
+        printf("bridge: %s: booting the old firmware: 0x%x\n", br_sm_name(s_sm.st), e);
         if (e == ESP_OK) { vTaskDelay(pdMS_TO_TICKS(3000)); esp_restart(); }
     }
-    msg("%s; staying in the bridge (reset to retry). %s", br_sm_name(s_sm.st), g_br.msg);
+    printf("bridge: %s; staying in the bridge (reset to retry)\n", br_sm_name(s_sm.st));
     for (;;) vTaskDelay(pdMS_TO_TICKS(60000));
+}
+
+static void step(enum br_ev ev)
+{
+    g_br.st = br_sm_step(&s_sm, ev);
+    if (br_sm_terminal(s_sm.st)) terminal();
+}
+
+/* does not return on success */
+static void finish(void)
+{
+    uint8_t *t, *b; size_t bl_len;
+    esp_err_t e = ESP_ERR_NO_MEM;
+    s_sm.st = g_br.st = BR_FINISH;
+    warn_uart();
+    if (payload_load(s_c.lay, &t, &b, &bl_len)) {
+        e = br_core_finish(&s_c, t, b, bl_len);
+        free(t); free(b);
+    }
+    msg("the last step failed (0x%x), the old state was written back; reset to retry", e);
+    step(BR_EV_FAIL);
+}
+
+static void self_copy(void)
+{
+    legacy_gone();
+    msg("copying the bridge to app0 (%lu B) - do not power off", (unsigned long)s_c.bridge_size);
+    esp_err_t e = br_core_selfcopy(&s_c);
+    if (e == ESP_OK) {
+        msg("bridge copied to app0, restarting from there");
+        vTaskDelay(pdMS_TO_TICKS(500));
+        esp_restart();
+    }
+    msg("copy to app0 failed (0x%x); reset to retry", e);
+    s_sm.st = BR_FAILED;
+    terminal();
 }
 
 void app_main(void)
@@ -369,161 +288,76 @@ void app_main(void)
     g_br.dry = DRY;
     br_sm_init(&s_sm, DRY);
     printf("bridge: XZG migration bridge %s%s\n", esp_app_get_description()->version, DRY ? " (DRY RUN)" : "");
-    esp_err_t err = nvs_flash_init();   /* never erase: the NVS partition holds the legacy settings */
-    if (err != ESP_OK) { msg("nvs_flash_init: %s", esp_err_to_name(err)); s_sm.st = BR_FAILED; terminal(); }
-
-    try_resume();
-    int jidx;
-    if (fw_journal_read(&s_j, &jidx) != ESP_OK) s_j.state = FP_ST_NONE;
-    recovery_check();   /* post-rollback (target table, running app0): retry main fw / recovery mode; returns otherwise */
-
-    /* BOOT: precheck (table A, 4 MB, running slot) and point otadata at the bridge so a power loss reboots it */
-    err = fw_precheck(&s_slot, &s_bsize);
-    /* past the point of no return (self-copy started or staging started)? then legacy is gone: resume without countdown */
-    bool past = !DRY && err == ESP_OK && s_j.state >= FP_ST_SELFCOPYING && s_j.state < FP_ST_SAFE_SET;
-    if (past && s_j.running_slot == FP_LEG_APP1) {
-        struct fp_plan sp;
-        struct fp_observed o = {.table = FP_TABLE_LEGACY_A, .running_slot = s_slot};
-        int from = FP_E_STATE;
-        if (fp_make_plan(FP_LEG_APP1, s_j.reserved[0], s_j.image_size ? s_j.image_size : 0x100, &sp) == FP_OK) {
-            bool eq = false;
-            o.selfcopy_ok = s_slot == FP_LEG_APP1 && fw_selfcopy_check(&sp, &eq) == ESP_OK && eq;
-            from = fp_resume((enum fp_state)s_j.state, &sp, &o);
-        }
-        printf("bridge: journal %lu (self-copy plan), running 0x%lx -> resume from %d\n", (unsigned long)s_j.state, (unsigned long)s_slot, from);
-        if (from < 0) { past = false; msg("journal/slot mismatch (%d): starting over", from); }
-        else if (s_slot == FP_LEG_APP1) {       /* interrupted copy or otadata switch: redo now, no countdown */
-            s_sm.legacy_ok = g_br.legacy_ok = false;
-            err = self_copy(&sp, s_j.image_size);
-            msg("self-copy redo failed: %s", esp_err_to_name(err));
-            s_sm.st = BR_FAILED; terminal();
-        } else s_bsize = s_j.reserved[0];      /* app0 copy: keep the journal's bridge size and original slot */
-    }
-    if (past) {
-        s_sm.resumed = 1;
-        s_sm.legacy_ok = g_br.legacy_ok = false;
-        if (s_j.running_slot == FP_LEG_APP1) s_slot = FP_LEG_APP1;   /* plan = self-copy plan (staging from app0) */
-        printf("bridge: resuming after the point of no return (journal %lu): no countdown\n", (unsigned long)s_j.state);
-    }
-    if (err == ESP_OK) err = fw_otadata_select(past ? 0 : slot_idx(s_slot), FP_OTA_IMG_VALID);
-    if (err == ESP_OK && !DRY && !past) journal(FP_ST_PRECHECKED, 0, 0);
+    esp_err_t err = nvs_flash_init();   /* never erase: the NVS partition holds the settings */
     if (err != ESP_OK) {
-        s_slot = esp_ota_get_running_partition()->address;
-        s_sm.legacy_ok = g_br.legacy_ok = !past;
-        msg("precheck failed (%s): nothing written", esp_err_to_name(err));
+        struct fp_jrec j;               /* without NVS the marker is unknown: trust the journal */
+        if (fw_journal_read(&j, NULL) != ESP_OK || (j.state >= FP_ST_SELFCOPYING && j.state < FP_ST_DONE) || fw_table_read(NULL) == FP_TABLE_TARGET) legacy_gone();
+        msg("nvs_flash_init: 0x%x", err);
+        step(BR_EV_FAIL);
     }
-    g_br.st = br_sm_step(&s_sm, err == ESP_OK ? BR_EV_OK : BR_EV_FAIL);
-    if (br_sm_terminal(s_sm.st)) terminal();
+
+    err = br_core_start(&s_c);
+    printf("bridge: table %d, slot 0x%lx, journal %lu, flash %lu KB, layout %u MB -> %d\n", s_c.table, (unsigned long)s_c.slot,
+           (unsigned long)s_c.j.state, (unsigned long)(s_c.phys >> 10), s_c.lay ? s_c.lay->flash_mb : 0, s_c.next);
+    bool past = err == ESP_OK && (s_c.next == FP_DO_SELFCOPY || s_c.next == FP_DO_STAGE || s_c.next == FP_DO_FINISH);
+    if (past) {
+        if (DRY) { msg("dry run: an unfinished migration is not continued"); legacy_gone(); step(BR_EV_FAIL); }
+        printf("bridge: resuming after the point of no return: no countdown\n");
+        s_sm.resumed = 1;
+        legacy_gone();
+        if (s_c.next == FP_DO_SELFCOPY) self_copy();
+        if (s_c.next == FP_DO_FINISH) finish();
+    } else {
+        if (err == ESP_OK && s_c.next == FP_DO_REFUSE) err = ESP_ERR_NOT_SUPPORTED;
+        if (err == ESP_OK) err = DRY ? fw_otadata_select(s_c.slot == FP_LEG_APP1, FP_OTA_IMG_VALID) : br_core_prechecked(&s_c);
+        if (err != ESP_OK) msg("this board cannot be migrated (0x%x): nothing changed", err);
+    }
+    step(err == ESP_OK ? BR_EV_OK : BR_EV_FAIL);
 
     /* IMPORT */
-    g_br.st = br_sm_step(&s_sm, do_import() ? BR_EV_OK : BR_EV_FAIL);
-    if (br_sm_terminal(s_sm.st)) terminal();
+    if (past) load_storage();
+    step(past || do_import() ? BR_EV_OK : BR_EV_FAIL);
 
     /* NET (+ status page) */
     net_start(s_net, s_hw);
     web_start();
-    while (!net_wait_ip(10000)) {
-        if (g_br.cancel) { g_br.st = br_sm_step(&s_sm, BR_EV_CANCEL); terminal(); }
-        g_br.st = br_sm_step(&s_sm, BR_EV_FAIL);
-    }
-    g_br.st = br_sm_step(&s_sm, BR_EV_OK);
+    while (!net_wait_ip(10000)) step(g_br.cancel ? BR_EV_CANCEL : BR_EV_FAIL);
+    step(BR_EV_OK);
 
-    /* CHECK: manifest -> plan -> size probe. NO flash writes: cancel/failure here leaves the legacy firmware untouched */
-    bool ovr;
-    get_manifest_url(g_br.manifest_url, sizeof g_br.manifest_url, &ovr);
-    static struct br_manifest m;
-    static struct fp_plan plan;
-    static char app_url[512], e[120];
-    uint32_t crc = 0;
+    /* CHECK */
     while (s_sm.st == BR_CHECK) {
-        if (g_br.cancel) { g_br.st = br_sm_step(&s_sm, BR_EV_CANCEL); break; }
-        if (!net_wait_time(30000) && !ovr) printf("bridge: no SNTP time yet (TLS may fail)\n");
-        bool ok = false;
-        int pe = FP_OK;
-        msg("fetching manifest %s%s", g_br.manifest_url, ovr ? " (runtime override)" : "");
-        if (fetch_manifest(g_br.manifest_url, ovr, &m, e, sizeof e) != ESP_OK) msg("manifest: %s", e);
-        else if (br_app_url(g_br.manifest_url, &m, app_url, sizeof app_url)) msg("app URL too long");
-        else if ((pe = fp_make_plan(s_slot, s_bsize, m.app_size, &plan)) != FP_OK && !DRY)
-            msg("no plan (%d) for slot 0x%lx, bridge %lu B, image %lu B", pe, (unsigned long)s_slot, (unsigned long)s_bsize, (unsigned long)m.app_size);
-        else {
-            if (pe != FP_OK) printf("bridge: DRY RUN: plan REJECTED (%d, bridge %lu B > limit 0x%x?) - a real run would stop here\n",
-                                    pe, (unsigned long)s_bsize, FP_BRIDGE_MAX);
-            strlcpy(g_br.version, m.version, sizeof g_br.version);
-            snprintf(g_br.plan, sizeof g_br.plan, "bridge 0x%lx (%lu B)%s, image %lu B -> 0x%x, staged %lu B via scratch, legacy %s",
-                     (unsigned long)s_slot, (unsigned long)s_bsize, plan.self_copy ? " -> self-copy to app0 first" : "",
-                     (unsigned long)m.app_size, FP_DEST, (unsigned long)(plan.n_staged ? plan.staged[0].len : 0),
-                     plan.self_copy ? "app0 overwritten by the self-copy" : "app1 overwritten by staging");
-            printf("bridge: plan: %s\n", g_br.plan);
-            if (fetch_probe_app(app_url, ovr, &m, e, sizeof e) != ESP_OK) msg("app: %s", e);
-            else { ok = true; msg("image %s found (%lu B), plan ok; nothing written yet", m.version, (unsigned long)m.app_size); }
-        }
-        g_br.st = br_sm_step(&s_sm, ok ? BR_EV_OK : BR_EV_FAIL);
-        if (s_sm.st == BR_CHECK) vTaskDelay(pdMS_TO_TICKS(30000));
+        if (g_br.cancel) step(BR_EV_CANCEL);
+        bool ok = check_release();
+        if (!ok) msg("%s", s_err);
+        step(ok ? BR_EV_OK : BR_EV_FAIL);
+        if (!ok) vTaskDelay(pdMS_TO_TICKS(30000));
     }
-    if (br_sm_terminal(s_sm.st)) terminal();
 
-    /* COUNTDOWN with the big warning: the last moment to cancel (legacy firmware is still fully intact) */
-    warn_uart();
-    for (int s = COUNTDOWN_S; s > 0 && !g_br.cancel && s_sm.st == BR_COUNTDOWN; s--) {
-        g_br.countdown = s;
-        if (s % 5 == 0 || s <= 5) printf("bridge: POINT OF NO RETURN in %d s - cancel now to keep the old firmware  (%s)\n", s, BR_WARN_EN);
-        vTaskDelay(pdMS_TO_TICKS(1000));
-    }
+    /* COUNTDOWN: the last moment to cancel */
     if (s_sm.st == BR_COUNTDOWN) {
-        s_sm.self_copy = plan.self_copy;
+        warn_uart();
+        for (int s = COUNTDOWN_S; s > 0 && !g_br.cancel; s--) {
+            g_br.countdown = s;
+            if (s % 5 == 0 || s <= 5) printf("bridge: POINT OF NO RETURN in %d s - cancel now to keep the old firmware\n", s);
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
         g_br.countdown = -1;
-        g_br.st = br_sm_step(&s_sm, g_br.cancel ? BR_EV_CANCEL : BR_EV_OK);
-        if (br_sm_terminal(s_sm.st)) terminal();
+        if (g_br.cancel) step(BR_EV_CANCEL);
+        s_sm.self_copy = s_c.plan.self_copy;
+        if (!DRY && (err = br_core_commit()) != ESP_OK) { msg("NVS write failed (0x%x): nothing changed", err); step(BR_EV_FAIL); }
+        step(BR_EV_OK);
+        printf("bridge: POINT OF NO RETURN passed%s\n", DRY ? " (dry run)" : "");
     }
+    if (s_sm.st == BR_SELFCOPY) self_copy();
+    if (!DRY) legacy_gone();
 
-    /* SELFCOPY (bridge in legacy app1): copy to app0, otadata -> app0, restart; the copy resumes with journal SELFCOPIED */
-    if (s_sm.st == BR_SELFCOPY) {
-        err = self_copy(&plan, m.app_size);
-        msg("self-copy failed (%s): legacy app0 is gone, reset to retry", esp_err_to_name(err));
-        g_br.st = br_sm_step(&s_sm, BR_EV_FAIL);
-        terminal();
+    /* STAGE: from here on it tries until it works, with a fresh manifest each time */
+    for (int n = 0; s_sm.st == BR_STAGE; n++) {
+        bool ok = (!n || check_release()) && stage();
+        if (!ok) msg("%s", s_err);
+        step(ok ? BR_EV_OK : BR_EV_FAIL);
+        if (!ok) vTaskDelay(pdMS_TO_TICKS(n < 5 ? 10000 : 60000));
     }
-
-    /* STAGE: POINT OF NO RETURN (cancel is ignored from here). Real mode with the bridge in app0 overwrites legacy app1. */
-    msg("POINT OF NO RETURN: do not power off");
-    if (!DRY) write_marker();   /* blobs are written+verified; marker only at the point of no return (a cancelled run re-imports) */
-    while (s_sm.st == BR_STAGE) {
-        g_br.cancel = false;
-        if (!DRY) {
-            journal(FP_ST_STAGING, m.app_size, 0);
-            if (!plan.fallback_slot) s_sm.legacy_ok = g_br.legacy_ok = false;
-        }
-        msg("downloading %s (%lu B)%s", app_url, (unsigned long)m.app_size, DRY ? " [dry run: verify only, no flash write]" : "");
-        bool ok = false;
-        if (fetch_app(app_url, ovr, &m, DRY ? NULL : &plan, &crc, e, sizeof e) != ESP_OK) msg("app: %s", e);
-        else {
-            ok = true;
-            if (!DRY) journal(FP_ST_STAGED, m.app_size, crc);
-            msg("image %s verified (SHA-256, size, header)%s", m.version, DRY ? "" : ", staged");
-        }
-        g_br.st = br_sm_step(&s_sm, ok ? BR_EV_OK : BR_EV_FAIL);
-        if (s_sm.st == BR_STAGE) vTaskDelay(pdMS_TO_TICKS(10000));
-    }
-    if (s_sm.st == BR_DRY_DONE) {
-        uint8_t *t, *b; size_t bl_len = 0;
-        bool ok = payload_load(&t, &b, &bl_len);
-        printf("bridge: DRY RUN: would finish (plan above; table %u B, bootloader %u B embedded%s)\n",
-               ok ? FP_TABLE_LEN : 0u, (unsigned)bl_len, ok ? "" : ", PAYLOAD UNAVAILABLE");
-        free(t); free(b);
-    }
-    if (s_sm.st != BR_FINISH) terminal();
-
-    /* FINISH: safe otadata target, then the IRAM finisher (does not return on success) */
-    warn_uart();
-    erase_legacy();   /* image staged+verified, blobs+marker written: erase legacy settings right before the finisher */
-    err = plan.fallback_slot ? fw_otadata_select(0, FP_OTA_IMG_VALID) : ESP_OK;   /* legacy app0 while the bridge is overwritten */
-    if (err == ESP_OK) {
-        journal(FP_ST_SAFE_SET, m.app_size, crc);
-        uint8_t *t, *b; size_t bl_len;
-        err = payload_load(&t, &b, &bl_len) ? fw_finish(&plan, FP_ST_SAFE_SET, crc, t, b, bl_len) : ESP_ERR_NO_MEM;
-        free(t); free(b);
-    }
-    msg("finisher failed (%s), rolled back", esp_err_to_name(err));
-    g_br.st = br_sm_step(&s_sm, BR_EV_FAIL);
-    terminal();
+    msg("loader installed and verified, last step");
+    finish();
 }

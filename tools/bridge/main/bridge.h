@@ -10,14 +10,11 @@ struct br_status {
     volatile bool cancel;          /* POST /cancel */
     volatile bool legacy_ok;
     bool dry;
-    char msg[160];                 /* last event / error */
+    char msg[200];                 /* last event / error */
     char plan[200];
-    char manifest_url[256];
+    char manifest_url[257];
     char version[48];
     char *imported;                /* masked JSON summary (malloc) */
-    bool recovery;                 /* post-rollback recovery mode (main firmware failed to start twice) */
-    volatile int req;              /* enum br_rec_req from the recovery page */
-    volatile bool busy;            /* recovery reinstall running */
 };
 extern struct br_status g_br;
 

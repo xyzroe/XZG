@@ -163,7 +163,6 @@ int main(void)
     assert(legacy_erase_namespaces(&o1, do_erase, &lgf) == -1);
 
     // ---- marker guard
-    assert(legacy_import_allowed(0) == 1 && legacy_import_allowed(1) == 0);
 
     // ---- namespace present but no readable key -> no blob (must not overwrite storage/* with defaults)
     static const struct ent tjunk[] = { B("mqtt-config", "unknownKey", 1), B("vpn-config", "other", 1) };

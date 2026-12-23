@@ -3,114 +3,96 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "esp_http_client.h"
-#include "esp_crt_bundle.h"
 #include "psa/crypto.h"
 #include "flash_writer.h"
 #include "http_open.h"
 
+#define MANIFEST_MAX 16384
+#define SET_ERR(...) snprintf(err, errlen, __VA_ARGS__)
 volatile uint32_t g_fetch_done, g_fetch_total;
 
-#define SET_ERR(...) snprintf(err, errlen, __VA_ARGS__)
+static void done(esp_http_client_handle_t h) { esp_http_client_close(h); esp_http_client_cleanup(h); }
 
-
-esp_err_t fetch_manifest(const char *url, bool allow_http, struct br_manifest *m, char *err, int errlen)
+esp_err_t fetch_manifest(const char *url, bool allow_http, const xzg_layout_t *lay, struct br_release *m, char *err, int errlen)
 {
     err[0] = 0;
     int64_t len = 0;
     esp_http_client_handle_t h = http_open(url, allow_http, &len, err, errlen);
     if (!h) return ESP_FAIL;
-    char *body = calloc(1, 4097);
+    char *body = malloc(MANIFEST_MAX);
     int n = 0, r;
-    while (body && n < 4096 && (r = esp_http_client_read(h, body + n, 4096 - n)) > 0) n += r;
-    esp_http_client_close(h);
-    esp_http_client_cleanup(h);
-    if (!body) { SET_ERR("oom"); return ESP_ERR_NO_MEM; }
-    const char *why = n >= 4096 ? "manifest too large" : br_manifest_parse(body, m);
+    while (body && n < MANIFEST_MAX - 1 && (r = esp_http_client_read(h, body + n, MANIFEST_MAX - 1 - n)) > 0) n += r;
+    done(h);
+    if (!body) { SET_ERR("out of memory"); return ESP_ERR_NO_MEM; }
+    body[n] = 0;
+    const char *why = n >= MANIFEST_MAX - 1 ? "manifest too large" : br_release_parse(body, lay, m);
     free(body);
     if (why) { SET_ERR("%s", why); return ESP_FAIL; }
     return ESP_OK;
 }
 
-esp_err_t fetch_probe_app(const char *url, bool allow_http, const struct br_manifest *m, char *err, int errlen)
+static esp_http_client_handle_t open_sized(const char *url, bool allow_http, const struct br_file *f, char *err, int errlen)
 {
     err[0] = 0;
     int64_t len = 0;
     esp_http_client_handle_t h = http_open(url, allow_http, &len, err, errlen);
-    if (!h) return ESP_FAIL;
-    esp_http_client_close(h);
-    esp_http_client_cleanup(h);
-    if (len > 0 && len != m->app_size) {
-        SET_ERR("Content-Length %lld != manifest size %lu", (long long)len, (unsigned long)m->app_size);
-        return ESP_ERR_INVALID_SIZE;
+    if (h && len > 0 && len != f->size) {
+        SET_ERR("%s: %lu B on the server, manifest says %lu", f->file, (unsigned long)len, (unsigned long)f->size);
+        done(h);
+        return NULL;
     }
+    return h;
+}
+
+esp_err_t fetch_probe(const char *url, bool allow_http, const struct br_file *f, char *err, int errlen)
+{
+    esp_http_client_handle_t h = open_sized(url, allow_http, f, err, errlen);
+    if (!h) return ESP_FAIL;
+    done(h);
     return ESP_OK;
 }
 
-struct rd {
-    esp_http_client_handle_t h;
-    psa_hash_operation_t sha;
-    const struct br_manifest *m;
-    uint32_t got, limit;   /* limit: bytes still accepted (manifest size) */
-    const char *why;
-};
+struct rd { esp_http_client_handle_t h; const char *project, *why; uint32_t got; };
 
-/* fw_read_cb: fills max bytes (or up to EOF) so the first call holds the whole header */
-static int rd_cb(void *ctx, uint8_t *buf, size_t max)
+static int rd_cb(void *ctx, uint8_t *buf, size_t max)   /* fills max bytes or up to EOF: the first call holds the header */
 {
     struct rd *r = ctx;
     size_t n = 0;
-    while (n < max) {
-        int k = esp_http_client_read(r->h, (char *)buf + n, max - n);
-        if (k < 0) { r->why = "download interrupted"; return -1; }
-        if (k == 0) break;
-        n += k;
-    }
-    if (n == 0) return 0;
-    if (r->got + n > r->limit) { r->why = "file larger than the manifest says"; return -1; }
-    if (r->got == 0) {
-        const char *w = br_image_check(buf, n, r->m->project);
-        if (w) { r->why = w; return -1; }
-    }
-    psa_hash_update(&r->sha, buf, n);
-    r->got += n;
-    g_fetch_done = r->got;
+    int k = 1;
+    while (n < max && (k = esp_http_client_read(r->h, (char *)buf + n, max - n)) > 0) n += k;
+    if (k < 0) { r->why = "download interrupted"; return -1; }
+    if (!r->got && r->project && (r->why = br_image_check(buf, n, r->project))) return -1;
+    g_fetch_done = r->got += n;
     return (int)n;
 }
 
-esp_err_t fetch_app(const char *url, bool allow_http, const struct br_manifest *m, const struct fp_plan *plan,
-                    uint32_t *out_crc, char *err, int errlen)
+esp_err_t fetch_file(const char *url, bool allow_http, const struct br_file *f, const char *project, uint32_t addr, char *err, int errlen)
 {
-    err[0] = 0;
-    int64_t len = 0;
     g_fetch_done = 0;
-    g_fetch_total = m->app_size;
-    esp_http_client_handle_t h = http_open(url, allow_http, &len, err, errlen);
-    if (!h) return ESP_FAIL;
-    if (len > 0 && len != m->app_size) {
-        SET_ERR("Content-Length %lld != manifest size %lu", (long long)len, (unsigned long)m->app_size);
-        esp_http_client_close(h); esp_http_client_cleanup(h);
-        return ESP_ERR_INVALID_SIZE;
-    }
-    psa_crypto_init();
-    struct rd r = {.h = h, .sha = PSA_HASH_OPERATION_INIT, .m = m, .limit = m->app_size};
-    psa_hash_setup(&r.sha, PSA_ALG_SHA_256);
+    g_fetch_total = f->size;
+    struct rd r = {.h = open_sized(url, allow_http, f, err, errlen), .project = project};
+    if (!r.h) return ESP_FAIL;
     esp_err_t e = ESP_OK;
-    if (plan) {
-        e = fw_stage(plan, rd_cb, &r, NULL, out_crc);   /* per-sector erase/write/read-back */
-    } else {
+    if (addr) e = fw_install(addr, f->size, rd_cb, &r, f->sha);
+    else {
         static uint8_t buf[4096];
-        int k;
-        while ((k = rd_cb(&r, buf, sizeof buf)) > 0) {}
-        if (k < 0) e = ESP_FAIL;
-        if (out_crc) *out_crc = 0;
+        uint8_t sha[32]; size_t sl = 0;
+        psa_crypto_init();
+        psa_hash_operation_t hs = PSA_HASH_OPERATION_INIT;
+        psa_hash_setup(&hs, PSA_ALG_SHA_256);
+        for (uint32_t left = f->size; left && e == ESP_OK;) {
+            int k = rd_cb(&r, buf, left < sizeof buf ? left : sizeof buf);
+            if (k <= 0) { e = ESP_ERR_NOT_FINISHED; break; }
+            psa_hash_update(&hs, buf, k);
+            left -= k;
+        }
+        if (psa_hash_finish(&hs, sha, sizeof sha, &sl) != PSA_SUCCESS || (e == ESP_OK && memcmp(sha, f->sha, 32))) e = e ? e : ESP_ERR_INVALID_CRC;
     }
-    esp_http_client_close(h);
-    esp_http_client_cleanup(h);
-    uint8_t sha[32]; size_t sl = 0;
-    psa_status_t ps = psa_hash_finish(&r.sha, sha, sizeof sha, &sl);
-    if (r.why) { SET_ERR("%s", r.why); return ESP_FAIL; }
-    if (e != ESP_OK) { SET_ERR("staging failed: %s", esp_err_to_name(e)); return e; }
-    if (r.got != m->app_size) { SET_ERR("short download %lu of %lu", (unsigned long)r.got, (unsigned long)m->app_size); return ESP_ERR_INVALID_SIZE; }
-    if (ps != PSA_SUCCESS || memcmp(sha, m->app_sha, 32)) { SET_ERR("SHA-256 mismatch"); return ESP_ERR_INVALID_CRC; }
-    return ESP_OK;
+    done(r.h);
+    if (e == ESP_OK) return e;
+    if (r.why) SET_ERR("%s: %s", f->file, r.why);
+    else if (e == ESP_ERR_NOT_FINISHED) SET_ERR("%s: ended after %lu of %lu B", f->file, (unsigned long)r.got, (unsigned long)f->size);
+    else if (e == ESP_ERR_INVALID_CRC) SET_ERR("%s: SHA-256 mismatch", f->file);
+    else SET_ERR("%s: flash write failed 0x%x", f->file, e);
+    return e;
 }

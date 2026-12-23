@@ -1,0 +1,427 @@
+// The real flash_writer.c + bridge_core.c + flash_plan.c on an emulated chip, with a power cut inside every erase, every
+// page program and every NVS write of a migration, then a restart decided by a model of the bootloader. Checked: which code
+// starts, nothing outside the planned ranges changes, the end state is always the same.
+#include "sim.h"
+#include "bridge_core.h"
+#include "certs_fmt.h"
+#include "flash_writer.h"
+#include <openssl/md5.h>
+#include <openssl/sha.h>
+#include <setjmp.h>
+#include <stdlib.h>
+
+#define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s (%s)\n", __FILE__, __LINE__, #c, where()); exit(1); } } while (0)
+#define SEC 4096u
+int TIMERG0, TIMERG1;
+
+/* ---------------- chip ---------------- */
+static uint8_t F[16 << 20], F0[16 << 20];
+static uint32_t real_size, id_size;      /* address space of the chip / size its id claims (0 = unreadable) */
+static int protect_high;                 /* writes above 4 MB have no effect */
+static esp_flash_t chip;
+esp_flash_t *esp_flash_default_chip = &chip;
+static long ops, cut_at = -1;            /* one op = sector erase, page program or NVS write */
+static uint32_t cut_addr;
+static int cache_off, in_fin;
+static jmp_buf power;
+enum { J_CUT = 1, J_RESET };
+static char desc[160];
+static const char *where(void) { static char b[240]; snprintf(b, sizeof b, "%s, cut at op %ld, 0x%x", desc, cut_at, cut_addr); return b; }
+static uint32_t rnd(void) { static uint32_t s = 1; s ^= s << 13; s ^= s >> 17; return s ^= s << 5; }
+
+static const struct br_core *cur;        /* for the range check */
+static uint32_t extent, load_len;
+static int inside(uint32_t a, uint32_t lo, uint32_t n) { return a >= lo && a < lo + n; }
+static int allowed(uint32_t a)
+{
+    if (in_fin) return inside(a, 0x1000, 0x7000) || inside(a, 0x8000, SEC) || inside(a, 0xE000, 0x2000) || inside(a, FP_JOURNAL, SEC);
+    if (inside(a, 0xE000, 0x2000) || inside(a, FP_JOURNAL, SEC)) return 1;
+    if (!cur) return 0;
+    const xzg_layout_t *l = cur->lay;
+    if (cur->next == FP_DO_FRESH && l->flash_mb > 4 && (inside(a, l->loader_off, SEC) || inside(a, l->certs_off + 0x3000, SEC))) return 1;
+    if (cur->slot == FP_LEG_APP1 && inside(a, FP_LEG_APP0, extent) && esp_ota_get_running_partition()->address == FP_LEG_APP1) return 1;
+    if (inside(a, l->loader_off, (load_len + SEC - 1) & ~(SEC - 1)) || inside(a, l->certs_off, 0x4000)) return 1;
+    return cur->table == FP_TABLE_LEGACY_A &&
+           (inside(a, l->persist_off, l->persist_size) || inside(a, l->webfs_off, 2 * SEC) || inside(a, l->coredump_off, SEC));
+}
+static int op(uint32_t a) { cut_addr = a; return ops++ == cut_at; }
+static uint8_t *at(uint32_t a) { return F + a % real_size; }
+static void erase1(uint32_t a)
+{
+    CHECK(a % SEC == 0 && allowed(a));
+    int cut = op(a);
+    if (!(protect_high && a >= 4u << 20)) for (uint32_t i = 0; i < SEC; i++) if (!cut || rnd() & 1) *at(a + i) = 0xFF;   /* a cut erase leaves noise */
+    if (cut) longjmp(power, J_CUT);
+}
+static void prog(uint32_t a, const uint8_t *s, uint32_t n)
+{
+    while (n) {
+        uint32_t k = 256 - a % 256;
+        if (k > n) k = n;
+        CHECK(allowed(a));
+        int cut = op(a);
+        uint32_t m = cut ? rnd() % k : k;
+        for (uint32_t i = 0; i < m; i++) {
+            if (protect_high && a + i >= 4u << 20) continue;
+            CHECK((*at(a + i) & s[i]) == s[i]);     /* NOR: programming never sets a bit */
+            *at(a + i) &= s[i];
+        }
+        if (cut) longjmp(power, J_CUT);
+        a += k; s += k; n -= k;
+    }
+}
+esp_err_t esp_flash_get_physical_size(esp_flash_t *c, uint32_t *n) { (void)c; *n = id_size; return id_size ? ESP_OK : ESP_FAIL; }
+static int bad(uint32_t a, uint32_t n) { CHECK(!cache_off); return a > chip.size || n > chip.size - a; }
+esp_err_t esp_flash_read(esp_flash_t *c, void *d, uint32_t a, uint32_t n) { (void)c; if (bad(a, n)) return ESP_ERR_INVALID_ARG; for (uint32_t k; n; n -= k, a += k, d = (uint8_t *)d + k) { k = real_size - a % real_size; if (k > n) k = n; memcpy(d, at(a), k); } return 0; }
+esp_err_t esp_flash_write(esp_flash_t *c, const void *s, uint32_t a, uint32_t n) { (void)c; if (bad(a, n)) return ESP_ERR_INVALID_ARG; prog(a, s, n); return 0; }
+esp_err_t esp_flash_erase_region(esp_flash_t *c, uint32_t a, uint32_t n) { (void)c; if (bad(a, n)) return ESP_ERR_INVALID_ARG; for (uint32_t o = 0; o < n; o += SEC) erase1(a + o); return 0; }
+int esp_rom_spiflash_erase_sector(uint32_t s) { CHECK(cache_off); erase1(s * SEC); return 0; }
+int esp_rom_spiflash_write(uint32_t a, const uint32_t *s, int n) { CHECK(cache_off && a % 4 == 0 && n % 4 == 0); prog(a, (const uint8_t *)s, n); return 0; }
+int esp_rom_spiflash_read(uint32_t a, uint32_t *d, int n) { CHECK(cache_off); memcpy(d, at(a), n); return 0; }
+void spi_flash_disable_interrupts_caches_and_other_cpu(void) { cache_off = in_fin = 1; }
+void spi_flash_enable_interrupts_caches_and_other_cpu(void) { cache_off = in_fin = 0; }
+void esp_rom_software_reset_system(void) { longjmp(power, J_RESET); }
+_Static_assert(sizeof(MD5_CTX) <= sizeof(md5_context_t), "md5");
+void esp_rom_md5_init(md5_context_t *c) { MD5_Init((MD5_CTX *)c); }
+void esp_rom_md5_update(md5_context_t *c, const void *d, uint32_t n) { MD5_Update((MD5_CTX *)c, d, n); }
+void esp_rom_md5_final(uint8_t o[16], md5_context_t *c) { MD5_Final(o, (MD5_CTX *)c); }
+
+/* ---------------- NVS: every write is atomic, a cut comes before it ---------------- */
+static struct kv { char ns[16], k[16]; uint8_t d[300]; size_t n; } N[40];
+static char hns[4][16]; static int hrw[4], legacy_erased;
+static void nv_op(void) { if (op(0x9000)) longjmp(power, J_CUT); }
+static struct kv *kv(const char *ns, const char *k) { for (int i = 0; i < 40; i++) if (N[i].n && !strcmp(N[i].ns, ns) && !strcmp(N[i].k, k)) return &N[i]; return NULL; }
+esp_err_t nvs_open(const char *ns, int rw, nvs_handle_t *h)
+{
+    int any = rw;
+    for (int i = 0; i < 40; i++) any |= N[i].n && !strcmp(N[i].ns, ns);
+    if (!any) return ESP_ERR_NOT_FOUND;
+    for (int i = 0; i < 4; i++) if (!hns[i][0]) { strcpy(hns[i], ns); hrw[i] = rw; *h = i + 1; return 0; }
+    CHECK(!"handle leak"); return ESP_FAIL;
+}
+void nvs_close(nvs_handle_t h) { hns[h - 1][0] = 0; }
+esp_err_t nvs_commit(nvs_handle_t h) { (void)h; return 0; }
+esp_err_t nvs_set(nvs_handle_t h, const char *k, const void *d, size_t n)
+{
+    CHECK(hrw[h - 1] && strlen(k) < 16 && n <= sizeof N[0].d);
+    nv_op();
+    struct kv *e = kv(hns[h - 1], k);
+    for (int i = 0; !e && i < 40; i++) if (!N[i].n) e = &N[i];
+    CHECK(e);
+    strcpy(e->ns, hns[h - 1]); strcpy(e->k, k); memcpy(e->d, d, n); e->n = n;
+    return 0;
+}
+esp_err_t nvs_get(nvs_handle_t h, const char *k, void *d, size_t *n)
+{
+    struct kv *e = kv(hns[h - 1], k);
+    if (!e) return ESP_ERR_NOT_FOUND;
+    if (d) { if (*n < e->n) return ESP_ERR_INVALID_SIZE; memcpy(d, e->d, e->n); }
+    *n = e->n;
+    return 0;
+}
+esp_err_t nvs_erase_key(nvs_handle_t h, const char *k) { struct kv *e = kv(hns[h - 1], k); if (!e) return ESP_ERR_NOT_FOUND; nv_op(); e->n = 0; return 0; }
+esp_err_t nvs_erase_all(nvs_handle_t h) { for (int i = 0; i < 40; i++) if (N[i].n && !strcmp(N[i].ns, hns[h - 1])) { nv_op(); N[i].n = 0; } return 0; }
+int br_core_erase_legacy(void) { nv_op(); legacy_erased = 1; return 0; }
+
+/* ---------------- images ---------------- */
+static uint8_t bridge[FP_BRIDGE_MAX], legacy[0x20000], loader[XZG_LOADER_SIZE], certs[0x4000];
+static uint32_t bridge_len;
+static uint8_t oldbl[0x6000], newbl[3][0x6580], tblA[FP_TABLE_LEN], tblT[3][FP_TABLE_LEN];
+static struct br_release rel;
+static const char *URL_APP = "http://192.168.1.2:8000/download/20261223/app.bin", *URL_FS = "http://192.168.1.2:8000/download/20261223/fs.bin";
+
+static void fill(uint8_t *b, uint32_t n, uint8_t flash_code) { for (uint32_t i = 0; i < n; i++) b[i] = rnd() >> 7; memset(b, 0, 24); b[0] = 0xE9; b[1] = 5; b[3] = flash_code << 4; }
+static void put32(uint8_t *b, uint32_t v) { for (int i = 0; i < 4; i++) b[i] = v >> 8 * i; }
+static void table(uint8_t *t, const uint32_t (*e)[4], const char *const *names, int n)
+{
+    memset(t, 0xFF, FP_TABLE_LEN);
+    for (int i = 0; i < n; i++) {
+        uint8_t *p = t + 32 * i;
+        memset(p, 0, 32);
+        p[0] = 0xAA; p[1] = 0x50; p[2] = e[i][0]; p[3] = e[i][1]; put32(p + 4, e[i][2]); put32(p + 8, e[i][3]); strcpy((char *)p + 12, names[i]);
+    }
+    t[32 * n] = t[32 * n + 1] = 0xEB;
+    MD5(t, 32 * n, t + 32 * n + 16);
+}
+static void images(uint32_t blen, uint32_t llen)
+{
+    static const uint32_t A[][4] = {{1, 2, 0x9000, 0x5000}, {1, 0, 0xE000, 0x2000}, {0, 0x10, 0x10000, 0x140000}, {0, 0x11, 0x150000, 0x140000},
+                                    {1, 0x82, 0x290000, 0x160000}, {1, 3, 0x3F0000, 0x10000}};
+    static const char *const an[] = {"nvs", "otadata", "app0", "app1", "spiffs", "coredump"};
+    bridge_len = blen; load_len = llen; extent = (blen + SEC - 1) & ~(SEC - 1);
+    fill(bridge, sizeof bridge, 2); fill(legacy, sizeof legacy, 2); fill(loader, sizeof loader, 2); fill(oldbl, sizeof oldbl, 2);
+    table(tblA, A, an, 6);
+    for (int i = 0; i < 3; i++) {
+        /* tables as built by IDF from the CSVs (payload/), not from xzg_parts.h */
+        char p[64]; snprintf(p, sizeof p, "../payload/partitions_%dmb.bin", XZG_LAYOUTS[i].flash_mb);
+        FILE *f = fopen(p, "rb"); CHECK(f && fread(tblT[i], 1, FP_TABLE_LEN, f) == FP_TABLE_LEN); fclose(f);
+        fill(newbl[i], sizeof newbl[i], 2 + i);
+    }
+    static const char pem[] = "-----BEGIN CERTIFICATE-----";
+    struct certs_hdr h = {.magic = CERTS_MAGIC, .ver = CERTS_VER, .hdr_len = CERTS_HDR, .seq = 1, .len = sizeof pem};
+    SHA256((const uint8_t *)pem, sizeof pem, h.sha256);
+    memset(certs, 0xFF, sizeof certs);
+    for (int i = 0; i < 2; i++) { memcpy(certs + i * CERTS_COPY, &h, sizeof h); memcpy(certs + i * CERTS_COPY + CERTS_HDR, pem, sizeof pem); }
+    memset(&rel, 0, sizeof rel);
+    rel.loader.size = llen; SHA256(loader, llen, rel.loader.sha);
+    rel.certs.size = sizeof certs; SHA256(certs, sizeof certs, rel.certs.sha);
+    rel.app.size = 1700000; rel.fs.size = 0xB0000; memset(rel.app.sha, 1, 32); memset(rel.fs.sha, 2, 32);
+}
+
+/* ---------------- model of the 2nd stage bootloader ---------------- */
+enum who { BRICK, LEGACY, BRIDGE, LOADER };
+static esp_partition_t run_part;
+const esp_partition_t *esp_ota_get_running_partition(void) { return &run_part; }
+esp_err_t esp_image_get_metadata(const esp_partition_pos_t *p, esp_image_metadata_t *m) { CHECK(!memcmp(at(p->offset), bridge, bridge_len)); m->image_len = bridge_len; return 0; }
+static enum who image(uint32_t a)
+{
+    if (!memcmp(at(a), bridge, bridge_len)) return BRIDGE;
+    return !memcmp(at(a), legacy, sizeof legacy) ? LEGACY : !memcmp(at(a), loader, load_len) ? LOADER : BRICK;
+}
+static const xzg_layout_t *boot_tl;
+static enum who boot(void)
+{
+    uint32_t mb = 0;
+    if (!memcmp(F + 0x1000, oldbl, sizeof oldbl)) mb = 4;
+    for (int i = 0; i < 3; i++) if (!memcmp(F + 0x1000, newbl[i], sizeof newbl[i])) mb = XZG_LAYOUTS[i].flash_mb;
+    uint8_t d[16]; int n;
+    enum fp_table_kind k = fp_table_classify(F + 0x8000, FP_TABLE_LEN, &boot_tl, &n);
+    MD5(F + 0x8000, 32 * n, d);
+    if (!mb || k == FP_TABLE_UNKNOWN || memcmp(d, F + 0x8000 + 32 * n + 16, 16)) return BRICK;
+    if (boot_tl && boot_tl->flash_mb > mb) return BRICK;      /* "partition exceeds flash chip size" */
+    chip.size = mb << 20;
+    if (chip.size > id_size && id_size) return BRICK;         /* IDF: probe failed */
+    uint32_t s[2] = {0}, app[2] = {FP_LEG_APP0, FP_LEG_APP1}, best;
+    int v0 = fp_ota_entry_valid(F + 0xE000, &s[0]), v1 = fp_ota_entry_valid(F + 0xF000, &s[1]), na = boot_tl ? 1 : 2;
+    enum who w = BRICK;
+    if (!v0 && !v1 && boot_tl && (w = image(boot_tl->loader_off)) != BRICK) { run_part.address = boot_tl->loader_off; return w; }
+    best = v0 && (!v1 || s[0] > s[1]) ? s[0] : v1 ? s[1] : 1;
+    for (int i = 0; i < na && w == BRICK; i++) { run_part.address = app[(best - 1 + i) % na]; w = image(run_part.address); }
+    if (w == BRICK && boot_tl) { run_part.address = boot_tl->loader_off; w = image(run_part.address); }
+    run_part.size = boot_tl ? boot_tl->app_size : FP_LEG_SLOT_SIZE;
+    return w;
+}
+
+/* ---------------- one start of the bridge, same order as bridge_main.c ---------------- */
+static int bad_download;     /* n: the n-th download is damaged */
+struct src { const uint8_t *d; uint32_t n, at; int flip; };
+static int rd(void *c, uint8_t *b, size_t max) { struct src *s = c; uint32_t k = s->n - s->at; if (k > 1461) k = 1461; if (k > max) k = max; memcpy(b, s->d + s->at, k); if (s->flip && s->at < 5000) b[0] ^= 1; s->at += k; return k; }
+static esp_err_t get(void *ctx, const struct br_file *f, const char *project, uint32_t addr, char *err, int n)
+{
+    (void)ctx; (void)project;
+    struct src s = {f == &rel.loader ? loader : certs, f->size, 0, bad_download && !--bad_download};
+    esp_err_t e = fw_install(addr, f->size, rd, &s, f->sha);
+    if (e) snprintf(err, n, "%s", "download");
+    return e;
+}
+static struct br_core C;
+/* countdown or old firmware: everything the old firmware has must be as it was (journal and otadata excepted) */
+static void legacy_whole(void) { CHECK(!legacy_erased && !memcmp(F, F0, 0xE000) && !memcmp(F + 0x10000, F0 + 0x10000, FP_JOURNAL - 0x10000)); }
+static void run_bridge(void)
+{
+    char err[100];
+    cur = NULL;
+    memset(hns, 0, sizeof hns);
+    long o = ops;
+    CHECK(br_core_start(&C) == ESP_OK && ops == o);           /* deciding writes nothing */
+    CHECK(C.next != FP_DO_REFUSE);
+    cur = &C;
+    if (C.next == FP_DO_FRESH) {
+        legacy_whole();
+        CHECK(br_core_prechecked(&C) == ESP_OK && br_core_plan(&C, &rel) == FP_OK);
+        legacy_whole();
+        CHECK(br_core_commit() == ESP_OK);
+    }
+    if (C.next == FP_DO_SELFCOPY || (C.next == FP_DO_FRESH && C.plan.self_copy)) { CHECK(br_core_selfcopy(&C) == ESP_OK); longjmp(power, J_RESET); }
+    if (C.next != FP_DO_FINISH)
+        while (br_core_stage(&C, &rel, URL_APP, URL_FS, get, NULL, err, sizeof err) != ESP_OK) CHECK(!strcmp(err, "download"));
+    int i = C.lay->flash_mb == 4 ? 0 : C.lay->flash_mb == 8 ? 1 : 2;
+    esp_err_t e = br_core_finish(&C, tblT[i], newbl[i], sizeof newbl[i]);
+    printf("finish returned 0x%x (%s)\n", e, where()); exit(1);
+}
+
+static int want_mb, persist_used;
+static void device(uint32_t slot)
+{
+    for (uint32_t i = 0; i < sizeof F; i += 4) put32(F + i, rnd());
+    memcpy(F + 0x1000, oldbl, sizeof oldbl); memset(F + 0x1000 + sizeof oldbl, 0xFF, 0x7000 - sizeof oldbl);
+    memset(F + 0x8000, 0xFF, SEC); memcpy(F + 0x8000, tblA, sizeof tblA);
+    memset(F + 0xE000, 0xFF, 0x2000);
+    /* the old firmware selected the bridge: seq 1/2 in state UNDEFINED, as Arduino does */
+    for (int i = 0; i < (slot == FP_LEG_APP1 ? 2 : 1); i++) { uint8_t *e = F + 0xE000 + i * SEC; put32(e, i + 1); put32(e + 28, fp_crc32_le(0xFFFFFFFF, e, 4)); }
+    memcpy(F + slot, bridge, bridge_len);
+    memcpy(F + (slot == FP_LEG_APP0 ? FP_LEG_APP1 : FP_LEG_APP0), legacy, sizeof legacy);
+    memcpy(F0, F, sizeof F);
+    memset(N, 0, sizeof N);
+    legacy_erased = 0;
+}
+static void done_ok(void)
+{
+    int i = want_mb == 4 ? 0 : want_mb == 8 ? 1 : 2;
+    const xzg_layout_t *l = &XZG_LAYOUTS[i];
+    CHECK(boot_tl && boot_tl->flash_mb == want_mb && !memcmp(F + 0x1000, newbl[i], sizeof newbl[i]) && !memcmp(F + 0x8000, tblT[i], FP_TABLE_LEN));
+    CHECK(!memcmp(F + l->loader_off, loader, load_len) && !memcmp(F + l->certs_off, certs, sizeof certs));
+    chip.size = l->flash_mb << 20;
+    CHECK(!fp_ota_entry_valid(F + 0xE000, NULL) && !fp_ota_entry_valid(F + 0xF000, NULL) && fw_blank(l->webfs_off, 2 * SEC) && fw_blank(l->coredump_off, SEC));
+    CHECK(persist_used || fw_blank(l->persist_off, l->persist_size));   /* the app formats only a blank one */
+    CHECK(!memcmp(F, F0, 0x1000) && !memcmp(F + 0x9000, F0 + 0x9000, 0x5000) && legacy_erased);
+    struct kv *u = kv(LDR_NS, LDR_K_URL), *v = kv(LDR_NS, LDR_K_FS_URL), *o = kv(LDR_NS, LDR_K_OP), *s = kv(LDR_NS, LDR_K_STATE);
+    CHECK(u && v && o && s && !strcmp((char *)u->d, URL_APP) && !strcmp((char *)v->d, URL_FS) && o->d[0] == LDR_OP_APP_FS_URL && s->d[0] == LDR_ST_PENDING);
+    CHECK(!kv(LDR_NS, LDR_K_DONE) && !kv(LDR_NS, LDR_K_TOKEN));
+}
+
+/* runs to the end with cuts at the given op numbers (counted from each start); returns the number of ops of the last start,
+   -1 = brick, -2 = back in the untouched old firmware */
+static int bricks, fin_cuts;
+static long play(const long *cuts, int n)
+{
+    for (int start = 0; start < 60; start++) {
+        enum who w = boot();
+        if (w == BRICK) return -1;
+        if (w == LEGACY) { legacy_whole(); return -2; }
+        if (w == LOADER) { done_ok(); return ops; }
+        ops = 0;
+        cut_at = start < n ? cuts[start] : -1;
+        cache_off = in_fin = 0;
+        int j = setjmp(power);
+        if (!j) run_bridge();
+        int fin = in_fin;
+        cache_off = in_fin = 0;
+        if (j == J_CUT) {
+            fin_cuts += fin;
+            /* the only places where a cut may be fatal: bootloader and table, written by the finisher */
+            if (boot() == BRICK) { CHECK(fin && inside(cut_addr, 0x1000, 0x8000)); bricks++; return -1; }
+        }
+    }
+    CHECK(!"no end"); return 0;
+}
+
+static void chip_is(uint32_t real, uint32_t id, int prot, int want, int every, const char *name)
+{
+    real_size = real << 20; id_size = id << 20; protect_high = prot; want_mb = want;
+    for (int s = 0; s < 2; s++) {
+        uint32_t slot = s ? FP_LEG_APP1 : FP_LEG_APP0;
+        snprintf(desc, sizeof desc, "%s, bridge in app%d", name, s);
+        device(slot);
+        static uint8_t keep[sizeof F]; memcpy(keep, F, real_size);
+        CHECK(play(NULL, 0) >= 0);
+        /* length of every start without a cut */
+        long len[2] = {0}, total = 0, back = 0;
+        #define AGAIN() (memcpy(F, keep, real_size), memset(N, 0, sizeof N), legacy_erased = 0)
+        AGAIN();
+        for (volatile int k = 0; k < 2 && boot() == BRIDGE; k++) {
+            ops = 0; cut_at = -1;
+            if (!setjmp(power)) run_bridge();
+            cache_off = in_fin = 0; len[k] = ops;
+        }
+        CHECK(len[0] > 50 && (len[1] > 50) == s);
+        /* every op (or every 9th) of every start */
+        bricks = fin_cuts = 0;
+        for (int start = 0; start <= s; start++)
+            for (long c = 0; c < len[start]; c += every, total++) {
+                const long cuts[2] = {start ? -1 : c, c};
+                AGAIN();
+                back += play(cuts, start + 1) == -2;
+            }
+        /* several cuts in a row at random places */
+        for (int t = 0; t < 400 / every; t++) {
+            long cuts[6];
+            for (int k = 0; k < 6; k++) cuts[k] = rnd() % 900;
+            if (t % 3 == 0) bad_download = 1 + rnd() % 2;
+            AGAIN();
+            int b = bricks, f = fin_cuts; play(cuts, 1 + rnd() % 6); bricks = b; fin_cuts = f;
+            bad_download = 0;
+        }
+        printf("  %-46s -> %2d MB layout: %ld cuts, %d in the finisher, %d need USB (bootloader/table only), %ld back in the old firmware\n",
+               desc, want, total, fin_cuts, bricks, back);
+    }
+}
+
+/* new table in place, but the bridge starts again */
+static void after(void)
+{
+    snprintf(desc, sizeof desc, "after the migration");
+    real_size = id_size = 16 << 20; protect_high = 0; want_mb = 16;
+    device(FP_LEG_APP0);
+    CHECK(play(NULL, 0) >= 0);
+    const xzg_layout_t *l = &XZG_LAYOUTS[2];
+    persist_used = 1;
+    /* the user pressed "start the app" on the loader page: otadata -> app0, command marked failed. persist is in use. */
+    for (int damage = 0; damage < 2; damage++) {
+        uint8_t *e = F + 0xE000; put32(e, 1); put32(e + 24, 2); put32(e + 28, fp_crc32_le(0xFFFFFFFF, e, 4));
+        memcpy(F + l->persist_off, "persist data", 12);
+        kv(LDR_NS, LDR_K_STATE)->d[0] = LDR_ST_FAILED;
+        if (damage) { memset(F + 0xE000, 0xFF, SEC); F[l->loader_off + 70000] ^= 1; }   /* loader damaged: bootloader falls back to app0 */
+        CHECK(boot() == BRIDGE);
+        CHECK(play(NULL, 0) >= 0 && !memcmp(F + l->persist_off, "persist data", 12));
+        long n = 0;
+        for (long c = 0; c < 200; c++) {   /* and with cuts: the new table is never touched again */
+            memcpy(e, (uint8_t[4]){1}, 4); put32(e, 1); put32(e + 24, 2); put32(e + 28, fp_crc32_le(0xFFFFFFFF, e, 4));
+            if (damage) F[l->loader_off + 70000] ^= 1;
+            CHECK(boot() == BRIDGE);
+            long r = play(&c, 1); CHECK(r >= 0 && !memcmp(F + l->persist_off, "persist data", 12)); n++;
+        }
+        CHECK(n == 200);
+    }
+    persist_used = 0;
+    /* old firmware flashed back over USB, journal and marker still there: a new, complete migration with countdown */
+    struct kv keep[40]; memcpy(keep, N, sizeof N);
+    uint8_t js[SEC]; memcpy(js, F + FP_JOURNAL, SEC);
+    device(FP_LEG_APP1); memcpy(F + FP_JOURNAL, js, SEC); memcpy(N, keep, sizeof N);
+    CHECK(boot() == BRIDGE && br_core_start(&C) == ESP_OK && C.next == FP_DO_FRESH);
+    CHECK(play(NULL, 0) >= 0);
+    printf("  bridge started again under the new table: ok\n");
+}
+
+static void refuse(void)
+{
+    snprintf(desc, sizeof desc, "refuse");
+    real_size = id_size = 4 << 20;
+    for (int i = 0; i < 3; i++) {
+        device(FP_LEG_APP0); boot();
+        if (i == 0) F[0x8000 + 32 * 2 + 8] ^= 1;       /* other layout */
+        if (i == 1) F[0x8000 + 32 * 6 + 20] ^= 1;      /* MD5 */
+        if (i == 2) memset(F + 0x8000, 0xFF, SEC);
+        CHECK(br_core_start(&C) == ESP_OK && C.next == FP_DO_REFUSE);
+    }
+    /* wrong payload: nothing is written */
+    device(FP_LEG_APP0); boot();
+    const struct fp_jrec r = {.slot = FP_LEG_APP0, .flash_mb = 4};
+    ops = 0;
+    CHECK(fw_finish(&XZG_LAYOUTS[0], &r, tblT[1], newbl[0], sizeof newbl[0]) != ESP_OK);
+    CHECK(fw_finish(&XZG_LAYOUTS[0], &r, tblT[0], newbl[1], sizeof newbl[1]) != ESP_OK);
+    CHECK(fw_finish(&XZG_LAYOUTS[1], &r, tblT[1], newbl[0], sizeof newbl[0]) != ESP_OK && ops == 0);
+    printf("  unknown tables and mixed payloads refused: ok\n");
+}
+
+int main(void)
+{
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    images(0x5123, 0x12345);          /* small images, so that every op can be cut */
+    chip_is(4, 4, 0, 4, 1, "4 MB");
+    chip_is(8, 8, 0, 8, 1, "8 MB");
+    chip_is(16, 16, 0, 16, 1, "16 MB");
+    chip_is(16, 32, 0, 16, 9, "32 MB id");
+    chip_is(4, 0, 0, 4, 9, "id unreadable");
+    chip_is(4, 16, 0, 4, 9, "id 16 MB, really 4 MB");
+    chip_is(8, 16, 0, 8, 9, "id 16 MB, really 8 MB");
+    chip_is(16, 16, 1, 4, 9, "16 MB, write protected above 4 MB");
+    after();
+    refuse();
+    /* real sizes: largest bridge, largest loader; range checks and random cuts */
+    images(FP_BRIDGE_MAX, 707788);
+    for (int i = 0; i < 6; i++) {
+        real_size = id_size = (uint32_t)(want_mb = 4 << i / 2) << 20;
+        snprintf(desc, sizeof desc, "real sizes, %d MB, app%d", want_mb, i & 1);
+        device(i & 1 ? FP_LEG_APP1 : FP_LEG_APP0);
+        static uint8_t keep[sizeof F]; memcpy(keep, F, real_size);
+        CHECK(play(NULL, 0) >= 0);
+        for (int t = 0; t < 25; t++) {
+            long cuts[3] = {rnd() % 4500, rnd() % 4500, rnd() % 3500};
+            memcpy(F, keep, real_size); memset(N, 0, sizeof N); legacy_erased = 0;
+            play(cuts, 3);
+        }
+    }
+    printf("test_bridge_flash: OK\n");
+    return 0;
+}

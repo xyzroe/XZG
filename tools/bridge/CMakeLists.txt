@@ -24,7 +24,7 @@ if(XZG_PROFILE STREQUAL "loader")
 endif()
 project(xzg_bridge)
 
-# CI size gate: the bridge must stay <= 0x100000 (FP_BRIDGE_MAX in main/flash_plan.h; app1 overlap S-0x50000 <= scratch 0xB0000)
+# CI size gate: the bridge must stay <= 0x100000 (FP_BRIDGE_MAX in main/flash_plan.h); a legacy slot has 0x140000
 add_custom_command(TARGET app POST_BUILD
     COMMAND ${CMAKE_COMMAND} -DBIN=${CMAKE_BINARY_DIR}/xzg_bridge.bin -DMAX=1048576 -P ${CMAKE_CURRENT_LIST_DIR}/size_gate.cmake
     VERBATIM)

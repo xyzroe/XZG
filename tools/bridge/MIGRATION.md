@@ -3,8 +3,8 @@
 The migration bridge (`tools/bridge`) is the only component that knows the legacy Arduino settings. The main
 firmware has **no migration code**; it just reads `storage/*` like on a fresh install.
 
-## Order of events (real run)
-1. **Import** (once): the legacy namespaces `network-config`, `system-config`, `mqtt-config`, `vpn-config`, `hw-config`
+## Order of events
+1. **Import**, on every start before the point of no return: the legacy namespaces `network-config`, `system-config`, `mqtt-config`, `vpn-config`, `hw-config`
    (default NVS partition, read only) are mapped to the IDF JSON blobs in namespace `storage` (same keys). Each blob is
    written and read back. A blob is written only when at least one legacy key of its namespace was really read;
    a namespace without readable keys never overwrites an existing `storage/*` blob with defaults.
@@ -14,31 +14,30 @@ firmware has **no migration code**; it just reads `storage/*` like on a fresh in
    several -> `HW_CONFIRM` (2) with the first one applied (the UI shows the same pick list as after autodetect); none -> `HW_MANUAL` (3).
    Other mapping rules: `tempOffset` is imported with the opposite sign (legacy shows `raw - offset`, the new firmware `raw + offset`);
    UART1 `role` is Z-Stack (1).
-2. **Point of no return**: marker `storage/migrated` (u32 time) is written (not in a dry run). A run cancelled during
-   the countdown leaves no marker, so the next run imports again from the (possibly edited) legacy settings.
-3. **Stage + verify** the new image (legacy app slot / LittleFS are destroyed from here on).
-4. **ERASE_LEGACY**: right before `fw_finish` the five legacy namespaces are erased, but only those that exist
-   (probed read-only first; no empty namespace is created). `storage` is never touched except for the marker.
-5. **Finisher** resets the chip into the new firmware.
+2. **Point of no return**: marker `storage/migrated` (u32) is written and read back. Without it nothing destructive starts. A run
+   cancelled in the countdown leaves no marker, the next one imports again from the (possibly edited) old settings.
+3. Loader, certs and blank areas are written and verified (README, steps 6-8).
+4. **ERASE_LEGACY**: the five old namespaces are erased, only those that exist. `storage` is not touched. This also makes room for the
+   loader command (NVS `ldr`), which is written next.
+5. Finisher, then the loader installs the app; both find the settings in `storage`.
 
 ## Guards
-- **Import guard**: if `storage/migrated` exists the import is skipped (`import skipped (already migrated)`). The legacy
-  namespaces may already be erased, and importing again would overwrite good `storage/*` blobs with defaults. The
-  network bring-up then uses `storage/network-config` and `storage/hw-config`.
-- **Idempotent erase**: after a reset in the finisher window the resumed bridge erases again (nothing left = no-op).
-  A failed erase is logged (`ERASE_LEGACY failed`) and the migration continues; leftovers are harmless.
-- **Dry run** (`CONFIG_BRIDGE_DRY_RUN`): no marker, no erase, no flash writes.
+- After the point of no return (marker and journal) the import is skipped: the old namespaces may be gone. The network comes up with
+  `storage/network-config` and `storage/hw-config`.
+- The erase can be repeated (nothing left = no-op). A failure is logged, leftovers are harmless.
+- Dry run (`CONFIG_BRIDGE_DRY_RUN`): no marker, no erase.
 
 ## Tests
-Host tests (fake kv ops): erase touches only existing namespaces and never `storage`, marker guard, no blob from
+Host tests (fake kv ops): erase touches only existing namespaces and never `storage`, no blob from
 namespaces without readable keys. Run `CJSON_DIR=<.../espressif__cjson/cJSON> sh tools/bridge/test/run.sh`.
+
+# First generation of the bridge (two app slots, 2026-12)
+Everything below was measured with the old bridge, which installed the app itself. Import and self-copy are unchanged; flash plan,
+finisher order and recovery are new, see README.md. The recovery mode described here no longer exists: the loader does that job.
 
 ## Hardware verification (Olizig, legacy 20240914, 4 MB ESP32, UART + RTS "power cut")
 
-Harness: `test/hw/hw.py` (restores a full flash backup with esptool, uploads the bridge through the legacy `/update`,
-points it at a LAN manifest server `test/serve.py`, optionally resets the board a given time after a log line).
-`test/hw/matrix_resume.sh` and `test/hw/matrix_finisher_windows.sh` run the scenarios below. Reset = EN pulled low through
-RTS, which stops the chip like a power loss (flash writes in flight are cut the same way).
+Reset = EN pulled low through RTS, which stops the chip like a power loss (flash writes in flight are cut the same way).
 
 | Scenario | Result |
 |---|---|
@@ -102,6 +101,4 @@ Now (`main/recovery.c`, pure `br_rec_decide`, host test `test/test_recovery.c`),
 Not carried over (as designed): hostname, refreshLogs.
 
 
-Harness for the short legacy -> bridge -> new-firmware check of one gateway: `test/hw/legacy_roundtrip.py` (flashes the legacy full image, posts
-settings through the legacy web API, runs `hw.py`, compares through `/backup`). The brief used for the parallel agent runs is
-`test/hw/legacy_roundtrip_brief.md`; raw results of the 2026-12-06 runs are in `test/hw/results/2026-12-06/`.
+Raw results of the 2026-12-06 runs: `test/hw/results/2026-12-06/` (the scripts named there were replaced by `test/hw/hw.py`).

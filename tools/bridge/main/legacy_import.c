@@ -430,11 +430,6 @@ int legacy_import_to_json(const struct legacy_kv_ops *ops, struct legacy_import_
     return 0;
 }
 
-int legacy_import_allowed(int marker_present)
-{
-    return !marker_present;
-}
-
 int legacy_erase_namespaces(const struct legacy_kv_ops *ops, int (*erase)(void *ctx, const char *ns), void *ctx)
 {
     static const char *ns[] = {LEGACY_NS_NETWORK, LEGACY_NS_SYSTEM, LEGACY_NS_MQTT, LEGACY_NS_VPN, LEGACY_NS_HW};

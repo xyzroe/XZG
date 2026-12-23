@@ -22,16 +22,16 @@ enum br_st br_sm_step(struct br_sm *s, enum br_ev ev)
     case BR_NET:       n = ok ? BR_CHECK : BR_NET; break;       /* keep waiting (AP fallback runs meanwhile) */
     case BR_CHECK:     /* manifest + plan + size probe: nothing is written, so retry freely */
         if (ok) { n = s->resumed ? BR_STAGE : BR_COUNTDOWN; s->fetch_fails = 0; }
-        else n = ++s->fetch_fails >= BR_FETCH_TRIES ? BR_FAILED : BR_CHECK;
+        else n = s->legacy_ok && ++s->fetch_fails >= BR_FETCH_TRIES ? BR_FAILED : BR_CHECK;   /* nothing to go back to: keep trying */
         break;
     case BR_COUNTDOWN: n = ok ? (s->self_copy && !s->dry ? BR_SELFCOPY : BR_STAGE) : BR_FAILED; break;
     case BR_SELFCOPY:  /* legacy app0 is (partly) overwritten: failure -> idle in the bridge, reset redoes the copy */
         s->legacy_ok = 0;
         n = ok ? BR_STAGE : BR_FAILED;
         break;
-    case BR_STAGE:     /* app1 bridge keeps legacy app0; app0 bridge already lost legacy app1 (legacy_ok = 0) */
+    case BR_STAGE:     /* legacy_ok only in a dry run */
         if (ok) { n = s->dry ? BR_DRY_DONE : BR_FINISH; s->fetch_fails = 0; }
-        else n = ++s->fetch_fails >= BR_FETCH_TRIES ? BR_FAILED : BR_STAGE;
+        else n = s->legacy_ok && ++s->fetch_fails >= BR_FETCH_TRIES ? BR_FAILED : BR_STAGE;
         break;
     case BR_FINISH:    n = BR_FAILED; break;   /* fw_finish returns only on (rolled back) failure */
     default: break;
@@ -47,6 +47,6 @@ enum br_act br_sm_action(const struct br_sm *s)
 
 const char *br_sm_name(enum br_st st)
 {
-    static const char *n[BR_ST_N] = {"boot", "import", "network", "check", "countdown", "copying bridge to app0 (do not power off)", "stage (point of no return)", "finish", "dry-run done", "cancelled", "failed"};
+    static const char *n[BR_ST_N] = {"boot", "import", "network", "check", "countdown", "copying bridge to app0 (do not power off)", "installing the loader (point of no return)", "last step", "dry-run done", "cancelled", "failed"};
     return st < BR_ST_N ? n[st] : "?";
 }

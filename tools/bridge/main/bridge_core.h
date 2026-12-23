@@ -1,0 +1,40 @@
+// What happens on the flash and in NVS after the point of no return, without network, page or tasks. The same code runs on
+// the device (bridge_main.c) and in the host simulation with a power cut at every single write (test/test_bridge_flash.c).
+#pragma once
+#include <stdbool.h>
+#include "esp_err.h"
+#include "flash_plan.h"
+#include "manifest.h"
+
+struct br_core {
+    enum fp_table_kind table;
+    enum fp_next next;
+    const xzg_layout_t *lay;       /* target; decided before the point of no return, then kept in the journal */
+    uint32_t phys;                 /* flash size from the chip id, 0 = unreadable */
+    uint32_t slot, bridge_size;    /* slot the bridge was uploaded to (after a self-copy not the running one) */
+    struct fp_jrec j;              /* last journal record */
+    struct fp_plan plan;
+};
+
+/* Every start: reads table, journal, NVS, verifies what is in place, decides. Writes nothing. */
+esp_err_t br_core_start(struct br_core *c);
+/* Legacy stays untouched. Selects the bridge in otadata (a power cut starts it again) and proves that the flash above 4 MB
+   can be written; if not, lay becomes the 4 MB layout. */
+esp_err_t br_core_prechecked(struct br_core *c);
+/* Plan for this release; writes nothing. FP_OK or FP_E_* */
+int br_core_plan(struct br_core *c, const struct br_release *r);
+/* The point of no return: marker in NVS (verified; without it nothing destructive may start) */
+esp_err_t br_core_commit(void);
+/* Bridge in app1: copy to app0 and select it. The caller restarts on ESP_OK. */
+esp_err_t br_core_selfcopy(struct br_core *c);
+
+/* Downloads f to flash address addr (via fw_install) */
+typedef esp_err_t (*br_get_cb)(void *ctx, const struct br_file *f, const char *project, uint32_t addr, char *err, int errlen);
+/* Loader and certs to their places (skipped when they are there already), blank areas, legacy settings erased, command for
+   the loader: app and web FS of the same release. Repeatable at any point. */
+esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const char *app_url, const char *fs_url, br_get_cb get, void *ctx,
+                        char *err, int errlen);
+/* Verifies all of it again, then bootloader, table, otadata, reset. Returns only on failure. */
+esp_err_t br_core_finish(struct br_core *c, const uint8_t *table, const uint8_t *bl, size_t bl_len);
+
+int br_core_erase_legacy(void);    /* legacy_import.c on the device, simulated on the host; 0 = ok */

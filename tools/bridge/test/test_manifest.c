@@ -4,47 +4,55 @@
 #include <string.h>
 #include "manifest.h"
 #include "bridge_sm.h"
+#include "loader_logic.h"
 
 #define SHA "00112233445566778899aabbccddeeff00112233445566778899AABBCCDDEEFF"
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
 
+static const char *E(char *b, const char *file, unsigned size) { snprintf(b, 200, "{\"file\":\"%s\",\"size\":%u,\"sha256\":\"" SHA "\"}", file, size); return b; }
+static char man[3000];
+/* manifest with one value replaced */
+static const char *mk(int schema, const char *tag, unsigned proto, unsigned ldr, unsigned certs, const char *var, unsigned app, unsigned fs, const char *file)
+{
+    char a[200], f[200], l[200], c[200];
+    E(l, file, ldr); l[strlen(l) - 1] = 0;
+    snprintf(man, sizeof man, "{\"schema\":%d,\"version\":\"20261224 (abc1234)\",\"tag\":\"%s\",\"variants\":{\"%s\":{\"app\":%s,\"fs\":%s}},"
+            "\"loaders\":{\"esp32\":%s,\"proto\":%u,\"version\":\"x\"}},\"certs\":%s}", schema, tag, var, E(a, "xzg-app.bin", app), E(f, "xzg-fs.bin", fs), l, proto, E(c, "xzg-certs.bin", certs));
+    return man;
+}
 static void t_manifest(void)
 {
-    struct br_manifest m;
-    const char *ok = "{\"schema\":1,\"chip\":\"esp32\",\"ts\":1764900000,\"version\":\"20261205 (abc)\",\"tag\":\"v20261205-abc1234\","
-                     "\"app\":{\"file\":\"XZG_esp-idf.bin\",\"size\":1449000,\"sha256\":\"" SHA "\"},"
-                     "\"fs\":{\"rev\":\"x\",\"file\":\"littlefs.bin\",\"size\":720896,\"sha256\":\"" SHA "\"}}";
-    CHECK(br_manifest_parse(ok, &m) == NULL);
-    CHECK(m.app_size == 1449000 && m.ts == 1764900000 && m.app_sha[0] == 0x00 && m.app_sha[31] == 0xFF && m.app_sha[9] == 0x99);
-    CHECK(!strcmp(m.project, "XZG_esp-idf") && !strcmp(m.tag, "v20261205-abc1234"));
-    CHECK(br_manifest_parse("nope", &m) != NULL);
-    CHECK(br_manifest_parse("{\"schema\":2}", &m) != NULL);
-    char buf[700];
-    strcpy(buf, ok); memcpy(strstr(buf, "esp32"), "esp3s", 5);
-    CHECK(br_manifest_parse(buf, &m) != NULL);                                   /* wrong chip */
-    strcpy(buf, ok); memcpy(strstr(buf, "1449000"), "1638401", 7);
-    CHECK(br_manifest_parse(buf, &m) != NULL);                                   /* > 0x190000 */
-    strcpy(buf, ok); memcpy(strstr(buf, "1449000"), "1638400", 7);
-    CHECK(br_manifest_parse(buf, &m) == NULL);                                   /* == 0x190000 */
-    strcpy(buf, ok); buf[strstr(buf, SHA) - buf + 5] = 'g';
-    CHECK(br_manifest_parse(buf, &m) != NULL);                                   /* bad hex */
-    strcpy(buf, ok); memcpy(strstr(buf, "XZG_esp-idf.bin"), "../esp-idf.bin", 14);
-    CHECK(br_manifest_parse(buf, &m) != NULL);                                   /* path in file */
-    strcpy(buf, ok); memcpy(strstr(buf, "v20261205-abc1234"), "v2/../x", 7);
-    CHECK(br_manifest_parse(buf, &m) != NULL);                                   /* path in tag */
+    struct br_release r;
+    for (int i = 0; i < 3; i++) {
+        const xzg_layout_t *l = &XZG_LAYOUTS[i];
+        char v[16];
+        snprintf(v, sizeof v, "esp32-%dmb", l->flash_mb);
+        CHECK(!br_release_parse(mk(2, "nightly", 2, 680000, 16384, v, 1727216, l->webfs_size, "xzg-loader-esp32-nightly.bin"), l, &r));
+        CHECK(r.loader.size == 680000 && r.certs.size == 16384 && r.app.size == 1727216 && r.fs.size == l->webfs_size && !strcmp(r.tag, "nightly"));
+        CHECK(r.loader.sha[0] == 0 && r.loader.sha[31] == 0xFF && r.app.sha[9] == 0x99 && !strcmp(r.loader.file, "xzg-loader-esp32-nightly.bin") && !strcmp(r.fs.file, "xzg-fs.bin"));
+        CHECK(!br_release_parse(mk(2, "1", 3, XZG_LOADER_SIZE, 16384, v, l->app_size, l->webfs_size, "l.bin"), l, &r));   /* limits */
+        CHECK(br_release_parse(mk(1, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));                 /* schema */
+        CHECK(br_release_parse(mk(2, "a/../b", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));
+        CHECK(br_release_parse(mk(2, "1", 1, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));                 /* loader without op 6 */
+        CHECK(br_release_parse(mk(2, "1", 2, XZG_LOADER_SIZE + 1, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 8192, v, 1727216, l->webfs_size, "l.bin"), l, &r));
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, "esp32s3-8mb", 1727216, l->webfs_size, "l.bin"), l, &r));     /* other variant only */
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, l->app_size + 1, l->webfs_size, "l.bin"), l, &r));
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size - 4096, "l.bin"), l, &r));          /* web FS of another size */
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "../l.bin"), l, &r));
+        mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin");
+        *strstr(man, "0011") = 'g'; CHECK(br_release_parse(man, l, &r));
+    }
+    CHECK(br_release_parse("nope", &XZG_LAYOUTS[0], &r) && br_release_parse(NULL, &XZG_LAYOUTS[0], &r) && br_release_parse("{\"schema\":2}", &XZG_LAYOUTS[0], &r));
 }
 
 static void t_url(void)
 {
-    struct br_manifest m = {0};
-    strcpy(m.tag, "v1-abc"); strcpy(m.app_file, "XZG_esp-idf.bin");
-    char o[256];
-    CHECK(br_app_url("https://github.com/xyzroe/XZG_esp-idf/releases/latest/download/manifest.json", &m, o, sizeof o) == 0);
-    CHECK(!strcmp(o, "https://github.com/xyzroe/XZG_esp-idf/releases/download/v1-abc/XZG_esp-idf.bin"));
-    CHECK(br_app_url("http://192.168.1.5:8080/manifest.json", &m, o, sizeof o) == 0);
-    CHECK(!strcmp(o, "http://192.168.1.5:8080/XZG_esp-idf.bin"));
-    CHECK(br_app_url("http://h/a/manifest.json", &m, o, 10) != 0);
+    char o[LDR_URL_MAX + 1];
+    CHECK(!ldr_file_url("https://github.com/xyzroe/XZG/releases/latest/download/manifest.json", "20261224", "a.bin", o, sizeof o));
+    CHECK(!strcmp(o, "https://github.com/xyzroe/XZG/releases/download/20261224/a.bin"));
+    CHECK(!ldr_file_url("http://192.168.1.5:8080/manifest.json", "20261224", "a.bin", o, sizeof o) && !strcmp(o, "http://192.168.1.5:8080/a.bin"));
     CHECK(br_url_allowed("https://github.com/x", 0) && !br_url_allowed("http://1.2.3.4/m", 0) && br_url_allowed("http://1.2.3.4/m", 1));
     CHECK(!br_url_allowed("ftp://x", 1) && !br_url_allowed("https://", 1));
 }
@@ -81,10 +89,11 @@ static void t_sm(void)
     CHECK(br_sm_step(&s, BR_EV_CANCEL) == BR_CANCELLED && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
     br_sm_init(&s, 0); s.st = BR_CHECK;
     CHECK(br_sm_step(&s, BR_EV_CANCEL) == BR_CANCELLED && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
-    /* STAGE failures: retried, then failed; app0 bridge (legacy overwritten) -> idle, app1 bridge -> legacy */
+    /* STAGE failures: without the old firmware retried for ever, in a dry run given up */
     br_sm_init(&s, 0); s.st = BR_STAGE; s.legacy_ok = 0;
-    for (int i = 0; i < BR_FETCH_TRIES - 1; i++) CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_STAGE);
-    CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED && br_sm_action(&s) == BR_ACT_IDLE);
+    for (int i = 0; i < 50; i++) CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_STAGE);   /* no way back: never gives up */
+    br_sm_init(&s, 0); s.st = BR_CHECK; s.legacy_ok = 0; s.resumed = 1;
+    for (int i = 0; i < 50; i++) CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_CHECK);
     br_sm_init(&s, 0); s.st = BR_STAGE;
     for (int i = 0; i < BR_FETCH_TRIES; i++) br_sm_step(&s, BR_EV_FAIL);
     CHECK(s.st == BR_FAILED && br_sm_action(&s) == BR_ACT_BOOT_LEGACY);
@@ -108,7 +117,7 @@ static void t_sm(void)
     CHECK(br_sm_step(&s, BR_EV_OK) == BR_STAGE);
     br_sm_init(&s, 0); s.st = BR_IMPORT;
     CHECK(br_sm_step(&s, BR_EV_FAIL) == BR_FAILED);
-    CHECK(br_sm_action(&s) == BR_ACT_BOOT_LEGACY && !strcmp(br_sm_name(BR_COUNTDOWN), "countdown") && !strncmp(br_sm_name(BR_STAGE), "stage", 5));
+    CHECK(br_sm_action(&s) == BR_ACT_BOOT_LEGACY && !strcmp(br_sm_name(BR_COUNTDOWN), "countdown") && !strcmp(br_sm_name(BR_FINISH), "last step"));
 }
 
 int main(void)
