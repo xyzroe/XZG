@@ -5,7 +5,7 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 
 - Build: `tools/bridge/build_loader.sh esp32` or `esp32s3` -> `tools/bridge/build-loader-<chip>/xzg_loader.bin`. One binary per chip for
   every flash size (it reads the installed table) and with or without PSRAM (it does not use PSRAM).
-- Size gate: 90 % of the slot = 707788 B. Local build of 2026-12-23 (bdbfc43): ESP32 679120 B (86.4 % of the slot), ESP32-S3 688256 B (87.5 %).
+- Size gate: 90 % of the slot = 707788 B. Local build of 2026-12-23: ESP32 679552 B (86.4 % of the slot), ESP32-S3 688672 B (87.6 %).
 - Network: Ethernet (ESP32: internal EMAC, LAN8720 driver or the generic PHY driver; ESP32-S3: W5500) and Wi-Fi client with the settings
   of the app (NVS `storage`), 2.4 GHz only. No address after 60 s: open access point `XZG-LOADER-XXXX`, http://192.168.4.1.
 
@@ -14,14 +14,33 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 |---|---|
 | no command, app and web files complete | starts the app |
 | no command, app or web files missing | page |
-| op 1, 3, 6 | downloads app, web files, or both. A reset repeats the command without the parts already installed (`done`) |
+| op 1, 3, 6 | downloads app, web files, or both. After a reset: see "One start per command" |
 | op 2, 4 | page, waits 10 minutes for an upload, then starts the old app if it is still complete |
 | op 7, or a new app that crashed before it confirmed itself | installs the last good release, once. If none is known, or app0 already holds exactly this release: page, see "Page after a crash loop" |
 | new app that was reset without a crash before it confirmed itself | starts it again, at most twice, then as above |
+| any command, but `app0` holds another valid app than the one that wrote it (USB flash) | reports "command dropped", starts the app |
 | unknown operation or newer protocol | reports "not supported", starts the app |
 | the loader itself crashed 3 times in a row | page, the command is not run |
 
 A command is finished when `state` is OK or FAILED; the keys stay until the app has reported them.
+
+### One start per command
+The loader marks a command as taken (`state` RUNNING) at its first start. If it starts again with the same command (reset, power cycle, USB
+flash):
+
+| `app0` and web files | op 1-4 | op 6 (bridge) | op 7 (crash loop) |
+|---|---|---|---|
+| complete | command dropped, app starts, reports `failed`: "the loader was restarted, command dropped" | goes on, without the parts in `done` | goes on |
+| not complete (cut upload or download) | goes on | goes on | goes on |
+| `app0` holds another build than the one that wrote the command | dropped, app starts | the bridge writes no `from`: goes on | dropped, app starts |
+
+So the loader page stays only when there is no complete firmware, after a crash loop, or after a new request. Saving Wi-Fi settings on the page
+restarts the loader and keeps the command. Before a USB flash of a board whose migration (op 6) is not finished: erase `nvs`, or let it finish.
+
+### USB flash and otadata
+`idf.py flash` writes a blank `otadata`: the bootloader starts the loader, which finds no command, verifies `app0` and starts it. Writing only
+`app0` (`app-flash`, esptool at 0x10000) works too: `otadata` then points to `app0` or is blank. No otadata reset is needed.
+After a crash loop flash another build: the same build stays on the crash loop page (*Start anyway* there, or `POST /boot`).
 
 ## When a download fails
 1. Three attempts (after 5 and 30 s). A file with another size or SHA-256 than announced, or
@@ -72,6 +91,7 @@ page never locks the owner out. Without a token the page is open to the LAN (own
 ## Tests
 - Host: `tools/bridge/test/run.sh` (`test_loader_logic.c`: decisions, token, URLs, manifest; `test_loader_install.c`: installs on an
   emulated flash with all three tables, power cuts, nothing outside the target changes).
+- Hardware: `tools/bridge/test/hw/handoff_hw.py` (keeps the settings): restart into the loader only on request, one start per command, USB flash.
 - Hardware: `tools/bridge/test/hw/loader_hw.py` (erases the settings of the board). `nightly` needs a loader built with
   `XZG_RELEASE_BASE=http://...`: a release build refuses a manifest over plain http.
 

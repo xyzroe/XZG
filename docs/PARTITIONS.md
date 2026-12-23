@@ -73,6 +73,8 @@ the loader writes `state`, `done`, `err`, `msg`; the app publishes and erases th
 - New in protocol 2: op 6 (app + web FS in one command), op 7 (recovery after a crash loop), `tok`, `done`, `cand_*`.
 - The app sends op 1 (release), 2 (upload) and 7. It writes a token only with op 2, where the page receives it. With op 1 and 7 nobody
   would know the token, so the recovery page would be locked.
+- A command counts for **one start** of the loader ([LOADER.md](LOADER.md), "One start per command"). `from` = start of the ELF SHA-256 of the app
+  that wrote the command; another valid app in `app0` makes the command void.
 - `cand_*` = what the loader installed last. The app copies it to `last_*` after 10 minutes of uptime, so `last_*` always works.
 - `good_ver`, `good_size`, `good_sha` = the build that last ran for 10 minutes, release or not (SHA-256 of the `.bin` file). Shown on the loader page; no copy of the image exists.
 - `crash` = private to the app: crash resets of the running build without 10 minutes of uptime in between (5 = op 7).
@@ -106,7 +108,11 @@ Otherwise "N MB". The heap is always a little smaller than the chip: compare who
 | `parts` | exists | array of `{"label","type","sub","addr","size"}`: `type`/`sub` numbers, `addr` hex string as in `app`, `size` bytes |
 
 ### Restart into the loader
-`POST /app/boot?label=loader` answers `{"ok":true,"tok":"<32 hex>"}` and restarts into the loader with op 2. The page then polls the
+`POST /app/boot?label=loader` with the header `X-Confirm: loader`: `curl -X POST -H 'X-Confirm: loader' 'http://<ip>/app/boot?label=loader'`.
+Without the header, or with an `Origin` that is not this device (scheme aside, host and port as in `Host`), the answer is 403 and nothing
+happens. Behind a reverse proxy the proxy has to pass `Host` on. The check: `ldr_boot_req_check()` in `main/ldr_logic.h`.
+
+It answers `{"ok":true,"tok":"<32 hex>"}` and restarts into the loader with op 2. The page then polls the
 loader's `GET /status` on the same address and posts the file to `/upload` with the token header. `label=app1` is gone.
 
 Loader `GET /status`: `ver, ip, mac, app, busy, ph, done, total, err, rec, fs, certs, msg`, `proto` (number, tells the page that this is

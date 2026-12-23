@@ -95,9 +95,11 @@ The app cannot overwrite itself. It only *hands over*; the loader downloads, che
 - **Web files**: the app updates them itself when they are stale (download + hash first, then erase, write, verify; at
   most 3 attempts per FS revision). Op 6 makes the loader install app + web files together: after the migration bridge
   and in recovery, when no usable web file system may exist.
-- **One-time token**: when the app starts the handover for a manual upload (op 2, `POST /app/boot?label=loader`), it
+- **One-time token**: when the app starts the handover for a manual upload (op 2, `POST /app/boot?label=loader` with the header `X-Confirm: loader`), it
   writes `tok`. Every POST to the loader then needs `X-Ldr-Token`; the page gets it from the answer. The token is
   dropped by a power cycle, so a lost page never locks the owner out. With op 1 and 7 there is no token (nobody would know it).
+- **A command counts for one start of the loader**: after a reset, a power cycle or a USB flash the app starts if it is complete
+  ([LOADER.md](LOADER.md), "One start per command"; exceptions there: crash loop, unfinished migration).
 - **A release is taken once** automatically: when it was handed to the loader before and another build runs, only the user starts it again.
 - **Download fails** (loader): three attempts (after 5 and 30 s). Old app still complete -> it starts and reports the
   error. Otherwise in turn: the current release, the last good release, the command again. A file with another size or
