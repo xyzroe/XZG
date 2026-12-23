@@ -1,18 +1,11 @@
-// Pure (host-testable) part of the app <-> loader handoff, NVS namespace "ldr", protocol v1 (plan §6).
+// Pure (host-testable) part of the app <-> loader handoff, NVS namespace "ldr", keys and ops in ldr_proto.h.
 // Test: cc -I main -o /tmp/ldr_logic_test tools/test/ldr_logic_test.c && /tmp/ldr_logic_test
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-
-#define LDR_NS "ldr"
-#define LDR_PROTO 1
-#define LDR_URL_MAX 256
-#define LDR_MSG_MAX 96
-
-enum { LDR_OP_NONE = 0, LDR_OP_APP_URL = 1, LDR_OP_APP_UPLOAD = 2, LDR_OP_FS_URL = 3, LDR_OP_FS_UPLOAD = 4, LDR_OP_CERTS_URL = 5 };
-enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3, LDR_ST_NONE = 0xFF };
+#include "ldr_proto.h"
 
 typedef struct {
     uint8_t op;
@@ -20,7 +13,7 @@ typedef struct {
     uint32_t size;    // 0 = unknown
     uint8_t sha[32];
     bool has_sha;
-    uint32_t seq;     // optional v1 key (app counter to match a result to its command)
+    uint32_t seq;     // optional (app counter to match a result to its command)
 } ldr_cmd_t;
 
 typedef struct {

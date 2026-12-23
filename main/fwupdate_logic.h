@@ -7,7 +7,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#define FWU_DEFAULT_REPO "xyzroe/XZG"
+#include "ldr_proto.h"
+#define FWU_DEFAULT_REPO XZG_RELEASE_REPO
 
 // [A-Za-z0-9_.-]+ of `n` characters
 static inline bool fwul_name_n(const char *s, size_t n)

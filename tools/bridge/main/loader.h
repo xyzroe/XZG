@@ -3,9 +3,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
+#include "../../../main/ldr_proto.h"
+#include "../../../main/xzg_parts.h"
 
-#define LDR_PROTO 1
-enum { LDR_OP_NONE = 0, LDR_OP_APP_URL = 1, LDR_OP_APP_UPLOAD = 2 };
 enum { LDR_REQ_NONE = 0, LDR_REQ_BOOT, LDR_REQ_REINSTALL, LDR_REQ_RESTART, LDR_REQ_AUTO };
 
 typedef int (*ldr_read_cb)(void *ctx, uint8_t *buf, int max);   /* >0 bytes, 0 EOF, <0 error */

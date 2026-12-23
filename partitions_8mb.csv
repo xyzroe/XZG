@@ -1,8 +1,12 @@
-# Name,     Type, SubType, Offset,  Size, Flags
-# 8 MB flash (ESP32-S3 boards). App slots 3 MB each (OTA ping-pong), LittleFS 1.75 MB, coredump 128 KB.
-nvs,        data, nvs,     0x9000,  0x5000,
-otadata,    data, ota,     0xe000,  0x2000,
-app0,       app,  ota_0,   0x10000, 0x300000,
-app1,       app,  ota_1,   0x310000,0x300000,
-littlefs,   data, littlefs,0x610000,0x1D0000,
-coredump,   data, coredump,0x7E0000,0x20000,
+# 8 MB flash, ESP32 and ESP32-S3 (docs/PARTITIONS.md; same values in main/xzg_parts.h, check: tools/test/ptable_test.py).
+# One app slot, the permanent loader (factory slot) installs app updates. persist = data that must survive every update
+# (Zigbee devices); its subtype 0x41 keeps it away from code that looks for a LittleFS partition (0x83).
+# Name,     Type, SubType, Offset,   Size, Flags
+nvs,        data, nvs,      0x9000,   0x5000,
+otadata,    data, ota,      0xE000,   0x2000,
+app0,       app,  ota_0,    0x10000,  0x5A0000,
+loader,     app,  factory,  0x5B0000, 0xC0000,
+persist,    data, 0x41,     0x670000, 0x80000,
+littlefs,   data, littlefs, 0x6F0000, 0xF0000,
+coredump,   data, coredump, 0x7E0000, 0x1C000,
+certs,      data, 0x40,     0x7FC000, 0x4000,
