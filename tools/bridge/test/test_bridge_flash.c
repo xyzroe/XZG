@@ -132,7 +132,7 @@ int br_core_erase_legacy(void) { nv_op(); legacy_erased = 1; return 0; }
 /* ---------------- images ---------------- */
 static uint8_t bridge[FP_BRIDGE_MAX], legacy[0x250000], loader[XZG_LOADER_SIZE], certs[0x4000];
 static uint32_t bridge_len, legacy_len = 0xF0000;
-static uint8_t oldbl[0x6000], newbl[3][0x6580], tblO[FP_TABLE_LEN], tblT[3][FP_TABLE_LEN];
+static uint8_t oldbl[0x6580], newbl[3][0x6580], tblO[FP_TABLE_LEN], tblT[3][FP_TABLE_LEN];
 static struct br_release rel;
 static const char *URL_APP = "http://192.168.1.2:8000/download/20261223/app.bin", *URL_FS = "http://192.168.1.2:8000/download/20261223/fs.bin";
 
@@ -150,6 +150,13 @@ static void fill(uint8_t *b, uint32_t n, uint8_t flash_code)
     for (uint32_t i = 32; i < 1032; i++) x ^= b[i];
     for (uint32_t i = 1040; i < 1040 + l2; i++) x ^= b[i];
     b[n - 33] = x;
+    SHA256(b, n - 32, b + n - 32);
+}
+/* bootloader of the same IDF build with another flash size and date: differs in the first and the last sector */
+static void sibling(uint8_t *b, const uint8_t *from, uint32_t n, uint8_t flash_code, uint8_t date)
+{
+    memcpy(b, from, n);
+    b[3] = flash_code << 4; b[n - 33] ^= b[100] ^ date; b[100] = date;
     SHA256(b, n - 32, b + n - 32);
 }
 static void table(uint8_t *t, const uint32_t (*e)[4], const char *const *names, int n)
@@ -183,19 +190,21 @@ static void source(const fp_src_t *src)
     int i = src - FP_SRCS;
     S = src;
     table(tblO, O[i].e, O[i].names, O[i].n);
-    fill(oldbl, sizeof oldbl, S->mb == 8 ? 3 : 2);
+    if (S->idf) sibling(oldbl, newbl[0], sizeof oldbl, S->mb == 8 ? 3 : 2, newbl[0][100] ^ 0x55);
+    else fill(oldbl, sizeof oldbl, 2);
 }
 static void images(uint32_t blen, uint32_t llen)
 {
     bridge_len = blen; load_len = llen; extent = (blen + SEC - 1) & ~(SEC - 1);
     memset(bridge, 0xFF, sizeof bridge); memset(loader, 0xFF, sizeof loader);
-    fill(bridge, blen, 2); fill(legacy, legacy_len, 2); fill(loader, llen, 2); source(S);
+    fill(bridge, blen, 2); fill(legacy, legacy_len, 2); fill(loader, llen, 2);
     for (int i = 0; i < 3; i++) {
         /* tables as built by IDF from the CSVs (payload/), not from xzg_parts.h */
         char p[64]; snprintf(p, sizeof p, "../payload/partitions_%dmb.bin", XZG_LAYOUTS[i].flash_mb);
         FILE *f = fopen(p, "rb"); CHECK(f && fread(tblT[i], 1, FP_TABLE_LEN, f) == FP_TABLE_LEN); fclose(f);
-        fill(newbl[i], sizeof newbl[i], 2 + i);
+        if (i) sibling(newbl[i], newbl[0], sizeof newbl[i], 2 + i, newbl[0][100]); else fill(newbl[0], sizeof newbl[0], 2);
     }
+    source(S);
     static const char pem[] = "-----BEGIN CERTIFICATE-----";
     struct certs_hdr h = {.magic = CERTS_MAGIC, .ver = CERTS_VER, .hdr_len = CERTS_HDR, .seq = 1, .len = sizeof pem};
     SHA256((const uint8_t *)pem, sizeof pem, h.sha256);
@@ -534,6 +543,18 @@ static void refuse(void)
         real_size = 8 << 20; id_size = i == 0 ? 8 << 20 : i == 1 ? 4 << 20 : 0;
         device(S->app1); chip.size = 8 << 20; run_part.address = S->app1; ops = 0;
         CHECK(br_core_start(&C) == ESP_OK && C.next == (i ? FP_DO_REFUSE : FP_DO_FRESH) && ops == 0);
+    }
+    /* bootloader of the old IDF build: two sectors differ; a foreign one is refused by the last step, nothing is written */
+    {
+        uint32_t crc;
+        real_size = id_size = 16 << 20;
+        device(FP_APP0); CHECK(boot() == BRIDGE && br_core_start(&C) == ESP_OK && C.lay->flash_mb == 16);
+        CHECK(fw_boot_diff(newbl[2], sizeof newbl[2], &crc) == 2 && crc == fp_crc32_le(0, oldbl, sizeof oldbl));
+        for (int s = 1; s < 4; s++) F[0x1000 + s * SEC] ^= 1;
+        CHECK(fw_boot_diff(newbl[2], sizeof newbl[2], &crc) == 5);
+        const struct fp_jrec q = {.slot = FP_APP0, .flash_mb = 16};
+        ops = 0;
+        CHECK(fw_finish(&XZG_LAYOUTS[2], &q, tblT[2], newbl[2], sizeof newbl[2]) == FW_FIN_REFUSED && ops == 0);
     }
     source(&FP_SRCS[0]); real_size = id_size = 4 << 20;
     /* wrong payload: nothing is written */

@@ -45,6 +45,11 @@ bool fw_other_app(uint32_t running, uint32_t bridge_size, uint32_t min_end);
 /* complete bootloader image of exactly len bytes, flash size in its header == mb */
 esp_err_t fw_bootloader_check(const uint8_t *bl, size_t len, uint32_t mb);
 
+/* How many 4 KB sectors of the installed bootloader the last step would write; crc: CRC32 of the installed one over the same length.
+   < 0 = read error. An IDF bootloader of the same version and configuration differs in the first and the last sector only. */
+#define FW_BOOT_DIFF_MAX 3   /* more on a board with an IDF table: not the bootloader we know, and a longer time without a way back */
+int fw_boot_diff(const uint8_t *bl, size_t bl_len, uint32_t *crc);
+
 /* Bootloader, table (each only if it differs), blank otadata, reset into the loader. rec: slot, bridge_size and flash_mb for
    the journal. Returns only on failure. */
 enum fw_fin {

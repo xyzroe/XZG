@@ -32,6 +32,7 @@
 #define DRY 0
 #endif
 #define COUNTDOWN_S CONFIG_BRIDGE_COUNTDOWN_S
+#define NVS_MIN_FREE 100   /* entries of 32 bytes; loader command, marker and counters need about 50 */
 
 #define MANIFEST_DEF XZG_RELEASE_BASE "/latest/download/manifest.json"
 
@@ -256,15 +257,24 @@ static bool check_release(void)
              s_c.src ? s_c.src->name : "new table", (unsigned long)(s_c.phys >> 20), s_c.lay->flash_mb, (unsigned long)s_c.slot, (unsigned long)s_c.bridge_size,
              s_c.plan.self_copy ? ", is copied to app0 first" : "", (unsigned long)s_r.loader.size, (unsigned long)s_c.lay->loader_off);
     printf("bridge: plan: %s\n", g_br.plan);
+    uint8_t *t, *b; size_t bl;
+    if (!payload_load(s_c.lay, &t, &b, &bl)) { snprintf(s_err, sizeof s_err, "embedded bootloader or table unusable"); return false; }
+    uint32_t crc;
+    int diff = fw_boot_diff(b, bl, &crc);
+    free(t); free(b);
+    nvs_stats_t ns = {0};
+    nvs_get_stats(NULL, &ns);
+    msg("last step: %d bootloader sectors differ (old CRC32 %08lx); NVS: %u entries free", diff, (unsigned long)crc, (unsigned)ns.available_entries);
+    if (s_c.src && s_c.src->idf && s_c.next == FP_DO_FRESH) {   /* behind the point of no return nobody could do anything about it */
+        if (diff < 0 || diff > FW_BOOT_DIFF_MAX) { snprintf(s_err, sizeof s_err, "refused: unknown bootloader, %d sectors differ", diff); return false; }
+        if (ns.available_entries < NVS_MIN_FREE) { snprintf(s_err, sizeof s_err, "refused: settings storage (NVS) is nearly full"); return false; }
+    }
     if (!file_url(&s_r.app, s_app_url, sizeof s_app_url, s_err, sizeof s_err) || !file_url(&s_r.fs, s_fs_url, sizeof s_fs_url, s_err, sizeof s_err)) return false;
     const struct br_file *f[] = {&s_r.loader, &s_r.certs, &s_r.app, &s_r.fs};
     for (int i = 0; i < 4; i++) {
         char u[LDR_URL_MAX + 1];
         if (!file_url(f[i], u, sizeof u, s_err, sizeof s_err) || fetch_probe(u, BR_TEST_BUILD, f[i], s_err, sizeof s_err) != ESP_OK) return false;
     }
-    uint8_t *t, *b; size_t bl;
-    if (!payload_load(s_c.lay, &t, &b, &bl)) { snprintf(s_err, sizeof s_err, "embedded bootloader or table unusable"); return false; }
-    free(t); free(b);
     msg("release %s found, all files are there", s_r.version);
     return true;
 }

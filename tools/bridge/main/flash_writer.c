@@ -483,6 +483,20 @@ static IRAM_ATTR __attribute__((noinline)) int finisher_run(void)
     return rc;
 }
 
+int fw_boot_diff(const uint8_t *bl, size_t len, uint32_t *crc)
+{
+    int n = 0;
+    *crc = 0;
+    if (!len || len > FP_BOOT_MAX) return -1;
+    for (size_t o = 0; o < len; o += SEC) {
+        size_t k = len - o < SEC ? len - o : SEC;
+        if (esp_flash_read(NULL, s_buf, FP_BOOT_ADDR + o, k) != ESP_OK) return -1;
+        *crc = fp_crc32_le(*crc, s_buf, k);
+        n += memcmp(s_buf, bl + o, k) != 0;
+    }
+    return n;
+}
+
 enum fw_fin fw_finish(const xzg_layout_t *lay, const struct fp_jrec *rec, const uint8_t *new_table, const uint8_t *bl, size_t bl_len)
 {
     const xzg_layout_t *tl = NULL;
@@ -501,6 +515,10 @@ enum fw_fin fw_finish(const xzg_layout_t *lay, const struct fp_jrec *rec, const 
     f.bl_len = (bl_len + 3) & ~3u;
     f.tbl = old != FP_TABLE_TARGET;
     f.bl = f.tbl && memcmp(f_bl_new, f_bl_old, f.bl_len);   /* with the new table running the bootloader has proven itself */
+    uint32_t crc;
+    int diff = fw_boot_diff(bl, bl_len, &crc);
+    printf("fw: old bootloader CRC32 %08lx, %d sectors differ\n", (unsigned long)crc, diff);
+    if (diff < 0 || (f.bl && s_src->idf && diff > FW_BOOT_DIFF_MAX)) return FW_FIN_REFUSED;
     f.mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
     struct fp_jrec last = {0};
     if (f.tbl && journal_room(&last, &f.j_addr) != ESP_OK) return FW_FIN_REFUSED;   /* under the new table there is no journal */

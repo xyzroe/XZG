@@ -79,8 +79,8 @@ static esp_err_t h_root(httpd_req_t *r)
     if (g_br.st <= BR_COUNTDOWN && g_br.legacy_ok) {   /* before the point of no return the legacy firmware is intact */
         httpd_resp_sendstr_chunk(r, "</p><form method=post action=/cancel><button>Cancel / Отмена (boot back to the old firmware, nothing changed)</button></form>");
     } else if (g_br.st <= BR_FINISH) {
-        httpd_resp_sendstr_chunk(r, "</p><p class=w>POINT OF NO RETURN - do not power off. An interruption before the last step only repeats it; during the last step (about 1 s) it can make a USB reflash necessary. Afterwards the loader page on this address installs the new firmware (about 2 min). / "
-            "ТОЧКА НЕВОЗВРАТА - не выключайте питание. Прерывание до последнего шага лишь повторит его; во время последнего шага (около 1 с) может понадобиться прошивка по USB. Затем загрузчик на этом же адресе установит новую прошивку (около 2 мин).</p>");
+        httpd_resp_sendstr_chunk(r, "</p><p class=w>POINT OF NO RETURN - do not power off. An interruption before the last step only repeats it; during the last step (less than 1 s) it can make a USB reflash necessary. Afterwards the loader page on this address installs the new firmware (about 2 min). / "
+            "ТОЧКА НЕВОЗВРАТА - не выключайте питание. Прерывание до последнего шага лишь повторит его; во время последнего шага (меньше 1 с) может понадобиться прошивка по USB. Затем загрузчик на этом же адресе установит новую прошивку (около 2 мин).</p>");
     }
     httpd_resp_sendstr_chunk(r, "<h3>Log</h3><pre>"); esc(r, g_br.log);
     httpd_resp_sendstr_chunk(r, "</pre><h3>Imported settings (secrets masked)</h3><pre>");
