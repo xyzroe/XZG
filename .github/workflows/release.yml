@@ -1,5 +1,5 @@
 # Firmware builds: 8 app variants (esp32 and esp32s3 x 4/8/16 MB, plus esp32s3 8/16 MB with octal PSRAM), 2 loaders (esp32, esp32s3),
-# the migration bridge (esp32) -> assets + manifest.json (schema 2, docs/PARTITIONS.md). The S3 loader may fail until it exists (allow_fail).
+# the migration bridge (esp32) -> assets + manifest.json (schema 2, docs/PARTITIONS.md).
 #  - push to master       -> prerelease "nightly" (tag "nightly" moved to the commit, assets replaced)
 #  - push of tag YYYYMMDD -> release YYYYMMDD (second release that day: YYYYMMDD.1, .2, ...); version "YYYYMMDD (hash)"
 #  - workflow_dispatch    -> build only (artifacts), nothing published; publish=nightly to refresh the nightly by hand
@@ -78,7 +78,7 @@ jobs:
 
   loader:
     name: loader ${{ matrix.chip }}
-    continue-on-error: ${{ matrix.allow_fail }}   # S3 loader: allowed to fail until it exists, then set allow_fail to false
+    continue-on-error: ${{ matrix.allow_fail }}   # allow_fail: true = a chip whose loader is not ready yet (none now)
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:v6.1.1
@@ -92,7 +92,7 @@ jobs:
       matrix:
         include:
           - { chip: esp32,   allow_fail: false }
-          - { chip: esp32s3, allow_fail: true }
+          - { chip: esp32s3, allow_fail: false }
     steps:
       - name: Free runner disk space
         run: |
@@ -193,10 +193,10 @@ jobs:
           TAG=$([ "$GITHUB_REF_TYPE" = tag ] && echo "$GITHUB_REF_NAME" || echo nightly)
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           ARGS=()
-          for c in esp32 esp32s3; do [ -f build-loader-$c/xzg_loader.bin ] && ARGS+=(--loader $c=build-loader-$c); done
+          for c in esp32 esp32s3; do ARGS+=(--loader $c=build-loader-$c); done
           for v in esp32-4mb esp32-8mb esp32-16mb esp32s3-4mb esp32s3-8mb esp32s3-16mb esp32s3-8mb-octal esp32s3-16mb-octal; do ARGS+=($v=build-$v); done
           python3 tools/release/make_release.py --tag "$TAG" --out dist --notes "${GITHUB_SHA::7}" \
-            --certs tools/bridge/certs/loader_roots.pem --bridge esp32=build-bridge --allow-no-loader "${ARGS[@]}"
+            --certs tools/bridge/certs/loader_roots.pem --bridge esp32=build-bridge "${ARGS[@]}"
           tools/release/translators.sh > notes.md || true
           ls -l dist
           python3 -c 'import json;print(len(open("dist/manifest.json").read()), "bytes manifest")'

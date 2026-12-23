@@ -28,10 +28,22 @@ Rules:
 ## Variants
 Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, `esp32s3-16mb` (compile definition `XZG_VARIANT`).
 - Config = `sdkconfig.defaults` + `sdkconfig.defaults.<chip>` + `sdkconfig.flash<4|8|16>`. Build: `tools/build_variant.sh <variant> [idf.py args]` into `build-<variant>/`.
-- PSRAM is detected at start in every variant, there is no PSRAM variant. S3 images use quad mode.
+- PSRAM is detected at start in every variant. S3 images use quad PSRAM mode, the two `-octal` variants use octal mode (below).
 - IDF would flash the app into the factory slot; the top-level `CMakeLists.txt` moves it to app0 for `flash`, `app-flash`, `merge-bin` and `flasher_args.json`.
 - `idf.py flash` does not write the loader or the certs. With a blank otadata the bootloader tries the factory slot first and
   falls back to app0, so a board without a loader still starts.
+
+### S3 octal PSRAM variants (`esp32s3-8mb-octal`, `esp32s3-16mb-octal`) - UNTESTED on hardware
+Build: `tools/build_variant.sh esp32s3-16mb-octal` = the plain S3 config + `sdkconfig.defaults.s3octal` (`SPIRAM_MODE_OCT`, 80 MHz,
+`SPIRAM_IGNORE_NOTFOUND`; flash stays quad DIO 40 MHz). Same tables as the plain S3 sizes, own manifest entries, `XZG_VARIANT` ends in `-octal`.
+Only for modules with QUAD flash + OCTAL PSRAM (N8R8, N16R8, N16R8V). Not for modules with octal (OPI) flash. No 4 MB octal variant exists.
+No octal board was available: CI builds both and checks table, sizes and sdkconfig (`tools/test/ptable_test.py`), nothing ran.
+Risks: (1) IDF cannot detect quad or octal at run time; a board of the other kind runs this image without PSRAM at best (with
+`IGNORE_NOTFOUND` the init failure is not fatal) and the octal init that fails on a quad module can leave the shared MSPI pins in a state
+that does not recover until reset. (2) The ROM/bootloader stage is the plain quad one; octal PSRAM is initialised by the app start code,
+so a wrong image cannot brick the board, a USB re-flash always works. (3) Timing tuning at 80 MHz is chip-revision dependent (S3 rev
+0.x vs 1.x): first boot may print MSPI tuning lines; if the board crashes at start, check the console. (4) The loader and the bridge are
+quad/no-PSRAM and work on octal boards. (5) Updates keep the variant (`XZG_VARIANT`), so a wrong choice can only be made once, when flashing by USB: pick `-octal` only for octal PSRAM modules.
 
 ## Loader handoff (NVS namespace `ldr`, protocol 2)
 Keys and values: `main/ldr_proto.h`. The app or the bridge writes the command (`op` last) and starts the factory partition;
