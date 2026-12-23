@@ -51,7 +51,7 @@ static size_t field_capacity(const char *key)
 }
 
 // current config overlaid with the keys of the patch (unknown keys ignored), then validated and saved
-static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
+static esp_err_t cfg_patch(const cJSON *patch, bool new_net, bool *restart)
 {
     if (!cJSON_IsObject(patch)) return ESP_ERR_INVALID_ARG;
     const ZigbeeConfigStruct old = zbCfg;
@@ -113,14 +113,29 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
         saveHwConfig(&hwConfig);
     }
 
+    // Another channel = another network, all devices have to be paired again: only when the user confirmed it (zbNewNet).
+    // Else the channel of the running network stays (a page that was open since before the network was adopted, scripts).
+    const bool other_radio = old.zbAdapter != n.zbAdapter || old_line != line || (line == ZB_LINE_TCP && strcmp(old.zbUrl, n.zbUrl));
+    zb_adapter_info_t in = {0};
+    const zb_adapter_ops_t *a = old_line ? zb_core_adapter() : NULL;
+    const bool up = a && a->get_info && a->get_info(&in) == ESP_OK && in.channel;
+    new_net = new_net && line && !other_radio;
+    if (new_net && !n.zbChannel) n.zbChannel = 11; // "auto"
+    if (new_net && !zb_core_request_new_network(n.zbChannel)) return ESP_ERR_NO_MEM;
+    if (up && !other_radio && !new_net && n.zbChannel != in.channel)
+    {
+        ESP_LOGW("zb_api", "channel %u ignored, the network is on %u (a new network needs zbNewNet=1)", n.zbChannel, in.channel);
+        n.zbChannel = in.channel;
+    }
+
     zbCfg = n;
     saveZigbeeConfig(&n);
     // another radio holds another network: adopt it on the next start instead of re-forming it with the saved
     // params of the previous one (switching .86 <-> .82 must keep both networks)
-    if (old.zbAdapter != n.zbAdapter || old_line != line || (line == ZB_LINE_TCP && strcmp(old.zbUrl, n.zbUrl)))
+    if (other_radio)
         zb_core_forget_network();
     // Restart only matters while the coordinator runs (or is about to); /saveParams schedules it after the answer
-    *restart = changed_restart_key && (old_line || line);
+    *restart = (changed_restart_key || new_net) && (old_line || line);
     if (old_line && !*restart) { // live keys (§6)
         if (strcmp(old.zbLibUrl, n.zbLibUrl))
             zb_lib_set_url(n.zbLibUrl);
@@ -131,9 +146,9 @@ static esp_err_t cfg_patch(const cJSON *patch, bool *restart)
     return ESP_OK;
 }
 
-const char *zigbee_cfg_save(const cJSON *cfg, bool *restart)
+const char *zigbee_cfg_save(const cJSON *cfg, bool new_net, bool *restart)
 {
-    esp_err_t e = cfg_patch(cfg, restart);
+    esp_err_t e = cfg_patch(cfg, new_net, restart);
     return e == ESP_OK ? NULL : e == ESP_ERR_NOT_ALLOWED ? "uartBusy" : e == ESP_ERR_NO_MEM ? "noMem" : "badRequest";
 }
 

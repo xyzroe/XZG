@@ -147,6 +147,7 @@
                 "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
                 "maxDev": "Device limit",
                 "save": "Save",
+                "chQ": "Channel {{n}} means a NEW Zigbee network: all devices have to be paired again. Continue?",
                 "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"
             },
             "err": {

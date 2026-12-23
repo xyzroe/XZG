@@ -494,6 +494,8 @@ function apiGetPage(page, doneCall, loader = true) {
             }
           }
 
+          const newNet = this.id === "zbCfgForm" ? zbChannelAsk() : 0; // other channel = new Zigbee network
+          if (newNet < 0) return;
           const btn = $("form.saveParams button[type='submit']");
           spiner.appendTo(btn);
           spiner2.appendTo(btn);
@@ -511,6 +513,7 @@ function apiGetPage(page, doneCall, loader = true) {
             }
           }
           let data = $(this).serialize() + "&pageId=" + page.num; //add page num
+          if (newNet) data += "&zbNewNet=1";
           $(this)
             .find("input[type=checkbox]:not(:checked)")
             .each(function () {

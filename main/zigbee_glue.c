@@ -162,6 +162,17 @@ static unsigned zigbee_auto_max_devices(void)
     return MIN(ram, MAX(flash, 8u));
 }
 
+// The radio holds a network on another channel than the setting (adopted, or written by another tool): the setting follows
+// the radio, never the other way round. Core task, at each start of the network.
+static void on_network(uint8_t channel, uint16_t pan_id)
+{
+    if (zbCfg.zbChannel == channel)
+        return;
+    ESP_LOGW(TAG, "radio network %04x is on channel %u, setting was %u: saved", pan_id, channel, zbCfg.zbChannel);
+    zbCfg.zbChannel = channel;
+    saveZigbeeConfig(&zbCfg);
+}
+
 void zigbee_glue_start(void)
 {
     const int line = zigbee_glue_line();
@@ -191,6 +202,7 @@ void zigbee_glue_start(void)
         .lib_url = zbCfg.zbLibUrl,
         .fs_root = persist_zb_root(),
         .fs_free = fs_free,
+        .on_network = on_network,
         .max_devices = MIN(MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, zigbee_auto_max_devices()), CONFIG_XZG_ZIGBEE_MAX_DEVICES),
     };
     esp_err_t e = xzg_zigbee_start(&c);

@@ -1248,6 +1248,17 @@ function zbFormDep() {
   $(".zb-dep-uart").toggle(uart);
 }
 
+// Submit of the settings: 0 = the network stays, 1 = the user confirmed a new network on another channel, -1 = cancelled
+function zbChannelAsk() {
+  const c = ZB.cfg || {}, el = document.getElementById("zbChannel"), now = +c.zbChannel || 11, want = +el.value || 11, port = +document.getElementById("zbPort").value;
+  if (!port || port !== +c.zbPort || want === now) return 0; // line switched on or changed: the network of the radio is adopted
+  if (port === 3 && document.getElementById("zbUrl").value !== c.zbUrl) return 0;
+  if (confirm(zbT("cf.chQ", { n: want }))) return 1;
+  el.value = c.zbChannel;
+  el.dispatchEvent(new Event("change", { bubbles: true })); // unsaved marker
+  return -1;
+}
+
 // ---- page life cycle ----
 function zigbeeStop() {
   ZB.live = false;
