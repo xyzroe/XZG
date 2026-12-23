@@ -31,7 +31,6 @@
 #define COUNTDOWN_S CONFIG_BRIDGE_COUNTDOWN_S
 
 #define MANIFEST_DEF XZG_RELEASE_BASE "/latest/download/manifest.json"
-#define HTTP_BASE (!strncmp(XZG_RELEASE_BASE, "http://", 7))   /* test build with a release server in the LAN */
 
 /* new bootloader + partition table for this flash size (embedded, see payload.c); false on OOM / corrupt payload */
 static bool payload_load(const xzg_layout_t *lay, uint8_t **tbl, uint8_t **bl, size_t *bl_len)
@@ -109,6 +108,8 @@ static void load_storage(void)
     printf("bridge: import skipped (already migrated)\n");
 }
 
+int br_core_legacy_settings(void) { return legacy_settings_present(); }
+
 int br_core_erase_legacy(void)
 {
     int n = legacy_erase_legacy_namespaces();   /* idempotent */
@@ -155,7 +156,7 @@ static void get_manifest_url(char *out, size_t n, bool *override)
     nvs_handle_t h;
     size_t l = n;
     *override = false;
-    if (nvs_open("bridge", NVS_READONLY, &h) == ESP_OK) {
+    if (BR_TEST_BUILD && nvs_open("bridge", NVS_READONLY, &h) == ESP_OK) {
         if (nvs_get_str(h, "manifest_url", out, &l) == ESP_OK && out[0]) *override = true;
         nvs_close(h);
     }
@@ -171,7 +172,6 @@ static void warn_uart(void)
 
 static struct br_release s_r;
 static char s_app_url[LDR_URL_MAX + 1], s_fs_url[LDR_URL_MAX + 1];
-static bool s_http;     /* plain http allowed */
 static char s_err[160];
 
 static bool file_url(const struct br_file *f, char *out, size_t n, char *err, int errlen)
@@ -186,10 +186,12 @@ static bool check_release(void)
 {
     bool ovr;
     get_manifest_url(g_br.manifest_url, sizeof g_br.manifest_url, &ovr);
-    s_http = ovr || HTTP_BASE;
-    if (!net_wait_time(30000) && !s_http) printf("bridge: no SNTP time yet (TLS may fail)\n");
+    if (!BR_TEST_BUILD && !net_wait_time(30000)) {
+        snprintf(s_err, sizeof s_err, "no time from the NTP server: https certificates cannot be checked");
+        return false;
+    }
     msg("reading %s%s", g_br.manifest_url, ovr ? " (runtime override)" : "");
-    if (fetch_manifest(g_br.manifest_url, s_http, s_c.lay, &s_r, s_err, sizeof s_err) != ESP_OK) return false;
+    if (fetch_manifest(g_br.manifest_url, BR_TEST_BUILD, s_c.lay, &s_r, s_err, sizeof s_err) != ESP_OK) return false;
     int pe = br_core_plan(&s_c, &s_r);
     if (pe != FP_OK) {
         snprintf(s_err, sizeof s_err, "no plan (%d): bridge %lu B at 0x%lx, loader %lu B", pe, (unsigned long)s_c.bridge_size,
@@ -205,7 +207,7 @@ static bool check_release(void)
     const struct br_file *f[] = {&s_r.loader, &s_r.certs, &s_r.app, &s_r.fs};
     for (int i = 0; i < 4; i++) {
         char u[LDR_URL_MAX + 1];
-        if (!file_url(f[i], u, sizeof u, s_err, sizeof s_err) || fetch_probe(u, s_http, f[i], s_err, sizeof s_err) != ESP_OK) return false;
+        if (!file_url(f[i], u, sizeof u, s_err, sizeof s_err) || fetch_probe(u, BR_TEST_BUILD, f[i], s_err, sizeof s_err) != ESP_OK) return false;
     }
     uint8_t *t, *b; size_t bl;
     if (!payload_load(s_c.lay, &t, &b, &bl)) { snprintf(s_err, sizeof s_err, "embedded bootloader or table unusable"); return false; }
@@ -219,7 +221,7 @@ static esp_err_t get_file(void *ctx, const struct br_file *f, const char *projec
     char u[LDR_URL_MAX + 1];
     if (!file_url(f, u, sizeof u, err, errlen)) return ESP_ERR_INVALID_SIZE;
     msg("downloading %s (%lu B)%s", f->file, (unsigned long)f->size, addr ? "" : " [dry run: verify only]");
-    return fetch_file(u, s_http, f, project, addr, err, errlen);
+    return fetch_file(u, BR_TEST_BUILD, f, project, addr, err, errlen);
 }
 
 static bool stage(void)
@@ -232,6 +234,28 @@ static bool stage(void)
 
 static void legacy_gone(void) { s_sm.legacy_ok = g_br.legacy_ok = false; }
 
+static void net_up(void)
+{
+    static bool up;
+    if (up) return;
+    up = true;
+    if (!s_net && !s_hw) load_storage();
+    net_start(s_net, s_hw);
+    web_start();
+}
+
+/* page with a "try again" button; true = pressed, false = `secs` are over (0 = wait for ever) */
+static bool wait_retry(int secs)
+{
+    net_up();
+    net_radio(true);
+    g_br.retry = false;
+    g_br.can_retry = true;
+    for (int s = 0; !g_br.retry && (!secs || s < secs); s++) vTaskDelay(pdMS_TO_TICKS(1000));
+    g_br.can_retry = false;
+    return g_br.retry;
+}
+
 static void terminal(void)
 {
     g_br.st = s_sm.st;
@@ -243,8 +267,9 @@ static void terminal(void)
         printf("bridge: %s: booting the old firmware: 0x%x\n", br_sm_name(s_sm.st), e);
         if (e == ESP_OK) { vTaskDelay(pdMS_TO_TICKS(3000)); esp_restart(); }
     }
-    printf("bridge: %s; staying in the bridge (reset to retry)\n", br_sm_name(s_sm.st));
-    for (;;) vTaskDelay(pdMS_TO_TICKS(60000));
+    printf("bridge: %s; waiting on the status page\n", br_sm_name(s_sm.st));
+    wait_retry(0);
+    esp_restart();
 }
 
 static void step(enum br_ev ev)
@@ -257,14 +282,23 @@ static void step(enum br_ev ev)
 static void finish(void)
 {
     uint8_t *t, *b; size_t bl_len;
-    esp_err_t e = ESP_ERR_NO_MEM;
     s_sm.st = g_br.st = BR_FINISH;
     warn_uart();
-    if (payload_load(s_c.lay, &t, &b, &bl_len)) {
-        e = br_core_finish(&s_c, t, b, bl_len);
-        free(t); free(b);
+    net_radio(false);                /* no current peaks while bootloader and table are written */
+    vTaskDelay(pdMS_TO_TICKS(300));
+    for (int n = 1;; n++) {
+        enum fw_fin f = FW_FIN_REFUSED;
+        if (payload_load(s_c.lay, &t, &b, &bl_len)) {
+            f = br_core_finish(&s_c, t, b, bl_len);
+            free(t); free(b);
+        }
+        if (f == FW_FIN_OTADATA && n < 3) { br_core_start(&s_c); continue; }
+        if (f == FW_FIN_BROKEN) msg("bootloader or partition table could not be written: DO NOT POWER OFF, the board needs a USB flash afterwards");
+        else if (f == FW_FIN_RESTORED) msg("bootloader or partition table could not be written; the old content is back, nothing is lost");
+        else if (f == FW_FIN_OTADATA) msg("the loader could not be selected (otadata)");
+        else msg("the last step was refused: something is not complete");
+        break;
     }
-    msg("the last step failed (0x%x), the old state was written back; reset to retry", e);
     step(BR_EV_FAIL);
 }
 
@@ -278,7 +312,7 @@ static void self_copy(void)
         vTaskDelay(pdMS_TO_TICKS(500));
         esp_restart();
     }
-    msg("copy to app0 failed (0x%x); reset to retry", e);
+    msg("copy to app0 failed (0x%x)", e);
     s_sm.st = BR_FAILED;
     terminal();
 }
@@ -290,15 +324,23 @@ void app_main(void)
     printf("bridge: XZG migration bridge %s%s\n", esp_app_get_description()->version, DRY ? " (DRY RUN)" : "");
     esp_err_t err = nvs_flash_init();   /* never erase: the NVS partition holds the settings */
     if (err != ESP_OK) {
-        struct fp_jrec j;               /* without NVS the marker is unknown: trust the journal */
-        if (fw_journal_read(&j, NULL) != ESP_OK || (j.state >= FP_ST_SELFCOPYING && j.state < FP_ST_DONE) || fw_table_read(NULL) == FP_TABLE_TARGET) legacy_gone();
-        msg("nvs_flash_init: 0x%x", err);
+        if (br_core_past_blind()) {
+            legacy_gone();
+            br_core_loader_blind();
+        }
+        msg("settings storage (NVS) unusable: 0x%x", err);
         step(BR_EV_FAIL);
     }
 
-    err = br_core_start(&s_c);
+    for (int n = 0; (err = br_core_start(&s_c)) != ESP_OK && n < 3; n++) vTaskDelay(pdMS_TO_TICKS(500));
+    if (err != ESP_OK && br_core_past_blind()) {
+        legacy_gone();
+        msg("flash cannot be read (0x%x)", err);
+        step(BR_EV_FAIL);
+    }
     printf("bridge: table %d, slot 0x%lx, journal %lu, flash %lu KB, layout %u MB -> %d\n", s_c.table, (unsigned long)s_c.slot,
            (unsigned long)s_c.j.state, (unsigned long)(s_c.phys >> 10), s_c.lay ? s_c.lay->flash_mb : 0, s_c.next);
+    if (s_c.refused) printf("bridge: the bootloader did not start the loader %d times\n", BR_FIN_MAX);
     bool past = err == ESP_OK && (s_c.next == FP_DO_SELFCOPY || s_c.next == FP_DO_STAGE || s_c.next == FP_DO_FINISH);
     if (past) {
         if (DRY) { msg("dry run: an unfinished migration is not continued"); legacy_gone(); step(BR_EV_FAIL); }
@@ -319,8 +361,7 @@ void app_main(void)
     step(past || do_import() ? BR_EV_OK : BR_EV_FAIL);
 
     /* NET (+ status page) */
-    net_start(s_net, s_hw);
-    web_start();
+    net_up();
     while (!net_wait_ip(10000)) step(g_br.cancel ? BR_EV_CANCEL : BR_EV_FAIL);
     step(BR_EV_OK);
 
@@ -329,6 +370,14 @@ void app_main(void)
         if (g_br.cancel) step(BR_EV_CANCEL);
         bool ok = check_release();
         if (!ok) msg("%s", s_err);
+        else if (s_c.refused) {
+            /* the same loader again only on request; another one (new release) by itself */
+            if (br_core_loader_is(&s_c, &s_r.loader)) {
+                msg("the bootloader does not start the loader of release %s. Try again, or wait for a newer release", s_r.version);
+                if (!wait_retry(600)) continue;
+            }
+            if ((err = br_core_retry(&s_c)) != ESP_OK) { snprintf(s_err, sizeof s_err, "flash or NVS write failed (0x%x)", err); msg("%s", s_err); ok = false; }
+        }
         step(ok ? BR_EV_OK : BR_EV_FAIL);
         if (!ok) vTaskDelay(pdMS_TO_TICKS(30000));
     }

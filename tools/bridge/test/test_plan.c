@@ -83,7 +83,7 @@ static void test_next(void)
 {
     for (uint32_t j = 0; j < FP_ST_COUNT; j++)
         for (int m = 0; m < 2; m++) for (int rdy = 0; rdy < 2; rdy++) for (int js = 0; js < 2; js++) {
-            struct fp_observed o = {FP_TABLE_UNKNOWN, FP_LEG_APP0, j, js ? FP_LEG_APP1 : FP_LEG_APP0, m, rdy};
+            struct fp_observed o = {FP_TABLE_UNKNOWN, FP_LEG_APP0, j, js ? FP_LEG_APP1 : FP_LEG_APP0, m, 0, rdy};
             CHECK(fp_next(&o) == FP_DO_REFUSE);
             o.table = FP_TABLE_TARGET;
             CHECK(fp_next(&o) == (rdy ? FP_DO_FINISH : FP_DO_STAGE));
@@ -92,6 +92,7 @@ static void test_next(void)
             int mid = m && j >= FP_ST_SELFCOPYING && j < FP_ST_DONE;
             o.running_slot = FP_LEG_APP0; CHECK(fp_next(&o) == (!mid ? FP_DO_FRESH : rdy ? FP_DO_FINISH : FP_DO_STAGE));
             o.running_slot = FP_LEG_APP1; CHECK(fp_next(&o) == (mid && js ? FP_DO_SELFCOPY : FP_DO_FRESH));
+            o.legacy = 1; CHECK(fp_next(&o) == FP_DO_FRESH);   /* the old firmware is whole: always ask again */
         }
 }
 

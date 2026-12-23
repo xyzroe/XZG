@@ -37,7 +37,7 @@ int fp_make_plan(uint32_t slot, uint32_t bridge_size, const xzg_layout_t *lay, u
     p->w[FP_R_PERSIST] = (struct fp_range){lay->persist_off, lay->persist_size};   /* blank = the app may format it */
     p->w[FP_R_FSHEAD] = (struct fp_range){lay->webfs_off, 2 * FP_SECTOR};          /* no leftover that looks like a web FS */
     p->w[FP_R_DUMPHEAD] = (struct fp_range){lay->coredump_off, FP_SECTOR};         /* ... or like a crash dump */
-    const struct fp_range keep[] = {{0, FP_LEG_APP0}, {FP_LEG_APP0, p->bridge_extent}, {FP_JOURNAL, FP_SECTOR}};
+    const struct fp_range keep[] = {{0, FP_LEG_APP0}, {FP_LEG_APP0, p->bridge_extent}, {FP_JOURNAL, FP_JOURNAL_LEN}};
     for (int i = 0; i < FP_R_N; i++) {
         if (p->w[i].addr + p->w[i].len > (uint32_t)lay->flash_mb << 20) return FP_E_OVERLAP;
         for (unsigned k = 0; k < sizeof keep / sizeof keep[0]; k++)
@@ -96,7 +96,7 @@ enum fp_next fp_next(const struct fp_observed *o)
         return o->running_slot != FP_LEG_APP0 ? FP_DO_REFUSE : o->ready ? FP_DO_FINISH : FP_DO_STAGE;
     if (o->running_slot != FP_LEG_APP0 && o->running_slot != FP_LEG_APP1) return FP_DO_REFUSE;
     /* DONE with the legacy table: somebody flashed the old firmware back, a new migration starts */
-    if (!o->marker || o->j_state < FP_ST_SELFCOPYING || o->j_state >= FP_ST_DONE) return FP_DO_FRESH;
+    if (o->legacy || !o->marker || o->j_state < FP_ST_SELFCOPYING || o->j_state >= FP_ST_DONE) return FP_DO_FRESH;
     if (o->running_slot == FP_LEG_APP1) return o->j_slot == FP_LEG_APP1 ? FP_DO_SELFCOPY : FP_DO_FRESH;
     return o->ready ? FP_DO_FINISH : FP_DO_STAGE;
 }

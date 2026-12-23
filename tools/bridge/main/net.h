@@ -13,5 +13,7 @@ void net_start(const cJSON *network, const cJSON *hw);
 bool net_wait_ip(uint32_t timeout_ms);
 /* waits for SNTP (system time > 2024); true = synced */
 bool net_wait_time(uint32_t timeout_ms);
+/* Wi-Fi client and access point off (saves the current peaks) / on again; no-op when Wi-Fi was never started */
+void net_radio(bool on);
 /* "eth 192.168.1.20" / "wifi ..." / "ap 192.168.4.1" / "-" */
 void net_describe(char *out, int len);

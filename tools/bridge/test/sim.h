@@ -13,6 +13,15 @@
 #define ESP_ERR_NOT_FINISHED 0x10C
 #define IRAM_ATTR
 #define DRAM_ATTR
+#define RTC_NOINIT_ATTR
+#define DRAM_STR(s) s
+#define CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ 160
+#define esp_cpu_get_cycle_count() 0u
+static inline void sim_print(const char *f, uint32_t a, uint32_t b, uint32_t c) { (void)f; (void)a; (void)b; (void)c; }
+#define esp_rom_printf sim_print
+#define esp_rom_output_tx_wait_idle(n) ((void)(n))
+typedef struct { uint16_t revision; } esp_chip_info_t;
+static inline void esp_chip_info(esp_chip_info_t *i) { i->revision = 300; }
 #define CONFIG_IDF_FIRMWARE_CHIP_ID 0
 #define psa_crypto_init() ((void)0)
 #define vTaskDelay(t) ((void)(t))
@@ -44,7 +53,9 @@ typedef struct __attribute__((packed)) {
     uint32_t entry_addr;
     uint8_t wp_pin, spi_pin_drv[3];
     uint16_t chip_id;
-    uint8_t rest[10];
+    uint8_t min_chip_rev;
+    uint16_t min_chip_rev_full, max_chip_rev_full;
+    uint8_t reserved[4], hash_appended;
 } esp_image_header_t;
 
 typedef struct { int inst; void *mwdt_dev; } wdt_hal_context_t;

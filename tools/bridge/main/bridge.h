@@ -3,11 +3,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "bridge_sm.h"
+#include "../../../main/ldr_proto.h"
+
+/* Test build = release server with plain http (XZG_RELEASE_BASE). Only there: plain http and another manifest URL at run time. */
+#define BR_TEST_BUILD (!__builtin_strncmp(XZG_RELEASE_BASE, "http://", 7))
 
 struct br_status {
     volatile enum br_st st;
     volatile int countdown;        /* seconds left, -1 = not counting */
     volatile bool cancel;          /* POST /cancel */
+    volatile bool can_retry, retry;/* the bridge waits for POST /retry */
     volatile bool legacy_ok;
     bool dry;
     char msg[200];                 /* last event / error */

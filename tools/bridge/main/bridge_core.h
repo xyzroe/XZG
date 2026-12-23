@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include "esp_err.h"
 #include "flash_plan.h"
+#include "flash_writer.h"
 #include "manifest.h"
 
 struct br_core {
@@ -14,7 +15,10 @@ struct br_core {
     uint32_t slot, bridge_size;    /* slot the bridge was uploaded to (after a self-copy not the running one) */
     struct fp_jrec j;              /* last journal record */
     struct fp_plan plan;
+    bool refused;                  /* loader and everything else verified, but the bootloader came back here BR_FIN_MAX times */
 };
+
+#define BR_FIN_MAX 3
 
 /* Every start: reads table, journal, NVS, verifies what is in place, decides. Writes nothing. */
 esp_err_t br_core_start(struct br_core *c);
@@ -35,6 +39,15 @@ typedef esp_err_t (*br_get_cb)(void *ctx, const struct br_file *f, const char *p
 esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const char *app_url, const char *fs_url, br_get_cb get, void *ctx,
                         char *err, int errlen);
 /* Verifies all of it again, then bootloader, table, otadata, reset. Returns only on failure. */
-esp_err_t br_core_finish(struct br_core *c, const uint8_t *table, const uint8_t *bl, size_t bl_len);
+enum fw_fin br_core_finish(struct br_core *c, const uint8_t *table, const uint8_t *bl, size_t bl_len);
 
+/* After `refused`: the loader is downloaded again and gets another BR_FIN_MAX starts */
+esp_err_t br_core_retry(struct br_core *c);
+bool br_core_loader_is(const struct br_core *c, const struct br_file *f);   /* this file is what is installed */
+/* No NVS or br_core_start() failed: 1 = the old firmware is gone according to table and journal */
+bool br_core_past_blind(void);
+/* No NVS: start the loader if table and image are good. Does not return on success. */
+void br_core_loader_blind(void);
+
+int br_core_legacy_settings(void); /* 1 = the old settings are still there */
 int br_core_erase_legacy(void);    /* legacy_import.c on the device, simulated on the host; 0 = ok */

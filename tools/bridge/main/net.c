@@ -244,6 +244,13 @@ void net_start(const cJSON *network, const cJSON *hw)
     esp_netif_sntp_init(&sc);
 }
 
+void net_radio(bool on)
+{
+    if (!on && s_ap_timer) esp_timer_stop(s_ap_timer);
+    if (!s_wifi_on) return;
+    if (on) esp_wifi_start(); else esp_wifi_stop();
+}
+
 bool net_wait_ip(uint32_t ms)
 {
     return xEventGroupWaitBits(s_ev, EV_IP, pdFALSE, pdFALSE, pdMS_TO_TICKS(ms)) & EV_IP;

@@ -26,8 +26,9 @@ Layout A: nvs 0x9000/0x5000, otadata 0xE000, app0 0x10000/0x140000, app1 0x15000
 Without `BRIDGE_REAL_RUN` it is a **dry run**: imports the settings into NVS `storage`, downloads and checks everything, then starts the
 old firmware again; no other flash write. Size now 770400 B, gate `FP_BRIDGE_MAX` 0x100000, old slot 0x140000.
 
-Release server: `XZG_RELEASE_BASE` (`main/ldr_proto.h`), for tests `-D XZG_RELEASE_BASE=http://<host>:<port>` (plain http is accepted only
-then). At run time: `http://<bridge>/?manifest=<url>` (kept in NVS `bridge/manifest_url`, empty value clears it).
+Release server: `XZG_RELEASE_BASE` (`main/ldr_proto.h`), for tests `-D XZG_RELEASE_BASE=http://<host>:<port>` .
+Such a **test build** also accepts plain http and another manifest at run time: `http://<bridge>/?manifest=<url>` (kept in NVS
+`bridge/manifest_url`, empty value clears it). A release build has neither: https and the built-in address only.
 
 ## What it does
 | Step | Writes | Power cut |
@@ -46,14 +47,18 @@ then). At run time: `http://<bridge>/?manifest=<url>` (kept in NVS `bridge/manif
 | 12 otadata blank, reset: the bootloader starts the loader | otadata | bridge or loader starts, both continue |
 | 13 Loader: app + web files (docs/LOADER.md); the app overwrites the bridge | app0, littlefs | loader repeats |
 
-- After step 5 there is no way back: failed downloads are repeated for ever with a fresh manifest, the status page stays.
+- After step 5 there is no way back: failed downloads are repeated with a fresh manifest, the status page stays.
+- Before step 11 the bridge checks the loader and the embedded bootloader as complete images (segments, checksum, appended SHA-256, chip,
+  revision), and switches Wi-Fi off against current peaks.
+- Every failure after step 5 ends on the status page with a "Try again" button (own access point after 60 s without a network).
 - On 4 MB the new areas overlap the old app1 and spiffs. On 8 and 16 MB they lie above 4 MB.
 - No scratch area: the bridge in app0 (up to 0x110000) and the new areas (from 0x230000) never overlap; `fp_make_plan()` checks it.
 
 ### Order of the finisher
 Bootloader first. The new bootloader starts the old table as well. The old one checks the table against the 4 MB in its own header and
 refuses the 8 and 16 MB tables, so with the table first a cut between the two writes would be fatal there.
-Only what differs is written. If three attempts fail, the previous content is written back and the bridge stays. With the new table in
+Only what differs is written. If three attempts fail, the previous content is written back (three attempts) and the page tells which of
+the two happened. With the new table in
 place bootloader and table are never written again.
 
 Caches and interrupts are off, all code is in IRAM, all data in DRAM, only `esp_rom_spiflash_*` is used. The three watchdogs are disabled
@@ -62,8 +67,10 @@ first: one ROM sector erase can take longer than the 300 ms of the interrupt wat
 ### Flash size
 Size from the flash id (`esp_flash_get_physical_size`), not from the image header (all old images say 4 MB). Unreadable: 4 MB.
 Then two checks against chips that hold less than their id says:
-1. read only: the table sector must not show up again at +4 MB / +8 MB (address wrap-around), otherwise the smaller layout is used;
-2. test write above 4 MB, before the point of no return. If it fails: 4 MB layout.
+1. read only: neither bootloader, table nor the start of an app may show up again at +4 MB / +8 MB (address wrap-around), otherwise the
+   smaller layout is used;
+2. test write at both ends of the new area above 4 MB, before the point of no return and after a mirror check of these sectors. If it
+   fails: 4 MB layout. The space between the two ends is not tested.
 
 The chosen layout is kept in the journal, a restart does not decide again.
 
@@ -73,11 +80,13 @@ The chosen layout is kept in the journal, a restart does not decide again.
 |---|---|---|
 | unknown | | refuse, start the old firmware |
 | A | no marker, or journal before the self-copy or DONE | fresh start with countdown |
+| A | old settings and a complete old firmware in the other slot: nothing is lost yet, or the old firmware was flashed back over USB | fresh start, leftovers of the earlier run are cleared |
 | A | past the point of no return, running from app1 | self-copy (skipped if equal) |
 | A | past it, running from app0 | everything verified: finisher; else step 7 |
 | new | (the bridge was started again, e.g. "start the app" on the loader page, or a damaged loader) | verified: step 12; else step 7 without touching `persist` |
+| new | step 12 was done 3 times and the loader never started (it writes `ldr/lproto` at every start) | page: "Try again" downloads the loader again; a newer release is taken by itself |
 
-**Journal:** sector 0x3F0000, 32-byte records (magic, state, seq, slot, bridge size, layout, CRC32), the last valid one counts. It is in no
+**Journal:** two sectors from 0x3F0000, used in turn, so a full one is never erased while it holds the state; 32-byte records (magic, state, seq, slot, bridge size, layout, CRC32), the valid one with the highest seq counts. It is in no
 range the bridge writes, on any layout. On 8 and 16 MB it lies inside the new app0, behind any app below 3.9 MB; it is not needed any more by then.
 It says only how far the point of no return is behind; what is missing is decided from the flash. Verified means: SHA-256 of the
 loader as noted in NVS `bridge/ldr_*`, a valid certs copy, a complete loader command, blank areas.
@@ -86,7 +95,7 @@ loader as noted in NVS `bridge/ldr_*`, a valid certs copy, a complete loader com
     tools/bridge/test/run.sh       # cJSON from ../managed_components after one build, or CJSON_DIR=<.../espressif__cjson/cJSON>
 `test_bridge_flash.c` runs the real `flash_writer.c` and `bridge_core.c` on an emulated chip and cuts the power inside every erase, page
 program and NVS write, then lets a model of the bootloader decide what starts. 4, 8 and 16 MB, bridge in app0 and app1, wrong flash ids,
-write protection, damaged downloads, several cuts in a row, damaged loader afterwards. Checked: a cut is fatal only inside the bootloader
+write protection, failing sectors, damaged downloads and images, a loader the bootloader refuses, old firmware flashed back, several cuts in a row, damaged loader afterwards. Checked: a cut is fatal only inside the bootloader
 or table write; nothing outside the planned ranges changes; until the point of no return the old firmware is unchanged; the end state is
 always the same. The bootloader is a model, not the real one.
 

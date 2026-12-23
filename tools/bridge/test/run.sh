@@ -46,8 +46,8 @@ cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$
 
 # bridge: the real flash writer and sequence on an emulated chip, power cut inside every erase / program / NVS write
 INC="$OUT.inc"; rm -rf "$INC"; mkdir -p "$INC/esp_private" "$INC/hal" "$INC/soc" "$INC/freertos" "$INC/esp_flash_chips"
-for h in esp_attr esp_flash esp_ota_ops esp_rom_md5 esp_rom_spiflash esp_rom_sys esp_app_format esp_private/cache_utils hal/wdt_hal \
-         soc/timer_group_struct freertos/FreeRTOS freertos/task sdkconfig nvs esp_flash_chips/esp_flash_types; do echo '#include "sim.h"' > "$INC/$h.h"; done
+for h in esp_attr esp_flash esp_ota_ops esp_rom_md5 esp_rom_spiflash esp_rom_sys esp_rom_serial_output esp_app_format esp_private/cache_utils hal/wdt_hal \
+         soc/timer_group_struct freertos/FreeRTOS freertos/task sdkconfig nvs esp_chip_info esp_cpu esp_flash_chips/esp_flash_types; do echo '#include "sim.h"' > "$INC/$h.h"; done
 cc -std=gnu11 -O1 -Wall -Wextra -Werror -Wno-deprecated-declarations -Wno-missing-field-initializers -Wno-sign-compare -Wno-unused-parameter \
    -g -fsanitize=address,undefined -I. -I"$INC" -Istubs -I../main -I"$CJ" -I"$OSSL/include" -L"$OSSL/lib" \
    test_bridge_flash.c ../main/flash_writer.c ../main/bridge_core.c ../main/flash_plan.c ../main/certs_fmt.c -lcrypto -o "$OUT.flash"

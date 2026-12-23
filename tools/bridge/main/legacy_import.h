@@ -68,6 +68,8 @@ const struct legacy_kv_ops *legacy_nvs_ops(void);
 // Erases the existing legacy namespaces (network/system/mqtt/vpn/hw-config) in the default NVS partition.
 // The bridge calls it right before the finisher, after the IDF blobs were written+verified and the image staged+verified.
 int legacy_erase_legacy_namespaces(void);
+// 1 = the old settings are there (not erased by legacy_erase_legacy_namespaces(), which starts with this namespace)
+int legacy_settings_present(void);
 #endif
 
 #ifdef __cplusplus

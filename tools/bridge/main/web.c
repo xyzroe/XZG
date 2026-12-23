@@ -1,4 +1,4 @@
-// Status page: GET / (auto refresh), POST /cancel, GET /?manifest=<url> (runtime override, saved to NVS bridge/manifest_url).
+// Status page: GET / (auto refresh), POST /cancel, POST /retry, test builds: GET /?manifest=<url> (saved to NVS bridge/manifest_url).
 #include "bridge.h"
 #include <string.h>
 #include <stdio.h>
@@ -27,7 +27,7 @@ static void reboot_task(void *a) { vTaskDelay(pdMS_TO_TICKS(1000)); esp_restart(
 static esp_err_t h_root(httpd_req_t *r)
 {
     char q[300], v[256];
-    if (httpd_req_get_url_query_str(r, q, sizeof q) == ESP_OK && httpd_query_key_value(q, "manifest", v, sizeof v) == ESP_OK) {
+    if (BR_TEST_BUILD && httpd_req_get_url_query_str(r, q, sizeof q) == ESP_OK && httpd_query_key_value(q, "manifest", v, sizeof v) == ESP_OK) {
         char dec[256]; int j = 0;   /* minimal %XX decode */
         for (int i = 0; v[i] && j < 255; i++) {
             if (v[i] == '%' && v[i + 1] && v[i + 2]) { char hx[3] = {v[i + 1], v[i + 2], 0}; dec[j++] = (char)strtol(hx, NULL, 16); i += 2; }
@@ -35,8 +35,8 @@ static esp_err_t h_root(httpd_req_t *r)
         }
         dec[j] = 0;
         nvs_handle_t n;
-        if (g_br.st == BR_SELFCOPY || g_br.st == BR_FINISH) {
-            httpd_resp_sendstr(r, "busy, try again in a minute");
+        if (g_br.st >= BR_SELFCOPY) {
+            httpd_resp_sendstr(r, "too late");
             return ESP_OK;
         }
         if (nvs_open("bridge", NVS_READWRITE, &n) == ESP_OK) {
@@ -74,6 +74,8 @@ static esp_err_t h_root(httpd_req_t *r)
     httpd_resp_sendstr_chunk(r, "</p><p><b>Plan:</b> "); esc(r, g_br.plan);
     if (g_br.st == BR_SELFCOPY)
         httpd_resp_sendstr_chunk(r, "</p><p class=w>Copying the bridge to app0 - do not power off (a power loss here only repeats the copy). / Копирование моста в app0 - не выключайте питание.");
+    if (g_br.can_retry)
+        httpd_resp_sendstr_chunk(r, "</p><form method=post action=/retry><button>Try again / Попробовать ещё раз</button></form><p>");
     if (g_br.st <= BR_COUNTDOWN && g_br.legacy_ok) {   /* before the point of no return the legacy firmware is intact */
         httpd_resp_sendstr_chunk(r, "</p><form method=post action=/cancel><button>Cancel / Отмена (boot back to the old firmware, nothing changed)</button></form>");
     } else if (g_br.st <= BR_FINISH) {
@@ -94,6 +96,14 @@ static esp_err_t h_cancel(httpd_req_t *r)
     return httpd_resp_send(r, NULL, 0);
 }
 
+static esp_err_t h_retry(httpd_req_t *r)
+{
+    if (g_br.can_retry) g_br.retry = true;
+    httpd_resp_set_status(r, "303 See Other");
+    httpd_resp_set_hdr(r, "Location", "/");
+    return httpd_resp_send(r, NULL, 0);
+}
+
 void web_start(void)
 {
     httpd_handle_t s = NULL;
@@ -105,4 +115,6 @@ void web_start(void)
     httpd_uri_t u2 = {.uri = "/cancel", .method = HTTP_POST, .handler = h_cancel};
     httpd_register_uri_handler(s, &u1);
     httpd_register_uri_handler(s, &u2);
+    httpd_uri_t u3 = {.uri = "/retry", .method = HTTP_POST, .handler = h_retry};
+    httpd_register_uri_handler(s, &u3);
 }

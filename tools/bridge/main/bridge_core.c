@@ -4,13 +4,15 @@
 #include <string.h>
 #include "certs_fmt.h"
 #include "esp_flash.h"
-#include "flash_writer.h"
+#include "esp_attr.h"
+#include "esp_rom_sys.h"
 #include "nvs.h"
 #include "psa/crypto.h"
 
 #define NS_BR  "bridge"
 #define K_SHA  "ldr_sha"    /* blob, SHA-256 of the loader image that was installed and verified */
 #define K_SIZE "ldr_size"   /* u32 */
+#define K_FIN  "fin"        /* u8, finisher runs under the new table without a sign of life from the loader */
 
 static void sha256(const uint8_t *d, size_t n, uint8_t out[32])
 {
@@ -41,7 +43,9 @@ static bool loader_ok(const xzg_layout_t *lay)
     if (nvs_open(NS_BR, NVS_READONLY, &h) != ESP_OK) return false;
     bool have = nvs_get_u32(h, K_SIZE, &n) == ESP_OK && nvs_get_blob(h, K_SHA, sha, &l) == ESP_OK && l == 32 && n && n <= XZG_LOADER_SIZE;
     nvs_close(h);
-    return have && fw_sha_is(lay->loader_off, n, sha);
+    /* the hash says it is the file of the release, the image check that the bootloader will take it */
+    uint32_t len = 0;
+    return have && fw_sha_is(lay->loader_off, n, sha) && fw_image_check(NULL, lay->loader_off, XZG_LOADER_SIZE, &len) == ESP_OK && len == n;
 }
 
 static bool marker(void)
@@ -92,17 +96,55 @@ static esp_err_t journal(struct br_core *c, enum fp_state st)
     return e;
 }
 
+static uint8_t fin_count(void)
+{
+    nvs_handle_t h;
+    uint8_t n = 0, v;
+    if (nvs_open(LDR_NS, NVS_READONLY, &h) == ESP_OK) {   /* the loader writes this at every start: it does run */
+        bool alive = nvs_get_u8(h, LDR_K_LPROTO, &v) == ESP_OK;
+        nvs_close(h);
+        if (alive) return 0;
+    }
+    if (nvs_open(NS_BR, NVS_READONLY, &h) != ESP_OK) return 0;
+    if (nvs_get_u8(h, K_FIN, &n) != ESP_OK) n = 0;
+    nvs_close(h);
+    return n;
+}
+
+static esp_err_t fin_set(uint8_t n)
+{
+    nvs_handle_t h;
+    esp_err_t e = nvs_open(LDR_NS, NVS_READWRITE, &h);
+    if (e != ESP_OK) return e;
+    nvs_erase_key(h, LDR_K_LPROTO);                       /* only a new sign of life counts */
+    e = nvs_commit(h);
+    nvs_close(h);
+    if (e == ESP_OK) e = nvs_open(NS_BR, NVS_READWRITE, &h);
+    if (e != ESP_OK) return e;
+    e = nvs_set_u8(h, K_FIN, n);
+    if (e == ESP_OK) e = nvs_commit(h);
+    nvs_close(h);
+    return e;
+}
+
 esp_err_t br_core_start(struct br_core *c)
 {
     memset(c, 0, sizeof *c);
     const xzg_layout_t *tl;
     uint32_t running = 0;
     c->table = fw_table_read(&tl);
-    if (fw_running(&running, &c->bridge_size) != ESP_OK || fw_journal_read(&c->j, NULL) != ESP_OK) return ESP_FAIL;
+    if (fw_running(&running, &c->bridge_size) != ESP_OK || fw_journal_read(&c->j) != ESP_OK) return ESP_FAIL;
     c->slot = running;
     struct fp_observed o = {.table = c->table, .running_slot = running, .j_state = c->j.state, .j_slot = c->j.slot, .marker = marker()};
     c->next = fp_next(&o);
     if (c->next == FP_DO_REFUSE) return ESP_OK;
+    if (c->next != FP_DO_FRESH && c->table == FP_TABLE_LEGACY_A && br_core_legacy_settings()) {
+        /* with the 4 MB layout the loader overwrites the end of app1 first, so an image that ends before it proves nothing */
+        const xzg_layout_t *jl = fp_layout_mb(c->j.flash_mb);
+        uint32_t min_end = running == FP_LEG_APP0 && (!jl || jl->flash_mb == 4) ? XZG_LAYOUTS[0].loader_off : 0;
+        o.legacy = fw_other_app(running, c->bridge_size, min_end);
+        c->next = fp_next(&o);
+    }
     bool past = c->next != FP_DO_FRESH;
     uint32_t mb = tl ? tl->flash_mb : past && fp_layout_mb(c->j.flash_mb) ? c->j.flash_mb : 0;
     c->lay = fw_layout(mb, &c->phys);
@@ -110,8 +152,49 @@ esp_err_t br_core_start(struct br_core *c)
     if (c->next == FP_DO_STAGE) {
         o.ready = ready(c);
         c->next = fp_next(&o);
+        if (c->next == FP_DO_FINISH && c->table == FP_TABLE_TARGET && fin_count() >= BR_FIN_MAX) {
+            c->refused = true;
+            c->next = FP_DO_STAGE;
+        }
     }
     return ESP_OK;
+}
+
+bool br_core_past_blind(void)
+{
+    struct fp_jrec j;
+    if (fw_table_read(NULL) == FP_TABLE_TARGET || fw_journal_read(&j) != ESP_OK) return true;
+    return j.state >= FP_ST_SELFCOPYING && j.state < FP_ST_DONE;
+}
+
+void br_core_loader_blind(void)
+{
+    static RTC_NOINIT_ATTR uint32_t tries, inv;
+    const xzg_layout_t *l;
+    if (fw_table_read(&l) != FP_TABLE_TARGET || !l || !fw_layout(l->flash_mb, NULL)) return;
+    if (tries != ~inv) tries = 0;
+    if (tries >= BR_FIN_MAX || fw_image_check(NULL, l->loader_off, XZG_LOADER_SIZE, NULL) != ESP_OK) return;
+    inv = ~++tries;
+    if (fw_otadata_blank() == ESP_OK) esp_rom_software_reset_system();
+}
+
+/* leftovers of an earlier migration: marker, counters, loader hash */
+static esp_err_t forget(void)
+{
+    nvs_handle_t h;
+    esp_err_t e = ESP_OK;
+    if (marker()) {
+        if ((e = nvs_open("storage", NVS_READWRITE, &h)) != ESP_OK) return e;
+        e = nvs_erase_key(h, "migrated");
+        if (e == ESP_OK) e = nvs_commit(h);
+        nvs_close(h);
+    }
+    if (e == ESP_OK && nvs_open(NS_BR, NVS_READWRITE, &h) == ESP_OK) {
+        nvs_erase_key(h, K_FIN); nvs_erase_key(h, K_SHA); nvs_erase_key(h, K_SIZE);
+        e = nvs_commit(h);
+        nvs_close(h);
+    }
+    return e;
 }
 
 esp_err_t br_core_prechecked(struct br_core *c)
@@ -122,7 +205,19 @@ esp_err_t br_core_prechecked(struct br_core *c)
         printf("bridge: flash above 4 MB is not usable, using the 4 MB layout\n");
         c->lay = fp_layout_mb(4);
     }
-    return journal(c, FP_ST_PRECHECKED);
+    if ((e = journal(c, FP_ST_PRECHECKED)) != ESP_OK) return e;      /* first the journal: without it the marker means nothing */
+    return forget();
+}
+
+bool br_core_loader_is(const struct br_core *c, const struct br_file *f) { return fw_sha_is(c->lay->loader_off, f->size, f->sha); }
+
+esp_err_t br_core_retry(struct br_core *c)
+{
+    esp_err_t e = fw_otadata_select(0, FP_OTA_IMG_VALID);   /* the bridge starts while there is no loader */
+    if (e == ESP_OK) e = fin_set(0);
+    if (e == ESP_OK) e = fw_make_blank(c->lay->loader_off, FP_SECTOR);
+    if (e == ESP_OK) c->refused = false;
+    return e;
 }
 
 int br_core_plan(struct br_core *c, const struct br_release *r)
@@ -206,6 +301,8 @@ esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const cha
         (e = get(ctx, &r->loader, BR_PROJECT_LDR, l->loader_off, err, errlen)) != ESP_OK) return e;
     if (!fw_sha_is(l->certs_off, r->certs.size, r->certs.sha) &&
         (e = get(ctx, &r->certs, NULL, l->certs_off, err, errlen)) != ESP_OK) return e;
+    e = fw_image_check(NULL, l->loader_off, XZG_LOADER_SIZE, &n);
+    if (e != ESP_OK || n != r->loader.size) BAD("%s: not a complete firmware image (0x%x)", r->loader.file, e);
     e = ESP_ERR_INVALID_CRC;
     if (!certs_ok(l->certs_off)) BAD("the certificates of this release are not valid");
     if (legacy)
@@ -227,12 +324,12 @@ esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const cha
     return ESP_OK;
 }
 
-esp_err_t br_core_finish(struct br_core *c, const uint8_t *table, const uint8_t *bl, size_t bl_len)
+enum fw_fin br_core_finish(struct br_core *c, const uint8_t *table, const uint8_t *bl, size_t bl_len)
 {
-    if (!ready(c)) return ESP_ERR_INVALID_STATE;
-    esp_err_t e = cmd_pending();
-    if (e == ESP_OK && c->table == FP_TABLE_LEGACY_A && c->j.state != FP_ST_BOOTLOADER) e = journal(c, FP_ST_ARMED);
-    if (e != ESP_OK) return e;
+    if (!ready(c)) return FW_FIN_REFUSED;
+    uint8_t n = c->table == FP_TABLE_TARGET ? fin_count() + 1 : 0;
+    if (cmd_pending() != ESP_OK || fin_set(n) != ESP_OK) return FW_FIN_REFUSED;
+    if (c->table == FP_TABLE_LEGACY_A && c->j.state != FP_ST_BOOTLOADER && journal(c, FP_ST_ARMED) != ESP_OK) return FW_FIN_REFUSED;
     const struct fp_jrec r = {.slot = c->slot, .bridge_size = c->bridge_size, .flash_mb = c->lay->flash_mb};
     return fw_finish(c->lay, &r, table, bl, bl_len);
 }

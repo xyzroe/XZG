@@ -432,7 +432,7 @@ int legacy_import_to_json(const struct legacy_kv_ops *ops, struct legacy_import_
 
 int legacy_erase_namespaces(const struct legacy_kv_ops *ops, int (*erase)(void *ctx, const char *ns), void *ctx)
 {
-    static const char *ns[] = {LEGACY_NS_NETWORK, LEGACY_NS_SYSTEM, LEGACY_NS_MQTT, LEGACY_NS_VPN, LEGACY_NS_HW};
+    static const char *ns[] = {LEGACY_NS_SYSTEM, LEGACY_NS_NETWORK, LEGACY_NS_MQTT, LEGACY_NS_VPN, LEGACY_NS_HW};   // system first: see legacy_settings_present()
     int n = 0;
     for (size_t i = 0; i < sizeof(ns) / sizeof(*ns); i++) {
         if (!has_ns(ops, ns[i])) continue;   // never touch (or create) absent namespaces
@@ -530,6 +530,15 @@ static int nv_erase_ns(void *c, const char *ns)
     if (e == ESP_OK) e = nvs_commit(h);
     nvs_close(h);
     return e == ESP_OK ? 0 : -1;
+}
+
+int legacy_settings_present(void)
+{
+    // every legacy firmware keeps keys in system-config; the namespace name itself survives an erase, so look for a key
+    nvs_iterator_t it = NULL;
+    int found = nvs_entry_find("nvs", LEGACY_NS_SYSTEM, NVS_TYPE_ANY, &it) == ESP_OK && it;
+    nvs_release_iterator(it);
+    return found;
 }
 
 int legacy_erase_legacy_namespaces(void)

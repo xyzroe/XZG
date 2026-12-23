@@ -23,8 +23,10 @@ esp_flash_t *esp_flash_default_chip = &chip;
 static long ops, cut_at = -1;            /* one op = sector erase, page program or NVS write */
 static uint32_t cut_addr;
 static int cache_off, in_fin;
+static uint32_t bad_sector;               /* erase of this sector fails (0 = none) */
+static int bad_times;
 static jmp_buf power;
-enum { J_CUT = 1, J_RESET };
+enum { J_CUT = 1, J_RESET, J_REFUSED };
 static char desc[160];
 static const char *where(void) { static char b[240]; snprintf(b, sizeof b, "%s, cut at op %ld, 0x%x", desc, cut_at, cut_addr); return b; }
 static uint32_t rnd(void) { static uint32_t s = 1; s ^= s << 13; s ^= s >> 17; return s ^= s << 5; }
@@ -34,8 +36,8 @@ static uint32_t extent, load_len;
 static int inside(uint32_t a, uint32_t lo, uint32_t n) { return a >= lo && a < lo + n; }
 static int allowed(uint32_t a)
 {
-    if (in_fin) return inside(a, 0x1000, 0x7000) || inside(a, 0x8000, SEC) || inside(a, 0xE000, 0x2000) || inside(a, FP_JOURNAL, SEC);
-    if (inside(a, 0xE000, 0x2000) || inside(a, FP_JOURNAL, SEC)) return 1;
+    if (in_fin) return inside(a, 0x1000, 0x7000) || inside(a, 0x8000, SEC) || inside(a, 0xE000, 0x2000) || inside(a, FP_JOURNAL, FP_JOURNAL_LEN);
+    if (inside(a, 0xE000, 0x2000) || inside(a, FP_JOURNAL, FP_JOURNAL_LEN)) return 1;
     if (!cur) return 0;
     const xzg_layout_t *l = cur->lay;
     if (cur->next == FP_DO_FRESH && l->flash_mb > 4 && (inside(a, l->loader_off, SEC) || inside(a, l->certs_off + 0x3000, SEC))) return 1;
@@ -75,7 +77,7 @@ static int bad(uint32_t a, uint32_t n) { CHECK(!cache_off); return a > chip.size
 esp_err_t esp_flash_read(esp_flash_t *c, void *d, uint32_t a, uint32_t n) { (void)c; if (bad(a, n)) return ESP_ERR_INVALID_ARG; for (uint32_t k; n; n -= k, a += k, d = (uint8_t *)d + k) { k = real_size - a % real_size; if (k > n) k = n; memcpy(d, at(a), k); } return 0; }
 esp_err_t esp_flash_write(esp_flash_t *c, const void *s, uint32_t a, uint32_t n) { (void)c; if (bad(a, n)) return ESP_ERR_INVALID_ARG; prog(a, s, n); return 0; }
 esp_err_t esp_flash_erase_region(esp_flash_t *c, uint32_t a, uint32_t n) { (void)c; if (bad(a, n)) return ESP_ERR_INVALID_ARG; for (uint32_t o = 0; o < n; o += SEC) erase1(a + o); return 0; }
-int esp_rom_spiflash_erase_sector(uint32_t s) { CHECK(cache_off); erase1(s * SEC); return 0; }
+int esp_rom_spiflash_erase_sector(uint32_t s) { CHECK(cache_off); if (bad_sector && s * SEC == bad_sector && bad_times) { bad_times--; return 1; } erase1(s * SEC); return 0; }
 int esp_rom_spiflash_write(uint32_t a, const uint32_t *s, int n) { CHECK(cache_off && a % 4 == 0 && n % 4 == 0); prog(a, (const uint8_t *)s, n); return 0; }
 int esp_rom_spiflash_read(uint32_t a, uint32_t *d, int n) { CHECK(cache_off); memcpy(d, at(a), n); return 0; }
 void spi_flash_disable_interrupts_caches_and_other_cpu(void) { cache_off = in_fin = 1; }
@@ -121,17 +123,32 @@ esp_err_t nvs_get(nvs_handle_t h, const char *k, void *d, size_t *n)
 }
 esp_err_t nvs_erase_key(nvs_handle_t h, const char *k) { struct kv *e = kv(hns[h - 1], k); if (!e) return ESP_ERR_NOT_FOUND; nv_op(); e->n = 0; return 0; }
 esp_err_t nvs_erase_all(nvs_handle_t h) { for (int i = 0; i < 40; i++) if (N[i].n && !strcmp(N[i].ns, hns[h - 1])) { nv_op(); N[i].n = 0; } return 0; }
+int br_core_legacy_settings(void) { return !legacy_erased; }
 int br_core_erase_legacy(void) { nv_op(); legacy_erased = 1; return 0; }
 
 /* ---------------- images ---------------- */
-static uint8_t bridge[FP_BRIDGE_MAX], legacy[0x20000], loader[XZG_LOADER_SIZE], certs[0x4000];
+static uint8_t bridge[FP_BRIDGE_MAX], legacy[0xF0000], loader[XZG_LOADER_SIZE], certs[0x4000];
 static uint32_t bridge_len;
 static uint8_t oldbl[0x6000], newbl[3][0x6580], tblA[FP_TABLE_LEN], tblT[3][FP_TABLE_LEN];
 static struct br_release rel;
 static const char *URL_APP = "http://192.168.1.2:8000/download/20261223/app.bin", *URL_FS = "http://192.168.1.2:8000/download/20261223/fs.bin";
 
-static void fill(uint8_t *b, uint32_t n, uint8_t flash_code) { for (uint32_t i = 0; i < n; i++) b[i] = rnd() >> 7; memset(b, 0, 24); b[0] = 0xE9; b[1] = 5; b[3] = flash_code << 4; }
 static void put32(uint8_t *b, uint32_t v) { for (int i = 0; i < 4; i++) b[i] = v >> 8 * i; }
+/* complete image of n bytes (n % 16 == 0): two segments, checksum, SHA-256 */
+static void fill(uint8_t *b, uint32_t n, uint8_t flash_code)
+{
+    CHECK(n % 16 == 0);
+    for (uint32_t i = 0; i < n; i++) b[i] = rnd() >> 7;
+    memset(b, 0, 24); b[0] = 0xE9; b[1] = 2; b[3] = flash_code << 4; b[23] = 1;
+    uint32_t l2 = n - 32 - 4 - 24 - 8 - 1000 - 8;
+    put32(b + 28, 1000); put32(b + 24 + 8 + 1000 + 4, l2);
+    memset(b + n - 36, 0, 4);
+    uint8_t x = 0xEF;
+    for (uint32_t i = 32; i < 1032; i++) x ^= b[i];
+    for (uint32_t i = 1040; i < 1040 + l2; i++) x ^= b[i];
+    b[n - 33] = x;
+    SHA256(b, n - 32, b + n - 32);
+}
 static void table(uint8_t *t, const uint32_t (*e)[4], const char *const *names, int n)
 {
     memset(t, 0xFF, FP_TABLE_LEN);
@@ -149,7 +166,8 @@ static void images(uint32_t blen, uint32_t llen)
                                     {1, 0x82, 0x290000, 0x160000}, {1, 3, 0x3F0000, 0x10000}};
     static const char *const an[] = {"nvs", "otadata", "app0", "app1", "spiffs", "coredump"};
     bridge_len = blen; load_len = llen; extent = (blen + SEC - 1) & ~(SEC - 1);
-    fill(bridge, sizeof bridge, 2); fill(legacy, sizeof legacy, 2); fill(loader, sizeof loader, 2); fill(oldbl, sizeof oldbl, 2);
+    memset(bridge, 0xFF, sizeof bridge); memset(loader, 0xFF, sizeof loader);
+    fill(bridge, blen, 2); fill(legacy, sizeof legacy, 2); fill(loader, llen, 2); fill(oldbl, sizeof oldbl, 2);
     table(tblA, A, an, 6);
     for (int i = 0; i < 3; i++) {
         /* tables as built by IDF from the CSVs (payload/), not from xzg_parts.h */
@@ -173,12 +191,14 @@ enum who { BRICK, LEGACY, BRIDGE, LOADER };
 static esp_partition_t run_part;
 const esp_partition_t *esp_ota_get_running_partition(void) { return &run_part; }
 esp_err_t esp_image_get_metadata(const esp_partition_pos_t *p, esp_image_metadata_t *m) { CHECK(!memcmp(at(p->offset), bridge, bridge_len)); m->image_len = bridge_len; return 0; }
+static uint32_t rd32(const uint8_t *b) { return b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24; }
 static enum who image(uint32_t a)
 {
     if (!memcmp(at(a), bridge, bridge_len)) return BRIDGE;
     return !memcmp(at(a), legacy, sizeof legacy) ? LEGACY : !memcmp(at(a), loader, load_len) ? LOADER : BRICK;
 }
 static const xzg_layout_t *boot_tl;
+static int refuse_loader;                 /* the bootloader does not like it, although every check passes */
 static enum who boot(void)
 {
     uint32_t mb = 0;
@@ -191,13 +211,16 @@ static enum who boot(void)
     if (boot_tl && boot_tl->flash_mb > mb) return BRICK;      /* "partition exceeds flash chip size" */
     chip.size = mb << 20;
     if (chip.size > id_size && id_size) return BRICK;         /* IDF: probe failed */
+    /* rollback: a start that was not confirmed is over, a new one gets its only try */
+    for (int i = 0; i < 2; i++) if (rd32(F + 0xE000 + i * SEC + 24) == 1 && rd32(F + 0xE000 + i * SEC) != 0xFFFFFFFF) put32(F + 0xE000 + i * SEC + 24, 4);
     uint32_t s[2] = {0}, app[2] = {FP_LEG_APP0, FP_LEG_APP1}, best;
     int v0 = fp_ota_entry_valid(F + 0xE000, &s[0]), v1 = fp_ota_entry_valid(F + 0xF000, &s[1]), na = boot_tl ? 1 : 2;
     enum who w = BRICK;
-    if (!v0 && !v1 && boot_tl && (w = image(boot_tl->loader_off)) != BRICK) { run_part.address = boot_tl->loader_off; return w; }
+    if (!v0 && !v1 && boot_tl && !refuse_loader && (w = image(boot_tl->loader_off)) != BRICK) { run_part.address = boot_tl->loader_off; return w; }
     best = v0 && (!v1 || s[0] > s[1]) ? s[0] : v1 ? s[1] : 1;
     for (int i = 0; i < na && w == BRICK; i++) { run_part.address = app[(best - 1 + i) % na]; w = image(run_part.address); }
-    if (w == BRICK && boot_tl) { run_part.address = boot_tl->loader_off; w = image(run_part.address); }
+    if (v0 || v1) { uint8_t *e = F + 0xE000 + (v1 && (!v0 || s[1] > s[0])) * SEC; if (rd32(e + 24) == 0) put32(e + 24, 1); }
+    if (w == BRICK && boot_tl && !refuse_loader) { run_part.address = boot_tl->loader_off; w = image(run_part.address); }
     run_part.size = boot_tl ? boot_tl->app_size : FP_LEG_SLOT_SIZE;
     return w;
 }
@@ -215,6 +238,7 @@ static esp_err_t get(void *ctx, const struct br_file *f, const char *project, ui
     return e;
 }
 static struct br_core C;
+static int fin_rc, start_state = -1;     /* otadata state in which the old firmware selected the bridge */
 /* countdown or old firmware: everything the old firmware has must be as it was (journal and otadata excepted) */
 static void legacy_whole(void) { CHECK(!legacy_erased && !memcmp(F, F0, 0xE000) && !memcmp(F + 0x10000, F0 + 0x10000, FP_JOURNAL - 0x10000)); }
 static void run_bridge(void)
@@ -226,6 +250,7 @@ static void run_bridge(void)
     CHECK(br_core_start(&C) == ESP_OK && ops == o);           /* deciding writes nothing */
     CHECK(C.next != FP_DO_REFUSE);
     cur = &C;
+    if (C.refused) longjmp(power, J_REFUSED);
     if (C.next == FP_DO_FRESH) {
         legacy_whole();
         CHECK(br_core_prechecked(&C) == ESP_OK && br_core_plan(&C, &rel) == FP_OK);
@@ -236,8 +261,9 @@ static void run_bridge(void)
     if (C.next != FP_DO_FINISH)
         while (br_core_stage(&C, &rel, URL_APP, URL_FS, get, NULL, err, sizeof err) != ESP_OK) CHECK(!strcmp(err, "download"));
     int i = C.lay->flash_mb == 4 ? 0 : C.lay->flash_mb == 8 ? 1 : 2;
-    esp_err_t e = br_core_finish(&C, tblT[i], newbl[i], sizeof newbl[i]);
-    printf("finish returned 0x%x (%s)\n", e, where()); exit(1);
+    fin_rc = br_core_finish(&C, tblT[i], newbl[i], sizeof newbl[i]);
+    if (!bad_sector) { printf("finish returned %d (%s)\n", fin_rc, where()); exit(1); }
+    longjmp(power, J_RESET);
 }
 
 static int want_mb, persist_used;
@@ -248,7 +274,7 @@ static void device(uint32_t slot)
     memset(F + 0x8000, 0xFF, SEC); memcpy(F + 0x8000, tblA, sizeof tblA);
     memset(F + 0xE000, 0xFF, 0x2000);
     /* the old firmware selected the bridge: seq 1/2 in state UNDEFINED, as Arduino does */
-    for (int i = 0; i < (slot == FP_LEG_APP1 ? 2 : 1); i++) { uint8_t *e = F + 0xE000 + i * SEC; put32(e, i + 1); put32(e + 28, fp_crc32_le(0xFFFFFFFF, e, 4)); }
+    for (int i = 0; i < (slot == FP_LEG_APP1 ? 2 : 1); i++) { uint8_t *e = F + 0xE000 + i * SEC; put32(e, i + 1); put32(e + 24, start_state); put32(e + 28, fp_crc32_le(0xFFFFFFFF, e, 4)); }
     memcpy(F + slot, bridge, bridge_len);
     memcpy(F + (slot == FP_LEG_APP0 ? FP_LEG_APP1 : FP_LEG_APP0), legacy, sizeof legacy);
     memcpy(F0, F, sizeof F);
@@ -279,13 +305,19 @@ static long play(const long *cuts, int n)
         enum who w = boot();
         if (w == BRICK) return -1;
         if (w == LEGACY) { legacy_whole(); return -2; }
-        if (w == LOADER) { done_ok(); return ops; }
+        if (w == LOADER) {
+            done_ok();
+            nvs_handle_t h; cut_at = -1;           /* what the loader writes at every start */
+            CHECK(!nvs_open(LDR_NS, NVS_READWRITE, &h)); nvs_set_u8(h, LDR_K_LPROTO, LDR_PROTO); nvs_close(h);
+            return ops;
+        }
         ops = 0;
         cut_at = start < n ? cuts[start] : -1;
         cache_off = in_fin = 0;
         int j = setjmp(power);
         if (!j) run_bridge();
         int fin = in_fin;
+        if (j == J_REFUSED) { cut_at = -1; CHECK(br_core_retry(&C) == ESP_OK); }   /* cuts wore out the tries: button on the page */
         cache_off = in_fin = 0;
         if (j == J_CUT) {
             fin_cuts += fin;
@@ -366,11 +398,90 @@ static void after(void)
     persist_used = 0;
     /* old firmware flashed back over USB, journal and marker still there: a new, complete migration with countdown */
     struct kv keep[40]; memcpy(keep, N, sizeof N);
-    uint8_t js[SEC]; memcpy(js, F + FP_JOURNAL, SEC);
-    device(FP_LEG_APP1); memcpy(F + FP_JOURNAL, js, SEC); memcpy(N, keep, sizeof N);
+    uint8_t js[FP_JOURNAL_LEN]; memcpy(js, F + FP_JOURNAL, sizeof js);
+    device(FP_LEG_APP1); memcpy(F + FP_JOURNAL, js, sizeof js); memcpy(N, keep, sizeof N);
     CHECK(boot() == BRIDGE && br_core_start(&C) == ESP_OK && C.next == FP_DO_FRESH);
     CHECK(play(NULL, 0) >= 0);
     printf("  bridge started again under the new table: ok\n");
+}
+
+/* a start of the bridge without cuts; returns how it ended */
+static int once(void) { ops = 0; cut_at = -1; cache_off = in_fin = 0; int j = setjmp(power); if (!j) run_bridge(); cache_off = in_fin = 0; return j; }
+
+static void loader_refused(void)
+{
+    char err[100];
+    snprintf(desc, sizeof desc, "loader refused");
+    want_mb = 4; real_size = id_size = 4 << 20; refuse_loader = 1;
+    device(FP_LEG_APP0);
+    int n = 0;
+    while (boot() == BRIDGE && once() == J_RESET) CHECK(++n < 10);
+    CHECK(n == 1 + BR_FIN_MAX && C.refused && C.next == FP_DO_STAGE);      /* then the page, no endless loop */
+    CHECK(br_core_retry(&C) == ESP_OK && boot() == BRIDGE);
+    refuse_loader = 0;
+    cur = &C; CHECK(once() == J_RESET && boot() == LOADER);
+    done_ok();
+    /* the loader ran: its sign of life resets the count */
+    for (int i = 0; i < 8; i++) {
+        nvs_handle_t h; CHECK(!nvs_open(LDR_NS, NVS_READWRITE, &h)); nvs_set_u8(h, LDR_K_LPROTO, 2); nvs_close(h);
+        uint8_t *e = F + 0xE000; memset(e, 0xFF, SEC); put32(e, 1); put32(e + 24, 2); put32(e + 28, fp_crc32_le(0xFFFFFFFF, e, 4));
+        CHECK(boot() == BRIDGE && once() == J_RESET && boot() == LOADER);
+    }
+    /* damaged loader image with the right SHA-256 in the manifest: never gets to the finisher */
+    device(FP_LEG_APP0); boot();
+    uint8_t keep = loader[5000]; loader[5000] ^= 1; SHA256(loader, load_len, rel.loader.sha);
+    CHECK(br_core_start(&C) == ESP_OK); cur = &C; ops = 0; cut_at = -1;
+    CHECK(br_core_prechecked(&C) == ESP_OK && br_core_plan(&C, &rel) == FP_OK && br_core_commit() == ESP_OK);
+    CHECK(br_core_stage(&C, &rel, URL_APP, URL_FS, get, NULL, err, sizeof err) != ESP_OK && strstr(err, "complete"));
+    CHECK(br_core_finish(&C, tblT[0], newbl[0], sizeof newbl[0]) == FW_FIN_REFUSED && boot() == BRIDGE);
+    loader[5000] = keep; SHA256(loader, load_len, rel.loader.sha);
+    printf("  loader refused by the bootloader: page after %d starts, damaged loader never started: ok\n", n);
+}
+
+/* power cut after `at` ops, then somebody flashes the old firmware (all but NVS and journal) over USB and enters settings */
+static void reflashed(void)
+{
+    int fresh = 0, total = 0;
+    for (int mb = 4; mb <= 16; mb *= 4) for (int s = 0; s < 2; s++) for (int up = 0; up < 2; up++) for (long at = 40; at < 1100; at += 23) {
+        snprintf(desc, sizeof desc, "reflashed, %d MB, app%d then app%d, cut after %ld", mb, s, up, at);
+        want_mb = mb; real_size = id_size = mb << 20;
+        device(s ? FP_LEG_APP1 : FP_LEG_APP0);
+        long left = at;
+        while (left >= 0 && boot() == BRIDGE) {
+            ops = 0; cut_at = left; cache_off = in_fin = 0;
+            int j = setjmp(power);
+            if (!j) run_bridge();
+            cache_off = in_fin = 0; left = j == J_CUT ? -1 : left - ops;
+        }
+        struct kv k[40]; uint8_t js[FP_JOURNAL_LEN];
+        memcpy(k, N, sizeof N); memcpy(js, F + FP_JOURNAL, sizeof js);
+        device(up ? FP_LEG_APP1 : FP_LEG_APP0);
+        memcpy(N, k, sizeof N); memcpy(F + FP_JOURNAL, js, sizeof js);
+        CHECK(boot() == BRIDGE);
+        memset(hns, 0, sizeof hns);
+        CHECK(br_core_start(&C) == ESP_OK); total++; fresh += C.next == FP_DO_FRESH;
+        CHECK(C.next == FP_DO_FRESH);
+        CHECK(play(NULL, 0) >= 0);
+    }
+    printf("  old firmware flashed back after a cut: %d of %d start fresh with countdown and import\n", fresh, total);
+}
+
+static void write_fails(void)
+{
+    want_mb = 4; real_size = id_size = 4 << 20;
+    const struct { uint32_t sec; int times, rc; } t[] = {{0x3000, 2, -1}, {0x3000, 3, FW_FIN_RESTORED}, {0x3000, 5, FW_FIN_RESTORED},
+        {0x3000, 6, FW_FIN_BROKEN}, {0x8000, 2, -1}, {0x8000, 4, FW_FIN_RESTORED}, {0x8000, 6, FW_FIN_BROKEN}, {0xE000, 1, FW_FIN_OTADATA}};
+    for (unsigned i = 0; i < sizeof t / sizeof t[0]; i++) {
+        snprintf(desc, sizeof desc, "write failure at 0x%x x %d", t[i].sec, t[i].times);
+        device(FP_LEG_APP0); boot();
+        bad_sector = t[i].sec; bad_times = t[i].times; fin_rc = -1;
+        CHECK(once() == J_RESET && fin_rc == t[i].rc);
+        if (fin_rc == FW_FIN_RESTORED)
+            CHECK(t[i].sec == 0x8000 ? !memcmp(F + 0x8000, tblA, sizeof tblA) : !memcmp(F + 0x1000, F0 + 0x1000, 0x7000));
+        bad_sector = 0;
+        if (fin_rc != FW_FIN_BROKEN) { CHECK(boot() != BRICK && play(NULL, 0) >= 0); }
+    }
+    printf("  failed writes: retried, old content restored, reported: ok\n");
 }
 
 static void refuse(void)
@@ -388,16 +499,20 @@ static void refuse(void)
     device(FP_LEG_APP0); boot();
     const struct fp_jrec r = {.slot = FP_LEG_APP0, .flash_mb = 4};
     ops = 0;
-    CHECK(fw_finish(&XZG_LAYOUTS[0], &r, tblT[1], newbl[0], sizeof newbl[0]) != ESP_OK);
-    CHECK(fw_finish(&XZG_LAYOUTS[0], &r, tblT[0], newbl[1], sizeof newbl[1]) != ESP_OK);
-    CHECK(fw_finish(&XZG_LAYOUTS[1], &r, tblT[1], newbl[0], sizeof newbl[0]) != ESP_OK && ops == 0);
+    CHECK(fw_finish(&XZG_LAYOUTS[0], &r, tblT[1], newbl[0], sizeof newbl[0]) == FW_FIN_REFUSED);
+    for (uint32_t o = 0; o < sizeof newbl[0]; o += 97) {   /* any flipped bit in the embedded bootloader */
+        newbl[0][o] ^= 4; CHECK(fw_finish(&XZG_LAYOUTS[0], &r, tblT[0], newbl[0], sizeof newbl[0]) == FW_FIN_REFUSED); newbl[0][o] ^= 4;
+    }
+    CHECK(fw_bootloader_check(newbl[0], sizeof newbl[0], 4) == ESP_OK && fw_bootloader_check(newbl[0], sizeof newbl[0] - 16, 4) != ESP_OK);
+    CHECK(fw_finish(&XZG_LAYOUTS[0], &r, tblT[0], newbl[1], sizeof newbl[1]) == FW_FIN_REFUSED);
+    CHECK(fw_finish(&XZG_LAYOUTS[1], &r, tblT[1], newbl[0], sizeof newbl[0]) == FW_FIN_REFUSED && ops == 0);
     printf("  unknown tables and mixed payloads refused: ok\n");
 }
 
 int main(void)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
-    images(0x5123, 0x12345);          /* small images, so that every op can be cut */
+    images(0x5120, 0x12340);          /* small images, so that every op can be cut */
     chip_is(4, 4, 0, 4, 1, "4 MB");
     chip_is(8, 8, 0, 8, 1, "8 MB");
     chip_is(16, 16, 0, 16, 1, "16 MB");
@@ -406,10 +521,25 @@ int main(void)
     chip_is(4, 16, 0, 4, 9, "id 16 MB, really 4 MB");
     chip_is(8, 16, 0, 8, 9, "id 16 MB, really 8 MB");
     chip_is(16, 16, 1, 4, 9, "16 MB, write protected above 4 MB");
+    /* selected by the old firmware as NEW: PENDING_VERIFY while the bridge runs, a reset before the bridge confirmed itself
+       goes back to the old firmware */
+    start_state = 0;
+    chip_is(4, 4, 0, 4, 9, "4 MB, otadata NEW");
+    start_state = -1;
     after();
+    loader_refused();
+    reflashed();
+    write_fails();
     refuse();
+    /* the images we really embed */
+    for (int i = 0; i < 3; i++) {
+        static uint8_t b[FP_BOOT_MAX]; char p[64];
+        snprintf(p, sizeof p, "../payload/bootloader_%dmb.bin", XZG_LAYOUTS[i].flash_mb);
+        FILE *f = fopen(p, "rb"); CHECK(f); size_t n = fread(b, 1, sizeof b, f); fclose(f);
+        CHECK(fw_bootloader_check(b, n, XZG_LAYOUTS[i].flash_mb) == ESP_OK);
+    }
     /* real sizes: largest bridge, largest loader; range checks and random cuts */
-    images(FP_BRIDGE_MAX, 707788);
+    images(FP_BRIDGE_MAX, 707776);
     for (int i = 0; i < 6; i++) {
         real_size = id_size = (uint32_t)(want_mb = 4 << i / 2) << 20;
         snprintf(desc, sizeof desc, "real sizes, %d MB, app%d", want_mb, i & 1);

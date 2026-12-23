@@ -15,7 +15,8 @@
 #define FP_LEG_APP1      0x150000u
 #define FP_LEG_SLOT_SIZE 0x140000u
 #define FP_LEG_END       0x400000u            /* table A always describes 4 MB */
-#define FP_JOURNAL       0x3F0000u            /* legacy coredump; in no range the bridge writes, on any flash size */
+#define FP_JOURNAL       0x3F0000u            /* 2 sectors of the legacy coredump; in no range the bridge writes, on any flash size */
+#define FP_JOURNAL_LEN   (2 * FP_SECTOR)
 #define FP_BRIDGE_MAX    0x100000u            /* size gate of the image (legacy slot: 0x140000) */
 
 enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_OVERLAP = -4 };
@@ -65,6 +66,8 @@ struct fp_observed {
     uint32_t running_slot;
     uint32_t j_state, j_slot;    /* last journal record */
     uint8_t marker;              /* NVS: point of no return was passed */
+    uint8_t legacy;              /* old settings and a complete old firmware are there: nothing was lost yet, or somebody
+                                    flashed the old firmware back and marker + journal are leftovers */
     uint8_t ready;               /* loader, certs and loader command verified, areas blank */
 };
 enum fp_next {
@@ -76,7 +79,7 @@ enum fp_next {
 };
 enum fp_next fp_next(const struct fp_observed *o);
 
-/* ---- journal: 32-byte append-only records in the FP_JOURNAL sector, last valid record wins ---- */
+/* ---- journal: 32-byte append-only records, two sectors used in turn, the valid record with the highest seq wins ---- */
 #define FP_JREC_SIZE  32u
 #define FP_JREC_MAGIC 0x4B475A58u   /* "XZGK"; records of the first bridge generation ("XZGJ") do not count */
 struct fp_jrec { uint32_t state, seq, slot, bridge_size, flash_mb; };
