@@ -46,7 +46,7 @@ download and check everything, start the old firmware again, no other flash writ
 | 8 | `persist` blank (the app formats only a blank one), first sectors of `littlefs` and coredump blank | repeated |
 | 9 | Old settings erased (`network-config`, `system-config`, `mqtt-config`, `vpn-config`, `hw-config`), loader command written (op 6: app + web files of the same release) | repeated |
 | 10 | Everything of 7-9 verified again | repeated |
-| 11 | **Finisher: bootloader, then partition table** | **fatal window, 0.52-0.57 s in total; USB needed** |
+| 11 | **Finisher: bootloader, then partition table** | **fatal window; USB needed**: 0.20 s from an IDF bootloader (section 8), 0.52-0.57 s from the old XZG |
 | 12 | `otadata` blank, reset: the bootloader starts the loader | bridge or loader starts, both continue |
 | 13 | Loader: app + web files ([LOADER.md](LOADER.md)); the app overwrites the bridge | loader repeats |
 
@@ -54,7 +54,7 @@ download and check everything, start the old firmware again, no other flash writ
   flash content until it is done: a reset at any point before the finisher ends on the status page with *Try again*
   (own access point after 60 s without a network), or the migration just goes on. Failed downloads are repeated with a
   fresh manifest. A reset while the loader installs the app: the loader repeats (done bits).
-- **Fatal windows** (only here a cut needs USB): the bootloader write (449-504 ms measured) and the partition table
+- **Fatal windows** (only here a cut needs USB): the bootloader write (measured: 136-144 ms from an IDF bootloader, where only 2 of 7 sectors differ, 449-504 ms from the old XZG) and the partition table
   write (47-67 ms). The order bootloader first is deliberate: the new bootloader also starts the old table, the old
   bootloader refuses the 8 and 16 MB tables. The `otadata` write after them (88-128 ms) is not fatal. Before the
   finisher the bridge checks the loader and the embedded bootloader as complete images (segments, checksum, SHA-256,
@@ -66,7 +66,7 @@ download and check everything, start the old firmware again, no other flash writ
   4 MB). Unreadable, or a chip that holds less than its id says (wrap-around check, test write at both ends above 4 MB)
   -> 4 MB layout. The choice is kept in the journal.
 - On 4 MB the new areas overlap the old app1 and spiffs; on 8 and 16 MB they lie above 4 MB.
-- Journal: two sectors from 0x3F0000 (in no range the bridge writes, on any layout).
+- Journal: two sectors from 0x3F0000, for the 8 MB tables of section 8 from 0x7F0000 (in no range the bridge writes, on any layout).
 
 ## 3. Settings mapping
 
@@ -207,6 +207,22 @@ flash size, Ethernet and release server on the board before anything is changed;
 
 Safest for a board without USB: have the old firmware run in `app1` before the upload, so that the bridge lands in `app0` and does not have to copy
 itself; on a flash bigger than the old table the old firmware then stays whole until the last step.
+
+### Procedure for a board without USB (done on ESP32-16M, 2026-12-24)
+
+Bridge built with `XZG_RELEASE_BASE` of a server in the LAN; loader and app of the same release built **without** it, so that the board does not depend on
+that server afterwards (the bridge hands over full URLs with SHA-256, the loader accepts plain http for those). Computer awake, address fixed, supply of the board untouched.
+
+1. `gate.py NAME --mode dry --strap auto ...` with the dry-run bridge. Has to show the table, `flash 16 MB, layout 16 MB`, the PHY, `2 bootloader sectors differ`,
+   the board profile, strapping with 0x20 (MTDI) clear, all files verified, and then the old firmware again. Anything else: stop.
+2. Old firmware into the other slot by its own OTA until it runs from `app1` and `/partinfo` shows both slots `valid`.
+3. `gate.py NAME --mode real --strap <value of step 1> ...` with the real bridge. The release server answers 404 for the app image until the script has seen every condition on
+   the bridge page, so without the script nothing can start: after three attempts (about 80 s) the old firmware is back. In the countdown a mismatch or a lost page cancels.
+4. Check `/partinfo`, `persistState`, network, Zigbee.
+
+The script is `tools/bridge/test/hw/gate.py`. Rehearse it on a board with USB first, including `--mode hold` and `--mode latecancel`.
+
+The bridge itself refuses, before the countdown, a board with an IDF table whose bootloader differs in more than 3 sectors, or whose NVS has fewer than 100 free entries.
 
 Lost: Zigbee data in the old web FS (device list, names). Channel and PAN come from the radio, so the network stays; whether a device
 shows up again without pairing was not tested.

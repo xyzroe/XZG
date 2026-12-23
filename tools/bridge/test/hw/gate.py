@@ -5,13 +5,14 @@ usage: gate.py NAME --ip A.B.C.D --root RELEASE_DIR --bridge xzg_bridge.bin --ph
 RELEASE_DIR is served by test/serve.py. Before the upload ctl.txt makes the server answer 404 for the app image: the bridge shows table, plan,
 PHY and bootloader check, but cannot reach the countdown. The gate is opened only when every condition holds; if it stays shut (condition not met,
 script dead, page lost) the old firmware starts by itself after three attempts. In the countdown a mismatch or a page lost for 4 s means POST /cancel.
-dry: dry-run bridge, any slot, no gate. hold: never opens. latecancel: opens, then finds a mismatch in the countdown (both are rehearsals).
+dry: dry-run bridge, any slot, no gate; --strap auto: any value with MTDI (0x20) low, use the printed one for the real run. hold: never opens. latecancel: opens, then finds a mismatch in the countdown (both are rehearsals).
 Exit 0 = the expected end. Log: NAME.log in the current directory."""
 import argparse, html, http.client, json, os, re, sys, time
 ap = argparse.ArgumentParser(); ap.add_argument("name")
 for k in ("ip", "root", "bridge", "phy", "strap"): ap.add_argument("--" + k, required=True)
 ap.add_argument("--board"); ap.add_argument("--mode", choices=["dry", "real", "hold", "latecancel"], default="real")
 a = ap.parse_args()
+if a.strap == "auto" and a.mode != "dry": sys.exit("--strap auto: dry run only")
 T0 = time.time(); LOG = open(a.name + ".log", "a"); CTL = os.path.join(a.root, "ctl.txt")
 TAG = open(os.path.join(a.root, "latest.txt")).read().strip()
 
@@ -68,6 +69,9 @@ WANT = ["IDF 8 MB, two slots (zb8mb); flash 16 MB, layout 16 MB; bridge at ", "P
         "last step: 2 bootloader sectors differ", "-> 0xcb0000", "board found"] + (["bridge at 0x10000 ("] if a.mode != "dry" else ["(dry run)"])
 def missing(s):
     m = [w.strip() for w in WANT if w not in s]
+    if a.strap == "auto":
+        v = re.search(r"strapping (0x[0-9a-f]+)\n", s); m = [x for x in m if x != "strapping auto"]
+        if not v or int(v[1], 16) & 0x20: m.append("strapping")
     return m + (["self-copy"] if a.mode != "dry" and "is copied to app0" in s else [])
 seen = 0; last = ""; opened = False; good = t_up = time.time(); past = False; seen_all = False; alltext = ""
 while time.time() - t_up < 1500:

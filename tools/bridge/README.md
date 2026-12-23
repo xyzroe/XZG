@@ -72,6 +72,8 @@ Such a **test build** also accepts plain http and another manifest at run time: 
   confirms itself only in step 5, so a crash or reset before it brings the old firmware back. Other old firmware: the bridge starts again.
 - **Deadline:** no network, no release or a hang for 15 minutes before step 5: the old firmware is started. After step 5: the bridge restarts itself
   after 30 minutes and goes on. Off during the last step.
+- **Guards for IDF tables**, checked before the countdown: at most 3 sectors of the installed bootloader may differ (2 are normal; checked again right
+  before the last step), at least 100 free NVS entries. Both numbers and the CRC32 of the old bootloader are on the page.
 - The status page has a log with all messages since the start (boards without a serial port).
 - Ethernet uses the same PHY drivers as the app (`net.c`), also in the loader. The generic driver does not wait after the reset pin goes high; where
   this pin switches the power of the PHY (T-ETH-Lite: RTL8201, GPIO12) the PHY would not answer yet.
@@ -155,6 +157,9 @@ Reset = EN pulled low through RTS.
 ### Hardware: older IDF tables, 2026-12-23
 `test/hw/hw_idf.py`: 16 MB board with the 8 MB table (bridge through the OTA of the old build, app0 and app1, resets in every step) and a 4 MB board with the
 one-slot table. All PASS; list in docs/TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md, section 4.
+
+`test/hw/gate.py`: the same for a board that can be reached over the network only, nothing starts unless every check holds. T-ETH-Lite (16 MB, RTL8201) migrated
+with it on 2026-12-24, 107 s from the upload to the new app; procedure in docs/MIGRATION_FROM_LEGACY_XZG.md, section 8.
 
 **Not tested on hardware:** 8 MB flash, layout A on 16 MB, https and the real release server, Wi-Fi only boards,
 other boards than the Olizig and the Sonoff Dongle-M, a loader refused by the bootloader, failing flash sectors, broken NVS (the first two of these three are simulated).
