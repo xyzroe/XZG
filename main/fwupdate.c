@@ -651,10 +651,10 @@ static void job_install(void)
     }
     else if (probe(c.url, &a, err, sizeof(err)) == RES_OK)
     {
-        nvs_save_tag(tag, c.seq);
         esp_err_t e = ldr_handoff_arm(&c, &why);
         if (e == ESP_OK)
         {
+            nvs_save_tag(tag, c.seq);
             reboot();
         }
         strlcpy(err, why ? why : esp_err_to_name(e), sizeof(err));
@@ -822,11 +822,6 @@ static void job_parts(fwum_t *m)
         s_next_parts = up_s() + 60;
         return;
     }
-    fwu_state_t old = s_st.state;
-    char oldErr[sizeof(s_st.error)];
-    lock();
-    strlcpy(oldErr, s_st.error, sizeof(oldErr));
-    unlock();
     res_t r = own_manifest(m, true, err, sizeof(err));
     bool found = r == RES_OK;
     if (found)
@@ -849,7 +844,7 @@ static void job_parts(fwum_t *m)
         return;
     }
     snprintf(msg, sizeof(msg), "Loader: %.70s", err);
-    r == RES_OK ? set_state(old, oldErr) : set_state(FWU_ERROR, msg);
+    r == RES_OK ? set_state(FWU_IDLE, "") : set_state(FWU_ERROR, msg);
 }
 
 static void worker(void *arg)
@@ -1166,7 +1161,11 @@ void fwu_init(void)
     }
     ldr_result_t res;
     ldr_get_result(&res);
-    if (res.present && res.op == LDR_OP_APP_URL && res.state != LDR_ST_OK)
+    if (res.present && res.state == LDR_ST_OK && res.op == LDR_OP_RECOVER)
+    {
+        set_state(FWU_ERROR, "the firmware kept crashing, the last good release is back");
+    }
+    else if (res.present && res.state != LDR_ST_OK)
     {
         char msg[80];
         snprintf(msg, sizeof(msg), "Loader: %.70s", res.state == LDR_ST_PENDING ? "did not start" : res.msg[0] ? res.msg : "install failed");
