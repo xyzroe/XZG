@@ -107,4 +107,12 @@ static inline int board_pick(const char *const cands[], int n, const char *prev)
   return n > 0 ? 0 : -1;
 }
 
+// Guard of "detect again": true = keep the old profile (settings the user had) instead of the detected one.
+// had: there was a profile; found: a board matched; newPhy / oldPhy: the PHY answers with the Ethernet settings of that
+// profile (false = it has none). Nothing found never wipes a profile; a found one without working Ethernet loses to an old one with it.
+static inline bool board_keep_old(bool had, bool found, bool newPhy, bool oldPhy)
+{
+  return had && (!found || (!newPhy && oldPhy));
+}
+
 #endif // LOGIC_H

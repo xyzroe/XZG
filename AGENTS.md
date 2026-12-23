@@ -71,6 +71,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
   (same shape in NVS key `hw-config`), autodetect. Status: 0 unknown, 1 auto, 2 confirm (several matches, candidates in
   NVS `hw-cand`), 3 manual, 4 user. Status 2/3 → web UI redirects to `/hardware` until the user saves.
   *Detect again*: all PHYs are switched off before the first probe, the board selected before wins if it still matches (`board_pick()`).
+  Nothing matched, or the match has no Ethernet PHY that answers while the old profile has: the old profile stays (`board_keep_old()`), status 3 (nothing matched) or 2.
   A picked board or a new autodetect keeps the UART port modes (local Zigbee, USB) of the user, unless the profile has its own
   `mode` (ESP-Thread-BR-S3: 2) or the port cannot do it (`board_apply()`, rule: `port_modes_pick()` in `utils/logic.h`).
 - `main/zigbee_glue.c`, `main/zigbee_api.c` — local coordinator (component `xzg_zigbee_coordinator`). The network the radio holds is never replaced on its

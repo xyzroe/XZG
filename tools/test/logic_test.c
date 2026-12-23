@@ -24,6 +24,11 @@ int main(void)
     const char *c[] = {"LilyZig", "Olizig", "TubesZB-poe"};
     assert(board_pick(c, 3, "Olizig") == 1 && board_pick(c, 3, "LilyZig") == 0 && board_pick(c, 3, "UZG-01") == 0);
     assert(board_pick(c, 3, "") == 0 && board_pick(c, 3, NULL) == 0 && board_pick(c, 0, "Olizig") == -1);
+    // ... and a profile with working Ethernet is not lost
+    assert(board_keep_old(true, false, false, true) && board_keep_old(true, false, false, false));   // nothing matched (own board, radio or PHY silent)
+    assert(board_keep_old(true, true, false, true));   // the found one has no (working) Ethernet, the old one has
+    assert(!board_keep_old(true, true, true, true) && !board_keep_old(true, true, true, false) && !board_keep_old(true, true, false, false));
+    assert(!board_keep_old(false, false, false, false) && !board_keep_old(false, true, false, false));   // new device
     // button
     assert(btn_classify_release(10) == BTN_NONE);
     assert(btn_classify_release(50) == BTN_CLICK);

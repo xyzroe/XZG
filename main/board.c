@@ -476,6 +476,11 @@ void board_detect(ThisConfigStruct *cfg)
 {
     char prev[sizeof(cfg->board)]; // "detect again": the board selected before, "" on a new device
     strlcpy(prev, cfg->board, sizeof(prev));
+    ThisConfigStruct *old = malloc(sizeof(*old)); // heap: the main task stack is small
+    if (old)
+    {
+        *old = *cfg;
+    }
     cJSON *root = boards_load();
     cJSON *cands = cJSON_CreateArray();
     const cJSON *first = NULL;
@@ -676,6 +681,18 @@ done:
         strlcpy(cfg->board, "Unknown", sizeof(cfg->board));
         cfg->status = HW_MANUAL;
     }
+    if (old && prev[0])
+    {
+        bool newPhy = cnt > 0 && eth_probe(&cfg->eth) == ESP_OK;
+        bool oldPhy = !newPhy && eth_probe(&old->eth) == ESP_OK; // ETH_PHY_NONE = false
+        if (board_keep_old(true, cnt > 0, newPhy, oldPhy))
+        {
+            ESP_LOGW(TAG, "'%s': no Ethernet PHY, '%s' stays (its PHY: %s)", cfg->board, prev, oldPhy ? "ok" : "silent");
+            *cfg = *old;
+            cfg->status = cnt > 0 ? HW_CONFIRM : HW_MANUAL; // the user has to look at it
+        }
+    }
+    free(old);
     ESP_LOGW(TAG, "detect: %d cand, '%s', st %d", cnt, cfg->board, cfg->status);
 
     saveJsonToNvs(candKey, cands);
