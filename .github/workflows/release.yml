@@ -76,6 +76,29 @@ jobs:
           path: out/
           retention-days: 14
 
+  host-tests:
+    name: host unit tests
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.1.1   # has IDF_PATH (esp_rom CRC for the bridge tests), gcc and OpenSSL headers
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Fetch cJSON (same version as the espressif/cjson component)
+        run: git clone --depth 1 --branch v1.7.19 https://github.com/DaveGamble/cJSON.git /tmp/cJSON
+      - name: Loader, firmware update and manifest tests (tools/test)
+        run: |
+          set -e
+          CJ=/tmp/cJSON
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/ldr_logic_test tools/test/ldr_logic_test.c && /tmp/ldr_logic_test
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/fwupdate_logic_test tools/test/fwupdate_logic_test.c && /tmp/fwupdate_logic_test
+          cc -std=c11 -Wall -Wextra -I main -I $CJ -o /tmp/fwum_test tools/test/fwupdate_manifest_test.c $CJ/cJSON.c && /tmp/fwum_test
+      - name: Bridge and loader host tests (tools/bridge/test/run.sh)
+        run: CJSON_DIR=/tmp/cJSON OPENSSL_DIR=/usr tools/bridge/test/run.sh
+
   loader:
     name: loader ${{ matrix.chip }}
     continue-on-error: ${{ matrix.allow_fail }}   # allow_fail: true = a chip whose loader is not ready yet (none now)
@@ -171,8 +194,8 @@ jobs:
           retention-days: 14
 
   release:  # always assembles dist/ (checked on every run); publishes only from tags or master
-    needs: [build, loader, bridge]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.bridge.result == 'success' && needs.loader.result == 'success' }}
+    needs: [build, loader, bridge, host-tests]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.bridge.result == 'success' && needs.loader.result == 'success' && needs.host-tests.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
