@@ -73,6 +73,12 @@
    "espNvsUsed": 186,
    "espNvsSize": 630,
    "espFlashSize": 4,
+   "persistSize": 448,
+   "persistUsed": 36,
+   "persistState": "ok",
+   "espPsram": 4,
+   "espPsramPkg": 8,
+   "espPsramType": 2,
    "espFlashType": 2
   },
   "radioInfo": [
@@ -441,5 +447,7 @@
  "zigbee-uart1": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "uart1", "u1cln": null } },
  "zigbee-uart2": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "uart2", "zbAdapter": "ezsp", "zbJoin": 187, "u2cln": null } },
  "zigbee-tcp": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "tcp", "zbHost": "192.168.168.82:6638", "zbAdapter": "ezsp" } },
- "zigbee-err": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "tcp", "zbHost": "192.168.168.82:6638", "zbState": "error", "zbDev": 0 } }
+ "zigbee-err": { "extends": "full", "root": { "zbOn": 1, "zbState": "up", "zbAdapter": "zstack", "zbCh": 11, "zbPan": "e0ed", "zbDev": 3, "zbJoin": 0, "zbRx": 482133, "zbTx": 120544, "zbLine": "tcp", "zbHost": "192.168.168.82:6638", "zbState": "error", "zbDev": 0 } },
+ "persist-corrupt": {"extends": "full", "root": {"persistState": "corrupt", "persistSize": 0, "persistUsed": 0}},
+ "nopsram": {"extends": "full", "root": {"espPsram": 0, "espPsramPkg": 0}}
 }

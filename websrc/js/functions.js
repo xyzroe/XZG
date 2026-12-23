@@ -914,7 +914,11 @@ function dataReplace(values, navOnly = false) {
           updateValues[property] = values[property];
           {
             const psr = document.getElementById("espPsramRow");
-            if (psr) psr.hidden = !valueToSet;
+            if (psr) psr.hidden = false;
+            const pkg = values.espPsramPkg || 0;
+            valueToSet = !valueToSet ? i18next.t("p.st.dic.nops") : pkg > valueToSet ? i18next.t("p.st.dic.psrc", { c: pkg, u: valueToSet }) : valueToSet + " " + i18next.t("p.st.dic.mb");
+            const pt = document.getElementById("espPsramType");
+            if (pt && !values.espPsram) pt.textContent = "";
           }
           break;
         case "espFlashType":
@@ -1908,11 +1912,11 @@ $(document).on("change", "input[type=checkbox]", applyDeps);
 
 
 // ---------- Tools page: crash dump + firmware slots (GET /partinfo) ----------
-let partInfo = null, partI18nHooked = false;
+let partInfo = null, partRoot = null, partI18nHooked = false;
 function partsRender() {
   if (!partInfo || !$("#appSlots").length) return;
   renderCrashDump(partInfo);
-  renderAppSlots(partInfo);
+  renderParts(partInfo);
   $(".masonry").masonry();
 }
 function partsPageInit() {
@@ -1920,6 +1924,7 @@ function partsPageInit() {
     partI18nHooked = true; // i18next may still be loading when /partinfo answers: re-render once ready / on language change
     ["loaded", "initialized", "languageChanged"].forEach((e) => i18next.on(e, partsRender));
   }
+  $.getJSON("/api?action=1&param=root").done((r) => { partRoot = r; partsRender(); });
   $.getJSON("/partinfo")
     .done((d) => {
       partInfo = d;
@@ -1978,39 +1983,27 @@ function cdClear() {
     .fail((x) => alert(i18next.t("p.to.cdf") + ": " + (x.responseText || x.status)));
 }
 
-function renderAppSlots(d) {
+function renderParts(d) {
   const $b = $("#appSlots").empty();
-  (d.app || []).forEach((a) => {
-    const $r = $("<div>", { class: "mb-3 pb-2 border-bottom" }).appendTo($b);
-    const $h = $("<div>", { class: "d-flex flex-wrap align-items-center gap-2 mb-1" }).appendTo($r);
-    $("<strong>").text(a.label + (a.size ? " (" + Math.round(a.size / 1024) + " KB)" : "")).appendTo($h);
-    const badge = (cls, txt) => $("<span>", { class: "badge " + cls }).text(txt).appendTo($h);
-    if (a.running) badge("bg-success", i18next.t("p.to.apr"));
-    if (a.boot) badge("bg-primary", i18next.t("p.to.apb"));
-    if (a.empty) badge("bg-secondary", i18next.t("p.to.ape"));
-    else {
-      const warn = a.state === "pending" || a.state === "new";
-      const bad = a.state === "invalid" || a.state === "aborted";
-      badge(bad ? "bg-danger" : warn ? "bg-warning text-dark" : "bg-light text-dark border", i18next.t("p.to.ap_" + a.state));
+  const r = partRoot || {};
+  const bad = r.persistState && r.persistState !== "ok";
+  if (bad) $("<div>", { class: "alert alert-danger py-1 small" }).text(i18next.t("p.to.pcor")).appendTo($b);
+  const kb = (n) => (n >= 1024 ? (n / 1024).toFixed(n % 1024 ? 1 : 0) + " MB" : n + " KB");
+  const $t = $("<table>", { class: "table table-sm small mb-2" }).appendTo($b);
+  $("<thead>").append($("<tr>").append(["p.to.pn", "p.to.pt", "p.to.po", "p.to.ps", "p.to.pu"].map((k) => $("<th>").text(i18next.t(k))))).appendTo($t);
+  const tb = $("<tbody>").appendTo($t);
+  (d.parts || []).forEach((q) => {
+    let used = "";
+    if (q.label === "littlefs" && r.espFsSize) used = kb(r.espFsUsed) + " / " + kb(r.espFsSize);
+    else if (q.label === "persist") used = bad ? i18next.t("p.to.pst_" + r.persistState, { defaultValue: r.persistState }) : r.persistSize ? kb(r.persistUsed) + " / " + kb(r.persistSize) : "";
+    else if (q.type === 0 && (d.app || []).concat(d.loader ? [d.loader] : []).some((a) => a.label === q.label && !a.empty)) {
+      const a = (d.app || []).concat([d.loader]).find((x) => x.label === q.label);
+      used = (a.version || "") + (a.running ? " \u25cf" : "");
     }
-    if (!a.empty) {
-      $("<div>", { class: "small text-muted" })
-        .text(i18next.t("p.to.apv") + ": " + a.version + " | " + i18next.t("p.to.apd") + ": " + a.date + " " + a.time)
-        .appendTo($r);
-    }
-    $("<button>", { type: "button", class: "btn btn-sm btn-outline-warning mt-2" })
-      .text(i18next.t("p.to.apg"))
-      .prop(disbl, a.empty || a.boot || a.state === "invalid" || a.state === "aborted")
-      .on("click", () => bootSlot(a.label))
-      .appendTo($r);
+    const $tr = $("<tr>", { class: q.label === "persist" && bad ? "table-danger" : "" }).appendTo(tb);
+    [q.label, q.type + "/" + q.sub, q.addr, kb(q.size / 1024), used].forEach((v) => $("<td>").text(v).appendTo($tr));
   });
-}
-
-function bootSlot(label) {
-  if (!confirm(i18next.t("p.to.apq", { l: label }))) return;
-  $.post("/app/boot?label=" + label)
-    .done(() => modalConstructor("restartWait"))
-    .fail((x) => alert(i18next.t("p.to.apf") + ": " + (x.responseText || x.status)));
+  if (d.loader && !d.loader.empty) $("<div>", { class: "small text-muted" }).text(i18next.t("p.to.ldr") + ": " + d.loader.version + ", proto " + d.loader.proto).appendTo($b);
 }
 
 // Settings restore: the whole backup file goes to /restore, the device reboots with the restored config
@@ -2722,6 +2715,22 @@ function getURLParameter(sParam) {
   }
 }
 
+// Manual upload: the app does not take images; it restarts into the loader whose page does the upload
+function ldrHandoff() {
+  if (!confirm(i18next.t("p.to.lq"))) return;
+  $("#ldrUpload").prop(disbl, true);
+  $("#ldrState").text(i18next.t("p.to.lw"));
+  $.post("/app/boot?label=loader")
+    .done((r) => {
+      const go = () => fetch("/status", { cache: "no-store" }).then((x) => (x.ok ? (location.href = "/#" + r.tok) : Promise.reject())).catch(() => setTimeout(go, 1500));
+      setTimeout(go, 3000);
+    })
+    .fail((x) => {
+      $("#ldrUpload").prop(disbl, false);
+      $("#ldrState").text(i18next.t("p.to.lf") + ": " + (x.responseText || x.status));
+    });
+}
+
 function sub_esp(t) {
   t = t.value.split("\\\\");
   "" != t
@@ -2774,11 +2783,7 @@ function handleClicks() {
     }
   });
 
-  $(document).on("submit", "#esp_upload_form", function (e) {
-    e.preventDefault();
-    var formData = new FormData(this);
-    modalConstructor("flashESP", formData);
-  });
+  $(document).on("click", "#ldrUpload", ldrHandoff);
 
   $(document).on("click", "#fwuReleases", () => modalConstructor("fetchGitReleases"));
 
@@ -3003,7 +3008,8 @@ function fwuRender(u) {
   $("#fwuCur").text(u.current);
   $("#fwuLat").text(u.latest || "-");
   $("#fwuChk").text(u.checked ? new Date(u.checked * 1000).toLocaleString() : i18next.t("p.to.fu.never"));
-  const dl = u.state === "downloading_fw" || u.state === "downloading_fs";
+  const dl = ["downloading_fw", "downloading_fs", "downloading_loader"].includes(u.state);
+  $("#fwuVar").text(u.variant || "-");
   $("#fwuBarWrap").prop("hidden", !dl);
   $("#fwuBar").css("width", u.progress + "%").text(u.progress + "%");
   $("#fwuState").text(u.state === "error" ? "" : u.state !== "idle" ? fwuSt(u.state) : u.available ? i18next.t("p.to.fu.avail") : u.checked ? i18next.t("p.to.fu.uptd") : "");
