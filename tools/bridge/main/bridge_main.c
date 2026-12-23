@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "esp_log.h"
+#include "esp_flash.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_app_desc.h"
@@ -332,6 +333,11 @@ void app_main(void)
         step(BR_EV_FAIL);
     }
 
+    for (int i = 0; i < 2; i++) {   /* as the old firmware left it: seq and state (0 new, 1 pending, 2 valid, ffffffff undefined) */
+        uint32_t e[8] = {0};
+        esp_flash_read(NULL, e, FP_OTADATA_ADDR + i * FP_SECTOR, sizeof e);
+        printf("bridge: otadata %d: seq %lx state %lx\n", i, (unsigned long)e[0], (unsigned long)e[6]);
+    }
     for (int n = 0; (err = br_core_start(&s_c)) != ESP_OK && n < 3; n++) vTaskDelay(pdMS_TO_TICKS(500));
     if (err != ESP_OK && br_core_past_blind()) {
         legacy_gone();

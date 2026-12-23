@@ -70,6 +70,10 @@ for page, kv in SET.items():
     get("/saveParams", 20, urllib.parse.urlencode({"pageId": page, **kv}).encode())
 time.sleep(5)
 
+ot = "%s/%s-otadata.bin" % (W, a.name)
+subprocess.run([sys.executable, "-m", "esptool", "--port", a.port, "--baud", "460800", "read-flash", "0xE000", "0x2000", ot], check=True, stdout=subprocess.DEVNULL)
+d = open(ot, "rb").read()
+say("otadata of the old firmware (seq, state): " + str([(d[o:o + 4][::-1].hex(), d[o + 24:o + 28][::-1].hex()) for o in (0, 4096)]))
 s = serial.Serial(); s.port = a.port; s.baudrate = 115200; s.timeout = 0.005; s.dtr = False; s.rts = False; s.open()
 log = bytearray(); cuts = []; stop = False
 
