@@ -35,8 +35,6 @@
 
 #define TASK_STACK 10240
 #define TICK_S 5
-#define MARK_VALID_S 30
-#define GOOD_S 600           // uptime after which this build is the "last good release" of the loader
 #define FS_DELAY_S 10       // after the network is up
 #define CHECK_DELAY_S 120   // same
 #define CHECK_PERIOD_S 86400
@@ -1065,7 +1063,7 @@ static void auto_install(void)
     }
 }
 
-// Later than the confirmation: a build that starts but crashes after a minute must not replace the good one it came after
+// Called when fwul_is_good()
 static void remember_good(void)
 {
     static bool done;
@@ -1090,12 +1088,12 @@ static void tick(void *arg)
 {
     static bool marked, netSeen;
     int64_t now = up_s();
-    if (!marked && now >= MARK_VALID_S)
+    if (!marked && now >= FWU_MARK_VALID_S)
     {
         marked = true;
         fwu_mark_valid_if_pending();
     }
-    if (now >= GOOD_S && app_confirmed())
+    if (fwul_is_good(now, app_confirmed()))
     {
         remember_good();
     }

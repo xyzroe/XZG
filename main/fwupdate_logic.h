@@ -9,6 +9,14 @@
 
 #include "ldr_proto.h"
 #define FWU_DEFAULT_REPO XZG_RELEASE_REPO
+#define FWU_MARK_VALID_S 30 // uptime after which a new build confirms itself (no rollback by the bootloader any more)
+#define FWU_GOOD_S 600      // uptime after which this build is the "last good release" of the loader
+
+// Later than the confirmation: a build that starts but crashes after a minute must not replace the good one it came after
+static inline bool fwul_is_good(int64_t up_s, bool confirmed)
+{
+    return confirmed && up_s >= FWU_GOOD_S;
+}
 
 // [A-Za-z0-9_.-]+ of `n` characters
 static inline bool fwul_name_n(const char *s, size_t n)
