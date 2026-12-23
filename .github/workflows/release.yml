@@ -87,6 +87,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: OpenSSL headers (certs/loader tests)
+        run: apt-get update -qq && apt-get install -y -qq libssl-dev
       - name: Fetch cJSON (same version as the espressif/cjson component)
         run: git clone --depth 1 --branch v1.7.19 https://github.com/DaveGamble/cJSON.git /tmp/cJSON
       - name: Loader, firmware update and manifest tests (tools/test)
