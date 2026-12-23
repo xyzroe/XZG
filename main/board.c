@@ -384,6 +384,24 @@ static void power_off_variant(const EthConfig *cur)
     }
 }
 
+// Detect after a warm restart: the PHY of the running board is still powered through its own pin and answers the probe of
+// any variant with the same MDIO address (LilyZig, pwr 5, on an Olizig, pwr 12). So all PHYs go off before the first
+// probe. Short pulses one after the other, as after a probe: no pin stays driven (see power_off_variant()).
+static void power_off_all(const EthConfig *all, int cnt)
+{
+    uint64_t done = 0;
+    for (int i = 0; i < cnt; i++)
+    {
+        gpio_num_t p = all[i].pwrPin;
+        if (p < 0 || p >= GPIO_NUM_MAX || (done & (1ULL << p)))
+        {
+            continue;
+        }
+        done |= 1ULL << p;
+        power_off_variant(&all[i]);
+    }
+}
+
 static void release_pwr_pins(const EthConfig *all, int cnt)
 {
     for (int i = 0; i < cnt; i++)
@@ -456,6 +474,8 @@ void board_apply(ThisConfigStruct *cfg, const cJSON *board)
 
 void board_detect(ThisConfigStruct *cfg)
 {
+    char prev[sizeof(cfg->board)]; // "detect again": the board selected before, "" on a new device
+    strlcpy(prev, cfg->board, sizeof(prev));
     cJSON *root = boards_load();
     cJSON *cands = cJSON_CreateArray();
     const cJSON *first = NULL;
@@ -468,6 +488,7 @@ void board_detect(ThisConfigStruct *cfg)
         EthConfig variants[MAX_ETH_VARIANTS];
         bool result[MAX_ETH_VARIANTS];
         int varCnt = collect_eth_variants(root, variants);
+        power_off_all(variants, varCnt);
         for (int i = 0; i < varCnt; i++)
         {
             result[i] = eth_probe(&variants[i]) == ESP_OK;
@@ -569,7 +590,9 @@ void board_detect(ThisConfigStruct *cfg)
             }
             anyRadio |= pres[k].role != UART_ROLE_RAW;
         }
-        for (int i = 0; i < cc; i++)
+        const char **names = calloc(40, sizeof(char *)); // matches (cl[].name) and their index in cl
+        int *hit = calloc(40, sizeof(int)), nh = 0;
+        for (int i = 0; names && hit && i < cc; i++)
         {
             int k = 0;
             while (!(ptx[k] == cl[i].tx && prx[k] == cl[i].rx && pwant[k] == cl[i].want))
@@ -594,17 +617,28 @@ void board_detect(ThisConfigStruct *cfg)
             }
             ESP_LOGI(TAG, "cand %s (role %d)", cl[i].name, got);
             cJSON_AddItemToArray(cands, cJSON_CreateString(cl[i].name));
-            if (!first)
-            {
-                first = cl[i].b;
-                detected_role = got;
-                detected = pres[k];
-                first_rst = cl[i].rst;
-                first_bsl = cl[i].bsl;
-                first_rstAct = cl[i].rstAct;
-                first_bslAct = cl[i].bslAct;
-            }
+            names[nh] = cl[i].name;
+            hit[nh++] = i;
         }
+        const int pick = board_pick(names, nh, prev);
+        if (pick >= 0)
+        {
+            const cand_t *w = &cl[hit[pick]];
+            int k = 0;
+            while (!(ptx[k] == w->tx && prx[k] == w->rx && pwant[k] == w->want))
+            {
+                k++;
+            }
+            first = w->b;
+            detected = pres[k];
+            detected_role = detected.role;
+            first_rst = w->rst;
+            first_bsl = w->bsl;
+            first_rstAct = w->rstAct;
+            first_bslAct = w->bslAct;
+        }
+        free(names);
+        free(hit);
         free(ptx);
         free(prx);
         free(pres);

@@ -20,6 +20,10 @@ int main(void)
     assert(modes(1, 0, -1, -1, 1, 0, 1, 0));   // USB needs no radio role
     assert(modes(0, 2, 2, -1, 3, 3, 2, 0) && modes(2, 0, -1, 2, 3, 3, 0, 2));   // one local port: the profile's
     assert(modes(1, 2, -1, -1, 3, 3, 1, 2) && modes(0, 2, -1, -1, 1, 3, 0, 0));
+    // autodetect: the board selected before wins among the matches
+    const char *c[] = {"LilyZig", "Olizig", "TubesZB-poe"};
+    assert(board_pick(c, 3, "Olizig") == 1 && board_pick(c, 3, "LilyZig") == 0 && board_pick(c, 3, "UZG-01") == 0);
+    assert(board_pick(c, 3, "") == 0 && board_pick(c, 3, NULL) == 0 && board_pick(c, 0, "Olizig") == -1);
     // button
     assert(btn_classify_release(10) == BTN_NONE);
     assert(btn_classify_release(50) == BTN_CLICK);

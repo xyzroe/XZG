@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 typedef enum
 {
@@ -94,6 +95,16 @@ static inline void port_modes_pick(const int user[2], const int prof[2], const b
   }
   if (out[0] && out[0] == out[1])
     out[prof[1] >= 0 && prof[0] < 0 ? 0 : 1] = 0;
+}
+
+// Board autodetect: which of the matching profiles is taken. Several boards share all probed properties, so the board that
+// was selected before wins when it is one of them; else the first match. -1 = no match.
+static inline int board_pick(const char *const cands[], int n, const char *prev)
+{
+  for (int i = 0; prev && prev[0] && i < n; i++)
+    if (strcmp(cands[i], prev) == 0)
+      return i;
+  return n > 0 ? 0 : -1;
 }
 
 #endif // LOGIC_H
