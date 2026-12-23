@@ -3,7 +3,7 @@
 
 #include "esp_http_server.h"
 
-// File manager for the LittleFS mount (/fs_data). All paths are absolute and must start with /fs_data.
+// File manager for the LittleFS mounts: /fs_data (web FS, read-write) and /persist (Zigbee data, read-only: writes answer 403). Paths are absolute.
 //   GET  /fs/list?path=/fs_data/dir -> {path,total,used,heap,items:[{n,d,s}]}  (dirs first, streamed)
 //   GET  /fs/get?path=..[&dl=1]     -> raw file (dl=1: attachment)
 //   POST /fs/put?path=..            -> raw body is written (temp file + rename), overwrites
