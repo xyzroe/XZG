@@ -7,6 +7,7 @@ idf_component_register(
         wg.c
         backup.c
         ldr_handoff.c
+        ../tools/bridge/main/certs_fmt.c
         fsapi.c
         partmgr.c
         api.c
@@ -50,6 +51,9 @@ string(TOLOWER "${CONFIG_ESPTOOLPY_FLASHSIZE}" xzg_flash)
 set(XZG_VARIANT "")
 if(CONFIG_PARTITION_TABLE_CUSTOM_FILENAME STREQUAL "partitions_${xzg_flash}.csv")
     set(XZG_VARIANT "${IDF_TARGET}-${xzg_flash}")
+    if(CONFIG_SPIRAM_MODE_OCT)
+        string(APPEND XZG_VARIANT "-octal")   # S3 with octal PSRAM: own image in the release
+    endif()
 endif()
 
 littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)

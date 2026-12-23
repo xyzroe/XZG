@@ -50,7 +50,16 @@ for mb, h in rows.items():
     print("partitions_%dmb.csv ok" % mb)
 
 for b in sys.argv[1:]:
-    mb = int(re.search(r'CONFIG_ESPTOOLPY_FLASHSIZE="(\d+)MB"', open(os.path.join(b, "sdkconfig")).read())[1])
+    cfg = open(os.path.join(b, "sdkconfig")).read()
+    mb = int(re.search(r'CONFIG_ESPTOOLPY_FLASHSIZE="(\d+)MB"', cfg)[1])
+    name = os.path.basename(b.rstrip("/"))
+    octal = name.endswith("-octal")
+    if "esp32s3" in name:   # PSRAM mode follows the variant; flash stays quad in every S3 variant
+        assert ("CONFIG_SPIRAM_MODE_OCT=y" in cfg) == octal, name + ": PSRAM mode does not match the variant name"
+        assert ("CONFIG_SPIRAM_MODE_QUAD=y" in cfg) == (not octal), name
+        assert "CONFIG_ESPTOOLPY_OCT_FLASH=y" not in cfg, name + ": octal flash is not supported"
+        assert "CONFIG_SPIRAM_IGNORE_NOTFOUND=y" in cfg, name
+    assert not octal or mb >= 8, "no octal variant below 8 MB"
     raw = open(os.path.join(b, "partition_table", "partition-table.bin"), "rb").read()
     assert raw == load(mb).to_binary(), b + ": table differs from the CSV"
-    print("%s ok (%d MB)" % (os.path.basename(b.rstrip("/")), mb))
+    print("%s ok (%d MB)" % (name, mb))
