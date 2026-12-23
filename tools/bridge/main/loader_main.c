@@ -88,6 +88,7 @@ static void end_op(uint8_t state, esp_err_t e)
 {
     if (!g_ldr.op) return;   /* no command, nothing to report */
     g_ldr.op = 0;            /* the key stays for the app's report; OK / FAILED ends the command, see decide() */
+    nvs_erase_key(s_nvs, LDR_K_FROM);   /* an older app writes commands without it: a stale one would void them */
     set_state(state, e);
 }
 
