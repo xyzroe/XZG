@@ -5,7 +5,7 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 
 - Build: `tools/bridge/build_loader.sh esp32` or `esp32s3` -> `tools/bridge/build-loader-<chip>/xzg_loader.bin`. One binary per chip for
   every flash size (it reads the installed table) and with or without PSRAM (it does not use PSRAM).
-- Size gate: 90 % of the slot = 707788 B. Local build of 2026-12-23: ESP32 679552 B (86.4 % of the slot), ESP32-S3 688672 B (87.6 %).
+- Size gate: 90 % of the slot = 707788 B. Local build of 2026-12-24 (c3ff084): ESP32 681472 B (86.7 % of the slot), ESP32-S3 688736 B (87.6 %).
 - Network: Ethernet (ESP32: internal EMAC, LAN8720 driver or the generic PHY driver; ESP32-S3: W5500) and Wi-Fi client with the settings
   of the app (NVS `storage`), 2.4 GHz only. No address after 60 s: open access point `XZG-LOADER-XXXX`, http://192.168.4.1.
 
