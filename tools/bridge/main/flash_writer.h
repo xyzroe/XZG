@@ -13,13 +13,16 @@ typedef int (*fw_read_cb)(void *ctx, uint8_t *buf, size_t max);   /* bytes read 
 /* Layout for this chip, read only: flash id, checked against address wrap-around. Lifts the size limit of the driver.
    want_mb != 0: the layout was decided earlier, only lift the limit. phys: size from the flash id (0 = unreadable). */
 const xzg_layout_t *fw_layout(uint32_t want_mb, uint32_t *phys);
-/* Erase + write + read back one sector at both ends of the new area above 4 MB (legacy does not use it), after a check that
-   they are no mirror of a lower address. ESP_OK for 4 MB. */
+/* Erase + write + read back one sector at both ends of the new area above what the old table uses, after a check that
+   they are no mirror of a lower address. ESP_OK if the old table covers the
+   whole flash already. */
 esp_err_t fw_probe_high(const xzg_layout_t *lay);
 
-/* structure + MD5; lay: layout of a TARGET table */
-enum fp_table_kind fw_table_check(const uint8_t *tbl, const xzg_layout_t **lay);
+/* structure + MD5; lay: layout of a TARGET table, src: which OLD one */
+enum fp_table_kind fw_table_check(const uint8_t *tbl, const xzg_layout_t **lay, const fp_src_t **src);
+/* The installed table. Has to be called first: app1 and journal of the old table are kept here for the functions below. */
 enum fp_table_kind fw_table_read(const xzg_layout_t **lay);
+const fp_src_t *fw_src(void);   /* old table that is installed; layout A if there is none */
 esp_err_t fw_running(uint32_t *slot, uint32_t *bridge_size);
 bool fw_blank(uint32_t addr, uint32_t len);
 esp_err_t fw_make_blank(uint32_t addr, uint32_t len);             /* erases only sectors that are not blank */
@@ -31,9 +34,9 @@ esp_err_t fw_journal_append(const struct fp_jrec *r);
 
 /* stream -> flash, per sector erase, write, read back; then SHA-256 over the flash content. ESP_ERR_INVALID_CRC = other hash */
 esp_err_t fw_install(uint32_t addr, uint32_t size, fw_read_cb cb, void *ctx, const uint8_t sha[32]);
-/* bridge in legacy app1 -> app0, nothing written if app0 is equal already. Does not touch otadata. */
+/* bridge in the old app1 -> app0, nothing written if app0 is equal already. Does not touch otadata. */
 esp_err_t fw_selfcopy(uint32_t bridge_size);
-/* otadata selects legacy slot 0/1; the other sector keeps the previous selection. No write if it is selected already. */
+/* otadata selects old slot 0/1; the other sector keeps the previous selection. No write if it is selected already. */
 esp_err_t fw_otadata_select(int slot, uint32_t state);
 esp_err_t fw_otadata_blank(void);
 /* Complete image (buf, or flash address addr if buf is NULL): chip, revision, segments, checksum, appended SHA-256 */

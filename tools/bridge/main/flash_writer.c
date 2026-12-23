@@ -18,6 +18,7 @@
 #include "esp_private/cache_utils.h"
 #include "hal/wdt_hal.h"
 #include "soc/timer_group_struct.h"
+#include "soc/gpio_reg.h"
 #include "psa/crypto.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -27,6 +28,9 @@
 
 static uint8_t s_buf[SEC];   /* staging / read-back buffer (task context only) */
 static uint8_t s_rb[SEC];
+static const fp_src_t *s_src = &FP_SRCS[0];
+
+const fp_src_t *fw_src(void) { return s_src; }
 
 static esp_err_t write_verify(uint32_t addr, const uint8_t *data, size_t len)
 {
@@ -37,7 +41,7 @@ static esp_err_t write_verify(uint32_t addr, const uint8_t *data, size_t len)
 }
 
 /* ---- flash size ---- */
-/* The driver refuses everything above the size in the image header (4 MB for the bridge and for every legacy image). */
+/* The driver refuses everything above the size in the image header of the bootloader (4 MB for layout A). */
 static void limit_mb(uint32_t mb) { if (esp_flash_default_chip->size < mb << 20) esp_flash_default_chip->size = mb << 20; }
 
 static bool is_blank(const uint8_t *b) { for (int i = 0; i < SEC; i++) if (b[i] != 0xFF) return false; return true; }
@@ -45,8 +49,8 @@ static bool is_blank(const uint8_t *b) { for (int i = 0; i < SEC; i++) if (b[i] 
 /* 1 = something from the start of the flash shows up again at +off: the chip ignores that address bit. A read error counts too. */
 static int alias_at(uint32_t off)
 {
-    static const uint32_t at[] = {FP_TABLE_ADDR, FP_BOOT_ADDR, FP_LEG_APP0, FP_LEG_APP1};
-    for (int i = 0; i < 4; i++) {
+    const uint32_t at[] = {FP_TABLE_ADDR, FP_BOOT_ADDR, FP_APP0, s_src->app1};
+    for (int i = 0; i < (s_src->app1 ? 4 : 3); i++) {
         if (esp_flash_read(NULL, s_buf, at[i], SEC) != ESP_OK || esp_flash_read(NULL, s_rb, at[i] + off, SEC) != ESP_OK) return 1;
         if (!is_blank(s_buf) && !memcmp(s_buf, s_rb, SEC)) return 1;
     }
@@ -70,8 +74,8 @@ const xzg_layout_t *fw_layout(uint32_t want_mb, uint32_t *phys)
 
 esp_err_t fw_probe_high(const xzg_layout_t *lay)
 {
-    if (lay->flash_mb <= 4) return ESP_OK;
-    const uint32_t at[] = {lay->loader_off, lay->certs_off + XZG_CERTS_SIZE - SEC};   /* beyond table A, unused so far */
+    if (lay->flash_mb <= s_src->mb) return ESP_OK;
+    const uint32_t at[] = {lay->loader_off, lay->certs_off + XZG_CERTS_SIZE - SEC};   /* beyond the old table, unused so far */
     for (int i = 0; i < 2; i++) {
         /* where the sector would land if an address bit were ignored: the same content there = do not even erase */
         uint32_t mir[2]; int nm = 0;
@@ -94,10 +98,10 @@ esp_err_t fw_probe_high(const xzg_layout_t *lay)
 }
 
 /* ---- checks ---- */
-enum fp_table_kind fw_table_check(const uint8_t *t, const xzg_layout_t **lay)
+enum fp_table_kind fw_table_check(const uint8_t *t, const xzg_layout_t **lay, const fp_src_t **src)
 {
     int n;
-    enum fp_table_kind k = fp_table_classify(t, FP_TABLE_LEN, lay, &n);
+    enum fp_table_kind k = fp_table_classify(t, FP_TABLE_LEN, lay, src, &n);
     if (k == FP_TABLE_UNKNOWN) return k;
     md5_context_t c; uint8_t d[16];   /* 0xEBEB + 14 x 0xFF + md5(entries) */
     esp_rom_md5_init(&c); esp_rom_md5_update(&c, t, n * 32); esp_rom_md5_final(d, &c);
@@ -108,7 +112,11 @@ enum fp_table_kind fw_table_read(const xzg_layout_t **lay)
 {
     if (lay) *lay = NULL;
     if (esp_flash_read(NULL, s_buf, FP_TABLE_ADDR, FP_TABLE_LEN) != ESP_OK) return FP_TABLE_UNKNOWN;
-    return fw_table_check(s_buf, lay);
+    const fp_src_t *src = NULL;
+    enum fp_table_kind k = fw_table_check(s_buf, lay, &src);
+    s_src = k == FP_TABLE_OLD ? src : &FP_SRCS[0];
+    if (k == FP_TABLE_OLD) limit_mb(s_src->mb);   /* its journal is at the end */
+    return k;
 }
 
 esp_err_t fw_running(uint32_t *slot, uint32_t *bsize)
@@ -167,7 +175,7 @@ static esp_err_t journal_scan(struct fp_jrec *last, int *sec, int *next)
     struct fp_jrec r[2];
     int n[2];
     for (int i = 0; i < 2; i++) {
-        if (esp_flash_read(NULL, s_buf, FP_JOURNAL + i * SEC, SEC) != ESP_OK) return ESP_FAIL;
+        if (esp_flash_read(NULL, s_buf, s_src->journal + i * SEC, SEC) != ESP_OK) return ESP_FAIL;
         n[i] = fp_journal_scan(s_buf, &r[i]);
     }
     *sec = r[1].state != FP_ST_NONE && (r[0].state == FP_ST_NONE || r[1].seq > r[0].seq);
@@ -189,9 +197,9 @@ static esp_err_t journal_room(struct fp_jrec *last, uint32_t *addr)
     if (journal_scan(last, &sec, &n) != ESP_OK) return ESP_FAIL;
     if (n > (int)(SEC / FP_JREC_SIZE) - 8) {
         sec = !sec; n = 0;
-        if (esp_flash_erase_region(NULL, FP_JOURNAL + sec * SEC, SEC) != ESP_OK) return ESP_FAIL;
+        if (esp_flash_erase_region(NULL, s_src->journal + sec * SEC, SEC) != ESP_OK) return ESP_FAIL;
     }
-    *addr = FP_JOURNAL + sec * SEC + n * FP_JREC_SIZE;
+    *addr = s_src->journal + sec * SEC + n * FP_JREC_SIZE;
     return ESP_OK;
 }
 
@@ -224,18 +232,18 @@ esp_err_t fw_install(uint32_t addr, uint32_t size, fw_read_cb cb, void *ctx, con
 static bool selfcopy_equal(uint32_t len)
 {
     uint8_t a[32];
-    return sha_region(FP_LEG_APP1, len, a) == ESP_OK && fw_sha_is(FP_LEG_APP0, len, a);
+    return s_src->app1 && sha_region(s_src->app1, len, a) == ESP_OK && fw_sha_is(FP_APP0, len, a);
 }
 
 esp_err_t fw_selfcopy(uint32_t len)
 {
     len = (len + SEC - 1) & ~(SEC - 1);
-    if (!len || len > FP_LEG_SLOT_SIZE) return ESP_ERR_INVALID_ARG;
+    if (!len || !s_src->app1 || len > s_src->slot_size) return ESP_ERR_INVALID_ARG;
     if (selfcopy_equal(len)) return ESP_OK;
     for (uint32_t o = 0; o < len; o += SEC) {
-        esp_err_t e = esp_flash_read(NULL, s_buf, FP_LEG_APP1 + o, SEC);
-        if (e == ESP_OK) e = esp_flash_erase_region(NULL, FP_LEG_APP0 + o, SEC);
-        if (e == ESP_OK) e = write_verify(FP_LEG_APP0 + o, s_buf, SEC);
+        esp_err_t e = esp_flash_read(NULL, s_buf, s_src->app1 + o, SEC);
+        if (e == ESP_OK) e = esp_flash_erase_region(NULL, FP_APP0 + o, SEC);
+        if (e == ESP_OK) e = write_verify(FP_APP0 + o, s_buf, SEC);
         if (e != ESP_OK) return e;
         if (o % 0x10000 == 0) vTaskDelay(1);   /* let the web server / idle task run */
     }
@@ -320,8 +328,8 @@ esp_err_t fw_bootloader_check(const uint8_t *bl, size_t len, uint32_t mb)
    this address, 0 = anywhere */
 bool fw_other_app(uint32_t running, uint32_t bridge_size, uint32_t min_end)
 {
-    uint32_t other = running == FP_LEG_APP0 ? FP_LEG_APP1 : FP_LEG_APP0, n = 0;
-    if (fw_image_check(NULL, other, FP_LEG_SLOT_SIZE, &n) != ESP_OK || other + n <= min_end) return false;
+    uint32_t other = running == FP_APP0 ? s_src->app1 : FP_APP0, n = 0;
+    if (!other || fw_image_check(NULL, other, s_src->slot_size, &n) != ESP_OK || other + n <= min_end) return false;
     return n != bridge_size || !selfcopy_equal(n);   /* without the padding: the copy may have been cut there */
 }
 
@@ -411,18 +419,33 @@ static IRAM_ATTR void f_journal(int i)   /* append record i at the next free jou
     f.j_n++;
 }
 
+/* only the sectors that differ: from an IDF bootloader of the same version it is the first one (flash size) and the last one
+   (SHA-256), which keeps the time in which a power cut is fatal short */
+static IRAM_ATTR int f_update(uint32_t addr, const uint32_t *data, uint32_t len)
+{
+    for (uint32_t o = 0; o < len; o += SEC) {
+        uint32_t k = len - o < SEC ? len - o : SEC, i = 0;
+        if (esp_rom_spiflash_read(addr + o, f_rb, k) != ESP_ROM_SPIFLASH_RESULT_OK) return -1;
+        while (i < k / 4 && f_rb[i] == data[o / 4 + i]) i++;
+        if (i == k / 4) continue;
+        if (f_erase(addr + o, SEC) || f_write_verify(addr + o, data + o / 4, k)) return -1;
+    }
+    return 0;
+}
+
 /* 0 = new content verified, -1 = failed, old content (all of `olen`) is back, -2 = neither */
 static IRAM_ATTR int f_region(uint32_t addr, const uint32_t *data, uint32_t len, uint32_t region, const uint32_t *old, uint32_t olen)
 {
-    for (int r = 0; r < 3; r++)
+    if (f_update(addr, data, len) == 0) return 0;
+    for (int r = 0; r < 2; r++)
         if (f_erase(addr, region) == 0 && f_write_verify(addr, data, len) == 0) return 0;
     for (int r = 0; r < 3; r++)
         if (f_erase(addr, region) == 0 && f_write_verify(addr, old, olen) == 0) return -1;
     return -2;
 }
 
-/* Bootloader first: the new one starts the legacy table as well, but the old one refuses a table that goes beyond the 4 MB
-   of its header. otadata last: blank = the factory partition (loader). Resets on success, else FW_FIN_*. */
+/* Bootloader first: the new one starts the old table as well, but the old one refuses a table that goes beyond the
+   flash size in its header. otadata last: blank = the factory partition (loader). Resets on success, else FW_FIN_*. */
 static IRAM_ATTR __attribute__((noinline)) int finisher(void)
 {
     int rc;
@@ -443,6 +466,9 @@ static IRAM_ATTR __attribute__((noinline)) int finisher(void)
     esp_rom_printf(DRAM_STR("fw: done, bootloader %u us, table %u us, otadata %u us\n"), (t1 - t0) / f.mhz, (t2 - t1) / f.mhz,
                    (esp_cpu_get_cycle_count() - t2) / f.mhz);
     esp_rom_output_tx_wait_idle(0);
+    /* GPIO12 (MTDI) selects the flash voltage and is the power switch of the PHY on some boards (T-ETH-Lite), so it is high
+       now. The strapping pins should be read after a power-on only; low it is right in any case. */
+    REG_WRITE(GPIO_OUT_W1TC_REG, BIT(12));
     esp_rom_software_reset_system();
     return FW_FIN_REFUSED;
 }
@@ -461,13 +487,13 @@ enum fw_fin fw_finish(const xzg_layout_t *lay, const struct fp_jrec *rec, const 
 {
     const xzg_layout_t *tl = NULL;
     if (fw_bootloader_check(bl, bl_len, lay->flash_mb) != ESP_OK) return FW_FIN_REFUSED;
-    if (fw_table_check(new_table, &tl) != FP_TABLE_TARGET || tl->flash_mb != lay->flash_mb) return FW_FIN_REFUSED;
+    if (fw_table_check(new_table, &tl, NULL) != FP_TABLE_TARGET || tl->flash_mb != lay->flash_mb) return FW_FIN_REFUSED;
     /* everything the finisher needs is prepared here, in task context */
     memset(&f, 0, sizeof f);
     if (esp_flash_read(NULL, f_tbl_old, FP_TABLE_ADDR, FP_TABLE_LEN) != ESP_OK || esp_flash_read(NULL, f_bl_old, FP_BOOT_ADDR, FP_BOOT_MAX) != ESP_OK)
         return FW_FIN_REFUSED;
     const xzg_layout_t *ol = NULL;
-    enum fp_table_kind old = fw_table_check((const uint8_t *)f_tbl_old, &ol);
+    enum fp_table_kind old = fw_table_check((const uint8_t *)f_tbl_old, &ol, NULL);
     if (old == FP_TABLE_UNKNOWN || (old == FP_TABLE_TARGET && ol->flash_mb != lay->flash_mb)) return FW_FIN_REFUSED;
     memcpy(f_tbl_new, new_table, FP_TABLE_LEN);
     memset(f_bl_new, 0xFF, sizeof f_bl_new);
@@ -476,8 +502,8 @@ enum fw_fin fw_finish(const xzg_layout_t *lay, const struct fp_jrec *rec, const 
     f.tbl = old != FP_TABLE_TARGET;
     f.bl = f.tbl && memcmp(f_bl_new, f_bl_old, f.bl_len);   /* with the new table running the bootloader has proven itself */
     f.mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
-    struct fp_jrec last;
-    if (journal_room(&last, &f.j_addr) != ESP_OK) return FW_FIN_REFUSED;
+    struct fp_jrec last = {0};
+    if (f.tbl && journal_room(&last, &f.j_addr) != ESP_OK) return FW_FIN_REFUSED;   /* under the new table there is no journal */
     for (int i = 0; i < 2; i++) {
         struct fp_jrec r = *rec;
         r.state = i ? FP_ST_DONE : FP_ST_BOOTLOADER;

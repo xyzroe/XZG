@@ -20,6 +20,7 @@ struct br_status {
     char manifest_url[257];
     char version[48];
     char *imported;                /* masked JSON summary (malloc) */
+    char log[2000];                /* messages since the start with the uptime, newest last; for boards without a serial port */
 };
 extern struct br_status g_br;
 

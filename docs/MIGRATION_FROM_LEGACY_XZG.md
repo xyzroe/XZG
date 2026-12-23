@@ -26,7 +26,7 @@ this table; 20240914 and 20261115 were migrated on hardware.
 | `spiffs` | data / spiffs | 0x290000 / 0x160000 | on 4 MB: `littlefs`, `coredump`; on 8/16 MB: `app0` |
 | `coredump` | data / coredump | 0x3F0000 / 0x10000 | on 4 MB: `certs`; the two first sectors hold the bridge journal |
 
-Any other table is refused and the old firmware starts again. Zigbee devices are not carried over as paired devices
+Older tables of XZG_esp-idf itself: section 8. Any other table is refused and the old firmware starts again. Zigbee devices are not carried over as paired devices
 (the new firmware runs its own coordinator); re-pairing after the migration was not part of the hardware tests.
 
 ## 2. The bridge flow
@@ -37,10 +37,10 @@ download and check everything, start the old firmware again, no other flash writ
 | Step | What | Power cut / reset then |
 |---|---|---|
 | 1 | Start: table, journal, NVS and flash content decide what is next | - |
-| 2 | Fresh start: `otadata` -> bridge; above 4 MB a test write at both ends of the new area | old firmware intact, starts again |
+| 2 | Fresh start: above 4 MB a test write at both ends of the new area | old firmware intact; the bridge starts again (or the old firmware, if it uses the IDF rollback) |
 | 3 | Import of the settings, network up, status page | same |
 | 4 | Check: manifest, sizes, all four files on the server, embedded payload | same |
-| 5 | **Countdown 30 s**: the last chance to cancel (`storage/migrated` is not written yet). Then the marker is written = **point of no return** | same |
+| 5 | **Countdown 30 s**: the last chance to cancel (`storage/migrated` is not written yet). Then `otadata` -> bridge and the marker are written = **point of no return** | same |
 | 6 | Only if the bridge runs in app1: copy itself to app0, `otadata` -> app0, restart | repeated |
 | 7 | Loader and certs to their final places; SHA-256 of the flash content | repeated |
 | 8 | `persist` blank (the app formats only a blank one), first sectors of `littlefs` and coredump blank | repeated |
@@ -60,6 +60,7 @@ download and check everything, start the old firmware again, no other flash writ
   finisher the bridge checks the loader and the embedded bootloader as complete images (segments, checksum, SHA-256,
   chip, revision) and switches Wi-Fi off. Watchdogs are off for the finisher because one ROM sector erase can take
   longer than 300 ms.
+- **No network or no release for 15 minutes** before step 5: the old firmware is started again by itself.
 - **Do not power off** from *copying bridge to app0* on. The page shows the time that is left in the countdown.
 - Flash size comes from the flash chip id (`esp_flash_get_physical_size`), not from the image header (all old images say
   4 MB). Unreadable, or a chip that holds less than its id says (wrap-around check, test write at both ends above 4 MB)
@@ -136,8 +137,8 @@ firmware image.
 |---|---|
 | ESP32 only | by design (the legacy XZG is ESP32 only) |
 | Flash 4 MB | tested on hardware (2026-12-23): two old releases, bridge in app0 and app1, resets in every step, see the test report |
-| Flash 8 and 16 MB | **only simulated** (host flash model); no ESP32 board with 8/16 MB and USB access was available |
-| Table must be exactly layout A | other tables: refused, old firmware starts again |
+| Flash 8 and 16 MB | 16 MB: tested on hardware from an 8 MB IDF table (section 8); from layout A, and 8 MB: **only simulated** |
+| Table must be layout A or one of section 8 | other tables: refused, old firmware starts again |
 | https and the real release server | current bridge: **not tested on hardware** (tests used plain http in the LAN). The first bridge generation did https to github.com with a redirect |
 | Wi-Fi only boards | not tested (test board: Ethernet). After 60 s without a network the bridge opens an access point |
 | Other boards than the tested ESP32 board | not tested |
@@ -171,3 +172,41 @@ firmware image.
 - [ ] A Wi-Fi-only board migrated once (countdown page reachable, access point after 60 s).
 - [ ] `manifest.json` <= 8192 bytes; bridge <= 1 MB; CI green (8 apps, 2 loaders, bridge, host tests).
 - [ ] A release build (no `XZG_RELEASE_BASE` override): no http, no manifest override.
+
+## 8. Upgrading boards that run the previous (two-OTA) IDF layouts
+
+Builds of XZG_esp-idf before the loader layout (up to 2026-12-22) had two app slots and no `loader`, `persist`, `certs`. Their OTA writes an app
+slot only, never the partition table, so they need the same bridge once. Boards with USB: `xzg-<variant>-<tag>-full.bin` is simpler (erases the settings).
+
+| Old build | Table | How |
+|---|---|---|
+| ESP32 4 MB, `partitions.csv` | app0 0x10000, app1 0x1A0000 (first version: 0x150000) | bridge over the network |
+| ESP32 8 MB, `partitions_8mb.csv`, `partitions_8mb_esp32_zb.csv` (also on a 16 MB flash) | app1 0x310000 / 0x3A0000 | bridge over the network |
+| ESP32 4 MB with Zigbee, `partitions_4mb_zb.csv` | one app slot | no OTA possible: USB |
+| ESP32-S3 | `partitions_8mb.csv` | no bridge (ESP32 only): USB |
+
+The new layout is chosen for the real flash size: an 8 MB table on a 16 MB chip becomes the 16 MB layout.
+
+1. Upload the bridge. The old firmware takes the raw file as the request body, not a form:
+   `curl -H "Content-Type: application/octet-stream" -H "Expect:" --data-binary @xzg-bridge-esp32-<tag>.bin http://<ip>/update`
+   (the web page of the old firmware does the same).
+2. The board restarts into the bridge, same address: the page shows the table found, the flash size, the plan and a log. Check that the layout is
+   the one for the chip (`flash 16 MB, layout 16 MB`), otherwise press *Cancel* within the 30 s countdown.
+3. From there as in section 2. Settings stay as they are in NVS, nothing is imported.
+   About 2 minutes in total in a LAN.
+
+A dry run (bridge built without `BRIDGE_REAL_RUN`) shows the same page, downloads and checks all files and starts the old firmware again. It proves
+flash size, Ethernet and release server on the board before anything is changed; recommended for a board that nobody can reach by USB.
+
+| Until | A crash, reset, power cut, or 15 min without network or release |
+|---|---|
+| end of the countdown | the old firmware starts again (rollback of IDF) |
+| last step | the bridge continues by itself |
+| last step (bootloader and table), 0.20 s measured | power cut: USB needed |
+| afterwards | the loader continues |
+
+Safest for a board without USB: have the old firmware run in `app1` before the upload, so that the bridge lands in `app0` and does not have to copy
+itself; on a flash bigger than the old table the old firmware then stays whole until the last step.
+
+Lost: Zigbee data in the old web FS (device list, names). Channel and PAN come from the radio, so the network stays; whether a device
+shows up again without pairing was not tested.

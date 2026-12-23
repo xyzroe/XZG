@@ -23,6 +23,8 @@
 #include "net.h"
 #include "bridge.h"
 #include "loader_logic.h"
+#include "freertos/semphr.h"
+#include "soc/gpio_reg.h"
 
 #ifdef CONFIG_BRIDGE_DRY_RUN
 #define DRY 1
@@ -40,7 +42,7 @@ static bool payload_load(const xzg_layout_t *lay, uint8_t **tbl, uint8_t **bl, s
     const xzg_layout_t *l = NULL;
     *tbl = payload_table(lay->flash_mb, &tl);
     *bl = payload_bootloader(lay->flash_mb, bl_len);
-    if (*tbl && *bl && tl == FP_TABLE_LEN && fw_table_check(*tbl, &l) == FP_TABLE_TARGET && l->flash_mb == lay->flash_mb &&
+    if (*tbl && *bl && tl == FP_TABLE_LEN && fw_table_check(*tbl, &l, NULL) == FP_TABLE_TARGET && l->flash_mb == lay->flash_mb &&
         fw_bootloader_check(*bl, *bl_len, lay->flash_mb) == ESP_OK) return true;
     free(*tbl); free(*bl); *tbl = *bl = NULL;
     return false;
@@ -59,6 +61,56 @@ static void msg(const char *fmt, ...)
     vsnprintf(g_br.msg, sizeof g_br.msg, fmt, ap);
     va_end(ap);
     printf("bridge: %s\n", g_br.msg);
+    char l[sizeof g_br.msg + 16];
+    size_t n = snprintf(l, sizeof l, "%lu s: %s\n", (unsigned long)(esp_log_timestamp() / 1000), g_br.msg), o = strlen(g_br.log);
+    while (o + n >= sizeof g_br.log) {   /* drop the oldest line; the page may read a line twice, never beyond the end */
+        char *e = strchr(g_br.log, '\n');
+        size_t k = e ? (size_t)(e + 1 - g_br.log) : o;
+        memmove(g_br.log, g_br.log + k, o - k + 1);
+        o -= k;
+    }
+    memcpy(g_br.log + o, l, n + 1);
+}
+
+/* ---- deadline: nobody may be near the board. Before the point of no return the old firmware is started again when the
+   bridge gets nowhere (no network, no release, something hangs); behind it the bridge starts itself again and continues. */
+#define DL_BEFORE_S 900
+#define DL_AFTER_S  1800
+static volatile int s_dl;             /* seconds left, 0 = off */
+static volatile bool s_dl_past;
+static SemaphoreHandle_t s_dl_mx;     /* taken for ever once the deadline has struck: the main task cannot commit any more */
+
+static bool boot_old(void)            /* the other slot of the old table; IDF verifies the image before it selects it */
+{
+    const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
+    esp_err_t e = p && p != esp_ota_get_running_partition() ? esp_ota_set_boot_partition(p) : ESP_ERR_NOT_FOUND;
+    printf("bridge: selecting the old firmware: 0x%x\n", e);
+    return e == ESP_OK;
+}
+
+static void dl_task(void *a)
+{
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        xSemaphoreTake(s_dl_mx, portMAX_DELAY);
+        if (s_dl && !--s_dl) {
+            printf("bridge: deadline, %s\n", s_dl_past ? "starting again" : "back to the old firmware");
+            if (!s_dl_past) boot_old();
+            esp_restart();
+        }
+        xSemaphoreGive(s_dl_mx);
+    }
+}
+
+static void deadline(int secs, bool past)
+{
+    if (!s_dl_mx) {
+        s_dl_mx = xSemaphoreCreateMutex();
+        xTaskCreate(dl_task, "deadline", 6144, NULL, 10, NULL);
+    }
+    xSemaphoreTake(s_dl_mx, portMAX_DELAY);
+    s_dl = secs; s_dl_past = past;
+    xSemaphoreGive(s_dl_mx);
 }
 
 /* ---- settings import: legacy namespaces stay intact; IDF blobs go to "storage" (same format as main/config.c) ---- */
@@ -97,7 +149,7 @@ static cJSON *load_blob(nvs_handle_t h, const char *key)
     return j;
 }
 
-/* restarted after the point of no return: the settings are in "storage" already, the legacy ones may be erased */
+/* the settings are in "storage" already: restarted after the point of no return, or the old firmware is an IDF one */
 static void load_storage(void)
 {
     nvs_handle_t h;
@@ -106,7 +158,7 @@ static void load_storage(void)
         s_hw = load_blob(h, LEGACY_NS_HW);
         nvs_close(h);
     }
-    printf("bridge: import skipped (already migrated)\n");
+    msg("settings: network %s, board %s", s_net ? "found" : "not set (defaults)", s_hw ? "found" : "NOT FOUND (no Ethernet)");
 }
 
 int br_core_legacy_settings(void) { return legacy_settings_present(); }
@@ -200,8 +252,8 @@ static bool check_release(void)
         return false;
     }
     strlcpy(g_br.version, s_r.version, sizeof g_br.version);
-    snprintf(g_br.plan, sizeof g_br.plan, "flash %lu MB, layout %u MB; bridge at 0x%lx (%lu B)%s; loader %lu B -> 0x%lx",
-             (unsigned long)(s_c.phys >> 20), s_c.lay->flash_mb, (unsigned long)s_c.slot, (unsigned long)s_c.bridge_size,
+    snprintf(g_br.plan, sizeof g_br.plan, "%s; flash %lu MB, layout %u MB; bridge at 0x%lx (%lu B)%s; loader %lu B -> 0x%lx",
+             s_c.src ? s_c.src->name : "new table", (unsigned long)(s_c.phys >> 20), s_c.lay->flash_mb, (unsigned long)s_c.slot, (unsigned long)s_c.bridge_size,
              s_c.plan.self_copy ? ", is copied to app0 first" : "", (unsigned long)s_r.loader.size, (unsigned long)s_c.lay->loader_off);
     printf("bridge: plan: %s\n", g_br.plan);
     if (!file_url(&s_r.app, s_app_url, sizeof s_app_url, s_err, sizeof s_err) || !file_url(&s_r.fs, s_fs_url, sizeof s_fs_url, s_err, sizeof s_err)) return false;
@@ -261,13 +313,8 @@ static void terminal(void)
 {
     g_br.st = s_sm.st;
     g_br.countdown = -1;
-    if (br_sm_action(&s_sm) == BR_ACT_BOOT_LEGACY) {
-        /* the other slot of whatever table is installed; IDF verifies the image before it selects it */
-        const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
-        esp_err_t e = p ? esp_ota_set_boot_partition(p) : ESP_ERR_NOT_FOUND;
-        printf("bridge: %s: booting the old firmware: 0x%x\n", br_sm_name(s_sm.st), e);
-        if (e == ESP_OK) { vTaskDelay(pdMS_TO_TICKS(3000)); esp_restart(); }
-    }
+    deadline(0, false);
+    if (br_sm_action(&s_sm) == BR_ACT_BOOT_LEGACY && boot_old()) { vTaskDelay(pdMS_TO_TICKS(3000)); esp_restart(); }
     printf("bridge: %s; waiting on the status page\n", br_sm_name(s_sm.st));
     wait_retry(0);
     esp_restart();
@@ -284,6 +331,7 @@ static void finish(void)
 {
     uint8_t *t, *b; size_t bl_len;
     s_sm.st = g_br.st = BR_FINISH;
+    deadline(0, true);               /* nothing may restart the chip from here on */
     warn_uart();
     net_radio(false);                /* no current peaks while bootloader and table are written */
     vTaskDelay(pdMS_TO_TICKS(300));
@@ -333,6 +381,8 @@ void app_main(void)
         step(BR_EV_FAIL);
     }
 
+    msg("bridge %s%s, reset reason %d, strapping 0x%lx", esp_app_get_description()->version, DRY ? " (dry run)" : "", (int)esp_reset_reason(),
+        (unsigned long)REG_READ(GPIO_STRAP_REG));
     for (int i = 0; i < 2; i++) {   /* as the old firmware left it: seq and state (0 new, 1 pending, 2 valid, ffffffff undefined) */
         uint32_t e[8] = {0};
         esp_flash_read(NULL, e, FP_OTADATA_ADDR + i * FP_SECTOR, sizeof e);
@@ -353,22 +403,26 @@ void app_main(void)
         printf("bridge: resuming after the point of no return: no countdown\n");
         s_sm.resumed = 1;
         legacy_gone();
+        deadline(DL_AFTER_S, true);
         if (s_c.next == FP_DO_SELFCOPY) self_copy();
         if (s_c.next == FP_DO_FINISH) finish();
     } else {
         if (err == ESP_OK && s_c.next == FP_DO_REFUSE) err = ESP_ERR_NOT_SUPPORTED;
-        if (err == ESP_OK) err = DRY ? fw_otadata_select(s_c.slot == FP_LEG_APP1, FP_OTA_IMG_VALID) : br_core_prechecked(&s_c);
-        if (err != ESP_OK) msg("this board cannot be migrated (0x%x): nothing changed", err);
+        if (err == ESP_OK) err = DRY ? ESP_OK : br_core_prechecked(&s_c);
+        if (err == ESP_OK) deadline(DL_BEFORE_S, false);
+        else msg("this board cannot be migrated (0x%x): nothing changed", err);
     }
     step(err == ESP_OK ? BR_EV_OK : BR_EV_FAIL);
 
     /* IMPORT */
-    if (past) load_storage();
-    step(past || do_import() ? BR_EV_OK : BR_EV_FAIL);
+    bool have = past || (s_c.src && s_c.src->idf);
+    if (have) load_storage();
+    step(have || do_import() ? BR_EV_OK : BR_EV_FAIL);
 
     /* NET (+ status page) */
     net_up();
     while (!net_wait_ip(10000)) step(g_br.cancel ? BR_EV_CANCEL : BR_EV_FAIL);
+    { char d[48]; net_describe(d, sizeof d); msg("network: %s, PHY %s", d, net_phy()); }
     step(BR_EV_OK);
 
     /* CHECK */
@@ -399,7 +453,8 @@ void app_main(void)
         g_br.countdown = -1;
         if (g_br.cancel) step(BR_EV_CANCEL);
         s_sm.self_copy = s_c.plan.self_copy;
-        if (!DRY && (err = br_core_commit()) != ESP_OK) { msg("NVS write failed (0x%x): nothing changed", err); step(BR_EV_FAIL); }
+        deadline(DRY ? DL_BEFORE_S : DL_AFTER_S, !DRY);   /* does not return if the old firmware was selected just now */
+        if (!DRY && (err = br_core_commit(&s_c)) != ESP_OK) { msg("otadata or NVS write failed (0x%x): nothing changed", err); step(BR_EV_FAIL); }
         step(BR_EV_OK);
         printf("bridge: POINT OF NO RETURN passed%s\n", DRY ? " (dry run)" : "");
     }

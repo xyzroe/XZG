@@ -1,4 +1,4 @@
-// Pure migration logic (host-testable, no ESP headers): legacy layout A -> loader layout for 4, 8 or 16 MB flash.
+// Pure migration logic (host-testable, no ESP headers): legacy layout A or an older IDF table -> loader layout for 4, 8 or 16 MB flash.
 // Steps, order and power-loss table: tools/bridge/README.md.
 #pragma once
 #include <stddef.h>
@@ -11,13 +11,21 @@
 #define FP_TABLE_ADDR    XZG_PTABLE_OFF
 #define FP_TABLE_LEN     0xC00u
 #define FP_OTADATA_ADDR  XZG_OTADATA_OFF      /* same in both layouts: 2 sectors */
-#define FP_LEG_APP0      0x10000u             /* also the new app0 */
-#define FP_LEG_APP1      0x150000u
-#define FP_LEG_SLOT_SIZE 0x140000u
-#define FP_LEG_END       0x400000u            /* table A always describes 4 MB */
-#define FP_JOURNAL       0x3F0000u            /* 2 sectors of the legacy coredump; in no range the bridge writes, on any flash size */
+#define FP_APP0          0x10000u             /* the same in every old table and in the new ones */
 #define FP_JOURNAL_LEN   (2 * FP_SECTOR)
-#define FP_BRIDGE_MAX    0x100000u            /* size gate of the image (legacy slot: 0x140000) */
+#define FP_BRIDGE_MAX    0x100000u            /* size gate of the image (smallest old slot: 0x140000) */
+
+/* ---- tables the bridge can migrate from; nvs, otadata and app0 are at the same place in all of them ---- */
+typedef struct {
+    const char *name;
+    uint8_t mb;                 /* flash size the table describes: everything above it was never used */
+    uint8_t idf;                /* XZG_esp-idf: settings are in NVS `storage` already, nothing to import or to erase */
+    uint32_t slot_size, app1;   /* app1 = 0: only one slot */
+    uint32_t fs_off, fs_size, dump_off, dump_size;
+    uint32_t journal;           /* 2 sectors in the old coredump, FP_JOURNAL_LEN; in no range the bridge writes and in no app slot */
+} fp_src_t;
+#define FP_SRC_N 6
+extern const fp_src_t FP_SRCS[FP_SRC_N];      /* [0] = layout A */
 
 enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_OVERLAP = -4 };
 
@@ -51,19 +59,20 @@ struct fp_plan {
     uint32_t bridge_extent;      /* image size rounded up to 4 KB */
     struct fp_range w[FP_R_N];   /* written before the finisher: loader and certs filled, the rest blanked */
 };
-/* Fails if any range touches the bridge in app0, NVS, otadata, table or journal, or leaves the flash. */
-int fp_make_plan(uint32_t slot, uint32_t bridge_size, const xzg_layout_t *lay, uint32_t loader_size, struct fp_plan *p);
+/* Fails if any range touches the bridge in app0, NVS, otadata, table or journal, or leaves the flash, and if the flash is
+   smaller than the old table says. */
+int fp_make_plan(const fp_src_t *src, uint32_t slot, uint32_t bridge_size, const xzg_layout_t *lay, uint32_t loader_size, struct fp_plan *p);
 
 /* ---- partition table ---- */
-enum fp_table_kind { FP_TABLE_UNKNOWN = 0, FP_TABLE_LEGACY_A, FP_TABLE_TARGET };
-/* FP_TABLE_LEN bytes from 0x8000: type, subtype, offset, size of every entry (labels too for the new tables) and the 0xEBEB
-   entry behind them; the MD5 itself is checked by the ESP side. lay: layout of a TARGET table, else NULL. */
-enum fp_table_kind fp_table_classify(const uint8_t *tbl, size_t len, const xzg_layout_t **lay, int *entries);
+enum fp_table_kind { FP_TABLE_UNKNOWN = 0, FP_TABLE_OLD, FP_TABLE_TARGET };
+/* FP_TABLE_LEN bytes from 0x8000: type, subtype, offset, size of every entry (labels too, except for layout A) and the
+   0xEBEB entry behind them; the MD5 itself is checked by the ESP side. lay: layout of a TARGET table, else NULL; src: the OLD one, else NULL. */
+enum fp_table_kind fp_table_classify(const uint8_t *tbl, size_t len, const xzg_layout_t **lay, const fp_src_t **src, int *entries);
 
 /* ---- what to do after a start ---- */
 struct fp_observed {
     enum fp_table_kind table;
-    uint32_t running_slot;
+    uint32_t running_slot, app1; /* app1: of the old table, 0 = none */
     uint32_t j_state, j_slot;    /* last journal record */
     uint8_t marker;              /* NVS: point of no return was passed */
     uint8_t legacy;              /* old settings and a complete old firmware are there: nothing was lost yet, or somebody
@@ -93,7 +102,7 @@ int fp_journal_scan(const uint8_t *sector, struct fp_jrec *last);
 #define FP_OTA_IMG_VALID  0x2u
 uint32_t fp_crc32_le(uint32_t crc, const uint8_t *buf, size_t len);   /* same algorithm as esp_rom_crc32_le */
 int fp_ota_entry_valid(const uint8_t e[FP_OTA_ENTRY_SIZE], uint32_t *seq);
-/* Entry that selects legacy slot 0/1 with `state`, to be written to sector *idx (the inactive one, like IDF: the other keeps
+/* Entry that selects old slot 0/1 with `state`, to be written to sector *idx (the inactive one, like IDF: the other keeps
    the previous selection). Returns 1 = write it, 0 = the slot is selected already, FP_E_SLOT. */
 int fp_ota_build(const uint8_t c0[FP_OTA_ENTRY_SIZE], const uint8_t c1[FP_OTA_ENTRY_SIZE], int slot, uint32_t state,
                  uint8_t out[FP_OTA_ENTRY_SIZE], int *idx);

@@ -18,6 +18,10 @@
 #else
 #define NET_W5500 0
 #include "esp_eth_phy_lan87xx.h"
+#include "esp_eth_phy_ip101.h"
+#include "esp_eth_phy_rtl8201.h"
+#include "esp_eth_phy_dp83848.h"
+#include "esp_eth_phy_ksz80xx.h"
 #endif
 #include "sdkconfig.h"
 #include "esp_timer.h"
@@ -36,7 +40,7 @@ static EventGroupHandle_t s_ev;
 static esp_netif_t *s_eth_if, *s_sta_if, *s_ap_if;
 static esp_timer_handle_t s_ap_timer;
 static bool s_wifi_on;
-static char s_desc[48] = "-";
+static char s_desc[48] = "-", s_phy[12] = "-";
 
 struct ipcfg { bool dhcp; esp_netif_ip_info_t ip; esp_ip4_addr_t dns1, dns2; };
 
@@ -166,8 +170,16 @@ static esp_eth_handle_t eth_driver(const cJSON *e, const char *phyn)
     pc.phy_addr = num(e, "addr", -1) < 0 ? ESP_ETH_PHY_ADDR_AUTO : num(e, "addr", 0);
     pc.reset_gpio_num = num(e, "pwr", -1);
     esp_eth_mac_t *mac = esp_eth_mac_new_esp32(&emac, &mc);
-    /* LAN8720 driver; every other PHY via the IEEE 802.3 generic driver (link/speed only, enough here) */
-    esp_eth_phy_t *phy = !strcmp(phyn, "LAN8720") ? esp_eth_phy_new_lan87xx(&pc) : esp_eth_phy_new_generic(&pc);
+    /* Same drivers as the app (main/eth.c), not the generic one: that has no pause after the reset / power pin goes high. With
+       a pin that switches the power of the PHY (T-ETH-Lite: RTL8201, GPIO12) the PHY would not answer yet. */
+    esp_eth_phy_t *phy = !strcmp(phyn, "LAN8720") ? esp_eth_phy_new_lan87xx(&pc) : !strcmp(phyn, "IP101") ? esp_eth_phy_new_ip101(&pc) :
+                         !strcmp(phyn, "RTL8201") ? esp_eth_phy_new_rtl8201(&pc) : !strcmp(phyn, "DP83848") ? esp_eth_phy_new_dp83848(&pc) :
+                         !strncmp(phyn, "KSZ80", 5) ? esp_eth_phy_new_ksz80xx(&pc) : NULL;
+    if (!phy) {
+        pc.hw_reset_assert_time_us = 10000;
+        pc.post_hw_reset_delay_ms = 300;
+        phy = esp_eth_phy_new_generic(&pc);
+    }
 #endif
     esp_eth_handle_t h = NULL;
     esp_eth_config_t cfg = ETH_DEFAULT_CONFIG(mac, phy);
@@ -189,12 +201,14 @@ static void eth_start(const cJSON *hw)
     const cJSON *e = cJSON_GetObjectItem(hw, "eth"), *p = cJSON_GetObjectItem(e, "phy");
     const char *phyn = cJSON_IsString(p) ? p->valuestring : "LAN8720";
     if (!cJSON_IsObject(e)) return;
-    esp_eth_handle_t h = eth_driver(e, phyn);
+    esp_eth_handle_t h = NULL;
+    for (int i = 0; i < 3 && !(h = eth_driver(e, phyn)); i++) vTaskDelay(pdMS_TO_TICKS(500));   /* the PHY did not answer */
     if (!h) { printf("bridge: ETH install failed (phy %s)\n", phyn); return; }
     esp_netif_config_t nc = ESP_NETIF_DEFAULT_ETH();
     s_eth_if = esp_netif_new(&nc);
     esp_netif_attach(s_eth_if, esp_eth_new_netif_glue(h));
     apply_ip(s_eth_if, &s_eth_ip);
+    strlcpy(s_phy, phyn, sizeof s_phy);
     esp_eth_start(h);
     printf("bridge: ETH started (%s, %s)\n", phyn, s_eth_ip.dhcp ? "dhcp" : "static");
 }
@@ -264,3 +278,5 @@ bool net_wait_time(uint32_t ms)
 }
 
 void net_describe(char *out, int len) { strlcpy(out, s_desc, len); }
+
+const char *net_phy(void) { return s_phy; }

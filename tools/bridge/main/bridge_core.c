@@ -135,19 +135,22 @@ esp_err_t br_core_start(struct br_core *c)
     c->table = fw_table_read(&tl);
     if (fw_running(&running, &c->bridge_size) != ESP_OK || fw_journal_read(&c->j) != ESP_OK) return ESP_FAIL;
     c->slot = running;
-    struct fp_observed o = {.table = c->table, .running_slot = running, .j_state = c->j.state, .j_slot = c->j.slot, .marker = marker()};
+    if (c->table == FP_TABLE_OLD) c->src = fw_src();
+    struct fp_observed o = {.table = c->table, .running_slot = running, .app1 = c->src ? c->src->app1 : 0, .j_state = c->j.state, .j_slot = c->j.slot, .marker = marker()};
     c->next = fp_next(&o);
     if (c->next == FP_DO_REFUSE) return ESP_OK;
-    if (c->next != FP_DO_FRESH && c->table == FP_TABLE_LEGACY_A && br_core_legacy_settings()) {
-        /* with the 4 MB layout the loader overwrites the end of app1 first, so an image that ends before it proves nothing */
+    if (c->next != FP_DO_FRESH && c->src && (c->src->idf || br_core_legacy_settings())) {
+        /* new areas inside the old table: the loader overwrites the end of app1 first, so an image that ends before it proves nothing */
         const xzg_layout_t *jl = fp_layout_mb(c->j.flash_mb);
-        uint32_t min_end = running == FP_LEG_APP0 && (!jl || jl->flash_mb == 4) ? XZG_LAYOUTS[0].loader_off : 0;
+        if (!jl) jl = fp_layout_mb(c->src->mb);
+        uint32_t min_end = running == FP_APP0 && jl->flash_mb <= c->src->mb ? jl->loader_off : 0;
         o.legacy = fw_other_app(running, c->bridge_size, min_end);
         c->next = fp_next(&o);
     }
     bool past = c->next != FP_DO_FRESH;
     uint32_t mb = tl ? tl->flash_mb : past && fp_layout_mb(c->j.flash_mb) ? c->j.flash_mb : 0;
     c->lay = fw_layout(mb, &c->phys);
+    if (c->src && c->lay->flash_mb < c->src->mb) { c->next = FP_DO_REFUSE; return ESP_OK; }   /* id unreadable or chip smaller than the old table */
     if (past && !tl) c->slot = c->j.slot;
     if (c->next == FP_DO_STAGE) {
         o.ready = ready(c);
@@ -199,11 +202,10 @@ static esp_err_t forget(void)
 
 esp_err_t br_core_prechecked(struct br_core *c)
 {
-    esp_err_t e = fw_otadata_select(c->slot == FP_LEG_APP1, FP_OTA_IMG_VALID);
-    if (e != ESP_OK) return e;
-    if (c->lay->flash_mb > 4 && fw_probe_high(c->lay) != ESP_OK) {   /* the id promises more than the chip can do */
-        printf("bridge: flash above 4 MB is not usable, using the 4 MB layout\n");
-        c->lay = fp_layout_mb(4);
+    esp_err_t e;
+    if (fw_probe_high(c->lay) != ESP_OK) {   /* the id promises more than the chip can do */
+        printf("bridge: flash above %u MB is not usable, using the %u MB layout\n", c->src->mb, c->src->mb);
+        c->lay = fp_layout_mb(c->src->mb);
     }
     if ((e = journal(c, FP_ST_PRECHECKED)) != ESP_OK) return e;      /* first the journal: without it the marker means nothing */
     return forget();
@@ -222,13 +224,14 @@ esp_err_t br_core_retry(struct br_core *c)
 
 int br_core_plan(struct br_core *c, const struct br_release *r)
 {
-    return fp_make_plan(c->slot, c->bridge_size, c->lay, r->loader.size, &c->plan);
+    return fp_make_plan(c->src ? c->src : fw_src(), c->slot, c->bridge_size, c->lay, r->loader.size, &c->plan);
 }
 
-esp_err_t br_core_commit(void)
+esp_err_t br_core_commit(struct br_core *c)
 {
     nvs_handle_t h;
-    esp_err_t e = nvs_open("storage", NVS_READWRITE, &h);
+    esp_err_t e = fw_otadata_select(c->slot != FP_APP0, FP_OTA_IMG_VALID);
+    if (e == ESP_OK) e = nvs_open("storage", NVS_READWRITE, &h);
     if (e != ESP_OK) return e;
     e = nvs_set_u32(h, "migrated", 1);
     if (e == ESP_OK) e = nvs_commit(h);
@@ -288,14 +291,14 @@ esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const cha
 {
     esp_err_t e = ESP_ERR_INVALID_STATE;
     const xzg_layout_t *l = c->lay;
-    bool legacy = c->table == FP_TABLE_LEGACY_A;
+    bool old = c->table == FP_TABLE_OLD;
     uint32_t running = 0, n;
     err[0] = 0;
     if (br_core_plan(c, r) != FP_OK) BAD("no plan for this image");
-    if (fw_running(&running, &n) != ESP_OK || running != FP_LEG_APP0) BAD("the bridge does not run from app0");
+    if (fw_running(&running, &n) != ESP_OK || running != FP_APP0) BAD("the bridge does not run from app0");
     /* the bridge must be what starts until everything is in place (also when a damaged loader let us in here) */
     if ((e = fw_otadata_select(0, FP_OTA_IMG_VALID)) != ESP_OK) BAD("otadata write 0x%x", e);
-    if (legacy && c->j.state != FP_ST_ARMED && c->j.state != FP_ST_BOOTLOADER && (e = journal(c, FP_ST_STAGING)) != ESP_OK) BAD("journal write 0x%x", e);
+    if (old && c->j.state != FP_ST_ARMED && c->j.state != FP_ST_BOOTLOADER && (e = journal(c, FP_ST_STAGING)) != ESP_OK) BAD("journal write 0x%x", e);
 
     if (!fw_sha_is(l->loader_off, r->loader.size, r->loader.sha) &&
         (e = get(ctx, &r->loader, BR_PROJECT_LDR, l->loader_off, err, errlen)) != ESP_OK) return e;
@@ -305,7 +308,7 @@ esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const cha
     if (e != ESP_OK || n != r->loader.size) BAD("%s: not a complete firmware image (0x%x)", r->loader.file, e);
     e = ESP_ERR_INVALID_CRC;
     if (!certs_ok(l->certs_off)) BAD("the certificates of this release are not valid");
-    if (legacy)
+    if (old)
         for (int i = FP_R_PERSIST; i < FP_R_N; i++)
             if ((e = fw_make_blank(c->plan.w[i].addr, c->plan.w[i].len)) != ESP_OK) BAD("erase at 0x%lx failed", (unsigned long)c->plan.w[i].addr);
 
@@ -317,7 +320,7 @@ esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const cha
         nvs_close(h);
     }
     if (e != ESP_OK) BAD("NVS write 0x%x", e);
-    if (br_core_erase_legacy()) printf("bridge: old settings could not be erased (harmless)\n");   /* also makes room in NVS */
+    if (!(c->src && c->src->idf) && br_core_erase_legacy()) printf("bridge: old settings could not be erased (harmless)\n");   /* also makes room in NVS */
     if ((e = cmd_write(r, app_url, fs_url)) != ESP_OK) BAD("loader command 0x%x", e);
     e = ESP_ERR_INVALID_CRC;
     if (!ready(c)) BAD("verification failed");
@@ -329,7 +332,7 @@ enum fw_fin br_core_finish(struct br_core *c, const uint8_t *table, const uint8_
     if (!ready(c)) return FW_FIN_REFUSED;
     uint8_t n = c->table == FP_TABLE_TARGET ? fin_count() + 1 : 0;
     if (cmd_pending() != ESP_OK || fin_set(n) != ESP_OK) return FW_FIN_REFUSED;
-    if (c->table == FP_TABLE_LEGACY_A && c->j.state != FP_ST_BOOTLOADER && journal(c, FP_ST_ARMED) != ESP_OK) return FW_FIN_REFUSED;
+    if (c->table == FP_TABLE_OLD && c->j.state != FP_ST_BOOTLOADER && journal(c, FP_ST_ARMED) != ESP_OK) return FW_FIN_REFUSED;
     const struct fp_jrec r = {.slot = c->slot, .bridge_size = c->bridge_size, .flash_mb = c->lay->flash_mb};
     return fw_finish(c->lay, &r, table, bl, bl_len);
 }

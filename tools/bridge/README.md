@@ -1,13 +1,32 @@
 # XZG migration bridge
 
-Moves an ESP32 with the old XZG firmware (Arduino, **layout A**) to the new flash layout (docs/PARTITIONS.md) over the network. It is
-uploaded through the update page of the old firmware, installs the permanent loader, and the loader installs the app and the web files.
+Moves an ESP32 with the old XZG firmware (Arduino, **layout A**) or with an XZG_esp-idf build that still has an older partition table to
+the new flash layout (docs/PARTITIONS.md) over the network. It is uploaded through the update page of the old firmware, installs the permanent loader, and the loader installs the app and the web files.
 ESP32 only. The same project with `XZG_PROFILE=loader` is the loader itself: docs/LOADER.md.
 User and tester view (flow, settings mapping, limits, release checklist): docs/MIGRATION_FROM_LEGACY_XZG.md. Hardware results
 of all parts: docs/TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md.
 
 Layout A: nvs 0x9000/0x5000, otadata 0xE000, app0 0x10000/0x140000, app1 0x150000/0x140000, spiffs 0x290000/0x160000, coredump
-0x3F0000/0x10000. Releases 20240914 and 20261115 have exactly this table; any other table is refused and the old firmware starts again.
+0x3F0000/0x10000. Releases 20240914 and 20261115 have exactly this table.
+
+Older IDF tables (`FP_SRCS` in `main/flash_plan.c`; every entry with type, offset, size and label has to match). nvs, otadata and app0 are
+at the same place in all of them. Any other table is refused and the old firmware starts again.
+
+| Table (git history) | app0 size | app1 | littlefs | coredump | Journal | Target |
+|---|---|---|---|---|---|---|
+| `partitions.csv`, first version | 0x140000 | 0x150000 | 0x290000 | 0x3E0000 | 0x3F0000 | 4, 8, 16 MB |
+| `partitions.csv` | 0x190000 | 0x1A0000 | 0x330000 | 0x3E0000 | 0x3F0000 | 4, 8, 16 MB |
+| `partitions_4mb_zb.csv` (one slot: the bridge only over USB) | 0x320000 | - | 0x330000 | 0x3E0000 | 0x3F0000 | 4, 8, 16 MB |
+| `partitions_8mb.csv` | 0x300000 | 0x310000 | 0x610000 | 0x7E0000 | 0x7F0000 | 8, 16 MB |
+| `partitions_8mb_esp32_zb.csv` | 0x390000 | 0x3A0000 | 0x730000 | 0x7E0000 | 0x7F0000 | 8, 16 MB |
+
+Differences to layout A:
+- The settings are in NVS `storage` in the new format already: no import, nothing erased.
+- On a flash bigger than the old table everything new lies above it. With the bridge in app0 the old firmware in app1 stays whole until the
+  last step; a restart then begins again with the countdown instead of going on.
+- A table for 8 MB on a chip whose id says less, or cannot be read: refused.
+- Zigbee data of the old firmware was in its web FS and is not carried over (`persist` starts blank): the coordinator adopts the network that is
+  stored in the radio, the device list is empty.
 
 ## Files
 | File | Content |
@@ -36,19 +55,26 @@ Such a **test build** also accepts plain http and another manifest at run time: 
 | Step | Writes | Power cut |
 |---|---|---|
 | 1 Start: table, journal, NVS and flash content decide what is next | nothing | - |
-| 2 Fresh start: otadata -> bridge; above 4 MB: test write at both ends of the new area | otadata, journal | old firmware intact, starts again |
+| 2 Fresh start; new area above the old table: test write at both ends of it | journal | old firmware intact; it or the bridge starts, see Rollback |
 | 3 Import of the settings, network, status page | NVS `storage` | same |
 | 4 Check: manifest, sizes, all four files on the server, embedded payload | nothing | same |
-| 5 Countdown 30 s, the last chance to cancel; then marker `storage/migrated` = **point of no return** | NVS | same |
+| 5 Countdown 30 s, the last chance to cancel; then otadata -> bridge and marker `storage/migrated` = **point of no return** | otadata, NVS | same |
 | 6 Only if the bridge is in app1: copy to app0, otadata -> app0, restart | app0 | repeated |
 | 7 Loader and certs to their final places, SHA-256 of the flash content | new areas | repeated |
 | 8 `persist` blank (the app formats only a blank one), first sectors of `littlefs` and coredump blank | new areas | repeated |
-| 9 Old settings erased, loader command written (op 6: app + web files of the same release) | NVS | repeated |
+| 9 Old settings erased (layout A), loader command written (op 6: app + web files of the same release) | NVS | repeated |
 | 10 Everything of 7-9 verified again | journal | repeated |
-| 11 Finisher: **bootloader**, **table** | 0x1000-0x9000 | **USB needed**, 0.52-0.57 s in total (measured) |
+| 11 Finisher: **bootloader**, **table** | 0x1000-0x9000 | **USB needed**, 0.52-0.57 s in total from an Arduino bootloader, 0.20 s from an IDF one (measured) |
 | 12 otadata blank, reset: the bootloader starts the loader | otadata | bridge or loader starts, both continue |
 | 13 Loader: app + web files (docs/LOADER.md); the app overwrites the bridge | app0, littlefs | loader repeats |
 
+- **Rollback:** an old firmware with the rollback of IDF (XZG_esp-idf, XZG 20261115 after its own update) starts the bridge on trial. The bridge
+  confirms itself only in step 5, so a crash or reset before it brings the old firmware back. Other old firmware: the bridge starts again.
+- **Deadline:** no network, no release or a hang for 15 minutes before step 5: the old firmware is started. After step 5: the bridge restarts itself
+  after 30 minutes and goes on. Off during the last step.
+- The status page has a log with all messages since the start (boards without a serial port).
+- Ethernet uses the same PHY drivers as the app (`net.c`), also in the loader. The generic driver does not wait after the reset pin goes high; where
+  this pin switches the power of the PHY (T-ETH-Lite: RTL8201, GPIO12) the PHY would not answer yet.
 - After step 5 there is no way back: failed downloads are repeated with a fresh manifest, the status page stays.
 - Before step 11 the bridge checks the loader and the embedded bootloader as complete images (segments, checksum, appended SHA-256, chip,
   revision), and switches Wi-Fi off against current peaks.
@@ -59,9 +85,11 @@ Such a **test build** also accepts plain http and another manifest at run time: 
 ### Order of the finisher
 Bootloader first. The new bootloader starts the old table as well. The old one checks the table against the 4 MB in its own header and
 refuses the 8 and 16 MB tables, so with the table first a cut between the two writes would be fatal there.
-Only what differs is written. If three attempts fail, the previous content is written back (three attempts) and the page tells which of
+Only sectors that differ are written: from an IDF bootloader of the same version the first and the last one. If three attempts fail, the previous content is written back (three attempts) and the page tells which of
 the two happened. With the new table in
 place bootloader and table are never written again.
+
+GPIO12 is set low before the reset: it is the strapping pin for the flash voltage and drives the PHY power on some boards.
 
 Caches and interrupts are off, all code is in IRAM, all data in DRAM, only `esp_rom_spiflash_*` is used. The three watchdogs are disabled
 first: one ROM sector erase can take longer than the 300 ms of the interrupt watchdog.
@@ -71,8 +99,8 @@ Size from the flash id (`esp_flash_get_physical_size`), not from the image heade
 Then two checks against chips that hold less than their id says:
 1. read only: neither bootloader, table nor the start of an app may show up again at +4 MB / +8 MB (address wrap-around), otherwise the
    smaller layout is used;
-2. test write at both ends of the new area above 4 MB, before the point of no return and after a mirror check of these sectors. If it
-   fails: 4 MB layout. The space between the two ends is not tested.
+2. test write at both ends of the new area above the old table, before the point of no return and after a mirror check of these sectors. If it
+   fails: layout of the size the old table has. The space between the two ends is not tested.
 
 The chosen layout is kept in the journal, a restart does not decide again.
 
@@ -81,22 +109,23 @@ The chosen layout is kept in the journal, a restart does not decide again.
 | Table | Condition | Next |
 |---|---|---|
 | unknown | | refuse, start the old firmware |
-| A | no marker, or journal before the self-copy or DONE | fresh start with countdown |
-| A | old settings and a complete old firmware in the other slot: nothing is lost yet, or the old firmware was flashed back over USB | fresh start, leftovers of the earlier run are cleared |
-| A | past the point of no return, running from app1 | self-copy (skipped if equal) |
-| A | past it, running from app0 | everything verified: finisher; else step 7 |
+| old | no marker, or journal before the self-copy or DONE | fresh start with countdown |
+| old | old settings (IDF tables: always) and a complete old firmware in the other slot: nothing is lost yet, or the old firmware was flashed back over USB | fresh start, leftovers of the earlier run are cleared |
+| old | past the point of no return, running from app1 | self-copy (skipped if equal) |
+| old | past it, running from app0 | everything verified: finisher; else step 7 |
 | new | (the bridge was started again, e.g. "start the app" on the loader page, or a damaged loader) | verified: step 12; else step 7 without touching `persist` |
 | new | step 12 was done 3 times and the loader never started (it writes `ldr/lproto` at every start) | page: "Try again" downloads the loader again; a newer release is taken by itself |
 
-**Journal:** two sectors from 0x3F0000, used in turn, so a full one is never erased while it holds the state; 32-byte records (magic, state, seq, slot, bridge size, layout, CRC32), the valid one with the highest seq counts. It is in no
-range the bridge writes, on any layout. On 8 and 16 MB it lies inside the new app0, behind any app below 3.9 MB; it is not needed any more by then.
+**Journal:** two sectors in the old coredump (0x3F0000, 8 MB tables 0x7F0000), used in turn, so a full one is never erased while it holds the state; 32-byte records (magic, state, seq, slot, bridge size, layout, CRC32), the valid one with the highest seq counts. It is in no
+range the bridge writes and in no old app slot, on any layout. On a bigger flash it lies inside the new app0, behind any app below 3.9 MB; it is not
+needed any more by then.
 It says only how far the point of no return is behind; what is missing is decided from the flash. Verified means: SHA-256 of the
 loader as noted in NVS `bridge/ldr_*`, a valid certs copy, a complete loader command, blank areas.
 
 ## Tests
     tools/bridge/test/run.sh       # cJSON from ../managed_components after one build, or CJSON_DIR=<.../espressif__cjson/cJSON>
 `test_bridge_flash.c` runs the real `flash_writer.c` and `bridge_core.c` on an emulated chip and cuts the power inside every erase, page
-program and NVS write, then lets a model of the bootloader decide what starts. 4, 8 and 16 MB, bridge in app0 and app1, wrong flash ids,
+program and NVS write, then lets a model of the bootloader decide what starts. All six old tables, 4, 8 and 16 MB, bridge in app0 and app1, wrong flash ids,
 write protection, failing sectors, damaged downloads and images, a loader the bootloader refuses, old firmware flashed back, several cuts in a row, damaged loader afterwards. Checked: a cut is fatal only inside the bootloader
 or table write; nothing outside the planned ranges changes; until the point of no return the old firmware is unchanged; the end state is
 always the same. The bootloader is a model, not the real one.

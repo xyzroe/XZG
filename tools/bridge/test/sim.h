@@ -16,6 +16,7 @@
 #define RTC_NOINIT_ATTR
 #define DRAM_STR(s) s
 #define CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ 160
+#define REG_WRITE(r, v) ((void)0)   // GPIO12 low
 #define esp_cpu_get_cycle_count() 0u
 static inline void sim_print(const char *f, uint32_t a, uint32_t b, uint32_t c) { (void)f; (void)a; (void)b; (void)c; }
 #define esp_rom_printf sim_print

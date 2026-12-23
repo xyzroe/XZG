@@ -22,22 +22,34 @@ const xzg_layout_t *fp_layout_pick(uint32_t phys, int alias4, int alias8)
 
 static int hit(uint32_t a, uint32_t n, uint32_t b, uint32_t m) { return a < b + m && b < a + n; }
 
-int fp_make_plan(uint32_t slot, uint32_t bridge_size, const xzg_layout_t *lay, uint32_t loader_size, struct fp_plan *p)
+/* The journal lies in the old coredump: behind the first sector (blanked) of the new coredump on the same flash size, and
+   inside the new app0, far behind any app, on a bigger one. */
+const fp_src_t FP_SRCS[FP_SRC_N] = {
+    /* name                      MB idf slot      app1      fs        size      coredump  size     journal */
+    {"XZG (Arduino), layout A",  4, 0, 0x140000, 0x150000, 0x290000, 0x160000, 0x3F0000, 0x10000, 0x3F0000},
+    {"IDF 4 MB, first table",    4, 1, 0x140000, 0x150000, 0x290000, 0x150000, 0x3E0000, 0x20000, 0x3F0000},
+    {"IDF 4 MB, two slots",      4, 1, 0x190000, 0x1A0000, 0x330000, 0xB0000,  0x3E0000, 0x20000, 0x3F0000},
+    {"IDF 4 MB, one slot (zb4mb)", 4, 1, 0x320000, 0,      0x330000, 0xB0000,  0x3E0000, 0x20000, 0x3F0000},
+    {"IDF 8 MB, two slots",      8, 1, 0x300000, 0x310000, 0x610000, 0x1D0000, 0x7E0000, 0x20000, 0x7F0000},
+    {"IDF 8 MB, two slots (zb8mb)", 8, 1, 0x390000, 0x3A0000, 0x730000, 0xB0000, 0x7E0000, 0x20000, 0x7F0000},
+};
+
+int fp_make_plan(const fp_src_t *src, uint32_t slot, uint32_t bridge_size, const xzg_layout_t *lay, uint32_t loader_size, struct fp_plan *p)
 {
     memset(p, 0, sizeof *p);
-    if (slot != FP_LEG_APP0 && slot != FP_LEG_APP1) return FP_E_SLOT;
-    if (!bridge_size || bridge_size > FP_BRIDGE_MAX || bridge_size > FP_LEG_SLOT_SIZE) return FP_E_BRIDGE;
-    if (!lay || loader_size < FP_SECTOR || loader_size > XZG_LOADER_SIZE) return FP_E_SIZE;
+    if (!src || (slot != FP_APP0 && (!src->app1 || slot != src->app1))) return FP_E_SLOT;
+    if (!bridge_size || bridge_size > FP_BRIDGE_MAX || bridge_size > src->slot_size) return FP_E_BRIDGE;
+    if (!lay || lay->flash_mb < src->mb || loader_size < FP_SECTOR || loader_size > XZG_LOADER_SIZE) return FP_E_SIZE;
     p->lay = lay;
     p->orig_slot = slot;
-    p->self_copy = slot == FP_LEG_APP1;
+    p->self_copy = slot != FP_APP0;
     p->bridge_extent = up(bridge_size);
     p->w[FP_R_LOADER] = (struct fp_range){lay->loader_off, up(loader_size)};
     p->w[FP_R_CERTS] = (struct fp_range){lay->certs_off, XZG_CERTS_SIZE};
     p->w[FP_R_PERSIST] = (struct fp_range){lay->persist_off, lay->persist_size};   /* blank = the app may format it */
     p->w[FP_R_FSHEAD] = (struct fp_range){lay->webfs_off, 2 * FP_SECTOR};          /* no leftover that looks like a web FS */
     p->w[FP_R_DUMPHEAD] = (struct fp_range){lay->coredump_off, FP_SECTOR};         /* ... or like a crash dump */
-    const struct fp_range keep[] = {{0, FP_LEG_APP0}, {FP_LEG_APP0, p->bridge_extent}, {FP_JOURNAL, FP_JOURNAL_LEN}};
+    const struct fp_range keep[] = {{0, FP_APP0}, {FP_APP0, p->bridge_extent}, {src->journal, FP_JOURNAL_LEN}};
     for (int i = 0; i < FP_R_N; i++) {
         if (p->w[i].addr + p->w[i].len > (uint32_t)lay->flash_mb << 20) return FP_E_OVERLAP;
         for (unsigned k = 0; k < sizeof keep / sizeof keep[0]; k++)
@@ -65,14 +77,26 @@ static int tbl_match(const uint8_t *t, size_t len, const struct ent *want, int n
     return 1;
 }
 
-enum fp_table_kind fp_table_classify(const uint8_t *t, size_t len, const xzg_layout_t **lay, int *entries)
+enum fp_table_kind fp_table_classify(const uint8_t *t, size_t len, const xzg_layout_t **lay, const fp_src_t **src, int *entries)
 {
-    static const struct ent A[] = {{1, 2, 0x9000, 0x5000, 0}, {1, 0, 0xE000, 0x2000, 0}, {0, 0x10, FP_LEG_APP0, FP_LEG_SLOT_SIZE, 0},
-        {0, 0x11, FP_LEG_APP1, FP_LEG_SLOT_SIZE, 0}, {1, 0x82, 0x290000, 0x160000, 0}, {1, 3, 0x3F0000, 0x10000, 0}};
-    const int na = sizeof A / sizeof A[0];
     if (lay) *lay = NULL;
-    if (entries) *entries = na;
-    if (tbl_match(t, len, A, na)) return FP_TABLE_LEGACY_A;
+    if (src) *src = NULL;
+    if (entries) *entries = 0;
+    for (int i = 0; i < FP_SRC_N; i++) {
+        const fp_src_t *o = &FP_SRCS[i];
+        #define LBL(s) (o->idf ? s : NULL)
+        struct ent O[6] = {{1, 2, XZG_NVS_OFF, XZG_NVS_SIZE, LBL("nvs")}, {1, 0, XZG_OTADATA_OFF, XZG_OTADATA_SIZE, LBL("otadata")},
+            {0, 0x10, FP_APP0, o->slot_size, LBL("app0")}};
+        int n = 3;
+        if (o->app1) O[n++] = (struct ent){0, 0x11, o->app1, o->slot_size, LBL("app1")};
+        O[n++] = (struct ent){1, o->idf ? 0x83 : 0x82, o->fs_off, o->fs_size, LBL("littlefs")};
+        O[n++] = (struct ent){1, 3, o->dump_off, o->dump_size, LBL("coredump")};
+        #undef LBL
+        if (!tbl_match(t, len, O, n)) continue;
+        if (src) *src = o;
+        if (entries) *entries = n;
+        return FP_TABLE_OLD;
+    }
     for (unsigned i = 0; i < sizeof XZG_LAYOUTS / sizeof XZG_LAYOUTS[0]; i++) {
         const xzg_layout_t *l = &XZG_LAYOUTS[i];
         const struct ent T[] = {{1, 2, XZG_NVS_OFF, XZG_NVS_SIZE, "nvs"}, {1, 0, XZG_OTADATA_OFF, XZG_OTADATA_SIZE, "otadata"},
@@ -93,11 +117,11 @@ enum fp_next fp_next(const struct fp_observed *o)
 {
     if (o->table == FP_TABLE_UNKNOWN) return FP_DO_REFUSE;
     if (o->table == FP_TABLE_TARGET)   /* the journal is not needed here (and may be gone) */
-        return o->running_slot != FP_LEG_APP0 ? FP_DO_REFUSE : o->ready ? FP_DO_FINISH : FP_DO_STAGE;
-    if (o->running_slot != FP_LEG_APP0 && o->running_slot != FP_LEG_APP1) return FP_DO_REFUSE;
-    /* DONE with the legacy table: somebody flashed the old firmware back, a new migration starts */
+        return o->running_slot != FP_APP0 ? FP_DO_REFUSE : o->ready ? FP_DO_FINISH : FP_DO_STAGE;
+    if (o->running_slot != FP_APP0 && (!o->app1 || o->running_slot != o->app1)) return FP_DO_REFUSE;
+    /* DONE with the old table: somebody flashed the old firmware back, a new migration starts */
     if (o->legacy || !o->marker || o->j_state < FP_ST_SELFCOPYING || o->j_state >= FP_ST_DONE) return FP_DO_FRESH;
-    if (o->running_slot == FP_LEG_APP1) return o->j_slot == FP_LEG_APP1 ? FP_DO_SELFCOPY : FP_DO_FRESH;
+    if (o->running_slot != FP_APP0) return o->j_slot == o->app1 ? FP_DO_SELFCOPY : FP_DO_FRESH;
     return o->ready ? FP_DO_FINISH : FP_DO_STAGE;
 }
 

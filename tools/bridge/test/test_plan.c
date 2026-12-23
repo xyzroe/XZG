@@ -25,26 +25,36 @@ static void mk_table(uint8_t *t, const uint32_t (*e)[4], int n)
 static void test_plans(void)
 {
     struct fp_plan p;
-    for (int i = 0; i < N_LAY; i++) {
+    for (int o = 0; o < FP_SRC_N; o++) for (int i = 0; i < N_LAY; i++) {
         const xzg_layout_t *l = &XZG_LAYOUTS[i];
-        for (int s = 0; s < 2; s++) {
-            uint32_t slot = s ? FP_LEG_APP1 : FP_LEG_APP0;
-            for (uint32_t b = 0x1000; b <= FP_BRIDGE_MAX; b += 0xFF1) CHECK(fp_make_plan(slot, b, l, XZG_LOADER_SIZE, &p) == FP_OK);
-            CHECK(fp_make_plan(slot, 0xE3601, l, 680001, &p) == FP_OK && p.bridge_extent == 0xE4000 && p.self_copy == s && p.orig_slot == slot);
+        const fp_src_t *S = &FP_SRCS[o];
+        /* the journal is in the old coredump, in no app slot, and in the way of nothing that is written; the bridge in app1
+           does not reach it */
+        CHECK(S->journal >= S->dump_off && S->journal + FP_JOURNAL_LEN <= S->dump_off + S->dump_size);
+        CHECK(!S->app1 || (S->app1 >= FP_APP0 + FP_BRIDGE_MAX && S->app1 + S->slot_size <= S->fs_off && S->slot_size >= FP_BRIDGE_MAX));
+        if (l->flash_mb < S->mb) { CHECK(fp_make_plan(S, FP_APP0, 0xE0000, l, 700000, &p) == FP_E_SIZE); continue; }
+        if (l->flash_mb > S->mb) CHECK(l->loader_off >= (uint32_t)S->mb << 20);   /* everything new lies above the old table */
+        for (int s = 0; s < (S->app1 ? 2 : 1); s++) {
+            uint32_t slot = s ? S->app1 : FP_APP0;
+            for (uint32_t b = 0x1000; b <= FP_BRIDGE_MAX; b += 0xFF1) CHECK(fp_make_plan(S, slot, b, l, XZG_LOADER_SIZE, &p) == FP_OK);
+            CHECK(fp_make_plan(S, slot, 0xE3601, l, 680001, &p) == FP_OK && p.bridge_extent == 0xE4000 && p.self_copy == s && p.orig_slot == slot);
             CHECK(p.w[FP_R_LOADER].addr == l->loader_off && p.w[FP_R_LOADER].len == 0xA7000);
             CHECK(p.w[FP_R_PERSIST].addr == l->persist_off && p.w[FP_R_PERSIST].len == l->persist_size);
-            CHECK(fp_make_plan(slot, FP_BRIDGE_MAX, l, XZG_LOADER_SIZE, &p) == FP_OK);
-            CHECK(fp_make_plan(slot, FP_BRIDGE_MAX + 1, l, 700000, &p) == FP_E_BRIDGE && fp_make_plan(slot, 0, l, 700000, &p) == FP_E_BRIDGE);
-            CHECK(fp_make_plan(slot, 0xE0000, l, XZG_LOADER_SIZE + 1, &p) == FP_E_SIZE && fp_make_plan(slot, 0xE0000, l, 0, &p) == FP_E_SIZE);
+            CHECK(fp_make_plan(S, slot, FP_BRIDGE_MAX, l, XZG_LOADER_SIZE, &p) == FP_OK);
+            CHECK(fp_make_plan(S, slot, FP_BRIDGE_MAX + 1, l, 700000, &p) == FP_E_BRIDGE && fp_make_plan(S, slot, 0, l, 700000, &p) == FP_E_BRIDGE);
+            CHECK(fp_make_plan(S, slot, 0xE0000, l, XZG_LOADER_SIZE + 1, &p) == FP_E_SIZE && fp_make_plan(S, slot, 0xE0000, l, 0, &p) == FP_E_SIZE);
         }
-        CHECK(fp_make_plan(0x20000, 0xE0000, l, 700000, &p) == FP_E_SLOT);
+        CHECK(fp_make_plan(S, 0x20000, 0xE0000, l, 700000, &p) == FP_E_SLOT);
     }
-    CHECK(fp_make_plan(FP_LEG_APP0, 0xE0000, NULL, 700000, &p) == FP_E_SIZE);
+    const fp_src_t *S = &FP_SRCS[0];
+    CHECK(fp_make_plan(NULL, FP_APP0, 0xE0000, &XZG_LAYOUTS[0], 700000, &p) == FP_E_SLOT);
+    CHECK(fp_make_plan(&FP_SRCS[3], 0, 0xE0000, &XZG_LAYOUTS[0], 700000, &p) == FP_E_SLOT);   /* no app1 */
+    CHECK(fp_make_plan(S, FP_APP0, 0xE0000, NULL, 700000, &p) == FP_E_SIZE);
     /* overlaps are found: loader inside the bridge, area over the journal, area beyond the flash */
     xzg_layout_t x = XZG_LAYOUTS[0];
-    x.loader_off = 0xF0000; CHECK(fp_make_plan(FP_LEG_APP0, 0xE4000, &x, 700000, &p) == FP_E_OVERLAP);
-    x = XZG_LAYOUTS[0]; x.persist_size = 0x110000; CHECK(fp_make_plan(FP_LEG_APP0, 0xE4000, &x, 700000, &p) == FP_E_OVERLAP);
-    x = XZG_LAYOUTS[2]; x.flash_mb = 8; CHECK(fp_make_plan(FP_LEG_APP0, 0xE4000, &x, 700000, &p) == FP_E_OVERLAP);
+    x.loader_off = 0xF0000; CHECK(fp_make_plan(S, FP_APP0, 0xE4000, &x, 700000, &p) == FP_E_OVERLAP);
+    x = XZG_LAYOUTS[0]; x.persist_size = 0x110000; CHECK(fp_make_plan(S, FP_APP0, 0xE4000, &x, 700000, &p) == FP_E_OVERLAP);
+    x = XZG_LAYOUTS[2]; x.flash_mb = 8; CHECK(fp_make_plan(S, FP_APP0, 0xE4000, &x, 700000, &p) == FP_E_OVERLAP);
 }
 
 static void test_layout(void)
@@ -66,16 +76,26 @@ static void test_table(void)
 {
     static const uint32_t A[][4] = {{1, 2, 0x9000, 0x5000}, {1, 0, 0xE000, 0x2000}, {0, 0x10, 0x10000, 0x140000},
         {0, 0x11, 0x150000, 0x140000}, {1, 0x82, 0x290000, 0x160000}, {1, 3, 0x3F0000, 0x10000}};
-    uint8_t t[FP_TABLE_LEN]; const xzg_layout_t *l; int n;
-    mk_table(t, A, 6); CHECK(fp_table_classify(t, sizeof t, &l, &n) == FP_TABLE_LEGACY_A && !l && n == 6);
-    t[0xBFF] = 0; CHECK(fp_table_classify(t, sizeof t, &l, &n) == FP_TABLE_UNKNOWN);
-    mk_table(t, A, 5); CHECK(fp_table_classify(t, sizeof t, NULL, NULL) == FP_TABLE_UNKNOWN);
+    uint8_t t[FP_TABLE_LEN]; const xzg_layout_t *l; const fp_src_t *src; int n;
+    mk_table(t, A, 6); CHECK(fp_table_classify(t, sizeof t, &l, &src, &n) == FP_TABLE_OLD && !l && src == &FP_SRCS[0] && n == 6);
+    t[0xBFF] = 0; CHECK(fp_table_classify(t, sizeof t, &l, &src, &n) == FP_TABLE_UNKNOWN);
+    mk_table(t, A, 5); CHECK(fp_table_classify(t, sizeof t, NULL, NULL, NULL) == FP_TABLE_UNKNOWN);
+    /* tables of the older IDF versions, built by gen_esp32part.py from the CSVs in the git history (fixtures/ptable_*.bin) */
+    static const char *const old[] = {"db56cf4_4mb", "4fa1d3a_4mb", "4fa1d3a_4mb_zb", "4fa1d3a_8mb", "4fa1d3a_8mb_esp32_zb"};
+    for (int i = 0; i < 5; i++) {
+        char p[64];
+        snprintf(p, sizeof p, "fixtures/ptable_%s.bin", old[i]);
+        CHECK(load(p, t) && fp_table_classify(t, sizeof t, &l, &src, &n) == FP_TABLE_OLD && !l && src == &FP_SRCS[i + 1] && n == (i == 2 ? 5 : 6));
+        for (int e = 0; e < n; e++) for (int b = 0; b < 13; b++) {   /* any other value anywhere: unknown */
+            t[e * 32 + b] ^= 1; CHECK(fp_table_classify(t, sizeof t, &l, &src, NULL) == FP_TABLE_UNKNOWN && !src); t[e * 32 + b] ^= 1;
+        }
+    }
     for (int i = 0; i < N_LAY; i++) {   /* the embedded tables, built by IDF from partitions_*mb.csv */
         char p[64];
         snprintf(p, sizeof p, "../payload/partitions_%dmb.bin", XZG_LAYOUTS[i].flash_mb);
-        CHECK(load(p, t) && fp_table_classify(t, sizeof t, &l, &n) == FP_TABLE_TARGET && l->flash_mb == XZG_LAYOUTS[i].flash_mb && n == 8);
-        t[3 * 32 + 8] ^= 1; CHECK(fp_table_classify(t, sizeof t, &l, &n) == FP_TABLE_UNKNOWN); t[3 * 32 + 8] ^= 1;
-        t[4 * 32 + 12] = 'x'; CHECK(fp_table_classify(t, sizeof t, &l, &n) == FP_TABLE_UNKNOWN);   /* label */
+        CHECK(load(p, t) && fp_table_classify(t, sizeof t, &l, &src, &n) == FP_TABLE_TARGET && l->flash_mb == XZG_LAYOUTS[i].flash_mb && n == 8);
+        t[3 * 32 + 8] ^= 1; CHECK(fp_table_classify(t, sizeof t, &l, &src, &n) == FP_TABLE_UNKNOWN); t[3 * 32 + 8] ^= 1;
+        t[4 * 32 + 12] = 'x'; CHECK(fp_table_classify(t, sizeof t, &l, &src, &n) == FP_TABLE_UNKNOWN);   /* label */
     }
 }
 
@@ -83,15 +103,17 @@ static void test_next(void)
 {
     for (uint32_t j = 0; j < FP_ST_COUNT; j++)
         for (int m = 0; m < 2; m++) for (int rdy = 0; rdy < 2; rdy++) for (int js = 0; js < 2; js++) {
-            struct fp_observed o = {FP_TABLE_UNKNOWN, FP_LEG_APP0, j, js ? FP_LEG_APP1 : FP_LEG_APP0, m, 0, rdy};
+            const uint32_t a1 = 0x3A0000;
+            struct fp_observed o = {FP_TABLE_UNKNOWN, FP_APP0, a1, j, js ? a1 : FP_APP0, m, 0, rdy};
             CHECK(fp_next(&o) == FP_DO_REFUSE);
             o.table = FP_TABLE_TARGET;
             CHECK(fp_next(&o) == (rdy ? FP_DO_FINISH : FP_DO_STAGE));
             o.running_slot = 0x230000; CHECK(fp_next(&o) == FP_DO_REFUSE);
-            o.table = FP_TABLE_LEGACY_A; CHECK(fp_next(&o) == FP_DO_REFUSE);
+            o.table = FP_TABLE_OLD; CHECK(fp_next(&o) == FP_DO_REFUSE);
             int mid = m && j >= FP_ST_SELFCOPYING && j < FP_ST_DONE;
-            o.running_slot = FP_LEG_APP0; CHECK(fp_next(&o) == (!mid ? FP_DO_FRESH : rdy ? FP_DO_FINISH : FP_DO_STAGE));
-            o.running_slot = FP_LEG_APP1; CHECK(fp_next(&o) == (mid && js ? FP_DO_SELFCOPY : FP_DO_FRESH));
+            o.running_slot = FP_APP0; CHECK(fp_next(&o) == (!mid ? FP_DO_FRESH : rdy ? FP_DO_FINISH : FP_DO_STAGE));
+            o.running_slot = a1; CHECK(fp_next(&o) == (mid && js ? FP_DO_SELFCOPY : FP_DO_FRESH));
+            o.app1 = 0; CHECK(fp_next(&o) == FP_DO_REFUSE); o.app1 = a1;
             o.legacy = 1; CHECK(fp_next(&o) == FP_DO_FRESH);   /* the old firmware is whole: always ask again */
         }
 }
@@ -103,12 +125,12 @@ static void test_journal(void)
     memset(sec, 0xFF, sizeof sec);
     CHECK(fp_journal_scan(sec, &last) == 0 && last.state == FP_ST_NONE);
     for (uint32_t st = 1; st < FP_ST_COUNT; st++) {
-        const struct fp_jrec r = {st, st, FP_LEG_APP1, 931840, 16};
+        const struct fp_jrec r = {st, st, 0x150000, 931840, 16};
         fp_jrec_encode(&r, sec + (st - 1) * FP_JREC_SIZE);
         CHECK(fp_journal_scan(sec, &last) == (int)st && !memcmp(&last, &r, sizeof r));
     }
     /* torn record: ignored, its place is not reused; a record behind a hole counts */
-    const struct fp_jrec r = {1, 9, FP_LEG_APP0, 1, 4};
+    const struct fp_jrec r = {1, 9, FP_APP0, 1, 4};
     fp_jrec_encode(&r, tmp);
     memcpy(sec + (FP_ST_COUNT - 1) * FP_JREC_SIZE, tmp, 12);
     CHECK(fp_journal_scan(sec, &last) == FP_ST_COUNT && last.state == FP_ST_DONE);

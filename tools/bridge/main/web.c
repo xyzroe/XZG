@@ -82,8 +82,9 @@ static esp_err_t h_root(httpd_req_t *r)
         httpd_resp_sendstr_chunk(r, "</p><p class=w>POINT OF NO RETURN - do not power off. An interruption before the last step only repeats it; during the last step (about 1 s) it can make a USB reflash necessary. Afterwards the loader page on this address installs the new firmware (about 2 min). / "
             "ТОЧКА НЕВОЗВРАТА - не выключайте питание. Прерывание до последнего шага лишь повторит его; во время последнего шага (около 1 с) может понадобиться прошивка по USB. Затем загрузчик на этом же адресе установит новую прошивку (около 2 мин).</p>");
     }
-    httpd_resp_sendstr_chunk(r, "<h3>Imported settings (secrets masked)</h3><pre>");
-    esc(r, g_br.imported ? g_br.imported : "-");
+    httpd_resp_sendstr_chunk(r, "<h3>Log</h3><pre>"); esc(r, g_br.log);
+    httpd_resp_sendstr_chunk(r, "</pre><h3>Imported settings (secrets masked)</h3><pre>");
+    esc(r, g_br.imported ? g_br.imported : "- (kept as they are)");
     httpd_resp_sendstr_chunk(r, "</pre></body></html>");
     return httpd_resp_send_chunk(r, NULL, 0);
 }

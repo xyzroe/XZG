@@ -9,6 +9,7 @@
 
 struct br_core {
     enum fp_table_kind table;
+    const fp_src_t *src;           /* table OLD: which one */
     enum fp_next next;
     const xzg_layout_t *lay;       /* target; decided before the point of no return, then kept in the journal */
     uint32_t phys;                 /* flash size from the chip id, 0 = unreadable */
@@ -22,13 +23,15 @@ struct br_core {
 
 /* Every start: reads table, journal, NVS, verifies what is in place, decides. Writes nothing. */
 esp_err_t br_core_start(struct br_core *c);
-/* Legacy stays untouched. Selects the bridge in otadata (a power cut starts it again) and proves that the flash above 4 MB
-   can be written; if not, lay becomes the 4 MB layout. */
+/* The old firmware stays untouched, and so does otadata: a bridge that crashes or loses power before br_core_commit() is
+   rolled back to the old firmware, if that one uses the rollback of IDF. Proves that the flash above the old table can be
+   written; if not, lay becomes the layout of the size the old table has. */
 esp_err_t br_core_prechecked(struct br_core *c);
 /* Plan for this release; writes nothing. FP_OK or FP_E_* */
 int br_core_plan(struct br_core *c, const struct br_release *r);
-/* The point of no return: marker in NVS (verified; without it nothing destructive may start) */
-esp_err_t br_core_commit(void);
+/* The point of no return: selects the bridge in otadata for good (a power cut starts it again), then the marker in NVS
+   (verified; without it nothing destructive may start) */
+esp_err_t br_core_commit(struct br_core *c);
 /* Bridge in app1: copy to app0 and select it. The caller restarts on ESP_OK. */
 esp_err_t br_core_selfcopy(struct br_core *c);
 
@@ -49,5 +52,5 @@ bool br_core_past_blind(void);
 /* No NVS: start the loader if table and image are good. Does not return on success. */
 void br_core_loader_blind(void);
 
-int br_core_legacy_settings(void); /* 1 = the old settings are still there */
+int br_core_legacy_settings(void); /* 1 = the old settings are still there (layout A only) */
 int br_core_erase_legacy(void);    /* legacy_import.c on the device, simulated on the host; 0 = ok */
