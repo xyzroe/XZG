@@ -17,6 +17,12 @@
 #define TAG "fsapi"
 #define FS_ROOT "/fs_data"
 #define FS_PART "littlefs"
+#define PERSIST_ROOT "/persist" // XZG_PERSIST_BASE: readable here, never changed from the web (Zigbee data)
+static bool under(const char *p, const char *root)
+{
+    size_t n = strlen(root);
+    return !strncmp(p, root, n) && (p[n] == 0 || p[n] == '/');
+}
 #define FS_RESERVE (16 * 1024) // free space an upload must leave
 #define PATH_MAX_LEN 200
 #define IO_CHUNK 1024
@@ -64,8 +70,7 @@ static bool get_path(httpd_req_t *req, char *out)
     while (n > 1 && out[n - 1] == '/')
         n--;
     out[n] = 0;
-    size_t rl = strlen(FS_ROOT);
-    if (strncmp(out, FS_ROOT, rl) != 0 || (out[rl] != 0 && out[rl] != '/'))
+    if (!under(out, FS_ROOT) && !under(out, PERSIST_ROOT))
         return false;
     if (strstr(out, "//") || strstr(out, "/../") || strstr(out, "/./"))
         return false;
@@ -118,7 +123,7 @@ static esp_err_t list_get(httpd_req_t *req)
     if (!d)
         return err_send(req, HTTPD_404_NOT_FOUND, "no such directory");
     size_t total = 0, used = 0;
-    esp_littlefs_info(FS_PART, &total, &used);
+    esp_littlefs_info(under(path, PERSIST_ROOT) ? "persist" : FS_PART, &total, &used);
     httpd_resp_set_type(req, "application/json");
     char buf[PATH_MAX_LEN * 2 + 128];
     char esc[PATH_MAX_LEN * 2];
@@ -209,6 +214,8 @@ static esp_err_t put_post(httpd_req_t *req)
     char path[PATH_MAX_LEN + 1];
     if (!get_path(req, path) || !strcmp(path, FS_ROOT))
         return err_send(req, HTTPD_400_BAD_REQUEST, "bad path");
+    if (under(path, PERSIST_ROOT))
+        return err_send(req, HTTPD_403_FORBIDDEN, "persist is read-only");
     if (ota_busy())
         return err_send(req, HTTPD_409_CONFLICT, "update running");
     size_t len = req->content_len;
@@ -265,6 +272,8 @@ static esp_err_t del_post(httpd_req_t *req)
     char path[PATH_MAX_LEN + 1];
     if (!get_path(req, path) || !strcmp(path, FS_ROOT))
         return err_send(req, HTTPD_400_BAD_REQUEST, "bad path");
+    if (under(path, PERSIST_ROOT))
+        return err_send(req, HTTPD_403_FORBIDDEN, "persist is read-only");
     if (ota_busy())
         return err_send(req, HTTPD_409_CONFLICT, "update running");
     struct stat st;
@@ -281,6 +290,8 @@ static esp_err_t mkdir_post(httpd_req_t *req)
     char path[PATH_MAX_LEN + 1];
     if (!get_path(req, path) || !strcmp(path, FS_ROOT))
         return err_send(req, HTTPD_400_BAD_REQUEST, "bad path");
+    if (under(path, PERSIST_ROOT))
+        return err_send(req, HTTPD_403_FORBIDDEN, "persist is read-only");
     if (ota_busy())
         return err_send(req, HTTPD_409_CONFLICT, "update running");
     if (mkdir(path, 0777) != 0)

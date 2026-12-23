@@ -123,6 +123,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(mount_storage("/fs_data"));
+    mount_persist(); // never fatal and never formats a used partition: state in /api root (persistState)
     heapdiag_step("fs");
 
     chip_init();
