@@ -80,4 +80,20 @@ static inline bool tz_in_window(int now, int start, int end)
   return now >= start || now < end;
 }
 
+// UART port modes (port_mode_t: 0 network, 1 USB, 2 local Zigbee) after another board profile was applied.
+// user: modes before; prof: "mode" of the profile, -1 = it has none; on: port has pins; radio: port has a radio role.
+// The profile wins where it says something, else the user's mode stays. A mode the port cannot do, or one that the
+// other port has now (USB and local exist once), falls back to network.
+static inline void port_modes_pick(const int user[2], const int prof[2], const bool on[2], const bool radio[2], int out[2])
+{
+  for (int i = 0; i < 2; i++)
+  {
+    out[i] = prof[i] >= 0 ? prof[i] : user[i];
+    if (!on[i] || (out[i] == 2 && !radio[i]))
+      out[i] = 0;
+  }
+  if (out[0] && out[0] == out[1])
+    out[prof[1] >= 0 && prof[0] < 0 ? 0 : 1] = 0;
+}
+
 #endif // LOGIC_H

@@ -1078,10 +1078,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             cJSON_Delete(root);
             return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Board not found");
         }
-        uint8_t tempOffset = hwConfig.tempOffset;
-        board_cfg_defaults(&hwConfig);
-        board_cfg_from_json(&hwConfig, b);
-        hwConfig.tempOffset = tempOffset;
+        board_apply(&hwConfig, b);
         hwConfig.status = HW_USER;
         cJSON_Delete(root);
         saveHwConfig(&hwConfig);

@@ -2,8 +2,24 @@
 #include <assert.h>
 #include "utils/logic.h"
 
+static bool modes(int u1, int u2, int p1, int p2, int on, int radio, int w1, int w2)   // on, radio: bit 0 = UART1
+{
+    int out[2];
+    port_modes_pick((int[]){u1, u2}, (int[]){p1, p2}, (bool[]){on & 1, on >> 1}, (bool[]){radio & 1, radio >> 1}, out);
+    return out[0] == w1 && out[1] == w2;
+}
+
 int main(void)
 {
+    // board picked from the list: the port modes of the user stay
+    assert(modes(2, 0, -1, -1, 1, 1, 2, 0));   // Olizig with local Zigbee
+    assert(modes(1, 0, -1, -1, 1, 1, 1, 0) && modes(0, 0, -1, -1, 1, 1, 0, 0));
+    assert(modes(0, 0, 2, -1, 1, 1, 2, 0) && modes(1, 0, 2, -1, 1, 1, 2, 0));   // Thread BR brings its own mode 2
+    assert(modes(2, 0, 0, -1, 1, 1, 0, 0));
+    assert(modes(2, 0, -1, -1, 0, 0, 0, 0) && modes(2, 0, -1, -1, 1, 0, 0, 0));   // T-ETH-Lite: no pins; raw role
+    assert(modes(1, 0, -1, -1, 1, 0, 1, 0));   // USB needs no radio role
+    assert(modes(0, 2, 2, -1, 3, 3, 2, 0) && modes(2, 0, -1, 2, 3, 3, 0, 2));   // one local port: the profile's
+    assert(modes(1, 2, -1, -1, 3, 3, 1, 2) && modes(0, 2, -1, -1, 1, 3, 0, 0));
     // button
     assert(btn_classify_release(10) == BTN_NONE);
     assert(btn_classify_release(50) == BTN_CLICK);

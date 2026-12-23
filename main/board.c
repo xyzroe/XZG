@@ -13,6 +13,7 @@
 #include "board.h"
 #include "zb_autodetect.h"
 #include "eth.h"
+#include "utils/logic.h"
 
 static const char *TAG = "board";
 static const char *candKey = "hw-cand";
@@ -425,6 +426,34 @@ static int collect_eth_variants(const cJSON *root, EthConfig *out)
     return cnt;
 }
 
+// What a port is used for is the user's setting, not a property of the board: old[] = modes before the profile was applied
+static void keep_uart_modes(ThisConfigStruct *cfg, const cJSON *board, const port_mode_t old[2])
+{
+    UartConfig *u[2] = {&cfg->uart1, &cfg->uart2};
+    int user[2], prof[2], out[2];
+    bool on[2], radio[2];
+    for (int i = 0; i < 2; i++)
+    {
+        user[i] = old[i];
+        prof[i] = cJSON_GetObjectItem(cJSON_GetObjectItem(board, i ? "uart2" : "uart1"), "mode") ? (int)u[i]->mode : -1;
+        on[i] = uart_cfg_on(u[i]);
+        radio[i] = u[i]->uartRole != UART_ROLE_RAW;
+    }
+    port_modes_pick(user, prof, on, radio, out);
+    for (int i = 0; i < 2; i++)
+        u[i]->mode = (port_mode_t)out[i];
+}
+
+void board_apply(ThisConfigStruct *cfg, const cJSON *board)
+{
+    uint8_t tempOffset = cfg->tempOffset;
+    const port_mode_t modes[2] = {cfg->uart1.mode, cfg->uart2.mode};
+    board_cfg_defaults(cfg);
+    board_cfg_from_json(cfg, board);
+    cfg->tempOffset = tempOffset;
+    keep_uart_modes(cfg, board, modes);
+}
+
 void board_detect(ThisConfigStruct *cfg)
 {
     cJSON *root = boards_load();
@@ -590,6 +619,7 @@ done:
 
     int cnt = cJSON_GetArraySize(cands);
     uint8_t tempOffset = cfg->tempOffset;
+    const port_mode_t modes[2] = {cfg->uart1.mode, cfg->uart2.mode};
     board_cfg_defaults(cfg);
     cfg->tempOffset = tempOffset;
     if (cnt > 0)
@@ -604,6 +634,7 @@ done:
             }
             cfg->uart1.bslPlr = detected.bslAct ? 1 : 0;
         }
+        keep_uart_modes(cfg, first, modes);
         cfg->status = cnt == 1 ? HW_AUTO : HW_CONFIRM;
     }
     else

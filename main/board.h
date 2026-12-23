@@ -15,6 +15,9 @@
 
 void board_cfg_defaults(ThisConfigStruct *cfg);
 void board_cfg_from_json(ThisConfigStruct *cfg, const cJSON *obj);
+// A board picked by the user: profile over defaults. Keeps the temperature offset and the UART port modes (local Zigbee,
+// USB) unless the profile has its own "mode" or that port cannot do it (no pins, no radio)
+void board_apply(ThisConfigStruct *cfg, const cJSON *board);
 void board_cfg_to_json(const ThisConfigStruct *cfg, cJSON *obj);
 
 const char *board_phy_name(eth_type_t phy);
