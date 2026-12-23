@@ -6,7 +6,7 @@
 bool ldr_supported(void);                 // the partition table has a loader (factory) partition
 bool ldr_present(void);                   // ... and an app image is in it
 bool ldr_has_roots(void);                 // certs partition valid: without it the loader cannot open https URLs
-// First thing after NVS: counts crash resets; LDR_CRASH_MAX in a row -> restarts into the loader (LDR_OP_RECOVER)
+// First thing after NVS: counts crash resets; LDR_CRASH_MAX without 10 min of uptime in between -> restarts into the loader (LDR_OP_RECOVER)
 void ldr_crash_guard(void);
 void ldr_handoff_init(void);              // boot: read + log + clear the loader result
 void ldr_token_new(char tok[LDR_TOKEN_LEN + 1]);

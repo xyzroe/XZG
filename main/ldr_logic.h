@@ -50,21 +50,20 @@ static inline const char *ldr_cmd_check(const ldr_cmd_t *c)
 static inline bool ldr_proto_ok(uint8_t cmd_ver, uint8_t loader_proto) { return cmd_ver >= 1 && cmd_ver <= loader_proto; }
 
 // ---------- Crash loop of a confirmed app (an unconfirmed one is dropped by the bootloader) ----------
-#define LDR_CRASH_MAX 5        // crash resets in a row, each before LDR_CRASH_UP_S of uptime -> LDR_OP_RECOVER
-#define LDR_CRASH_UP_S 60
+#define LDR_CRASH_MAX 5        // crash resets without LDR_CRASH_UP_S of uptime in between -> LDR_OP_RECOVER
+#define LDR_CRASH_UP_S 600     // same uptime as for the "last good release" (FWU_GOOD_S): no gap between the two rules
 
-typedef struct { uint32_t magic, count, inv; } ldr_crash_t;   // RTC memory: garbage after power-on or after another image used it
-
-// Counts this start. true = give up and enter the loader; the counter starts again then, so a loader that cannot help
-// and starts the app anyway does not get it back at once.
-static inline bool ldr_crash_step(ldr_crash_t *c, bool crash_reset)
+// NVS value LDR_K_CRASH: count in the low byte, the upper 24 bits name the build (another build starts at 0).
+// Returns the new value for this start. Only a crash counts; a restart or power-on in between neither counts nor clears,
+// so the pattern crash / power cycle / crash gets there too. *give_up = enter the loader; the counter starts again then,
+// so a loader that cannot help and starts the app anyway does not get it back at once.
+static inline uint32_t ldr_crash_step(uint32_t v, uint32_t build, bool crash_reset, bool *give_up)
 {
-    bool known = c->magic == 0x58434C31u && c->inv == ~c->count;
-    uint32_t n = !crash_reset ? 0 : known ? c->count + 1 : 1;
-    bool give_up = n >= LDR_CRASH_MAX;
-    if (give_up) n = 0;
-    *c = (ldr_crash_t){0x58434C31u, n, ~n};
-    return give_up;
+    uint32_t n = (v ^ build) >> 8 ? 0 : v & 0xff;
+    if (crash_reset) n++;
+    *give_up = n >= LDR_CRASH_MAX;
+    if (*give_up) n = 0;
+    return n ? (build & ~0xffu) | n : 0;   // 0 = nothing to remember, the key is erased
 }
 
 static inline const char *ldr_phase(const ldr_result_t *r)

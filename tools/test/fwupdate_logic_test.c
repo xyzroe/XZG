@@ -35,8 +35,8 @@ int main(void)
     // last good release: only after 10 minutes, only when confirmed; a crash 45-60 s after the start comes long before it
     assert(!fwul_is_good(0, true) && !fwul_is_good(FWU_MARK_VALID_S, true) && !fwul_is_good(60, true) && !fwul_is_good(599, true));
     assert(fwul_is_good(600, true) && fwul_is_good(86400, true) && !fwul_is_good(600, false) && !fwul_is_good(86400, false));
-    // ... and also after the crash counter was cleared, else a slow crash loop could make itself "good" before it gives up
-    assert(FWU_GOOD_S > FWU_MARK_VALID_S && FWU_GOOD_S > LDR_CRASH_UP_S);
+    // the crash counter is cleared at the same uptime: every build either becomes "good" or gives up, nothing in between
+    assert(FWU_GOOD_S > FWU_MARK_VALID_S && FWU_GOOD_S == LDR_CRASH_UP_S);
     puts("fwupdate_logic_test: all passed");
     return 0;
 }

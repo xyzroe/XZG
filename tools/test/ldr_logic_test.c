@@ -23,15 +23,35 @@ int main(void)
     c.tok[31] = 0; assert(ldr_cmd_check(&c));
     strcpy(c.tok, "0123456789ABCDEF0123456789abcdef"); assert(ldr_cmd_check(&c));
 
-    // crash loop: 5 crash resets in a row; 60 s of uptime or a normal restart (= step without crash) start again
-    ldr_crash_t k = {0xDEADBEEF, 77, 5};   // garbage
-    for (int i = 0; i < LDR_CRASH_MAX - 1; i++) assert(!ldr_crash_step(&k, true));
-    assert(ldr_crash_step(&k, true));
-    for (int i = 0; i < LDR_CRASH_MAX - 1; i++) assert(!ldr_crash_step(&k, true));   // counts from 0 after giving up
-    assert(!ldr_crash_step(&k, false) && k.count == 0);
-    assert(!ldr_crash_step(&k, true) && k.count == 1);
-    k.count = 4;   // damaged: inverse does not fit
-    assert(!ldr_crash_step(&k, true) && k.count == 1);
+    // crash loop: 5 crash resets of one build, whenever they come. The app erases the value (= 0) after 10 minutes of uptime
+    const uint32_t B = 0xA1B2C300u, O = 0x11223300u;
+    bool up;
+    uint32_t v = 0;
+    for (int i = 1; i < LDR_CRASH_MAX; i++) { v = ldr_crash_step(v, B, true, &up); assert(!up && v == (B | i)); }
+    assert(ldr_crash_step(v, B, true, &up) == 0 && up);   // gives up and starts again from 0
+    // restarts and power cycles between the crashes change nothing
+    v = 0;
+    for (int i = 1; i <= LDR_CRASH_MAX; i++) {
+        v = ldr_crash_step(v, B, true, &up);
+        assert(up == (i == LDR_CRASH_MAX));
+        for (int k = 0; k < 3 && !up; k++) { assert(ldr_crash_step(v, B, false, &up) == v && !up); }
+    }
+    for (int i = 0; i < 20; i++) assert(ldr_crash_step(0, B, false, &up) == 0 && !up);   // restarts alone never give up
+    assert(ldr_crash_step(O | 4, B, true, &up) == (B | 1) && !up);    // another build was counted: starts at 0
+    assert(ldr_crash_step(O | 4, B, false, &up) == 0 && !up);
+    assert(ldr_crash_step(B | 200, B, false, &up) == 0 && up);        // damaged value ends in the loader once, not in a loop
+
+    // simulation: a build that crashes after `life` seconds gives up unless it lives to LDR_CRASH_UP_S
+    static const int life[] = {1, 45, 59, 61, 120, 300, 599, 600, 3600};
+    for (unsigned k = 0; k < sizeof life / sizeof life[0]; k++) {
+        int starts = 0;
+        v = 0;
+        for (up = false; starts < 50 && !up; starts++) {
+            v = ldr_crash_step(v, B, starts > 0, &up);
+            if (life[k] >= LDR_CRASH_UP_S) v = 0;
+        }
+        assert(up == (life[k] < 600) && starts == (up ? LDR_CRASH_MAX + 1 : 50));
+    }
 
     char b[320];
     ldr_result_t r = {.state = LDR_ST_NONE};

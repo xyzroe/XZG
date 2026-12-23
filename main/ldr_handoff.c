@@ -3,7 +3,7 @@
 #include "ldr_handoff.h"
 #include "access.h"
 #include "../tools/bridge/main/certs_fmt.h"
-#include "esp_attr.h"
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
@@ -35,17 +35,50 @@ bool ldr_present(void)
 
 // ---------- Crash loop ----------
 
-static RTC_NOINIT_ATTR ldr_crash_t s_crash;
+// In NVS, not in RTC memory: it has to survive a power cycle. Written only when it changes, i.e. after a crash
+static uint32_t crash_load(void)
+{
+    nvs_handle_t h;
+    uint32_t v = 0;
+    if (nvs_open(LDR_NS, NVS_READONLY, &h) == ESP_OK) {
+        nvs_get_u32(h, LDR_K_CRASH, &v);
+        nvs_close(h);
+    }
+    return v;
+}
 
-static void crash_clear(void *arg) { ldr_crash_step(&s_crash, false); }
+static void crash_store(uint32_t v)
+{
+    nvs_handle_t h;
+    esp_err_t e = nvs_open(LDR_NS, NVS_READWRITE, &h);
+    if (e == ESP_OK) {
+        e = v ? nvs_set_u32(h, LDR_K_CRASH, v) : nvs_erase_key(h, LDR_K_CRASH);
+        if (e == ESP_OK) e = nvs_commit(h);
+        nvs_close(h);
+    }
+    if (e != ESP_OK)
+        ESP_LOGE(TAG, "crash counter: %s", esp_err_to_name(e));
+}
+
+static void crash_clear(void *arg)
+{
+    if (crash_load()) {
+        crash_store(0);
+        ESP_LOGI(TAG, "up for %d s: crash counter cleared", LDR_CRASH_UP_S);
+    }
+}
 
 void ldr_crash_guard(void)
 {
     esp_reset_reason_t r = esp_reset_reason();
-    bool crash = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT;
-    bool give_up = ldr_crash_step(&s_crash, crash);
+    bool crash = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT, give_up;
+    const uint8_t *id = esp_app_get_description()->app_elf_sha256;
+    uint32_t old = crash_load();
+    uint32_t v = ldr_crash_step(old, (uint32_t)id[0] << 24 | id[1] << 16 | id[2] << 8, crash, &give_up);
+    if (v != old)
+        crash_store(v);
     if (crash)
-        ESP_LOGW(TAG, "crash reset %lu of %d", (unsigned long)(give_up ? LDR_CRASH_MAX : s_crash.count), LDR_CRASH_MAX);
+        ESP_LOGW(TAG, "crash reset %lu of %d", (unsigned long)(give_up ? LDR_CRASH_MAX : v & 0xff), LDR_CRASH_MAX);
     if (give_up) {
         const ldr_cmd_t c = {.op = LDR_OP_RECOVER};
         const char *why = NULL;
