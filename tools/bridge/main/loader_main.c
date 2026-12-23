@@ -250,6 +250,11 @@ static void run(enum ldr_src first, bool automatic)
                 strlcpy(m, g_ldr.msg, sizeof m);
                 ldr_msg("%.40s; %.50s", why, m);
                 end_op(LDR_ST_FAILED, cmd_err);
+            } else if (automatic && !g_ldr.op) {   /* no command: tell the app why it is another version */
+                char m[LDR_MSG_MAX];
+                strlcpy(m, g_ldr.msg, sizeof m);
+                ldr_msg("the new firmware did not start; %.50s", m);
+                set_state(LDR_ST_FAILED, ESP_FAIL);
             } else end_op(LDR_ST_OK, ESP_OK);
             boot_or_say();
             return;
