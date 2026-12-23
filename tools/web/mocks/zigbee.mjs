@@ -198,6 +198,9 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
         return send(200, s.status);
       }
       if (ep === "devices" && req.method === "GET") return send(200, { devices: s.devices.map(dev) });
+      // component >= 0.3.0: GET lib without a query returns the cluster name catalog (subset here)
+      if (ep === "lib" && req.method === "GET" && !u.search)
+        return send(200, { clusters: { 0: "Basic", 1: "Power Configuration", 6: "On/Off", 8: "Level Control", 0x402: "Temperature", 0x405: "Humidity", 0xef00: "Tuya", 0xfcc0: "Lumi" } });
       if (ep === "map" && req.method === "GET") return send(200, mapJson());
       if (ep === "map" && req.method === "POST") { s.mapTs = now(); return ok(); }
       if (ep === "diag" && req.method === "GET") {
