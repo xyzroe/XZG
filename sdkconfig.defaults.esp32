@@ -1,4 +1,4 @@
-# ESP32 only (IDF loads <defaults>.esp32 for target esp32, also next to sdkconfig.defaults.zb4mb).
+# ESP32 only (IDF loads <defaults>.esp32 for target esp32, before the flash size overlay).
 # PSRAM: one image for every ESP32 board. Boards without PSRAM boot unchanged (IGNORE_NOTFOUND); main.c releases
 # GPIO16/17 after a failed probe. WROVER-like modules (LilyGO T-ETH-Lite: 8 MB) and ESP32-D0WDR2-V3 (Dongle-M: 2 MB,
 # CS16/CLK6) get it as heap: malloc() > 512 B goes to PSRAM, smaller blocks, stacks and DMA stay internal.

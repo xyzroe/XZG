@@ -30,7 +30,7 @@
                                         <div class="progress progress-div"><div id="prgCpu" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
                                         <div class="progress-text"><span id="espCpu"></span> %</div></div></td></tr>
                                     <tr><td data-i18n="p.st.dic.efs"></td><td><span id="espFlashSize"></span> <span data-i18n="p.st.dic.mb"></span>, <span id="espFlashType"></span></td></tr>
-                                    <tr id="espPsramRow" hidden><td data-i18n="p.st.dic.psr"></td><td><span id="espPsram"></span> <span data-i18n="p.st.dic.mb"></span>, <span id="espPsramType"></span></td></tr>
+                                    <tr id="espPsramRow"><td data-i18n="p.st.dic.psr"></td><td><span id="espPsram"></span><span id="espPsramType" class="ms-1"></span></td></tr>
                                     <tr><td data-i18n="p.st.dic.ens"></td><td>
                                         <div class="progress progress-div"><div id="prgNvs" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
                                         <div class="progress-text"><span id="espNvsUsed"></span> / <span id="espNvsSize"></span> <span data-i18n="p.st.dic.ent"></span></div></div></td></tr>
@@ -88,6 +88,7 @@
                             <table class="table table-sm mb-2"><tbody>
                                 <tr><td data-i18n="p.to.fu.cur"></td><td id="fwuCur" class="text-end"></td></tr>
                                 <tr><td data-i18n="p.to.fu.lat"></td><td id="fwuLat" class="text-end"></td></tr>
+                                <tr><td data-i18n="p.to.fu.var"></td><td id="fwuVar" class="text-end"></td></tr>
                                 <tr><td data-i18n="p.to.fu.chk"></td><td id="fwuChk" class="text-end"></td></tr>
                             </tbody></table>
                             <div class="progress mb-2" id="fwuBarWrap" hidden><div class="progress-bar" id="fwuBar" role="progressbar" style="width:0%">0%</div></div>
@@ -109,14 +110,11 @@
                     <div class="card card-update">
                         <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#upload" /></svg><span data-i18n="p.to.efu"></span></div>
                         <div class="card-body card-body-update" style="padding: 0 !important;">
-                            <form class="container fw_form" method="POST" action="#" enctype="multipart/form-data"
-                                id="esp_upload_form">
-                                <input type="file" name="update" id="file" onchange="sub_esp(this)"
-                                    style="display:none" accept=".bin">
-                                <label class="file-inputFW" id="file-input" for="file" data-i18n="p.to.cf"></label>
-                                <button id="updButton" type="submit" class="btn btn-outline-danger mt-1" disabled=""
-                                    data-i18n="c.inst"></button>
-                            </form>
+                            <div class="container fw_form">
+                                <p class="small text-muted mb-2" data-i18n="p.to.lh"></p>
+                                <button type="button" id="ldrUpload" class="btn btn-outline-danger" data-i18n="p.to.lb"></button>
+                                <div class="small mt-2" id="ldrState"></div>
+                            </div>
                         </div>
                     </div>
                 </div>

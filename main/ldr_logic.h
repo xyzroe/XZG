@@ -1,18 +1,11 @@
-// Pure (host-testable) part of the app <-> loader handoff, NVS namespace "ldr", protocol v1 (plan §6).
+// Pure (host-testable) part of the app <-> loader handoff, NVS namespace "ldr", keys and ops in ldr_proto.h.
 // Test: cc -I main -o /tmp/ldr_logic_test tools/test/ldr_logic_test.c && /tmp/ldr_logic_test
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-
-#define LDR_NS "ldr"
-#define LDR_PROTO 1
-#define LDR_URL_MAX 256
-#define LDR_MSG_MAX 96
-
-enum { LDR_OP_NONE = 0, LDR_OP_APP_URL = 1, LDR_OP_APP_UPLOAD = 2, LDR_OP_FS_URL = 3, LDR_OP_FS_UPLOAD = 4, LDR_OP_CERTS_URL = 5 };
-enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3, LDR_ST_NONE = 0xFF };
+#include "ldr_proto.h"
 
 typedef struct {
     uint8_t op;
@@ -20,7 +13,8 @@ typedef struct {
     uint32_t size;    // 0 = unknown
     uint8_t sha[32];
     bool has_sha;
-    uint32_t seq;     // optional v1 key (app counter to match a result to its command)
+    uint32_t seq;     // optional (app counter to match a result to its command)
+    char tok[LDR_TOKEN_LEN + 1];   // "" = the loader page is open. Set it only when somebody gets it: nobody could use the page otherwise
 } ldr_cmd_t;
 
 typedef struct {
@@ -33,12 +27,15 @@ typedef struct {
     char lver[33];
 } ldr_result_t;
 
-static inline bool ldr_op_is_url(uint8_t op) { return op == LDR_OP_APP_URL || op == LDR_OP_FS_URL || op == LDR_OP_CERTS_URL; }
+static inline bool ldr_op_is_url(uint8_t op) { return op == LDR_OP_APP_URL || op == LDR_OP_FS_URL; }
 
 // Validates a command before it is written. Returns NULL when OK, else a short reason.
 static inline const char *ldr_cmd_check(const ldr_cmd_t *c)
 {
-    if (!c || c->op < LDR_OP_APP_URL || c->op > LDR_OP_CERTS_URL) return "bad op";
+    if (!c || !(c->op == LDR_OP_APP_URL || c->op == LDR_OP_APP_UPLOAD || c->op == LDR_OP_FS_URL || c->op == LDR_OP_FS_UPLOAD || c->op == LDR_OP_RECOVER))
+        return "bad op";   // certs: the app writes them itself; app + FS in one command: only the bridge
+    size_t t = strnlen(c->tok, sizeof c->tok);
+    if (t && (t != LDR_TOKEN_LEN || strspn(c->tok, "0123456789abcdef") != t)) return "bad token";
     size_t n = strnlen(c->url, sizeof c->url);
     if (ldr_op_is_url(c->op)) {
         if (n == 0 || n > LDR_URL_MAX) return "bad url";
@@ -51,6 +48,24 @@ static inline const char *ldr_cmd_check(const ldr_cmd_t *c)
 
 // A loader speaking an older protocol than the command would refuse it.
 static inline bool ldr_proto_ok(uint8_t cmd_ver, uint8_t loader_proto) { return cmd_ver >= 1 && cmd_ver <= loader_proto; }
+
+// ---------- Crash loop of a confirmed app (an unconfirmed one is dropped by the bootloader) ----------
+#define LDR_CRASH_MAX 5        // crash resets in a row, each before LDR_CRASH_UP_S of uptime -> LDR_OP_RECOVER
+#define LDR_CRASH_UP_S 60
+
+typedef struct { uint32_t magic, count, inv; } ldr_crash_t;   // RTC memory: garbage after power-on or after another image used it
+
+// Counts this start. true = give up and enter the loader; the counter starts again then, so a loader that cannot help
+// and starts the app anyway does not get it back at once.
+static inline bool ldr_crash_step(ldr_crash_t *c, bool crash_reset)
+{
+    bool known = c->magic == 0x58434C31u && c->inv == ~c->count;
+    uint32_t n = !crash_reset ? 0 : known ? c->count + 1 : 1;
+    bool give_up = n >= LDR_CRASH_MAX;
+    if (give_up) n = 0;
+    *c = (ldr_crash_t){0x58434C31u, n, ~n};
+    return give_up;
+}
 
 static inline const char *ldr_phase(const ldr_result_t *r)
 {

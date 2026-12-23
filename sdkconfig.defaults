@@ -1,9 +1,9 @@
-# Flash / partitions
+# Flash / partitions: 4 MB unless an overlay sdkconfig.flash{4,8,16} says otherwise (docs/PARTITIONS.md)
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
 CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
-CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4mb.csv"
 
 # System
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y
@@ -117,9 +117,8 @@ CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
 CONFIG_MBEDTLS_DEFAULT_MEM_ALLOC=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
-# Radio helpers of xzg_zigbee_coordinator (chip/firmware probe, RST/BSL sequences, autodetect) in every build;
-# the full coordinator (CONFIG_XZG_ZIGBEE) only in the zb4mb / s3zb overlays.
-CONFIG_XZG_ZIGBEE_RADIO=y
+# Local Zigbee coordinator (xzg_zigbee_coordinator) in every variant; selects XZG_ZIGBEE_RADIO (chip probe, BSL, autodetect)
+CONFIG_XZG_ZIGBEE=y
 
 # WireGuard: one tunnel, one peer (912 B per slot, library default 16)
 CONFIG_WIREGUARD_MAX_PEERS=1

@@ -7,6 +7,7 @@ idf_component_register(
         wg.c
         backup.c
         ldr_handoff.c
+        ../tools/bridge/main/certs_fmt.c
         fsapi.c
         partmgr.c
         api.c
@@ -44,18 +45,15 @@ idf_component_register(
         const/keys.c
 )
 
-# Release variant of this image (names of .github/workflows/release.yml); empty = local mix, no updates from releases
+# Release variant of this image = chip + flash size, e.g. esp32-4mb, esp32s3-16mb (names of the release manifest).
+# Empty = local mix with another partition table: no updates from releases.
+string(TOLOWER "${CONFIG_ESPTOOLPY_FLASHSIZE}" xzg_flash)
 set(XZG_VARIANT "")
-if(NOT CONFIG_XZG_ZIGBEE)
-    if(IDF_TARGET STREQUAL "esp32" AND CONFIG_PARTITION_TABLE_CUSTOM_FILENAME STREQUAL "partitions.csv")
-        set(XZG_VARIANT "esp32")
+if(CONFIG_PARTITION_TABLE_CUSTOM_FILENAME STREQUAL "partitions_${xzg_flash}.csv")
+    set(XZG_VARIANT "${IDF_TARGET}-${xzg_flash}")
+    if(CONFIG_SPIRAM_MODE_OCT)
+        string(APPEND XZG_VARIANT "-octal")   # S3 with octal PSRAM: own image in the release
     endif()
-elseif(CONFIG_PARTITION_TABLE_CUSTOM_FILENAME STREQUAL "partitions_4mb_zb.csv")
-    set(XZG_VARIANT "esp32-zb4mb")
-elseif(CONFIG_PARTITION_TABLE_CUSTOM_FILENAME STREQUAL "partitions_8mb_esp32_zb.csv")
-    set(XZG_VARIANT "esp32-zb8mb")
-elseif(IDF_TARGET STREQUAL "esp32s3")
-    set(XZG_VARIANT "esp32s3-zb")
 endif()
 
 littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
@@ -66,3 +64,8 @@ littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE VERSION="${PROJECT_VER}" XZG_IDF_REV="${XZG_IDF_REV}"
     XZG_COMMIT="${XZG_COMMIT}" XZG_COMMIT_TS=${XZG_COMMIT_TS}UL XZG_FS_REV="${XZG_FS_REV}" XZG_RELEASE_TAG="${XZG_RELEASE_TAG}"
     XZG_VARIANT="${XZG_VARIANT}")
+
+# Release server for tests in the LAN: idf.py -D XZG_RELEASE_BASE=http://<host>:<port> (default in ldr_proto.h)
+if(XZG_RELEASE_BASE)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE XZG_RELEASE_BASE="${XZG_RELEASE_BASE}")
+endif()

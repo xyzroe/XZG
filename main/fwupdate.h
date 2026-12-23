@@ -13,6 +13,7 @@ typedef enum
     FWU_CHECKING,
     FWU_DOWNLOADING_FW,
     FWU_DOWNLOADING_FS,
+    FWU_DOWNLOADING_LOADER, // loader image and its TLS roots
     FWU_REBOOTING,
     FWU_ERROR
 } fwu_state_t;
@@ -34,7 +35,7 @@ typedef struct
 void fwu_init(void);                       // from app_main, after the web server: starts the worker task
 void fwu_check(void);                      // async check now (latest release)
 void fwu_check_tag(const char *tag);       // async check of that release (any tag; installable = differs from the running build)
-// async install of the available release; false + *why (static string) when refused
+// async install of the available release: restarts into the loader, which installs it; false + *why (static string) when refused
 bool fwu_install(const char **why);
 void fwu_status(fwu_status_t *out);
 cJSON *fwu_json(void);                     // GET /api?param=update, caller frees

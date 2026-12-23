@@ -56,8 +56,9 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 ## Build
 - `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
   → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
-- Outputs: `build/XZG_esp-idf.bin` (app, ~1.43 MB of the 1.5625 MB slot, ~12% free, built with `-Os`; partitions.csv: app0/app1 0x190000, littlefs 704 KB at 0x330000), `build/littlefs.bin`.
-- Config: `sdkconfig.defaults` is the source of truth (flash 4 MB DIO 40 MHz, custom `partitions.csv`, ETH, IPv6,
+- Release variants: `tools/build_variant.sh <esp32|esp32s3>-<4mb|8mb|16mb>` builds into `build-<variant>/`. Tables, loader slot, `persist`: docs/PARTITIONS.md. Plain `idf.py build` = esp32-4mb.
+- Outputs: `build/XZG_esp-idf.bin` (app, built with `-Os`), `build/littlefs.bin`.
+- Config: `sdkconfig.defaults` is the source of truth (flash DIO 40 MHz, 4 MB unless `sdkconfig.flash8`/`sdkconfig.flash16` is added, ETH, IPv6,
   httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure` (a stale `sdkconfig` silently ignores changed defaults). Size choices: `-Os`, TLS client kept (https/mqtts/wss planned), cert bundle = common roots (CMN), Wi-Fi Enterprise off; asserts keep their text.
 - Managed components (`main/idf_component.yml`, lock in `dependencies.lock`): littlefs 1.23.x, zlib 1.4.x,
   mqtt 1.1.x, cjson 1.7.x, lan87xx 1.1.x (IDF 6 moved MQTT, cJSON and PHY drivers out of core).

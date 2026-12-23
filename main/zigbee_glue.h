@@ -25,6 +25,7 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *obj);
 void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *obj);
 void loadZigbeeConfig(ZigbeeConfigStruct *c);
 void saveZigbeeConfig(const ZigbeeConfigStruct *c);
+uint32_t zigbee_effective_baud(int adapter); // zbBaud, or when 0 (auto) 460800 for ZBOSS, else 115200
 
 // Coordinator line (= zbPort of the Zigbee page): UART1|2 in local mode (hw config), else TCP when zbUrl is set, else off
 enum { ZB_LINE_OFF = 0, ZB_LINE_UART1 = 1, ZB_LINE_UART2 = 2, ZB_LINE_TCP = 3 };

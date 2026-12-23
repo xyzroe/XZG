@@ -1,5 +1,6 @@
-// ESP-only flash writer for the migration bridge. Non-destructive staging uses esp_flash_*; the destructive part
-// (overlap copy, table, bootloader, otadata) is one IRAM finisher using ROM esp_rom_spiflash_* with caches off.
+// ESP-only flash writer for the migration bridge (host test on an emulated flash: test/test_bridge_flash.c). Everything that
+// a power cut may interrupt freely uses esp_flash_*; bootloader, table and otadata are written by one IRAM finisher using ROM
+// esp_rom_spiflash_* with caches off.
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
@@ -7,36 +8,46 @@
 #include "esp_err.h"
 #include "flash_plan.h"
 
-/* stream source (WP3 network part): returns bytes read (>0), 0 = EOF, <0 = error */
-typedef int (*fw_read_cb)(void *ctx, uint8_t *buf, size_t max);
+typedef int (*fw_read_cb)(void *ctx, uint8_t *buf, size_t max);   /* bytes read (> 0), 0 = EOF, < 0 = error */
 
-/* running slot, 4 MB flash, table at 0x8000 == legacy A (structure + MD5). No writes. */
-esp_err_t fw_precheck(uint32_t *running_slot, uint32_t *bridge_size);
-/* journal: read last record / append one (erases + compacts the sector when full; never called from the finisher) */
-esp_err_t fw_journal_read(struct fp_jrec *last, int *next_idx);
+/* Layout for this chip, read only: flash id, checked against address wrap-around. Lifts the size limit of the driver.
+   want_mb != 0: the layout was decided earlier, only lift the limit. phys: size from the flash id (0 = unreadable). */
+const xzg_layout_t *fw_layout(uint32_t want_mb, uint32_t *phys);
+/* Erase + write + read back one sector at both ends of the new area above 4 MB (legacy does not use it), after a check that
+   they are no mirror of a lower address. ESP_OK for 4 MB. */
+esp_err_t fw_probe_high(const xzg_layout_t *lay);
+
+/* structure + MD5; lay: layout of a TARGET table */
+enum fp_table_kind fw_table_check(const uint8_t *tbl, const xzg_layout_t **lay);
+enum fp_table_kind fw_table_read(const xzg_layout_t **lay);
+esp_err_t fw_running(uint32_t *slot, uint32_t *bridge_size);
+bool fw_blank(uint32_t addr, uint32_t len);
+esp_err_t fw_make_blank(uint32_t addr, uint32_t len);             /* erases only sectors that are not blank */
+bool fw_sha_is(uint32_t addr, uint32_t len, const uint8_t sha[32]);
+
+/* journal: read the last record / append one (seq is set here) */
+esp_err_t fw_journal_read(struct fp_jrec *last);
 esp_err_t fw_journal_append(const struct fp_jrec *r);
-/* stream the image per plan: per sector erase, write, read back + memcmp; SHA-256 over the stream must equal
-   expect_sha (if non-NULL) and the image's own appended SHA-256 check is left to the caller (esp_image_verify after).
-   out_crc = CRC32 (esp_rom_crc32_le, init 0) of the image bytes read back from flash in image order. */
-esp_err_t fw_stage(const struct fp_plan *p, fw_read_cb cb, void *ctx, const uint8_t expect_sha[32], uint32_t *out_crc);
-/* CRC32 of the staged image read back from dest/scratch (resume check) */
-esp_err_t fw_staged_crc(const struct fp_plan *p, uint32_t *out_crc);
-/* self-copy (app1 bridge, after the countdown): SHA-256 of the running bridge extent (orig_slot) vs app0 */
-esp_err_t fw_selfcopy_check(const struct fp_plan *p, bool *equal);
-/* copy the running bridge extent (p->bridge_extent, 4 KB rounded) from 0x150000 to app0 0x10000: per sector erase,
-   write, read-back memcmp, then SHA-256 of both extents compared. Skips the write when app0 already equals the bridge
-   (idempotent redo after a power loss). Task context, esp_flash, caches on. Does NOT touch otadata. */
-esp_err_t fw_selfcopy_to_app0(const struct fp_plan *p);
-/* otadata: select ota slot (0/1) of the CURRENT table with `state`; both sectors stay valid (new + previous). */
-esp_err_t fw_otadata_select(int slot, uint32_t state);
-/* standalone writers (esp_flash; used by tests/tools, NOT by the migration which uses the finisher) */
-esp_err_t fw_table_write(const uint8_t tbl[FP_TABLE_LEN]);
-esp_err_t fw_bootloader_write(const uint8_t *bl, size_t len);
-/* validates an embedded bootloader image: magic 0xE9, chip id == this chip, len <= 0x7000 */
-esp_err_t fw_bootloader_check(const uint8_t *bl, size_t len);
 
-/* Runs the plan's finisher steps (COPIED, TABLE, BOOTLOADER, DONE) starting after `from` (journal state).
-   new_table: FP_TABLE_LEN bytes (MD5 verified by the caller), bl/bl_len: new bootloader. Does not return on success
-   (software reset). Returns an error with caches re-enabled if a step failed and was rolled back. */
-esp_err_t fw_finish(const struct fp_plan *p, enum fp_state from, uint32_t staged_crc, const uint8_t *new_table,
-                    const uint8_t *bl, size_t bl_len);
+/* stream -> flash, per sector erase, write, read back; then SHA-256 over the flash content. ESP_ERR_INVALID_CRC = other hash */
+esp_err_t fw_install(uint32_t addr, uint32_t size, fw_read_cb cb, void *ctx, const uint8_t sha[32]);
+/* bridge in legacy app1 -> app0, nothing written if app0 is equal already. Does not touch otadata. */
+esp_err_t fw_selfcopy(uint32_t bridge_size);
+/* otadata selects legacy slot 0/1; the other sector keeps the previous selection. No write if it is selected already. */
+esp_err_t fw_otadata_select(int slot, uint32_t state);
+esp_err_t fw_otadata_blank(void);
+/* Complete image (buf, or flash address addr if buf is NULL): chip, revision, segments, checksum, appended SHA-256 */
+esp_err_t fw_image_check(const uint8_t *buf, uint32_t addr, uint32_t max, uint32_t *len);
+bool fw_other_app(uint32_t running, uint32_t bridge_size, uint32_t min_end);
+/* complete bootloader image of exactly len bytes, flash size in its header == mb */
+esp_err_t fw_bootloader_check(const uint8_t *bl, size_t len, uint32_t mb);
+
+/* Bootloader, table (each only if it differs), blank otadata, reset into the loader. rec: slot, bridge_size and flash_mb for
+   the journal. Returns only on failure. */
+enum fw_fin {
+    FW_FIN_REFUSED,    /* nothing was written */
+    FW_FIN_RESTORED,   /* bootloader or table could not be written, the old content is back */
+    FW_FIN_BROKEN,     /* ... and could not be written back either: does not survive a reset */
+    FW_FIN_OTADATA,    /* bootloader and table are new, otadata could not be erased: starts the bridge */
+};
+enum fw_fin fw_finish(const xzg_layout_t *lay, const struct fp_jrec *rec, const uint8_t *new_table, const uint8_t *bl, size_t bl_len);

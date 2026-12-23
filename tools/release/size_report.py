@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Flash/FS usage per build variant.
   size_report.py emit <build_dir> <out.json> [--fs-dir fs_data]   (build job)
-  size_report.py report <dir_with_build-*_dirs> [--summary FILE] [--md FILE] [--threshold 90]  (release job)
+  size_report.py emit-loader <loader_build_dir> <out.json> [--name esp32]       (loader job; slot = partition "loader")
+  size_report.py report <dir_with_build-*_dirs> [--summary FILE] [--md FILE] [--threshold 90] [--fs-threshold 85] [--warn-only]
+Gate (release job): app > 90 % of app0, loader > 90 % of its slot, web files > 85 % of littlefs = exit 1 (::error::), --warn-only = warning.
 App usage = XZG_esp-idf.bin size vs the app0 partition; FS usage = bytes of files in fs_data
 (fallback: non-0xFF 4K blocks of littlefs.bin) vs the littlefs partition. Partition table from
 sdkconfig CONFIG_PARTITION_TABLE_CUSTOM_FILENAME (CSV in repo root)."""
@@ -40,27 +42,41 @@ def emit(bd, outp, fsdir):
                "app": {"used": app, "size": app_p["size"]}, "fs": {"used": fs, "size": fs_p["size"], "how": how}},
               open(outp, "w"), indent=1)
 
+def emit_loader(bd, outp, name):
+    p = parts(os.path.join(ROOT, "partitions_8mb.csv"))["loader"]   # the loader slot is 0xC0000 in every table
+    used = os.path.getsize(os.path.join(bd, "xzg_loader.bin"))
+    json.dump({"variant": "loader-" + name, "loader": {"used": used, "size": p["size"]}}, open(outp, "w"), indent=1)
+
 def cell(d):
     pct = 100.0 * d["used"] / d["size"]
     return f'{d["used"]:,} / {d["size"]:,} ({pct:.1f}%), free {d["size"]-d["used"]:,}', pct
 
-def report(root, summary, md, thr):
-    rows, warn = [], []
-    for f in sorted(glob.glob(os.path.join(root, "build-*", "size.json"))):
+def report(root, summary, md, thr, fthr, warn_only):
+    rows, bad = [], []
+    lrows = []
+    for f in sorted(glob.glob(os.path.join(root, "**", "size.json"), recursive=True)):
         j = json.load(open(f))
+        if "loader" in j:
+            l, lp = cell(j["loader"]); lrows.append(f'| {j["variant"]} | {l} |')
+            if lp > thr: bad.append(f'{j["variant"]} is {lp:.1f}% of its slot (limit {thr:g}%)')
+            continue
         a, ap = cell(j["app"]); s, sp = cell(j["fs"])
         rows.append(f'| {j["variant"]} | {j["partition_table"]} | {a} | {s} |')
-        for what, pc in (("app", ap), ("fs", sp)):
-            if pc > thr: warn.append(f'::warning title=Partition almost full::{j["variant"]} {what} partition is {pc:.1f}% full')
+        if ap > thr: bad.append(f'{j["variant"]} app is {ap:.1f}% of app0 (limit {thr:g}%)')
+        if sp > fthr: bad.append(f'{j["variant"]} web files are {sp:.1f}% of littlefs (limit {fthr:g}%)')
     t = "### Flash / FS usage per variant (bytes)\n\n| variant | partition table | app (used / partition) | web FS (used / partition) |\n|---|---|---|---|\n" + "\n".join(rows) + "\n"
-    print(t); [print(w) for w in warn]
+    if lrows: t += "\n### Loader (used / slot)\n\n| loader | size |\n|---|---|\n" + "\n".join(lrows) + "\n"
+    print(t)
+    for b in bad: print(("::warning" if warn_only else "::error") + " title=Size gate::" + b)
     if summary: open(summary, "a").write(t)
     if md: open(md, "a").write("\n" + t)
-    return 0 if rows else 1
+    return 1 if not rows or (bad and not warn_only) else 0
 
 ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="cmd", required=True)
 e = sp.add_parser("emit"); e.add_argument("bd"); e.add_argument("out"); e.add_argument("--fs-dir")
-r = sp.add_parser("report"); r.add_argument("root"); r.add_argument("--summary"); r.add_argument("--md"); r.add_argument("--threshold", type=float, default=90)
+el = sp.add_parser("emit-loader"); el.add_argument("bd"); el.add_argument("out"); el.add_argument("--name", default="esp32")
+r = sp.add_parser("report"); r.add_argument("root"); r.add_argument("--summary"); r.add_argument("--md"); r.add_argument("--threshold", type=float, default=90); r.add_argument("--fs-threshold", type=float, default=85); r.add_argument("--warn-only", action="store_true")
 a = ap.parse_args()
 if a.cmd == "emit": emit(a.bd, a.out, a.fs_dir)
-else: sys.exit(report(a.root, a.summary, a.md, a.threshold))
+elif a.cmd == "emit-loader": emit_loader(a.bd, a.out, a.name)
+else: sys.exit(report(a.root, a.summary, a.md, a.threshold, a.fs_threshold, a.warn_only))

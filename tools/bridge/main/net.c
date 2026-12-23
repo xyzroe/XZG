@@ -9,13 +9,28 @@
 #include "esp_wifi.h"
 #include "esp_mac.h"
 #include "esp_eth.h"
+#if __has_include("esp_eth_mac_w5500.h")   /* component espressif/w5500, only pulled in for the ESP32-S3 */
+#define NET_W5500 1
+#include "esp_eth_mac_w5500.h"
+#include "esp_eth_phy_w5500.h"
+#include "driver/spi_master.h"
+#include "driver/gpio.h"
+#else
+#define NET_W5500 0
 #include "esp_eth_phy_lan87xx.h"
+#endif
+#include "sdkconfig.h"
 #include "esp_timer.h"
 #include "lwip/ip4_addr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 
 static EventGroupHandle_t s_ev;
+#ifdef CONFIG_XZG_LDR_PROFILE_LOADER
+#define NET_AP_PREFIX "XZG-LOADER-"
+#else
+#define NET_AP_PREFIX "XZG-BRIDGE-"
+#endif
 #define EV_IP   BIT0
 #define EV_AP   BIT1
 static esp_netif_t *s_eth_if, *s_sta_if, *s_ap_if;
@@ -72,6 +87,11 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
             snprintf(s_desc, sizeof s_desc, "eth " IPSTR, IP2STR(&s_eth_ip.ip.ip));
         }
     } else if (base == WIFI_EVENT && (id == WIFI_EVENT_STA_START || id == WIFI_EVENT_STA_DISCONNECTED)) {
+        static uint8_t why;   /* say it once: 201 = network not found (e.g. 5 GHz only), 15/202/204 = password */
+        if (id == WIFI_EVENT_STA_DISCONNECTED && why != ((wifi_event_sta_disconnected_t *)data)->reason) {
+            why = ((wifi_event_sta_disconnected_t *)data)->reason;
+            printf("bridge: Wi-Fi: not connected, reason %u\n", why);
+        }
         if (s_sta_if) esp_wifi_connect();   /* driver retries are event driven; no loop here */
     }
 }
@@ -90,7 +110,7 @@ static void start_ap(void *arg)
         s_wifi_on = true;
     }
     wifi_config_t ap = {0};
-    int n = snprintf((char *)ap.ap.ssid, sizeof ap.ap.ssid, "XZG-BRIDGE-%02X%02X", mac[4], mac[5]);
+    int n = snprintf((char *)ap.ap.ssid, sizeof ap.ap.ssid, NET_AP_PREFIX "%02X%02X", mac[4], mac[5]);
     ap.ap.ssid_len = n;
     ap.ap.max_connection = 2;
     ap.ap.authmode = WIFI_AUTH_OPEN;
@@ -103,43 +123,80 @@ static void start_ap(void *arg)
     xEventGroupSetBits(s_ev, EV_AP);
 }
 
-static void eth_start(const cJSON *hw)
+static int num(const cJSON *o, const char *k, int def)
 {
-    const cJSON *e = cJSON_GetObjectItem(hw, "eth");
-    const cJSON *mdc = cJSON_GetObjectItem(e, "mdc"), *mdio = cJSON_GetObjectItem(e, "mdio");
-    if (!cJSON_IsNumber(mdc) || !cJSON_IsNumber(mdio) || mdc->valueint < 0 || mdio->valueint < 0) return;
-    const cJSON *addr = cJSON_GetObjectItem(e, "addr"), *pwr = cJSON_GetObjectItem(e, "pwr");
-    const cJSON *clk = cJSON_GetObjectItem(e, "clk"), *phyn = cJSON_GetObjectItem(e, "phy");
-    eth_esp32_emac_config_t emac = ETH_ESP32_EMAC_DEFAULT_CONFIG();
-    emac.smi_gpio.mdc_num = mdc->valueint;
-    emac.smi_gpio.mdio_num = mdio->valueint;
-    const char *c = cJSON_IsString(clk) ? clk->valuestring : "0_IN";
-    if (!strcmp(c, "0_OUT"))       { emac.clock_config.rmii.clock_mode = EMAC_CLK_OUT; emac.clock_config.rmii.clock_gpio = 0; }
-    else if (!strcmp(c, "16_OUT")) { emac.clock_config.rmii.clock_mode = EMAC_CLK_OUT; emac.clock_config.rmii.clock_gpio = 16; }
-    else if (!strcmp(c, "17_OUT")) { emac.clock_config.rmii.clock_mode = EMAC_CLK_OUT; emac.clock_config.rmii.clock_gpio = 17; }
-    else                           { emac.clock_config.rmii.clock_mode = EMAC_CLK_EXT_IN; emac.clock_config.rmii.clock_gpio = 0; }
+    const cJSON *i = cJSON_GetObjectItem(o, k);
+    return cJSON_IsNumber(i) ? i->valueint : def;
+}
+
+#if NET_W5500   /* chips without an EMAC (ESP32-S3); same keys and defaults as the app: main/board.c, main/eth.c */
+static esp_eth_handle_t eth_driver(const cJSON *e, const char *phyn)
+{
+    int host = num(e, "host", 2) - 1, irq = num(e, "int", -1), mhz = num(e, "mhz", 20);
+    spi_bus_config_t bus = {.sclk_io_num = num(e, "sclk", -1), .mosi_io_num = num(e, "mosi", -1), .miso_io_num = num(e, "miso", -1),
+                            .quadwp_io_num = -1, .quadhd_io_num = -1};
+    spi_device_interface_config_t dev = {.mode = 0, .clock_speed_hz = (mhz > 0 ? mhz : 20) * 1000000, .queue_size = 20,
+                                         .spics_io_num = num(e, "cs", -1)};
+    if (strcmp(phyn, "W5500") || bus.sclk_io_num < 0 || bus.mosi_io_num < 0 || bus.miso_io_num < 0 || dev.spics_io_num < 0) return NULL;
+    if (spi_bus_initialize(host, &bus, SPI_DMA_CH_AUTO) != ESP_OK) return NULL;
+    if (irq >= 0 && gpio_install_isr_service(0) != ESP_OK) irq = -1;
+    eth_w5500_config_t w = ETH_W5500_DEFAULT_CONFIG(host, &dev);
+    w.int_gpio_num = irq;
+    if (irq < 0) w.poll_period_ms = 10;
     eth_mac_config_t mc = ETH_MAC_DEFAULT_CONFIG();
     eth_phy_config_t pc = ETH_PHY_DEFAULT_CONFIG();
-    pc.phy_addr = (cJSON_IsNumber(addr) && addr->valueint >= 0) ? addr->valueint : ESP_ETH_PHY_ADDR_AUTO;
-    pc.reset_gpio_num = cJSON_IsNumber(pwr) ? pwr->valueint : -1;
+    pc.phy_addr = num(e, "addr", -1) < 0 ? 1 : num(e, "addr", 1);
+    pc.reset_gpio_num = num(e, "pwr", -1);
+    esp_eth_mac_t *mac = esp_eth_mac_new_w5500(&w, &mc);
+    esp_eth_phy_t *phy = esp_eth_phy_new_w5500(&pc);
+#else
+static esp_eth_handle_t eth_driver(const cJSON *e, const char *phyn)
+{
+    const cJSON *clk = cJSON_GetObjectItem(e, "clk");
+    eth_esp32_emac_config_t emac = ETH_ESP32_EMAC_DEFAULT_CONFIG();
+    emac.smi_gpio.mdc_num = num(e, "mdc", -1);
+    emac.smi_gpio.mdio_num = num(e, "mdio", -1);
+    if (emac.smi_gpio.mdc_num < 0 || emac.smi_gpio.mdio_num < 0) return NULL;
+    const char *c = cJSON_IsString(clk) ? clk->valuestring : "0_IN";
+    int out = !strcmp(c, "0_OUT") ? 0 : !strcmp(c, "16_OUT") ? 16 : !strcmp(c, "17_OUT") ? 17 : -1;
+    emac.clock_config.rmii.clock_mode = out < 0 ? EMAC_CLK_EXT_IN : EMAC_CLK_OUT;
+    emac.clock_config.rmii.clock_gpio = out < 0 ? 0 : out;
+    eth_mac_config_t mc = ETH_MAC_DEFAULT_CONFIG();
+    eth_phy_config_t pc = ETH_PHY_DEFAULT_CONFIG();
+    pc.phy_addr = num(e, "addr", -1) < 0 ? ESP_ETH_PHY_ADDR_AUTO : num(e, "addr", 0);
+    pc.reset_gpio_num = num(e, "pwr", -1);
     esp_eth_mac_t *mac = esp_eth_mac_new_esp32(&emac, &mc);
-    /* LAN8720 driver; every other PHY via the IEEE 802.3 generic driver (link/speed only, enough for the bridge) */
-    bool lan = !cJSON_IsString(phyn) || !strcmp(phyn->valuestring, "LAN8720");
-    esp_eth_phy_t *phy = lan ? esp_eth_phy_new_lan87xx(&pc) : esp_eth_phy_new_generic(&pc);
+    /* LAN8720 driver; every other PHY via the IEEE 802.3 generic driver (link/speed only, enough here) */
+    esp_eth_phy_t *phy = !strcmp(phyn, "LAN8720") ? esp_eth_phy_new_lan87xx(&pc) : esp_eth_phy_new_generic(&pc);
+#endif
     esp_eth_handle_t h = NULL;
     esp_eth_config_t cfg = ETH_DEFAULT_CONFIG(mac, phy);
     if (!mac || !phy || esp_eth_driver_install(&cfg, &h) != ESP_OK) {
-        printf("bridge: ETH install failed (phy %s, mdc %d, mdio %d, clk %s)\n", lan ? "LAN8720" : "generic", mdc->valueint, mdio->valueint, c);
         if (mac) mac->del(mac);
         if (phy) phy->del(phy);
-        return;
+        return NULL;
     }
+#if NET_W5500
+    uint8_t m[6];   /* no MAC address of its own */
+    esp_read_mac(m, ESP_MAC_ETH);
+    esp_eth_ioctl(h, ETH_CMD_S_MAC_ADDR, m);
+#endif
+    return h;
+}
+
+static void eth_start(const cJSON *hw)
+{
+    const cJSON *e = cJSON_GetObjectItem(hw, "eth"), *p = cJSON_GetObjectItem(e, "phy");
+    const char *phyn = cJSON_IsString(p) ? p->valuestring : "LAN8720";
+    if (!cJSON_IsObject(e)) return;
+    esp_eth_handle_t h = eth_driver(e, phyn);
+    if (!h) { printf("bridge: ETH install failed (phy %s)\n", phyn); return; }
     esp_netif_config_t nc = ESP_NETIF_DEFAULT_ETH();
     s_eth_if = esp_netif_new(&nc);
     esp_netif_attach(s_eth_if, esp_eth_new_netif_glue(h));
     apply_ip(s_eth_if, &s_eth_ip);
     esp_eth_start(h);
-    printf("bridge: ETH started (%s, clk %s, %s)\n", lan ? "LAN8720" : "generic PHY", c, s_eth_ip.dhcp ? "dhcp" : "static");
+    printf("bridge: ETH started (%s, %s)\n", phyn, s_eth_ip.dhcp ? "dhcp" : "static");
 }
 
 static void sta_start(const cJSON *n)
@@ -185,6 +242,13 @@ void net_start(const cJSON *network, const cJSON *hw)
     if (cJSON_IsString(n1) && n1->valuestring[0]) strlcpy(srv, n1->valuestring, sizeof srv);
     esp_sntp_config_t sc = ESP_NETIF_SNTP_DEFAULT_CONFIG(srv);
     esp_netif_sntp_init(&sc);
+}
+
+void net_radio(bool on)
+{
+    if (!on && s_ap_timer) esp_timer_stop(s_ap_timer);
+    if (!s_wifi_on) return;
+    if (on) esp_wifi_start(); else esp_wifi_stop();
 }
 
 bool net_wait_ip(uint32_t ms)

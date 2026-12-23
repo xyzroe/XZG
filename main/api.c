@@ -2,6 +2,11 @@
 #include "sdkconfig.h"
 #if CONFIG_SPIRAM
 #include "esp_psram.h"
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "esp_efuse.h"
+#include "esp_efuse_table.h"
+#endif
+#include "utils/fs.h"
 #endif
 #include "mqtt.h"
 #include "chip.h"
@@ -358,6 +363,15 @@ cJSON *getRootData(bool update_only)
         size_t psram = 0;
 #endif
         cJSON_AddNumberToObject(json, "espPsram", psram / (1024 * 1024));
+        {   // ESP32-S3: in-package PSRAM per eFuse (octal modules are not usable with the quad images); 0 elsewhere
+            int pkg = 0;
+#if CONFIG_IDF_TARGET_ESP32S3
+            uint32_t cap = 0; // eFuse PSRAM_CAP: 0 none, 1 = 8 MB, 2 = 2 MB
+            if (esp_efuse_read_field_blob(ESP_EFUSE_PSRAM_CAP, &cap, 2) == ESP_OK)
+                pkg = cap == 1 ? 8 : cap == 2 ? 2 : 0;
+#endif
+            cJSON_AddNumberToObject(json, "espPsramPkg", pkg);
+        }
         cJSON_AddNumberToObject(json, "espPsramType", (chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? 1 : 2);
 
         cJSON_AddNumberToObject(json, "espFlashType", (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? 1 : 2);
@@ -489,6 +503,11 @@ cJSON *getRootData(bool update_only)
     }
     cJSON_AddNumberToObject(json, "espFsSize", totalFs);
     cJSON_AddNumberToObject(json, "espFsUsed", usedFs);
+    unsigned int pTotal = 0, pUsed = 0;
+    get_persist_info(&pTotal, &pUsed);
+    cJSON_AddNumberToObject(json, "persistSize", pTotal);
+    cJSON_AddNumberToObject(json, "persistUsed", pUsed);
+    cJSON_AddStringToObject(json, "persistState", persist_state_str());
 
     int total, used;
     getNvsStats(&total, &used);

@@ -1,14 +1,19 @@
-// App side of the app <-> loader handoff (plan §3, §6): write the NVS "ldr" v1 command, boot the factory loader,
-// and after the next boot publish the loader's result (log + GET /api/loader/status), then clear it (keeping last_*).
+// App side of the app <-> loader handoff (docs/PARTITIONS.md): write the NVS "ldr" command, boot the factory loader, and
+// after the next boot publish the loader's result (log + GET /api/loader/status), then clear it (keeping last_*).
 #include "ldr_handoff.h"
 #include "access.h"
+#include "../tools/bridge/main/certs_fmt.h"
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
+#include "esp_random.h"
 #include "esp_system.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
+#include "esp_timer.h"
 #include "nvs.h"
+#include "psa/crypto.h"
+#include "xzg_parts.h"
+#include <stdlib.h>
 #include <string.h>
 
 static const char *TAG = "ldr";
@@ -21,6 +26,40 @@ static const esp_partition_t *factory(void)
 
 bool ldr_supported(void) { return factory() != NULL; }
 
+bool ldr_present(void)
+{
+    esp_app_desc_t d;
+    const esp_partition_t *f = factory();
+    return f && esp_ota_get_partition_description(f, &d) == ESP_OK;
+}
+
+// ---------- Crash loop ----------
+
+static RTC_NOINIT_ATTR ldr_crash_t s_crash;
+
+static void crash_clear(void *arg) { ldr_crash_step(&s_crash, false); }
+
+void ldr_crash_guard(void)
+{
+    esp_reset_reason_t r = esp_reset_reason();
+    bool crash = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT;
+    bool give_up = ldr_crash_step(&s_crash, crash);
+    if (crash)
+        ESP_LOGW(TAG, "crash reset %lu of %d", (unsigned long)(give_up ? LDR_CRASH_MAX : s_crash.count), LDR_CRASH_MAX);
+    if (give_up) {
+        const ldr_cmd_t c = {.op = LDR_OP_RECOVER};
+        const char *why = NULL;
+        esp_err_t e = ldr_handoff_arm(&c, &why);
+        if (e == ESP_OK)
+            esp_restart();
+        ESP_LOGE(TAG, "no recovery: %s", why ? why : esp_err_to_name(e));   // no loader: go on trying
+    }
+    const esp_timer_create_args_t a = {.callback = crash_clear, .name = "ldr_crash"};
+    esp_timer_handle_t t;
+    if (esp_timer_create(&a, &t) == ESP_OK)
+        esp_timer_start_once(t, LDR_CRASH_UP_S * 1000000ULL);
+}
+
 void ldr_handoff_init(void)
 {
     s_res.supported = ldr_supported();
@@ -30,22 +69,23 @@ void ldr_handoff_init(void)
     if (nvs_open(LDR_NS, NVS_READWRITE, &h) != ESP_OK)
         return;
     size_t l = sizeof s_res.lver;
-    nvs_get_u8(h, "lproto", &s_res.lproto);
-    if (nvs_get_str(h, "lver", s_res.lver, &l) != ESP_OK)
+    nvs_get_u8(h, LDR_K_LPROTO, &s_res.lproto);
+    if (nvs_get_str(h, LDR_K_LVER, s_res.lver, &l) != ESP_OK)
         s_res.lver[0] = 0;
-    s_res.present = nvs_get_u8(h, "state", &s_res.state) == ESP_OK;
+    s_res.present = nvs_get_u8(h, LDR_K_STATE, &s_res.state) == ESP_OK;
     if (s_res.present) {
         l = sizeof s_res.msg;
-        nvs_get_u8(h, "op", &s_res.op);
-        nvs_get_u8(h, "tries", &s_res.tries);
-        nvs_get_i32(h, "err", &s_res.err);
-        nvs_get_u32(h, "seq", &s_res.seq);
-        if (nvs_get_str(h, "msg", s_res.msg, &l) != ESP_OK)
+        nvs_get_u8(h, LDR_K_OP, &s_res.op);
+        nvs_get_u8(h, LDR_K_TRIES, &s_res.tries);
+        nvs_get_i32(h, LDR_K_ERR, &s_res.err);
+        nvs_get_u32(h, LDR_K_SEQ, &s_res.seq);
+        if (nvs_get_str(h, LDR_K_MSG, s_res.msg, &l) != ESP_OK)
             s_res.msg[0] = 0;
         ESP_LOGW(TAG, "loader %s result: %s err=%ld tries=%u seq=%lu %s", s_res.lver, ldr_phase(&s_res), (long)s_res.err, s_res.tries,
                  (unsigned long)s_res.seq, s_res.msg);
-        // §6: after publishing, erase everything except last_* (and the loader's own lproto/lver)
-        static const char *keys[] = {"ver", "op", "url", "size", "sha", "tok", "seq", "tries", "state", "err", "msg"};
+        // after publishing erase everything except last_*, cand_* and the loader's own lproto/lver
+        static const char *keys[] = {LDR_K_VER, LDR_K_OP, LDR_K_URL, LDR_K_SIZE, LDR_K_SHA, LDR_K_FS_URL, LDR_K_FS_SIZE, LDR_K_FS_SHA,
+                                     LDR_K_TOKEN, LDR_K_SEQ, LDR_K_TRIES, LDR_K_STATE, LDR_K_DONE, LDR_K_ERR, LDR_K_MSG};
         for (size_t i = 0; i < sizeof keys / sizeof keys[0]; i++)
             nvs_erase_key(h, keys[i]);
         nvs_commit(h);
@@ -53,42 +93,185 @@ void ldr_handoff_init(void)
     nvs_close(h);
 }
 
-esp_err_t ldr_handoff_start(const ldr_cmd_t *c, const char **why)
+void ldr_token_new(char tok[LDR_TOKEN_LEN + 1])
+{
+    uint8_t r[LDR_TOKEN_LEN / 2];
+    esp_fill_random(r, sizeof r);
+    for (size_t i = 0; i < sizeof r; i++)
+        snprintf(tok + 2 * i, 3, "%02x", r[i]);
+}
+
+esp_err_t ldr_handoff_arm(const ldr_cmd_t *c, const char **why)
 {
     const char *bad = ldr_cmd_check(c);
-    const esp_partition_t *f = factory();
-    if (!bad && !f)
-        bad = "loader not present";
+    bool have = ldr_present();
+    if (!bad && !have)
+        bad = "no loader on this board: update over USB";
     if (why)
         *why = bad;
     if (bad)
-        return f ? ESP_ERR_INVALID_ARG : ESP_ERR_NOT_SUPPORTED;
+        return have ? ESP_ERR_INVALID_ARG : ESP_ERR_NOT_SUPPORTED;
     nvs_handle_t h;
     esp_err_t e = nvs_open(LDR_NS, NVS_READWRITE, &h);
     if (e != ESP_OK)
         return e;
-    static const char *keys[] = {"url", "size", "sha", "tok", "tries", "err", "msg"};
+    static const char *keys[] = {LDR_K_OP, LDR_K_URL, LDR_K_SIZE, LDR_K_SHA, LDR_K_FS_URL, LDR_K_FS_SIZE, LDR_K_FS_SHA,
+                                 LDR_K_TOKEN, LDR_K_DONE, LDR_K_TRIES, LDR_K_ERR, LDR_K_MSG};
     for (size_t i = 0; i < sizeof keys / sizeof keys[0]; i++)
         nvs_erase_key(h, keys[i]);
-    e = nvs_set_u8(h, "ver", LDR_PROTO);
-    if (!e && c->url[0]) e = nvs_set_str(h, "url", c->url);
-    if (!e && c->size) e = nvs_set_u32(h, "size", c->size);
-    if (!e && c->has_sha) e = nvs_set_blob(h, "sha", c->sha, 32);
-    if (!e) e = nvs_set_u32(h, "seq", c->seq);
-    if (!e) e = nvs_set_u8(h, "state", LDR_ST_PENDING);
-    if (!e) e = nvs_set_u8(h, "op", c->op);   // last: op makes the command live
+    e = nvs_set_u8(h, LDR_K_VER, LDR_PROTO);
+    if (!e && c->url[0]) e = nvs_set_str(h, LDR_K_URL, c->url);
+    if (!e && c->size) e = nvs_set_u32(h, LDR_K_SIZE, c->size);
+    if (!e && c->has_sha) e = nvs_set_blob(h, LDR_K_SHA, c->sha, 32);
+    if (!e && c->tok[0]) e = nvs_set_str(h, LDR_K_TOKEN, c->tok);
+    if (!e) e = nvs_set_u32(h, LDR_K_SEQ, c->seq);
+    if (!e) e = nvs_set_u8(h, LDR_K_STATE, LDR_ST_PENDING);
+    if (!e) e = nvs_set_u8(h, LDR_K_OP, c->op);   // last: op makes the command live
     if (!e) e = nvs_commit(h);
-    nvs_close(h);
-    if (e == ESP_OK)
-        e = esp_ota_set_boot_partition(f);   // also invalidates otadata -> factory
+    if (!e) e = esp_ota_set_boot_partition(factory());   // verifies the loader image, then erases otadata -> factory
     if (e != ESP_OK) {
+        nvs_erase_key(h, LDR_K_OP);
+        nvs_erase_key(h, LDR_K_STATE);
+        nvs_commit(h);
         ESP_LOGE(TAG, "handoff failed: %s", esp_err_to_name(e));
-        return e;
+        if (why)
+            *why = e == ESP_ERR_OTA_VALIDATE_FAILED ? "the loader image is damaged" : "handoff to the loader failed";
+    } else {
+        ESP_LOGW(TAG, "handoff op=%u seq=%lu", c->op, (unsigned long)c->seq);
     }
-    ESP_LOGW(TAG, "handoff op=%u seq=%lu, rebooting into loader", c->op, (unsigned long)c->seq);
-    vTaskDelay(pdMS_TO_TICKS(300));
-    esp_restart();
-    return ESP_OK;
+    nvs_close(h);
+    return e;
+}
+
+// ---------- Last good release ----------
+
+static void last_write(nvs_handle_t h, const char *url, uint32_t size, const uint8_t *sha)
+{
+    // the URL goes first and comes back last: a power loss in between leaves no release instead of a wrong mix
+    nvs_erase_key(h, LDR_K_LAST_URL);
+    size ? nvs_set_u32(h, LDR_K_LAST_SIZE, size) : nvs_erase_key(h, LDR_K_LAST_SIZE);
+    sha ? nvs_set_blob(h, LDR_K_LAST_SHA, sha, 32) : nvs_erase_key(h, LDR_K_LAST_SHA);
+    nvs_set_str(h, LDR_K_LAST_URL, url);
+    nvs_commit(h);
+}
+
+void ldr_confirm_release(void)
+{
+    nvs_handle_t h;
+    char url[LDR_URL_MAX + 1];
+    size_t l = sizeof url, sl = 32;
+    uint8_t sha[32];
+    uint32_t size = 0;
+    if (nvs_open(LDR_NS, NVS_READWRITE, &h) != ESP_OK)
+        return;
+    if (nvs_get_str(h, LDR_K_CAND_URL, url, &l) == ESP_OK) {
+        nvs_get_u32(h, LDR_K_CAND_SIZE, &size);
+        bool has = nvs_get_blob(h, LDR_K_CAND_SHA, sha, &sl) == ESP_OK && sl == 32;
+        last_write(h, url, size, has ? sha : NULL);
+        nvs_erase_key(h, LDR_K_CAND_URL);
+        nvs_erase_key(h, LDR_K_CAND_SIZE);
+        nvs_erase_key(h, LDR_K_CAND_SHA);
+        nvs_commit(h);
+        ESP_LOGI(TAG, "last good release: %s", url);
+    }
+    nvs_close(h);
+}
+
+void ldr_learn_release(const char *url, uint32_t size, const uint8_t sha[32])
+{
+    nvs_handle_t h;
+    uint8_t old[32];
+    size_t sl = sizeof old;
+    if (nvs_open(LDR_NS, NVS_READWRITE, &h) != ESP_OK)
+        return;
+    if (nvs_get_blob(h, LDR_K_LAST_SHA, old, &sl) != ESP_OK || sl != 32 || memcmp(old, sha, 32))
+        last_write(h, url, size, sha);
+    nvs_close(h);
+}
+
+// ---------- Loader image and certs, written by the app (fwupdate.c) ----------
+
+static bool s_ver_read;
+
+uint8_t ldr_proto(void) { return s_res.lproto; }
+
+void ldr_updated(uint8_t proto)
+{
+    nvs_handle_t h;
+    s_res.lproto = proto;
+    s_ver_read = false;
+    if (nvs_open(LDR_NS, NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_u8(h, LDR_K_LPROTO, proto);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+}
+
+static void sha256(const uint8_t *d, size_t n, uint8_t out[32])
+{
+    size_t l;
+    if (psa_hash_compute(PSA_ALG_SHA_256, d, n, out, 32, &l) != PSA_SUCCESS)
+        memset(out, 0, 32);
+}
+
+static const esp_partition_t *certs_part(void)
+{
+    return esp_partition_find_first(ESP_PARTITION_TYPE_DATA, XZG_SUB_CERTS, XZG_PART_CERTS);
+}
+
+// Active copy of the partition (-1 = none) with its header; one 8 KB copy in RAM at a time
+static int certs_active(const esp_partition_t *p, uint8_t *buf, struct certs_hdr *hdr)
+{
+    int act = -1;
+    for (int i = 0; i < 2; i++) {
+        struct certs_hdr h;
+        if (esp_partition_read(p, i * CERTS_COPY, buf, CERTS_COPY) != ESP_OK || !certs_copy_valid(buf, sha256))
+            continue;
+        memcpy(&h, buf, sizeof h);
+        if (act < 0 || h.seq > hdr->seq) {
+            *hdr = h;
+            act = i;
+        }
+    }
+    return act;
+}
+
+bool ldr_has_roots(void)
+{
+    const esp_partition_t *p = certs_part();
+    uint8_t *buf = p ? malloc(CERTS_COPY) : NULL;
+    struct certs_hdr h;
+    bool ok = buf && certs_active(p, buf, &h) >= 0;
+    free(buf);
+    return ok;
+}
+
+// Only the copy that is not in use is written, with a higher seq: a power loss leaves the old roots active
+esp_err_t ldr_certs_install(uint8_t *img, size_t len)
+{
+    const esp_partition_t *p = certs_part();
+    if (!p)
+        return ESP_ERR_NOT_FOUND;
+    if (len != 2 * CERTS_COPY || p->size < len)
+        return ESP_ERR_INVALID_SIZE;
+    int src = certs_pick(img, img + CERTS_COPY, sha256);
+    if (src < 0)
+        return ESP_ERR_INVALID_CRC;
+    uint8_t *c = img + src * CERTS_COPY, *buf = img + !src * CERTS_COPY;   // the other half is free: work buffer
+    struct certs_hdr nw, cur;
+    memcpy(&nw, c, sizeof nw);
+    int act = certs_active(p, buf, &cur);
+    if (act >= 0 && cur.len == nw.len && !memcmp(cur.sha256, nw.sha256, 32))
+        return ESP_OK;
+    if (act >= 0 && nw.seq <= cur.seq)
+        nw.seq = cur.seq + 1;
+    memcpy(c, &nw, sizeof nw);
+    int dst = act == 0 ? 1 : 0;
+    esp_err_t e = esp_partition_erase_range(p, dst * CERTS_COPY, CERTS_COPY);
+    if (e == ESP_OK) e = esp_partition_write(p, dst * CERTS_COPY, c, CERTS_COPY);
+    if (e == ESP_OK && certs_active(p, buf, &cur) != dst) e = ESP_ERR_INVALID_CRC;
+    ESP_LOGW(TAG, "certs copy %d seq %lu: %s", dst, (unsigned long)nw.seq, esp_err_to_name(e));
+    return e;
 }
 
 void ldr_get_result(ldr_result_t *out) { *out = s_res; }
@@ -96,8 +279,9 @@ void ldr_get_result(ldr_result_t *out) { *out = s_res; }
 const char *ldr_version(void)
 {
     static char v[33];
-    if (!v[0])
+    if (!s_ver_read)
     {
+        s_ver_read = true;
         esp_app_desc_t d;
         const esp_partition_t *f = factory();
         if (f && esp_ota_get_partition_description(f, &d) == ESP_OK)

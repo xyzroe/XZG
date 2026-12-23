@@ -8,6 +8,10 @@
 #include "esp_partition.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
+#include "ldr_handoff.h"
+#include "ota.h"
+#include "uarts.h"
+#include "xzg_parts.h"
 
 #define TAG "partmgr"
 #define DUMP_CHUNK 1024
@@ -123,6 +127,25 @@ static cJSON *app_json(const char *label)
     return o;
 }
 
+static cJSON *parts_json(void)
+{
+    cJSON *a = cJSON_CreateArray();
+    for (esp_partition_iterator_t it = esp_partition_find(ESP_PARTITION_TYPE_ANY, ESP_PARTITION_SUBTYPE_ANY, NULL); it; it = esp_partition_next(it))
+    {
+        const esp_partition_t *p = esp_partition_get(it);
+        char buf[16];
+        snprintf(buf, sizeof(buf), "0x%" PRIx32, p->address);
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "label", p->label);
+        cJSON_AddNumberToObject(o, "type", p->type);
+        cJSON_AddNumberToObject(o, "sub", p->subtype);
+        cJSON_AddStringToObject(o, "addr", buf);
+        cJSON_AddNumberToObject(o, "size", p->size);
+        cJSON_AddItemToArray(a, o);
+    }
+    return a;
+}
+
 static esp_err_t send_json(httpd_req_t *req, cJSON *root)
 {
     char *str = cJSON_PrintUnformatted(root);
@@ -154,8 +177,11 @@ static esp_err_t partinfo_get(httpd_req_t *req)
     cJSON_AddStringToObject(root, "reset", reset_reason_str());
     cJSON_AddItemToObject(root, "coredump", coredump_json());
     cJSON *apps = cJSON_AddArrayToObject(root, "app");
-    cJSON_AddItemToArray(apps, app_json("app0"));
-    cJSON_AddItemToArray(apps, app_json("app1"));
+    cJSON_AddItemToArray(apps, app_json(XZG_PART_APP));
+    cJSON *ldr = app_json(XZG_PART_LOADER);
+    cJSON_AddNumberToObject(ldr, "proto", ldr_proto());
+    cJSON_AddItemToObject(root, "loader", ldr);
+    cJSON_AddItemToObject(root, "parts", parts_json());
     return send_json(req, root);
 }
 
@@ -208,27 +234,42 @@ static esp_err_t coredump_erase(httpd_req_t *req)
     return send_ok(req);
 }
 
+static esp_err_t conflict(httpd_req_t *req, const char *why)
+{
+    httpd_resp_set_status(req, "409 Conflict");
+    return httpd_resp_sendstr(req, why);
+}
+
+// Restart into the loader, which waits for an app upload. The answer carries the token its page needs.
 static esp_err_t app_boot(httpd_req_t *req)
 {
     char q[48], label[16];
     if (httpd_req_get_url_query_str(req, q, sizeof(q)) != ESP_OK || httpd_query_key_value(q, "label", label, sizeof(label)) != ESP_OK ||
-        (strcmp(label, "app0") && strcmp(label, "app1")))
+        strcmp(label, XZG_PART_LOADER))
     {
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "label=app0|app1");
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "label=loader");
     }
-    const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, label);
-    esp_app_desc_t d;
-    if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK)
+    if (uarts_flash_mode())
     {
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "slot is empty");
+        return conflict(req, "radio flashing is active");
     }
-    esp_err_t err = esp_ota_set_boot_partition(p);
+    if (!ota_trylock()) // stays held until the restart
+    {
+        return conflict(req, "update running");
+    }
+    ldr_cmd_t c = {.op = LDR_OP_APP_UPLOAD};
+    ldr_token_new(c.tok);
+    const char *why = NULL;
+    esp_err_t err = ldr_handoff_arm(&c, &why);
     if (err != ESP_OK)
     {
-        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, esp_err_to_name(err));
+        ota_unlock();
+        return conflict(req, why ? why : esp_err_to_name(err));
     }
-    ESP_LOGI(TAG, "boot -> %s (%s), restart", label, d.version);
-    esp_err_t r = send_ok(req);
+    char b[LDR_TOKEN_LEN + 32];
+    snprintf(b, sizeof(b), "{\"ok\":true,\"tok\":\"%s\"}", c.tok);
+    httpd_resp_set_type(req, "application/json");
+    esp_err_t r = httpd_resp_sendstr(req, b);
     schedule_restart();
     return r;
 }

@@ -32,46 +32,38 @@ static int safe_token(const char *s)   /* tag / file name: no path tricks */
     return 1;
 }
 
-const char *br_manifest_parse(const char *body, struct br_manifest *m)
+static const char *entry(const cJSON *o, const char *k, uint32_t lo, uint32_t hi, struct br_file *f)
 {
-    memset(m, 0, sizeof *m);
-    cJSON *j = body ? cJSON_Parse(body) : NULL;
-    if (!j) return "manifest: not JSON";
-    const char *err = NULL;
-    const cJSON *schema = cJSON_GetObjectItem(j, "schema"), *ts = cJSON_GetObjectItem(j, "ts");
-    const cJSON *app = cJSON_GetObjectItem(j, "app");
-    const cJSON *sz = cJSON_GetObjectItem(app, "size"), *sha = cJSON_GetObjectItem(app, "sha256");
-    char chip[12];
-    if (!cJSON_IsNumber(schema) || schema->valueint != 1) err = "manifest: unknown schema";
-    else if (!jstr(j, "chip", chip, sizeof chip) || strcmp(chip, "esp32")) err = "manifest: wrong chip";
-    else if (!cJSON_IsNumber(ts) || ts->valuedouble <= 0 || ts->valuedouble > 4294967295.0 ||
-             !jstr(j, "version", m->version, sizeof m->version) || !jstr(j, "tag", m->tag, sizeof m->tag) || !safe_token(m->tag))
-        err = "manifest: bad version data";
-    else if (!cJSON_IsObject(app) || !cJSON_IsNumber(sz) || sz->valuedouble < BR_APP_MIN || sz->valuedouble > BR_APP_MAX ||
-             !cJSON_IsString(sha) || !br_hex32(sha->valuestring, m->app_sha))
-        err = "manifest: bad app entry";
-    else if (!jstr(app, "file", m->app_file, sizeof m->app_file) || !safe_token(m->app_file)) err = "manifest: bad app file";
-    else {
-        m->ts = (uint32_t)ts->valuedouble;
-        m->app_size = (uint32_t)sz->valuedouble;
-        if (!jstr(j, "project", m->project, sizeof m->project) || !m->project[0]) strcpy(m->project, BR_PROJECT_DEF);
-    }
-    cJSON_Delete(j);
-    return err;
+    const cJSON *e = cJSON_GetObjectItem(o, k), *sz = cJSON_GetObjectItem(e, "size"), *sha = cJSON_GetObjectItem(e, "sha256");
+    if (!cJSON_IsObject(e)) return "manifest: entry missing";
+    if (!cJSON_IsNumber(sz) || sz->valuedouble < lo || sz->valuedouble > hi) return "manifest: size does not fit";
+    if (!cJSON_IsString(sha) || !br_hex32(sha->valuestring, f->sha)) return "manifest: bad SHA-256";
+    if (!jstr(e, "file", f->file, sizeof f->file) || !safe_token(f->file)) return "manifest: bad file name";
+    f->size = (uint32_t)sz->valuedouble;
+    return NULL;
 }
 
-int br_app_url(const char *mu, const struct br_manifest *m, char *out, size_t n)
+const char *br_release_parse(const char *body, const xzg_layout_t *lay, struct br_release *r)
 {
-    if (!mu || !m->app_file[0]) return -1;
-    const char *slash = strrchr(mu, '/');
-    if (!slash) return -1;
-    const char *latest = strstr(mu, "/releases/latest/download/");
-    int r;
-    if (latest && m->tag[0])
-        r = snprintf(out, n, "%.*s/releases/download/%s/%s", (int)(latest - mu), mu, m->tag, m->app_file);
-    else
-        r = snprintf(out, n, "%.*s/%s", (int)(slash - mu), mu, m->app_file);
-    return (r < 0 || (size_t)r >= n) ? -1 : 0;
+    char v[16];
+    memset(r, 0, sizeof *r);
+    cJSON *j = body ? cJSON_Parse(body) : NULL;
+    if (!j) return "manifest: not JSON";
+    snprintf(v, sizeof v, "esp32-%umb", lay->flash_mb);
+    const cJSON *s = cJSON_GetObjectItem(j, "schema"), *var = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItem(j, "variants"), v);
+    const cJSON *ldrs = cJSON_GetObjectItem(j, "loaders"), *proto = cJSON_GetObjectItem(cJSON_GetObjectItem(ldrs, "esp32"), "proto");
+    const char *e = NULL;
+    if (!cJSON_IsNumber(s) || s->valueint != 2) e = "manifest: unknown schema";
+    else if (!jstr(j, "version", r->version, sizeof r->version) || !jstr(j, "tag", r->tag, sizeof r->tag) || !safe_token(r->tag))
+        e = "manifest: bad version data";
+    else if (!cJSON_IsObject(var)) e = "manifest: no firmware for this flash size";
+    else if (!cJSON_IsNumber(proto) || proto->valueint < LDR_PROTO) e = "manifest: loader too old";
+    else if ((e = entry(ldrs, "esp32", BR_APP_MIN, XZG_LOADER_SIZE, &r->loader)) == NULL &&
+             (e = entry(j, "certs", XZG_CERTS_SIZE, XZG_CERTS_SIZE, &r->certs)) == NULL &&
+             (e = entry(var, "app", BR_APP_MIN, lay->app_size, &r->app)) == NULL)
+        e = entry(var, "fs", lay->webfs_size, lay->webfs_size, &r->fs);
+    cJSON_Delete(j);
+    return e;
 }
 
 int br_url_allowed(const char *url, int allow_http)
@@ -86,7 +78,7 @@ const char *br_image_check(const uint8_t *h, size_t len, const char *project)
     if (len < BR_HDR_NEED) return "image: header too short";
     if (h[0] != 0xE9) return "image: bad magic (not an ESP app)";
     if (h[1] == 0 || h[1] > 16) return "image: bad segment count";
-    if ((h[12] | (h[13] << 8)) != 0) return "image: not an esp32 image";
+    if ((h[12] | (h[13] << 8)) != BR_CHIP_ID) return "image: for another chip";
     uint32_t dm = (uint32_t)h[32] | (uint32_t)h[33] << 8 | (uint32_t)h[34] << 16 | (uint32_t)h[35] << 24;
     if (dm != 0xABCD5432u) return "image: no app descriptor";
     char pn[33];

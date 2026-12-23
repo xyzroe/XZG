@@ -1,4 +1,6 @@
 // GitHub firmware/filesystem updater, see docs/OTA_UPDATE.md.
+// There is one app slot: the app is installed by the loader (ldr_handoff.h). This file checks releases, hands the app over,
+// and writes what the loader does not: the web filesystem, the loader itself and its TLS roots (certs).
 // A 5 s esp_timer tick decides what is due; the work runs in a short-lived task (its stack is only needed then).
 #include "fwupdate.h"
 #include <inttypes.h>
@@ -18,27 +20,28 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "fwupdate_logic.h"
+#include "fwupdate_manifest.h"
+#include "ldr_handoff.h"
 #include "nvs.h"
 #include "ota.h"
 #include "psa/crypto.h"
 #include "timesync.h"
 #include "uarts.h"
+#include "xzg_parts.h"
 #include "zb_ctl.h"
 
 #define FSREV_FILE "/fs_data/fsrev.txt"
 #define NVS_NS "fwu"
-#define LEGACY_VARIANT "esp32" // also at the top level of the manifest; releases before "variants" have only this one
 
 #define TASK_STACK 10240
 #define TICK_S 5
-#define MARK_VALID_S 30
 #define FS_DELAY_S 10       // after the network is up
 #define CHECK_DELAY_S 120   // same
 #define CHECK_PERIOD_S 86400
 #define CHECK_RETRY_S 3600
+#define PARTS_DELAY_S 45    // same; loader and certs of this release
 #define FS_MAX_TRIES 3
-#define MANIFEST_MAX 4096
+#define PARTS_DONE 0xFF
 #define IO_BUF 4096
 #define HTTP_TIMEOUT_MS 15000
 #define DOWNLOAD_MAX_S 900
@@ -55,7 +58,8 @@ typedef enum
     JOB_NONE,
     JOB_CHECK,
     JOB_INSTALL,
-    JOB_FS
+    JOB_FS,
+    JOB_PARTS
 } job_t;
 
 typedef enum
@@ -65,37 +69,21 @@ typedef enum
     RES_BAD    // release missing or invalid: counts as a failed attempt
 } res_t;
 
-typedef struct
-{
-    char file[64];
-    uint32_t size; // app: 0 = cannot be installed over the network on this board (one app slot)
-    uint8_t sha[32];
-} asset_t;
-
-typedef struct
-{
-    uint32_t ts;
-    char version[40];
-    char tag[40];
-    char url[128];
-    char notes[208];
-    char fsRev[48];
-    asset_t app, fs;
-} manifest_t;
-
 static SemaphoreHandle_t s_lock; // s_st, s_job, s_app
 static fwu_status_t s_st;
 static job_t s_job;
 static char s_want_tag[40]; // release to check on the next JOB_CHECK, "" = latest
-static asset_t s_app; // app asset of the available release
+static fwum_asset_t s_app; // app asset of the available release
+static uint32_t s_app_ts;  // and its commit time
+static fwum_asset_t s_own; // app asset of the release that is this build, until it is stored as last good
 static char s_fs_cur[48];
 static void (*volatile s_listener)(void);
 
 // Schedule, uptime seconds
-static volatile int64_t s_next_check = INT64_MAX, s_next_fs = INT64_MAX;
+static volatile int64_t s_next_check = INT64_MAX, s_next_fs = INT64_MAX, s_next_parts = INT64_MAX;
 static volatile bool s_fs_reset; // manual check: forget the failed FS attempts
 static bool s_fs_want;
-static unsigned s_fs_fails;
+static unsigned s_fs_fails, s_parts_fails;
 
 static int64_t up_s(void) { return esp_timer_get_time() / 1000000; }
 static void lock(void) { xSemaphoreTake(s_lock, portMAX_DELAY); }
@@ -103,7 +91,7 @@ static void unlock(void) { xSemaphoreGive(s_lock); }
 
 const char *fwu_state_name(fwu_state_t s)
 {
-    static const char *const names[] = {"idle", "checking", "downloading_fw", "downloading_fs", "rebooting", "error"};
+    static const char *const names[] = {"idle", "checking", "downloading_fw", "downloading_fs", "downloading_loader", "rebooting", "error"};
     return (unsigned)s < sizeof(names) / sizeof(names[0]) ? names[s] : "error";
 }
 
@@ -158,6 +146,23 @@ void fwu_status(fwu_status_t *out)
 
 bool fwu_busy(void) { return s_job != JOB_NONE; }
 
+static const esp_partition_t *app_part(void) { return esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, XZG_PART_APP); }
+static const esp_partition_t *ldr_part(void) { return esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, XZG_PART_LOADER); }
+static const esp_partition_t *fs_part(void) { return esp_partition_find_first(ESP_PARTITION_TYPE_DATA, XZG_SUB_WEBFS, XZG_PART_WEBFS); }
+static const esp_partition_t *certs_part(void) { return esp_partition_find_first(ESP_PARTITION_TYPE_DATA, XZG_SUB_CERTS, XZG_PART_CERTS); }
+
+static const char *board_variant(char *out, size_t size)
+{
+    const esp_partition_t *a = app_part(), *l = ldr_part(), *f = fs_part();
+#if CONFIG_SPIRAM_MODE_OCT
+    const bool octal = true;
+#else
+    const bool octal = false;
+#endif
+    out[0] = '\0';
+    return a && l && f ? fwum_variant(out, size, CONFIG_IDF_TARGET, octal, a->size, l->address, f->address, f->size) : out;
+}
+
 cJSON *fwu_json(void)
 {
     cJSON *o = cJSON_CreateObject();
@@ -182,6 +187,8 @@ cJSON *fwu_json(void)
     unlock();
     cJSON_AddBoolToObject(o, "auto", systemCfg.updAutoCheck);
     cJSON_AddStringToObject(o, "repo", FWU_DEFAULT_REPO);
+    char variant[FWUM_VARIANT_MAX];
+    cJSON_AddStringToObject(o, "variant", board_variant(variant, sizeof(variant)));
     return o;
 }
 
@@ -200,7 +207,7 @@ void fwu_add_root(cJSON *json)
     unlock();
 }
 
-// ---------- NVS: release tag of the last install, failed FS attempts for one XZG_FS_REV ----------
+// ---------- NVS: release handed to the loader last (tag, commit time), attempts for one revision of FS / loader ----------
 
 static void nvs_load_tag(char *tag, size_t size)
 {
@@ -216,18 +223,32 @@ static void nvs_load_tag(char *tag, size_t size)
     }
 }
 
-static void nvs_save_tag(const char *tag)
+static uint32_t nvs_load_tried(void)
+{
+    nvs_handle_t h;
+    uint32_t ts = 0;
+    if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK)
+    {
+        nvs_get_u32(h, "tagTs", &ts);
+        nvs_close(h);
+    }
+    return ts;
+}
+
+static void nvs_save_tag(const char *tag, uint32_t ts)
 {
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK)
     {
         nvs_set_str(h, "tag", tag);
+        nvs_set_u32(h, "tagTs", ts);
         nvs_commit(h);
         nvs_close(h);
     }
 }
 
-static uint8_t fs_tries(void)
+// Counter `cnt` belongs to the revision in `key`; another revision starts at 0
+static uint8_t tries_get(const char *key, const char *cnt, const char *want)
 {
     nvs_handle_t h;
     uint8_t n = 0;
@@ -235,26 +256,32 @@ static uint8_t fs_tries(void)
     size_t len = sizeof(rev);
     if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK)
     {
-        if (nvs_get_str(h, "fsRev", rev, &len) == ESP_OK && strcmp(rev, XZG_FS_REV) == 0)
+        if (nvs_get_str(h, key, rev, &len) == ESP_OK && strcmp(rev, want) == 0)
         {
-            nvs_get_u8(h, "fsTry", &n);
+            nvs_get_u8(h, cnt, &n);
         }
         nvs_close(h);
     }
     return n;
 }
 
-static void fs_tries_set(uint8_t n)
+static void tries_set(const char *key, const char *cnt, const char *rev, uint8_t n)
 {
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK)
     {
-        nvs_set_str(h, "fsRev", XZG_FS_REV);
-        nvs_set_u8(h, "fsTry", n);
+        nvs_set_str(h, key, rev);
+        nvs_set_u8(h, cnt, n);
         nvs_commit(h);
         nvs_close(h);
     }
 }
+
+static uint8_t fs_tries(void) { return tries_get("fsRev", "fsTry", XZG_FS_REV); }
+static void fs_tries_set(uint8_t n) { tries_set("fsRev", "fsTry", XZG_FS_REV, n); }
+// Loader and certs of this build's release: writes started, PARTS_DONE = nothing left to do
+static uint8_t parts_tries(void) { return tries_get("ptRev", "ptTry", XZG_COMMIT); }
+static void parts_tries_set(uint8_t n) { tries_set("ptRev", "ptTry", XZG_COMMIT, n); }
 
 // ---------- HTTPS ----------
 
@@ -323,103 +350,29 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
     return res;
 }
 
-static bool json_str(const cJSON *o, const char *key, char *out, size_t size)
+static const char *manifest_parse(const char *body, fwum_t *m)
 {
-    const cJSON *i = cJSON_GetObjectItem(o, key);
-    if (!cJSON_IsString(i))
-    {
-        return false;
-    }
-    fwul_copy_utf8(out, i->valuestring, size);
-    return strlen(i->valuestring) < size;
-}
-
-static bool json_asset(const cJSON *o, uint32_t min, uint32_t max, asset_t *a)
-{
-    const cJSON *size = cJSON_GetObjectItem(o, "size"), *sha = cJSON_GetObjectItem(o, "sha256");
-    if (!json_str(o, "file", a->file, sizeof(a->file)) || !fwul_file_valid(a->file, sizeof(a->file)) || !cJSON_IsNumber(size) || size->valuedouble < min || size->valuedouble > max || !cJSON_IsString(sha))
-    {
-        return false;
-    }
-    a->size = (uint32_t)size->valuedouble;
-    return fwul_sha_parse(sha->valuestring, a->sha);
-}
-
-static const char *manifest_parse(const char *body, manifest_t *m)
-{
-    cJSON *j = cJSON_Parse(body);
-    if (!j)
-    {
-        return "manifest: not JSON";
-    }
-    const char *err = NULL;
-    const cJSON *schema = cJSON_GetObjectItem(j, "schema"), *ts = cJSON_GetObjectItem(j, "ts");
-    // Only the files of this image's own variant: another one would replace it with e.g. a firmware without Zigbee
-    const cJSON *v = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "variants"), XZG_VARIANT);
-    if (!v && strcmp(XZG_VARIANT, LEGACY_VARIANT) == 0)
-    {
-        v = j;
-    }
-    const cJSON *fs = cJSON_GetObjectItem(v, "fs");
-    const esp_partition_t *app = esp_ota_get_next_update_partition(NULL);
-    if (app == esp_ota_get_running_partition())
-    {
-        app = NULL;
-    }
-    const esp_partition_t *fsp = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "littlefs");
-    char chip[12];
-    if (!cJSON_IsNumber(schema) || schema->valueint != 1)
-    {
-        err = "manifest: unknown schema";
-    }
-    else if (!v)
-    {
-        err = "this release has no image for this board";
-    }
-    else if (!json_str(v, "chip", chip, sizeof(chip)) || strcmp(chip, CONFIG_IDF_TARGET) != 0)
-    {
-        err = "manifest: wrong chip";
-    }
-    else if (!cJSON_IsNumber(ts) || ts->valuedouble <= 0 || ts->valuedouble > UINT32_MAX || !json_str(j, "version", m->version, sizeof(m->version)) ||
-             !json_str(j, "tag", m->tag, sizeof(m->tag)) || !fwul_tag_valid(m->tag, sizeof(m->tag)))
-    {
-        err = "manifest: bad version data";
-    }
-    else if (app && !json_asset(cJSON_GetObjectItem(v, "app"), 64 * 1024, app->size, &m->app))
-    {
-        err = "manifest: bad app entry";
-    }
-    else if (!fsp || !json_asset(fs, 8192, fsp->size, &m->fs) || !json_str(fs, "rev", m->fsRev, sizeof(m->fsRev)))
-    {
-        err = "manifest: bad fs entry";
-    }
-    else
-    {
-        m->ts = (uint32_t)ts->valuedouble;
-        if (!json_str(j, "url", m->url, sizeof(m->url)) || strncmp(m->url, "https://", 8) != 0)
-        {
-            m->url[0] = '\0';
-        }
-        json_str(j, "notes", m->notes, sizeof(m->notes)); // optional, may be cut
-    }
-    cJSON_Delete(j);
-    return err;
+    const esp_partition_t *a = app_part(), *l = ldr_part(), *f = fs_part(), *c = certs_part();
+    char variant[FWUM_VARIANT_MAX];
+    const fwum_board_t b = {.chip = CONFIG_IDF_TARGET, .variant = board_variant(variant, sizeof(variant)), .appMax = a ? a->size : 0,
+                            .loaderMax = l ? l->size : 0, .fsSize = f ? f->size : 0, .certsSize = c ? c->size : 0};
+    return fwum_parse(body, &b, m);
 }
 
 static void release_url(char *out, size_t size, const char *tag, const char *file)
 {
     if (tag)
     {
-        snprintf(out, size, "https://github.com/%s/releases/download/%s/%s", FWU_DEFAULT_REPO, tag, file);
+        snprintf(out, size, XZG_RELEASE_BASE "/download/%s/%s", tag, file);
     }
     else
     {
-        snprintf(out, size, "https://github.com/%s/releases/latest/download/%s", FWU_DEFAULT_REPO, file);
+        snprintf(out, size, XZG_RELEASE_BASE "/latest/download/%s", file);
     }
 }
 
 // tag NULL = latest release
-static res_t manifest_fetch(const char *tag, manifest_t *m, char *err, size_t errSize)
+static res_t manifest_fetch(const char *tag, fwum_t *m, char *err, size_t errSize)
 {
     char url[192];
     memset(m, 0, sizeof(*m));
@@ -431,11 +384,11 @@ static res_t manifest_fetch(const char *tag, manifest_t *m, char *err, size_t er
     {
         return res;
     }
-    char *body = malloc(MANIFEST_MAX + 1);
+    char *body = malloc(FWUM_MAX + 1);
     int got = 0, n = 0;
     if (body)
     {
-        while (got < MANIFEST_MAX && (n = esp_http_client_read(hc, body + got, MANIFEST_MAX - got)) > 0)
+        while (got < FWUM_MAX && (n = esp_http_client_read(hc, body + got, FWUM_MAX - got)) > 0)
         {
             got += n;
         }
@@ -447,7 +400,7 @@ static res_t manifest_fetch(const char *tag, manifest_t *m, char *err, size_t er
         strlcpy(err, "no memory", errSize);
         return RES_RETRY;
     }
-    if (len > MANIFEST_MAX || got >= MANIFEST_MAX)
+    if (len > FWUM_MAX || got >= FWUM_MAX)
     {
         strlcpy(err, "manifest too large", errSize);
         res = RES_BAD;
@@ -477,7 +430,7 @@ static res_t manifest_fetch(const char *tag, manifest_t *m, char *err, size_t er
 }
 
 // Hash of what is really in the flash
-static bool flash_matches(const esp_partition_t *p, const asset_t *a, uint8_t *buf)
+static bool flash_matches(const esp_partition_t *p, const fwum_asset_t *a, uint8_t *buf)
 {
     psa_hash_operation_t op = PSA_HASH_OPERATION_INIT;
     bool ok = psa_hash_setup(&op, PSA_ALG_SHA_256) == PSA_SUCCESS;
@@ -492,9 +445,8 @@ static bool flash_matches(const esp_partition_t *p, const asset_t *a, uint8_t *b
     return ok;
 }
 
-// Streams one asset. IMG_UNKNOWN: hash only; otherwise the flash is written and, after the hash matched, finished.
-// Any failure aborts the writer, so an incomplete app never becomes the boot partition.
-static res_t download(const char *tag, const asset_t *a, img_type_t type, char *err, size_t errSize)
+// Streams one asset. IMG_UNKNOWN: hash only, with `ram` (a->size bytes) also a copy there; otherwise the flash is written.
+static res_t download(const char *tag, const fwum_asset_t *a, img_type_t type, uint8_t *ram, char *err, size_t errSize)
 {
     char url[192];
     release_url(url, sizeof(url), tag, a->file);
@@ -552,6 +504,10 @@ static res_t download(const char *tag, const asset_t *a, img_type_t type, char *
             snprintf(err, errSize, "flash write failed: %s", esp_err_to_name(e));
             goto out;
         }
+        if (ram)
+        {
+            memcpy(ram + got, buf, n);
+        }
         got += n;
         set_progress(got, a->size);
     }
@@ -561,15 +517,14 @@ static res_t download(const char *tag, const asset_t *a, img_type_t type, char *
         res = RES_BAD;
         goto out;
     }
-    if (type == IMG_FS && !flash_matches(w.part, a, buf))
+    if (type != IMG_UNKNOWN && !flash_matches(w.part, a, buf))
     {
         strlcpy(err, "flash verification failed", errSize);
         goto out;
     }
     if (type != IMG_UNKNOWN && (e = ota_writer_finish(&w)) != ESP_OK)
     {
-        snprintf(err, errSize, "image validation failed: %s", esp_err_to_name(e));
-        res = RES_BAD;
+        snprintf(err, errSize, "finish failed: %s", esp_err_to_name(e));
         goto out;
     }
     res = RES_OK;
@@ -600,7 +555,18 @@ static bool radio_busy(void)
     return uarts_flash_mode() || zb_ctl_is_busy(0) || zb_ctl_is_busy(1);
 }
 
-static void job_check(manifest_t *m)
+// The manifest describes exactly this build
+static bool own_release(const fwum_t *m) { return m->ts == XZG_COMMIT_TS && strcmp(m->tag, XZG_RELEASE_TAG) == 0; }
+
+// Not waiting for its confirmation. No state (otadata blank: flashed over USB) counts as confirmed.
+static bool app_confirmed(void)
+{
+    esp_ota_img_states_t st;
+    esp_err_t e = esp_ota_get_state_partition(esp_ota_get_running_partition(), &st);
+    return e != ESP_OK || (st != ESP_OTA_IMG_NEW && st != ESP_OTA_IMG_PENDING_VERIFY);
+}
+
+static void job_check(fwum_t *m)
 {
     char err[80] = "";
     set_state(FWU_CHECKING, "");
@@ -626,36 +592,78 @@ static void job_check(manifest_t *m)
         strlcpy(s_st.url, m->url, sizeof(s_st.url));
         strlcpy(s_st.notes, m->notes, sizeof(s_st.notes));
         s_app = m->app;
+        s_app_ts = m->ts;
         bool avail = s_st.available;
         unlock();
         ESP_LOGI(TAG, "latest release %s%s", m->tag, avail ? " (newer)" : "");
+        if (own_release(m))
+        {
+            lock();
+            s_own = m->app;
+            unlock();
+        }
     }
     s_next_check = r == RES_OK ? INT64_MAX : up_s() + CHECK_RETRY_S + esp_random() % 1800;
     set_state(r == RES_OK ? FWU_IDLE : FWU_ERROR, err);
 }
 
+// The file must be there with the right size before the board leaves the running app for it
+static res_t probe(const char *url, const fwum_asset_t *a, char *err, size_t errSize)
+{
+    esp_http_client_handle_t hc;
+    int64_t len;
+    res_t res = http_get(url, &hc, &len, err, errSize);
+    if (res == RES_OK)
+    {
+        esp_http_client_cleanup(hc);
+        if (len > 0 && len != a->size)
+        {
+            strlcpy(err, "file size differs from the manifest", errSize);
+            res = RES_BAD;
+        }
+    }
+    return res;
+}
+
+// Hands the release to the loader, which downloads it into the app slot, checks the hash and starts it.
 // The caller (fwu_install) holds the OTA lock and has set the state
 static void job_install(void)
 {
     char err[80] = "", tag[40];
-    asset_t a;
+    fwum_asset_t a;
+    ldr_cmd_t c = {.op = LDR_OP_APP_URL, .has_sha = true};
     notify();
     lock();
     strlcpy(tag, s_st.tag, sizeof(tag));
     a = s_app;
+    c.seq = s_app_ts;
     unlock();
     ESP_LOGW(TAG, "install %s", tag);
-    if (download(tag, &a, IMG_APP, err, sizeof(err)) == RES_OK)
+    release_url(c.url, sizeof(c.url), tag, a.file);
+    c.size = a.size;
+    memcpy(c.sha, a.sha, sizeof(c.sha));
+    const char *why = NULL;
+    if (strncmp(c.url, "https://", 8) == 0 && !ldr_has_roots())
     {
-        nvs_save_tag(tag);
-        reboot();
+        strlcpy(err, "the loader has no TLS roots (certs partition)", sizeof(err));
+    }
+    else if (probe(c.url, &a, err, sizeof(err)) == RES_OK)
+    {
+        esp_err_t e = ldr_handoff_arm(&c, &why);
+        if (e == ESP_OK)
+        {
+            nvs_save_tag(tag, c.seq);
+            reboot();
+        }
+        strlcpy(err, why ? why : esp_err_to_name(e), sizeof(err));
     }
     ota_unlock();
     set_state(FWU_ERROR, err);
 }
 
-// Finds the release whose filesystem this firmware expects: tag of the last install, else the tag of this build
-static res_t fs_manifest(manifest_t *m, char *err, size_t errSize)
+// Finds the release of this firmware (tag of the last install, else the tag of this build): with the filesystem it expects,
+// or `exact` = made from the same commit
+static res_t own_manifest(fwum_t *m, bool exact, char *err, size_t errSize)
 {
     char nvsTag[40];
     nvs_load_tag(nvsTag, sizeof(nvsTag));
@@ -675,18 +683,18 @@ static res_t fs_manifest(manifest_t *m, char *err, size_t errSize)
         }
         if (res == RES_OK)
         {
-            if (strcmp(m->fsRev, XZG_FS_REV) == 0)
+            if (exact ? m->ts == XZG_COMMIT_TS : strcmp(m->fsRev, XZG_FS_REV) == 0)
             {
                 return RES_OK;
             }
-            strlcpy(err, "release has another filesystem revision", errSize);
+            strlcpy(err, exact ? "release is another build" : "release has another filesystem revision", errSize);
             res = RES_BAD;
         }
     }
     return res;
 }
 
-static void job_fs(manifest_t *m)
+static void job_fs(fwum_t *m)
 {
     char err[80] = "", msg[80];
     if (s_fs_reset)
@@ -709,11 +717,11 @@ static void job_fs(manifest_t *m)
     }
     set_state(FWU_DOWNLOADING_FS, "");
     notify();
-    res_t r = fs_manifest(m, err, sizeof(err));
+    res_t r = own_manifest(m, false, err, sizeof(err));
     // Pass 1 checks the file before the old filesystem is erased; pointless when that is already gone
     if (r == RES_OK && !ota_fs_incomplete())
     {
-        r = download(m->tag, &m->fs, IMG_UNKNOWN, err, sizeof(err));
+        r = download(m->tag, &m->fs, IMG_UNKNOWN, NULL, err, sizeof(err));
         set_progress(0, 1);
     }
     bool counted = r == RES_BAD;
@@ -721,7 +729,7 @@ static void job_fs(manifest_t *m)
     {
         counted = true;
         fs_tries_set(tries + 1); // before the erase: survives a crash or power loss
-        r = download(m->tag, &m->fs, IMG_FS, err, sizeof(err));
+        r = download(m->tag, &m->fs, IMG_FS, NULL, err, sizeof(err));
         if (r == RES_OK)
         {
             fs_tries_set(0);
@@ -740,10 +748,107 @@ static void job_fs(manifest_t *m)
     set_state(FWU_ERROR, msg);
 }
 
+static res_t loader_update(const fwum_t *m, uint8_t tries, char *err, size_t errSize)
+{
+    const esp_partition_t *p = ldr_part();
+    uint8_t *buf = malloc(IO_BUF);
+    bool same = p && buf && flash_matches(p, &m->loader, buf);
+    free(buf);
+    if (!p || !buf)
+    {
+        strlcpy(err, p ? "no memory" : "no loader partition", errSize);
+        return RES_RETRY;
+    }
+    if (same)
+    {
+        ldr_updated(m->loaderProto);
+        return RES_OK;
+    }
+    if (tries >= FS_MAX_TRIES)
+    {
+        strlcpy(err, "3 writes failed", errSize);
+        return RES_BAD;
+    }
+    // Pass 1 checks the file, so the old loader is erased only for a good one. A reset during pass 2 is harmless: otadata
+    // still points to this app, the half-written loader does not verify, and this job runs again after the start.
+    res_t r = download(m->tag, &m->loader, IMG_UNKNOWN, NULL, err, errSize);
+    if (r == RES_OK)
+    {
+        parts_tries_set(tries + 1);
+        ESP_LOGW(TAG, "writing the loader");
+        r = download(m->tag, &m->loader, IMG_LOADER, NULL, err, errSize);
+        if (r == RES_OK)
+        {
+            ldr_updated(m->loaderProto);
+            ESP_LOGW(TAG, "loader %s written", ldr_version());
+        }
+    }
+    return r;
+}
+
+static res_t certs_update(const fwum_t *m, char *err, size_t errSize)
+{
+    const esp_partition_t *p = certs_part();
+    uint8_t *buf = malloc(m->certs.size);
+    if (!p || !buf || m->certs.size < IO_BUF)
+    {
+        free(buf);
+        strlcpy(err, "certs: no memory", errSize);
+        return RES_RETRY;
+    }
+    res_t r = RES_OK;
+    if (!flash_matches(p, &m->certs, buf)) // uses the first IO_BUF bytes
+    {
+        r = download(m->tag, &m->certs, IMG_UNKNOWN, buf, err, errSize);
+        esp_err_t e = r == RES_OK ? ldr_certs_install(buf, m->certs.size) : ESP_OK;
+        if (e != ESP_OK)
+        {
+            snprintf(err, errSize, "certs: %s", esp_err_to_name(e));
+            r = e == ESP_ERR_INVALID_CRC || e == ESP_ERR_INVALID_SIZE ? RES_BAD : RES_RETRY;
+        }
+    }
+    free(buf);
+    return r;
+}
+
+// Loader and TLS roots of the release this firmware came from; the loader cannot replace itself
+static void job_parts(fwum_t *m)
+{
+    char err[80] = "", msg[80];
+    if (radio_busy() || !ota_trylock())
+    {
+        s_next_parts = up_s() + 60;
+        return;
+    }
+    res_t r = own_manifest(m, true, err, sizeof(err));
+    bool found = r == RES_OK;
+    if (found)
+    {
+        set_state(FWU_DOWNLOADING_LOADER, "");
+        notify();
+        r = m->certs.size ? certs_update(m, err, sizeof(err)) : RES_OK;
+        res_t r2 = m->loader.size ? loader_update(m, parts_tries(), err, sizeof(err)) : RES_OK;
+        r = r2 != RES_OK ? r2 : r;
+    }
+    ota_unlock();
+    if (r == RES_OK)
+    {
+        parts_tries_set(PARTS_DONE);
+    }
+    s_next_parts = r == RES_RETRY ? up_s() + fwul_backoff_s(++s_parts_fails) : INT64_MAX;
+    if (!found) // a build without a release: nothing to tell the user
+    {
+        ESP_LOGW(TAG, "loader check: %s", err);
+        return;
+    }
+    snprintf(msg, sizeof(msg), "Loader: %.70s", err);
+    r == RES_OK ? set_state(FWU_IDLE, "") : set_state(FWU_ERROR, msg);
+}
+
 static void worker(void *arg)
 {
     job_t job = (job_t)(intptr_t)arg;
-    manifest_t *m = job == JOB_INSTALL ? NULL : malloc(sizeof(*m));
+    fwum_t *m = job == JOB_INSTALL ? NULL : malloc(sizeof(*m));
     if (job == JOB_INSTALL)
     {
         job_install();
@@ -751,12 +856,16 @@ static void worker(void *arg)
     else if (!m)
     {
         // push the schedule back, or the tick would restart the job every 5 s
-        *(job == JOB_FS ? &s_next_fs : &s_next_check) = up_s() + 600;
+        *(job == JOB_FS ? &s_next_fs : job == JOB_PARTS ? &s_next_parts : &s_next_check) = up_s() + 600;
         set_state(FWU_ERROR, "no memory");
     }
     else if (job == JOB_CHECK)
     {
         job_check(m);
+    }
+    else if (job == JOB_PARTS)
+    {
+        job_parts(m);
     }
     else
     {
@@ -777,7 +886,7 @@ static const char *start(job_t job)
     const char *why = s_job != JOB_NONE ? "update task is busy" : NULL;
     if (!why && job == JOB_INSTALL)
     {
-        why = !s_st.available ? "no update available" : !s_app.size ? "one app slot: update over USB" : !ota_trylock() ? "another update is running" : NULL;
+        why = !s_st.available ? "no update available" : !ldr_present() ? "no loader on this board: update over USB" : !ota_trylock() ? "another update is running" : NULL;
     }
     if (!why)
     {
@@ -810,6 +919,11 @@ static const char *start(job_t job)
     return why;
 }
 
+static bool parts_wanted(void)
+{
+    return fwul_rev_valid(XZG_COMMIT) && ldr_supported() && (parts_tries() != PARTS_DONE || !ldr_present() || !ldr_has_roots());
+}
+
 void fwu_check(void)
 {
     if (!s_lock || ota_busy())
@@ -820,6 +934,10 @@ void fwu_check(void)
     {
         s_fs_reset = true;
         s_next_fs = up_s();
+    }
+    if (parts_wanted())
+    {
+        s_next_parts = up_s() + 10; // after the check
     }
     start(JOB_CHECK);
 }
@@ -923,6 +1041,7 @@ static void auto_install(void)
     }
     lock();
     bool failed = s_st.state == FWU_ERROR, go = s_st.state == FWU_IDLE && s_st.available;
+    uint32_t ts = s_app_ts;
     unlock();
     if (failed && s_next_check != INT64_MAX)
     {
@@ -930,7 +1049,11 @@ static void auto_install(void)
     }
     s_auto_pending = false;
     const char *why;
-    if (go && systemCfg.updAutoInst)
+    if (go && systemCfg.updAutoInst && !fwul_auto_ok(ts, nvs_load_tried(), XZG_COMMIT_TS))
+    {
+        ESP_LOGW(TAG, "auto install: this release was tried before and did not stay");
+    }
+    else if (go && systemCfg.updAutoInst)
     {
         ESP_LOGW(TAG, "auto install");
         if (!fwu_install(&why))
@@ -940,14 +1063,39 @@ static void auto_install(void)
     }
 }
 
+// Called when fwul_is_good()
+static void remember_good(void)
+{
+    static bool done;
+    if (!done)
+    {
+        done = true;
+        ldr_confirm_release();
+    }
+    lock();
+    fwum_asset_t a = s_own;
+    s_own.size = 0;
+    unlock();
+    if (a.size)
+    {
+        char url[LDR_URL_MAX + 1];
+        release_url(url, sizeof(url), XZG_RELEASE_TAG, a.file);
+        ldr_learn_release(url, a.size, a.sha);
+    }
+}
+
 static void tick(void *arg)
 {
     static bool marked, netSeen;
     int64_t now = up_s();
-    if (!marked && now >= MARK_VALID_S)
+    if (!marked && now >= FWU_MARK_VALID_S)
     {
         marked = true;
         fwu_mark_valid_if_pending();
+    }
+    if (fwul_is_good(now, app_confirmed()))
+    {
+        remember_good();
     }
     if (!net_up())
     {
@@ -958,6 +1106,7 @@ static void tick(void *arg)
         netSeen = true;
         s_next_check = now + CHECK_DELAY_S + esp_random() % 60; // check at start (and retry after a failure)
         s_next_fs = s_fs_want ? now + FS_DELAY_S : INT64_MAX;
+        s_next_parts = parts_wanted() ? now + PARTS_DELAY_S : INT64_MAX;
     }
     if (fwu_busy() || ota_busy())
     {
@@ -971,8 +1120,16 @@ static void tick(void *arg)
             s_next_fs = now + 60;
         }
     }
-    else if (systemCfg.updAutoCheck && start_scheduled(now))
+    else if (now >= s_next_parts && !s_fs_want && marked && app_confirmed()) // the web pages come first
     {
+        if (start(JOB_PARTS))
+        {
+            s_next_parts = now + 60;
+        }
+    }
+    else if (systemCfg.updAutoCheck)
+    {
+        start_scheduled(now);
     }
 }
 
@@ -999,6 +1156,18 @@ void fwu_init(void)
     {
         ESP_LOGW(TAG, "fs %s, want %s%s", s_fs_cur[0] ? s_fs_cur : "unknown", XZG_FS_REV,
                  s_fs_want ? "" : " (dev build: no auto update)");
+    }
+    ldr_result_t res;
+    ldr_get_result(&res);
+    if (res.present && res.state == LDR_ST_OK && res.op == LDR_OP_RECOVER)
+    {
+        set_state(FWU_ERROR, "the firmware kept crashing, the last good release is back");
+    }
+    else if (res.present && res.state != LDR_ST_OK)
+    {
+        char msg[80];
+        snprintf(msg, sizeof(msg), "Loader: %.70s", res.state == LDR_ST_PENDING ? "did not start" : res.msg[0] ? res.msg : "install failed");
+        set_state(FWU_ERROR, msg);
     }
     // A deliberate restart (settings, /app/boot ...) in the first seconds is not a failed boot; panics skip this hook
     esp_register_shutdown_handler(fwu_mark_valid_if_pending);

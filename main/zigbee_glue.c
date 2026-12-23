@@ -7,6 +7,8 @@
 #include <sys/param.h>
 #include "config.h"
 #include "esp_littlefs.h"
+#include "esp_heap_caps.h"
+#include "utils/fs.h"
 #include "xzg_zigbee.h"
 #include "xzg_zigbee_port.h"
 #include "zb_mqtt.h"
@@ -90,7 +92,7 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
 {
     c->zbAdapter = num(o, "zbAdapter", 0, 0, 4);
     str(o, "zbUrl", c->zbUrl, sizeof(c->zbUrl), "");
-    c->zbBaud = num(o, "zbBaud", 115200, 9600, 4000000);
+    c->zbBaud = num(o, "zbBaud", 0, 9600, 4000000); // 0 = auto: by adapter, see zigbee_effective_baud()
     c->zbChannel = num(o, "zbChannel", 0, 0, 26);
     str(o, "zbLibUrl", c->zbLibUrl, sizeof(c->zbLibUrl), ZB_LIB_URL_DEFAULT);
     const char *rest = c->zbLibUrl + strlen(ZB_LIB_URL_OLD); // only the project's own URL; a fork or a local server stays
@@ -134,10 +136,30 @@ int zigbee_adapter_for_role(int role)
     return role == UART_ROLE_ZSTACK ? ZB_ADP_ZSTACK : role == UART_ROLE_EZSP ? ZB_ADP_EZSP : role == UART_ROLE_ZBOSS ? ZB_ADP_ZBOSS : -1;
 }
 
+// Baud of the Zigbee UART line: the saved value, or when it is 0 (never set) the one of the adapter: a ZBOSS NCP
+// (ESP32-H2/C6) runs at 460800, Z-Stack and EZSP at 115200 (what radio_info.c tries first for each).
+uint32_t zigbee_effective_baud(int adapter)
+{
+    if (zbCfg.zbBaud)
+        return zbCfg.zbBaud;
+    return adapter == ZB_ADP_ZBOSS ? 460800 : 115200;
+}
+
 static size_t fs_free(void)
 {
-    size_t total = 0, used = 0;
-    return esp_littlefs_info("littlefs", &total, &used) == ESP_OK && total > used ? total - used : 0;
+    return persist_free_bytes(); // the filesystem that holds persist_zb_root()
+}
+
+// Device limit from what this board has at start (component docs/memory.md): no PSRAM 24 devices (measured with v0.5.6:
+// 24 saved devices leave 63 KB at the lowest point; records above the limit stay on the flash, "skipped"), with PSRAM
+// the records live there; the flash of the Zigbee filesystem allows about 5 KB per device next to a 16 KB reserve.
+static unsigned zigbee_auto_max_devices(void)
+{
+    const size_t ps = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
+    unsigned ram = !ps ? 24 : ps < (1u << 20) ? 48 : ps < (3u << 20) ? 200 : 400;
+    const size_t fl = persist_total_bytes();
+    unsigned flash = fl > 16384 ? (unsigned)((fl - 16384) / 5120) : 8;
+    return MIN(ram, MAX(flash, 8u));
 }
 
 void zigbee_glue_start(void)
@@ -160,16 +182,16 @@ void zigbee_glue_start(void)
     zb_disc_homed_set_cfg(disc_homed_enabled, disc_homed_prefix); // live: polled in the core task
     xzg_zigbee_config_t c = {
         .adapter = (zb_adapter_type_t)(on_uart ? zigbee_adapter_for_role(uc->uartRole) : zbCfg.zbAdapter),
-        .transport = on_uart ? (zb_transport_cfg_t){.url = "uart", .baud = zbCfg.zbBaud, .rtscts = uc->flowCtrl,
+        .transport = on_uart ? (zb_transport_cfg_t){.url = "uart", .baud = zigbee_effective_baud((int)zigbee_adapter_for_role(uc->uartRole)), .rtscts = uc->flowCtrl,
                                                          .uart_num = line == ZB_LINE_UART2 ? UART_NUM_2 : UART_NUM_1,
                                                          .tx_pin = uc->txPin, .rx_pin = uc->rxPin,
                                                          .hw_reset = !zb_ctl_can_reset(line - 1) ? NULL : line == ZB_LINE_UART2 ? glue_reset2 : glue_reset1}
-                                  : (zb_transport_cfg_t){.url = zbCfg.zbUrl, .baud = zbCfg.zbBaud, .tx_pin = -1, .rx_pin = -1},
+                                  : (zb_transport_cfg_t){.url = zbCfg.zbUrl, .baud = zigbee_effective_baud(zbCfg.zbAdapter), .tx_pin = -1, .rx_pin = -1},
         .channel = zbCfg.zbChannel,
         .lib_url = zbCfg.zbLibUrl,
-        .fs_root = "/fs_data/zb",
+        .fs_root = persist_zb_root(),
         .fs_free = fs_free,
-        .max_devices = MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, CONFIG_XZG_ZIGBEE_MAX_DEVICES),
+        .max_devices = MIN(MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, zigbee_auto_max_devices()), CONFIG_XZG_ZIGBEE_MAX_DEVICES),
     };
     esp_err_t e = xzg_zigbee_start(&c);
     ESP_LOGI(TAG, "local coordinator %s: %s", on_uart ? (line == ZB_LINE_UART2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));

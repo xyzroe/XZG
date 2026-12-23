@@ -1,113 +1,99 @@
-// Pure migration plan logic (host-testable, no ESP headers). Legacy layout A -> XZG_esp-idf target layout.
-// See tools/bridge/README.md "Flash plan" for the step list and the power-loss table.
+// Pure migration logic (host-testable, no ESP headers): legacy layout A -> loader layout for 4, 8 or 16 MB flash.
+// Steps, order and power-loss table: tools/bridge/README.md.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "../../../main/xzg_parts.h"
 
 #define FP_SECTOR        0x1000u
-#define FP_FLASH_SIZE    0x400000u
-#define FP_BOOT_ADDR     0x1000u   /* bootloader 0x1000..0x8000 */
+#define FP_BOOT_ADDR     XZG_BOOT_OFF_ESP32   /* bootloader 0x1000..0x8000; the bridge exists for the ESP32 only */
 #define FP_BOOT_MAX      0x7000u
-#define FP_TABLE_ADDR    0x8000u
+#define FP_TABLE_ADDR    XZG_PTABLE_OFF
 #define FP_TABLE_LEN     0xC00u
-#define FP_OTADATA_ADDR  0xE000u   /* same in both layouts: 2 sectors */
-#define FP_LEG_APP0      0x10000u
+#define FP_OTADATA_ADDR  XZG_OTADATA_OFF      /* same in both layouts: 2 sectors */
+#define FP_LEG_APP0      0x10000u             /* also the new app0 */
 #define FP_LEG_APP1      0x150000u
 #define FP_LEG_SLOT_SIZE 0x140000u
-#define FP_DEST          0x1A0000u /* target app1 (ota_1) */
-#define FP_DEST_MAX      0x190000u
-#define FP_SCRATCH       0x330000u /* target littlefs area: free until the main fw formats it; never overlaps DEST */
-#define FP_SCRATCH_LEN   0xB0000u
-#define FP_JOURNAL       0x3F0000u /* legacy coredump sector 0x3F0000 (inside target coredump 0x3E0000..0x400000) */
-#define FP_BRIDGE_MAX    0x100000u /* limit of the bridge image; whole extent treated as live code. Since WP3e a bridge in app1
-                                      first copies itself to app0 (0x10000..0x110000), so staging always runs from app0 and the
-                                      real limits are app0 + extent <= FP_DEST (S <= 0x190000) and S <= FP_LEG_SLOT_SIZE (0x140000);
-                                      0x100000 is kept as a conservative product limit, no longer the scratch arithmetic */
+#define FP_LEG_END       0x400000u            /* table A always describes 4 MB */
+#define FP_JOURNAL       0x3F0000u            /* 2 sectors of the legacy coredump; in no range the bridge writes, on any flash size */
+#define FP_JOURNAL_LEN   (2 * FP_SECTOR)
+#define FP_BRIDGE_MAX    0x100000u            /* size gate of the image (legacy slot: 0x140000) */
 
-enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_SCRATCH = -4, FP_E_TABLE = -5, FP_E_STATE = -6 };
+enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_OVERLAP = -4 };
 
-/* journal states, strictly increasing; each is written AFTER its step completed and was verified */
+/* journal states, strictly increasing. They only say how far the point of no return is behind us; what still has to be
+   written is always decided from the flash itself. */
 enum fp_state {
-    FP_ST_NONE = 0,      /* nothing done */
-    FP_ST_PRECHECKED,    /* table A verified, otadata -> bridge */
-    FP_ST_SELFCOPYING,   /* app1 bridge only: copy of itself to app0 started (legacy app0 is being destroyed) */
-    FP_ST_SELFCOPIED,    /* app1 bridge only: app0 == bridge (SHA-256 read-back); next: otadata -> app0, restart */
-    FP_ST_STAGING,       /* image stream started (dest/scratch partially written) */
-    FP_ST_STAGED,        /* SHA-256 ok, read-back CRC32 of dest+scratch stored in the journal */
-    FP_ST_SAFE_SET,      /* otadata -> safe target for the finisher (legacy app0 when the bridge is overwritten) */
-    FP_ST_COPIED,        /* scratch -> dest overlap copied and CRC-verified (no-op when nothing overlaps) */
-    FP_ST_TABLE,         /* target table at 0x8000 written + verified */
-    FP_ST_BOOTLOADER,    /* new bootloader written + verified */
-    FP_ST_DONE,          /* otadata -> target app1 (final image), state NEW */
+    FP_ST_NONE = 0,
+    FP_ST_PRECHECKED,    /* legacy untouched */
+    FP_ST_SELFCOPYING,   /* bridge in app1: copy of itself to app0 started, legacy app0 is gone */
+    FP_ST_SELFCOPIED,
+    FP_ST_STAGING,       /* loader and certs are being written to their final places */
+    FP_ST_ARMED,         /* all verified, loader command in NVS: the finisher may run */
+    FP_ST_BOOTLOADER,    /* new bootloader in place */
+    FP_ST_DONE,          /* new table in place; only otadata is left to erase */
     FP_ST_COUNT
 };
 
-/* what the ROM/bootloader boots if power is lost DURING the step */
-enum fp_boot { FP_BOOT_LEGACY, FP_BOOT_BRIDGE, FP_BOOT_FINAL_OR_PREV, FP_BOOT_NONE /* brick window, USB needed */ };
+/* ---- flash size ---- */
+/* phys: size from the flash id, 0 = unknown. alias4/alias8: the table sector reads the same at +4 MB / +8 MB, so the
+   address wraps around and the chip is smaller than its id says. */
+const xzg_layout_t *fp_layout_pick(uint32_t phys, int alias4, int alias8);
+const xzg_layout_t *fp_layout_mb(uint32_t mb);   /* NULL = no such layout */
 
-struct fp_range { uint32_t img_off, len, flash_addr; };   /* image bytes [img_off, img_off+len) are written to flash_addr */
-
-struct fp_step {
-    enum fp_state done;      /* journal state written when this step is complete */
-    enum fp_boot during;     /* boot target if power is lost during the step */
-    enum fp_boot after;      /* boot target after the step */
-    uint8_t in_finisher;     /* 1 = runs inside the IRAM finisher (caches off) */
-};
-
+/* ---- plan ---- */
+struct fp_range { uint32_t addr, len; };
+enum { FP_R_LOADER, FP_R_CERTS, FP_R_PERSIST, FP_R_FSHEAD, FP_R_DUMPHEAD, FP_R_N };
 struct fp_plan {
-    uint32_t orig_slot;                     /* slot the bridge was started from (journal running_slot) */
-    uint32_t running_slot, bridge_extent, image_size;   /* running_slot: slot the bridge stages from (app0 after self-copy) */
-    uint8_t self_copy;                      /* 1 = orig_slot app1: copy the bridge to app0 before staging */
-    uint32_t fallback_slot;                 /* legacy slot that still holds the legacy fw (0 = destroyed by staging) */
-    uint32_t overlap_lo, overlap_hi;        /* dest flash range that overlaps the running bridge (lo==hi: none) */
-    int n_direct; struct fp_range direct[2];/* streamed straight to dest */
-    int n_staged; struct fp_range staged[1];/* streamed to scratch, copied to dest by the finisher */
-    int n_steps; struct fp_step steps[FP_ST_COUNT];
+    const xzg_layout_t *lay;
+    uint32_t orig_slot;          /* slot the bridge was uploaded to */
+    uint8_t self_copy;           /* orig_slot is app1: copy the bridge to app0 first */
+    uint32_t bridge_extent;      /* image size rounded up to 4 KB */
+    struct fp_range w[FP_R_N];   /* written before the finisher: loader and certs filled, the rest blanked */
 };
+/* Fails if any range touches the bridge in app0, NVS, otadata, table or journal, or leaves the flash. */
+int fp_make_plan(uint32_t slot, uint32_t bridge_size, const xzg_layout_t *lay, uint32_t loader_size, struct fp_plan *p);
 
-/* running_slot: 0x10000 or 0x150000 (bridge's own partition at start); bridge_size: image size (<= FP_BRIDGE_MAX).
-   app1: plan = self-copy to app0, then the same staging as for app0 (nothing staged, dest never overlaps the bridge). */
-int fp_make_plan(uint32_t running_slot, uint32_t bridge_size, uint32_t image_size, struct fp_plan *p);
-/* map an image offset to its staging flash address (dest or scratch); 0 on out-of-range */
-uint32_t fp_stage_addr(const struct fp_plan *p, uint32_t img_off);
-
-/* ---- partition table check ---- */
+/* ---- partition table ---- */
 enum fp_table_kind { FP_TABLE_UNKNOWN = 0, FP_TABLE_LEGACY_A, FP_TABLE_TARGET };
-/* tbl: FP_TABLE_LEN bytes read from 0x8000. Checks type/subtype/offset/size of every entry (labels ignored) and
-   that the 0xEBEB MD5 entry follows; MD5 itself is checked by the ESP side (esp_rom_md5). */
-enum fp_table_kind fp_table_classify(const uint8_t *tbl, size_t len);
+/* FP_TABLE_LEN bytes from 0x8000: type, subtype, offset, size of every entry (labels too for the new tables) and the 0xEBEB
+   entry behind them; the MD5 itself is checked by the ESP side. lay: layout of a TARGET table, else NULL. */
+enum fp_table_kind fp_table_classify(const uint8_t *tbl, size_t len, const xzg_layout_t **lay, int *entries);
 
-/* ---- resume ---- */
+/* ---- what to do after a start ---- */
 struct fp_observed {
-    enum fp_table_kind table;   /* what is at 0x8000 now */
-    uint8_t bootloader_is_new;  /* bytes at 0x1000 == embedded bootloader */
-    uint8_t staged_crc_ok;      /* dest+scratch CRC32 == journal crc */
+    enum fp_table_kind table;
     uint32_t running_slot;
-    uint8_t selfcopy_ok;        /* app0 holds the bridge image (SHA-256 of both extents equal); only used for self_copy */
+    uint32_t j_state, j_slot;    /* last journal record */
+    uint8_t marker;              /* NVS: point of no return was passed */
+    uint8_t legacy;              /* old settings and a complete old firmware are there: nothing was lost yet, or somebody
+                                    flashed the old firmware back and marker + journal are leftovers */
+    uint8_t ready;               /* loader, certs and loader command verified, areas blank */
 };
-/* returns the journal state to resume FROM (the next step is the first plan step whose done > ret), or FP_E_*.
-   Self-copy plan: ret == FP_ST_SELFCOPIED while running from app1 means "only switch otadata to app0 and restart". */
-int fp_resume(enum fp_state journal, const struct fp_plan *p, const struct fp_observed *o);
+enum fp_next {
+    FP_DO_REFUSE,                /* unknown table or slot: write nothing */
+    FP_DO_FRESH,                 /* legacy intact: full run with countdown */
+    FP_DO_SELFCOPY,              /* copy to app0 (skipped if equal), switch otadata, restart */
+    FP_DO_STAGE,                 /* network, then loader + certs; no countdown, no way back */
+    FP_DO_FINISH,                /* everything is there: finisher */
+};
+enum fp_next fp_next(const struct fp_observed *o);
 
-/* ---- journal: 32-byte append-only records in the FP_JOURNAL sector, last valid record wins ---- */
+/* ---- journal: 32-byte append-only records, two sectors used in turn, the valid record with the highest seq wins ---- */
 #define FP_JREC_SIZE  32u
-#define FP_JREC_MAGIC 0x4A475A58u   /* "XZGJ" */
-struct fp_jrec { uint32_t state, seq, running_slot, image_size, staged_crc, reserved[2]; };
+#define FP_JREC_MAGIC 0x4B475A58u   /* "XZGK"; records of the first bridge generation ("XZGJ") do not count */
+struct fp_jrec { uint32_t state, seq, slot, bridge_size, flash_mb; };
 void fp_jrec_encode(const struct fp_jrec *r, uint8_t out[FP_JREC_SIZE]);
-/* scans a sector image; returns index of the next free slot (FP_SECTOR/FP_JREC_SIZE = full) and the last valid record
-   (last->state = FP_ST_NONE if none). Torn records (bad CRC) are skipped and never reused. */
+/* returns the index of the next free slot (FP_SECTOR/FP_JREC_SIZE = full) and the last valid record (state NONE if none).
+   Torn records (bad CRC) are skipped and never reused. */
 int fp_journal_scan(const uint8_t *sector, struct fp_jrec *last);
 
 /* ---- otadata (esp_ota_select_entry_t: u32 seq, u8 label[20], u32 state, u32 crc = crc32_le(UINT32_MAX, &seq, 4)) ---- */
 #define FP_OTA_ENTRY_SIZE 32u
-#define FP_OTA_IMG_NEW    0x0u
 #define FP_OTA_IMG_VALID  0x2u
-#define FP_OTA_IMG_UNDEF  0xFFFFFFFFu
 uint32_t fp_crc32_le(uint32_t crc, const uint8_t *buf, size_t len);   /* same algorithm as esp_rom_crc32_le */
-/* returns 1 if the entry is valid (seq != 0xFFFFFFFF and CRC matches) */
 int fp_ota_entry_valid(const uint8_t e[FP_OTA_ENTRY_SIZE], uint32_t *seq);
-/* given the two current entries, build both new sectors' first 32 bytes: the higher one selects ota slot `slot`
-   (seq % 2 == slot+1 % 2, i.e. (seq-1) % 2 == slot), state `state`; the other keeps the previous valid selection so
-   the IDF rollback bootloader has a fallback. new_hi_idx returns which sector (0/1) holds the new entry. */
-int fp_ota_build(const uint8_t cur0[FP_OTA_ENTRY_SIZE], const uint8_t cur1[FP_OTA_ENTRY_SIZE], int slot, uint32_t state,
-                 uint8_t out0[FP_OTA_ENTRY_SIZE], uint8_t out1[FP_OTA_ENTRY_SIZE], int *new_idx);
+/* Entry that selects legacy slot 0/1 with `state`, to be written to sector *idx (the inactive one, like IDF: the other keeps
+   the previous selection). Returns 1 = write it, 0 = the slot is selected already, FP_E_SLOT. */
+int fp_ota_build(const uint8_t c0[FP_OTA_ENTRY_SIZE], const uint8_t c1[FP_OTA_ENTRY_SIZE], int slot, uint32_t state,
+                 uint8_t out[FP_OTA_ENTRY_SIZE], int *idx);

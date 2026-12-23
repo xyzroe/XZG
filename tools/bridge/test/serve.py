@@ -1,52 +1,58 @@
 #!/usr/bin/env python3
-"""Local plain-HTTP server for the bridge hardware dry run (NOT for production).
-
-Serves /manifest.json (schema 1, generated from the real app image) and /<app file>.
-Usage: serve.py [--bin PATH] [--port 8080] [--project XZG_esp-idf]
-Then point the bridge at it (http is accepted only via the runtime override):
-  status page:  http://<bridge-ip>/?manifest=http://<this-host>:8080/manifest.json
-  or NVS:       namespace "bridge", key "manifest_url" (string)
-"""
-import argparse, hashlib, http.server, json, os, time
+"""Release server for tests in the LAN (plain http), same paths as GitHub releases.
+usage: serve.py ROOT [--port 8133]
+ROOT/download/<tag>/ = output of tools/release/make_release.py; ROOT/latest.txt = tag behind /latest/download/<file>.
+ROOT/ctl.txt (read on every request): "<part of a file name> flip|slow|cut|404" damages matching downloads.
+Build with -D XZG_RELEASE_BASE=http://<this host>:<port>. Log: ROOT/srv.log"""
+import argparse, http.server, os, time
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--bin", default=os.path.expanduser("~/xzg_development/XZG_esp-idf/build/XZG_esp-idf.bin"))
-ap.add_argument("--port", type=int, default=8080)
-ap.add_argument("--bind", default="0.0.0.0")
-ap.add_argument("--project", default="XZG_esp-idf")
-ap.add_argument("--corrupt-at", type=int, default=-1, help="flip one byte of the served image at this offset (manifest keeps the good SHA-256), for the bad-image test")
+ap.add_argument("root")
+ap.add_argument("--port", type=int, default=8133)
 a = ap.parse_args()
+R = os.path.abspath(a.root)
 
-data = open(a.bin, "rb").read()
-name = os.path.basename(a.bin)
-ver = data[48:80].split(b"\0")[0].decode(errors="replace")
-manifest = {"schema": 1, "chip": "esp32", "ts": int(time.time()), "version": ver or "local", "tag": "local-test",
-            "project": a.project,
-            "app": {"file": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()},
-            "fs": {"rev": "none", "file": "littlefs.bin", "size": 8192, "sha256": "0" * 64}}
-mbody = json.dumps(manifest, indent=1).encode()
-served = bytearray(data)
-if a.corrupt_at >= 0:
-    served[a.corrupt_at] ^= 0xFF
-served = bytes(served)
+
+def text(name):
+    try:
+        return open(os.path.join(R, name)).read().strip()
+    except OSError:
+        return ""
 
 
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        path = self.path.split("?")[0]
-        if path.endswith("/manifest.json"):
-            body, ctype = mbody, "application/json"
-        elif path.endswith("/" + name):
-            body, ctype = served, "application/octet-stream"
-        else:
-            self.send_error(404)
-            return
+        p = self.path.split("?")[0].lstrip("/")
+        if p.startswith("latest/download/"):
+            p = "download/%s/%s" % (text("latest.txt"), p.split("/")[-1])
+        c = text("ctl.txt").split()
+        mode = c[1] if len(c) == 2 and c[0] in p else ""
+        f = os.path.normpath(os.path.join(R, p))
+        if not f.startswith(R + "/download/") or not os.path.isfile(f) or mode == "404":
+            self.log_message("404 %s", p)
+            return self.send_error(404)
+        d = bytearray(open(f, "rb").read())
+        if mode == "flip":
+            d[len(d) // 2] ^= 0xFF
+        self.log_message("200 %s %s", p, mode)
         self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(len(d)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            for i in range(0, len(d), 16384):
+                if mode == "cut" and i > len(d) // 3:
+                    self.connection.close()
+                    return
+                self.wfile.write(d[i:i + 16384])
+                if mode == "slow":
+                    time.sleep(0.25)
+            self.log_message("sent %s", p)
+        except OSError:
+            self.log_message("client gone at %d of %s", i, p)
+
+    def log_message(self, f, *args):
+        with open(os.path.join(R, "srv.log"), "a") as o:
+            o.write("%s %s %s\n" % (time.strftime("%H:%M:%S"), self.client_address[0], f % args))
 
 
-print(f"serving {name} ({len(data)} B, sha256 {manifest['app']['sha256'][:16]}...) on http://{a.bind}:{a.port}/manifest.json")
-http.server.ThreadingHTTPServer((a.bind, a.port), H).serve_forever()
+http.server.ThreadingHTTPServer(("0.0.0.0", a.port), H).serve_forever()

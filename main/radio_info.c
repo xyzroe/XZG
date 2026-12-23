@@ -532,7 +532,7 @@ void radio_info_start(const ThisConfigStruct *hw)
         zb_radio_info_t r;
         bool can = zb_ctl_can_bsl(i);
         zb_ctl_busy(i, true);
-        bool ok = zb_autodetect_identify(i ? UART_NUM_2 : UART_NUM_1, u[i]->txPin, u[i]->rxPin, zbCfg.zbBaud, s_ri[i].role,
+        bool ok = zb_autodetect_identify(i ? UART_NUM_2 : UART_NUM_1, u[i]->txPin, u[i]->rxPin, zigbee_effective_baud(zigbee_adapter_for_role(s_ri[i].role)), s_ri[i].role,
                                          can ? &lines : NULL, &r);
         zb_ctl_busy(i, false);
         ri_t *t = &s_ri[i];
@@ -561,7 +561,7 @@ void radio_info_start(const ThisConfigStruct *hw)
             {
                 ezsp_fill(t, &r.ezsp, 0);
             }
-            t->baud = (int)zbCfg.zbBaud;
+            t->baud = (int)zigbee_effective_baud(zigbee_adapter_for_role(s_ri[i].role));
             t->ts_ms = now_ms();
         }
         t->valid = ok;

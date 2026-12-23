@@ -1,4 +1,5 @@
-# Firmware builds for all variants (app + LittleFS + merged USB image + manifest.json, see docs/OTA_UPDATE.md).
+# Firmware builds: 8 app variants (esp32 and esp32s3 x 4/8/16 MB, plus esp32s3 8/16 MB with octal PSRAM), 2 loaders (esp32, esp32s3),
+# the migration bridge (esp32) -> assets + manifest.json (schema 2, docs/PARTITIONS.md).
 #  - push to master       -> prerelease "nightly" (tag "nightly" moved to the commit, assets replaced)
 #  - push of tag YYYYMMDD -> release YYYYMMDD (second release that day: YYYYMMDD.1, .2, ...); version "YYYYMMDD (hash)"
 #  - workflow_dispatch    -> build only (artifacts), nothing published; publish=nightly to refresh the nightly by hand
@@ -22,6 +23,7 @@ concurrency:
 
 jobs:
   build:
+    name: app ${{ matrix.variant }}
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:v6.1.1
@@ -33,11 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { variant: esp32,        target: esp32,   defaults: "sdkconfig.defaults" }
-          - { variant: esp32-zb4mb,  target: esp32,   defaults: "sdkconfig.defaults;sdkconfig.defaults.zb4mb" }
-          - { variant: esp32-zb8mb,  target: esp32,   defaults: "sdkconfig.defaults;sdkconfig.defaults.zb8mb" }
-          - { variant: esp32s3-zb,   target: esp32s3, defaults: "sdkconfig.defaults;sdkconfig.defaults.esp32s3;sdkconfig.defaults.s3zb" }
+        variant: [esp32-4mb, esp32-8mb, esp32-16mb, esp32s3-4mb, esp32s3-8mb, esp32s3-16mb, esp32s3-8mb-octal, esp32s3-16mb-octal]
     steps:
       - name: Free runner disk space
         run: |
@@ -51,31 +49,155 @@ jobs:
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@v7
         with:
-          node-version: 20  # web build
+          node-version: 24  # web build
       - uses: actions/cache@v6
         with:
           path: ~/.cache/Espressif/ComponentManager
-          key: idfcm-${{ matrix.target }}-${{ hashFiles('main/idf_component.yml') }}
+          key: idfcm-${{ matrix.variant }}-${{ hashFiles('main/idf_component.yml') }}
       - name: Build
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then export XZG_VERSION_DATE="$GITHUB_REF_NAME" XZG_RELEASE_TAG="$GITHUB_REF_NAME"; fi
           [ "$GITHUB_REF_TYPE" = branch ] && [ "$GITHUB_REF_NAME" = master ] && export XZG_RELEASE_TAG=nightly
           . "$IDF_PATH/export.sh"
           B=build-${{ matrix.variant }}
-          idf.py -B $B -D IDF_TARGET=${{ matrix.target }} -D SDKCONFIG=$B/sdkconfig -D SDKCONFIG_DEFAULTS="${{ matrix.defaults }}" build
-          idf.py -B $B merge-bin
-          mkdir -p out/$B && cp $B/XZG_esp-idf.bin $B/littlefs.bin $B/merged-binary.bin $B/project_description.json $B/sdkconfig out/$B/
+          tools/build_variant.sh ${{ matrix.variant }}
+          mkdir -p out/$B/bootloader out/$B/partition_table
+          cp $B/XZG_esp-idf.bin $B/littlefs.bin $B/project_description.json $B/sdkconfig out/$B/
+          cp $B/bootloader/bootloader.bin out/$B/bootloader/
+          cp $B/partition_table/partition-table.bin out/$B/partition_table/
           python3 tools/release/size_report.py emit $B out/$B/size.json --fs-dir fs_data
           cp fs_data/fsrev.txt out/
           grep -m1 project_version $B/project_description.json
+      - name: Partition table check
+        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }}
       - uses: actions/upload-artifact@v7
         with:
           name: fw-${{ matrix.variant }}
           path: out/
           retention-days: 14
 
-  release:  # always assembles dist/ (checked on every run); publishes only from tags or master
+  host-tests:
+    name: host unit tests
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.1.1   # has IDF_PATH (esp_rom CRC for the bridge tests), gcc and OpenSSL headers
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: OpenSSL headers (certs/loader tests)
+        run: apt-get update -qq && apt-get install -y -qq libssl-dev
+      - name: Fetch cJSON (same version as the espressif/cjson component)
+        run: git clone --depth 1 --branch v1.7.19 https://github.com/DaveGamble/cJSON.git /tmp/cJSON
+      - name: Loader, firmware update and manifest tests (tools/test)
+        run: |
+          set -e
+          CJ=/tmp/cJSON
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/ldr_logic_test tools/test/ldr_logic_test.c && /tmp/ldr_logic_test
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/fwupdate_logic_test tools/test/fwupdate_logic_test.c && /tmp/fwupdate_logic_test
+          cc -std=c11 -Wall -Wextra -I main -I $CJ -o /tmp/fwum_test tools/test/fwupdate_manifest_test.c $CJ/cJSON.c && /tmp/fwum_test
+      - name: Bridge and loader host tests (tools/bridge/test/run.sh)
+        run: CJSON_DIR=/tmp/cJSON OPENSSL_DIR=/usr tools/bridge/test/run.sh
+
+  loader:
+    name: loader ${{ matrix.chip }}
+    continue-on-error: ${{ matrix.allow_fail }}   # allow_fail: true = a chip whose loader is not ready yet (none now)
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.1.1
+      volumes:
+        - /:/host   # lets the job prune preinstalled host SDKs (runner disk is ~full)
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chip: esp32,   allow_fail: false }
+          - { chip: esp32s3, allow_fail: false }
+    steps:
+      - name: Free runner disk space
+        run: |
+          rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/usr/local/.ghcup \
+                 /host/opt/hostedtoolcache/CodeQL /host/usr/local/share/boost /host/usr/local/share/powershell \
+                 /host/usr/share/swift /host/usr/local/julia* /host/opt/az || true
+          df -h / /host | tail -2
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # CMake derives version/commit/FS revision from git history
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/Espressif/ComponentManager
+          key: idfcm-loader-${{ matrix.chip }}-${{ hashFiles('tools/bridge/main/idf_component.yml') }}
+      - name: Build loader
+        run: |
+          . "$IDF_PATH/export.sh"
+          B=build-loader-${{ matrix.chip }}
+          cd tools/bridge
+          idf.py -B ../../$B -D IDF_TARGET=${{ matrix.chip }} -D XZG_PROFILE=loader -D SDKCONFIG=../../$B/sdkconfig build
+          cd ../..
+          mkdir -p out/$B
+          cp $B/xzg_loader.bin $B/project_description.json out/$B/
+          python3 tools/release/size_report.py emit-loader $B out/$B/size.json --name ${{ matrix.chip }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ldr-${{ matrix.chip }}
+          path: out/
+          retention-days: 14
+
+  bridge:
+    name: bridge esp32
     needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.1.1
+      volumes:
+        - /:/host   # lets the job prune preinstalled host SDKs (runner disk is ~full)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Free runner disk space
+        run: |
+          rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/usr/local/.ghcup \
+                 /host/opt/hostedtoolcache/CodeQL /host/usr/local/share/boost /host/usr/local/share/powershell \
+                 /host/usr/share/swift /host/usr/local/julia* /host/opt/az || true
+          df -h / /host | tail -2
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # CMake derives version/commit/FS revision from git history
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: fw-esp32-*mb
+          merge-multiple: true
+          path: fw
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/Espressif/ComponentManager
+          key: idfcm-bridge-${{ hashFiles('tools/bridge/main/idf_component.yml') }}
+      - name: Build bridge (real run; payload = bootloaders + tables of esp32-4mb, -8mb, -16mb)
+        run: |
+          . "$IDF_PATH/export.sh"
+          tools/bridge/gen_payload.sh "$PWD/fw"
+          cd tools/bridge
+          idf.py -B ../../build-bridge -D BRIDGE_REAL_RUN=1 -D SDKCONFIG=../../build-bridge/sdkconfig build
+          cd ../..
+          mkdir -p out/build-bridge
+          cp build-bridge/xzg_bridge.bin out/build-bridge/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bridge-esp32
+          path: out/
+          retention-days: 14
+
+  release:  # always assembles dist/ (checked on every run); publishes only from tags or master
+    needs: [build, loader, bridge, host-tests]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.bridge.result == 'success' && needs.loader.result == 'success' && needs.host-tests.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -85,7 +207,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
-          pattern: fw-*
+          pattern: "{fw,ldr,bridge}-*"
           merge-multiple: true
           path: .
       - name: Assemble
@@ -93,11 +215,15 @@ jobs:
           mkdir -p fs_data && mv fsrev.txt fs_data/
           TAG=$([ "$GITHUB_REF_TYPE" = tag ] && echo "$GITHUB_REF_NAME" || echo nightly)
           echo "TAG=$TAG" >> "$GITHUB_ENV"
+          ARGS=()
+          for c in esp32 esp32s3; do ARGS+=(--loader $c=build-loader-$c); done
+          for v in esp32-4mb esp32-8mb esp32-16mb esp32s3-4mb esp32s3-8mb esp32s3-16mb esp32s3-8mb-octal esp32s3-16mb-octal; do ARGS+=($v=build-$v); done
           python3 tools/release/make_release.py --tag "$TAG" --out dist --notes "${GITHUB_SHA::7}" \
-            esp32=build-esp32 esp32-zb4mb=build-esp32-zb4mb esp32-zb8mb=build-esp32-zb8mb esp32s3-zb=build-esp32s3-zb
+            --certs tools/bridge/certs/loader_roots.pem --bridge esp32=build-bridge "${ARGS[@]}"
           tools/release/translators.sh > notes.md || true
           ls -l dist
-      - name: Size report
+          python3 -c 'import json;print(len(open("dist/manifest.json").read()), "bytes manifest")'
+      - name: Size report and gate
         run: |
           python3 tools/release/size_report.py report . --summary "$GITHUB_STEP_SUMMARY" --md notes.md
       - uses: actions/upload-artifact@v7

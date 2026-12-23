@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include "fwupdate_logic.h"
+#include "ldr_logic.h"
 
 int main(void)
 {
@@ -21,15 +22,21 @@ int main(void)
     assert(!fwul_sha_parse("g0ff10ab000000000000000000000000000000000000000000000000000000e7", h));
     assert(fwul_newer(11, "v2", 10, "v1") && !fwul_newer(10, "v2", 10, "v1") && !fwul_newer(9, "v2", 10, "v1"));
     assert(fwul_newer(5, "v2", 0, "v1") && !fwul_newer(5, "v1", 0, "v1"));
-    assert(fwul_file_valid("xzg-esp32-zb4mb-20261215.1-fs.bin", 64) && fwul_file_valid("XZG_esp-idf.bin", 64));
+    assert(fwul_file_valid("xzg-esp32s3-16mb-20261215.1-fs.bin", 64) && fwul_file_valid("XZG_esp-idf.bin", 64));
     assert(!fwul_file_valid(NULL, 64) && !fwul_file_valid("", 64) && !fwul_file_valid("../x.bin", 64) && !fwul_file_valid("a/b.bin", 64));
     assert(!fwul_file_valid("a?b", 64) && !fwul_file_valid("abcd", 4) && fwul_file_valid("abcd", 5));
+    assert(fwul_auto_ok(20, 0, 10) && fwul_auto_ok(20, 15, 10) && !fwul_auto_ok(20, 20, 10) && fwul_auto_ok(20, 20, 20));
     char b[5];
     fwul_copy_utf8(b, "ab\xd0\x96\xd0\x96", sizeof(b));
     assert(strcmp(b, "ab\xd0\x96") == 0);
     fwul_copy_utf8(b, "abc\xd0\x96", sizeof(b));
     assert(strcmp(b, "abc") == 0);
     assert(fwul_backoff_s(0) == 60 && fwul_backoff_s(1) == 60 && fwul_backoff_s(2) == 120 && fwul_backoff_s(6) == 1920 && fwul_backoff_s(99) == 3600);
+    // last good release: only after 10 minutes, only when confirmed; a crash 45-60 s after the start comes long before it
+    assert(!fwul_is_good(0, true) && !fwul_is_good(FWU_MARK_VALID_S, true) && !fwul_is_good(60, true) && !fwul_is_good(599, true));
+    assert(fwul_is_good(600, true) && fwul_is_good(86400, true) && !fwul_is_good(600, false) && !fwul_is_good(86400, false));
+    // ... and also after the crash counter was cleared, else a slow crash loop could make itself "good" before it gives up
+    assert(FWU_GOOD_S > FWU_MARK_VALID_S && FWU_GOOD_S > LDR_CRASH_UP_S);
     puts("fwupdate_logic_test: all passed");
     return 0;
 }

@@ -57,9 +57,6 @@ cJSON *legacy_hw_resolve(cJSON *hw, const cJSON *boards_root);
 // Printable copy (malloc, caller frees) with secrets (passwords, private/preshared keys) replaced by "***".
 char *legacy_import_print_masked(const cJSON *blob);
 
-// Import guard: 0 when the migration marker (storage/migrated) already exists (legacy namespaces may be erased, the
-// import would only produce defaults and overwrite good storage/* blobs).
-int legacy_import_allowed(int marker_present);
 
 // Erases (via erase callback, 0 = ok) only the legacy namespaces that exist according to ops->ns_exists. Returns the
 // number erased, -1 on the first failure. Idempotent. Never touches `storage`.
@@ -71,6 +68,8 @@ const struct legacy_kv_ops *legacy_nvs_ops(void);
 // Erases the existing legacy namespaces (network/system/mqtt/vpn/hw-config) in the default NVS partition.
 // The bridge calls it right before the finisher, after the IDF blobs were written+verified and the image staged+verified.
 int legacy_erase_legacy_namespaces(void);
+// 1 = the old settings are there (not erased by legacy_erase_legacy_namespaces(), which starts with this namespace)
+int legacy_settings_present(void);
 #endif
 
 #ifdef __cplusplus

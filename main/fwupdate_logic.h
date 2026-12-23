@@ -7,7 +7,16 @@
 #include <stdint.h>
 #include <string.h>
 
-#define FWU_DEFAULT_REPO "xyzroe/XZG"
+#include "ldr_proto.h"
+#define FWU_DEFAULT_REPO XZG_RELEASE_REPO
+#define FWU_MARK_VALID_S 30 // uptime after which a new build confirms itself (no rollback by the bootloader any more)
+#define FWU_GOOD_S 600      // uptime after which this build is the "last good release" of the loader
+
+// Later than the confirmation: a build that starts but crashes after a minute must not replace the good one it came after
+static inline bool fwul_is_good(int64_t up_s, bool confirmed)
+{
+    return confirmed && up_s >= FWU_GOOD_S;
+}
 
 // [A-Za-z0-9_.-]+ of `n` characters
 static inline bool fwul_name_n(const char *s, size_t n)
@@ -75,7 +84,6 @@ static inline bool fwul_sha_parse(const char *s, uint8_t out[32])
     return true;
 }
 
-// Unknown own commit time (0): any other tag counts as newer
 // Release asset name from the manifest: becomes the last part of the download URL
 static inline bool fwul_file_valid(const char *s, size_t size)
 {
@@ -83,9 +91,17 @@ static inline bool fwul_file_valid(const char *s, size_t size)
     return n && n < size && s[0] != '.' && strspn(s, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == n;
 }
 
+// Unknown own commit time (0): any other tag counts as newer
 static inline bool fwul_newer(uint32_t rel_ts, const char *rel_tag, uint32_t own_ts, const char *own_tag)
 {
     return own_ts ? rel_ts > own_ts : strcmp(rel_tag, own_tag) != 0;
+}
+
+// The scheduler installs a release once: when it was handed to the loader before and this build is still another one, it
+// did not start (rolled back) or could not be installed. Only the user may try it again.
+static inline bool fwul_auto_ok(uint32_t rel_ts, uint32_t tried_ts, uint32_t own_ts)
+{
+    return rel_ts != tried_ts || own_ts == tried_ts;
 }
 
 // strlcpy that never cuts a UTF-8 sequence
