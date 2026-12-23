@@ -150,7 +150,8 @@ static size_t fs_free(void)
     return persist_free_bytes(); // the filesystem that holds persist_zb_root()
 }
 
-// Device limit from what this board has at start (component docs/memory.md): no PSRAM about 30 devices, with PSRAM
+// Device limit from what this board has at start (component docs/memory.md): no PSRAM 24 devices (measured with v0.5.6:
+// 24 saved devices leave 63 KB at the lowest point; records above the limit stay on the flash, "skipped"), with PSRAM
 // the records live there; the flash of the Zigbee filesystem allows about 5 KB per device next to a 16 KB reserve.
 static unsigned zigbee_auto_max_devices(void)
 {
