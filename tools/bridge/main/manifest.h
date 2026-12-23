@@ -7,6 +7,9 @@
 #define BR_APP_MAX       0x190000u   /* target app1 slot (FP_DEST_MAX) */
 #define BR_APP_MIN       0x10000u
 #define BR_HDR_NEED      112u        /* image header 24 + segment header 8 + app desc up to project_name end */
+#ifndef BR_CHIP_ID
+#define BR_CHIP_ID       0           /* esp_chip_id_t of the images accepted: 0 = ESP32, 9 = ESP32-S3 (set by CMake) */
+#endif
 #define BR_PROJECT_DEF   "XZG_esp-idf"
 
 struct br_manifest {
@@ -23,7 +26,7 @@ const char *br_manifest_parse(const char *body, struct br_manifest *m);
 int br_app_url(const char *manifest_url, const struct br_manifest *m, char *out, size_t out_len);
 /* https always allowed; plain http only when allow_http (runtime override for local tests). 1 = allowed */
 int br_url_allowed(const char *url, int allow_http);
-/* first BR_HDR_NEED bytes of the app image: magic 0xE9, chip id 0 (esp32), segment count 1..16,
+/* first BR_HDR_NEED bytes of the app image: magic 0xE9, chip id BR_CHIP_ID, segment count 1..16,
    app desc magic 0xABCD5432, project_name == project. NULL ok, else error string */
 const char *br_image_check(const uint8_t *hdr, size_t len, const char *project);
 /* 64 hex chars -> 32 bytes, 1 ok */

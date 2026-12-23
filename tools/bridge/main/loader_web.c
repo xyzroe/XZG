@@ -1,5 +1,6 @@
-// LOADER profile web server: gzipped single-file page (web/loader.html), /status JSON, open .bin upload into ota_0
-// (LAN only, no auth by owner decision), /retry ("reinstall last"), /boot ("boot anyway").
+// LOADER profile web server: gzipped single-file page (web/loader.html), GET /status, POST /upload[?t=fs], /boot ("start
+// anyway"), /retry (the command again), /last (last good release), /latest (newest release), /wifi.
+// Open in the LAN by owner decision, except after a handoff with a token: then every POST needs it (LDR_TOKEN_HDR).
 #include "loader.h"
 #include <stdio.h>
 #include <string.h>
@@ -7,11 +8,11 @@
 #include "esp_app_desc.h"
 #include "esp_mac.h"
 #include "net.h"
-#include "esp_partition.h"
 #include "certs.h"
 #include "http_open.h"
 #include "psa/crypto.h"
 #include <stdlib.h>
+#include "loader_logic.h"
 #include "nvs.h"
 #include "cJSON.h"
 #include "sdkconfig.h"
@@ -28,81 +29,77 @@ static esp_err_t h_root(httpd_req_t *r)
 
 static esp_err_t h_status(httpd_req_t *r)
 {
-    char b[320], m[100], ip[48], *o = m;
+    char b[480], m[100], ip[48], *o = m;
     uint8_t mac[6];
     for (const char *s = g_ldr.msg; *s && o < m + sizeof m - 1; s++) *o++ = (*s == '"' || *s == '\\') ? '\'' : *s;
     *o = 0;
     net_describe(ip, sizeof ip);
     esp_read_mac(mac, ESP_MAC_ETH);
     snprintf(b, sizeof b, "{\"ver\":\"%s\",\"ip\":\"%s\",\"mac\":\"" MACSTR "\",\"app\":%d,\"busy\":%d,\"ph\":\"%c\",\"done\":%lu,"
-             "\"total\":%lu,\"err\":%d,\"rec\":%d,\"fs\":\"%s\",\"certs\":%u,\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
+             "\"total\":%lu,\"err\":%d,\"rec\":%d,\"fs\":\"%s\",\"certs\":%u,\"proto\":%d,\"auth\":%d,"
+             "\"last\":%d,\"op\":%u,\"variant\":\"%s\",\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
              g_ldr.busy, g_ldr.ph ? g_ldr.ph : 'i', (unsigned long)g_ldr.done, (unsigned long)g_ldr.total, g_ldr.failed,
-             g_ldr.recovery, g_ldr.fs ? "ok" : "missing", certs_seq(), m);
+             g_ldr.recovery, g_ldr.fs ? "ok" : "missing", certs_seq(), LDR_PROTO, g_ldr.tok[0] != 0,
+             g_ldr.last, g_ldr.op, g_ldr.variant, m);
     httpd_resp_set_type(r, "application/json");
     return httpd_resp_sendstr(r, b);
 }
 
+static esp_err_t reply(httpd_req_t *r, const char *status, const char *text)
+{
+    if (status) httpd_resp_set_status(r, status);
+    httpd_resp_set_type(r, "text/plain");
+    return httpd_resp_sendstr(r, text);
+}
+
+static bool allowed(httpd_req_t *r)
+{
+    char t[LDR_TOKEN_LEN + 2] = "";
+    if (!g_ldr.tok[0]) return true;
+    return httpd_req_get_hdr_value_str(r, LDR_TOKEN_HDR, t, sizeof t) == ESP_OK && ldr_token_ok(g_ldr.tok, t);
+}
+#define GUARD(r) do { if (!allowed(r)) return reply(r, "401 Unauthorized", "token needed"); } while (0)
+
 static esp_err_t h_req(httpd_req_t *r)
 {
-    if (!g_ldr.busy) g_ldr.req = r->uri[1] == 'b' ? LDR_REQ_BOOT : LDR_REQ_REINSTALL;
-    return httpd_resp_sendstr(r, "ok");
+    GUARD(r);
+    if (g_ldr.busy) return reply(r, "409 Conflict", "busy");
+    g_ldr.req = (intptr_t)r->user_ctx;
+    return reply(r, NULL, "ok");
 }
 
 static int up_rd(void *ctx, uint8_t *b, int max)
 {
-    int k = httpd_req_recv(ctx, (char *)b, max);
-    return k == HTTPD_SOCK_ERR_TIMEOUT ? httpd_req_recv(ctx, (char *)b, max) : k;
+    int k, n = 0;
+    do k = httpd_req_recv(ctx, (char *)b, max); while (k == HTTPD_SOCK_ERR_TIMEOUT && ++n < 4);   /* 4 x 5 s */
+    return k;
 }
 
-/* /upload?t=fs: raw littlefs image -> erase + write the littlefs partition (size <= partition), read-back compare */
-static esp_err_t fs_upload(httpd_req_t *r, char *err, int errlen)
-{
-    static uint8_t b[4096], v[4096];
-    const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x83, NULL);
-    size_t n = r->content_len, off = 0;
-    if (!p || !n || n > p->size || n % 4096) { snprintf(err, errlen, "fs image size %u (max %lu, 4 KB multiple)", (unsigned)n, p ? (unsigned long)p->size : 0); return ESP_ERR_INVALID_SIZE; }
-    g_ldr.busy = true; g_ldr.failed = false; g_ldr.ph = 'w'; g_ldr.done = 0; g_ldr.total = n;
-    esp_err_t e = esp_partition_erase_range(p, 0, p->size);
-    while (e == ESP_OK && off < n) {
-        int k = 0, m;
-        while (k < (int)sizeof b && off + k < n && (m = up_rd(r, b + k, sizeof b - k)) > 0) k += m;
-        if (k <= 0) { e = ESP_FAIL; snprintf(err, errlen, "upload interrupted"); break; }
-        if ((e = esp_partition_write(p, off, b, k)) == ESP_OK && (e = esp_partition_read(p, off, v, k)) == ESP_OK && memcmp(b, v, k)) e = ESP_ERR_INVALID_CRC;
-        off += k; g_ldr.done = off;
-    }
-    if (e != ESP_OK && !err[0]) snprintf(err, errlen, "fs write 0x%x", e);
-    g_ldr.busy = false; g_ldr.failed = e != ESP_OK; g_ldr.ph = e == ESP_OK ? 'o' : 0;
-    return e;
-}
-
+/* body = app image, or with ?t=fs the web FS image. 200 = written and verified, else an error text */
 static esp_err_t h_upload(httpd_req_t *r)
 {
-    char err[80] = "";
-    if (g_ldr.busy) return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "busy");
-    char q[16] = "";
+    char err[80] = "", q[16] = "";
+    GUARD(r);
     bool fs = httpd_req_get_url_query_str(r, q, sizeof q) == ESP_OK && !strcmp(q, "t=fs");
+    if (!ldr_claim()) return reply(r, "409 Conflict", "busy");
     g_ldr.ph = 'w';
-    esp_err_t e = fs ? fs_upload(r, err, sizeof err) : ldr_install(up_rd, r, r->content_len, NULL, err, sizeof err);
-    if (fs) {   /* FS only: stay in the loader, the app upload/boot comes separately */
-        if (e == ESP_OK) { ldr_msg("fs image written"); ldr_fs_ok(); if (g_ldr.app) g_ldr.req = LDR_REQ_AUTO; }
-        else ldr_msg("fs upload failed: %s", err);
-        return httpd_resp_sendstr(r, g_ldr.msg);
-    }
-    if (e == ESP_OK) ldr_msg("upload installed");
+    esp_err_t e = (fs ? ldr_install_fs : ldr_install)(up_rd, r, r->content_len, NULL, err, sizeof err);
+    if (e == ESP_OK) ldr_msg(fs ? "web files installed" : "firmware installed");
     else ldr_msg("upload failed: %s", err);
-    httpd_resp_sendstr(r, g_ldr.msg);
-    if (e == ESP_OK) {   /* command done: drop op 2 so a later fallback to factory does not wait for an upload again */
-        nvs_handle_t h;
-        if (nvs_open("ldr", NVS_READWRITE, &h) == ESP_OK) { nvs_erase_key(h, "op"); nvs_set_u8(h, "state", 2); nvs_commit(h); nvs_close(h); }
-        g_ldr.app = true; g_ldr.req = LDR_REQ_AUTO;   /* boots only if the FS is valid */
-    }
-    return ESP_OK;
+    if (e == ESP_OK) ldr_uploaded(fs);
+    /* web files sent while the loader waits for the firmware: do not start the old app under the user's hands */
+    bool go = e == ESP_OK && g_ldr.app && !(fs && g_ldr.op);
+    esp_err_t s = reply(r, e == ESP_OK ? NULL : "500 Internal Server Error", g_ldr.msg);
+    if (go) g_ldr.req = LDR_REQ_AUTO;   /* starts only if app and web FS are both complete */
+    ldr_release();
+    return s;
 }
 
 #ifdef CONFIG_XZG_LDR_TEST_ENDPOINTS
 /* POST /certs: body = PEM roots -> certs_write (inactive copy, verify, switch); roots reloaded */
 static esp_err_t h_certs(httpd_req_t *r)
 {
+    GUARD(r);
     size_t n = r->content_len, got = 0;
     char *b = n && n < 8000 ? malloc(n + 1) : NULL;
     if (!b) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "size");
@@ -123,6 +120,7 @@ static esp_err_t h_probe(httpd_req_t *r)
     static uint8_t buf[2048];
     int64_t len = 0;
     uint32_t sz = 0;
+    GUARD(r);
     if (httpd_req_get_url_query_str(r, url, sizeof url) != ESP_OK) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "url");
     esp_http_client_handle_t h = http_open(url, false, &len, err, sizeof err);
     if (h) {
@@ -145,6 +143,7 @@ static esp_err_t h_probe(httpd_req_t *r)
 static esp_err_t h_wifi(httpd_req_t *r)
 {
     char b[256];
+    GUARD(r);
     int n = r->content_len < sizeof b ? httpd_req_recv(r, b, r->content_len) : -1;
     if (n <= 0) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "size");
     b[n] = 0;
@@ -181,14 +180,16 @@ void ldr_web_start(void)
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     httpd_handle_t s;
     c.stack_size = 8192;
-    c.max_uri_handlers = 8;
+    c.max_uri_handlers = 10;
     if (httpd_start(&s, &c) != ESP_OK) return;
     const httpd_uri_t u[] = {
         {.uri = "/", .method = HTTP_GET, .handler = h_root},
         {.uri = "/status", .method = HTTP_GET, .handler = h_status},
         {.uri = "/upload", .method = HTTP_POST, .handler = h_upload},
-        {.uri = "/boot", .method = HTTP_POST, .handler = h_req},
-        {.uri = "/retry", .method = HTTP_POST, .handler = h_req},
+        {.uri = "/boot", .method = HTTP_POST, .handler = h_req, .user_ctx = (void *)LDR_REQ_BOOT},
+        {.uri = "/retry", .method = HTTP_POST, .handler = h_req, .user_ctx = (void *)LDR_REQ_RETRY},
+        {.uri = "/last", .method = HTTP_POST, .handler = h_req, .user_ctx = (void *)LDR_REQ_LAST},
+        {.uri = "/latest", .method = HTTP_POST, .handler = h_req, .user_ctx = (void *)LDR_REQ_LATEST},
         {.uri = "/wifi", .method = HTTP_POST, .handler = h_wifi},
 #ifdef CONFIG_XZG_LDR_TEST_ENDPOINTS
         {.uri = "/certs", .method = HTTP_POST, .handler = h_certs},

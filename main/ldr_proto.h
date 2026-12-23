@@ -40,6 +40,9 @@ enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3,
 // Written by the loader at every start, never erased
 #define LDR_K_LPROTO   "lproto"        // u8   LDR_PROTO of the loader
 #define LDR_K_LVER     "lver"          // str
+// Private to the loader (kept across commands, the app leaves them alone)
+#define LDR_K_ABRT     "abrt"          // u8   starts given back to an app that was reset before it confirmed itself
+#define LDR_K_AUTO     "auto"          // u8   1 = the last good release was installed automatically, do not repeat that
 // Release the loader installed last but the app has not confirmed yet: loader writes, app moves it to last_* on confirm
 #define LDR_K_CAND_URL  "cand_url"
 #define LDR_K_CAND_SIZE "cand_size"

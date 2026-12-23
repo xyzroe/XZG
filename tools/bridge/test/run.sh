@@ -47,3 +47,13 @@ python3 ../mkcerts.py ../certs/loader_roots.pem "$OUT.certs.bin" >/dev/null
 cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$OSSL/include" -L"$OSSL/lib" \
    test_certs.c ../main/certs_fmt.c -lcrypto -o "$OUT.certs"
 "$OUT.certs" "$OUT.certs.bin"
+
+# loader: decisions, token, URLs, manifest schema 2; installs on an emulated flash (all three tables, `persist` untouched)
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I../main -I"$CJ" \
+   test_loader_logic.c ../main/loader_manifest.c ../main/manifest.c "$OUT.cjson.o" -o "$OUT.ldr"
+"$OUT.ldr"
+for chip in 0 9; do
+  cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -Wno-deprecated-declarations -g -fsanitize=address,undefined -DBR_CHIP_ID=$chip -Istubs -I../main -I"$CJ" -I"$OSSL/include" -L"$OSSL/lib" \
+     test_loader_install.c ../main/loader_install.c ../main/manifest.c "$OUT.cjson.o" -lcrypto -o "$OUT.ldri"
+  "$OUT.ldri"
+done

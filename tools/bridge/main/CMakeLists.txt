@@ -1,10 +1,15 @@
 if(CONFIG_XZG_LDR_PROFILE_LOADER)
-    # LOADER: network + http(s) download + ota_0 writer + tiny web server + crash-loop recovery only.
-    idf_component_register(SRCS "loader_main.c" "loader_web.c" "net.c" "http_open.c" "manifest.c"
+    # LOADER: network + http(s) download + app0 / web FS writer + tiny web server + crash-loop recovery only.
+    idf_component_register(SRCS "loader_main.c" "loader_web.c" "loader_install.c" "loader_manifest.c" "net.c" "http_open.c" "manifest.c"
                                 "certs.c" "certs_fmt.c"
                            INCLUDE_DIRS "."
                            REQUIRES nvs_flash spi_flash esp_partition app_update bootloader_support mbedtls
-                                    esp_netif esp_wifi esp_eth esp_event esp_timer esp_http_client esp_http_server lwip)
+                                    esp_netif esp_wifi esp_eth esp_event esp_timer esp_http_client esp_http_server lwip
+                                    esp_driver_spi esp_driver_gpio)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE BR_CHIP_ID=${CONFIG_IDF_FIRMWARE_CHIP_ID})
+    if(DEFINED XZG_RELEASE_BASE)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE "XZG_RELEASE_BASE=\"${XZG_RELEASE_BASE}\"")
+    endif()
     # page: web/loader.html (hand-minified source) gzipped at build time
     idf_build_get_property(python PYTHON)
     set(gz "${CMAKE_CURRENT_BINARY_DIR}/loader.html.gz")
@@ -21,7 +26,8 @@ idf_component_register(SRCS "bridge_main.c" "legacy_import.c" "legacy_boards.c" 
                             "manifest.c" "bridge_sm.c" "recovery.c" "net.c" "fetch.c" "http_open.c" "web.c" "payload.c"
                        INCLUDE_DIRS "."
                        REQUIRES esp_hal_wdt nvs_flash spi_flash esp_partition app_update bootloader_support esp_rom mbedtls joltwallet__littlefs
-                                esp_netif esp_wifi esp_eth esp_event esp_timer esp_http_client esp_http_server lwip)
+                                esp_netif esp_wifi esp_eth esp_event esp_timer esp_http_client esp_http_server lwip
+                                esp_driver_spi esp_driver_gpio)   # IDF resolves REQUIRES before it knows the profile: list them here too
 
 # Embedded payload, zlib-compressed at build time (inflated with the ROM tinfl, see payload.c): saves ~20 KB of image.
 idf_build_get_property(python PYTHON)

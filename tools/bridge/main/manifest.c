@@ -86,7 +86,7 @@ const char *br_image_check(const uint8_t *h, size_t len, const char *project)
     if (len < BR_HDR_NEED) return "image: header too short";
     if (h[0] != 0xE9) return "image: bad magic (not an ESP app)";
     if (h[1] == 0 || h[1] > 16) return "image: bad segment count";
-    if ((h[12] | (h[13] << 8)) != 0) return "image: not an esp32 image";
+    if ((h[12] | (h[13] << 8)) != BR_CHIP_ID) return "image: for another chip";
     uint32_t dm = (uint32_t)h[32] | (uint32_t)h[33] << 8 | (uint32_t)h[34] << 16 | (uint32_t)h[35] << 24;
     if (dm != 0xABCD5432u) return "image: no app descriptor";
     char pn[33];
