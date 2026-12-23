@@ -88,7 +88,7 @@ static esp_err_t h_root(httpd_req_t *r)
 
 static esp_err_t h_cancel(httpd_req_t *r)
 {
-    if (g_br.st <= BR_COUNTDOWN) g_br.cancel = true;   /* ignored after the point of no return */
+    if (g_br.st <= BR_COUNTDOWN && g_br.legacy_ok) g_br.cancel = true;   /* ignored after the point of no return */
     httpd_resp_set_status(r, "303 See Other");
     httpd_resp_set_hdr(r, "Location", "/");
     return httpd_resp_send(r, NULL, 0);
