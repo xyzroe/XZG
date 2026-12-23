@@ -138,7 +138,7 @@ table. Schema 1 files with `variants` are still read.
 |---|---|---|---|
 | `esp32-4mb` | partitions_4mb.csv | 0x1000 | tested (ESP32 4 MB, LAN8720) |
 | `esp32-8mb` | partitions_8mb.csv | 0x1000 | **UNTESTED with the new table**: the 16 MB board ran an 8 MB image of 2026-12-22 (old table) by OTA; that board has no UART/USB for a clean install |
-| `esp32-16mb` | partitions_16mb.csv | 0x1000 | **UNTESTED** on hardware with the new table (no board with USB access) |
+| `esp32-16mb` | partitions_16mb.csv | 0x1000 | tested (ESP32-D0WDR2 16 MB + 2 MB PSRAM, IP101, EZSP) |
 | `esp32s3-4mb` | partitions_4mb.csv | 0x0 | loader tested with the 4 MB table on the 8 MB board (upload, op 6); the app image itself **UNTESTED** |
 | `esp32s3-8mb` | partitions_8mb.csv | 0x0 | tested (ESP32-S3 8 MB, W5500) |
 | `esp32s3-16mb` | partitions_16mb.csv | 0x0 | **UNTESTED** (build and table check only) |

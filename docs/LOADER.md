@@ -66,6 +66,7 @@ Results 2026-12-23 on .87 (ESP32, 4 MB, LAN8720) and .80 (ESP32-S3, 8 MB, W5500)
 - `persist` filled with random bytes and compared over USB after upload and op 6: unchanged
 - https from GitHub with redirect; .80 also with the 4 MB table (upload, op 6)
 - Wi-Fi client (open network, the access point of the other board's loader) and access point
+- 16 MB table: all 13 tests of `loader_hw.py` that need no Wi-Fi client, on the Sonoff Dongle-M (ESP32, IP101)
 
-Not tested: Wi-Fi with a password (the test network is 5 GHz only, reason 201 = not found), 16 MB table, RTL8201, a board with octal
+Not tested: Wi-Fi with a password (the test network is 5 GHz only, reason 201 = not found), RTL8201, a board with octal
 PSRAM, a power cut (only resets over USB).
