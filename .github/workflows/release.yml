@@ -1,18 +1,23 @@
 # Firmware builds: 8 app variants (esp32 and esp32s3 x 4/8/16 MB, plus esp32s3 8/16 MB with octal PSRAM), 2 loaders (esp32, esp32s3),
 # the migration bridge (esp32) -> assets + manifest.json (schema 2, docs/PARTITIONS.md).
-#  - push to master       -> prerelease "nightly" (tag "nightly" moved to the commit, assets replaced)
+#  - workflow_dispatch publish=nightly -> prerelease "nightly" (tag "nightly" moved to the commit, assets replaced)
 #  - push of tag YYYYMMDD -> release YYYYMMDD (second release that day: YYYYMMDD.1, .2, ...); version "YYYYMMDD (hash)"
 #  - workflow_dispatch    -> build only (artifacts), nothing published; publish=nightly to refresh the nightly by hand
 name: release
 on:
+  # NO push-to-master trigger on purpose: this repo is PRIVATE, Actions minutes are a monthly budget (2000 min) and a
+  # full run (8 apps + 2 loaders + bridge + host tests) costs ~100+ min. Run builds/tests LOCALLY (tools/build_variant.sh,
+  # tools/test, tools/bridge/test/run.sh). Publish: push a YYYYMMDD tag, or dispatch with publish=nightly.
   push:
-    branches: [master]
     tags: ["2[0-9][0-9][0-9][0-9][0-9][0-9][0-9]", "2[0-9][0-9][0-9][0-9][0-9][0-9][0-9].[0-9]*"]
   workflow_dispatch:
     inputs:
       publish:
-        description: "none | nightly"
+        description: "none | nightly (nightly forces scope=full)"
         default: none
+      scope:
+        description: "quick (2 app variants + host tests, ~15 min) | full (everything, ~100+ min)"
+        default: quick
 
 permissions:
   contents: write
@@ -22,8 +27,25 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.p.outputs.full }}
+      variants: ${{ steps.p.outputs.variants }}
+    steps:
+      - id: p
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ] || [ "${{ inputs.scope }}" = "full" ] || [ "${{ inputs.publish }}" = "nightly" ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            echo 'variants=["esp32-4mb","esp32-8mb","esp32-16mb","esp32s3-4mb","esp32s3-8mb","esp32s3-16mb","esp32s3-8mb-octal","esp32s3-16mb-octal"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+            echo 'variants=["esp32-4mb","esp32s3-8mb"]' >> "$GITHUB_OUTPUT"
+          fi
   build:
     name: app ${{ matrix.variant }}
+    needs: plan
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:v6.1.1
@@ -35,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [esp32-4mb, esp32-8mb, esp32-16mb, esp32s3-4mb, esp32s3-8mb, esp32s3-16mb, esp32s3-8mb-octal, esp32s3-16mb-octal]
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
     steps:
       - name: Free runner disk space
         run: |
@@ -103,6 +125,8 @@ jobs:
 
   loader:
     name: loader ${{ matrix.chip }}
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
     continue-on-error: ${{ matrix.allow_fail }}   # allow_fail: true = a chip whose loader is not ready yet (none now)
     runs-on: ubuntu-latest
     container:
@@ -151,7 +175,8 @@ jobs:
 
   bridge:
     name: bridge esp32
-    needs: build
+    needs: [plan, build]
+    if: needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:v6.1.1
@@ -196,8 +221,8 @@ jobs:
           retention-days: 14
 
   release:  # always assembles dist/ (checked on every run); publishes only from tags or master
-    needs: [build, loader, bridge, host-tests]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.bridge.result == 'success' && needs.loader.result == 'success' && needs.host-tests.result == 'success' }}
+    needs: [plan, build, loader, bridge, host-tests]
+    if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && needs.build.result == 'success' && needs.bridge.result == 'success' && needs.loader.result == 'success' && needs.host-tests.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
