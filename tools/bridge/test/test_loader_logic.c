@@ -28,6 +28,22 @@ int main(void)
     assert(D((struct ldr_in){.op = 1, .ver = 1, .aborted = true, .crash = true}) == LDR_DO_CMD);
     assert(D((struct ldr_in){.op = 7, .ver = 2}) == LDR_DO_PAGE);
     assert(D((struct ldr_in){.op = 7, .ver = 2, .has_last = true, .last_same = true}) == LDR_DO_PAGE);
+    /* one-shot: a command taken by an earlier start is over when app and web FS are complete, else it goes on */
+    for (int op = 1; op <= 7; op++) {
+        struct ldr_in i = {.op = op, .ver = 2, .intact = true, .has_last = true};
+        enum ldr_do first = D(i);
+        assert(first != LDR_DO_DROP);                      /* explicit request, first start */
+        i.running = true;
+        assert(D(i) == (op <= 4 ? LDR_DO_DROP : first));   /* 6: app0 may be the bridge, 7: crash loop */
+        i.intact = false;
+        assert(D(i) == first);                             /* upload or download cut half way */
+        i.replaced = true;                                 /* another app was flashed: always void, also after a crash loop */
+        assert(D(i) == LDR_DO_DROP);
+        i.running = false;
+        assert(D(i) == LDR_DO_DROP);
+        i.ver = LDR_PROTO + 1;
+        assert(D(i) == LDR_DO_REJECT);
+    }
     assert(ldr_parts(1) == 1 && ldr_parts(3) == 2 && ldr_parts(6) == 3 && !ldr_parts(2) && !ldr_parts(7));
 
     /* page after a crash loop: a build without a release is named, never installed by itself */

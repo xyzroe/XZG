@@ -2727,7 +2727,7 @@ function ldrHandoff() {
   if (!confirm(i18next.t("p.to.lq"))) return;
   $("#ldrUpload").prop(disbl, true);
   $("#ldrState").text(i18next.t("p.to.lw"));
-  $.post("/app/boot?label=loader")
+  $.ajax({ url: "/app/boot?label=loader", method: "POST", headers: { "X-Confirm": "loader" } })
     .done((r) => {
       const go = () => fetch("/status", { cache: "no-store" }).then((x) => (x.ok ? (location.href = "/#" + r.tok) : Promise.reject())).catch(() => setTimeout(go, 1500));
       setTimeout(go, 3000);

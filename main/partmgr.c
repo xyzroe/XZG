@@ -240,7 +240,20 @@ static esp_err_t conflict(httpd_req_t *req, const char *why)
     return httpd_resp_sendstr(req, why);
 }
 
+// Value of a request header; NULL = missing. One that does not fit reads as "", which matches nothing
+static const char *hdr(httpd_req_t *req, const char *name, char *b, size_t n)
+{
+    esp_err_t e = httpd_req_get_hdr_value_str(req, name, b, n);
+    if (e == ESP_OK)
+    {
+        return b;
+    }
+    b[0] = '\0';
+    return e == ESP_ERR_NOT_FOUND ? NULL : b;
+}
+
 // Restart into the loader, which waits for an app upload. The answer carries the token its page needs.
+// Only with the header X-Confirm: loader, and not from a page of another site.
 static esp_err_t app_boot(httpd_req_t *req)
 {
     char q[48], label[16];
@@ -248,6 +261,14 @@ static esp_err_t app_boot(httpd_req_t *req)
         strcmp(label, XZG_PART_LOADER))
     {
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "label=loader");
+    }
+    char host[80], origin[96], conf[16];
+    const char *no = ldr_boot_req_check(hdr(req, "Host", host, sizeof(host)), hdr(req, "Origin", origin, sizeof(origin)),
+                                        hdr(req, LDR_CONFIRM_HDR, conf, sizeof(conf)));
+    if (no)
+    {
+        ESP_LOGW(TAG, "restart into the loader refused: %s", no);
+        return httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, no);
     }
     if (uarts_flash_mode())
     {

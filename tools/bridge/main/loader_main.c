@@ -306,6 +306,16 @@ static cJSON *load_blob(nvs_handle_t h, const char *key)
     return j;
 }
 
+/* app0 is valid, but not the app that wrote the command */
+static bool app_replaced(void)
+{
+    uint8_t from[LDR_FROM_LEN];
+    size_t l = sizeof from;
+    esp_app_desc_t d;
+    return nvs_get_blob(s_nvs, LDR_K_FROM, from, &l) == ESP_OK && l == sizeof from &&
+           esp_ota_get_partition_description(ldr_app_part(), &d) == ESP_OK && memcmp(d.app_elf_sha256, from, l);
+}
+
 static enum ldr_do decide(void)
 {
     uint8_t state = get_u8(LDR_K_STATE);
@@ -316,8 +326,13 @@ static enum ldr_do decide(void)
     in.crashes = s_crashes;
     in.has_last = g_ldr.last;
     if (g_ldr.last && (in.aborted || in.op == LDR_OP_RECOVER)) in.last_same = ldr_app_is(s_last.size, s_last.sha);
+    in.running = state == LDR_ST_RUNNING;
+    if (in.op && ldr_app_ok()) {
+        in.intact = ldr_fs_ok();
+        in.replaced = app_replaced();
+    }
     enum ldr_do d = ldr_decide(&in);
-    printf("loader: op %u ver %u aborted %d crash %d/%u abrt %u auto %u last %d same %d -> %d\n", in.op, in.ver, in.aborted, in.crash,
+    printf("loader: op %u%s ver %u intact %d replaced %d aborted %d crash %d/%u abrt %u auto %u last %d same %d -> %d\n", in.op, in.running ? " (taken)" : "", in.ver, in.intact, in.replaced, in.aborted, in.crash,
            in.crashes, in.abrt, in.autodone, in.has_last, in.last_same, d);
     g_ldr.op = in.op;
     if (!in.aborted) {   /* whatever ran before had confirmed itself or was handed over on purpose */
@@ -325,6 +340,7 @@ static enum ldr_do decide(void)
         if (in.autodone && in.op != LDR_OP_RECOVER) nvs_erase_key(s_nvs, LDR_K_AUTO);
     } else if (d == LDR_DO_BOOT_ABORTED) nvs_set_u8(s_nvs, LDR_K_ABRT, in.abrt + 1);
     if (in.op && state == LDR_ST_PENDING) nvs_erase_key(s_nvs, LDR_K_DONE);   /* new command, old bits */
+    if (d == LDR_DO_WAIT && state == LDR_ST_PENDING) nvs_set_u8(s_nvs, LDR_K_STATE, LDR_ST_RUNNING);   /* taken: the next start is the app again */
     nvs_commit(s_nvs);
     return d;
 }
@@ -363,6 +379,17 @@ void app_main(void)
     if (d == LDR_DO_REJECT) {
         ldr_msg("command %u (protocol %u) not supported", g_ldr.op, get_u8(LDR_K_VER));
         end_op(LDR_ST_FAILED, ESP_ERR_NOT_SUPPORTED);
+        d = LDR_DO_BOOT;
+    }
+    if (d == LDR_DO_DROP) {
+        if (g_ldr.op == LDR_OP_APP_URL && s_cmd.has_sha && ldr_app_is(s_cmd.size, s_cmd.sha)) {   /* cut between the last write and the result */
+            set_cand(&s_cmd);
+            ldr_msg("installed");
+            end_op(LDR_ST_OK, ESP_OK);
+        } else {
+            ldr_msg("the loader was restarted, command dropped");
+            end_op(LDR_ST_FAILED, ESP_ERR_NOT_FINISHED);
+        }
         d = LDR_DO_BOOT;
     }
     if (d == LDR_DO_BOOT || d == LDR_DO_BOOT_ABORTED) boot_or_say();
@@ -405,7 +432,11 @@ void app_main(void)
         }
         if (r == LDR_REQ_LAST) run(LDR_SRC_LAST, false);
         if (r == LDR_REQ_LATEST) run(LDR_SRC_MANIFEST, false);
-        if (r == LDR_REQ_RESTART) { vTaskDelay(pdMS_TO_TICKS(500)); esp_restart(); }
+        if (r == LDR_REQ_RESTART) {   /* Wi-Fi settings: the upload is still to come */
+            if (d == LDR_DO_WAIT && g_ldr.op) { nvs_set_u8(s_nvs, LDR_K_STATE, LDR_ST_PENDING); nvs_commit(s_nvs); }
+            vTaskDelay(pdMS_TO_TICKS(500));
+            esp_restart();
+        }
         if (d == LDR_DO_WAIT && ++idle > LDR_UPLOAD_WAIT * 2) {   /* nobody came: back to the untouched app */
             idle = 0;
             if (g_ldr.op && ldr_fs_ok() && ldr_app_ok()) {

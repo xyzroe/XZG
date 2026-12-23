@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include "ldr_proto.h"
 
 typedef struct {
@@ -48,6 +49,29 @@ static inline const char *ldr_cmd_check(const ldr_cmd_t *c)
 
 // A loader speaking an older protocol than the command would refuse it.
 static inline bool ldr_proto_ok(uint8_t cmd_ver, uint8_t loader_proto) { return cmd_ver >= 1 && cmd_ver <= loader_proto; }
+
+// ---------- POST /app/boot: a restart into the loader is never an accident ----------
+
+// "host[:port]" without the default port of `scheme_https`
+static inline size_t ldr_host_len(const char *h, bool https)
+{
+    size_t n = strlen(h), d = https ? 4 : 3;
+    return n > d && !strcmp(h + n - d, https ? ":443" : ":80") ? n - d : n;
+}
+
+// Header values, NULL = header missing. Returns NULL when the request may go on, else the reason (answer 403).
+// confirm: a scan or a link does not send it, and a page of another site cannot (CORS: a custom header needs a preflight,
+// which this path does not answer). origin: sent by browsers, not by scripts; if there it must be this device.
+static inline const char *ldr_boot_req_check(const char *host, const char *origin, const char *confirm)
+{
+    if (!confirm || strcmp(confirm, LDR_CONFIRM_VAL)) return "confirmation needed: header " LDR_CONFIRM_HDR ": " LDR_CONFIRM_VAL;
+    if (!origin) return NULL;
+    bool https = !strncasecmp(origin, "https://", 8);
+    if (!host || !host[0] || (!https && strncasecmp(origin, "http://", 7))) return "request from another site";
+    origin += https ? 8 : 7;
+    size_t n = ldr_host_len(origin, https);
+    return n && n == ldr_host_len(host, https) && !strncasecmp(origin, host, n) ? NULL : "request from another site";
+}
 
 // ---------- Crash loop of a confirmed app (an unconfirmed one is dropped by the bootloader) ----------
 #define LDR_CRASH_MAX 5        // crash resets without LDR_CRASH_UP_S of uptime in between -> LDR_OP_RECOVER

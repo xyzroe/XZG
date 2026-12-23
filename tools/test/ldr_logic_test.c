@@ -23,6 +23,18 @@ int main(void)
     c.tok[31] = 0; assert(ldr_cmd_check(&c));
     strcpy(c.tok, "0123456789ABCDEF0123456789abcdef"); assert(ldr_cmd_check(&c));
 
+    // POST /app/boot
+    const char *H = "192.168.1.5";
+    assert(ldr_boot_req_check(H, NULL, NULL) && ldr_boot_req_check(H, "http://192.168.1.5", NULL));   // a probe, a form
+    assert(ldr_boot_req_check(H, NULL, "") && ldr_boot_req_check(H, NULL, "yes") && ldr_boot_req_check(H, NULL, "loader2"));
+    assert(!ldr_boot_req_check(H, NULL, "loader") && !ldr_boot_req_check(NULL, NULL, "loader"));      // a script
+    assert(!ldr_boot_req_check(H, "http://192.168.1.5", "loader") && !ldr_boot_req_check("XZG.local:80", "http://xzg.local", "loader"));
+    assert(!ldr_boot_req_check("a:8080", "http://a:8080", "loader") && !ldr_boot_req_check("a", "https://a:443", "loader"));
+    static const char *const bad[] = {"", "null", "http://", "http://192.168.1.50", "http://192.168.1", "http://evil", "http://192.168.1.5.evil",
+                                      "http://192.168.1.5:8080", "ftp://192.168.1.5", "192.168.1.5", "http://192.168.1.5/"};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) assert(ldr_boot_req_check(H, bad[i], "loader"));
+    assert(ldr_boot_req_check(NULL, "http://a", "loader") && ldr_boot_req_check("", "http://", "loader"));
+
     // crash loop: 5 crash resets of one build, whenever they come. The app erases the value (= 0) after 10 minutes of uptime
     const uint32_t B = 0xA1B2C300u, O = 0x11223300u;
     bool up;

@@ -19,11 +19,15 @@ enum ldr_do {
     LDR_DO_WAIT,         // page, wait for an upload
     LDR_DO_LAST,         // install the last good release by itself
     LDR_DO_REJECT,       // command this loader cannot do: report it, then as LDR_DO_BOOT
+    LDR_DO_DROP,         // command is over (one-shot) or void: report it, then as LDR_DO_BOOT
     LDR_DO_PAGE,         // recovery page, the user decides
 };
 
 struct ldr_in {
     uint8_t op, ver;
+    bool running;        // state RUNNING: an earlier start of the loader already took this command
+    bool intact;         // app0 verifies and the web FS is there: the device works without the command
+    bool replaced;       // app0 verifies but is not the app that wrote the command (USB flash)
     bool aborted;        // otadata: the app was started and did not confirm itself
     bool crash;          // this start follows a panic or watchdog reset
     uint8_t crashes;     // panics of the loader in a row
@@ -36,6 +40,13 @@ struct ldr_in {
 static inline enum ldr_do ldr_decide(const struct ldr_in *i)
 {
     if (i->crashes >= LDR_CRASH_MAX) return LDR_DO_PAGE;
+    if (i->op && i->ver && i->ver <= LDR_PROTO) {
+        /* never over a firmware somebody flashed after the command, e.g. a fix for the one that kept crashing */
+        if (i->replaced) return LDR_DO_DROP;
+        /* a command counts for one start of the loader; later starts go on with it only if the device needs that. Not op 6:
+           app0 may hold the bridge, which verifies too */
+        if (i->running && i->intact && i->op >= LDR_OP_APP_URL && i->op <= LDR_OP_FS_UPLOAD) return LDR_DO_DROP;
+    }
     bool recover = i->op == LDR_OP_RECOVER && i->ver && i->ver <= LDR_PROTO;
     if (i->op && !recover) {
         if (!i->ver || i->ver > LDR_PROTO) return LDR_DO_REJECT;

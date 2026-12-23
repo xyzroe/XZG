@@ -211,7 +211,7 @@ static esp_err_t update_inner(httpd_req_t *req)
                 ESP_LOGW(TAG, "app upload refused");
                 httpd_resp_set_status(req, "409 Conflict");
                 httpd_resp_set_hdr(req, "Connection", "close");
-                httpd_resp_sendstr(req, "The loader installs the app: POST /app/boot?label=loader, then send the file to its /upload");
+                httpd_resp_sendstr(req, "The loader installs the app: POST /app/boot?label=loader with the header X-Confirm: loader, then send the file to its /upload");
                 return ESP_FAIL; // close: the body stays unread
             }
             if (type != IMG_UNKNOWN)

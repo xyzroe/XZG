@@ -113,7 +113,7 @@ http.createServer((req, res) => {
     if (hit) { res.writeHead(200, { "Content-Type": types[hit[1]] || "application/octet-stream", "Cache-Control": "no-store" }); return res.end(hit[0]); }
   } catch (e) { res.writeHead(500); return res.end(String(e)); }
   // everything else -> the device (streams, so SSE works)
-  const up = http.request({ host: sel.host, port: 80, path: req.url, method: req.method, headers: { ...req.headers, host: sel.host } }, (r) => {
+  const up = http.request({ host: sel.host, port: 80, path: req.url, method: req.method, headers: { ...req.headers, host: sel.host, ...(req.headers.origin === "http://" + req.headers.host && { origin: "http://" + sel.host }) } }, (r) => {
     res.writeHead(r.statusCode, { ...r.headers, "Cache-Control": "no-store" }); r.pipe(res);
   });
   up.on("error", (e) => {

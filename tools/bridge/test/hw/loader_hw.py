@@ -114,8 +114,8 @@ def flash(app=b"", fs=b"", ldr={}, net={}, otadata=b"\xff" * 0x2000):
             hex(T["app0"].offset), blank("app0", app), hex(T["littlefs"].offset), blank("littlefs", fs))
 
 
-def req(path, body=None, tok=None, t=8):
-    h = {"X-Ldr-Token": tok} if tok else {}
+def req(path, body=None, tok=None, t=8, h={}):
+    h = {**h, **({"X-Ldr-Token": tok} if tok else {})}
     try:
         with urllib.request.urlopen(urllib.request.Request(f"http://{A.ip}{path}", body, h), timeout=t) as r:
             return r.status, r.read().decode(errors="replace")
@@ -215,7 +215,8 @@ def t_token():
     """op 2 with a token, started by the app (a USB reset is a power-on for the ESP32 and drops the token)"""
     flash(APP, FS)
     app_up()
-    r = json.loads(req("/app/boot?label=loader", b"")[1])
+    check(req("/app/boot?label=loader", b"")[0] == 403, "refused without X-Confirm")
+    r = json.loads(req("/app/boot?label=loader", b"", h={"X-Confirm": "loader"})[1])
     TOK = r["tok"]
     check(loader_up()["auth"] == 1 and len(TOK) == 32, "auth=1")
     for p in ("/upload", "/upload?t=fs", "/boot", "/retry", "/last", "/latest", "/wifi"):

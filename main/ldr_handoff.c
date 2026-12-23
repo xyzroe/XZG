@@ -121,7 +121,7 @@ void ldr_handoff_init(void)
                  (unsigned long)s_res.seq, s_res.msg);
         // after publishing erase everything except last_*, cand_*, good_* and the loader's own lproto/lver
         static const char *keys[] = {LDR_K_VER, LDR_K_OP, LDR_K_URL, LDR_K_SIZE, LDR_K_SHA, LDR_K_FS_URL, LDR_K_FS_SIZE, LDR_K_FS_SHA,
-                                     LDR_K_TOKEN, LDR_K_SEQ, LDR_K_TRIES, LDR_K_STATE, LDR_K_DONE, LDR_K_ERR, LDR_K_MSG};
+                                     LDR_K_TOKEN, LDR_K_FROM, LDR_K_SEQ, LDR_K_TRIES, LDR_K_STATE, LDR_K_DONE, LDR_K_ERR, LDR_K_MSG};
         for (size_t i = 0; i < sizeof keys / sizeof keys[0]; i++)
             nvs_erase_key(h, keys[i]);
         nvs_commit(h);
@@ -160,6 +160,7 @@ esp_err_t ldr_handoff_arm(const ldr_cmd_t *c, const char **why)
     if (!e && c->size) e = nvs_set_u32(h, LDR_K_SIZE, c->size);
     if (!e && c->has_sha) e = nvs_set_blob(h, LDR_K_SHA, c->sha, 32);
     if (!e && c->tok[0]) e = nvs_set_str(h, LDR_K_TOKEN, c->tok);
+    if (!e) e = nvs_set_blob(h, LDR_K_FROM, esp_app_get_description()->app_elf_sha256, LDR_FROM_LEN);
     if (!e) e = nvs_set_u32(h, LDR_K_SEQ, c->seq);
     if (!e) e = nvs_set_u8(h, LDR_K_STATE, LDR_ST_PENDING);
     if (!e) e = nvs_set_u8(h, LDR_K_OP, c->op);   // last: op makes the command live

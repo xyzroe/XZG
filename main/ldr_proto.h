@@ -6,6 +6,7 @@
 #define LDR_PROTO 2
 #define LDR_URL_MAX 256
 #define LDR_MSG_MAX 96
+#define LDR_FROM_LEN 8
 #define LDR_TOKEN_LEN 32               // lower-case hex characters
 
 enum {
@@ -30,6 +31,7 @@ enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3,
 #define LDR_K_FS_URL   "fsurl"         // str  v2, op 6
 #define LDR_K_FS_SIZE  "fssize"        // u32  v2
 #define LDR_K_FS_SHA   "fssha"         // blob v2
+#define LDR_K_FROM     "from"          // blob LDR_FROM_LEN: start of app_elf_sha256 of the app that wrote the command. Another app in app0 now = the command is void
 #define LDR_K_TOKEN    "tok"           // str  v2, LDR_TOKEN_LEN hex. Present: every POST to the loader needs LDR_TOKEN_HDR
 // Result: written by the loader, published and erased by the app at its next start
 #define LDR_K_STATE    "state"         // u8   LDR_ST_*
@@ -62,6 +64,8 @@ enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3,
 #define LDR_DONE_APP 0x01
 #define LDR_DONE_FS  0x02
 
+#define LDR_CONFIRM_HDR "X-Confirm"    // the app restarts into the loader only with "X-Confirm: loader" (ldr_logic.h)
+#define LDR_CONFIRM_VAL "loader"
 #define LDR_TOKEN_HDR "X-Ldr-Token"    // HTTP request header of the loader page
 
 // Where releases live: ONE place for app, loader and bridge. <base>/latest/download/<file> and <base>/download/<tag>/<file>.
