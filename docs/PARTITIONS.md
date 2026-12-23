@@ -84,5 +84,6 @@ Otherwise "N MB". The heap is always a little smaller than the chip: compare who
 `POST /app/boot?label=loader` answers `{"ok":true,"tok":"<32 hex>"}` and restarts into the loader with op 2. The page then polls the
 loader's `GET /status` on the same address and posts the file to `/upload` with the token header. `label=app1` is gone.
 
-Loader `GET /status`: fields as today (`ver, ip, mac, app, busy, ph, done, total, err, rec, fs, certs, msg`) plus *planned*
-`proto` (number, tells the page that this is the loader), `auth` (1 = token needed), `last` (1 = a last good release is known).
+Loader `GET /status`: `ver, ip, mac, app, busy, ph, done, total, err, rec, fs, certs, msg`, `proto` (number, tells the page that this is
+the loader), `auth` (1 = token needed), `last` (1 = a last good release is known), `op` (pending command, 0 = none), `variant`
+(chip + installed table). The other requests and the behaviour: [LOADER.md](LOADER.md).

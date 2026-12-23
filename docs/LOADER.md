@@ -1,0 +1,58 @@
+# Loader
+
+Permanent small firmware in the partition `loader` (factory slot, 0xC0000 bytes). It installs the app and, when needed, the web files.
+Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTITIONS.md](PARTITIONS.md), `main/ldr_proto.h`.
+
+- Build: `tools/bridge/build_loader.sh esp32` or `esp32s3` -> `tools/bridge/build-loader-<chip>/xzg_loader.bin`. One binary per chip for
+  every flash size (it reads the installed table) and with or without PSRAM (it does not use PSRAM).
+- Size gate: 90 % of the slot = 707788 B. Now: ESP32 678080 B, ESP32-S3 687200 B.
+- Network: Ethernet (ESP32: internal EMAC, LAN8720 driver or the generic PHY driver; ESP32-S3: W5500) and Wi-Fi client with the settings
+  of the app (NVS `storage`), 2.4 GHz only. No address after 60 s: open access point `XZG-LOADER-XXXX`, http://192.168.4.1.
+
+## What it does at start
+| Situation | Action |
+|---|---|
+| no command, app and web files complete | starts the app |
+| no command, app or web files missing | page |
+| op 1, 3, 6 | downloads app, web files, or both. A reset repeats the command without the parts already installed (`done`) |
+| op 2, 4 | page, waits 10 minutes for an upload, then starts the old app if it is still complete |
+| op 7, or a new app that crashed before it confirmed itself | installs the last good release, once. If app0 already holds exactly this release: page |
+| new app that was reset without a crash before it confirmed itself | starts it again, at most twice, then as above |
+| unknown operation or newer protocol | reports "not supported", starts the app |
+| the loader itself crashed 3 times in a row | page, the command is not run |
+
+A command is finished when `state` is OK or FAILED; the keys stay until the app has reported them.
+
+## When a download fails
+1. Three attempts (after 5 and 30 s). A file with another size or SHA-256 than announced is not asked for again.
+2. The old app is still complete (nothing was written yet): it is started and reports the error.
+3. Otherwise in turn: the current release (`manifest.json` in the directory of the file), the last good release, the command again.
+   Pauses grow to 10 minutes. The page stays usable, an upload ends the loop.
+
+## Writing
+- Targets are found by label and subtype: `app0` (ota_0) and `littlefs` (0x83). `persist`, `nvs` data of the app and `certs` are not written
+  (exceptions: the NVS namespace `ldr`, and `storage/network-config` when Wi-Fi is set on the page).
+- Checks before the erase: app = chip, project name, size; web files = LittleFS image of exactly the partition size.
+- The head of an image (first 4 KB of the app, superblock pair of the web files) is written last, after the SHA-256 of the rest was right.
+  A power cut or a wrong hash leaves nothing that starts.
+- Plain http only for files whose SHA-256 came with the command. https uses the roots in `certs`; without them https is refused.
+
+## Page and HTTP API
+| Request | Effect |
+|---|---|
+| `GET /status` | JSON, see PARTITIONS.md |
+| `POST /upload` | body = app `.bin` |
+| `POST /upload?t=fs` | body = web files image `-fs.bin` |
+| `POST /retry` | the pending command again, else the last good release |
+| `POST /last`, `POST /latest` | last good release; newest release (app + web files) |
+| `POST /boot` | starts the app, even without web files |
+| `POST /wifi` | `{"wifiSsid","wifiPass","ethEnbl"?}`, saves and restarts |
+
+Answers: 200, 401 token missing or wrong, 409 busy, 500 with the error text. With `tok` in NVS every POST needs `X-Ldr-Token`; the page
+takes it from the address (`http://<ip>/#<token>`) or from `sessionStorage.ldr`. Switching the power off and on removes the token, so a lost
+page never locks the owner out. Without a token the page is open to the LAN (owner decision).
+
+## Tests
+- Host: `tools/bridge/test/run.sh` (`test_loader_logic.c`: decisions, token, URLs, manifest; `test_loader_install.c`: installs on an
+  emulated flash with all three tables, power cuts, nothing outside the target changes).
+- Hardware: `tools/bridge/test/hw/loader_hw.py` (erases the settings of the board).
