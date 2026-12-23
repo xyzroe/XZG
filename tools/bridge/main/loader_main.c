@@ -62,6 +62,21 @@ static bool get_img(struct img *i, const char *url, const char *size, const char
     return i->url[0];
 }
 
+static void get_good(void)   /* only what the build was: nothing to install from */
+{
+    size_t l = sizeof g_ldr.gver, s = 32;
+    uint8_t sha[32];
+    uint32_t size = 0;
+    if (nvs_get_blob(s_nvs, LDR_K_GOOD_SHA, sha, &s) != ESP_OK || s != 32 || nvs_get_str(s_nvs, LDR_K_GOOD_VER, g_ldr.gver, &l) != ESP_OK) {
+        g_ldr.gver[0] = 0;
+        return;
+    }
+    for (int i = 0; i < 32; i++) sprintf(g_ldr.gsha + 2 * i, "%02x", sha[i]);
+    nvs_get_u32(s_nvs, LDR_K_GOOD_SIZE, &size);
+    g_ldr.grel = g_ldr.last && !memcmp(s_last.sha, sha, 32);
+    g_ldr.gsame = ldr_app_is(size, sha);
+}
+
 static void set_state(uint8_t state, esp_err_t e)
 {
     nvs_set_u8(s_nvs, LDR_K_STATE, state);
@@ -352,7 +367,11 @@ void app_main(void)
     }
     if (d == LDR_DO_BOOT || d == LDR_DO_BOOT_ABORTED) boot_or_say();
     else if (d == LDR_DO_PAGE && s_crashes >= LDR_CRASH_MAX) ldr_msg("the loader itself crashed %lu times", (unsigned long)s_crashes);
-    else if (d == LDR_DO_PAGE) ldr_msg("the app does not start properly");
+    get_good();   /* not before: a normal start needs no hash of the app */
+    if (d == LDR_DO_PAGE && s_crashes < LDR_CRASH_MAX) {
+        g_ldr.crash = true;
+        ldr_msg("%s", ldr_crash_text(g_ldr.gver[0], g_ldr.gsame));
+    }
     g_ldr.recovery = d != LDR_DO_CMD && d != LDR_DO_WAIT;
 
     g_http_roots = certs_load();   /* roots ONLY from the certs partition; NULL -> https refused, http+SHA/upload still work */

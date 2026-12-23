@@ -59,7 +59,8 @@ typedef enum
     JOB_CHECK,
     JOB_INSTALL,
     JOB_FS,
-    JOB_PARTS
+    JOB_PARTS,
+    JOB_GOOD
 } job_t;
 
 typedef enum
@@ -80,7 +81,7 @@ static char s_fs_cur[48];
 static void (*volatile s_listener)(void);
 
 // Schedule, uptime seconds
-static volatile int64_t s_next_check = INT64_MAX, s_next_fs = INT64_MAX, s_next_parts = INT64_MAX;
+static volatile int64_t s_next_check = INT64_MAX, s_next_fs = INT64_MAX, s_next_parts = INT64_MAX, s_next_good;
 static volatile bool s_fs_reset; // manual check: forget the failed FS attempts
 static bool s_fs_want;
 static unsigned s_fs_fails, s_parts_fails;
@@ -845,13 +846,29 @@ static void job_parts(fwum_t *m)
     r == RES_OK ? set_state(FWU_IDLE, "") : set_state(FWU_ERROR, msg);
 }
 
+// Release or not (USB, upload): the loader page tells the owner which file to bring back
+static void job_good(void)
+{
+    _Static_assert(sizeof(VERSION) <= LDR_GOOD_VER_MAX + 1, "the loader could not read it");
+    esp_err_t e = ldr_good_build(VERSION);
+    if (e != ESP_OK)
+    {
+        ESP_LOGE(TAG, "last good build: %s", esp_err_to_name(e));
+    }
+    s_next_good = e == ESP_OK ? INT64_MAX : up_s() + 600;
+}
+
 static void worker(void *arg)
 {
     job_t job = (job_t)(intptr_t)arg;
-    fwum_t *m = job == JOB_INSTALL ? NULL : malloc(sizeof(*m));
+    fwum_t *m = job == JOB_INSTALL || job == JOB_GOOD ? NULL : malloc(sizeof(*m));
     if (job == JOB_INSTALL)
     {
         job_install();
+    }
+    else if (job == JOB_GOOD)
+    {
+        job_good();
     }
     else if (!m)
     {
@@ -1096,6 +1113,11 @@ static void tick(void *arg)
     if (fwul_is_good(now, app_confirmed()))
     {
         remember_good();
+        if (now >= s_next_good && ldr_supported() && !fwu_busy() && !ota_busy())
+        {
+            s_next_good = now + 60;
+            start(JOB_GOOD);
+        }
     }
     if (!net_up())
     {
@@ -1161,7 +1183,8 @@ void fwu_init(void)
     ldr_get_result(&res);
     if (res.present && res.state == LDR_ST_OK && res.op == LDR_OP_RECOVER)
     {
-        set_state(FWU_ERROR, "the firmware kept crashing, the last good release is back");
+        // the loader's text tells a restored release from a file sent through its page
+        set_state(FWU_ERROR, strncmp(res.msg, "last good", 9) ? "the firmware kept crashing, another one was installed" : "the firmware kept crashing, the last good release is back");
     }
     else if (res.present && res.state != LDR_ST_OK)
     {

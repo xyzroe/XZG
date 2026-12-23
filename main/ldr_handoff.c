@@ -4,12 +4,15 @@
 #include "access.h"
 #include "../tools/bridge/main/certs_fmt.h"
 #include "esp_app_desc.h"
+#include "esp_image_format.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_random.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "nvs.h"
 #include "psa/crypto.h"
 #include "xzg_parts.h"
@@ -116,7 +119,7 @@ void ldr_handoff_init(void)
             s_res.msg[0] = 0;
         ESP_LOGW(TAG, "loader %s result: %s err=%ld tries=%u seq=%lu %s", s_res.lver, ldr_phase(&s_res), (long)s_res.err, s_res.tries,
                  (unsigned long)s_res.seq, s_res.msg);
-        // after publishing erase everything except last_*, cand_* and the loader's own lproto/lver
+        // after publishing erase everything except last_*, cand_*, good_* and the loader's own lproto/lver
         static const char *keys[] = {LDR_K_VER, LDR_K_OP, LDR_K_URL, LDR_K_SIZE, LDR_K_SHA, LDR_K_FS_URL, LDR_K_FS_SIZE, LDR_K_FS_SHA,
                                      LDR_K_TOKEN, LDR_K_SEQ, LDR_K_TRIES, LDR_K_STATE, LDR_K_DONE, LDR_K_ERR, LDR_K_MSG};
         for (size_t i = 0; i < sizeof keys / sizeof keys[0]; i++)
@@ -220,6 +223,48 @@ void ldr_learn_release(const char *url, uint32_t size, const uint8_t sha[32])
     if (nvs_get_blob(h, LDR_K_LAST_SHA, old, &sl) != ESP_OK || sl != 32 || memcmp(old, sha, 32))
         last_write(h, url, size, sha);
     nvs_close(h);
+}
+
+esp_err_t ldr_good_build(const char *ver)
+{
+    const esp_partition_t *p = esp_ota_get_running_partition();
+    const esp_partition_pos_t pos = {.offset = p->address, .size = p->size};
+    esp_image_metadata_t m;
+    esp_err_t e = esp_image_get_metadata(&pos, &m);
+    if (e != ESP_OK)
+        return e;
+    uint8_t sha[32], old[32], *buf = malloc(4096);
+    size_t l;
+    psa_hash_operation_t hs = PSA_HASH_OPERATION_INIT;
+    if (!buf)
+        return ESP_ERR_NO_MEM;
+    bool ok = psa_hash_setup(&hs, PSA_ALG_SHA_256) == PSA_SUCCESS;
+    for (uint32_t off = 0, n; ok && off < m.image_len; off += n) {
+        n = m.image_len - off < 4096 ? m.image_len - off : 4096;
+        ok = esp_partition_read(p, off, buf, n) == ESP_OK && psa_hash_update(&hs, buf, n) == PSA_SUCCESS;
+        if (off % 65536 == 0)
+            vTaskDelay(1);
+    }
+    ok = ok && psa_hash_finish(&hs, sha, sizeof sha, &l) == PSA_SUCCESS;
+    psa_hash_abort(&hs);
+    free(buf);
+    if (!ok)
+        return ESP_FAIL;
+    nvs_handle_t h;
+    if ((e = nvs_open(LDR_NS, NVS_READWRITE, &h)) != ESP_OK)
+        return e;
+    nvs_erase_key(h, LDR_K_AUTO);   // the next crash loop may fetch the last good release again
+    l = sizeof old;
+    if (nvs_get_blob(h, LDR_K_GOOD_SHA, old, &l) != ESP_OK || l != 32 || memcmp(old, sha, 32)) {
+        nvs_erase_key(h, LDR_K_GOOD_SHA);   // back last: a power loss in between leaves no record instead of a wrong mix
+        e = nvs_set_str(h, LDR_K_GOOD_VER, ver);
+        if (!e) e = nvs_set_u32(h, LDR_K_GOOD_SIZE, m.image_len);
+        if (!e) e = nvs_set_blob(h, LDR_K_GOOD_SHA, sha, 32);
+        ESP_LOGI(TAG, "last good build: %s, %lu B, SHA-256 %02x%02x%02x%02x...: %s", ver, (unsigned long)m.image_len, sha[0], sha[1], sha[2], sha[3], esp_err_to_name(e));
+    }
+    if (!e) e = nvs_commit(h);
+    nvs_close(h);
+    return e;
 }
 
 // ---------- Loader image and certs, written by the app (fwupdate.c) ----------

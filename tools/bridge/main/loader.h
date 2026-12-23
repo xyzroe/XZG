@@ -23,6 +23,9 @@ struct ldr_status {
     volatile uint8_t op;           /* pending command */
     volatile char ph;              /* d download, w write (upload), c verify, o done, 0 idle */
     volatile int req;
+    char gver[LDR_GOOD_VER_MAX + 1];   /* last good build, "" = unknown; its SHA-256 in hex */
+    char gsha[65];
+    bool grel, gsame, crash;       /* it is the last good release; it is what app0 holds; the page is up because the app crashes */
 };
 extern struct ldr_status g_ldr;
 

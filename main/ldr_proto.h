@@ -42,7 +42,7 @@ enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3,
 #define LDR_K_LVER     "lver"          // str
 // Private to the loader (kept across commands, the app leaves them alone)
 #define LDR_K_ABRT     "abrt"          // u8   starts given back to an app that was reset before it confirmed itself
-#define LDR_K_AUTO     "auto"          // u8   1 = the last good release was installed automatically, do not repeat that
+#define LDR_K_AUTO     "auto"          // u8   1 = the last good release was installed automatically, do not repeat that (until a build is good)
 // Private to the app, the loader leaves it alone
 #define LDR_K_CRASH    "crash"         // u32  crash resets of this build without 10 minutes of uptime in between (ldr_logic.h)
 // Release the loader installed last but the app has not confirmed yet: loader writes, app moves it to last_* on confirm
@@ -53,6 +53,11 @@ enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3,
 #define LDR_K_LAST_URL  "last_url"
 #define LDR_K_LAST_SIZE "last_size"
 #define LDR_K_LAST_SHA  "last_sha"
+// Last good build, release or not (USB, upload): what it was, for the loader page. There is no copy of the image: one app slot
+#define LDR_K_GOOD_VER  "good_ver"     // str  VERSION of the app
+#define LDR_K_GOOD_SIZE "good_size"    // u32
+#define LDR_K_GOOD_SHA  "good_sha"     // blob 32 bytes, SHA-256 of the .bin file; written last
+#define LDR_GOOD_VER_MAX 47
 
 #define LDR_DONE_APP 0x01
 #define LDR_DONE_FS  0x02

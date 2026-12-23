@@ -29,7 +29,7 @@ static esp_err_t h_root(httpd_req_t *r)
 
 static esp_err_t h_status(httpd_req_t *r)
 {
-    char b[480], m[100], ip[48], *o = m;
+    char b[720], m[100], ip[48], *o = m;
     uint8_t mac[6];
     for (const char *s = g_ldr.msg; *s && o < m + sizeof m - 1; s++) *o++ = (*s == '"' || *s == '\\') ? '\'' : *s;
     *o = 0;
@@ -37,10 +37,11 @@ static esp_err_t h_status(httpd_req_t *r)
     esp_read_mac(mac, ESP_MAC_ETH);
     snprintf(b, sizeof b, "{\"ver\":\"%s\",\"ip\":\"%s\",\"mac\":\"" MACSTR "\",\"app\":%d,\"busy\":%d,\"ph\":\"%c\",\"done\":%lu,"
              "\"total\":%lu,\"err\":%d,\"rec\":%d,\"fs\":\"%s\",\"certs\":%u,\"proto\":%d,\"auth\":%d,"
-             "\"last\":%d,\"op\":%u,\"variant\":\"%s\",\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
+             "\"last\":%d,\"op\":%u,\"variant\":\"%s\",\"good\":\"%s\",\"gsha\":\"%s\","
+             "\"grel\":%d,\"gsame\":%d,\"crash\":%d,\"msg\":\"%s\"}", esp_app_get_description()->version, ip, MAC2STR(mac), g_ldr.app,
              g_ldr.busy, g_ldr.ph ? g_ldr.ph : 'i', (unsigned long)g_ldr.done, (unsigned long)g_ldr.total, g_ldr.failed,
              g_ldr.recovery, g_ldr.fs ? "ok" : "missing", certs_seq(), LDR_PROTO, g_ldr.tok[0] != 0,
-             g_ldr.last, g_ldr.op, g_ldr.variant, m);
+             g_ldr.last, g_ldr.op, g_ldr.variant, g_ldr.gver, g_ldr.gsha, g_ldr.grel, g_ldr.gsame, g_ldr.crash, m);
     httpd_resp_set_type(r, "application/json");
     return httpd_resp_sendstr(r, b);
 }

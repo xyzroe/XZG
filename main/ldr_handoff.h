@@ -18,6 +18,8 @@ void ldr_get_result(ldr_result_t *out);
 void ldr_confirm_release(void);
 // The running build is this release: remember it for recovery (boards that were flashed over USB)
 void ldr_learn_release(const char *url, uint32_t size, const uint8_t sha[32]);
+// The running build works, release or not: remember what it is for the page of the loader. Reads the whole image (about 1 s)
+esp_err_t ldr_good_build(const char *ver);
 const char *ldr_version(void);            // factory loader app version, "none"/"unsupported"
 uint8_t ldr_proto(void);                  // protocol of the installed loader, 0 = unknown
 void ldr_updated(uint8_t proto);          // a new loader image was written

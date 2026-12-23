@@ -48,6 +48,14 @@ static inline enum ldr_do ldr_decide(const struct ldr_in *i)
     return i->has_last && !i->last_same && !i->autodone ? LDR_DO_LAST : LDR_DO_PAGE;
 }
 
+// Why the page is up after a crash loop. good: a last good build is recorded; same: it is the one that crashes
+static inline const char *ldr_crash_text(bool good, bool same)
+{
+    return !good ? "the firmware keeps crashing, no good build is known: upload another one"
+         : same  ? "the firmware keeps crashing, it is the last good build itself: upload another one"
+                 : "the firmware keeps crashing: upload the last good build again";
+}
+
 // parts an operation installs (LDR_DONE_* bits)
 static inline uint8_t ldr_parts(uint8_t op)
 {

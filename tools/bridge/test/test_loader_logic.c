@@ -30,6 +30,11 @@ int main(void)
     assert(D((struct ldr_in){.op = 7, .ver = 2, .has_last = true, .last_same = true}) == LDR_DO_PAGE);
     assert(ldr_parts(1) == 1 && ldr_parts(3) == 2 && ldr_parts(6) == 3 && !ldr_parts(2) && !ldr_parts(7));
 
+    /* page after a crash loop: a build without a release is named, never installed by itself */
+    assert(strstr(ldr_crash_text(false, false), "no good build") && strstr(ldr_crash_text(true, false), "upload the last good build again"));
+    assert(strstr(ldr_crash_text(true, true), "it is the last good build itself") && ldr_crash_text(false, true) == ldr_crash_text(false, false));
+    for (int k = 0; k < 4; k++) assert(strlen(ldr_crash_text(k & 1, k & 2)) < LDR_MSG_MAX);
+
     /* every source gets its turn, a missing one is never chosen */
     for (int f = 0; f < 3; f++)
         for (int has = 0; has < 2; has++) {
