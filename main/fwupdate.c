@@ -36,6 +36,7 @@
 #define TASK_STACK 10240
 #define TICK_S 5
 #define MARK_VALID_S 30
+#define GOOD_S 600           // uptime after which this build is the "last good release" of the loader
 #define FS_DELAY_S 10       // after the network is up
 #define CHECK_DELAY_S 120   // same
 #define CHECK_PERIOD_S 86400
@@ -76,6 +77,7 @@ static job_t s_job;
 static char s_want_tag[40]; // release to check on the next JOB_CHECK, "" = latest
 static fwum_asset_t s_app; // app asset of the available release
 static uint32_t s_app_ts;  // and its commit time
+static fwum_asset_t s_own; // app asset of the release that is this build, until it is stored as last good
 static char s_fs_cur[48];
 static void (*volatile s_listener)(void);
 
@@ -596,11 +598,11 @@ static void job_check(fwum_t *m)
         bool avail = s_st.available;
         unlock();
         ESP_LOGI(TAG, "latest release %s%s", m->tag, avail ? " (newer)" : "");
-        if (own_release(m) && app_confirmed())
+        if (own_release(m))
         {
-            char url[LDR_URL_MAX + 1];
-            release_url(url, sizeof(url), m->tag, m->app.file);
-            ldr_learn_release(url, m->app.size, m->app.sha);
+            lock();
+            s_own = m->app;
+            unlock();
         }
     }
     s_next_check = r == RES_OK ? INT64_MAX : up_s() + CHECK_RETRY_S + esp_random() % 1800;
@@ -996,19 +998,9 @@ void fwu_mark_valid_if_pending(void)
     const esp_partition_t *run = esp_ota_get_running_partition();
     esp_ota_img_states_t st;
     // With another boot partition already selected the call would confirm that one instead
-    if (esp_ota_get_state_partition(run, &st) != ESP_OK || esp_ota_get_boot_partition() != run)
+    if (esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY && esp_ota_get_boot_partition() == run)
     {
-        return;
-    }
-    if (st == ESP_OTA_IMG_PENDING_VERIFY)
-    {
-        esp_err_t e = esp_ota_mark_app_valid_cancel_rollback();
-        ESP_LOGI(TAG, "confirmed: %s", esp_err_to_name(e));
-        st = e == ESP_OK ? ESP_OTA_IMG_VALID : st;
-    }
-    if (st == ESP_OTA_IMG_VALID)
-    {
-        ldr_confirm_release(); // also after a reset between the two steps
+        ESP_LOGI(TAG, "confirmed: %s", esp_err_to_name(esp_ota_mark_app_valid_cancel_rollback()));
     }
 }
 
@@ -1078,6 +1070,27 @@ static void auto_install(void)
     }
 }
 
+// Later than the confirmation: a build that starts but crashes after a minute must not replace the good one it came after
+static void remember_good(void)
+{
+    static bool done;
+    if (!done)
+    {
+        done = true;
+        ldr_confirm_release();
+    }
+    lock();
+    fwum_asset_t a = s_own;
+    s_own.size = 0;
+    unlock();
+    if (a.size)
+    {
+        char url[LDR_URL_MAX + 1];
+        release_url(url, sizeof(url), XZG_RELEASE_TAG, a.file);
+        ldr_learn_release(url, a.size, a.sha);
+    }
+}
+
 static void tick(void *arg)
 {
     static bool marked, netSeen;
@@ -1086,6 +1099,10 @@ static void tick(void *arg)
     {
         marked = true;
         fwu_mark_valid_if_pending();
+    }
+    if (now >= GOOD_S && app_confirmed())
+    {
+        remember_good();
     }
     if (!net_up())
     {

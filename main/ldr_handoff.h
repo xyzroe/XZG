@@ -14,7 +14,7 @@ void ldr_token_new(char tok[LDR_TOKEN_LEN + 1]);
 // ESP_ERR_NOT_SUPPORTED without a loader; *why gets a short reason on refusal.
 esp_err_t ldr_handoff_arm(const ldr_cmd_t *c, const char **why);
 void ldr_get_result(ldr_result_t *out);
-// The running app is confirmed: what the loader installed last becomes the last good release
+// The running app works: what the loader installed last becomes the last good release
 void ldr_confirm_release(void);
 // The running build is this release: remember it for recovery (boards that were flashed over USB)
 void ldr_learn_release(const char *url, uint32_t size, const uint8_t sha[32]);
