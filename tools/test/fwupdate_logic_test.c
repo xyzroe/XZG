@@ -24,6 +24,7 @@ int main(void)
     assert(fwul_file_valid("xzg-esp32s3-16mb-20261215.1-fs.bin", 64) && fwul_file_valid("XZG_esp-idf.bin", 64));
     assert(!fwul_file_valid(NULL, 64) && !fwul_file_valid("", 64) && !fwul_file_valid("../x.bin", 64) && !fwul_file_valid("a/b.bin", 64));
     assert(!fwul_file_valid("a?b", 64) && !fwul_file_valid("abcd", 4) && fwul_file_valid("abcd", 5));
+    assert(fwul_auto_ok(20, 0, 10) && fwul_auto_ok(20, 15, 10) && !fwul_auto_ok(20, 20, 10) && fwul_auto_ok(20, 20, 20));
     char b[5];
     fwul_copy_utf8(b, "ab\xd0\x96\xd0\x96", sizeof(b));
     assert(strcmp(b, "ab\xd0\x96") == 0);

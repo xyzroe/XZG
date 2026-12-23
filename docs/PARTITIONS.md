@@ -36,7 +36,9 @@ Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`,
 ## Loader handoff (NVS namespace `ldr`, protocol 2)
 Keys and values: `main/ldr_proto.h`. The app or the bridge writes the command (`op` last) and starts the factory partition;
 the loader writes `state`, `done`, `err`, `msg`; the app publishes and erases them at its next start.
-- New in protocol 2 (*planned*): op 6 (app + web FS in one command), op 7 (recovery after a crash loop), `tok`, `done`, `cand_*`.
+- New in protocol 2: op 6 (app + web FS in one command), op 7 (recovery after a crash loop), `tok`, `done`, `cand_*`.
+- The app sends op 1 (release), 2 (upload) and 7. It writes a token only with op 2, where the page receives it. With op 1 and 7 nobody
+  would know the token, so the recovery page would be locked.
 - `cand_*` = what the loader installed last. The app copies it to `last_*` when it confirms itself, so `last_*` always works.
 - With `tok` set, every POST to the loader needs the header `X-Ldr-Token: <tok>`. The token stays valid until the app starts again.
 - Release location: `XZG_RELEASE_BASE`, one constant. Local server: `-D XZG_RELEASE_BASE=http://<host>:<port>`.
@@ -62,11 +64,11 @@ Otherwise "N MB". The heap is always a little smaller than the chip: compare who
 ### `GET /partinfo`
 | Field | Status | Meaning |
 |---|---|---|
-| `app` | changes (*planned*) | array with one entry, `app0`; entry fields as today |
-| `loader` | *planned* | same fields as an `app` entry, plus `proto` (loader protocol, 0 = unknown) |
-| `parts` | *planned* | array of `{"label","type","sub","addr","size"}`: `type`/`sub` numbers, `addr` hex string as in `app`, `size` bytes |
+| `app` | exists | array with one entry, `app0`; entry fields as today |
+| `loader` | exists | same fields as an `app` entry, plus `proto` (loader protocol, 0 = unknown) |
+| `parts` | exists | array of `{"label","type","sub","addr","size"}`: `type`/`sub` numbers, `addr` hex string as in `app`, `size` bytes |
 
-### Restart into the loader (*planned*)
+### Restart into the loader
 `POST /app/boot?label=loader` answers `{"ok":true,"tok":"<32 hex>"}` and restarts into the loader with op 2. The page then polls the
 loader's `GET /status` on the same address and posts the file to `/upload` with the token header. `label=app1` is gone.
 

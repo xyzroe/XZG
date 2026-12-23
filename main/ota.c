@@ -12,10 +12,12 @@
 #include "nvs.h"
 #include "fwupdate.h"
 #include "utils/fs.h"
+#include "xzg_parts.h"
 #include <stdatomic.h>
 
 #define OTA_BUF_SIZE 4096
-#define FS_PARTITION "littlefs"
+#define FS_PARTITION XZG_PART_WEBFS
+#define ERASE_STEP (64 * 1024)
 
 static const char *TAG = "ota";
 
@@ -110,14 +112,17 @@ static esp_err_t fs_unmount(bool in_httpd)
 esp_err_t ota_writer_begin(ota_writer_t *w, img_type_t type, size_t size, bool in_httpd)
 {
     *w = (ota_writer_t){.type = type, .in_httpd = in_httpd};
-    if (type == IMG_APP)
+    if (type == IMG_LOADER)
     {
-        fwu_mark_valid_if_pending(); // esp_ota_begin refuses while the running app is unconfirmed
-        w->part = esp_ota_get_next_update_partition(NULL);
-        // the updater erases on the fly, so the TLS connection does not stall for the whole erase
-        return w->part ? esp_ota_begin(w->part, in_httpd ? size : OTA_WITH_SEQUENTIAL_WRITES, &w->ota) : ESP_ERR_NOT_FOUND;
+        w->part = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, NULL);
+        // erased step by step in ota_writer_write(), so the TLS connection does not stall for the whole erase
+        return !w->part || w->part == esp_ota_get_running_partition() ? ESP_ERR_NOT_FOUND : size > w->part->size ? ESP_ERR_INVALID_SIZE : ESP_OK;
     }
-    const esp_partition_t *part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, FS_PARTITION);
+    if (type != IMG_FS)
+    {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    const esp_partition_t *part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, XZG_SUB_WEBFS, FS_PARTITION);
     if (!part || size > part->size)
     {
         return ESP_ERR_INVALID_SIZE;
@@ -134,7 +139,17 @@ esp_err_t ota_writer_begin(ota_writer_t *w, img_type_t type, size_t size, bool i
 
 esp_err_t ota_writer_write(ota_writer_t *w, const void *data, size_t len)
 {
-    esp_err_t err = w->type == IMG_APP ? esp_ota_write(w->ota, data, len) : esp_partition_write(w->part, w->written, data, len);
+    while (w->type == IMG_LOADER && w->erased < w->written + len)
+    {
+        size_t n = w->part->size - w->erased < ERASE_STEP ? w->part->size - w->erased : ERASE_STEP;
+        esp_err_t e = n ? esp_partition_erase_range(w->part, w->erased, n) : ESP_ERR_INVALID_SIZE;
+        if (e != ESP_OK)
+        {
+            return e;
+        }
+        w->erased += n;
+    }
+    esp_err_t err = esp_partition_write(w->part, w->written, data, len);
     w->written += len;
     return err;
 }
@@ -144,20 +159,12 @@ esp_err_t ota_writer_finish(ota_writer_t *w)
     if (w->type == IMG_FS)
     {
         set_fs_incomplete(false);
-        return ESP_OK;
     }
-    esp_err_t err = esp_ota_end(w->ota);
-    w->ota = 0; // freed by esp_ota_end in any case
-    return err == ESP_OK ? esp_ota_set_boot_partition(w->part) : err;
+    return ESP_OK;
 }
 
 void ota_writer_abort(ota_writer_t *w)
 {
-    if (w->ota)
-    {
-        esp_ota_abort(w->ota);
-        w->ota = 0;
-    }
     if (w->type == IMG_FS && !w->in_httpd && w->part)
     {
         // drop both superblocks so that the mount formats instead of using a partial image
@@ -198,13 +205,22 @@ static esp_err_t update_inner(httpd_req_t *req)
         if (w.written == 0)
         {
             type = detect_type((uint8_t *)buf, n);
+            if (type == IMG_APP)
+            {
+                free(buf);
+                ESP_LOGW(TAG, "app upload refused");
+                httpd_resp_set_status(req, "409 Conflict");
+                httpd_resp_set_hdr(req, "Connection", "close");
+                httpd_resp_sendstr(req, "The loader installs the app: POST /app/boot?label=loader, then send the file to its /upload");
+                return ESP_FAIL; // close: the body stays unread
+            }
             if (type != IMG_UNKNOWN)
             {
                 err = ota_writer_begin(&w, type, req->content_len, true);
             }
             else
             {
-                errMsg = "Unknown image: expected app .bin or littlefs image";
+                errMsg = "Unknown image: expected a littlefs image";
                 break;
             }
             if (err != ESP_OK)
@@ -212,7 +228,7 @@ static esp_err_t update_inner(httpd_req_t *req)
                 errMsg = "Update init failed";
                 break;
             }
-            ESP_LOGW(TAG, "write %s -> %s", type == IMG_APP ? "app" : "fs", w.part->label);
+            ESP_LOGW(TAG, "write -> %s", w.part->label);
         }
 
         err = ota_writer_write(&w, buf, n);

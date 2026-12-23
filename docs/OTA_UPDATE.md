@@ -11,24 +11,32 @@ Build metadata, all derived from git at CMake time (top-level `CMakeLists.txt`),
 - `XZG_RELEASE_TAG` = `v<commit date YYYYMMDD>-<7-char hash>` (tag of the GitHub release of this exact commit).
 The LittleFS image carries `fsrev.txt` (root of `fs_data`, content = `XZG_FS_REV`, written by CMake after the web build). FS is *stale* iff `/fs_data/fsrev.txt` is missing or differs from `XZG_FS_REV`.
 
-## Release (GitHub Release, public repo required; device uses plain HTTPS, no token)
-Tag `v<YYYYMMDD>-<hash7>`. Assets (fixed names):
-- `XZG_esp-idf.bin` (app), `littlefs.bin` (FS image, always attached, even when unchanged), `manifest.json`:
+## Release manifest (`manifest.json`, schema 2)
 ```json
-{"schema":1,"chip":"esp32","version":"20261202 (abc1234)","tag":"v20261202-abc1234","commit":"abc1234","ts":1764700000,
- "notes":"short text <=200 chars","url":"https://github.com/<repo>/releases/tag/v20261202-abc1234",
- "app":{"file":"XZG_esp-idf.bin","size":1049000,"sha256":"<hex>"},
- "fs":{"rev":"1a2b3c4","file":"littlefs.bin","size":720896,"sha256":"<hex>"}}
+{"schema":2,"version":"20261224 (abc1234)","tag":"20261224","commit":"abc1234","ts":1798000000,"notes":"<=200 chars","url":"https://...",
+ "variants":{"esp32-4mb":{"chip":"esp32","flash":4,
+   "app":{"file":"...","size":1700000,"sha256":"<hex>"},
+   "fs":{"file":"...","size":720896,"sha256":"<hex>","rev":"1a2b3c4"}}},
+ "loaders":{"esp32":{"version":"...","proto":2,"file":"...","size":700000,"sha256":"<hex>"},"esp32s3":{...}},
+ "certs":{"seq":1,"file":"...","size":16384,"sha256":"<hex>"}}
 ```
-URLs: latest manifest `https://github.com/<repo>/releases/latest/download/manifest.json`; per tag `https://github.com/<repo>/releases/download/<tag>/<file>` (GitHub redirects to a CDN, `esp_http_client` follows). `<repo>` = `systemCfg.updRepo` (default `xyzroe/XZG_esp-idf`, validated `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`). Tooling: `tools/release/make_release.py` (+ `.github/workflows/release.yml`).
+- URLs: `XZG_RELEASE_BASE` (main/ldr_proto.h, the only place) + `/latest/download/manifest.json` or `/download/<tag>/<file>`. Test server in the LAN: `XZG_RELEASE_BASE=http://<host>:<port> tools/build_variant.sh ...`.
+- Parser: `main/fwupdate_manifest.h` (host test `tools/test/fwupdate_manifest_test.c`, also checks a real file). At most 8192 bytes.
+- A device takes only its own `variants` entry. The name is built at run time from the chip and the **installed partition table** (a 16 MB chip with the 8 MB table is `*-8mb`), plus `-octal` for an image with octal PSRAM. No entry = the release is refused. A foreign table has no name and gets no updates.
+- `fs.size` must equal the size of the `littlefs` partition, `app.size` must fit `app0`.
+- `loaders` and `certs` are optional. A bad entry, or a loader with an older protocol than the firmware's, is ignored and does not block the app update.
+- Schema 1 files with `variants` are read too. Their top-level `app`/`fs` are never used.
 
 ## Device behaviour (`main/fwupdate.{c,h}`, ota.c refactored to share the flash writer)
-- States: `idle, checking, downloading_fw, downloading_fs, rebooting, error` (+ progress 0..100 of the current phase).
+- States: `idle, checking, downloading_fw, downloading_fs, downloading_loader, rebooting, error` (+ progress 0..100 of the current phase).
 - Check: manual (web button / MQTT / api) or automatic when `updAutoCheck` is on (first ~2 min after network is up, then every 24 h). Result is kept in RAM (`available`, `latest`, `tag`, `url`, `notes`, `lastCheck`).
-- Install (only when `available`; refused while busy / flash mode / low heap): download app → SHA-256 vs manifest → `esp_ota_end` → set boot partition → remember release tag in NVS → reboot.
+- Install (only when `available`; refused while busy / flash mode / low heap / without a loader): the app checks that the file is there with the right size, stores the release tag and time (NVS `fwu/tag`, `tagTs`), writes the loader command (op 1: url, size, SHA-256) and restarts into the loader. The loader downloads into `app0`, checks the hash and starts it. The previous app is gone then.
+- Confirmation: 30 s after the start the app marks itself valid and copies `cand_*` (what the loader installed) to `last_*` (last good release). If it does not get there, the bootloader starts the loader. A board flashed over USB learns `last_*` at the first check that finds its own build.
+- Crash loop of a confirmed app: 5 crash resets in a row, each within 60 s of the start -> loader with op 7 (recovery). The counter is in RTC memory, a normal restart or power-on clears it.
+- Automatic install takes a release once: when it was handed to the loader before and another build is running, only the user can start it again.
+- Loader and certs: 45 s after the network is up, once per build (NVS `fwu/ptRev`, `ptTry`), when the app is confirmed and the filesystem is current, the app compares both with the release it came from and writes what differs. A board without a loader gets one this way. Loader: pass 1 checks the download, pass 2 writes, then the flash is read back. A reset in between is harmless: otadata still points to the app and the job runs again. At most 3 writes per build; a manual check does not reset this. Certs: only the inactive one of the two copies is written.
 - Forced FS update: on boot, when FS is stale: wait for network, fetch manifest of the NVS tag (fallback `XZG_RELEASE_TAG`), require `manifest.fs.rev == XZG_FS_REV`, pass 1 = download + hash only (verifies the file before touching flash), pass 2 = unmount, erase, write, verify hash, reboot. Max 3 attempts per `XZG_FS_REV` (NVS counter), then give up with `error`; the web banner stays. Runs regardless of `updAutoCheck` (the firmware needs its FS).
-- App rollback (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`): new image is marked valid after the web server runs ~30 s. (Old bootloaders ignore it, harmless.)
-- Mutual exclusion with `POST /update` upload via one lock (`ota_busy()`).
+- `POST /update` takes only a LittleFS image. An app image gets 409: send it to the loader (docs/PARTITIONS.md, "Restart into the loader"). One lock (`ota_busy()`) for upload and updater.
 - Details: an FS attempt is counted when the release is missing/invalid or the erase starts; network/memory errors before that retry with backoff (1..60 min) uncounted. A manual check (web/MQTT) resets the counter and retries the FS. NVS `fwu/fsBad` marks an unfinished FS write (also an interrupted upload) as stale. Development builds (`-dirty`/`nogit` FS rev) report `fsStale` but never fetch. Any deliberate restart confirms the running app. Needs ~32 KB free heap (18 KB block) beside the 10 KB task (`CONFIG_MBEDTLS_DYNAMIC_BUFFER`).
 
 ## API (additive; existing numbering/shape untouched)

@@ -76,7 +76,6 @@ static inline bool fwul_sha_parse(const char *s, uint8_t out[32])
     return true;
 }
 
-// Unknown own commit time (0): any other tag counts as newer
 // Release asset name from the manifest: becomes the last part of the download URL
 static inline bool fwul_file_valid(const char *s, size_t size)
 {
@@ -84,9 +83,17 @@ static inline bool fwul_file_valid(const char *s, size_t size)
     return n && n < size && s[0] != '.' && strspn(s, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == n;
 }
 
+// Unknown own commit time (0): any other tag counts as newer
 static inline bool fwul_newer(uint32_t rel_ts, const char *rel_tag, uint32_t own_ts, const char *own_tag)
 {
     return own_ts ? rel_ts > own_ts : strcmp(rel_tag, own_tag) != 0;
+}
+
+// The scheduler installs a release once: when it was handed to the loader before and this build is still another one, it
+// did not start (rolled back) or could not be installed. Only the user may try it again.
+static inline bool fwul_auto_ok(uint32_t rel_ts, uint32_t tried_ts, uint32_t own_ts)
+{
+    return rel_ts != tried_ts || own_ts == tried_ts;
 }
 
 // strlcpy that never cuts a UTF-8 sequence
