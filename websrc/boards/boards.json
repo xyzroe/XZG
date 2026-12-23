@@ -515,7 +515,8 @@
         "rst": 7,
         "bsl": 8,
         "baud": 48,
-        "role": 3
+        "role": 3,
+        "mode": 2
       },
       "misc": {
         "btn": 0,
