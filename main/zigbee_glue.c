@@ -137,11 +137,17 @@ int zigbee_adapter_for_role(int role)
 }
 
 // Baud of the Zigbee UART line: the saved value, or when it is 0 (never set) the one of the adapter: a ZBOSS NCP
-// (ESP32-H2/C6) runs at 460800, Z-Stack and EZSP at 115200 (what radio_info.c tries first for each).
+// (ESP32-H2/C6) runs at 460800, Z-Stack and EZSP at 115200 (what radio_info.c tries first for each). EZSP firmware exists
+// with 115200, 460800 and 921600 baud for the same board: radio_info_start() measures it on a local UART.
+static uint32_t s_ezsp_baud;
+void zigbee_ezsp_baud_found(uint32_t baud) { s_ezsp_baud = baud; }
+
 uint32_t zigbee_effective_baud(int adapter)
 {
     if (zbCfg.zbBaud)
         return zbCfg.zbBaud;
+    if (adapter == ZB_ADP_EZSP && s_ezsp_baud && zigbee_glue_line() != ZB_LINE_TCP)
+        return s_ezsp_baud;
     return adapter == ZB_ADP_ZBOSS ? 460800 : 115200;
 }
 
@@ -160,6 +166,11 @@ static unsigned zigbee_auto_max_devices(void)
     const size_t fl = persist_total_bytes();
     unsigned flash = fl > 16384 ? (unsigned)((fl - 16384) / 5120) : 8;
     return MIN(ram, MAX(flash, 8u));
+}
+
+unsigned zigbee_max_devices(int setting) // the setting, within what this board can hold
+{
+    return MIN(MIN(setting > 0 ? (unsigned)setting : 150u, zigbee_auto_max_devices()), (unsigned)CONFIG_XZG_ZIGBEE_MAX_DEVICES);
 }
 
 // The radio holds a network on another channel than the setting (adopted, or written by another tool): the setting follows
@@ -203,7 +214,7 @@ void zigbee_glue_start(void)
         .fs_root = persist_zb_root(),
         .fs_free = fs_free,
         .on_network = on_network,
-        .max_devices = MIN(MIN(zbCfg.zbMaxDev ? zbCfg.zbMaxDev : 150, zigbee_auto_max_devices()), CONFIG_XZG_ZIGBEE_MAX_DEVICES),
+        .max_devices = zigbee_max_devices(zbCfg.zbMaxDev),
     };
     esp_err_t e = xzg_zigbee_start(&c);
     ESP_LOGI(TAG, "local coordinator %s: %s", on_uart ? (line == ZB_LINE_UART2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));

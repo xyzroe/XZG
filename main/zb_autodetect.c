@@ -125,6 +125,21 @@ void zb_autodetect(const zb_detect_cfg_t *c, zb_detect_t *out)
              out->bootOnly ? " bootloader-only v" : "", out->bootOnly ? out->blVer : "", r.bsl_inverted ? " (bsl inverted)" : "");
 }
 
+int zb_autodetect_ezsp_baud(int port, int tx, int rx, int first)
+{
+    det_ctx_t d = {.port = port, .tx = tx, .rx = rx};
+    const zb_radio_io_t io = {.write = io_write, .read = io_read, .set_baud = io_set_baud, .log = io_log, .ctx = &d};
+    const int bauds[] = {first, 115200, 460800, 921600, 230400};
+    int got = 0;
+    for (int round = 0; round < 2 && !got; round++) // the NCP may still be booting together with the ESP32
+        for (size_t i = 0; i < sizeof(bauds) / sizeof(bauds[0]) && !got; i++)
+            if (bauds[i] > 0 && (!i || bauds[i] != first) && io_set_baud(&d, bauds[i]) && zb_radio_ezsp_ping(&io, 2000))
+                got = bauds[i];
+    io_close(&d);
+    ESP_LOGI(TAG, "uart%d: EZSP baud %d", port, got);
+    return got;
+}
+
 bool zb_autodetect_identify(int port, int tx, int rx, int baud, uart_role_t role, const zb_radio_io_t *lines,
                             zb_radio_info_t *out)
 {

@@ -142,7 +142,7 @@ static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *re
         if (strcmp(old.zbLibUrl, n.zbLibUrl))
             zb_lib_set_url(n.zbLibUrl);
         if (old.zbMaxDev != n.zbMaxDev)
-            zb_core_set_max_devices(MIN(n.zbMaxDev, CONFIG_XZG_ZIGBEE_MAX_DEVICES));
+            zb_core_set_max_devices(zigbee_max_devices(n.zbMaxDev));
     }
     ESP_LOGI("zb_api", "settings saved, restart=%d", *restart);
     return ESP_OK;

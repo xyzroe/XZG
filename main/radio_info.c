@@ -532,6 +532,11 @@ void radio_info_start(const ThisConfigStruct *hw)
         zb_radio_info_t r;
         bool can = zb_ctl_can_bsl(i);
         zb_ctl_busy(i, true);
+        if (s_ri[i].role == UART_ROLE_EZSP && !zbCfg.zbBaud)
+        {
+            const int b = zb_autodetect_ezsp_baud(i ? UART_NUM_2 : UART_NUM_1, u[i]->txPin, u[i]->rxPin, cfg_baud(i));
+            if (b) { zigbee_ezsp_baud_found(b); }
+        }
         bool ok = zb_autodetect_identify(i ? UART_NUM_2 : UART_NUM_1, u[i]->txPin, u[i]->rxPin, zigbee_effective_baud(zigbee_adapter_for_role(s_ri[i].role)), s_ri[i].role,
                                          can ? &lines : NULL, &r);
         zb_ctl_busy(i, false);

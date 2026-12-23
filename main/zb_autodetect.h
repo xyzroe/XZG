@@ -35,6 +35,9 @@ typedef struct
     char blVer[16];   // Gecko bootloader version, "" unknown
 } zb_detect_t;
 
+// Baud at which the EZSP NCP of this UART answers a reset: first, then the usual ones; 0 = no answer (about 15 s).
+int zb_autodetect_ezsp_baud(int port, int tx, int rx, int first);
+
 void zb_autodetect(const zb_detect_cfg_t *c, zb_detect_t *out);
 // Puts the radio of the chosen board back into normal application mode (bsl idle, one reset pulse, lines stay idle).
 void zb_autodetect_restore(int rst, int rstAct, int bsl, int bslAct);

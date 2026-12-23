@@ -25,13 +25,15 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *obj);
 void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *obj);
 void loadZigbeeConfig(ZigbeeConfigStruct *c);
 void saveZigbeeConfig(const ZigbeeConfigStruct *c);
-uint32_t zigbee_effective_baud(int adapter); // zbBaud, or when 0 (auto) 460800 for ZBOSS, else 115200
+uint32_t zigbee_effective_baud(int adapter); // zbBaud, or when 0 (auto) 460800 for ZBOSS, the measured one for EZSP on a UART, else 115200
+void zigbee_ezsp_baud_found(uint32_t baud);  // auto baud of the EZSP NCP on the local UART
 
 // Coordinator line (= zbPort of the Zigbee page): UART1|2 in local mode (hw config), else TCP when zbUrl is set, else off
 enum { ZB_LINE_OFF = 0, ZB_LINE_UART1 = 1, ZB_LINE_UART2 = 2, ZB_LINE_TCP = 3 };
 int zigbee_glue_line(void);
 bool zigbee_line_bytes(uint32_t *rx, uint32_t *tx); // coordinator transport counters (rx: radio->host), false when not running
 int zigbee_adapter_for_role(int role); // uart_role_t -> zb_adapter_type_t, -1 for raw
+unsigned zigbee_max_devices(int setting); // zbMaxDev limited by PSRAM, flash and the build
 void zigbee_glue_start(void);       // after network + MQTT; no-op when the line is off
 void zigbee_root_status(cJSON *root); // zb* fields of the root status (status bar / dashboard), docs/DASHBOARD.md
 void zigbee_mqtt_connected(void);                                              // main/mqtt.c on connect
