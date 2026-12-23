@@ -49,7 +49,7 @@ Rules:
 
 ## Variants
 Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, `esp32s3-16mb` (compile definition `XZG_VARIANT`).
-- Config = `sdkconfig.defaults` + `sdkconfig.defaults.<chip>` + `sdkconfig.flash<4|8|16>`. Build: `tools/build_variant.sh <variant> [idf.py args]` into `build-<variant>/`.
+- Config = `sdkconfig.defaults` + `sdkconfig.defaults.<chip>` + `sdkconfig.flash<4|8|16>`. Build: `tools/build_variant.sh <variant> [idf.py args]` into `build-<variant>/`. A build modifies no tracked file (`git describe --dirty` stays clean): the component manager works on `build-<variant>/dependencies.lock` (copied from the tracked pins on first build; to bump pins on purpose, copy it back), `tools/web/yarn.lock` is restored after npm, sdkconfig/fs_data are ignored.
 - PSRAM is detected at start in every variant. S3 images use quad PSRAM mode, the two `-octal` variants use octal mode (below).
 - IDF would flash the app into the factory slot; the top-level `CMakeLists.txt` moves it to app0 for `flash`, `app-flash`, `merge-bin` and `flasher_args.json`.
 - `idf.py flash` does not write the loader or the certs. With a blank otadata the bootloader tries the factory slot first and

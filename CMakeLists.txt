@@ -18,11 +18,11 @@ if(DEFINED ENV{XZG_VERSION_DATE} AND NOT "$ENV{XZG_VERSION_DATE}" STREQUAL "")
 else()
     string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
 endif()
-# "-dirty" ignores dependencies.lock: the component manager rewrites it for each target (esp32 / esp32s3)
+# "-dirty" = tracked files modified (a build itself modifies none: see tools/build_variant.sh)
 execute_process(COMMAND git rev-parse --short=7 HEAD
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE XZG_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
-execute_process(COMMAND git status --porcelain --untracked-files=no -- . ":(exclude)dependencies.lock" ":(exclude)tools/web/yarn.lock" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+execute_process(COMMAND git status --porcelain --untracked-files=no -- . WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
                 OUTPUT_VARIABLE XZG_TREE_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 if(NOT XZG_GIT_REV)
     set(XZG_GIT_REV "nogit")
@@ -71,6 +71,10 @@ file(WRITE ${CMAKE_SOURCE_DIR}/fs_data/fsrev.txt "${XZG_FS_REV}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/.git/HEAD)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+# tools/build_variant.sh gives every build its own copy of dependencies.lock (seeded from the tracked pins), so a build never touches the tracked file
+if(XZG_DEPS_LOCK)
+    idf_build_set_property(DEPENDENCIES_LOCK "${XZG_DEPS_LOCK}")
+endif()
 
 project(XZG_esp-idf)
 
