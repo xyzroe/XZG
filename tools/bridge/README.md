@@ -3,6 +3,8 @@
 Moves an ESP32 with the old XZG firmware (Arduino, **layout A**) to the new flash layout (docs/PARTITIONS.md) over the network. It is
 uploaded through the update page of the old firmware, installs the permanent loader, and the loader installs the app and the web files.
 ESP32 only. The same project with `XZG_PROFILE=loader` is the loader itself: docs/LOADER.md.
+User and tester view (flow, settings mapping, limits, release checklist): docs/MIGRATION_FROM_LEGACY_XZG.md. Hardware results
+of all parts: docs/TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md.
 
 Layout A: nvs 0x9000/0x5000, otadata 0xE000, app0 0x10000/0x140000, app1 0x150000/0x140000, spiffs 0x290000/0x160000, coredump
 0x3F0000/0x10000. Releases 20240914 and 20261115 have exactly this table; any other table is refused and the old firmware starts again.

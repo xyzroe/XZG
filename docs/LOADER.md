@@ -5,7 +5,7 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 
 - Build: `tools/bridge/build_loader.sh esp32` or `esp32s3` -> `tools/bridge/build-loader-<chip>/xzg_loader.bin`. One binary per chip for
   every flash size (it reads the installed table) and with or without PSRAM (it does not use PSRAM).
-- Size gate: 90 % of the slot = 707788 B. 2026-12-23: ESP32 678096 B, ESP32-S3 687232 B.
+- Size gate: 90 % of the slot = 707788 B. CI build of 2026-12-23 (run 51279715007, d5b8b51): ESP32 678032 B (86.2 %), ESP32-S3 687152 B (87.4 %).
 - Network: Ethernet (ESP32: internal EMAC, LAN8720 driver or the generic PHY driver; ESP32-S3: W5500) and Wi-Fi client with the settings
   of the app (NVS `storage`), 2.4 GHz only. No address after 60 s: open access point `XZG-LOADER-XXXX`, http://192.168.4.1.
 
@@ -59,7 +59,8 @@ page never locks the owner out. Without a token the page is open to the LAN (own
 - Hardware: `tools/bridge/test/hw/loader_hw.py` (erases the settings of the board). `nightly` needs a loader built with
   `XZG_RELEASE_BASE=http://...`: a release build refuses a manifest over plain http.
 
-Results 2026-12-23 on .87 (ESP32, 4 MB, LAN8720) and .80 (ESP32-S3, 8 MB, W5500), all passed on both:
+Results 2026-12-23 on .87 (ESP32, 4 MB, LAN8720) and .80 (ESP32-S3, 8 MB, W5500), all passed on both (summary table in
+[TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md](TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md); overview: [STORAGE_AND_UPDATES.md](STORAGE_AND_UPDATES.md)):
 - upload of web files and app, wrong files refused; op 1, 2 (token), 3, 6 (reset during the web files), 7
 - faults: 404, other size, flipped byte, replaced file, connection cut, app that panics after 10 s -> last good release
 - `persist` filled with random bytes and compared over USB after upload and op 6: unchanged

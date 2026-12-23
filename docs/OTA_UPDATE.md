@@ -1,6 +1,8 @@
 # Firmware / filesystem update from GitHub (design + contract)
 
-Status: in implementation (2026-12-02). Source of truth for all parts (core C, MQTT, web, release tooling).
+Status: implemented and hardware-tested on 2026-12-23 (branch `feat/persist-loader`; ESP32 4 MB and ESP32-S3 8 MB, LAN release
+server). Source of truth for all parts (core C, MQTT, web, release tooling). Overview and what was not tested:
+[STORAGE_AND_UPDATES.md](STORAGE_AND_UPDATES.md), [TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md](TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md).
 
 ## Identity of a build
 Build metadata, all derived from git at CMake time (top-level `CMakeLists.txt`), passed as compile definitions to `main`:

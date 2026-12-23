@@ -1,5 +1,8 @@
 # Migration from legacy XZG (bridge)
 
+Overview for users and testers (flow, settings mapping, limits, security, release checklist): [docs/MIGRATION_FROM_LEGACY_XZG.md](../../docs/MIGRATION_FROM_LEGACY_XZG.md).
+This file is the import layer detail plus the log of the first bridge generation.
+
 The migration bridge (`tools/bridge`) is the only component that knows the legacy Arduino settings. The main
 firmware has **no migration code**; it just reads `storage/*` like on a fresh install.
 

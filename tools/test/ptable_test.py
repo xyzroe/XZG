@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """partitions_{4,8,16}mb.csv: IDF parser accepts them, layout rules hold, values equal main/xzg_parts.h.
 
-  IDF_PATH=~/esp/v6.1.1 python3 tools/test/ptable_test.py [build_dir ...]
+  IDF_PATH=~/esp/v6.1.1 python3 tools/test/ptable_test.py [build_dir ...] [--md]
 With build dirs: the binary table of each build must be byte-identical to the CSV of its flash size.
+With --md: also prints the table of docs/PARTITIONS.md (Markdown); paste it there after a change to the CSVs.
 """
 import os, re, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -49,7 +50,7 @@ for mb, h in rows.items():
         assert s is None or q[n].size == D["XZG_" + s], (mb, n)
     print("partitions_%dmb.csv ok" % mb)
 
-for b in sys.argv[1:]:
+for b in [a for a in sys.argv[1:] if not a.startswith("-")]:
     cfg = open(os.path.join(b, "sdkconfig")).read()
     mb = int(re.search(r'CONFIG_ESPTOOLPY_FLASHSIZE="(\d+)MB"', cfg)[1])
     name = os.path.basename(b.rstrip("/"))
@@ -63,3 +64,15 @@ for b in sys.argv[1:]:
     raw = open(os.path.join(b, "partition_table", "partition-table.bin"), "rb").read()
     assert raw == load(mb).to_binary(), b + ": table differs from the CSV"
     print("%s ok (%d MB)" % (name, mb))
+
+if "--md" in sys.argv:
+    ts = {mb: load(mb) for mb in (4, 8, 16)}
+    SUB = {"nvs": "nvs", "otadata": "ota", "app0": "ota_0", "loader": "factory", "persist": "0x41", "littlefs": "littlefs (0x83)",
+           "coredump": "coredump", "certs": "0x40"}
+    TY = {0: "app", 1: "data"}
+    print("| Partition | type / subtype | 4 MB: offset / size | 8 MB | 16 MB |")
+    print("|---|---|---|---|---|")
+    for i, p in enumerate(ts[4]):
+        cells = ["0x%X / 0x%X" % (ts[mb][i].offset, ts[mb][i].size) for mb in (4, 8, 16)]
+        print("| `%s` | %s / %s | %s | %s | %s |" % (p.name, TY[p.type], SUB[p.name], cells[0], cells[1] if cells[1] != cells[0] else "same",
+                                                      cells[2] if cells[2] != cells[0] else "same"))
