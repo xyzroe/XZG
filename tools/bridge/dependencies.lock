@@ -42,6 +42,6 @@ direct_dependencies:
 - espressif/lan87xx
 - idf
 - joltwallet/littlefs
-manifest_hash: 3ecf7981edfd0e735fad27bfe5038c9499063fe0ea22a9d4e6c98e09825ce98d
+manifest_hash: 47115a5e94dd7aea416bf38d7724219fba9bf8919acdfd8ac34280b02907ecae
 target: esp32
 version: 3.0.0
