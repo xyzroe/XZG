@@ -152,8 +152,12 @@ Reset = EN pulled low through RTS.
   table write itself; by design it is fatal too.
 - otadata as the old firmware leaves it: VALID or UNDEFINED; 20261115 also NEW after its own update. All handled.
 
-**Not tested on hardware:** 8 and 16 MB (no such ESP32 board with USB access), https and the real release server, Wi-Fi only boards,
-other boards than the Olizig, a loader refused by the bootloader, failing flash sectors, broken NVS (the first two of these three are simulated).
+### Hardware: older IDF tables, 2026-12-23
+`test/hw/hw_idf.py`: 16 MB board with the 8 MB table (bridge through the OTA of the old build, app0 and app1, resets in every step) and a 4 MB board with the
+one-slot table. All PASS; list in docs/TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md, section 4.
+
+**Not tested on hardware:** 8 MB flash, layout A on 16 MB, https and the real release server, Wi-Fi only boards,
+other boards than the Olizig and the Sonoff Dongle-M, a loader refused by the bootloader, failing flash sectors, broken NVS (the first two of these three are simulated).
 First generation (two app slots, 2026-12): MIGRATION.md.
 
 ## Settings import

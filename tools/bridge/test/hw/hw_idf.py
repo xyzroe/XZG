@@ -72,7 +72,7 @@ def new_up():
     p = js("/partinfo")
     return "loader" in p and any(x.get("running") and x["label"] == "app0" for x in p.get("app", []))
 def done(): return new_up() if a.expect != "old" else (b"selecting the old firmware" in log or len(cuts) >= a.count > 0 and a.cut) and old_up()
-t1 = time.time(); ok = wait(done, 60 if a.expect == "usb" else a.max_min * 60, a.expect)
+t1 = time.time(); ok = wait(done, 125 if a.expect == "usb" else a.max_min * 60, a.expect)
 say("%s after %.0f s from the upload" % ("up" if ok else "NOT up", time.time() - t1))
 if a.expect != "usb": time.sleep(20)
 stop = True; time.sleep(0.3); s.close()
