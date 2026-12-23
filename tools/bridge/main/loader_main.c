@@ -260,7 +260,9 @@ static void run(enum ldr_src first, bool automatic)
             return;
         }
         if (g_ldr.req) break;
-        if (alt >= 0 || n + 1 >= LDR_TRIES || e == ESP_ERR_INVALID_CRC) alt++;
+        /* another file than announced, or not for this device: asking again is pointless */
+        bool hard = e == ESP_ERR_INVALID_CRC || e == ESP_ERR_INVALID_ARG || e == ESP_ERR_INVALID_SIZE;
+        if (alt >= 0 || n + 1 >= LDR_TRIES || hard) alt++;
         if (src == LDR_SRC_CMD) { cmd_err = e; strlcpy(why, err, sizeof why); }
         ldr_msg("failed: %s", err);
         if (g_ldr.op) set_state(LDR_ST_RUNNING, e);

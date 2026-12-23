@@ -5,7 +5,7 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 
 - Build: `tools/bridge/build_loader.sh esp32` or `esp32s3` -> `tools/bridge/build-loader-<chip>/xzg_loader.bin`. One binary per chip for
   every flash size (it reads the installed table) and with or without PSRAM (it does not use PSRAM).
-- Size gate: 90 % of the slot = 707788 B. Now: ESP32 678080 B, ESP32-S3 687200 B.
+- Size gate: 90 % of the slot = 707788 B. 2026-12-23: ESP32 678096 B, ESP32-S3 687232 B.
 - Network: Ethernet (ESP32: internal EMAC, LAN8720 driver or the generic PHY driver; ESP32-S3: W5500) and Wi-Fi client with the settings
   of the app (NVS `storage`), 2.4 GHz only. No address after 60 s: open access point `XZG-LOADER-XXXX`, http://192.168.4.1.
 
@@ -24,7 +24,8 @@ Source: `tools/bridge` with `XZG_PROFILE=loader`. Contract with the app: [PARTIT
 A command is finished when `state` is OK or FAILED; the keys stay until the app has reported them.
 
 ## When a download fails
-1. Three attempts (after 5 and 30 s). A file with another size or SHA-256 than announced is not asked for again.
+1. Three attempts (after 5 and 30 s). A file with another size or SHA-256 than announced, or
+   for another device, is not asked for again.
 2. The old app is still complete (nothing was written yet): it is started and reports the error.
 3. Otherwise in turn: the current release (`manifest.json` in the directory of the file), the last good release, the command again.
    Pauses grow to 10 minutes. The page stays usable, an upload ends the loop.
@@ -55,4 +56,15 @@ page never locks the owner out. Without a token the page is open to the LAN (own
 ## Tests
 - Host: `tools/bridge/test/run.sh` (`test_loader_logic.c`: decisions, token, URLs, manifest; `test_loader_install.c`: installs on an
   emulated flash with all three tables, power cuts, nothing outside the target changes).
-- Hardware: `tools/bridge/test/hw/loader_hw.py` (erases the settings of the board).
+- Hardware: `tools/bridge/test/hw/loader_hw.py` (erases the settings of the board). `nightly` needs a loader built with
+  `XZG_RELEASE_BASE=http://...`: a release build refuses a manifest over plain http.
+
+Results 2026-12-23 on .87 (ESP32, 4 MB, LAN8720) and .80 (ESP32-S3, 8 MB, W5500), all passed on both:
+- upload of web files and app, wrong files refused; op 1, 2 (token), 3, 6 (reset during the web files), 7
+- faults: 404, other size, flipped byte, replaced file, connection cut, app that panics after 10 s -> last good release
+- `persist` filled with random bytes and compared over USB after upload and op 6: unchanged
+- https from GitHub with redirect; .80 also with the 4 MB table (upload, op 6)
+- Wi-Fi client (open network, the access point of the other board's loader) and access point
+
+Not tested: Wi-Fi with a password (the test network is 5 GHz only, reason 201 = not found), 16 MB table, RTL8201, a board with octal
+PSRAM, a power cut (only resets over USB).

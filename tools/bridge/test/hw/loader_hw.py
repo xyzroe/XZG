@@ -12,7 +12,7 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../..")
 ap = argparse.ArgumentParser()
 for a in "port chip board ip host boot table app fs loader certs".split():
     ap.add_argument("--" + a, required=True)
-for a in "ssid psk crash".split():
+for a in "ssid psk crash https".split():
     ap.add_argument("--" + a)
 ap.add_argument("--srv", type=int, default=8124)
 ap.add_argument("tests", nargs="+")
@@ -173,15 +173,13 @@ def cmd(op, tag="", url="app.bin", **k):
     d = {"ver": 2, "op": op, "seq": 77, "state": 0}
     if op in (1, 3, 6):
         app = op != 3
-        d.update(url=f"{U}/download/{tag}/{url if app else 'fs.bin'}", size=len(APP if app else FS), sha=bytes.fromhex(sha(APP if app else FS)))
+        d.update(url=url if url.startswith("https") else f"{U}/download/{tag}/{url if app else 'fs.bin'}", size=len(APP if app else FS), sha=bytes.fromhex(sha(APP if app else FS)))
     if op == 6:
         d.update(fsurl=f"{U}/download/{tag}/fs.bin", fssize=len(FS), fssha=bytes.fromhex(sha(FS)))
     return {**d, **k}
 
 
 last = lambda tag, app: {"last_url": f"{U}/download/{tag}/app.bin", "last_size": len(app), "last_sha": bytes.fromhex(sha(app))}  # noqa: E731
-TOK = "0123456789abcdef" * 2
-OLD = b""
 
 
 def check(ok, what):
@@ -214,9 +212,12 @@ def t_upload():
 
 
 def t_token():
-    """op 2 with a token over a working app"""
-    flash(APP, FS, cmd(2, tok=TOK))
-    check(loader_up()["auth"] == 1, "auth=1")
+    """op 2 with a token, started by the app (a USB reset is a power-on for the ESP32 and drops the token)"""
+    flash(APP, FS)
+    app_up()
+    r = json.loads(req("/app/boot?label=loader", b"")[1])
+    TOK = r["tok"]
+    check(loader_up()["auth"] == 1 and len(TOK) == 32, "auth=1")
     for p in ("/upload", "/upload?t=fs", "/boot", "/retry", "/last", "/latest", "/wifi"):
         check(req(p, b"x" * 200, t=20)[0] == 401 and req(p, b"x" * 200, "f" * 32, 20)[0] == 401, "401 on " + p)
     check(req("/upload?t=fs", FS, TOK, 120)[0] == 200 and not time.sleep(5) and status().get("op") == 2, "web FS with token, still waiting for the app")
@@ -318,27 +319,51 @@ def t_crash():
     print("   ", HITS)
 
 
-def t_wifi():
-    """Ethernet off, Wi-Fi client: address is taken from the serial output"""
+def serial_until(*words, t=100):
     import serial
-    release("r1", APP, FS)
-    flash(APP, FS, cmd(2), {"ethEnbl": False, "wifiEnbl": True, "wifiSsid": A.ssid, "wifiPass": A.psk, "wifiDhcp": True})
     t0, buf = time.time(), b""
-    while time.time() - t0 < 100 and b"AP XZG" not in buf and b"network up" not in buf:
-        try:
+    while time.time() - t0 < t and not any(w in buf for w in words):
+        try:   # the native USB port of the S3 disappears during a reset
             with serial.Serial(A.port, 115200, timeout=1) as p:
-                while time.time() - t0 < 100 and b"AP XZG" not in buf and b"network up" not in buf:
+                while time.time() - t0 < t and not any(w in buf for w in words):
                     buf += p.read(4096)
         except OSError:
             time.sleep(0.5)
     time.sleep(1)
     print("   " + buf.decode(errors="replace").replace("\n", "\n   "))
+    return buf
+
+
+def t_wifi():
+    """Ethernet off, Wi-Fi client: address is taken from the serial output"""
+    flash(APP, FS, cmd(2), {"ethEnbl": False, "wifiEnbl": True, "wifiSsid": A.ssid, "wifiPass": A.psk, "wifiDhcp": True})
+    buf = serial_until(b"network up", b"AP XZG")
     check(b"network up: wifi" in buf, "Wi-Fi client connected")
     A.ip = buf.split(b"network up: wifi ")[1].split()[0].decode()
     loader_up()
     t0 = time.time()
     check(req("/upload", APP, t=240)[0] == 200, "firmware upload over Wi-Fi %.1f s" % (time.time() - t0))
     app_up()
+
+
+def t_sta():
+    """Ethernet off, client of the open network A.ssid (e.g. the access point of another loader); serial output only"""
+    flash(APP, FS, cmd(1, "gone"), {"ethEnbl": False, "wifiEnbl": True, "wifiSsid": A.ssid, "wifiPass": "", "wifiDhcp": True})
+    buf = serial_until(b"network up", b"AP XZG")
+    check(b"network up: wifi" in buf, "Wi-Fi client connected")
+
+
+def t_https():
+    """op 1 from GitHub with the roots in `certs`: TLS and the redirect work, the foreign firmware is refused before the erase"""
+    flash(APP, FS, cmd(1, size=0, url=A.https))
+    r = app_up(240)
+    check(r["phase"] == "failed" and "image:" in r["msg"], "https download reached the image check")
+
+
+def t_ap():
+    """no network: access point"""
+    flash(net={"ethEnbl": False})
+    check(b"AP XZG-LOADER-" in serial_until(b"AP XZG"), "access point")
 
 
 for n in A.tests:
