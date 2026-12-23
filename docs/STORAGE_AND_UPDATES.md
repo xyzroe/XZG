@@ -201,6 +201,7 @@ with PSRAM on 4 MB flash: 48.
 - Without PSRAM 24 saved devices leave 63 KB of internal heap at the lowest point (component v0.5.6, measured on the
   ESP32 4 MB board). With v0.5.5 and 24 cloned records the heap collapsed and the board rebooted; that was fixed by the
   attribute cache in v0.5.6 and the limit of 24.
-- Capacity of `persist` on 4 MB: a record up to 512 B is stored inline, a larger one takes a 4 KB block. About 5 KB per
-  device is budgeted next to the 16 KB reserve. The fill test to the end was not measured (unverified).
+- Capacity of `persist` (measured with the 16 KB reserve): records of 1-2.1 KB take 4.4 KB each, 54 fit in 256 KB, 113 in 512 KB, 232 in 1 MB.
+  A record above 4 KB takes two blocks (27 / 58 / 120). The limit above budgets 5 KB per device. The description cache (about 40 KB) shares
+  the partition. Table: [TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md](TEST_REPORT_PARTITIONS_LOADER_MIGRATION.md).
 - Component numbers (docs/memory.md there): v0.5.0 without PSRAM: 12 devices 98 KB free, 24: 79 KB, 31: 66 KB.
