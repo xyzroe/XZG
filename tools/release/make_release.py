@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble release assets for one or more build variants (schema: docs/OTA_UPDATE.md).
 
-  make_release.py --tag 20261215 --out dist esp32=build esp32-zb4mb=build-zb4mb ...
+  make_release.py --tag 20261215 --out dist esp32-4mb=build-esp32-4mb esp32s3-8mb=build-esp32s3-8mb ...
   make_release.py --out dist                    # local: variant esp32 from build/, tag nightly
 
 Per variant V and release tag T: xzg-V-T.bin (app), xzg-V-T-fs.bin (LittleFS), xzg-V-T-full.bin (merged image for
@@ -75,7 +75,7 @@ def variant(root, name, bdir, tag, out, allow_dirty):
     if m.group(3) and not allow_dirty:
         die("%s: dirty build %s" % (name, version))
     cfg = sdkconfig(bdir, pd)
-    ptable = cfg.get("CONFIG_PARTITION_TABLE_CUSTOM_FILENAME", "partitions.csv")
+    ptable = cfg.get("CONFIG_PARTITION_TABLE_CUSTOM_FILENAME", "partitions_4mb.csv")
     parts = partitions(root, ptable)
     app_max = parts.get("app0", 0)
     if not app_max or os.path.getsize(app_src) > app_max:

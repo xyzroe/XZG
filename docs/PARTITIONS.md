@@ -25,6 +25,14 @@ Rules:
 - `littlefs` holds only the web pages (`/fs_data`) and is replaced by every FS update.
 - Check: `IDF_PATH=... python3 tools/test/ptable_test.py [build dirs]`.
 
+## Variants
+Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, `esp32s3-16mb` (compile definition `XZG_VARIANT`).
+- Config = `sdkconfig.defaults` + `sdkconfig.defaults.<chip>` + `sdkconfig.flash<4|8|16>`. Build: `tools/build_variant.sh <variant> [idf.py args]` into `build-<variant>/`.
+- PSRAM is detected at start in every variant, there is no PSRAM variant. S3 images use quad mode.
+- IDF would flash the app into the factory slot; the top-level `CMakeLists.txt` moves it to app0 for `flash`, `app-flash`, `merge-bin` and `flasher_args.json`.
+- `idf.py flash` does not write the loader or the certs. With a blank otadata the bootloader tries the factory slot first and
+  falls back to app0, so a board without a loader still starts.
+
 ## Loader handoff (NVS namespace `ldr`, protocol 2)
 Keys and values: `main/ldr_proto.h`. The app or the bridge writes the command (`op` last) and starts the factory partition;
 the loader writes `state`, `done`, `err`, `msg`; the app publishes and erases them at its next start.

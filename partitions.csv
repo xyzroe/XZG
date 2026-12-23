@@ -1,8 +1,0 @@
-# Name,     Type, SubType, Offset,  Size, Flags
-# 4 MB flash. App slots 1.5625 MB each (OTA ping-pong), LittleFS 704 KB (web UI ~330 KB used), coredump 128 KB.
-nvs,        data, nvs,     0x9000,  0x5000,
-otadata,    data, ota,     0xe000,  0x2000,
-app0,       app,  ota_0,   0x10000, 0x190000,
-app1,       app,  ota_1,   0x1A0000,0x190000,
-littlefs,   data, littlefs,0x330000,0xB0000,
-coredump,   data, coredump,0x3E0000,0x20000,

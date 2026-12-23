@@ -1,6 +1,0 @@
-# Overlay: plain ESP32 with 8 MB flash (LilyGO T-ETH-Lite, 8 MB PSRAM via sdkconfig.defaults.esp32) + local Zigbee coordinator, two OTA slots.
-# idf.py -B build-e32zb8 -D IDF_TARGET=esp32 -D SDKCONFIG=build-e32zb8/sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.zb8mb" build
-CONFIG_ESPTOOLPY_FLASHSIZE_4MB=n
-CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
-CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_8mb_esp32_zb.csv"
-CONFIG_XZG_ZIGBEE=y

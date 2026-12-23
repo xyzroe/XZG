@@ -73,3 +73,18 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DI
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 project(XZG_esp-idf)
+
+# IDF flashes the app to the factory slot when the table has one, but that slot belongs to the loader (docs/PARTITIONS.md).
+# Move the app of flash, app-flash, merge-bin and flasher_args.json to app0.
+partition_table_get_partition_info(xzg_factory "--partition-boot-default" "offset")
+partition_table_get_partition_info(xzg_app0 "--partition-name app0" "offset")
+if(NOT xzg_app0)
+    message(FATAL_ERROR "partition table without app0")
+endif()
+foreach(tgt flash app-flash)
+    foreach(prop FLASH_FILE FLASH_ENTRY IMAGES)
+        get_target_property(v ${tgt} ${prop})
+        string(REGEX REPLACE "(^|[^0-9a-fx])${xzg_factory}([^0-9a-f])" "\\1${xzg_app0}\\2" v "${v}")
+        set_target_properties(${tgt} PROPERTIES ${prop} "${v}")
+    endforeach()
+endforeach()
