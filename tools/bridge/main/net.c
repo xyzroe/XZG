@@ -87,6 +87,11 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
             snprintf(s_desc, sizeof s_desc, "eth " IPSTR, IP2STR(&s_eth_ip.ip.ip));
         }
     } else if (base == WIFI_EVENT && (id == WIFI_EVENT_STA_START || id == WIFI_EVENT_STA_DISCONNECTED)) {
+        static uint8_t why;   /* say it once: 201 = network not found (e.g. 5 GHz only), 15/202/204 = password */
+        if (id == WIFI_EVENT_STA_DISCONNECTED && why != ((wifi_event_sta_disconnected_t *)data)->reason) {
+            why = ((wifi_event_sta_disconnected_t *)data)->reason;
+            printf("bridge: Wi-Fi: not connected, reason %u\n", why);
+        }
         if (s_sta_if) esp_wifi_connect();   /* driver retries are event driven; no loop here */
     }
 }

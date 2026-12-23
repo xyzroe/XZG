@@ -33,10 +33,10 @@ bool ldr_claim(void);
 void ldr_release(void);
 const esp_partition_t *ldr_app_part(void);
 const esp_partition_t *ldr_fs_part(void);
-/* app image -> app0: header check before the erase, SHA-256 if sha != NULL, image verify. ESP_ERR_INVALID_CRC = other SHA */
-esp_err_t ldr_install(ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *sha, char *err, int errlen);
-/* web FS image -> littlefs (exactly the partition size); superblocks last, so a cut leaves "filesystem missing" */
-esp_err_t ldr_install_fs(ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *sha, char *err, int errlen);
+/* image -> app0, or littlefs if fs. sha may be NULL. ESP_ERR_INVALID_CRC = other SHA-256. Nothing is erased before the head
+   of the image was checked; after any later error the partition does not count as valid. */
+esp_err_t ldr_install(bool fs, ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *sha, char *err, int errlen);
+bool ldr_app_ok(void);  /* complete app image present (hash of the image itself); updates g_ldr.app */
 bool ldr_fs_ok(void);   /* complete web FS present; updates g_ldr.fs */
 bool ldr_app_is(uint32_t size, const uint8_t sha[32]);
 

@@ -3,7 +3,7 @@
 #include "loader.h"
 #include <string.h>
 #include <stdlib.h>
-#include "esp_ota_ops.h"
+#include "esp_image_format.h"
 #include "esp_partition.h"
 #include "psa/crypto.h"
 #include "manifest.h"
@@ -24,8 +24,8 @@ const esp_partition_t *ldr_fs_part(void)
 bool ldr_claim(void) { return !__atomic_exchange_n(&g_ldr.busy, true, __ATOMIC_ACQ_REL); }
 void ldr_release(void) { __atomic_store_n(&g_ldr.busy, false, __ATOMIC_RELEASE); }
 
-/* The installer writes the superblock pair last, so its magic means the image is complete. An FS written by the app or
-   over USB passes as well. */
+/* install() writes the superblock pair last, so its magic means the image is complete. An FS written by the app or over USB
+   passes as well. */
 bool ldr_fs_ok(void)
 {
     const esp_partition_t *p = ldr_fs_part();
@@ -36,61 +36,20 @@ bool ldr_fs_ok(void)
     return g_ldr.fs = ok;
 }
 
+bool ldr_app_ok(void)
+{
+    const esp_partition_t *p = ldr_app_part();
+    esp_image_metadata_t m;
+    if (!p) return g_ldr.app = false;
+    const esp_partition_pos_t pos = {.offset = p->address, .size = p->size};
+    return g_ldr.app = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &pos, &m) == ESP_OK;
+}
+
 static int fill(ldr_read_cb cb, void *ctx, uint8_t *b, int want)
 {
     int n = 0, k;
     while (n < want && (k = cb(ctx, b + n, want - n)) > 0) n += k;
     return n;
-}
-
-static void begin(uint32_t size)
-{
-    g_ldr.failed = false; g_ldr.done = 0; g_ldr.total = size;
-    if (g_ldr.ph != 'd') g_ldr.ph = 'w';
-}
-static esp_err_t end(esp_err_t e)
-{
-    g_ldr.failed = e != ESP_OK;
-    g_ldr.ph = e == ESP_OK ? 'o' : 0;
-    return e;
-}
-
-esp_err_t ldr_install(ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *sha, char *err, int errlen)
-{
-    const esp_partition_t *p = ldr_app_part();
-    esp_ota_handle_t oh = 0;
-    psa_hash_operation_t hs = PSA_HASH_OPERATION_INIT;
-    esp_err_t e = ESP_FAIL;
-    begin(size);
-    if (!p || size > p->size) { snprintf(err, errlen, "image does not fit"); return end(ESP_ERR_INVALID_SIZE); }
-    psa_hash_setup(&hs, PSA_ALG_SHA_256);
-    for (int n; (n = fill(cb, ctx, s_buf, BLK)) > 0;) {
-        if (!oh) {   /* first block: header check before anything is erased */
-            const char *w = br_image_check(s_buf, n, BR_PROJECT_DEF);
-            if (w) { snprintf(err, errlen, "%s", w); goto out; }
-            if ((e = esp_ota_begin(p, OTA_WITH_SEQUENTIAL_WRITES, &oh)) != ESP_OK) { snprintf(err, errlen, "ota begin 0x%x", e); goto out; }
-            g_ldr.app = false;
-            e = ESP_FAIL;
-        }
-        if (g_ldr.done + n > (size ? size : p->size)) { snprintf(err, errlen, "image too long"); goto out; }
-        if (esp_ota_write(oh, s_buf, n) != ESP_OK) { snprintf(err, errlen, "flash write"); goto out; }
-        psa_hash_update(&hs, s_buf, n);
-        g_ldr.done += n;
-        if (n < BLK) break;
-    }
-    if (!oh || (size && g_ldr.done != size)) { snprintf(err, errlen, "interrupted at %lu", (unsigned long)g_ldr.done); goto out; }
-    uint8_t got[32]; size_t gl;
-    psa_hash_finish(&hs, got, sizeof got, &gl);
-    if (sha && memcmp(got, sha, 32)) { e = ESP_ERR_INVALID_CRC; snprintf(err, errlen, "SHA-256 mismatch"); goto out; }
-    g_ldr.ph = 'c';
-    e = esp_ota_end(oh);   /* esp_image_verify */
-    oh = 0;
-    if (e != ESP_OK) snprintf(err, errlen, "image verify failed");
-    else g_ldr.app = true;
-out:
-    if (oh) esp_ota_abort(oh);
-    psa_hash_abort(&hs);
-    return end(e);
 }
 
 static esp_err_t put(const esp_partition_t *p, uint32_t off, const uint8_t *d, uint8_t *tmp)
@@ -100,44 +59,59 @@ static esp_err_t put(const esp_partition_t *p, uint32_t off, const uint8_t *d, u
     return e != ESP_OK ? e : memcmp(d, tmp, BLK) ? ESP_ERR_INVALID_RESPONSE : ESP_OK;
 }
 
-esp_err_t ldr_install_fs(ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *sha, char *err, int errlen)
+#define BAD(code, ...) do { e = (code); snprintf(err, errlen, __VA_ARGS__); goto out; } while (0)
+
+/* Both kinds of image: check the head, erase, write the rest with read-back, check the SHA-256, write the head. Without its
+   head (first block of an app, superblock pair of the FS) nothing takes the partition for valid, so a cut or a wrong hash
+   never leaves something that starts. */
+esp_err_t ldr_install(bool fs, ldr_read_cb cb, void *ctx, uint32_t size, const uint8_t *sha, char *err, int errlen)
 {
-    const esp_partition_t *p = ldr_fs_part();
+    const esp_partition_t *p = fs ? ldr_fs_part() : ldr_app_part();
+    const int head = fs ? 2 * BLK : BLK;
+    uint8_t *h = malloc(3 * BLK), *tmp = h ? h + 2 * BLK : NULL, got[32];
     psa_hash_operation_t hs = PSA_HASH_OPERATION_INIT;
-    esp_err_t e = ESP_FAIL;
-    begin(size);
-    /* an image of another flash size does not mount: refuse it before the erase */
-    if (!p || size != p->size) {
-        snprintf(err, errlen, "web FS image: %lu B, partition: %lu B", (unsigned long)size, p ? (unsigned long)p->size : 0ul);
-        return end(ESP_ERR_INVALID_SIZE);
-    }
-    uint8_t *head = malloc(3 * BLK), *tmp = head ? head + 2 * BLK : NULL;   /* superblock pair + read-back */
-    if (!head) { snprintf(err, errlen, "no memory"); return end(ESP_ERR_NO_MEM); }
+    size_t gl;
+    const char *w;
+    esp_err_t e;
+    g_ldr.failed = false; g_ldr.done = 0; g_ldr.total = size;
+    if (g_ldr.ph != 'd') g_ldr.ph = 'w';
+    if (!h) BAD(ESP_ERR_NO_MEM, "no memory");
+    /* a web FS of another flash size does not mount */
+    if (!p || size < BLK || (fs ? size != p->size : size > p->size))
+        BAD(ESP_ERR_INVALID_SIZE, "%s has %lu B, space: %lu B", fs ? "web FS image" : "image", (unsigned long)size, p ? (unsigned long)p->size : 0ul);
     psa_hash_setup(&hs, PSA_ALG_SHA_256);
-    if (fill(cb, ctx, head, 2 * BLK) != 2 * BLK) { snprintf(err, errlen, "interrupted at 0"); goto out; }
-    if (!ldr_fs_magic(head, head + BLK)) { snprintf(err, errlen, "not a LittleFS image"); goto out; }
-    g_ldr.fs = false;
-    if ((e = esp_partition_erase_range(p, 0, p->size)) != ESP_OK) { snprintf(err, errlen, "erase 0x%x", e); goto out; }
-    psa_hash_update(&hs, head, 2 * BLK);
-    g_ldr.done = 2 * BLK;
-    for (uint32_t off = 2 * BLK; off < size; off += BLK) {
-        if (fill(cb, ctx, s_buf, BLK) != BLK) { e = ESP_FAIL; snprintf(err, errlen, "interrupted at %lu", (unsigned long)off); goto out; }
-        if ((e = put(p, off, s_buf, tmp)) != ESP_OK) { snprintf(err, errlen, "flash write 0x%x", e); goto out; }
-        psa_hash_update(&hs, s_buf, BLK);
-        g_ldr.done = off + BLK;
+    if (fill(cb, ctx, h, head) != head) BAD(ESP_FAIL, "interrupted at 0");
+    if (!fs && (w = br_image_check(h, head, BR_PROJECT_DEF))) BAD(ESP_ERR_INVALID_ARG, "%s", w);
+    if (fs && !ldr_fs_magic(h, h + BLK)) BAD(ESP_ERR_INVALID_ARG, "not a LittleFS image");
+    if (fs) g_ldr.fs = false; else g_ldr.app = false;
+    if ((e = esp_partition_erase_range(p, 0, (size + BLK - 1) / BLK * BLK)) != ESP_OK) BAD(e, "erase 0x%x", e);
+    psa_hash_update(&hs, h, head);
+    for (uint32_t off = g_ldr.done = head; off < size; off = g_ldr.done) {
+        int want = size - off < BLK ? size - off : BLK;
+        if (fill(cb, ctx, s_buf, want) != want) BAD(ESP_FAIL, "interrupted at %lu", (unsigned long)off);
+        memset(s_buf + want, 0xFF, BLK - want);
+        if ((e = put(p, off, s_buf, tmp)) != ESP_OK) BAD(e, "flash write 0x%x", e);
+        psa_hash_update(&hs, s_buf, want);
+        g_ldr.done = off + want;
     }
-    uint8_t got[32]; size_t gl;
     psa_hash_finish(&hs, got, sizeof got, &gl);
-    if (sha && memcmp(got, sha, 32)) { e = ESP_ERR_INVALID_CRC; snprintf(err, errlen, "SHA-256 mismatch"); goto out; }
-    int first = ldr_fs_newer(head, head + BLK);
-    e = put(p, first * BLK, head + first * BLK, tmp);
-    if (e == ESP_OK) e = put(p, !first * BLK, head + !first * BLK, tmp);
-    if (e != ESP_OK) snprintf(err, errlen, "flash write 0x%x", e);
+    if (sha && memcmp(got, sha, 32)) BAD(ESP_ERR_INVALID_CRC, "SHA-256 mismatch");
+    g_ldr.ph = 'c';
+    int first = fs && ldr_fs_newer(h, h + BLK);
+    e = put(p, first * BLK, h + first * BLK, tmp);
+    if (e == ESP_OK && fs) e = put(p, !first * BLK, h + !first * BLK, tmp);
+    if (e != ESP_OK) BAD(e, "flash write 0x%x", e);
+    if (!fs && !ldr_app_ok()) {
+        esp_partition_erase_range(p, 0, BLK);
+        BAD(ESP_ERR_INVALID_RESPONSE, "image verify failed");
+    }
 out:
     psa_hash_abort(&hs);
-    free(head);
+    free(h);
     ldr_fs_ok();
-    return end(e);
+    g_ldr.failed = e != ESP_OK;
+    g_ldr.ph = e == ESP_OK ? 'o' : 0;
+    return e;
 }
 
 /* app0 holds exactly this image (first `size` bytes) */

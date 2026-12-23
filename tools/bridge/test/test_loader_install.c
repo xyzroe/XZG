@@ -1,6 +1,6 @@
 // loader_install.c on an emulated flash with our three partition tables: installs write app0 or littlefs and nothing else
 #include "loader.h"
-#include "esp_ota_ops.h"
+#include "esp_image_format.h"
 #include "loader_logic.h"
 #include "manifest.h"
 #include <assert.h>
@@ -33,11 +33,8 @@ esp_err_t esp_partition_write(const esp_partition_t *p, size_t o, const void *s,
     return 0;
 }
 esp_err_t esp_partition_erase_range(const esp_partition_t *p, size_t o, size_t n) { assert(in(p, o, n) && o % 4096 == 0 && n % 4096 == 0); memset(F + p->address + o, 0xFF, n); return 0; }
-static const esp_partition_t *op; static uint32_t oo; static int o_ok;
-esp_err_t esp_ota_begin(const esp_partition_t *p, size_t n, esp_ota_handle_t *h) { assert(n == OTA_WITH_SEQUENTIAL_WRITES); op = p; oo = 0; *h = 1; return 0; }
-esp_err_t esp_ota_write(esp_ota_handle_t h, const void *d, size_t n) { (void)h; esp_partition_erase_range(op, oo, 4096); esp_err_t e = esp_partition_write(op, oo, d, n); oo += n; return e; }
-esp_err_t esp_ota_end(esp_ota_handle_t h) { (void)h; o_ok++; return 0; }
-esp_err_t esp_ota_abort(esp_ota_handle_t h) { (void)h; return 0; }
+static int img_bad;   /* the image's own hash is wrong */
+esp_err_t esp_image_verify(int mode, const esp_partition_pos_t *pos, esp_image_metadata_t *m) { (void)mode; (void)m; return img_bad || F[pos->offset] != 0xE9 ? ESP_FAIL : ESP_OK; }
 
 struct src { const uint8_t *d; uint32_t n, at, cut; };
 static int rd(void *c, uint8_t *b, int max)   /* odd chunks, optional cut */
@@ -91,27 +88,27 @@ static void layout(const xzg_layout_t *l, int swap)
     rest("littlefs", a);
     first_sb = -1;
     struct src s = {im, n, 0, 0};
-    assert(ldr_install_fs(rd, &s, n, sha, err, sizeof err) == ESP_OK && g_ldr.fs && !g_ldr.failed && g_ldr.done == n);
+    assert(ldr_install(true, rd, &s, n, sha, err, sizeof err) == ESP_OK && g_ldr.fs && !g_ldr.failed && g_ldr.done == n);
     assert(!memcmp(F + l->webfs_off, im, n) && first_sb == 1);
     rest("littlefs", b); assert(!memcmp(a, b, 32));
     /* refused before the erase: other size, no LittleFS */
     s = (struct src){im, n, 0, 0};
-    assert(ldr_install_fs(rd, &s, n - 4096, NULL, err, sizeof err) == ESP_ERR_INVALID_SIZE && g_ldr.fs);
+    assert(ldr_install(true, rd, &s, n - 4096, NULL, err, sizeof err) == ESP_ERR_INVALID_SIZE && g_ldr.fs);
     s = (struct src){im + 16384, n, 0, 0};
-    assert(ldr_install_fs(rd, &s, n, NULL, err, sizeof err) != ESP_OK && ldr_fs_ok() && !memcmp(F + l->webfs_off, im, n));
+    assert(ldr_install(true, rd, &s, n, NULL, err, sizeof err) != ESP_OK && ldr_fs_ok() && !memcmp(F + l->webfs_off, im, n));
     /* wrong hash, cut download, power cut: never "complete" */
     s = (struct src){im, n, 0, 0};
-    assert(ldr_install_fs(rd, &s, n, bad, err, sizeof err) == ESP_ERR_INVALID_CRC && !g_ldr.fs && !strcmp(err, "SHA-256 mismatch"));
+    assert(ldr_install(true, rd, &s, n, bad, err, sizeof err) == ESP_ERR_INVALID_CRC && !g_ldr.fs && !strcmp(err, "SHA-256 mismatch"));
     s = (struct src){im, n, 0, n - 100};
-    assert(ldr_install_fs(rd, &s, n, sha, err, sizeof err) != ESP_OK && !g_ldr.fs && g_ldr.failed);
+    assert(ldr_install(true, rd, &s, n, sha, err, sizeof err) != ESP_OK && !g_ldr.fs && g_ldr.failed);
     long blocks = n / 4096;
     for (long c = 0; c < blocks; c += 7) {
         wr_left = c; s = (struct src){im, n, 0, 0};
-        assert(ldr_install_fs(rd, &s, n, sha, err, sizeof err) != ESP_OK && ldr_fs_ok() == (c >= blocks - 1));
+        assert(ldr_install(true, rd, &s, n, sha, err, sizeof err) != ESP_OK && ldr_fs_ok() == (c >= blocks - 1));
     }
     wr_left = -1;
     s = (struct src){im, n, 0, 0};
-    assert(ldr_install_fs(rd, &s, n, sha, err, sizeof err) == ESP_OK && g_ldr.fs);
+    assert(ldr_install(true, rd, &s, n, sha, err, sizeof err) == ESP_OK && g_ldr.fs);
     rest("littlefs", b); assert(!memcmp(a, b, 32));   /* persist and the others untouched by all of this */
 
     /* app */
@@ -119,22 +116,32 @@ static void layout(const xzg_layout_t *l, int swap)
     im[32] = 0x32; im[33] = 0x54; im[34] = 0xCD; im[35] = 0xAB; strcpy((char *)im + 80, BR_PROJECT_DEF);
     n = l->app_size - 1000;
     SHA256(im, n, sha);
-    rest("app0", a); o_ok = 0;
+    rest("app0", a);
     s = (struct src){im, n, 0, 0};
-    assert(ldr_install(rd, &s, n, sha, err, sizeof err) == ESP_OK && g_ldr.app && o_ok == 1);
+    assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) == ESP_OK && g_ldr.app);
     assert(ldr_app_is(n, sha) && !ldr_app_is(n, bad) && !ldr_app_is(n - 1, sha) && !ldr_app_is(0, sha));
     im[12] ^= 9;   /* other chip: refused, installed app untouched */
     s = (struct src){im, n, 0, 0};
-    assert(ldr_install(rd, &s, n, NULL, err, sizeof err) != ESP_OK && g_ldr.app && strstr(err, "another chip") && ldr_app_is(n, sha));
+    assert(ldr_install(false, rd, &s, n, NULL, err, sizeof err) != ESP_OK && g_ldr.app && strstr(err, "another chip") && ldr_app_is(n, sha));
     im[12] ^= 9;
     s = (struct src){im, l->app_size + 1, 0, 0};
-    assert(ldr_install(rd, &s, l->app_size + 1, NULL, err, sizeof err) == ESP_ERR_INVALID_SIZE && ldr_app_is(n, sha));
-    s = (struct src){im, l->app_size + 1, 0, 0};   /* size unknown */
-    assert(ldr_install(rd, &s, 0, NULL, err, sizeof err) != ESP_OK && !g_ldr.app && strstr(err, "too long"));
+    assert(ldr_install(false, rd, &s, l->app_size + 1, NULL, err, sizeof err) == ESP_ERR_INVALID_SIZE && ldr_app_is(n, sha));
+    s = (struct src){im, n, 0, 0};   /* size unknown */
+    assert(ldr_install(false, rd, &s, 0, NULL, err, sizeof err) == ESP_ERR_INVALID_SIZE && ldr_app_is(n, sha));
+    s = (struct src){im, n, 0, 0};   /* the image is fine, but not the one we were promised: must not start */
+    assert(ldr_install(false, rd, &s, n, bad, err, sizeof err) == ESP_ERR_INVALID_CRC && !g_ldr.app && !ldr_app_ok());
+    s = (struct src){im, n, 0, 0}; img_bad = 1;
+    assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) != ESP_OK); img_bad = 0;
+    assert(!ldr_app_ok());
+    for (long c = 0; c < (long)(n / 4096); c += 61) {   /* power cut: the first block is written last */
+        wr_left = c; s = (struct src){im, n, 0, 0};
+        assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) != ESP_OK && !ldr_app_ok());
+    }
+    wr_left = -1;
     s = (struct src){im, n, 0, 0};
-    assert(ldr_install(rd, &s, n, bad, err, sizeof err) == ESP_ERR_INVALID_CRC && !g_ldr.app && o_ok == 1);
+    assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) == ESP_OK && ldr_app_is(n, sha));
     s = (struct src){im, n, 0, 5000};
-    assert(ldr_install(rd, &s, n, sha, err, sizeof err) == ESP_FAIL && !g_ldr.app && o_ok == 1);
+    assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) == ESP_FAIL && !g_ldr.app && !ldr_app_ok());
     rest("app0", b); assert(!memcmp(a, b, 32));
     free(im);
 }

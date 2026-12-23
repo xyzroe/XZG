@@ -7,7 +7,6 @@
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "esp_ota_ops.h"
-#include "esp_image_format.h"
 #include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_attr.h"
@@ -73,8 +72,7 @@ static void set_state(uint8_t state, esp_err_t e)
 static void end_op(uint8_t state, esp_err_t e)
 {
     if (!g_ldr.op) return;   /* no command, nothing to report */
-    nvs_erase_key(s_nvs, LDR_K_OP);
-    g_ldr.op = 0;
+    g_ldr.op = 0;            /* the key stays for the app's report; OK / FAILED ends the command, see decide() */
     set_state(state, e);
 }
 
@@ -103,20 +101,11 @@ void ldr_uploaded(bool fs)
 }
 
 /* ---- start of the app ---- */
-static bool app_verifies(void)
-{
-    const esp_partition_t *p = ldr_app_part();
-    esp_image_metadata_t m;
-    if (!p) return false;
-    const esp_partition_pos_t pos = {.offset = p->address, .size = p->size};
-    return esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &pos, &m) == ESP_OK;
-}
-
 /* does not return when the app starts. force: also without its web FS ("start anyway") */
 static bool boot_app(bool force)
 {
     if (!force && !ldr_fs_ok()) return false;   /* the app has no pages without it */
-    if (!app_verifies() || esp_ota_set_boot_partition(ldr_app_part()) != ESP_OK) return false;
+    if (!ldr_app_ok() || esp_ota_set_boot_partition(ldr_app_part()) != ESP_OK) return false;
     crash_count(0);
     printf("loader: starting the app\n");
     esp_restart();
@@ -145,8 +134,8 @@ static esp_err_t install_url(const struct img *i, bool fs, char *err, int errlen
             snprintf(err, errlen, "file has %ld B, expected %lu", (long)len, (unsigned long)i->size);
             e = ESP_ERR_INVALID_CRC;
         } else {
-            uint32_t size = i->size ? i->size : len > 0 ? (uint32_t)len : 0;
-            e = (fs ? ldr_install_fs : ldr_install)(http_rd, h, size, i->has_sha ? i->sha : NULL, err, errlen);
+            uint32_t size = i->size ? i->size : len > 0 ? (uint32_t)len : 0;   /* 0: refused by ldr_install */
+            e = ldr_install(fs, http_rd, h, size, i->has_sha ? i->sha : NULL, err, errlen);
         }
         esp_http_client_close(h);
         esp_http_client_cleanup(h);
@@ -272,7 +261,7 @@ static void run(enum ldr_src first, bool automatic)
         if (g_ldr.op) set_state(LDR_ST_RUNNING, e);
         if (first == LDR_SRC_CMD && alt >= 0) {
             /* the old app may still be there untouched: go back to it and let it report the failure */
-            if (ldr_fs_ok() && app_verifies()) {
+            if (ldr_fs_ok() && ldr_app_ok()) {
                 end_op(LDR_ST_FAILED, e);
                 boot_app(false);
                 return;
@@ -297,7 +286,8 @@ static cJSON *load_blob(nvs_handle_t h, const char *key)
 
 static enum ldr_do decide(void)
 {
-    struct ldr_in in = {.op = get_u8(LDR_K_OP), .ver = get_u8(LDR_K_VER), .abrt = get_u8(LDR_K_ABRT), .autodone = get_u8(LDR_K_AUTO)};
+    uint8_t state = get_u8(LDR_K_STATE);
+    struct ldr_in in = {.op = state < LDR_ST_OK ? get_u8(LDR_K_OP) : 0, .ver = get_u8(LDR_K_VER), .abrt = get_u8(LDR_K_ABRT), .autodone = get_u8(LDR_K_AUTO)};
     esp_ota_img_states_t st;
     in.crash = reset_was_crash();
     in.aborted = ldr_app_part() && esp_ota_get_state_partition(ldr_app_part(), &st) == ESP_OK && st == ESP_OTA_IMG_ABORTED;
@@ -312,7 +302,7 @@ static enum ldr_do decide(void)
         if (in.abrt) nvs_erase_key(s_nvs, LDR_K_ABRT);
         if (in.autodone && in.op != LDR_OP_RECOVER) nvs_erase_key(s_nvs, LDR_K_AUTO);
     } else if (d == LDR_DO_BOOT_ABORTED) nvs_set_u8(s_nvs, LDR_K_ABRT, in.abrt + 1);
-    if (in.op && get_u8(LDR_K_STATE) == LDR_ST_PENDING) nvs_erase_key(s_nvs, LDR_K_DONE);   /* new command, old bits */
+    if (in.op && state == LDR_ST_PENDING) nvs_erase_key(s_nvs, LDR_K_DONE);   /* new command, old bits */
     nvs_commit(s_nvs);
     return d;
 }
@@ -379,7 +369,7 @@ void app_main(void)
         g_ldr.req = LDR_REQ_NONE;
         if (r || g_ldr.busy) idle = 0;
         if (r == LDR_REQ_BOOT) {   /* explicit "start the app" */
-            if (!app_verifies()) ldr_msg("no bootable app");
+            if (!ldr_app_ok()) ldr_msg("no bootable app");
             else { ldr_msg("cancelled on the loader page"); end_op(LDR_ST_FAILED, ESP_ERR_NOT_FINISHED); boot_app(true); }
         }
         if (r == LDR_REQ_AUTO) boot_or_say();
@@ -392,7 +382,7 @@ void app_main(void)
         if (r == LDR_REQ_RESTART) { vTaskDelay(pdMS_TO_TICKS(500)); esp_restart(); }
         if (d == LDR_DO_WAIT && ++idle > LDR_UPLOAD_WAIT * 2) {   /* nobody came: back to the untouched app */
             idle = 0;
-            if (g_ldr.op && ldr_fs_ok() && app_verifies()) {
+            if (g_ldr.op && ldr_fs_ok() && ldr_app_ok()) {
                 ldr_msg("no file was uploaded");
                 end_op(LDR_ST_FAILED, ESP_ERR_TIMEOUT);
                 boot_app(false);

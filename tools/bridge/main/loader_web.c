@@ -83,7 +83,7 @@ static esp_err_t h_upload(httpd_req_t *r)
     bool fs = httpd_req_get_url_query_str(r, q, sizeof q) == ESP_OK && !strcmp(q, "t=fs");
     if (!ldr_claim()) return reply(r, "409 Conflict", "busy");
     g_ldr.ph = 'w';
-    esp_err_t e = (fs ? ldr_install_fs : ldr_install)(up_rd, r, r->content_len, NULL, err, sizeof err);
+    esp_err_t e = ldr_install(fs, up_rd, r, r->content_len, NULL, err, sizeof err);
     if (e == ESP_OK) ldr_msg(fs ? "web files installed" : "firmware installed");
     else ldr_msg("upload failed: %s", err);
     if (e == ESP_OK) ldr_uploaded(fs);
