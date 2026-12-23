@@ -1474,7 +1474,10 @@ function modalConstructor(type, params) {
 
       _bModalBtn("btn-warning", i18next.t("c.sure"), function () {
         _bModalWait();
-        $.get(apiCmdUrl + api.commands.CMD_BRD_NAME + "&board=" + selectElement.value, () => location.reload());
+        $.get(apiCmdUrl + api.commands.CMD_BRD_NAME + "&board=" + selectElement.value, () => location.reload()).fail((x) => {
+          alert(x.responseText || x.status); // e.g. a pin of that board is taken by the PSRAM
+          location.reload();
+        });
       });
 
       modalAddCancel();

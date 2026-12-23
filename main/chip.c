@@ -4,6 +4,10 @@
 #include "soc/soc_caps.h"
 #include "sdkconfig.h"
 #include "esp_timer.h"
+#if CONFIG_SPIRAM
+#include "esp_psram.h"
+#include "esp_private/esp_gpio_reserve.h"
+#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -76,9 +80,37 @@ bool chip_temperature(float *c)
 #endif
 }
 
+// Pins outside the flash range that carry the PSRAM: ESP32 with PSRAM on GPIO16 (CS; ESP32-D0WDR2 has it inside the package)
+// and GPIO17 (CLK, WROVER modules), ESP32-S3 with octal PSRAM. The PSRAM driver reserves its pins, but also when it finds
+// no PSRAM. Read once at the start (app_main): later other drivers reserve and release pins, too.
+bool chip_psram_pin(int gpio)
+{
+#if CONFIG_SPIRAM
+    static uint64_t mask;
+    static bool known;
+    if (!known)
+    {
+        known = true;
+#if CONFIG_IDF_TARGET_ESP32
+        static const int8_t cand[] = {16, 17};
+#else
+        static const int8_t cand[] = {33, 34, 35, 36, 37};
+#endif
+        for (size_t i = 0; esp_psram_is_initialized() && i < sizeof(cand); i++)
+            if (esp_gpio_is_reserved(1ULL << cand[i]))
+                mask |= 1ULL << cand[i];
+    }
+    return gpio >= 0 && gpio < 64 && (mask >> gpio & 1);
+#else
+    return false;
+#endif
+}
+
 // GPIOs that are not usable for user peripherals (SPI flash / PSRAM)
 static bool gpio_reserved(int n)
 {
+    if (chip_psram_pin(n))
+        return true;
 #if CONFIG_IDF_TARGET_ESP32
     return n >= 6 && n <= 11;
 #elif CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3

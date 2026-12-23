@@ -10,6 +10,7 @@ bool chip_temperature(float *celsius);  // false when the chip has no usable int
 int chip_cpu_load(void);                // 0..100 %, all cores, windowed (>= 1 s) from the FreeRTOS idle-task run time
 const char *chip_idf_info(void);        // "v6.1.1 (ab12cd3)" - IDF tag + IDF commit when known
 const char *chip_gcc_version(void);     // "15.2.0"
+bool chip_psram_pin(int gpio);           // wired to the PSRAM in use: driving it crashes the firmware
 cJSON *chip_info_json(void);            // family, model, features, usable GPIOs (for the web UI)
 
 #endif // CHIP_H

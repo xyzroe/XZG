@@ -11,6 +11,7 @@
 #include "freertos/task.h"
 
 #include "board.h"
+#include "chip.h"
 #include "zb_autodetect.h"
 #include "eth.h"
 #include "utils/logic.h"
@@ -360,12 +361,33 @@ static bool button_ok(const MistConfig *m)
 
 #define MAX_ETH_VARIANTS 16
 
+// A pin of the profile that this chip needs for its PSRAM (chip_psram_pin()), -1 = none
+int board_psram_clash(const ThisConfigStruct *c)
+{
+    const int clk = c->eth.phyType == ETH_PHY_NONE || c->eth.phyType == ETH_PHY_W5500 ? -1
+                    : c->eth.clkMode == ETH_CLOCK_GPIO16_OUT ? 16 : c->eth.clkMode == ETH_CLOCK_GPIO17_OUT ? 17 : -1;
+    const EthConfig *e = &c->eth;
+    const MistConfig *m = &c->mist;
+    const int pins[] = {clk, e->pwrPin, e->mdcPin, e->mdiPin, m->btnPin, m->uartSelPin, m->ledModePin, m->ledPwrPin, m->oneWirePin,
+                        c->uart1.txPin, c->uart1.rxPin, c->uart1.rstPin, c->uart1.bslPin, c->uart1.rtsPin, c->uart1.ctsPin,
+                        c->uart2.txPin, c->uart2.rxPin, c->uart2.rstPin, c->uart2.bslPin, c->uart2.rtsPin, c->uart2.ctsPin};
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++)
+        if (chip_psram_pin(pins[i]))
+            return pins[i];
+    return -1;
+}
+
 // Optional "chip" key of a board entry (default "esp32") must equal the build target, so an S3 build never probes the
-// ESP32 table and the reverse.
+// ESP32 table and the reverse. A board that uses a PSRAM pin of this chip is another board, and its probe would cut the PSRAM off.
 static bool board_chip_ok(const cJSON *b)
 {
     const cJSON *c = cJSON_GetObjectItem(b, "chip");
-    return strcmp(cJSON_IsString(c) ? c->valuestring : "esp32", CONFIG_IDF_TARGET) == 0;
+    if (strcmp(cJSON_IsString(c) ? c->valuestring : "esp32", CONFIG_IDF_TARGET) != 0)
+        return false;
+    ThisConfigStruct t;
+    board_cfg_defaults(&t);
+    board_cfg_from_json(&t, b);
+    return board_psram_clash(&t) < 0;
 }
 
 // A PHY enabled by a probe would keep answering MDIO during the probes that follow and give a false match for another
@@ -750,6 +772,12 @@ const char *board_uart_modes_check(const ThisConfigStruct *cfg)
 const char *board_pins_check(const ThisConfigStruct *c)
 {
     static char err[72];
+    const int ps = board_psram_clash(c);
+    if (ps >= 0)
+    {
+        snprintf(err, sizeof(err), "GPIO %d is used by the PSRAM of this chip", ps);
+        return err;
+    }
     struct { int pin; const char *name; } used[24];
     int n = 0;
 #define USE(p, s) do { if ((p) >= 0) { used[n].pin = (p); used[n++].name = (s); } } while (0)

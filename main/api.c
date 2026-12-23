@@ -1078,7 +1078,15 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             cJSON_Delete(root);
             return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Board not found");
         }
-        board_apply(&hwConfig, b);
+        ThisConfigStruct tmp = hwConfig;
+        board_apply(&tmp, b);
+        const char *clash = board_psram_clash(&tmp) >= 0 ? board_pins_check(&tmp) : NULL;
+        if (clash) // would crash at every start
+        {
+            cJSON_Delete(root);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, clash);
+        }
+        hwConfig = tmp;
         hwConfig.status = HW_USER;
         cJSON_Delete(root);
         saveHwConfig(&hwConfig);

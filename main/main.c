@@ -117,6 +117,7 @@ void app_main(void)
 {
     cJSON_InitHooks(&(cJSON_Hooks){.malloc_fn = json_malloc, .free_fn = free}); // before any other cJSON use
     psram_release_pins();
+    chip_psram_pin(-1); // which pins the PSRAM uses, before other drivers reserve pins
     heapdiag_step("start");
     initNVS();
     ldr_crash_guard(); // an app that keeps crashing goes to the loader
