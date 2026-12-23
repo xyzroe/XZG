@@ -74,6 +74,7 @@ the loader writes `state`, `done`, `err`, `msg`; the app publishes and erases th
 - The app sends op 1 (release), 2 (upload) and 7. It writes a token only with op 2, where the page receives it. With op 1 and 7 nobody
   would know the token, so the recovery page would be locked.
 - `cand_*` = what the loader installed last. The app copies it to `last_*` after 10 minutes of uptime, so `last_*` always works.
+- `crash` = private to the app: crash resets of the running build without 10 minutes of uptime in between (5 = op 7).
 - With `tok` set, every POST to the loader needs the header `X-Ldr-Token: <tok>`. The token stays valid until the app starts again.
 - Release location: `XZG_RELEASE_BASE`, one constant. Local server: `-D XZG_RELEASE_BASE=http://<host>:<port>`.
 
