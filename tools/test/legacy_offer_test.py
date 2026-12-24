@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """legacy_offer.py + legacy_sim.py against a local mock of GitHub (api, release downloads, raw releases branch). No network.
 Optional: LEGACY_REPO=<checkout of xyzroe/XZG> (default ~/xzg_development/XZG) -> checks that legacy_sim still matches the
-legacy sources (origin/main function bodies)."""
+legacy sources (function bodies at LEGACY_REF, default origin/legacy)."""
 import hashlib, http.server, json, os, shutil, subprocess, sys, tempfile, threading
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -140,14 +140,19 @@ finally:
     shutil.rmtree(tmp)
 
 repo = os.environ.get("LEGACY_REPO", os.path.expanduser("~/xzg_development/XZG"))
-if os.path.isdir(os.path.join(repo, ".git")):
+if os.path.exists(os.path.join(repo, ".git")):
+    # legacy Arduino sources live on the "legacy" branch since main became the IDF firmware
+    ref = os.environ.get("LEGACY_REF")
+    if not ref:
+        has = subprocess.run(["git", "rev-parse", "-q", "--verify", "origin/legacy"], cwd=repo, capture_output=True).returncode == 0
+        ref = "origin/legacy" if has else "origin/main"
     for f, sigs in legacy_sim.LEGACY_FUNCS.items():
-        src = subprocess.check_output(["git", "show", "origin/main:" + f], cwd=repo, text=True)
+        src = subprocess.check_output(["git", "show", ref + ":" + f], cwd=repo, text=True)
         for s in sigs:
             assert legacy_sim.legacy_body_sha(src, s) == legacy_sim.LEGACY_SRC_SHA[s], "legacy source changed: %s %s" % (f, s)
         if f == "src/web.cpp":
             assert legacy_sim.FW_UPDATE_RELEASE_MANIFEST_URL in src and legacy_sim.FW_UPDATE_URL_BASE in src
-    print("legacy sources match (%s origin/main)" % repo)
+    print("legacy sources match (%s %s)" % (repo, ref))
 else:
     print("SKIP legacy source check (no %s)" % repo)
 print("OK")
