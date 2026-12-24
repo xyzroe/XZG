@@ -159,6 +159,9 @@ esp_err_t ldr_handoff_arm(const ldr_cmd_t *c, const char **why)
     if (!e && c->url[0]) e = nvs_set_str(h, LDR_K_URL, c->url);
     if (!e && c->size) e = nvs_set_u32(h, LDR_K_SIZE, c->size);
     if (!e && c->has_sha) e = nvs_set_blob(h, LDR_K_SHA, c->sha, 32);
+    if (!e && c->fsurl[0]) e = nvs_set_str(h, LDR_K_FS_URL, c->fsurl);
+    if (!e && c->fssize) e = nvs_set_u32(h, LDR_K_FS_SIZE, c->fssize);
+    if (!e && c->has_fssha) e = nvs_set_blob(h, LDR_K_FS_SHA, c->fssha, 32);
     if (!e && c->tok[0]) e = nvs_set_str(h, LDR_K_TOKEN, c->tok);
     if (!e) e = nvs_set_blob(h, LDR_K_FROM, esp_app_get_description()->app_elf_sha256, LDR_FROM_LEN);
     if (!e) e = nvs_set_u32(h, LDR_K_SEQ, c->seq);

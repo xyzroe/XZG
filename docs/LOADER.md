@@ -28,7 +28,7 @@ A command is finished when `state` is OK or FAILED; the keys stay until the app 
 The loader marks a command as taken (`state` RUNNING) at its first start. If it starts again with the same command (reset, power cycle, USB
 flash):
 
-| `app0` and web files | op 1-4 | op 6 (bridge) | op 7 (crash loop) |
+| `app0` and web files | op 1-4 | op 6 (bridge, app release install) | op 7 (crash loop) |
 |---|---|---|---|
 | complete | command dropped, app starts, reports `failed`: "the loader was restarted, command dropped" | goes on, without the parts in `done` | goes on |
 | not complete (cut upload or download) | goes on | goes on | goes on |

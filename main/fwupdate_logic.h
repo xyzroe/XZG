@@ -128,3 +128,11 @@ static inline uint32_t fwul_backoff_s(unsigned fails)
 }
 
 #endif
+
+// Loader command for a release install. Op 6 (app + web FS in one loader run, as after the bridge) when the installed
+// loader speaks protocol 2 (lproto 0 = unknown: it never reported, keep to op 1), the release has a web FS file and that
+// differs from the running one. Otherwise op 1: the new app updates the web FS itself (fsStale -> job_fs).
+static inline uint8_t fwul_install_op(uint8_t lproto, bool fs_asset, bool fs_differs)
+{
+    return lproto >= 2 && fs_asset && fs_differs ? 6 : 1;
+}

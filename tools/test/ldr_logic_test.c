@@ -8,7 +8,12 @@ int main(void)
     ldr_cmd_t c = {.op = LDR_OP_APP_URL, .url = "https://github.com/x/y/releases/download/v1/a.bin", .size = 1234};
     assert(ldr_cmd_check(&c) == NULL);
     c.op = 0; assert(ldr_cmd_check(&c));
-    c.op = LDR_OP_APP_FS_URL; assert(ldr_cmd_check(&c));   // the bridge writes these two itself
+    c.op = LDR_OP_APP_FS_URL; assert(ldr_cmd_check(&c));   // op 6 needs the web FS URL too
+    strcpy(c.fsurl, "https://github.com/x/y/releases/download/v1/fs.bin"); assert(ldr_cmd_check(&c) == NULL);
+    strcpy(c.fsurl, "ftp://x"); assert(ldr_cmd_check(&c));
+    strcpy(c.fsurl, "https://a/b c"); assert(ldr_cmd_check(&c));
+    strcpy(c.fsurl, "https://a/fs.bin"); c.op = LDR_OP_APP_URL; assert(ldr_cmd_check(&c));   // fs url only with op 6
+    c.fsurl[0] = 0; assert(ldr_cmd_check(&c) == NULL);
     c.op = LDR_OP_CERTS_URL; assert(ldr_cmd_check(&c));
     c.op = LDR_OP_FS_URL; strcpy(c.url, "ftp://x"); assert(ldr_cmd_check(&c));
     strcpy(c.url, "http://a b"); assert(ldr_cmd_check(&c));

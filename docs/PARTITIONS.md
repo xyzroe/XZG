@@ -106,7 +106,8 @@ quad/no-PSRAM and work on octal boards. (5) Updates keep the variant (`XZG_VARIA
 Keys and values: `main/ldr_proto.h`. The app or the bridge writes the command (`op` last) and starts the factory partition;
 the loader writes `state`, `done`, `err`, `msg`; the app publishes and erases them at its next start.
 - New in protocol 2: op 6 (app + web FS in one command), op 7 (recovery after a crash loop), `tok`, `done`, `cand_*`.
-- The app sends op 1 (release), 2 (upload) and 7. It writes a token only with op 2, where the page receives it. With op 1 and 7 nobody
+- The app sends op 6 (release with web files that differ from the running ones, loader `lproto` >= 2), op 1 (release otherwise),
+  2 (upload) and 7. It writes a token only with op 2, where the page receives it. With op 1 and 7 nobody
   would know the token, so the recovery page would be locked.
 - A command counts for **one start** of the loader ([LOADER.md](LOADER.md), "One start per command"). `from` = start of the ELF SHA-256 of the app
   that wrote the command; another valid app in `app0` makes the command void.

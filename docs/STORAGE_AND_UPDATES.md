@@ -85,16 +85,22 @@ The app cannot overwrite itself. It only *hands over*; the loader downloads, che
 | Step | Who | What |
 |---|---|---|
 | 1 Check | app | manual (web / MQTT / `cmd=21`) or automatic (`updAutoCheck`: ~2 min after the network is up, then every 24 h). Fetches `<base>/latest/download/manifest.json`, takes its own variant entry |
-| 2 Handover | app | checks that the file exists with the announced size, stores the tag (`fwu/tag`), writes the loader command op 1 (url, size, SHA-256; `op` last), selects the factory slot, restarts |
-| 3 Install | loader | downloads into `app0`, checks size, SHA-256 and image (chip, project). The head of the image is written **last**, so a cut or a wrong hash leaves nothing that starts. Starts the app with state NEW |
+| 2 Handover | app | checks that the file exists with the announced size, stores the tag (`fwu/tag`), writes the loader command (`op` last), selects the factory slot, restarts. **Op 6** (app url/size/SHA-256 + web FS `fsurl`/`fssize`/`fssha`) when the installed loader reported protocol >= 2 (`ldr/lproto`), the release has a web FS file that exists with its size, and its `rev` differs from the running web files (or they are incomplete). Otherwise **op 1** (app only) |
+| 3 Install | loader | downloads into `app0`, checks size, SHA-256 and image (chip, project). The head of the image is written **last**, so a cut or a wrong hash leaves nothing that starts. With op 6 it then writes the web FS (page: "firmware (1/2)", "web files (2/2)"); `done` bits let a retry skip the finished part. Starts the app with state NEW: one restart less, no second download by the app |
 | 4 Report | app | reads the loader result, shows it (`GET /api?action=1&param=update`: `error`), erases it |
 | 5 Confirm | app | valid after 30 s; last good release after 10 min |
 
 - **Previous version is gone** after the write (one slot). What replaces a rollback: the loader's retries, the last
   good release, and the page (upload).
-- **Web files**: the app updates them itself when they are stale (download + hash first, then erase, write, verify; at
-  most 3 attempts per FS revision). Op 6 makes the loader install app + web files together: after the migration bridge
-  and in recovery, when no usable web file system may exist.
+- **Web files**: a release install sends them with the app (op 6, see 2). The app still updates them itself when they are
+  stale (download + hash first, then erase, write, verify; at most 3 attempts per FS revision). That fallback covers: a
+  loader that never reported its protocol (`lproto` 0) or an older one, a release without (or with a missing) web FS file,
+  a manual app upload, a USB flash of the app only, and a web FS the loader could not write.
+- **Op 6 failures**: the FS download fails before the erase (no network, 404): the loader retries (3x, backoff), then the
+  manifest of the same release; if the new app and the old web files are both valid it reports FAILED and starts the app,
+  which sees `fsStale` and fetches the web files itself. A reset during the FS write: the loader starts again, the
+  command is still running (op 6 is never dropped as "intact"), `done` = app, so only the web FS is written again.
+  Without working web files the loader does not start the app; it keeps trying, then shows its page (as for op 1).
 - **One-time token**: when the app starts the handover for a manual upload (op 2, `POST /app/boot?label=loader` with the header `X-Confirm: loader`), it
   writes `tok`. Every POST to the loader then needs `X-Ldr-Token`; the page gets it from the answer. The token is
   dropped by a power cycle, so a lost page never locks the owner out. With op 1 and 7 there is no token (nobody would know it).

@@ -75,6 +75,8 @@ static fwu_status_t s_st;
 static job_t s_job;
 static char s_want_tag[40]; // release to check on the next JOB_CHECK, "" = latest
 static fwum_asset_t s_app; // app asset of the available release
+static fwum_asset_t s_fs;  // its web FS (size 0 = none)
+static char s_fs_rel[48];  // fsRev of that web FS
 static uint32_t s_app_ts;  // and its commit time
 static fwum_asset_t s_own; // app asset of the release that is this build, until it is stored as last good
 static char s_fs_cur[48];
@@ -597,6 +599,8 @@ static void job_check(fwum_t *m)
         strlcpy(s_st.url, m->url, sizeof(s_st.url));
         strlcpy(s_st.notes, m->notes, sizeof(s_st.notes));
         s_app = m->app;
+        s_fs = m->fs;
+        strlcpy(s_fs_rel, m->fsRev, sizeof(s_fs_rel));
         s_app_ts = m->ts;
         bool avail = s_st.available;
         unlock();
@@ -634,21 +638,45 @@ static res_t probe(const char *url, const fwum_asset_t *a, char *err, size_t err
 // The caller (fwu_install) holds the OTA lock and has set the state
 static void job_install(void)
 {
-    char err[80] = "", tag[40];
-    fwum_asset_t a;
-    ldr_cmd_t c = {.op = LDR_OP_APP_URL, .has_sha = true};
+    char err[80] = "", tag[40], fsrel[48];
+    fwum_asset_t a, fs;
+    static ldr_cmd_t c; // two URLs: keep it off the worker stack
+    memset(&c, 0, sizeof(c));
+    c.op = LDR_OP_APP_URL;
+    c.has_sha = true;
     notify();
     lock();
     strlcpy(tag, s_st.tag, sizeof(tag));
     a = s_app;
+    fs = s_fs;
+    strlcpy(fsrel, s_fs_rel, sizeof(fsrel));
     c.seq = s_app_ts;
     unlock();
-    ESP_LOGW(TAG, "install %s", tag);
     release_url(c.url, sizeof(c.url), tag, a.file);
     c.size = a.size;
     memcpy(c.sha, a.sha, sizeof(c.sha));
+    bool fs_differs = strcmp(fsrel, s_fs_cur) != 0 || ota_fs_incomplete();
+    if (fwul_install_op(ldr_proto(), fs.size && fs.file[0], fs_differs) == LDR_OP_APP_FS_URL)
+    {
+        char ferr[80];
+        release_url(c.fsurl, sizeof(c.fsurl), tag, fs.file);
+        // without the file the loader would end in recovery: then the app updates its web FS itself as before
+        if (probe(c.fsurl, &fs, ferr, sizeof(ferr)) == RES_OK)
+        {
+            c.op = LDR_OP_APP_FS_URL;
+            c.fssize = fs.size;
+            memcpy(c.fssha, fs.sha, sizeof(c.fssha));
+            c.has_fssha = true;
+        }
+        else
+        {
+            ESP_LOGW(TAG, "web FS of %s: %s, the app will update it itself", tag, ferr);
+            c.fsurl[0] = '\0';
+        }
+    }
+    ESP_LOGW(TAG, "install %s (loader op %u%s)", tag, c.op, c.op == LDR_OP_APP_FS_URL ? ": app + web FS" : "");
     const char *why = NULL;
-    if (strncmp(c.url, "https://", 8) == 0 && !ldr_has_roots())
+    if ((strncmp(c.url, "https://", 8) == 0 || strncmp(c.fsurl, "https://", 8) == 0) && !ldr_has_roots())
     {
         strlcpy(err, "the loader has no TLS roots (certs partition)", sizeof(err));
     }
