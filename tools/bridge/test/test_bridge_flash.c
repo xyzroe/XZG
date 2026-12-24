@@ -14,7 +14,7 @@
 #define SEC 4096u
 static const fp_src_t *S = &FP_SRCS[0];   /* old table under test */
 #define JOURNAL S->journal
-int TIMERG0, TIMERG1;
+int TIMERG0, TIMERG1, sim_cores = 2;
 
 /* ---------------- chip ---------------- */
 static uint8_t F[16 << 20], F0[16 << 20];
@@ -533,6 +533,47 @@ static void write_fails(void)
     printf("  failed writes: retried, old content restored, reported: ok\n");
 }
 
+/* ESP32-SOLO-1: refused before the first write, on a fresh start and wherever an earlier bridge without the check was interrupted */
+static void single_core(void)
+{
+    static uint8_t snap[sizeof F]; struct kv ns[40];
+    char err[100];
+    int fresh = 0, past = 0;
+    for (int mb = 4; mb <= 16; mb *= 2) for (int s = 0; s < 2; s++) for (long at = 0; at < 1100; at += at < 12 ? 1 : 29) {
+        snprintf(desc, sizeof desc, "single core, %d MB, app%d, cut after %ld", mb, s, at);
+        want_mb = mb; real_size = id_size = mb << 20;
+        device(s ? S->app1 : FP_APP0);
+        enum who w;
+        for (long left = at; (w = boot()) == BRIDGE && left > 0;) {
+            ops = 0; cut_at = left - 1; cache_off = in_fin = 0;
+            int j = setjmp(power);
+            if (!j) run_bridge();
+            cache_off = in_fin = 0; left = j == J_CUT ? 0 : left - ops;
+        }
+        if (w != BRIDGE) continue;           /* finished, or cut in the fatal window */
+        memcpy(snap, F, sizeof F); memcpy(ns, N, sizeof N); memset(hns, 0, sizeof hns);
+        int lpg = legacy_erased;
+        sim_cores = 1; ops = 0; cut_at = -1; cur = NULL;
+        CHECK(br_core_start(&C) == ESP_OK && C.single_core && C.next == FP_DO_REFUSE);
+        if (C.past) past++; else { fresh++; past_whole = 0; legacy_whole(); }
+        CHECK(at || !C.past);
+        int i = mb == 4 ? 0 : mb == 8 ? 1 : 2;
+        br_core_plan(&C, &rel);
+        CHECK(br_core_prechecked(&C) != ESP_OK && br_core_commit(&C) != ESP_OK && br_core_selfcopy(&C) != ESP_OK && br_core_retry(&C) != ESP_OK);
+        CHECK(br_core_stage(&C, &rel, URL_APP, URL_FS, get, NULL, err, sizeof err) != ESP_OK && strstr(err, "single-core"));
+        CHECK(br_core_finish(&C, tblT[i], newbl[i], sizeof newbl[i]) == FW_FIN_REFUSED);
+        const struct fp_jrec r = {.slot = C.slot, .flash_mb = mb};
+        CHECK(fw_finish(&XZG_LAYOUTS[i], &r, tblT[i], newbl[i], sizeof newbl[i]) == FW_FIN_REFUSED);
+        br_core_loader_blind();
+        CHECK(!ops && !memcmp(snap, F, sizeof F) && !memcmp(ns, N, sizeof N) && lpg == legacy_erased);
+        sim_cores = 2;                       /* the same state on a dual-core chip goes on to the end */
+        CHECK(br_core_start(&C) == ESP_OK && !C.single_core && C.next != FP_DO_REFUSE);
+        CHECK(play(NULL, 0) >= 0);
+    }
+    CHECK(fresh > 6 && past > 6);
+    printf("  single-core chip: refused without a write, %d times before and %d times after the point of no return: ok\n", fresh, past);
+}
+
 static void refuse(void)
 {
     snprintf(desc, sizeof desc, "refuse");
@@ -620,6 +661,7 @@ int main(void)
     loader_refused();
     reflashed();
     write_fails();
+    single_core();
     refuse();
     /* the images we really embed */
     for (int i = 0; i < 3; i++) {

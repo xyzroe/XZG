@@ -32,6 +32,13 @@ static const fp_src_t *s_src = &FP_SRCS[0];
 
 const fp_src_t *fw_src(void) { return s_src; }
 
+bool fw_dual_core(void)
+{
+    esp_chip_info_t ci;
+    esp_chip_info(&ci);
+    return ci.cores >= 2;
+}
+
 static esp_err_t write_verify(uint32_t addr, const uint8_t *data, size_t len)
 {
     esp_err_t e = esp_flash_write(NULL, data, addr, len);
@@ -500,6 +507,7 @@ int fw_boot_diff(const uint8_t *bl, size_t len, uint32_t *crc)
 enum fw_fin fw_finish(const xzg_layout_t *lay, const struct fp_jrec *rec, const uint8_t *new_table, const uint8_t *bl, size_t bl_len)
 {
     const xzg_layout_t *tl = NULL;
+    if (!fw_dual_core()) return FW_FIN_REFUSED;
     if (fw_bootloader_check(bl, bl_len, lay->flash_mb) != ESP_OK) return FW_FIN_REFUSED;
     if (fw_table_check(new_table, &tl, NULL) != FP_TABLE_TARGET || tl->flash_mb != lay->flash_mb) return FW_FIN_REFUSED;
     /* everything the finisher needs is prepared here, in task context */

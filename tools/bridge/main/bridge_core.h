@@ -17,6 +17,8 @@ struct br_core {
     struct fp_jrec j;              /* last journal record */
     struct fp_plan plan;
     bool refused;                  /* loader and everything else verified, but the bootloader came back here BR_FIN_MAX times */
+    bool single_core;              /* the new firmware cannot run here: next is always REFUSE and every function that writes fails */
+    bool past;                     /* with single_core: the old firmware is gone already */
 };
 
 #define BR_FIN_MAX 3

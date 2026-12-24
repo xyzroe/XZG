@@ -29,6 +29,11 @@ firmware has **no migration code**; it just reads `storage/*` like on a fresh in
   `storage/network-config` and `storage/hw-config`.
 - The erase can be repeated (nothing left = no-op). A failure is logged, leftovers are harmless.
 - Dry run (`CONFIG_BRIDGE_DRY_RUN`): no marker, no erase.
+- Single-core chip (ESP32-SOLO-1, ESP32-S0WD): refused before the first write. Loader and app are dual-core builds and stop at the start on such a
+  chip, but release 20240914 is a single-core build and is offered the bridge as well. `fw_dual_core()` reads the eFuse (`esp_chip_info`), which is
+  right in the single-core build of the bridge too. The settings are only read (for the network), the page says why, and *Back to the old firmware*
+  or 5 minutes start the old firmware again. The same check is in `br_core_start()` (so on every restart, also where an earlier bridge was
+  interrupted), in every function of `bridge_core.c` that writes, and in `fw_finish()`.
 
 ## Tests
 Host tests (fake kv ops): erase touches only existing namespaces and never `storage`, no blob from
@@ -94,7 +99,8 @@ Now (`main/recovery.c`, pure `br_rec_decide`, host test `test/test_recovery.c`),
   was exercised against an existing legacy release URL and the plain-http LAN manifest server).
 - Ethernet-less / Wi-Fi-only boards, and boards other than the Olizig (the imported pins come from `/configHw.json` or NVS `hw-config`).
 - A legacy device that had `autoIns` or Wi-Fi-only settings; the Olizig test unit had default network, no MQTT.
-- Flash with a different size than 4 MB, ESP32-Solo, secure boot / flash encryption (the bridge checks the chip and table and refuses otherwise).
+- Flash with a different size than 4 MB, secure boot / flash encryption (the bridge checks the chip and table and refuses otherwise).
+- A real ESP32-SOLO-1. The bridge refuses a single-core chip since 2026-12-24 (see "Guards"); before that this list said so, but nothing checked it.
 
 ### Round 2 (bridge 1ecdef8: Multi_N candidates, tempOffset sign, role Z-Stack), short runs on both boards, legacy 20240914 and 20261115
 | Board | Result |

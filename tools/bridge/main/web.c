@@ -45,15 +45,15 @@ static void js_str(httpd_req_t *r, const char *key, const char *s)
 /* "bridge" tells the page that it does not talk to the loader or a firmware, which use the same address later */
 static esp_err_t h_status(httpd_req_t *r)
 {
-    char b[420], ip[48];
+    char b[440], ip[48];
     net_describe(ip, sizeof ip);
     httpd_resp_set_type(r, "application/json");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     snprintf(b, sizeof b, "{\"bridge\":1,\"st\":%d,\"at\":%d,\"dry\":%d,\"cd\":%d,\"cdt\":%d,\"can\":%d,\"cancel\":%d,\"retry\":%d,\"legacy\":%d,\"err\":%d,"
-             "\"done\":%lu,\"total\":%lu,\"flash\":%u,\"layout\":%u,\"slot\":%lu,\"size\":%lu,\"ldr\":%lu,\"copy\":%d,\"files\":%d,\"diff\":%d,\"nvs\":%d",
+             "\"done\":%lu,\"total\":%lu,\"flash\":%u,\"layout\":%u,\"slot\":%lu,\"size\":%lu,\"ldr\":%lu,\"copy\":%d,\"files\":%d,\"diff\":%d,\"nvs\":%d,\"solo\":%d",
              g_br.st, g_br.at, g_br.dry, g_br.countdown, CONFIG_BRIDGE_COUNTDOWN_S, g_br.st <= BR_COUNTDOWN && g_br.legacy_ok, g_br.cancel, g_br.can_retry, g_br.legacy_ok, g_br.err,
              (unsigned long)g_fetch_done, (unsigned long)g_fetch_total, g_br.facts.flash_mb, g_br.facts.layout_mb, (unsigned long)g_br.facts.slot,
-             (unsigned long)g_br.facts.size, (unsigned long)g_br.facts.loader, g_br.facts.copy, g_br.facts.files, g_br.facts.diff, g_br.facts.nvs);
+             (unsigned long)g_br.facts.size, (unsigned long)g_br.facts.loader, g_br.facts.copy, g_br.facts.files, g_br.facts.diff, g_br.facts.nvs, g_br.solo);
     httpd_resp_sendstr_chunk(r, b);
     js_str(r, "net", ip);
     js_str(r, "phy", net_phy());

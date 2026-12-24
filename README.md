@@ -109,6 +109,7 @@ Per-board details (button, LEDs, Network/USB switch, Ethernet): [wiki](https://x
 
 A device with the old Arduino XZG cannot take the new firmware as a normal OTA (other app format and partition table). The **migration bridge** (ESP32) does it over the network: upload it through the update page of the old firmware, it moves the settings, installs the loader, and the loader installs the new firmware.
 
+- **Single-core ESP32 (ESP32-SOLO-1) is not supported** by the new firmware. The bridge refuses such a chip before it writes anything and starts the old firmware again.
 - Guide: [docs/MIGRATION_FROM_LEGACY_XZG.md](docs/MIGRATION_FROM_LEGACY_XZG.md)
 - Wiki: [xzg.xyzroe.cc](https://xzg.xyzroe.cc)
 - Old code: [`legacy` branch](https://github.com/xyzroe/XZG/tree/legacy)
