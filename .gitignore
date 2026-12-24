@@ -1,22 +1,13 @@
-**/.DS_Store
-.pio
-.vscode
-commit*
-test.html
-gzipped
-webh
-*.code-workspace
-logs
-todo*
-!lib
-!platformio.ini
-**/__pycache__
-tools/.no_web_update*
+build/*
+build-*/
+sdkconfig
+sdkconfig.old
+fs_data/*
+bin/*
+managed_components/*
 managed_components
-old?
-data/*
-/tools/webfilesbuilder/.npm_install_marker*
-# Tasmota/pioarduino hybrid compile artifacts
-.dummy/
-/build/
-sdkconfig.*
+.openclaw/
+__pycache__/
+
+# screenshots for documentation: kept next to the repo, not tracked (curated ones go to docs/)
+/screens/

@@ -1,0 +1,68 @@
+# Go-live switch for LEGACY (Arduino) XZG devices: releases:latest/xzg.json -> <tag> (they then offer XZG_<tag>.ota.bin = the
+# migration bridge). Manual only. tools/release/legacy_offer.py verifies the published release first (Latest, manifest, alias sha256 ==
+# bridge, no XZG_<tag>.fs.bin) and replays the legacy update logic (tools/release/legacy_sim.py). dry_run=true (default) only
+# prints the diff. mode=restore writes the pre-switch content (legacy 20261115) back = rollback.
+# Follow-up (not implemented): call the same script from release.yml for every stable tag once the first switch is proven.
+name: legacy_offer
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag YYYYMMDD[.n] to offer (ignored for restore)"
+        required: false
+      mode:
+        description: "offer | restore"
+        type: choice
+        options: [offer, restore]
+        default: offer
+      dry_run:
+        description: "only print the diff"
+        type: boolean
+        default: true
+      author_name:
+        description: "commit author (empty = vars.RELEASE_AUTHOR_NAME or xyzroe)"
+        required: false
+      author_email:
+        description: "commit e-mail (empty = vars.RELEASE_AUTHOR_EMAIL or i@xyzroe.cc)"
+        required: false
+
+concurrency:
+  group: legacy-offer
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  offer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: releases
+          path: rel
+      - name: Verify and write latest/xzg.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          MODE: ${{ inputs.mode }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          ARGS=(--repo "$GITHUB_REPOSITORY" --releases-dir rel --mode "$MODE")
+          [ "$MODE" = offer ] && ARGS+=(--tag "$TAG")
+          [ "$DRY" = true ] && ARGS+=(--dry-run)
+          python3 tools/release/legacy_offer.py "${ARGS[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit and push to releases
+        if: ${{ !inputs.dry_run }}
+        env:
+          NAME: ${{ inputs.author_name || vars.RELEASE_AUTHOR_NAME || 'xyzroe' }}
+          EMAIL: ${{ inputs.author_email || vars.RELEASE_AUTHOR_EMAIL || 'i@xyzroe.cc' }}
+          MODE: ${{ inputs.mode }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          cd rel
+          git diff --quiet -- latest/xzg.json && { echo "latest/xzg.json unchanged"; exit 0; }
+          git -c user.name="$NAME" -c user.email="$EMAIL" commit -m "legacy: latest/xzg.json -> $([ "$MODE" = restore ] && echo "20261115 (restore)" || echo "$TAG")" -- latest/xzg.json
+          git log -1 --format='%an <%ae> | %cn <%ce>'
+          git push origin HEAD:releases

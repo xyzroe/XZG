@@ -1,0 +1,30 @@
+## IDF Component Manager Manifest File
+dependencies:
+  ## Required IDF version
+  idf:
+    version: ">=6.1.0"
+  ## Required components
+  joltwallet/littlefs: "^1.23.1"
+  espressif/zlib: "^1.4.0"
+
+  xyzroe/xzg_btproxy_esphome:
+    git: https://github.com/xyzroe/xzg_btproxy_esphome.git
+    version: v0.1.1
+  xyzroe/xzg_zigbee_coordinator:
+    git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
+    version: v0.7.2
+  espressif/mqtt: "^1.1.0"
+  espressif/cjson: "^1.7.19"
+  espressif/lan87xx: "^1.1.0"
+  espressif/ip101: "^1.0.0"
+  espressif/rtl8201: "^1.0.0"
+  espressif/dp83848: "^1.0.0"
+  espressif/ksz80xx: "^1.0.0"
+  espressif/w5500:
+    version: "^1.0.0"
+    rules: # SPI Ethernet only on chips without internal EMAC (ESP32-S3)
+      - if: "target in [esp32s3]"
+  espressif/mdns: "*"
+  espressif/ds18b20: "*"
+  espressif/onewire_bus: "*"
+  fugo101/wireguard_lwip: "^2.0.1"

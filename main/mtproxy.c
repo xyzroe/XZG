@@ -1,0 +1,146 @@
+#include "access.h"
+#include "mtproxy.h"
+#include "mtbridge.h"
+#include "config.h"
+#include "cJSON.h"
+#include "esp_timer.h"
+
+extern SysVarsStruct vars;
+extern ThisConfigStruct hwConfig;
+
+#include "esp_http_client.h"
+#include "esp_http_server.h"
+#include "esp_log.h"
+
+#include <string.h>
+
+#define TAG "mtproxy"
+#define PROXY_BUF 4096
+
+// Must be a DNS name that serves the XZG-MT UI over PLAIN HTTP (no TLS redirect).
+// Example: mt-http.xyzroe.cc -> Cloudflare proxied CNAME to xyzroe.github.io,
+// SSL mode Full, no Always-Use-HTTPS rule for that hostname.
+#define MT_HOST "mt.xyzroe.cc" // GitHub Pages with Enforce-HTTPS OFF (serves plain http)
+
+// "/mt" itself is the gateway UI page (iframe of /mt/index.html); only "/mt/*" is proxied.
+// GET /mt/<path> -> http://MT_HOST/<path> streamed back to the client.
+// Nothing is stored on the device; the browser stays on plain http.
+static esp_err_t mt_get_handler(httpd_req_t *req)
+{
+    const char *uri = req->uri + 3; // skip "/mt"
+    if (uri[0] == 0 || (uri[0] == '/' && uri[1] == 0))
+    {
+        // keep the browser path at /mt/index.html so relative asset URLs (css/, js/)
+        // resolve under /mt/ and hit this proxy instead of the device filesystem
+        httpd_resp_set_status(req, "302 Found");
+        httpd_resp_set_hdr(req, "Location", "/mt/index.html");
+        return httpd_resp_sendstr(req, "");
+    }
+
+    esp_http_client_config_t cfg = {
+        .host = MT_HOST,
+        .port = 80,
+        .path = uri,
+        .method = HTTP_METHOD_GET,
+        .transport_type = HTTP_TRANSPORT_OVER_TCP,
+        .buffer_size = PROXY_BUF,
+        .timeout_ms = 15000,
+    };
+    esp_http_client_handle_t hc = esp_http_client_init(&cfg);
+    if (!hc)
+    {
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "proxy init failed");
+    }
+    esp_err_t err = esp_http_client_open(hc, 0);
+    int status = err == ESP_OK ? esp_http_client_fetch_headers(hc) : -1;
+    if (err != ESP_OK || status <= 0)
+    {
+        ESP_LOGE(TAG, "upstream failed: %s (status=%d)", esp_err_to_name(err), status);
+        esp_http_client_cleanup(hc);
+        httpd_resp_set_status(req, "502 Bad Gateway");
+        httpd_resp_set_type(req, HTTPD_TYPE_TEXT);
+        return httpd_resp_sendstr(req, "upstream unreachable");
+    }
+
+    char ctype[48] = "application/octet-stream";
+    char *ct_val = NULL;
+    if (esp_http_client_get_header(hc, "Content-Type", &ct_val) == ESP_OK && ct_val)
+    {
+        strlcpy(ctype, ct_val, sizeof(ctype));
+    }
+    if (strcmp(ctype, "application/octet-stream") == 0)
+    {
+        // upstream did not tell us the type; derive it from the path extension
+        static const struct { const char *ext, *type; } map[] = {
+            {".html", "text/html"}, {".htm", "text/html"}, {".js", "text/javascript"}, {".css", "text/css"},
+            {".svg", "image/svg+xml"}, {".png", "image/png"}, {".ico", "image/x-icon"}, {".json", "application/json"}};
+        const char *ext = strrchr(uri, '.');
+        for (size_t i = 0; ext && i < sizeof(map) / sizeof(map[0]); i++)
+        {
+            if (strcasecmp(ext, map[i].ext) == 0)
+            {
+                strlcpy(ctype, map[i].type, sizeof(ctype));
+                break;
+            }
+        }
+    }
+    httpd_resp_set_status(req, (status == 404) ? "404 Not Found" : "200 OK");
+    httpd_resp_set_type(req, ctype);
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+
+    char *buf = malloc(PROXY_BUF);
+    if (!buf)
+    {
+        esp_http_client_cleanup(hc);
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "oom");
+    }
+    int read_len;
+    esp_err_t send_err = ESP_OK;
+    while ((read_len = esp_http_client_read(hc, buf, PROXY_BUF)) > 0 && send_err == ESP_OK)
+    {
+        send_err = httpd_resp_send_chunk(req, buf, read_len);
+    }
+    if (send_err == ESP_OK)
+    {
+        httpd_resp_send_chunk(req, NULL, 0);
+    }
+    free(buf);
+    esp_http_client_cleanup(hc);
+    return send_err;
+}
+
+// GET /mdns?types=serial -> same device list as the bridge API on :8765
+static esp_err_t mdns_handler(httpd_req_t *req)
+{
+    char *str = mtbridge_mdns_json();
+    if (!str)
+    {
+        return httpd_resp_send_500(req);
+    }
+    httpd_resp_set_type(req, "application/json");
+    esp_err_t ret = httpd_resp_sendstr(req, str);
+    free(str);
+    return ret;
+}
+
+
+// GET /gl -> exported GPIO/LED control lists (XZG-MT format); empty for now
+static esp_err_t gl_handler(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, "{\"gpio\":[],\"leds\":[]}");
+}
+
+static const httpd_uri_t mdns_uri = {.uri = "/mdns", .method = HTTP_GET, .handler = mdns_handler};
+static const httpd_uri_t gl_uri = {.uri = "/gl", .method = HTTP_GET, .handler = gl_handler};
+static const httpd_uri_t mt_get_uri = {.uri = "/mt/*", .method = HTTP_GET, .handler = mt_get_handler};
+
+esp_err_t mtproxy_register(httpd_handle_t server)
+{
+    if (access_register(server, &mdns_uri) != ESP_OK ||
+        access_register(server, &gl_uri) != ESP_OK)
+    {
+        return ESP_FAIL;
+    }
+    return access_register(server, &mt_get_uri);
+}

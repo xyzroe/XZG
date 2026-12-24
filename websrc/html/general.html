@@ -1,0 +1,141 @@
+<div id="main">
+    <form class="saveParams" method="POST" action="saveParams">
+        <div class="row masonry">
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#cpu" /></svg><span data-i18n="p.ge.dev"></span></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="deviceId" data-i18n="p.ge.host.n"></label>
+                            <input class="form-control" id="deviceId" name="deviceId" minlength="3" maxlength="50"
+                                pattern="^[a-zA-Z0-9]+([\-]?[a-zA-Z0-9]+)*$"
+                                data-i18n="p.ge.host.ph[placeholder];p.ge.host.tt[title]" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="timeZoneId" data-i18n="p.ge.ntp.zone"></label>
+                            <select id="timeZoneId" class="form-select" name="timeZoneName"></select>
+                        </div>
+                        <input type="hidden" name="mtBridgeForm" value="1">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" id="mtBridge" type="checkbox" role="switch" name="mtBridge">
+                            <label class="form-check-label" for="mtBridge" data-i18n="p.ge.mtb"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#cloud-download" /></svg><span data-i18n="p.ge.upd"></span></div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" id="updAutoCheck" type="checkbox" role="switch" name="updAutoCheck">
+                            <label class="form-check-label" for="updAutoCheck" data-i18n="p.ge.fu.ac"></label>
+                        </div>
+                        <div class="mb-3">
+                            <label for="updHour" data-i18n="p.ge.u.h"></label>
+                            <input type="time" class="form-control" id="updHour" name="updHour" data-dep="#updAutoCheck">
+                        </div>
+                        <div class="mb-3">
+                            <label for="updDays" data-i18n="p.ge.u.d.tt"></label>
+                            <select id="updDays" class="form-select" name="updDays" data-dep="#updAutoCheck">
+                                <option value="*" data-i18n="p.ge.u.d.ev"></option>
+                                <option value="1" data-i18n="p.ge.u.d.mn"></option>
+                                <option value="2" data-i18n="p.ge.u.d.tu"></option>
+                                <option value="3" data-i18n="p.ge.u.d.wd"></option>
+                                <option value="4" data-i18n="p.ge.u.d.th"></option>
+                                <option value="5" data-i18n="p.ge.u.d.fr"></option>
+                                <option value="6" data-i18n="p.ge.u.d.sa"></option>
+                                <option value="7" data-i18n="p.ge.u.d.su"></option>
+                            </select>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" id="autoIns" type="checkbox" role="switch" name="autoIns" data-dep="#updAutoCheck">
+                            <label class="form-check-label" for="autoIns" data-i18n="p.ge.u.ai"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4" id="ledsCard" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#lightbulb" /></svg><span data-i18n="p.ge.led.desc"></span></div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-sm-12 col-md-6 mb-3">
+                                <div class="row"><span data-i18n="p.ge.led.dis"></span>
+                                    <div class="form-check pt-2 two_cols_checkbox"><input class="form-check-input"
+                                            id="disableLedPwr" type="checkbox" name="disableLedPwr"> <label
+                                            class="form-check-label" for="disableLedPwr"
+                                            data-i18n="p.ge.led.pwr"></label> <label><a href=""
+                                                onclick="identifyLed(event, this, 0);" data-bs-toggle="tooltip"
+                                                data-i18n="p.ge.led.idp[title]"
+                                                class="text-decoration-none mx-2">💡
+                                            </a><em><span class="blinking-text text-muted mx-1"></span></em></label>
+                                    </div>
+                                    <div class="form-check pt-2 two_cols_checkbox"><input class="form-check-input"
+                                            id="disableLedUSB" type="checkbox" name="disableLedUSB"> <label
+                                            class="form-check-label" for="disableLedUSB"
+                                            data-i18n="p.ge.led.mode"></label> <label><a href=""
+                                                onclick="identifyLed(event, this, 1);" data-bs-toggle="tooltip"
+                                                data-i18n="p.ge.led.idm[title]"
+                                                class="text-decoration-none mx-2">💡 </a><em><span
+                                                    class="blinking-text text-muted mx-1"></span></em></label></div>
+                                </div>
+                            </div>
+                            <div class="col-sm-12 col-md-6 mb-3">
+                                <div class="row"><span data-i18n="p.ge.led.night"></span>
+                                    <div class="form-check pt-2 form-switch two_cols_switch"><input
+                                            class="form-check-input" id="nightMode" type="checkbox" role="switch"
+                                            name="nightMode"> <label class="form-check-label" for="nightMode"
+                                            data-i18n="c.enable"></label></div>
+                                    <div class="container">
+                                        <div class="row align-items-center mt-3">
+                                            <div class="col-6"><input type="time" class="form-control" id="startHour" data-dep="#nightMode"
+                                                    name="startHour"></div>
+                                            <div class="col-6"><label for="startHour" data-i18n="c.t.s"></label></div>
+                                        </div>
+                                        <div class="row align-items-center mt-3">
+                                            <div class="col-6"><input type="time" class="form-control" id="endHour" data-dep="#nightMode"
+                                                    name="endHour"></div>
+                                            <div class="col-6"><label for="endHour" data-i18n="c.t.e"></label></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#lock" /></svg><span data-i18n="p.ge.auth.desc"></span></div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3"><input class="form-check-input" id="accAuth" type="checkbox" name="accAuth"> <label class="form-check-label" for="accAuth" data-i18n="p.ge.auth.en"></label></div>
+                        <div class="mb-2"><input class="form-control" id="accUser" data-dep="#accAuth" type="text" name="accUser" maxlength="32" autocomplete="off" data-i18n="c.user[placeholder]"></div>
+                        <div class="mb-2"><input class="form-control" id="accPass" data-dep="#accAuth" type="password" name="accPass" maxlength="32" autocomplete="new-password" data-i18n="p.ge.auth.pass[placeholder]"></div>
+                        <div class="text-muted small" data-i18n="p.ge.auth.hint"></div>
+                        <div class="mt-2"><a href="/logout" data-i18n="l.lo"></a></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#door-open" /></svg><span data-i18n="p.ge.acl.desc"></span></div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3"><input class="form-check-input" id="accListEn" type="checkbox" name="accListEn"> <label class="form-check-label" for="accListEn" data-i18n="p.ge.acl.en"></label></div>
+                        <div class="mb-2"><label class="form-label" for="accAllow" data-i18n="p.ge.acl.allow"></label><input class="form-control" id="accAllow" data-dep="#accListEn" type="text" name="accAllow" maxlength="255" placeholder="192.168.1.0/24, 10.0.0.5"></div>
+                        <div class="mb-2"><label class="form-label" for="accDeny" data-i18n="p.ge.acl.deny"></label><input class="form-control" id="accDeny" data-dep="#accListEn" type="text" name="accDeny" maxlength="255" placeholder="203.0.113.7"></div>
+                        <div class="mb-1"><span data-i18n="p.ge.acl.svc"></span></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcWeb" data-dep="#accListEn" type="checkbox" name="accSvcWeb"> <label class="form-check-label" for="accSvcWeb" data-i18n="p.ge.acl.web"></label></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcBridge" data-dep="#accListEn" type="checkbox" name="accSvcBridge"> <label class="form-check-label" for="accSvcBridge" data-i18n="p.ge.acl.bridge"></label></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcWs" data-dep="#accListEn" type="checkbox" name="accSvcWs"> <label class="form-check-label" for="accSvcWs" data-i18n="p.ge.acl.ws"></label></div>
+                        <div class="form-check"><input class="form-check-input" id="accSvcBle" data-dep="#accListEn" type="checkbox" name="accSvcBle"> <label class="form-check-label" for="accSvcBle" data-i18n="p.ge.acl.ble"></label></div>
+                        <div class="text-muted small mt-2" data-i18n="p.ge.acl.hint"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit"
+                    class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
+</div>

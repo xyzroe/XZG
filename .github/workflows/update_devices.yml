@@ -9,7 +9,7 @@ on:
     branches:
       - main
     paths:
-      - src/const/hw.cpp
+      - websrc/boards/boards.json
 
 jobs:
   update-devices:
@@ -17,19 +17,19 @@ jobs:
 
     steps:
     - name: Checkout main branch
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
       with:
         ref: main
         path: main_branch
 
     - name: Checkout mkdocs branch
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
       with:
         ref: mkdocs
         path: mkdocs_branch
 
     - name: Set up Python
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v7
       with:
         python-version: '3.x'
 

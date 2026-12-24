@@ -1,0 +1,1 @@
+mqtt 192.168.168.91:1884 tuser/tpass xzgtest/87c; tz Europe/Berlin; ntp1/2 test.local; socket 6639

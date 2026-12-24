@@ -1,0 +1,14 @@
+:root{--bg:#f4f5f7;--cd:#fff;--tx:#1d2330;--mu:#6b7280;--ln:#e3e6eb;--ac:#047cc3;--ok:#1f9d55;--er:#d93025;--wa:#e08a00}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--cd:#1e1e1e;--tx:#e6e6e6;--mu:#9c9c9c;--ln:#2c2c2c;--ac:#ff9200;--ok:#3ccf7a;--er:#ff5a50;--wa:#ffb340}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.c{width:min(440px,92vw);background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:22px;box-shadow:0 6px 24px #0002}
+h1{margin:0;font-size:19px;display:flex;align-items:center;gap:9px}h1 i{width:11px;height:11px;border-radius:50%;background:var(--ac)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+button{font:inherit;border:0;border-radius:9px;padding:9px 14px;cursor:pointer;background:var(--ac);color:#fff;font-weight:600}
+button.g{background:none;border:1px solid var(--ln);color:var(--tx);padding:5px 10px;font-size:13px}button:disabled{opacity:.5;cursor:default}
+#ph{font-weight:600}#ms{color:var(--mu);font-size:13px;min-height:19px;word-break:break-word}
+.b{height:8px;background:var(--ln);border-radius:9px;margin:12px 0 4px;overflow:hidden}.b i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.e #ph,.e #ms{color:var(--er)}.e .b i{background:var(--er)}.k .b i{background:var(--ok)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:16px 0;padding:12px 0;border:solid var(--ln);border-width:1px 0;font-size:13px}dt{color:var(--mu)}dd{margin:0;font-family:ui-monospace,monospace}
+#hp{margin-top:14px;padding:10px 12px;border:1px solid var(--wa);border-radius:9px;font-size:13px;word-break:break-word}[hidden]{display:none!important}.r{display:flex;gap:8px;flex-wrap:wrap}.r button{flex:1}label{flex:1 1 100%}#f,#ff{display:none}details{margin-top:14px;font-size:13px}summary{cursor:pointer;color:var(--mu)}details .r{margin-top:8px}details input{flex:1 1 100%;font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx)}
+label button{width:100%}

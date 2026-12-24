@@ -1,0 +1,105 @@
+<div id="main">
+    <form class="saveParams" method="POST" action="saveParams">
+        <div class="row masonry">
+            <div class="col-12 mb-4 live-stats" id="ttBt" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#broadcast-pin" /></svg><span data-i18n="p.bl.st.t"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                            <tr>
+                                <td data-i18n="p.bl.st.advRate"></td>
+                                <td id="bleAdvRate">-</td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.bl.st.advDropped"></td>
+                                <td id="bleAdvDropped">-</td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.bl.st.clients"></td>
+                                <td id="bleClients">-</td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.bl.st.connUsed"></td>
+                                <td id="bleConnUsed">-</td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.bl.st.heapMin"></td>
+                                <td id="bleHeapMin">-</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <table class="table table-sm">
+                            <thead><tr><th data-i18n="p.bl.dev.mac"></th><th data-i18n="p.bl.dev.name"></th><th>RSSI</th><th data-i18n="p.bl.dev.age"></th></tr></thead>
+                            <tbody id="bleDevices"><tr><td colspan="4" data-i18n="p.bl.dev.none"></td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#broadcast-pin" /></svg><span data-i18n="p.bl.desc"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="bleEnbl" data-i18n="c.enable;p.bl.enb[title]"></label></td>
+                                <td><div class="form-check form-switch"><input id="bleEnbl" class="form-check-input" type="checkbox" role="switch" name="bleEnbl"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleKey" data-i18n="p.bl.key.n"></label></td>
+                                <td><div class="input-group"><input type="password" id="bleKey" name="bleKey" class="form-control" data-dep="#bleEnbl" maxlength="64" autocomplete="off" data-i18n="p.bl.key.ph[placeholder];p.bl.key.tt[title]"><button class="btn btn-outline-secondary" type="button" onclick="tglPassView(this)"><svg viewBox="0 0 16 16" class="inline_icon"><use xlink:href="/img/icons.svg#eye-fill"></use></svg></button></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleMode" data-i18n="p.bl.mode.n"></label></td>
+                                <td><select class="form-select" id="bleMode" name="bleMode" data-dep="#bleEnbl"><option value="0" data-i18n="p.bl.mode.p"></option><option value="1" data-i18n="p.bl.mode.a"></option></select></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleScanInt" data-i18n="p.bl.si.n"></label></td>
+                                <td><input class="form-control" id="bleScanInt" name="bleScanInt" type="number" data-dep="#bleEnbl" min="3" max="10240" required data-i18n="p.bl.si.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleScanWin" data-i18n="p.bl.sw.n"></label></td>
+                                <td><input class="form-control" id="bleScanWin" name="bleScanWin" type="number" data-dep="#bleEnbl" min="3" max="10240" required data-i18n="p.bl.sw.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleMaxConn" data-i18n="p.bl.mc.n"></label></td>
+                                <td><input class="form-control" id="bleMaxConn" name="bleMaxConn" type="number" data-dep="#bleEnbl" min="1" max="4" required data-i18n="p.bl.mc.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleMaxCli" data-i18n="p.bl.mcl.n"></label></td>
+                                <td><input class="form-control" id="bleMaxCli" name="bleMaxCli" type="number" data-dep="#bleEnbl" min="1" max="4" required data-i18n="p.bl.mcl.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleRssiMin" data-i18n="p.bl.rssi.n"></label></td>
+                                <td><input class="form-control" id="bleRssiMin" name="bleRssiMin" type="number" data-dep="#bleEnbl" min="-127" max="0" required data-i18n="p.bl.rssi.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleDedupMs" data-i18n="p.bl.dd.n"></label></td>
+                                <td><input class="form-control" id="bleDedupMs" name="bleDedupMs" type="number" data-dep="#bleEnbl" min="0" max="60000" required data-i18n="p.bl.dd.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleRateMax" data-i18n="p.bl.rate.n"></label></td>
+                                <td><input class="form-control" id="bleRateMax" name="bleRateMax" type="number" data-dep="#bleEnbl" min="1" max="1000" required data-i18n="p.bl.rate.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleBatchMs" data-i18n="p.bl.bm.n"></label></td>
+                                <td><input class="form-control" id="bleBatchMs" name="bleBatchMs" type="number" data-dep="#bleEnbl" min="0" max="5000" required data-i18n="p.bl.bm.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleAllow" data-i18n="p.bl.allow.n"></label></td>
+                                <td><textarea class="form-control" id="bleAllow" name="bleAllow" rows="2" data-dep="#bleEnbl" maxlength="200" placeholder="AA:BB:CC:DD:EE:FF,..." data-i18n="p.bl.allow.tt[title]"></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><label for="bleDeny" data-i18n="p.bl.deny.n"></label></td>
+                                <td><textarea class="form-control" id="bleDeny" name="bleDeny" rows="2" data-dep="#bleEnbl" maxlength="200" placeholder="AA:BB:CC:DD:EE:FF,..." data-i18n="p.bl.deny.tt[title]"></textarea></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
+</div>

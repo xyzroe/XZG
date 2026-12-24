@@ -1,0 +1,5 @@
+{"ethEnbl":1,"ethDhcp":0,"ethIp":"192.168.1.50","ethMask":"255.255.255.0","ethGate":"192.168.1.1","ethDns1":"1.1.1.1","ethDns2":"8.8.8.8",
+ "ntpDhcp":0,"ntpServ1":"pool.ntp.org","ntpServ2":"time.google.com",
+ "wifiEnbl":1,"wifiDhcp":1,"wifiMode":0,"wifiSsid":"HomeNet","wifiIp":"192.168.1.60","wifiMask":"255.255.255.0","wifiGate":"192.168.1.1","wifiDns1":"","wifiDns2":"",
+ "apMode":1,"apChannel":6,"apSsid":"XZG-AP","apPass":"12345678",
+ "ethConn":1,"ethSpd":100,"ethMac":"AA:BB:CC:DD:EE:01","wifiConn":1,"wifiRssi":-58,"wifiMac":"AA:BB:CC:DD:EE:02","apState":1,"apName":"XZG-AP","apChan":6,"apAuth":"WPA2","apCli":1,"apAddr":"192.168.4.1"}

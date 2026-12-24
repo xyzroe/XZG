@@ -1,0 +1,275 @@
+<div id="main">
+    <form class="saveParams" method="POST" action="saveParams" id="netCfg">
+        <div class="row masonry">
+            <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttEt" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.st.tea"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                                <tr><td data-i18n="c.cst"></td><td id="ethConn"></td></tr>
+                                <tr><td data-i18n="c.csp"></td><td id="ethSpd"></td></tr>
+                                <tr><td data-i18n="p.ne.dhcp"></td><td id="ethDhcp"></td></tr>
+                                <tr><td data-i18n="p.ne.ip"></td><td id="ethIp"></td></tr>
+                                <tr><td data-i18n="p.ne.mask"></td><td id="ethMask"></td></tr>
+                                <tr><td data-i18n="p.ne.gw"></td><td id="ethGate"></td></tr>
+                                <tr><td data-i18n="p.ne.dns"></td><td id="ethDns1"></td></tr>
+                                <tr><td data-i18n="c.mac"></td><td id="ethMac"></td></tr>
+                                <tr id="ethIPv6Row" hidden><td data-i18n="p.ne.ipv6"></td><td id="ethIPv6"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4" id="ethCfg">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.ne.descEth"></span></div>
+                    <div class="card-body">
+                        <div class="mb-2 switches-container">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" id="ethEnbl" type="checkbox" role="switch"
+                                    name="ethEnbl">
+                                <label class="form-check-label" for="ethEnbl" data-i18n="c.enable"></label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" id="ethDhcp" data-dep="#ethEnbl" type="checkbox" role="switch"
+                                    name="ethDhcp">
+                                <label class="form-check-label" for="ethDhcp" data-i18n="p.ne.dhcp"></label>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethIp" data-i18n="p.ne.ip"></label>
+                            <input class="form-control" id="ethIp" data-dep="#ethEnbl,!#ethDhcp" name="ethIp" placeholder="192.168.x.x">
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethMask" data-i18n="p.ne.mask"></label>
+                            <input class="form-control" id="ethMask" data-dep="#ethEnbl,!#ethDhcp" name="ethMask" placeholder="255.255.255.0">
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethGate" data-i18n="p.ne.gw"></label>
+                            <input class="form-control" id="ethGate" data-dep="#ethEnbl,!#ethDhcp" name="ethGate" placeholder="192.168.x.x">
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethDns1"><span data-i18n="p.ne.dns"></span> 1</label>
+                            <input class="form-control" id="ethDns1" data-dep="#ethEnbl,!#ethDhcp" name="ethDns1" placeholder="X.X.X.X">
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethDns2"><span data-i18n="p.ne.dns"></span> 2</label>
+                            <input class="form-control" id="ethDns2" data-dep="#ethEnbl,!#ethDhcp" name="ethDns2" placeholder="X.X.X.X">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#clock" /></svg><span data-i18n="p.ge.ntp.desc"></span></div>
+                    <div class="card-body">
+                        <div class="mb-2"><label for="ntpServ1">
+                                <span data-i18n="p.ge.ntp.server.n"></span> 1</label>
+                            <input class="form-control" id="ntpServ1" name="ntpServ1"
+                                pattern="^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$"
+                                data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="50"
+                                required>
+                        </div>
+                        <div class="mb-2"><label for="ntpServ2">
+                                <span data-i18n="p.ge.ntp.server.n"></span> 2</label>
+                            <input class="form-control" id="ntpServ2" name="ntpServ2"
+                                pattern="^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$"
+                                data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="50"
+                                required>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" id="ntpDhcp" type="checkbox" role="switch" name="ntpDhcp">
+                            <label class="form-check-label" for="ntpDhcp" data-i18n="p.ge.ntp.dhcp"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttWi" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.st.tw"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                                <tr><td data-i18n="c.cst"></td><td id="wifiConn"></td></tr>
+                                <tr><td data-i18n="c.mode"></td><td id="wifiMode"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.ssid"></td><td id="wifiSsid"></td></tr>
+                                <tr><td data-i18n="p.ne.dhcp"></td><td id="wifiDhcp"></td></tr>
+                                <tr><td data-i18n="p.ne.ip"></td><td id="wifiIp"></td></tr>
+                                <tr><td data-i18n="p.ne.mask"></td><td id="wifiMask"></td></tr>
+                                <tr><td data-i18n="p.ne.gw"></td><td id="wifiGate"></td></tr>
+                                <tr><td data-i18n="p.ne.dns"></td><td id="wifiDns1"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.rssi"></td><td>
+                                    <div class="progress progress-div"><div id="prgRssi" class="progress-bar progress-bar-striped progress-bar-animated w-100" role="progressbar"></div>
+                                    <div class="progress-text"><span id="wifiRssi"></span></div></div></td></tr>
+                                <tr><td data-i18n="c.mac"></td><td id="wifiMac"></td></tr>
+                                <tr id="wifiIPv6Row" hidden><td data-i18n="p.ne.ipv6"></td><td id="wifiIPv6"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.ne.descWifi"></span></div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <div class="mb-2 switches-container">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" id="wifiEnbl" type="checkbox" role="switch"
+                                            name="wifiEnbl">
+                                        <label class="form-check-label" for="wifiEnbl" data-i18n="c.enable"></label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" id="wifiDhcp" data-dep="#wifiEnbl" type="checkbox" role="switch"
+                                            name="wifiDhcp">
+                                        <label class="form-check-label" for="wifiDhcp" data-i18n="p.ne.dhcp"></label>
+                                    </div>
+                                </div>
+                                <!--
+                            <div class="mb-2"><label for="wifiMode" data-i18n="p.ne.wifi.mode"></label> <select
+                                class="form-select" id="wifiMode" data-dep="#wifiEnbl" name="wifiMode">
+                                <option  value="1">11B</option>
+                                <option  value="2">11G</option>
+                                <option  value="4">11N</option>
+                                <option  value="8">LR</option>
+                                </select></div>
+                            -->
+                                <div class="mb-2">
+                                    <label for="wifiIp" data-i18n="p.ne.ip"></label>
+                                    <input class="form-control" id="wifiIp" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiIp" placeholder="192.168.x.x">
+                                </div>
+                                <div class="mb-2">
+                                    <label for="wifiMask" data-i18n="p.ne.mask"></label>
+                                    <input class="form-control" id="wifiMask" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiMask"
+                                        placeholder="255.255.255.0">
+                                </div>
+                                <div class="mb-2">
+                                    <label for="wifiGate" data-i18n="p.ne.gw"></label>
+                                    <input class="form-control" id="wifiGate" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiGate" placeholder="192.168.x.x">
+                                </div>
+                                <div class="mb-2">
+                                    <label for="wifiDns1"><span data-i18n="p.ne.dns"></span> 1</label>
+                                    <input class="form-control" id="wifiDns1" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiDns1" placeholder="X.X.X.X">
+                                </div>
+                                <div class="mb-2">
+                                    <label for="wifiDns2"><span data-i18n="p.ne.dns"></span> 2</label>
+                                    <input class="form-control" id="wifiDns2" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiDns2" placeholder="X.X.X.X">
+                                </div>
+                            </div><br>
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" data-i18n="p.ne.wifi.ssid"></th>
+                                            <th scope="col" data-i18n="p.ne.wifi.sc"></th>
+                                            <th scope="col" data-i18n="p.ne.wifi.ch"></th>
+                                            <th scope="col" data-i18n="p.ne.wifi.rssi"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="wifiTable">
+                                        <tr id="wifiScanPreloader" class="visually-hidden">
+                                            <td colspan="4">
+                                                <div class="progress">
+                                                    <div class="progress-bar progress-bar-striped progress-bar-animated w-100"
+                                                        role="progressbar" aria-label="Wi-Fi"
+                                                        aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr id="wifiScanButton">
+                                            <td colspan="4">
+                                                <div class="row my-3 mx-3 justify-content-md-center"><button
+                                                        type="button" class="btn btn-outline-primary col-12 col-md-6"
+                                                        onclick="getWifiList()" data-i18n="p.ne.wifi.btn.scan"></button>
+                                                </div>
+                                                <div class="row my-3 mx-3 justify-content-md-center"><button
+                                                        type="button" class="btn btn-outline-secondary col-12 col-md-6"
+                                                        onclick="showWifiCreds();$('#wifiEnbl').prop('checked', true);applyDeps();"
+                                                        data-i18n="p.ne.wifi.btn.man"></button></div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="collapse" id="collapseWifiPass">
+                                    <div class="card card-body">
+                                        <div class="mb-2">
+                                            <label for="wifiSsid" data-i18n="p.ne.wifi.ssid"></label>
+                                            <input class="form-control" name="wifiSsid" id="wifiSsid" data-dep="#wifiEnbl" value=""
+                                                minlength="2" maxlength="50" required>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label for="wifiPass" data-i18n="c.pass"></label>
+                                            <div class="input-group mb-3">
+                                                <input type="password" id="wifiPass" data-dep="#wifiEnbl" class="form-control"
+                                                    placeholder="Password" aria-label="Password"
+                                                    aria-describedby="tglPassViewVisibility" name="wifiPass"
+                                                    minlength="8" maxlength="80" required>
+                                                <button class="btn btn-outline-secondary" type="button" id="tglPassViewVisibility"
+                                                    onclick="tglPassView(this)">
+                                                    <svg viewBox="0 0 16 16" class="inline_icon">
+                                                        <use xlink:href="/img/icons.svg#eye-fill"></use>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttAp" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.st.tap"></span></div>
+                    <div class="card-body">
+                        <table class="table">
+                            <tbody>
+                                <tr><td data-i18n="c.mode"></td><td id="apState"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.ssid"></td><td id="apName"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.ch"></td><td id="apChan"></td></tr>
+                                <tr><td data-i18n="p.ne.wifi.sc"></td><td id="apAuth"></td></tr>
+                                <tr><td data-i18n="p.ne.apCli"></td><td id="apCli"></td></tr>
+                                <tr><td data-i18n="p.ne.ip"></td><td id="apAddr"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.ne.ap"></span></div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apMode" data-i18n="p.ne.apMode"></label>
+                                <select class="form-select" id="apMode" name="apMode">
+                                    <option value="0" data-i18n="p.ne.apFb"></option>
+                                    <option value="1" data-i18n="p.ne.apOn"></option>
+                                    <option value="2" data-i18n="p.ne.apBr"></option>
+                                </select>
+                            </div>
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apChannel" data-i18n="p.ne.apCh"></label>
+                                <select class="form-select" id="apChannel" name="apChannel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option></select>
+                            </div>
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apSsid" data-i18n="p.ne.apSsid"></label>
+                                <input class="form-control" id="apSsid" name="apSsid" maxlength="32">
+                            </div>
+                            <div class="mb-2 col-sm-12 col-md-6">
+                                <label for="apPass" data-i18n="p.ne.apPass"></label>
+                                <input type="password" class="form-control" id="apPass" name="apPass" minlength="8" maxlength="63" autocomplete="new-password">
+                            </div>
+                        </div>
+                        <div class="form-text" data-i18n="p.ne.apNote"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit"
+                    class="btn btn-outline-primary col-12 col-md-6" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
+</div>

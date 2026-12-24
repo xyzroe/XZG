@@ -1,0 +1,4 @@
+# LOADER on the ESP32-S3: Ethernet is a W5500 on SPI, console also on the native USB. No PSRAM: the loader never needs it, so the
+# same binary runs on boards with quad, octal or no PSRAM.
+CONFIG_ETH_USE_SPI_ETHERNET=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

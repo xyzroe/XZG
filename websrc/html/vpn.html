@@ -1,0 +1,105 @@
+<div id="main">
+    <form class="saveParams" method="POST" action="saveParams">
+        <div class="row masonry">
+            <div class="col-12 mb-4 live-stats" id="ttVp" hidden>
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#vpn" /></svg><span data-i18n="p.st.wgc.tt"></span></div>
+                    <div class="card-body">
+                        <table class="table ">
+                            <tbody>
+                            <tr>
+                                <td data-i18n="c.init"></td>
+                                <td id="wgInit"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="c.cst"></td>
+                                <td id="wgConnect"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.st.wgc.lip"></td>
+                                <td id="wgDeviceAddr"></td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="p.st.wgc.ed"></td>
+                                <td id="wgRemoteAddr"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#vpn" /></svg><span data-i18n="p.vp.wg.tt"></span><label class="btn btn-outline-secondary ms-auto mb-0"><span data-i18n="p.vp.wg.imp"></span><input type="file" id="wgImport" accept=".conf,text/plain" hidden onchange="wgImportConf(this)"></label></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                                    <tr><th colspan="2" data-i18n="p.vp.wg.iface"></th></tr>
+                            <tr>
+                                <td><label for="wgEnable" data-i18n="c.enable"></label></td>
+                                <td><div class="form-check form-switch"><input id="wgEnable" class="form-check-input" type="checkbox" role="switch" name="wgEnable"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgLocalIP" data-i18n="p.vp.wg.lip"></label></td>
+                                <td><input class="form-control" id="wgLocalIP" name="wgLocalIP" type="text" data-dep="#wgEnable" pattern="^(\d{1,3}\.){3}\d{1,3}$" maxlength="15" required></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgLocalSubnet" data-i18n="p.vp.wg.lsn"></label></td>
+                                <td><input class="form-control" id="wgLocalSubnet" name="wgLocalSubnet" type="text" data-dep="#wgEnable" pattern="^(\d{1,3}\.){3}\d{1,3}$" maxlength="15" required></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgLocalPort" data-i18n="p.vp.wg.lp"></label></td>
+                                <td><input class="form-control" id="wgLocalPort" name="wgLocalPort" type="number" data-dep="#wgEnable" min="0" max="65535" placeholder="51820"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgLocalPrivKey" data-i18n="p.vp.wg.lpk"></label></td>
+                                <td><div class="input-group">
+                                        <input type="password" id="wgLocalPrivKey" name="wgLocalPrivKey" class="form-control" data-dep="#wgEnable" maxlength="48" autocomplete="off">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="tglPassView(this)"><svg viewBox="0 0 16 16" class="inline_icon"><use xlink:href="/img/icons.svg#eye-fill"></use></svg></button>
+                                    </div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgMakeDefault" data-i18n="p.vp.wg.md"></label></td>
+                                <td><div class="form-check form-switch"><input id="wgMakeDefault" class="form-check-input" type="checkbox" role="switch" name="wgMakeDefault" data-dep="#wgEnable"></div></td>
+                            </tr>
+                                    <tr><th colspan="2" data-i18n="p.vp.wg.peer"></th></tr>
+                            <tr>
+                                <td><label for="wgEndAddr" data-i18n="p.vp.wg.ea"></label></td>
+                                <td><input class="form-control" id="wgEndAddr" name="wgEndAddr" type="text" data-dep="#wgEnable" maxlength="48" required></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgEndPort" data-i18n="p.vp.wg.ep"></label></td>
+                                <td><input class="form-control" id="wgEndPort" name="wgEndPort" type="number" data-dep="#wgEnable" min="1" max="65535" placeholder="51820" required></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgEndPubKey" data-i18n="p.vp.wg.epk"></label></td>
+                                <td><input class="form-control" id="wgEndPubKey" name="wgEndPubKey" type="text" data-dep="#wgEnable" maxlength="48" required></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgPreSharedKey" data-i18n="p.vp.wg.psk"></label></td>
+                                <td><div class="input-group">
+                                        <input type="password" id="wgPreSharedKey" name="wgPreSharedKey" class="form-control" data-dep="#wgEnable" maxlength="48" autocomplete="off">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="tglPassView(this)"><svg viewBox="0 0 16 16" class="inline_icon"><use xlink:href="/img/icons.svg#eye-fill"></use></svg></button>
+                                    </div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgAllowedIP" data-i18n="p.vp.wg.aip"></label></td>
+                                <td><input class="form-control" id="wgAllowedIP" name="wgAllowedIP" type="text" data-dep="#wgEnable" pattern="^(\d{1,3}\.){3}\d{1,3}$" maxlength="15" required></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgAllowedMask" data-i18n="p.vp.wg.am"></label></td>
+                                <td><input class="form-control" id="wgAllowedMask" name="wgAllowedMask" type="text" data-dep="#wgEnable" pattern="^(\d{1,3}\.){3}\d{1,3}$" maxlength="15" required></td>
+                            </tr>
+                            <tr>
+                                <td><label for="wgKeepalive" data-i18n="p.vp.wg.kp"></label></td>
+                                <td><input class="form-control" id="wgKeepalive" name="wgKeepalive" type="number" data-dep="#wgEnable" min="0" max="3600" placeholder="25"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
+</div>

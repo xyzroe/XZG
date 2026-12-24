@@ -1,0 +1,52 @@
+#ifndef ACCESS_H
+#define ACCESS_H
+
+// Web login + IP allow/deny lists per service. Config in NVS key "accessCfg" (accessCfg), edited on the General page.
+//  - login: HTTP Basic (curl/scripts) or the /login form (session cookie), password stored as salted SHA-256
+//  - lists: IPv4 / CIDR entries; deny always wins; a non-empty allow list blocks every other address; both apply
+//    only to the services ticked in `svc`.
+#include <stdbool.h>
+#include <stdint.h>
+#include "esp_http_server.h"
+#include "cJSON.h"
+
+#define ACC_SVC_WEB 1u    // web UI, API, OTA, file manager, logs
+#define ACC_SVC_BRIDGE 2u // TCP serial bridge ports (Zigbee coordinator access)
+#define ACC_SVC_WS 4u     // WebSocket / XZG-MT helper endpoints (/connect, /mt, /gl, ...)
+#define ACC_SVC_BLE 8u    // ESPHome / Bluetooth proxy API
+#define ACC_SVC_ALL 15u
+
+#define ACC_LIST_LEN 256
+
+typedef struct
+{
+    bool authEn;
+    char user[33];
+    char pass[100]; // "<salt hex>$<sha256 hex>", empty = no password set
+    bool listEn;
+    char allow[ACC_LIST_LEN];
+    char deny[ACC_LIST_LEN];
+    uint8_t svc; // ACC_SVC_* mask the lists apply to
+} AccessConfigStruct;
+
+extern AccessConfigStruct accessCfg;
+
+void loadAccessConfig(AccessConfigStruct *c);
+void saveAccessConfig(const AccessConfigStruct *c);
+void serializeAccessConfigToJson(const AccessConfigStruct *c, cJSON *obj); // never includes the password
+void access_apply(void);                                                   // after accessCfg changed: re-parse lists, drop sessions
+
+// Applies General-page form fields (strings). `reqIp` = address of the browser that saves; returns NULL on success or an
+// error text (nothing changed) - e.g. when the new rules would lock this browser out.
+const char *access_update_from_form(const cJSON *form, uint32_t reqIp);
+
+bool access_ip_allowed(uint32_t ip_be, unsigned svc);
+bool access_fd_allowed(int fd, unsigned svc); // accepted TCP socket; closes nothing
+uint32_t access_req_ip(httpd_req_t *req);
+
+// Registration wrappers: every URI handler goes through the IP check, the web ones also through the login.
+esp_err_t access_register(httpd_handle_t server, const httpd_uri_t *uri);        // login + IP
+esp_err_t access_register_public(httpd_handle_t server, const httpd_uri_t *uri); // IP only (static files, captive)
+esp_err_t access_init(httpd_handle_t server);                                    // /login, /logout
+
+#endif

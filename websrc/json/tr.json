@@ -1,0 +1,896 @@
+{
+    "c": {
+        "cancel": "İptal etmek",
+        "cc": "Panoya kopyala",
+        "conn": "Bağlı",
+        "csp": "Bağlantı hızı",
+        "cst": "Bağlantı durumu",
+        "drm": "Hatırlatma",
+        "enable": "Olanak vermek",
+        "ercn": "Hata. \nAğınızı kontrol edin",
+        "erss": "Ayarlar kaydedilirken hata oluştu. \nAğınızı kontrol edin",
+        "host": "Ana makine adı",
+        "init": "Başlatıldı",
+        "inst": "Düzenlemek",
+        "ltr": "Daha sonra",
+        "mac": "Mac Adresi",
+        "mode": "Mod",
+        "pass": "Şifre",
+        "proj": "❤️ ile tarafından oluşturuldu",
+        "save": "Kaydetmek",
+        "sure": "Eminim",
+        "user": "Kullanıcı adı",
+        "ok": "TAMAM",
+        "connecting": "Bağlanıyor",
+        "dis": "Engelli",
+        "disconn": "Bağlantı kesildi",
+        "en": "Etkinleştirilmiş",
+        "err": "Hata",
+        "nc": "Bağlantı yok",
+        "cl": "Kapalı",
+        "t": {
+            "e": "Bitiş zamanı",
+            "s": "Başlangıç ​​saati"
+        },
+        "cerp": "Etkinliklerin yeniden bağlanması için maksimum yeniden deneme sayısına ulaşıldı. \nDevam etmek için sayfayı yenileyin.",
+        "more": "Daha fazla bilgi"
+    },
+    "md": {
+        "esp": {
+            "fr": {
+                "msg": "Bu, TÜM ayarları siler.",
+                "tt": "FABRİKA AYARLARINA DÖNÜŞ UYARISI"
+            },
+            "fu": {
+                "fri": "Ürün yazılımı bilgileri alınıyor...",
+                "gvt": "GitHub sürümleri",
+                "lfm": "Yerel dosyadan güncelleniyor.",
+                "prgs": "Güncelleme: %{{per}}",
+                "tt": "XZG YAZILIM GÜNCELLEMESİ",
+                "ucr": "Güncelleme tamamlandı! \nYeniden başlatılıyor!",
+                "wdm": "Cihaz için bekliyor...",
+                "wm": "TÜM soket bağlantılarını kesecek"
+            },
+            "rst": {
+                "msg": "Yeniden başlatmak için bekliyor. \nOtomatik olarak kapanacaktır.",
+                "nrps": "Cevap yok; \nIP veya USB modunun değişip değişmediğini kontrol edin.",
+                "tt": "CİHAZI YENİDEN BAŞLAT"
+            },
+            "mc": {
+                "mi": "Tam olarak sizin yapılandırmanıza sahip birden fazla cihaz desteklenir. \nCihazınızı seçmeniz gerekiyor.",
+                "tt": "Cihazınızın modelini seçin"
+            }
+        },
+        "zb": {
+            "dtc": "Koordinatör",
+            "dtr": "Yönlendirici",
+            "efr": "Ürün yazılımı bilgileri alınırken hata oluştu<br>Ağınızı kontrol edin!",
+            "ncf": "Koordinatör yazılımı mevcut değil.",
+            "nrf": "Yönlendirici ürün yazılımı mevcut değil.",
+            "ot": "Zigbee OTA güncellemesi",
+            "rfm": "Ürün yazılımı bilgileri alınıyor...",
+            "dtt": "OpenThread",
+            "ntf": "Thread ürün yazılımı eksik.",
+            "cte": "Bilgileri genişletmek için tıklayın"
+        },
+        "kw": {
+            "msg": "Bu fonksiyon iletişim kanallarından birini aktif bırakıp web arayüzüne erişmenizi sağlar. \nCihazın kendisi önceliğe göre uygun bir kanal seçecektir: WIFI, ETHERNET, WIFI AP"
+        },
+        "ss": {
+            "msg": "Yeni parametreler kaydedildi.",
+            "tt": "AYARLAR KAYDEDİLDİ"
+        },
+        "zg": {
+            "fu": {
+                "f": "Flash'a gidiyor: {{file}}",
+                "fn": "Başarıyla yanıp söndü!",
+                "nv": "Yeni sürüm: {{ver}}",
+                "st": "CC2652 flaş başlangıç...",
+                "er": "Silme tamamlandı"
+            }
+        }
+    },
+    "l": {
+        "ab": "Hakkında",
+        "ge": "Genel",
+        "lo": "Çıkış Yap",
+        "mq": "MQTT",
+        "ne": "Ağ",
+        "se": "Güvenlik",
+        "st": "Durum",
+        "to": "Aletler",
+        "vp": "VPN",
+        "ua": "UART'lar"
+    },
+    "p": {
+        "ge": {
+            "mtb": "XZG-MT köprü API’si (port 8765)",
+            "host": {
+                "n": "Ana makine adı",
+                "ph": "Bu adı kullanarak ağ üzerinden cihaza erişin.yerel",
+                "tt": "Latin harfleri ve rakamları, boşluk yok"
+            },
+            "kw": "Ağı koru",
+            "led": {
+                "desc": "LED yapılandırması",
+                "dis": "Tam devre dışı bırakma",
+                "mode": "Çalışma modu LED'i",
+                "night": "Gece modu - zamana dayalı LED kontrolü",
+                "pwr": "Güç LED'i"
+            },
+            "ntp": {
+                "desc": "NTP yapılandırması",
+                "dhcp": "NTP sunucusunu DHCP'den al (otomatik)",
+                "server": {
+                    "n": "NTP sunucusu",
+                    "ph": "havuz.ntp.org",
+                    "tt": "Geçerli alan adını girin"
+                },
+                "zone": "Saat dilimi"
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "u": {
+                "d": {
+                    "ev": "Her gün",
+                    "fr": "Cuma",
+                    "mn": "Pazartesi",
+                    "sa": "Cumartesi",
+                    "su": "Pazar",
+                    "th": "Perşembe",
+                    "tt": "Haftanın günü",
+                    "tu": "Salı",
+                    "wd": "Çarşamba"
+                },
+                "h": "Yeni ürün yazılımı kontrol zamanı"
+            }
+        },
+        "lo": {
+            "btn": "Şarkı söyle",
+            "lbl": "Lütfen giriş yapın",
+            "pt": "Giriş - XZG",
+            "mlo": "Başarıyla çıkış yapıldı",
+            "mnl": "Giriş yapmanız gerekiyor",
+            "mwc": "Yanlış kimlik bilgileri"
+        },
+        "mq": {
+            "broker": {
+                "n": "Komisyoncu",
+                "ph": "Alan adı veya IP adresi",
+                "tt": "Geçerli etki alanını veya IP'yi girin"
+            },
+            "desc": "MQTT yapılandırması",
+            "disc": {
+                "tt": "💡 Ev Asistanının MQTT keşif özelliği için bunu etkinleştirin",
+                "n": "Olanak vermek Auto Discovery"
+            },
+            "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
+            "interval": {
+                "n": "Aralık",
+                "ph": "Saniye cinsinden güncelleme aralığı",
+                "tt": "Güncellemelerin ne sıklıkta gönderileceğini girin (saniye cinsinden)"
+            },
+            "pass": {
+                "ph": "MQTT şifresi",
+                "tt": "Brokerınızın şifresini girin"
+            },
+            "port": {
+                "n": "Liman",
+                "ph": "MQTT bağlantı noktası numarası",
+                "tt": "Bağlantı noktası numarasını girin (genellikle 1883)"
+            },
+            "topic": {
+                "n": "Başlık",
+                "ph": "MQTT konusu",
+                "tt": "X/Y/Z veya X/Y veya X cihazının MQTT konusunu girin. Boşluk yok."
+            },
+            "user": {
+                "ph": "MQTT kullanıcı adı",
+                "tt": "Brokerınızın kullanıcı adını girin"
+            },
+            "reconnect": {
+                "n": "Yeniden bağlan",
+                "ph": "Saniye cinsinden yeniden bağlanma aralığı",
+                "tt": "Hızlı bir şekilde girin ve komisyoncuya yeniden bağlanmayı deneyin (saniyeler içinde)"
+            },
+            "hd": {
+                "n": "Olanak vermek Auto Custom"
+            }
+        },
+        "ne": {
+            "descEth": "Ethernet yapılandırması",
+            "descWifi": "Wi-Fi yapılandırması",
+            "dhcp": "DHCP",
+            "dns": "Dns sunucusu",
+            "gw": "Geçit",
+            "ip": "IP",
+            "mask": "Maske",
+            "wifi": {
+                "btn": {
+                    "man": "Manuel olarak giriniz",
+                    "scan": "Wi-Fi ağlarını tarayın"
+                },
+                "ch": "Kanal",
+                "rssi": "RSSI",
+                "sc": "Güvenlik",
+                "ssid": "SSID",
+                "nnf": "WiFi ağları bulunamadı",
+                "mode": "Mod"
+            },
+            "ipv6": "IPv6"
+        },
+        "st": {
+            "dic": {
+                "cs": "çekirdekler",
+                "dm": "Cihaz modeli",
+                "ef": "İşlemci",
+                "efs": "Hafıza",
+                "psr": "PSRAM",
+                "ehs": "Yığın",
+                "et": "Sıcaklık",
+                "kb": "KiB",
+                "mb": "MB",
+                "mhz": "MHz",
+                "tt": "Cihaz bilgisi",
+                "efte": "harici",
+                "efti": "dahili",
+                "efss": "Dosya sistemi",
+                "ens": "NV depolama",
+                "ent": "girdileri",
+                "du": "Cihaz Çalışma Süresi",
+                "lt": "Yerel zaman",
+                "et1": "1W Sıcaklık"
+            },
+            "te": "ethernet",
+            "tw": "Wifi",
+            "wgc": {
+                "ed": "Uç nokta adresi",
+                "lip": "Yerel IP adresi",
+                "tt": "Tel Koruma"
+            },
+            "wc": {
+                "map": "Erişim noktası",
+                "mcl": "Müşteri"
+            },
+            "zbc": {
+                "op": "Operasyonel mod",
+                "opn": "Zigbee Ağı",
+                "opu": "Zigbee-USB",
+                "scc": "Soket istemcisi bağlandı",
+                "sccn": "Bağlantı yok",
+                "su": "bağlantı zamanı",
+                "sccy": "Evet, {{count}} müşteri"
+            },
+            "c": {
+                "fv": "Firmware revizyonu",
+                "hv": "Donanım sürümü"
+            },
+            "zr": {
+                "c": "Koordinatör",
+                "r": "Yönlendirici",
+                "t": "Açık Sırt"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            }
+        },
+        "to": {
+            "cf": "Dosya seçin...",
+            "czc": "Zigbee bağlantısını kontrol edin",
+            "czv": "Zigbee sürümünü kontrol edin",
+            "dt": "Hata ayıklama araçları",
+            "efu": "Dosya ESP32 güncellemesi",
+            "fb": "Dosya tarayıcısı",
+            "fm": "Flaş Modu",
+            "fr": "Fabrika ayarları",
+            "lb": "yanıp sönüyor...",
+            "ls": "Başlangıç...",
+            "lt": "LED'ler geçiş yapar",
+            "mode": "Mod",
+            "pwr": "Güç",
+            "rr": "Yönlendiriciyi Yeniden Bağlama",
+            "rst": "Tekrar başlat",
+            "sc": "Sistem kontrolü",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error"
+                }
+            }
+        },
+        "vp": {
+            "wg": {
+                "ea": "Uç nokta eşinin adresi",
+                "ep": "Uç nokta eşinin bağlantı noktası",
+                "epk": "Uç nokta eşinin ortak anahtarı",
+                "lip": "Yerel arayüzün IP adresi",
+                "lpk": "Yerel arayüzün özel anahtarı",
+                "tt": "WireGuard yapılandırması",
+                "aip": "İzin verilen IP'ler",
+                "am": "İzin Verilen Maske",
+                "lsn": "Yerel Alt Ağ",
+                "md": "Varsayılan yap",
+                "psk": "Ön Paylaşımlı Anahtar",
+                "lp": "Yerel liman"
+            }
+        },
+        "zi": {
+            "cfg": {
+                "alarm": "Görünüşe göre XZG erişim noktası modunda çalışıyor (IP 192.168.1.1). \nEthernet veya Wi-Fi'ye bağlandıktan sonra IP adresi değişecektir, bundan sonra yapılandırmanın yeniden oluşturulması gerekir.",
+                "dp": "INSERT_DEVICE_PATCH_HERE",
+                "dzl": "Zigbee LED'i devre dışı bırakılsın mı?",
+                "ha": "Ev Asistanı için: \"Ayarlar\" → \"Sistem\" → \"Donanım\" seçeneğine gidin → Sağ üst köşedeki 3 noktalı menüyü seçin → \"Tüm Donanım\" → ttyUSB'ye gidin ve adaptörünüzü bulun → \"/dev/ gibi Cihaz yolunu kopyalayın \nttyUSB0\"",
+                "lin": "Linux'ta USB cihazlarını listeleyin: ls /dev/ttyUSB*",
+                "lxzg": "XZG'nin konumu",
+                "sel": "Şunun için yapılandırma oluştur",
+                "sopm": "Çıkış gücünü maksimum 20'ye ayarlayın",
+                "ss": "Seri yapılandırma",
+                "tt": "Yapılandırma oluşturucu"
+            }
+        },
+        "ab": {
+            "c": {
+                "l": "Proje Havuzu",
+                "m": "Çeviriyi iyileştirmede, belgeleri geliştirmede veya yeni özellikleri kodlamada bize katılın. \n💻",
+                "t": "Katkı yapmak"
+            },
+            "cm": {
+                "l": "Telegram grubuna katılın",
+                "m": "Görüşleriniz, geri bildirimleriniz ve işbirliğiniz bizim için çok değerli 🤝",
+                "t": "Toplum",
+                "d": "Discord topluluğuna katılın"
+            },
+            "f": {
+                "l": "Yazarla iletişime geçin",
+                "m": "Herhangi bir fikriniz, öneriniz varsa veya başka şekillerde yardım etmek istiyorsanız lütfen çekinmeyin: 📬",
+                "t": "Geri bildirim"
+            },
+            "l1": "XZG Firmware, en iyi yenilikleri bir araya getiriyor",
+            "l2": "önceki Zigbee ağ geçidi projelerini tek ve kapsamlı bir çözüme dönüştürüyor.",
+            "l3": "XZG, topluluğun çabalarını tek bir ürünü geliştirmeye odaklayarak geliştirmeyi kolaylaştırmayı ve böylece Zigbee Ağ Geçitlerinizin yeteneklerini ve verimliliğini artırmayı amaçlamaktadır. \n🌍",
+            "r": {
+                "l": "Bir Sorun Aç",
+                "m": "Bir hatayı bildirmek veya bir özellik istemek için lütfen: 🐞",
+                "t": "Rapor"
+            },
+            "s": {
+                "m": "Bu projeyi aşağıdaki yollardan biriyle destekleyin: 💖",
+                "t": "Destek"
+            },
+            "w": {
+                "l": "Resmi Wiki",
+                "m": "XZG ürün yazılımı projesi hakkında daha fazla bilgi edinmek için şu adresimizi ziyaret edin: 📘",
+                "t": "Viki"
+            }
+        },
+        "zb": {
+            "t": "Zigbee ağı",
+            "st": {
+                "state": "Durum",
+                "adapter": "Adaptör",
+                "ieee": "Koordinatör IEEE",
+                "net": "Kanal / PAN",
+                "extPan": "Genişletilmiş PAN",
+                "lib": "Kütüphane",
+                "cached": "{{n}} açıklama önbellekte",
+                "devs": "Cihazlar",
+                "fs": {
+                    "full": "Dosya sistemi dolu: cihaz kayıtları ve gruplar kaydedilmiyor, yeni cihazlar yeniden başlatmadan sonra kaybolur. Gereksiz dosyaları silin.",
+                    "noCache": "Dosya sistemi neredeyse dolu: cihaz açıklamaları saklanmıyor ve her yeniden başlatmadan sonra tekrar indirilir."
+                },
+                "libBad": "Açıklama kütüphanesi kullanılamıyor: {{u}} ({{e}}). Yeni cihazlar açıklama olmadan çalışır.",
+                "libNoAnswer": "yanıt yok",
+                "libUseDef": "Varsayılan kütüphaneyi kullan",
+                "libOff": "kapalı (yalnızca genel cihazlar)",
+                "s": {
+                    "up": "çalışıyor",
+                    "starting": "başlıyor",
+                    "down": "durdu",
+                    "error": "hata"
+                },
+                "ch": "kn {{c}} · PAN {{p}}",
+                "tr": "Aktarım",
+                "trb": "RX / TX",
+                "trc": "Bağlantılar",
+                "trcn": "{{n}}",
+                "tren": "hatalar: {{n}}"
+            },
+            "pj": {
+                "n": "Katılıma izin ver",
+                "btn": "Katılıma izin ver",
+                "stop": "Durdur",
+                "left": "Katılım {{n}} sn açık",
+                "closed": "Katılım kapalı"
+            },
+            "dev": {
+                "t": "Cihazlar",
+                "name": "Ad",
+                "model": "Model",
+                "type": "Tür",
+                "lqi": "LQI",
+                "seen": "Son görülme",
+                "state": "Durum",
+                "empty": "Henüz cihaz yok. Katılıma izin verin, ardından cihazı eşleştirin.",
+                "router": "yönlendirici",
+                "end": "uç cihaz",
+                "coord": "koordinatör",
+                "mains": "şebeke",
+                "battery": "pil",
+                "pwrMains": "Şebekeden beslenir",
+                "pwrBattery": "Pil %{{n}}",
+                "inactive": "etkin değil",
+                "now": "az önce",
+                "never": "hiç",
+                "ago": "{{t}} önce",
+                "lib": {
+                    "ok": "kütüphane",
+                    "generic": "genel",
+                    "nomem": "yetersiz bellek",
+                    "missing": "açıklama yok",
+                    "pending": "yükleniyor",
+                    "none": "açıklama yok"
+                },
+                "iv": {
+                    "new": "yeni, görüşme bekliyor",
+                    "nodeDesc": "görüşme: düğüm tanımlayıcısı",
+                    "activeEp": "görüşme: uç noktalar",
+                    "simpleDesc": "görüşme: uç nokta tanımlayıcıları",
+                    "basic": "görüşme: temel kümeler",
+                    "library": "görüşme: cihaz kütüphanesi",
+                    "bindReport": "görüşme: bağlamalar",
+                    "done": "görüşme tamamlandı",
+                    "failed": "görüşme başarısız"
+                },
+                "rename": "Yeniden adlandır",
+                "reinterview": "Yeniden görüş",
+                "remove": "Kaldır",
+                "renameQ": "\"{{n}}\" için yeni ad:",
+                "renameT": "1-47 karakter",
+                "reinterviewQ": "\"{{n}}\" ile yeniden görüşülsün mü? Özellikleri cihazdan yeniden okunur.",
+                "reinterviewing": "\"{{n}}\": görüşme başlatıldı",
+                "removeQ": "\"{{n}}\" kaldırılsın mı? Cihaza ağdan ayrılması söylenir.",
+                "forceQ": "\"{{n}}\" yanıt vermiyor. Yine de unutulsun mu?",
+                "avail": "Erişilebilirlik",
+                "coordName": "Koordinatör",
+                "unknown": "bilinmiyor"
+            },
+            "det": {
+                "ieee": "IEEE",
+                "nwk": "Ağ adresi",
+                "ep": "Uç noktalar",
+                "lib": "Açıklama",
+                "exp": "Özellik",
+                "acc": "Tür / erişim",
+                "val": "Değer",
+                "noExp": "Bu cihaz için bilinen özellik yok"
+            },
+            "ev": {
+                "joined": "\"{{n}}\" katıldı",
+                "interviewFinished": "\"{{n}}\" ile görüşüldü",
+                "left": "\"{{n}}\" ayrıldı",
+                "libraryMissing": "\"{{n}}\" için açıklama yok, genel mod",
+                "limitReached": "Cihaz sınırına ulaşıldı, \"{{n}}\" reddedildi"
+            },
+            "net": {
+                "now": "Mevcut ağ",
+                "new": "Yeni ağ",
+                "hint": "Telsizde henüz ağ yokken kullanılır. Boş = otomatik oluşturulur. Telsizde zaten bulunan ağ, üzerine yazmadığınız sürece her zaman korunur.",
+                "pan": "PAN ID",
+                "ext": "Genişletilmiş PAN ID",
+                "key": "Ağ anahtarı",
+                "auto": "Otomatik oluşturulur",
+                "show": "Göster",
+                "hide": "Gizle",
+                "copy": "Kopyala",
+                "copied": "Kopyalandı",
+                "keyNo": "telsiz tarafından sağlanmıyor",
+                "over": "Telsizdeki ağın üzerine yaz",
+                "overQ": "Telsizdeki ağ silinecek ve {{ch}}. kanalda yeni bir ağ kurulacak. Eşleştirilmiş TÜM cihazlar kaybolur ve yeniden eşleştirilmelidir. Devam edilsin mi?",
+                "bad": {
+                    "zbPanId": "1 ila 4 hex hane, 0001 ila FFFD",
+                    "zbExtPanId": "16 hex hane, tümü 0 veya tümü F olamaz",
+                    "zbNetKey": "32 hex hane, tümü 0 veya tümü F olamaz"
+                }
+            },
+            "cf": {
+                "t": "Ayarlar",
+                "mode": "Yerel koordinatör",
+                "modeT": "Açık: XZG kendi Zigbee ağını çalıştırır. Kapalı: harici koordinatöre seri köprü",
+                "ad": {
+                    "zstack": "TI Z-Stack (CC2652 ve benzeri)"
+                },
+                "adapter": "Telsiz türü",
+                "uart": "Bağlantı",
+                "tcp": "Uzak, TCP köprüsü",
+                "u1": "UART 1",
+                "u2": "UART 2",
+                "url": "Koordinatör adresi",
+                "baud": "Baud hızı",
+                "channel": "Kanal",
+                "autoB": "Otomatik (telsiz türüne göre)",
+                "auto": "Otomatik (11)",
+                "libUrl": "Açıklama kütüphanesi URL'si",
+                "libUrlT": "Cihaz açıklama veritabanının temel URL'si, örn. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Boş = yalnızca genel cihazlar",
+                "maxDev": "Cihaz sınırı",
+                "save": "Kaydet",
+                "urlBad": "Uzak koordinatör için tcp://192.168.168.87:6638 gibi bir adres gerekir"
+            },
+            "err": {
+                "disabled": "Yerel koordinatör kapalı. Aşağıdaki ayarlardan açın.",
+                "unsupported": "Bu ürün yazılımı Zigbee koordinatör API'sini sağlamıyor.",
+                "notReady": "Zigbee ayarları henüz kullanılamıyor.",
+                "unreachable": "Koordinatör durumu kullanılamıyor.",
+                "failed": "İstek başarısız",
+                "busy": "Koordinatör meşgul",
+                "notFound": "Cihaz bulunamadı",
+                "badRequest": "Geçersiz istek",
+                "notSupported": "Koordinatör tarafından henüz desteklenmiyor",
+                "timeout": "Cihazdan yanıt yok",
+                "tooLarge": "İstek çok büyük",
+                "noMem": "Bellek yetersiz",
+                "badPanId": "PAN ID: 1 ila 4 hex hane, 0001 ila FFFD",
+                "badExtPanId": "Genişletilmiş PAN ID: 16 hex hane, tümü 0 veya tümü F olamaz",
+                "badNetKey": "Ağ anahtarı: 32 hex hane, tümü 0 veya tümü F olamaz",
+                "uartBusy": "Bu UART koordinatörü çalıştıramaz: pini yok, USB köprüsü veya rolü Raw (Donanım / UART sayfaları)"
+            },
+            "tab": {
+                "devices": "Cihazlar",
+                "map": "Harita",
+                "settings": "Ayarlar",
+                "groups": "Gruplar"
+            },
+            "f": {
+                "search": "Ad, IEEE, model ara…"
+            },
+            "av": {
+                "online": "çevrimiçi",
+                "offline": "çevrimdışı"
+            },
+            "d": {
+                "tab": {
+                    "data": "Veri",
+                    "attrs": "Öznitelikler",
+                    "binds": "Bağlamalar",
+                    "reporting": "Raporlama",
+                    "endpoints": "Kümeler / Uç noktalar",
+                    "actions": "Eylemler",
+                    "diag": "Tanılama",
+                    "options": "Seçenekler",
+                    "groups": "Gruplar"
+                },
+                "optHint": "Bu cihazın kullanıcı seçenekleri (JSON, homed options.json anlamı: açıklamaya göre önceliklidir). Örnekler: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Bir anahtarı kaldırmak onu siler.",
+                "optSave": "Seçenekleri kaydet",
+                "optDesc": "Açıklama seçenekleri (salt okunur)",
+                "optUser": "Cihaz seçenekleri",
+                "optBad": "Geçersiz JSON nesnesi",
+                "optOk": "Kaydedildi",
+                "interview": "Görüşme",
+                "lib": "Açıklama",
+                "power": "Güç kaynağı",
+                "options": "Seçenekler",
+                "in": "Giriş kümeleri",
+                "out": "Çıkış kümeleri",
+                "manufCode": "Üretici kodu",
+                "readAt": "Cihazdan okundu:",
+                "notRead": "henüz okunmadı",
+                "read": "Cihazdan oku",
+                "cluster": "Küme",
+                "target": "Hedef",
+                "group": "Grup",
+                "bind": "Bağla",
+                "libBinds": "Açıklamadaki bağlamalar",
+                "attr": "Öznitelik",
+                "typeSt": "Tür / durum",
+                "change": "Değiştir",
+                "apply": "Uygula",
+                "forceRemove": "Zorla kaldır",
+                "actHint": "Kaldır = cihaza ayrılması söylenir. Zorla kaldır = yalnızca burada unutulur (yanıt vermeyen cihazlar için).",
+                "ast": {
+                    "ok": "tamam",
+                    "okH": "Cihazdan okundu",
+                    "unsupported": "desteklenmiyor",
+                    "unsupportedH": "Cihaz UNSUPPORTED_ATTRIBUTE (0x86) yanıtı verdi: bu özniteliğe sahip değil",
+                    "error": "okuma hatası",
+                    "errorH": "Cihaz bir hata durumuyla yanıt verdi",
+                    "timeout": "yanıt yok",
+                    "timeoutH": "İstek gönderildi, 10 sn içinde yanıt yok (uyuyan/çevrimdışı cihaz mı?)",
+                    "pending": "okunuyor…",
+                    "pendingH": "İstek gönderildi, yanıt bekleniyor",
+                    "notRead": "okunmadı",
+                    "notReadH": "Henüz istenmedi"
+                },
+                "reread": "yeniden oku",
+                "readAll": "Tümünü oku",
+                "astCol": "Durum",
+                "astHint": "Öznitelikler görüşmeden sonra ve istek üzerine okunur. \"desteklenmiyor\" = cihazın kendisi bu özniteliğe sahip olmadığını söyledi; \"yanıt yok\" = yanıt gelmedi (pilli cihazlar yalnızca uyanıkken yanıt verir)."
+            },
+            "map": {
+                "scan": "Ağı tara",
+                "scanning": "Komşu tabloları taranıyor…",
+                "rr": "Yönlendirici ↔ yönlendirici",
+                "re": "Yönlendirici ↔ uç cihaz",
+                "co": "Koordinatör",
+                "bind": "Bağlamalar",
+                "lqi": "LQI rengi/genişliği",
+                "labels": "Etiketler",
+                "hint": "Düzenlemek için düğümleri sürükleyin. Veri: koordinatör ve yönlendiricilerin Mgmt_Lqi_req komşu tabloları.",
+                "info": "{{n}} düğüm, {{l}} bağlantı, tarandı {{t}}"
+            },
+            "g": {
+                "create": "Grup oluştur",
+                "del": "Grubu sil",
+                "delQ": "{{n}} grubu silinsin mi? Üyelere gruptan ayrılmaları söylenir.",
+                "add": "Ekle",
+                "none": "Grup yok",
+                "noMembers": "Üye yok",
+                "forceQ": "Cihaz yanıt vermedi. Yine de gruptan çıkarılsın mı?"
+            },
+            "ui": {
+                "sum": "{{n}} cihaz",
+                "sumOff": "{{n}} çevrimdışı",
+                "coordBtn": "Koordinatör ayrıntıları",
+                "empty": "Henüz cihaz yok",
+                "emptyT": "Ağı açın, ardından cihazı eşleştirme moduna alın (genellikle: düğmesini 5-10 sn basılı tutun).",
+                "noMatch": "Hiçbir şey bulunamadı",
+                "unknown": "Bilinmeyen cihaz",
+                "more": "{{n}} değer daha",
+                "wait": "İlk rapor bekleniyor",
+                "repeater": "Ağ menzilini genişletir",
+                "noVal": "Değer yok",
+                "iv": "Cihaz tanınıyor: adım {{n}} / {{t}}",
+                "ivFail": "Cihaz eşleştirmeyi tamamlamadı",
+                "retry": "Tekrar dene",
+                "noAck": "\"{{n}}\" komutu onaylamadı",
+                "renamed": "Ad kaydedildi",
+                "close": "Kapat",
+                "raw": "Ham değerler",
+                "maker": "Üretici",
+                "run": "Çalıştır",
+                "cfgNote": "Değişiklik cihaza hemen gönderilir.",
+                "cfgSleep": "Değişiklik hemen gönderilir. Pilli cihaz bunu yalnızca uyandığında alabilir.",
+                "pics": "zigbee2mqtt.io'dan cihaz resimleri (bu tarayıcı tarafından yüklenir, internet gerekir)",
+                "sort": {
+                    "t": "Sırala",
+                    "name": "Ada göre",
+                    "kind": "Türe göre",
+                    "seen": "Önce son görülen",
+                    "lqi": "Önce zayıf sinyal"
+                },
+                "cat": {
+                    "all": "Tümü",
+                    "light": "Işıklar",
+                    "power": "Anahtarlar",
+                    "cover": "Perdeler",
+                    "climate": "İklim",
+                    "sensor": "Sensörler",
+                    "remote": "Kumandalar",
+                    "other": "Diğer",
+                    "offline": "Çevrimdışı",
+                    "battery": "Düşük pil"
+                },
+                "tab": {
+                    "state": "Durum",
+                    "config": "Ayarlar",
+                    "device": "Cihaz",
+                    "adv": "Gelişmiş",
+                    "coord": "Koordinatör",
+                    "raw": "Tanılama"
+                },
+                "c": {
+                    "open": "Aç",
+                    "close": "Kapat",
+                    "stop": "Durdur",
+                    "warmer": "Daha sıcak",
+                    "cooler": "Daha soğuk",
+                    "running": "Şu an ısıtıyor veya soğutuyor"
+                },
+                "v": {
+                    "on": "Açık",
+                    "off": "Kapalı",
+                    "yes": "Evet",
+                    "no": "Hayır",
+                    "open": "Açık",
+                    "closed": "Kapalı",
+                    "motion": "Hareket",
+                    "clear": "Temiz",
+                    "leak": "Sızıntı!",
+                    "dry": "Kuru",
+                    "detected": "Algılandı",
+                    "alarm": "Alarm!",
+                    "heat": "Isıtma",
+                    "cool": "Soğutma",
+                    "auto": "Otomatik",
+                    "fan": "Fan",
+                    "previous": "Önceki gibi",
+                    "toggle": "Değiştir",
+                    "singleClick": "Tek tıklama",
+                    "doubleClick": "Çift tıklama",
+                    "tripleClick": "Üçlü tıklama",
+                    "hold": "Basılı tut",
+                    "release": "Bırak",
+                    "low": "Düşük",
+                    "medium": "Orta",
+                    "high": "Yüksek"
+                },
+                "u": {
+                    "s": "sn",
+                    "min": "dk",
+                    "h": "sa",
+                    "d": "g"
+                }
+            },
+            "k": {
+                "switch": "Anahtar",
+                "light": "Işık",
+                "cover": "Perde",
+                "lock": "Kilit",
+                "status": "Anahtar",
+                "level": "Parlaklık",
+                "color": "Renk",
+                "colorTemperature": "Beyaz sıcaklığı",
+                "position": "Konum",
+                "temperature": "Sıcaklık",
+                "floorTemperature": "Zemin sıcaklığı",
+                "targetTemperature": "Hedef sıcaklık",
+                "systemMode": "Mod",
+                "operationMode": "Çalışma modu",
+                "fanMode": "Fan modu",
+                "humidity": "Nem",
+                "moisture": "Nem (toprak)",
+                "pressure": "Basınç",
+                "illuminance": "Aydınlık",
+                "co2": "CO₂",
+                "voc": "VOC",
+                "pm25": "PM2.5",
+                "pm10": "PM10",
+                "formaldehyde": "Formaldehit",
+                "power": "Güç",
+                "energy": "Enerji",
+                "voltage": "Gerilim",
+                "current": "Akım",
+                "battery": "Pil",
+                "batteryLow": "Pil düşük",
+                "contact": "Temas",
+                "occupancy": "Varlık",
+                "motion": "Hareket",
+                "vibration": "Titreşim",
+                "waterLeak": "Su",
+                "smoke": "Duman",
+                "gas": "Gaz",
+                "carbonMonoxide": "Karbonmonoksit",
+                "tamper": "Kurcalama",
+                "alarm": "Alarm",
+                "sos": "SOS",
+                "action": "Son eylem",
+                "powerOnStatus": "Elektrik kesintisinden sonraki durum",
+                "childLock": "Çocuk kilidi",
+                "indicatorMode": "Gösterge",
+                "switchType": "Anahtar türü",
+                "switchMode": "Anahtar modu",
+                "statusMemory": "Durumu hatırla",
+                "temperatureOffset": "Sıcaklık düzeltmesi",
+                "humidityOffset": "Nem düzeltmesi",
+                "sensitivity": "Hassasiyet",
+                "windowDetection": "Açık pencere algılama",
+                "windowOpen": "Pencere",
+                "awayTemperature": "Dışarıda sıcaklığı",
+                "ecoTemperature": "Eko sıcaklığı",
+                "comfortTemperature": "Konfor sıcaklığı",
+                "temperatureLow": "Minimum sıcaklık",
+                "temperatureHigh": "Maksimum sıcaklık",
+                "hysteresis": "Histerezis",
+                "calibration": "Kalibrasyon",
+                "reverse": "Yönü ters çevir"
+            },
+            "ota": {
+                "h": "Ürün yazılımı (OTA)",
+                "tune": "Aktarım ayarları",
+                "block": "Blok boyutu, bayt",
+                "period": "Bloklar arası bekleme, ms",
+                "speed": "{{bps}} B/s, tahmini süre {{eta}}",
+                "cur": "Mevcut sürüm",
+                "manuf": "Üretici kodu",
+                "type": "İmaj türü",
+                "unknown": "bilinmiyor (cihaz henüz yanıt vermedi)",
+                "query": "Cihaza sor",
+                "file": "Güncelleme dosyası (.ota, .zigbee, .bin)",
+                "uploading": "Yükleniyor…",
+                "size": "Boyut",
+                "stack": "Stack",
+                "str": "Başlık dizesi",
+                "fver": "Dosya sürümü",
+                "match": "Dosya cihazla eşleşiyor.",
+                "mismatch": "Bu dosya cihazla eşleşmiyor ({{why}}). Yüklemek cihazı bozabilir; tüm sorumluluk size aittir.",
+                "understand": "Anlıyorum",
+                "start": "Güncellemeyi başlat",
+                "cancel": "İptal",
+                "del": "Dosyayı sil",
+                "keep": "Dosyayı sakla",
+                "done": "Güncelleme tamamlandı: {{from}} → {{to}}",
+                "keepAsk": "Dosya diğer cihazlar için saklansın mı?",
+                "kept": "Dosya saklandı.",
+                "deleted": "Dosya silindi.",
+                "failed": "Güncelleme başarısız: {{zcl}}",
+                "busy": "Başka bir OTA çalışıyor.",
+                "state": {
+                    "idle": "Boşta",
+                    "querying": "Cihaza soruluyor…",
+                    "wait_query": "Cihazın imaj istemesi bekleniyor…",
+                    "transfer": "Aktarılıyor",
+                    "verify": "Doğrulanıyor",
+                    "done": "Tamamlandı",
+                    "failed": "Başarısız",
+                    "cancelled": "İptal edildi"
+                },
+                "why": {
+                    "manuf": "üretici kodu",
+                    "type": "imaj türü",
+                    "dst": "hedef",
+                    "hw": "donanım sürümü",
+                    "same_ver": "aynı sürüm",
+                    "bad_header": "hatalı başlık"
+                },
+                "zcl": {
+                    "x95": "iptal edildi (0x95)",
+                    "x96": "geçersiz imaj (0x96)",
+                    "x98": "kullanılabilir imaj yok (0x98)",
+                    "x7e": "yetkisiz (0x7E)"
+                },
+                "err": {
+                    "409": "Yanlış ofset",
+                    "413": "Dosya için yer yok",
+                    "423": "Bir OTA çalışıyor",
+                    "412": "Dosya eşleşmiyor; zorlamak için onaylayın",
+                    "404": "Dosya yok"
+                }
+            }
+        }
+    },
+    "ts": {
+        "esp": {
+            "ane": {
+                "msg": "Hiçbir ağ arayüzü etkin değil. \nDevam etmek için lütfen en az bir arayüzü etkinleştirin.",
+                "tt": "Ağ Yapılandırma Hatası"
+            },
+            "beta": {
+                "cnt": "İletişim 🧧",
+                "msg": "Yeni sürümü test ettiğiniz için teşekkür ederiz! 🎢\nGeri bildirimde bulunmayı unutmayın 💌",
+                "tt": "Yazılım Yazılımı beta geri bildirimi"
+            },
+            "upd": {
+                "msg": "XZG ürün yazılımının daha yeni bir sürümü bulundu",
+                "tt": "ESP32 güncellemesi mevcut 🚀"
+            }
+        },
+        "zb": {
+            "nzfa": {
+                "tt": "Firmware bulunamadı"
+            },
+            "upd": {
+                "tt": "Yeni Zigbee ürün yazılımı bulundu 🌟",
+                "msg": "RCP modülü için daha yeni bir ürün yazılımı sürümü bulundu"
+            }
+        }
+    }
+}

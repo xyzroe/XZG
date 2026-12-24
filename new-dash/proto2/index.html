@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XZG Dashboard</title>
+<style>
+:root{
+  /* scene palette (pixel room) */
+  --s0:#0d1220;--s1:#1b2740;--s2:#263a5e;--s3:#31507e;--s4:#3f6699;--s5:#6a8fc4;
+  --s6:#5a3420;--s7:#95582e;--s8:#c27a40;--s9:#e8a964;--sa:#8a93a6;--sb:#d4d7df;--sc:#2b3346;--sh:#2f7a46;--si:#ffd84a;
+  /* ui */
+  --panel:#0e1830;--line:#6a8fc4;--ink:#eef3ff;--mut:#93a3c4;
+  --ok:#4dff88;--warn:#ffa23a;--err:#ff5a5a;--off:#7d8696;--info:#5ab0ff;--pur:#b77bff;
+  --font:ui-monospace,"SF Mono",Menlo,"Roboto Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--s0)}
+body{margin:0;min-height:100vh;color:var(--ink);font:700 14px/1.35 var(--font);letter-spacing:.02em;
+  -webkit-font-smoothing:none;font-smooth:never;text-shadow:1px 1px 0 #000;overflow-x:hidden}
+[data-s=ok]{--st:var(--ok);--a:var(--ok);--b:#1f8a46;--c:#c8ffd9}
+[data-s=warn]{--st:var(--warn);--a:var(--warn);--b:#a85a10;--c:#ffe0a8}
+[data-s=err]{--st:var(--err);--a:var(--err);--b:#9a2430;--c:#ffc4c4}
+[data-s=off]{--st:var(--off);--a:var(--off);--b:#3f4656;--c:#a9b0bd}
+[data-s=info]{--st:var(--info);--a:var(--info);--b:#2a5fa0;--c:#d0e8ff}
+[hidden]{display:none!important}
+svg.ic{width:28px;height:28px;flex:none;shape-rendering:crispEdges;filter:drop-shadow(1px 1px 0 #000)}
+.sprite{position:absolute;width:0;height:0}
+/* ---------- scene ---------- */
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;shape-rendering:crispEdges;pointer-events:none}
+.s0{fill:var(--s0)}.s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}.s5{fill:var(--s5)}
+.s6{fill:var(--s6)}.s7{fill:var(--s7)}.s8{fill:var(--s8)}.s9{fill:var(--s9)}.sa{fill:var(--sa)}.sb{fill:var(--sb)}
+.sc{fill:var(--sc)}.sh{fill:var(--sh)}.si{fill:var(--si)}.sd{fill:var(--ok)}.sg{fill:var(--err)}.sf{fill:var(--info)}.so{fill:var(--warn)}
+.cab{fill:none;stroke-width:2;stroke-linejoin:miter}.co{stroke:var(--warn)}.cb{stroke:var(--info)}.cr{stroke:var(--err)}.cs{stroke:#0008;stroke-width:2;fill:none}
+.bl{animation:blink 1.6s steps(2) infinite}.bl2{animation:blink 2.3s steps(2) infinite .7s}
+@keyframes blink{50%{opacity:.25}}
+#rt .tip,#rt .led{fill:var(--a)}#rt .tips{filter:drop-shadow(0 0 2px var(--a))}
+#rt .led.k{animation:blink 1.4s steps(2) infinite}
+#rt .lg{fill:var(--ink);font:700 9px var(--font);letter-spacing:0}
+#rt .tips{animation:pulse 3s steps(3) infinite}@keyframes pulse{50%{opacity:.55}}
+/* ---------- layout ---------- */
+#badge{position:fixed;top:10px;right:12px;z-index:5;font-size:12px;padding:3px 9px;background:#0b1020e6;color:var(--st);
+  box-shadow:0 -2px 0 var(--st),0 2px 0 var(--st),-2px 0 0 var(--st),2px 0 0 var(--st),4px 4px 0 2px #0009}
+#badge::before{content:"\25A0 "}
+#room{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:22px 24px;align-items:start;
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"hub" "net" "radio" "sys" "log"}
+#hub{grid-area:hub;justify-self:center;text-align:center;padding:5px 14px;background:#0b1020cc;
+  box-shadow:0 -2px 0 var(--sc),0 2px 0 var(--sc),-2px 0 0 var(--sc),2px 0 0 var(--sc),4px 4px 0 2px #0008}
+#hub h1{margin:0;font-size:16px;letter-spacing:.08em;color:var(--st)}
+#hub p{margin:1px 0 0;color:var(--mut);font-size:12px}
+@media(max-width:1023px){#scene{filter:brightness(.42) saturate(.8)}}
+@media(min-width:640px) and (max-width:1023px){#room{grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:"hub hub" "net radio" "sys log" ". log"}}
+@media(min-width:1024px){
+  #room{min-height:100vh;padding:28px 2.5vw 30px;grid-template-columns:minmax(0,1fr) minmax(300px,350px) minmax(0,1fr);
+    grid-template-rows:minmax(calc(53vh - 28px),auto) auto;grid-template-areas:"net hub radio" "net sys log"}
+  #hub{align-self:end;margin-bottom:-6px}
+  #c-net{justify-self:start;width:min(100%,410px)}#c-radio,#c-log{justify-self:end;width:min(100%,430px)}
+  #c-sys{width:100%}
+  #room:has(#c-net[hidden]){grid-template-areas:". hub radio" ". sys log"}
+  .card.l{--ry:7deg;transform-origin:0 50%}.card.r{--ry:-7deg;transform-origin:100% 50%}
+}
+/* ---------- panels ---------- */
+.card{--ry:0deg;--rx:0deg;position:relative;min-width:0;padding:12px 16px 14px;
+  background:color-mix(in srgb,var(--panel) 84%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+  box-shadow:0 -2px 0 var(--line),0 2px 0 var(--line),-2px 0 0 var(--line),2px 0 0 var(--line),
+    inset 0 2px 0 #ffffff14,6px 8px 0 0 #000a,8px 6px 0 0 #000a,0 0 18px #5ab0ff22;
+  transform:perspective(900px) rotateY(var(--ry)) rotateX(var(--rx));
+  transition:transform .35s ease,box-shadow .2s steps(2);animation:bob 5s steps(4) infinite}
+@media(min-width:1024px){.card.l,.card.r{--rx:2deg}}
+#c-net{grid-area:net}#c-radio{grid-area:radio;animation-delay:-1.3s}#c-sys{grid-area:sys;animation-delay:-2.6s;animation-duration:6s}#c-log{grid-area:log;animation-delay:-3.7s}
+@keyframes bob{50%{translate:0 -3px}}
+.card:hover{transform:translate(-1px,-1px);
+  box-shadow:0 -2px 0 var(--s5),0 2px 0 var(--s5),-2px 0 0 var(--s5),2px 0 0 var(--s5),inset 0 2px 0 #ffffff1e,7px 9px 0 0 #000a,9px 7px 0 0 #000a,0 0 26px #5ab0ff55}
+.card h2{margin:0 0 10px;padding-bottom:8px;font-size:19px;letter-spacing:.03em;display:flex;align-items:center;gap:10px;
+  border-bottom:2px solid #ffffff1a}
+.card h2 svg{width:22px;height:22px}
+.row{display:flex;gap:12px;align-items:center;padding:7px 8px;margin:0 -8px 4px;background:#ffffff08;
+  box-shadow:inset 0 0 0 2px #ffffff0c;transition:transform 80ms steps(2),background 80ms steps(2)}
+.row:hover{transform:translate(-1px,-1px);background:#ffffff12;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--st) 55%,transparent)}
+.rb{min-width:0;flex:1}
+.rt{display:flex;gap:8px;font-size:15px;align-items:baseline}
+.st{color:var(--st);white-space:nowrap}
+.rd{color:var(--mut);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.row[data-s=ok] .ic-i-wifi{--a:var(--info);--b:#2a5fa0;--c:#d0e8ff}
+.row[data-s=ok] .ic-i-mqtt{--a:var(--pur);--b:#6a3fb0;--c:#e6d4ff}
+.row[data-s=ok] .ic-i-vpn{--a:#3ee0d0;--b:#1a7f78;--c:#c4fff8}
+svg.sig{width:30px;height:30px}
+.empty{color:var(--mut);padding:10px 0}
+/* system */
+.m{display:grid;grid-template-columns:28px auto 1fr;gap:3px 10px;align-items:center;padding:5px 0;font-size:15px}
+.m .ic{grid-row:span 2}.m b{font-weight:700}.m .v{color:var(--st);text-align:right}
+.bar{grid-column:2/4;height:8px;background:#0007;box-shadow:0 0 0 2px #ffffff14}
+.bar i{display:block;height:100%;width:var(--w,0%);background:repeating-linear-gradient(90deg,var(--st) 0 6px,transparent 6px 8px);transition:width .4s steps(8)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:13px}
+.kvs{margin-top:6px;padding-top:6px;border-top:2px dashed #ffffff1a}
+.kv span:first-child{color:var(--mut)}.kv span:last-child{text-align:right;overflow-wrap:anywhere}
+.clock{margin-top:6px;color:var(--mut);font-size:12px;text-align:center}
+.tf{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(var(--f,0))}
+.bf{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(var(--f,0))}
+/* radios */
+.mod{display:flex;gap:8px;padding:10px 10px;margin:0 -8px 8px;background:#ffffff08;box-shadow:inset 0 0 0 2px #ffffff0c}
+.mi{flex:1;min-width:0}
+.mh{display:flex;gap:10px;align-items:baseline;justify-content:space-between;font-size:16px;margin-bottom:3px}
+.mh span{color:var(--ink);text-align:right}
+.mi .kv{justify-content:flex-start;gap:8px;font-size:14px;padding:1px 0}.mi .kv span:first-child{color:var(--ink)}
+.mi .kv span.st{color:var(--st)}.mi .kv span:last-child{text-align:left}
+.mh{flex-wrap:wrap}.mh b{white-space:nowrap}
+.ieee{color:var(--mut);font-size:11px;font-weight:600}
+.mv{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mast{width:76px;height:68px;shape-rendering:crispEdges;--arc:var(--st);filter:drop-shadow(1px 1px 0 #000)}
+.mod[data-s=ok] .mast{--arc:var(--info)}
+.mast .arc{fill:var(--arc)}.mast .tip{fill:var(--st)}
+.mod[data-s=ok] .a1{animation:arc 1.8s steps(1) infinite}.mod[data-s=ok] .a2{animation:arc 1.8s steps(1) infinite .3s}
+.mod[data-s=ok] .a3{animation:arc 1.8s steps(1) infinite .6s}
+.mod[data-s=off] .arc{opacity:.15}
+@keyframes arc{0%{opacity:.2}30%{opacity:1}70%{opacity:.45}}
+.dt{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}.dt svg.ic{width:16px;height:16px}
+/* logs */
+.log{display:flex;gap:10px;align-items:baseline;padding:4px 8px;margin:0 -8px 3px;background:#ffffff08;font-size:14px}
+.log .lv{color:var(--st);flex:none;min-width:76px}
+.log[data-s=info]{--st:var(--info)}
+.log .ms{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log time{color:var(--mut);font-size:11px;font-weight:600;flex:none}
+@media(max-width:1023px){.card{animation:none}}
+@media(max-width:639px){#room{padding-top:46px}.mv,.mast{width:58px}.mast{height:52px}.card{padding:10px 12px 12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <pattern id="pl" width="64" height="12" patternUnits="userSpaceOnUse">
+  <rect class="s7" width="64" height="12"/><rect class="s8" width="64" height="1"/><rect class="s8" y="6" width="64" height="1"/>
+  <rect class="s6" y="5" width="64" height="1"/><rect class="s6" y="11" width="64" height="1"/>
+  <rect class="s6" x="8" width="1" height="5"/><rect class="s6" x="40" y="6" width="1" height="5"/>
+  <rect class="s8" x="14" y="2" width="9" height="1" opacity=".7"/><rect class="s6" x="48" y="8" width="8" height="1" opacity=".45"/><rect class="s9" x="30" y="3" width="3" height="1" opacity=".45"/><rect class="s6" x="20" y="9" width="6" height="1" opacity=".35"/>
+ </pattern>
+ <pattern id="wp" width="28" height="8" patternUnits="userSpaceOnUse"><rect class="s2" x="27" width="1" height="8"/><rect class="s4" x="26" width="1" height="8" opacity=".35"/></pattern>
+ <pattern id="kb" width="3" height="2" patternUnits="userSpaceOnUse"><rect class="s1" width="2" height="1"/></pattern>
+ <symbol id="crt" viewBox="0 0 28 24"><rect class="sa" width="28" height="20"/><rect class="sb" width="28" height="2"/><rect class="s1" x="26" y="2" width="2" height="18"/>
+  <rect class="s0" x="3" y="3" width="22" height="14"/><rect class="sh" x="4" y="4" width="20" height="12"/>
+  <rect class="sd" x="6" y="6" width="10" height="1"/><rect class="sd" x="6" y="9" width="14" height="1"/><rect class="sd" x="6" y="12" width="7" height="1"/>
+  <rect class="sc" x="10" y="20" width="8" height="2"/><rect class="sa" x="6" y="22" width="16" height="2"/></symbol>
+ <radialGradient id="vig" cx="50%" cy="45%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+ <radialGradient id="warm"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".45"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+ <radialGradient id="cool"><stop offset="0" stop-color="#7ab8ff" stop-opacity=".28"/><stop offset="1" stop-color="#7ab8ff" stop-opacity="0"/></radialGradient>
+ <clipPath id="gw"><polygon points="396,55 436,59 436,131 396,108"/></clipPath>
+ <clipPath id="gp"><rect x="115" y="43" width="30" height="18"/></clipPath>
+</defs>
+<rect class="s0" width="480" height="270"/>
+<!-- walls -->
+<rect class="s3" x="100" y="22" width="280" height="128"/><rect fill="url(#wp)" x="100" y="25" width="280" height="119"/>
+<rect class="s2" x="100" y="22" width="280" height="3"/><rect class="s1" x="100" y="144" width="280" height="6"/><rect class="s5" x="100" y="18" width="280" height="4"/>
+<polygon class="s2" points="100,22 100,150 24,236 24,2"/><polygon class="s5" points="24,-4 100,18 100,22 24,2"/>
+<polygon class="s4" points="380,22 456,2 456,236 380,150"/><polygon class="s5" points="380,18 456,-4 456,2 380,22"/>
+<rect class="s1" x="99" y="18" width="2" height="132"/><rect class="s2" x="379" y="18" width="2" height="132"/>
+<rect class="s1" x="18" y="-6" width="6" height="246"/><rect class="s5" x="18" y="-6" width="1" height="246"/>
+<rect class="s1" x="456" y="-6" width="6" height="246"/><rect class="s5" x="461" y="-6" width="1" height="246"/>
+<!-- floor -->
+<polygon fill="url(#pl)" points="100,150 380,150 456,236 24,236"/>
+<polyline class="cs" points="100,151 24,237"/><polyline class="cs" points="380,151 456,237"/>
+<rect class="s6" x="18" y="236" width="444" height="10"/><rect class="s8" x="18" y="236" width="444" height="2"/><rect fill="#000" opacity=".45" x="22" y="246" width="444" height="6"/>
+<polygon class="s2" points="166,188 240,168 314,188 240,208"/><polygon class="s3" points="178,188 240,172 302,188 240,204"/><polygon class="s2" points="196,188 240,177 284,188 240,199"/>
+<!-- window -->
+<polygon class="s7" points="392,50 440,54 440,136 392,112"/>
+<g clip-path="url(#gw)"><rect class="s1" x="396" y="50" width="40" height="90"/><rect class="s9" opacity=".55" x="396" y="90" width="40" height="12"/>
+ <rect class="sh" x="396" y="97" width="8" height="40"/><rect class="sh" x="404" y="93" width="8" height="44"/><rect class="sh" x="412" y="96" width="8" height="40"/><rect class="sh" x="420" y="91" width="8" height="46"/><rect class="sh" x="428" y="95" width="8" height="42"/>
+ <rect class="s0" opacity=".35" x="396" y="110" width="40" height="30"/>
+ <rect class="sb" x="424" y="66" width="5" height="5"/><rect class="s5" x="401" y="64" width="1" height="1"/><rect class="sb" x="410" y="70" width="1" height="1"/><rect class="s5" x="432" y="78" width="1" height="1"/><rect class="sb" x="404" y="80" width="1" height="1"/></g>
+<rect class="s7" x="414" y="56" width="3" height="68"/><polygon class="s7" points="396,80 436,86 436,89 396,83"/>
+<polygon class="s8" points="388,110 444,138 444,142 388,114"/>
+<ellipse fill="url(#cool)" cx="418" cy="150" rx="40" ry="30"/>
+<!-- back wall: picture, shelf, desk -->
+<rect class="s6" x="112" y="40" width="36" height="24"/><g clip-path="url(#gp)"><rect class="s4" x="115" y="43" width="30" height="18"/><rect class="s9" x="137" y="46" width="4" height="4"/>
+ <rect class="sh" x="115" y="53" width="10" height="8"/><rect class="sh" x="123" y="50" width="10" height="11"/><rect class="s8" opacity=".6" x="133" y="55" width="12" height="6"/></g>
+<rect class="s7" x="160" y="72" width="70" height="4"/><rect class="s1" x="160" y="76" width="70" height="2"/>
+<rect class="sc" x="164" y="60" width="26" height="12"/><rect class="sa" x="164" y="60" width="26" height="2"/><rect class="sd bl" x="167" y="66" width="2" height="2"/><rect class="so" x="171" y="66" width="2" height="2"/><rect class="s0" x="176" y="65" width="11" height="3"/>
+<rect class="sf" x="196" y="62" width="5" height="10"/><rect class="sg" x="202" y="64" width="5" height="8"/><rect class="si" x="208" y="61" width="5" height="11"/><rect class="sa" x="214" y="63" width="5" height="9"/>
+<rect class="s8" x="104" y="118" width="86" height="4"/><rect class="s7" x="104" y="122" width="86" height="3"/><rect class="s6" x="108" y="125" width="4" height="25"/><rect class="s6" x="182" y="125" width="4" height="25"/>
+<use href="#crt" x="110" y="94" width="28" height="24"/><use href="#crt" x="141" y="102" width="20" height="16"/>
+<rect class="sa" x="140" y="114" width="28" height="4"/><rect fill="url(#kb)" x="141" y="115" width="26" height="2"/>
+<ellipse fill="url(#warm)" cx="178" cy="108" rx="30" ry="24"/>
+<rect class="sc" x="172" y="115" width="10" height="3"/><rect class="sa" x="176" y="103" width="2" height="12"/><rect class="sa" x="176" y="101" width="8" height="2"/><rect class="si" x="181" y="101" width="8" height="5"/><rect class="s9" x="182" y="106" width="6" height="1"/>
+<!-- right wall board + back wall rack -->
+<rect class="sc" x="330" y="46" width="38" height="44"/><rect class="sa" x="330" y="46" width="38" height="2"/>
+<rect class="s0" x="333" y="51" width="32" height="8"/><rect class="sd bl" x="335" y="53" width="2" height="2"/><rect class="sd" x="339" y="53" width="2" height="2"/><rect class="so bl2" x="343" y="53" width="2" height="2"/><rect class="s5" x="349" y="54" width="13" height="2"/>
+<rect class="s0" x="333" y="62" width="32" height="8"/><rect class="sf bl2" x="335" y="64" width="2" height="2"/><rect class="sd" x="339" y="64" width="2" height="2"/><rect class="s5" x="349" y="65" width="13" height="2"/>
+<rect class="s0" x="333" y="73" width="32" height="8"/><rect class="sd" x="335" y="75" width="2" height="2"/><rect class="sg bl" x="339" y="75" width="2" height="2"/><rect class="s5" x="349" y="76" width="13" height="2"/>
+<rect class="s1" x="334" y="90" width="2" height="60"/>
+<!-- left rack tower -->
+<polygon class="sa" points="36,152 44,146 78,146 70,152"/><rect class="sc" x="36" y="152" width="34" height="76"/><polygon class="s1" points="70,152 78,146 78,222 70,228"/>
+<rect class="s0" x="39" y="156" width="28" height="10"/><rect class="sd bl" x="41" y="159" width="2" height="2"/><rect class="sd" x="45" y="159" width="2" height="2"/><rect class="sf" x="49" y="159" width="2" height="2"/>
+<rect class="s0" x="39" y="170" width="28" height="10"/><rect class="so bl2" x="41" y="173" width="2" height="2"/><rect class="sd" x="45" y="173" width="2" height="2"/>
+<rect class="s0" x="39" y="184" width="28" height="18"/><rect class="sh" x="41" y="186" width="24" height="14"/><rect class="sd" x="43" y="189" width="12" height="1"/><rect class="sd" x="43" y="193" width="16" height="1"/>
+<rect class="sa" x="39" y="208" width="28" height="3"/><rect class="sa" x="39" y="214" width="28" height="3"/>
+<use href="#crt" x="40" y="122" width="30" height="26"/>
+<polygon class="s1" points="44,60 86,72 86,104 44,96"/><polygon class="sh" points="47,65 83,75 83,100 47,93"/><rect class="sd" x="52" y="74" width="14" height="2"/><rect class="sd" x="52" y="80" width="22" height="2"/><rect class="sd bl" x="52" y="86" width="8" height="2"/>
+<!-- right cabinet -->
+<polygon class="s8" points="382,178 426,178 434,170 390,170"/><rect class="s7" x="382" y="178" width="44" height="36"/><polygon class="s6" points="426,178 434,170 434,206 426,214"/>
+<rect class="s6" x="385" y="190" width="38" height="1"/><rect class="s6" x="385" y="202" width="38" height="1"/><rect class="s9" x="401" y="184" width="6" height="2"/><rect class="s9" x="401" y="196" width="6" height="2"/>
+<rect class="sc" x="390" y="160" width="26" height="12"/><rect class="sa" x="390" y="160" width="26" height="2"/><rect class="sd bl" x="393" y="166" width="2" height="2"/><rect class="sd" x="397" y="166" width="2" height="2"/><rect class="sf bl2" x="401" y="166" width="2" height="2"/>
+<rect class="sh" x="418" y="163" width="10" height="8"/><rect class="sd" x="419" y="164" width="4" height="2"/>
+<!-- router (state-driven) -->
+<g id="rt" data-s="off">
+ <radialGradient id="hg"><stop offset="0" style="stop-color:var(--a);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--a);stop-opacity:0"/></radialGradient>
+ <ellipse fill="url(#hg)" cx="240" cy="78" rx="62" ry="46"/>
+ <polygon class="s2" points="190,122 290,122 282,116 198,116"/><rect class="sc" x="190" y="122" width="100" height="30"/><rect class="s0" x="190" y="136" width="100" height="1"/><rect class="sa" x="232" y="128" width="16" height="2"/><rect class="sa" x="232" y="142" width="16" height="2"/>
+ <rect class="s0" x="206" y="96" width="4" height="4"/><rect class="s0" x="224" y="95" width="4" height="4"/><rect class="s0" x="252" y="95" width="4" height="4"/><rect class="s0" x="270" y="96" width="4" height="4"/>
+ <rect class="sc" x="207" y="54" width="3" height="42"/><rect class="sa" x="207" y="54" width="1" height="42"/>
+ <rect class="sc" x="225" y="40" width="3" height="55"/><rect class="sa" x="225" y="40" width="1" height="55"/>
+ <rect class="sc" x="252" y="40" width="3" height="55"/><rect class="sa" x="252" y="40" width="1" height="55"/>
+ <rect class="sc" x="270" y="54" width="3" height="42"/><rect class="sa" x="270" y="54" width="1" height="42"/>
+ <g class="tips"><rect class="tip" x="206" y="50" width="5" height="4"/><rect class="tip" x="224" y="36" width="5" height="4"/><rect class="tip" x="251" y="36" width="5" height="4"/><rect class="tip" x="269" y="50" width="5" height="4"/></g>
+ <polygon class="sa" points="198,100 282,100 276,94 204,94"/><rect class="sc" x="198" y="100" width="84" height="16"/><rect class="s1" x="198" y="114" width="84" height="2"/><rect class="s5" x="198" y="100" width="84" height="1"/>
+ <rect class="s0" x="202" y="116" width="6" height="2"/><rect class="s0" x="272" y="116" width="6" height="2"/>
+ <text class="lg" x="240" y="108" text-anchor="middle">xzg</text>
+ <rect class="led" x="204" y="110" width="3" height="2"/><rect class="led k" x="209" y="110" width="3" height="2"/><rect class="led" x="214" y="110" width="3" height="2"/><rect class="led" x="219" y="110" width="3" height="2"/>
+ <rect class="led" x="258" y="110" width="3" height="2"/><rect class="led" x="263" y="110" width="3" height="2"/><rect class="led k" x="268" y="110" width="3" height="2"/><rect class="led" x="273" y="110" width="3" height="2"/>
+ <rect class="s0" x="232" y="110" width="4" height="3"/><rect class="s0" x="238" y="110" width="4" height="3"/><rect class="s0" x="244" y="110" width="4" height="3"/>
+</g>
+<!-- cables -->
+<polyline class="cab co" points="234,113 234,118 186,118 186,162 92,162 92,206 78,206"/>
+<polyline class="cab cb" points="240,113 240,120 182,120 182,166 110,166 110,196 70,196"/>
+<polyline class="cab cr" points="246,113 246,118 296,118 296,164 360,164 360,196 382,196"/>
+<polyline class="cab cb" points="276,116 300,116 300,170 344,170 344,204 382,204"/>
+<polyline class="cab co" points="236,152 236,214 196,214 196,228"/>
+<polyline class="cab cr" points="252,152 252,212 306,212 306,236"/>
+<polyline class="cab co" points="186,140 140,140 140,150"/>
+<!-- foreground: retro computer, console, gameboy, joystick -->
+<rect class="sa" x="66" y="230" width="48" height="12"/><rect class="sb" x="66" y="228" width="48" height="3"/><rect fill="url(#kb)" x="70" y="233" width="36" height="6"/><rect class="sg" x="108" y="234" width="3" height="2"/>
+<rect fill="#000" opacity=".4" x="160" y="246" width="56" height="4"/>
+<polygon class="sb" points="160,232 210,232 216,226 166,226"/><rect class="sa" x="160" y="232" width="50" height="14"/><polygon class="sc" points="210,232 216,226 216,240 210,246"/>
+<rect class="sc" x="176" y="228" width="18" height="3"/><rect class="sg" x="200" y="236" width="4" height="3"/><rect class="sd bl" x="165" y="236" width="2" height="2"/>
+<rect class="sc" x="168" y="252" width="22" height="8"/><rect class="sg" x="183" y="254" width="2" height="2"/><rect class="sf" x="186" y="256" width="2" height="2"/><rect class="s0" x="171" y="255" width="5" height="1"/><rect class="s0" x="173" y="253" width="1" height="5"/>
+<rect fill="#000" opacity=".4" x="227" y="248" width="22" height="3"/>
+<rect class="sb" x="224" y="214" width="22" height="34"/><rect class="sa" x="244" y="216" width="2" height="32"/><rect class="sc" x="227" y="217" width="16" height="13"/><rect class="sh" x="229" y="219" width="12" height="9"/><rect class="sd" x="231" y="221" width="4" height="3"/>
+<rect class="s0" x="227" y="236" width="6" height="2"/><rect class="s0" x="229" y="234" width="2" height="6"/><rect class="sg" x="239" y="235" width="3" height="3"/><rect class="sg" x="235" y="238" width="3" height="3"/>
+<rect fill="#000" opacity=".4" x="292" y="248" width="34" height="3"/>
+<rect class="sc" x="290" y="238" width="32" height="10"/><rect class="sa" x="290" y="236" width="32" height="3"/><rect class="sg" x="315" y="241" width="4" height="3"/>
+<rect class="s0" x="304" y="222" width="3" height="15"/><rect class="sg" x="301" y="214" width="9" height="9"/><rect class="s9" x="303" y="215" width="3" height="2"/>
+<rect fill="url(#vig)" x="-40" y="-20" width="560" height="310"/>
+</svg>
+<svg class="sprite" aria-hidden="true"><defs>
+<symbol id="i-lan" viewBox="0 0 16 16"><rect fill="#8a93a6" x="0" y="1" width="13" height="10"/><rect fill="#0b1020" x="1" y="2" width="11" height="8"/><rect style="fill:var(--b)" x="2" y="3" width="9" height="6"/><rect style="fill:var(--a)" x="3" y="4" width="5" height="1"/><rect style="fill:var(--a)" x="3" y="6" width="7" height="1"/><rect style="fill:var(--c)" x="2" y="3" width="2" height="1"/><rect fill="#8a93a6" x="5" y="11" width="3" height="2"/><rect fill="#d4d7df" x="3" y="13" width="7" height="2"/><rect style="fill:var(--a)" x="13" y="8" width="1" height="3"/><rect fill="#d4d7df" x="12" y="11" width="4" height="4"/><rect fill="#0b1020" x="13" y="13" width="2" height="1"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 16 16"><g style="fill:var(--a)"><rect x="6" y="12" width="4" height="3"/><rect x="5" y="8" width="6" height="2"/><rect x="3" y="10" width="2" height="2"/><rect x="11" y="10" width="2" height="2"/><rect x="4" y="4" width="8" height="2"/><rect x="2" y="6" width="2" height="2"/><rect x="12" y="6" width="2" height="2"/><rect x="0" y="8" width="2" height="2"/><rect x="14" y="8" width="2" height="2"/></g><rect style="fill:var(--c)" x="5" y="4" width="3" height="1"/><rect style="fill:var(--c)" x="6" y="8" width="2" height="1"/><rect style="fill:var(--b)" x="6" y="14" width="4" height="1"/></symbol>
+<symbol id="i-bars" viewBox="0 0 16 16"><g style="fill:var(--a)"><rect style="opacity:var(--o1,1)" x="1" y="11" width="3" height="4"/><rect style="opacity:var(--o2,1)" x="5" y="8" width="3" height="7"/><rect style="opacity:var(--o3,1)" x="9" y="5" width="3" height="10"/><rect style="opacity:var(--o4,1)" x="13" y="1" width="3" height="14"/></g></symbol>
+<symbol id="i-mqtt" viewBox="0 0 16 16"><g style="fill:var(--b)"><rect x="7" y="5" width="2" height="3"/><rect x="3" y="8" width="10" height="2"/><rect x="3" y="8" width="2" height="3"/><rect x="11" y="8" width="2" height="3"/></g><g style="fill:var(--a)"><rect x="5" y="0" width="6" height="5"/><rect x="0" y="10" width="6" height="5"/><rect x="10" y="10" width="6" height="5"/></g><g style="fill:var(--c)"><rect x="6" y="1" width="2" height="1"/><rect x="1" y="11" width="2" height="1"/><rect x="11" y="11" width="2" height="1"/></g></symbol>
+<symbol id="i-vpn" viewBox="0 0 16 16"><path style="fill:var(--b)" d="M2 1h12v8h-1v2h-2v2H9v2H7v-2H5v-2H3V9H2z"/><path style="fill:var(--a)" d="M3 2h10v7h-1v2h-2v2H6v-2H4V9H3z"/><rect style="fill:var(--c)" x="4" y="3" width="3" height="1"/><rect fill="#0b1020" x="7" y="5" width="2" height="2"/><rect fill="#0b1020" x="7" y="7" width="2" height="3"/></symbol>
+<symbol id="i-therm" viewBox="0 0 16 16"><path fill="#d4d7df" d="M6 0h4v10h1v1h1v3h-1v1H5v-1H4v-3h1v-1h1z"/><rect fill="#0b1020" x="7" y="1" width="2" height="10"/><rect class="tf" fill="#ff5a5a" x="7" y="1" width="2" height="10"/><rect fill="#ff5a5a" x="5" y="11" width="6" height="3"/><rect fill="#ffc4c4" x="6" y="11" width="1" height="1"/></symbol>
+<symbol id="i-batt" viewBox="0 0 16 16"><path fill="#d4d7df" d="M0 3h14v3h2v4h-2v3H0z"/><rect fill="#0b1020" x="1" y="4" width="12" height="8"/><rect class="bf" style="fill:var(--a)" x="2" y="5" width="10" height="6"/><rect style="fill:var(--c);opacity:.5" x="2" y="5" width="10" height="1"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 16 16"><path style="fill:var(--a)" d="M4 1h1v2H4zM7 1h1v2H7zM10 1h1v2h-1zM4 13h1v2H4zM7 13h1v2H7zM10 13h1v2h-1zM1 4h2v1H1zM1 7h2v1H1zM1 10h2v1H1zM13 4h2v1h-2zM13 7h2v1h-2zM13 10h2v1h-2z"/><rect fill="#8a93a6" x="3" y="3" width="10" height="10"/><rect fill="#0b1020" x="4" y="4" width="8" height="8"/><rect style="fill:var(--b)" x="5" y="5" width="6" height="6"/><rect style="fill:var(--a)" x="6" y="6" width="3" height="3"/></symbol>
+<symbol id="i-clock" viewBox="0 0 16 16"><path style="fill:var(--a)" d="M5 1h6v2h2v2h2v6h-2v2h-2v2H5v-2H3v-2H1V5h2V3h2z"/><path fill="#0b1020" d="M5 3h6v2h2v6h-2v2H5v-2H3V5h2z"/><rect style="fill:var(--c)" x="7" y="4" width="2" height="5"/><rect style="fill:var(--c)" x="9" y="8" width="2" height="1"/></symbol>
+<symbol id="i-fs" viewBox="0 0 16 16"><rect style="fill:var(--b)" x="1" y="1" width="14" height="14"/><rect fill="#8a93a6" x="4" y="1" width="7" height="5"/><rect fill="#0b1020" x="8" y="2" width="2" height="3"/><rect fill="#eef3ff" x="3" y="8" width="10" height="6"/><rect style="fill:var(--a)" x="4" y="10" width="8" height="1"/></symbol>
+<symbol id="i-log" viewBox="0 0 16 16"><rect fill="#d4d7df" x="2" y="1" width="12" height="14"/><rect fill="#8a93a6" x="12" y="1" width="2" height="14"/><rect fill="#5ab0ff" x="4" y="4" width="6" height="1"/><rect fill="#ffa23a" x="4" y="7" width="7" height="1"/><rect fill="#ff5a5a" x="4" y="10" width="5" height="1"/></symbol>
+<symbol id="i-ant" viewBox="0 0 16 16"><rect fill="#8a93a6" x="7" y="5" width="2" height="9"/><rect fill="#2b3346" x="4" y="14" width="8" height="2"/><rect fill="#ff5a5a" x="6" y="3" width="4" height="3"/><g fill="#5ab0ff"><rect x="3" y="2" width="1" height="5"/><rect x="12" y="2" width="1" height="5"/><rect x="0" y="0" width="1" height="9"/><rect x="15" y="0" width="1" height="9"/></g></symbol>
+<symbol id="i-sys" viewBox="0 0 16 16"><rect fill="#8a93a6" x="1" y="2" width="14" height="9"/><rect fill="#0b1020" x="2" y="3" width="12" height="7"/><rect fill="#4dff88" x="3" y="4" width="4" height="1"/><rect fill="#4dff88" x="3" y="6" width="7" height="1"/><rect fill="#ffa23a" x="3" y="8" width="3" height="1"/><rect fill="#d4d7df" x="4" y="12" width="8" height="2"/></symbol>
+<symbol id="d-lamp" viewBox="0 0 12 12"><path fill="#ffd84a" d="M4 0h4v1h1v4H8v2H4V5H3V1h1z"/><rect fill="#fff6b0" x="4" y="1" width="2" height="2"/><rect fill="#8a93a6" x="4" y="7" width="4" height="2"/><rect fill="#d4d7df" x="5" y="9" width="2" height="2"/></symbol>
+<symbol id="d-sensor" viewBox="0 0 12 12"><rect fill="#d4d7df" x="1" y="2" width="10" height="8"/><rect fill="#8a93a6" x="1" y="8" width="10" height="2"/><rect fill="#5ab0ff" x="5" y="4" width="2" height="2"/><rect fill="#4dff88" x="9" y="3" width="1" height="1"/></symbol>
+<symbol id="d-switch" viewBox="0 0 12 12"><rect fill="#d4d7df" x="2" y="0" width="8" height="12"/><rect fill="#0b1020" x="4" y="2" width="4" height="8"/><rect fill="#4dff88" x="4" y="2" width="4" height="4"/></symbol>
+<symbol id="d-contact" viewBox="0 0 12 12"><rect fill="#d4d7df" x="0" y="1" width="4" height="10"/><rect fill="#d4d7df" x="6" y="3" width="3" height="6"/><rect fill="#5ab0ff" x="1" y="5" width="2" height="2"/><rect fill="#8a93a6" x="10" y="0" width="2" height="12"/></symbol>
+<symbol id="d-lock" viewBox="0 0 12 12"><path fill="#8a93a6" d="M3 0h6v5H8V2H4v3H3z"/><rect fill="#ffa23a" x="1" y="5" width="10" height="7"/><rect fill="#0b1020" x="5" y="7" width="2" height="3"/></symbol>
+</defs></svg>
+<template id="mast"><svg class="mast" viewBox="0 0 40 36" aria-hidden="true">
+ <g class="arc a3"><rect x="1" y="5" width="2" height="12"/><rect x="3" y="3" width="2" height="2"/><rect x="3" y="17" width="2" height="2"/><rect x="37" y="5" width="2" height="12"/><rect x="35" y="3" width="2" height="2"/><rect x="35" y="17" width="2" height="2"/></g>
+ <g class="arc a2"><rect x="7" y="7" width="2" height="8"/><rect x="9" y="5" width="2" height="2"/><rect x="9" y="15" width="2" height="2"/><rect x="31" y="7" width="2" height="8"/><rect x="29" y="5" width="2" height="2"/><rect x="29" y="15" width="2" height="2"/></g>
+ <g class="arc a1"><rect x="13" y="8" width="2" height="6"/><rect x="25" y="8" width="2" height="6"/></g>
+ <rect fill="#8a93a6" x="19" y="14" width="2" height="16"/><rect fill="#d4d7df" x="19" y="14" width="1" height="16"/>
+ <rect class="tip" x="17" y="8" width="6" height="6"/><rect fill="#fff" opacity=".6" x="18" y="9" width="2" height="2"/>
+ <rect fill="#2b3346" x="14" y="29" width="12" height="3"/><rect fill="#8a93a6" x="11" y="32" width="18" height="4"/><rect fill="#4dff88" x="13" y="33" width="2" height="2"/>
+</svg></template>
+<div id="badge" data-s="off">connecting</div>
+<main id="room">
+<section id="hub" aria-label="Gateway"><h1 id="h-name"></h1><p id="h-sub"></p></section>
+<section class="card l" id="c-net"><h2><svg class="ic"><use href="#i-lan" style="--a:#4dff88;--b:#1f8a46;--c:#c8ffd9"/></svg>Network Connections</h2><div id="net"></div></section>
+<section class="card r" id="c-radio"><h2><svg class="ic"><use href="#i-ant"/></svg>Radio Interfaces</h2><div id="radios"></div></section>
+<section class="card" id="c-sys"><h2><svg class="ic"><use href="#i-sys"/></svg>System Status</h2><div id="sys"></div></section>
+<section class="card r" id="c-log"><h2><svg class="ic"><use href="#i-log"/></svg>System Logs</h2><div id="logs"></div></section>
+</main>
+<script type="application/json" id="fx">{
+"full":{
+ "root":{"espModel":"ESP32-D0WDQ5","espCores":2,"espFreq":160,"ethEnbl":1,"ethConn":1,"ethSpd":100,"ethIp":"192.168.1.20",
+  "wifiEnbl":1,"wifiConn":1,"wifiSsid":"HomeNet_5G","wifiIp":"192.168.1.21","wifiRssi":-52,
+  "uptime":1234500000,"deviceTemp":"54.2","espCpu":38,"espHeapSize":275,"espHeapUsed":172,"espFsSize":704,"espFsUsed":396,
+  "VERSION":"20261129","idfVersion":"v6.1.1","hostname":"XZG-DEMO","localTime":"Sun Nov 29 23:15:33 2026",
+  "mqConnect":true,"mqBroker":"mqtt.home.lan:1883","mqPublished":1280,"mqReceived":342,
+  "wgInit":1,"wgConnect":1,"wgDeviceAddr":"10.8.0.2","wgRemoteAddr":"203.0.113.9"},
+ "radioInfo":[
+  {"uart":1,"role":"zstack","roleId":1,"ok":true,"busy":false,"valid":true,"type":"znp","model":"CC2652P7","ieee":"00:12:4B:00:2E:12:43:C3","fw":"20260101","proto":"2.7.1","rtt":3,"deviceTypes":["lamp","sensor","switch","contact"]},
+  {"uart":2,"role":"lora","roleId":3,"ok":true,"busy":false,"valid":true,"type":"lora","model":"SX1262","ieee":"00:12:4B:00:AA:BB:CC:01","fw":"1.4","rtt":12}],
+ "chip":{"family":"ESP32","model":"ESP32-D0WDQ5"},
+ "logs":[{"t":"23:15:02","lvl":"info","msg":"wifi: WLAN reconnected"},{"t":"23:14:41","lvl":"warn","msg":"zb: high traffic on module 1"},
+  {"t":"23:12:09","lvl":"err","msg":"mqtt: connection timeout"},{"t":"23:10:00","lvl":"info","msg":"vpn: handshake ok"},{"t":"23:08:12","lvl":"info","msg":"eth: link up 100 Mb/s"}]},
+"minimal":{
+ "root":{"espModel":"ESP32-D0WDQ5","espCores":2,"espFreq":160,"ethEnbl":1,"ethConn":1,"ethSpd":100,"ethIp":"192.168.1.20",
+  "uptime":90000,"deviceTemp":"41.0","espCpu":4,"espHeapSize":275,"espHeapUsed":140,"VERSION":"20261129","idfVersion":"v6.1.1","hostname":"XZG-MIN","mqConnect":false,"mqBroker":"-"},
+ "radioInfo":[{"uart":1,"role":"zstack","roleId":1,"ok":true,"busy":false,"valid":true,"type":"ezsp","model":"EFR32MG21","ieee":"84:BA:20:FF:FE:00:11:22","fw":"7.4.1","proto":"13","rtt":5},{"uart":2,"role":"raw","roleId":0,"ok":false,"reason":"raw"}],
+ "chip":{},"logs":[]},
+"degraded":{
+ "root":{"espModel":"ESP32-D0WDQ5","espCores":2,"espFreq":160,"ethEnbl":0,
+  "wifiEnbl":1,"wifiConn":1,"wifiSsid":"Far_Away_2G","wifiIp":"192.168.1.77","wifiRssi":-83,
+  "uptime":432000000,"deviceTemp":"78.5","espCpu":81,"espHeapSize":275,"espHeapUsed":251,"espFsSize":704,"espFsUsed":690,
+  "VERSION":"20261129","idfVersion":"v6.1.1","hostname":"XZG-WEAK","localTime":"Sun Nov 29 23:15:33 2026",
+  "mqConnect":false,"mqBroker":"mqtt.home.lan:1883","mqPublished":12,"mqReceived":0},
+ "radioInfo":[{"uart":1,"role":"zstack","roleId":1,"ok":false,"busy":false,"valid":false,"type":"znp","reason":"no answer"}],
+ "chip":{},
+ "logs":[{"t":"23:15:20","lvl":"err","msg":"mqtt: connect failed (rc=-2)"},{"t":"23:14:58","lvl":"warn","msg":"wifi: RSSI -83 dBm, weak signal"},{"t":"23:14:30","lvl":"warn","msg":"zb: module 1 not responding"}]}
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const THR={temp:[70,85],cpu:[70,90],ram:[75,90],fs:[80,90]};          // warn, err
+const num=v=>typeof v==="number"&&isFinite(v)?v:(typeof v==="string"&&v.trim()!==""&&isFinite(+v)?+v:undefined);
+const lvl=(v,t)=>v>=t[1]?"err":v>=t[0]?"warn":"ok";
+const RANK={ok:0,off:1,warn:1,err:2};
+const DT=["lamp","sensor","switch","contact","lock"];
+
+/* ---------- the ONLY place that knows device field names ---------- */
+function adapt(r,radioInfo,chip){
+  r=r||{};chip=chip||{};const net=[],radios=[];
+  if(r.ethEnbl){const on=!!r.ethConn;
+    net.push({id:"lan",state:on?"ok":"err",text:on?"Online":"Offline",
+      detail:on?[num(r.ethSpd)!==undefined?r.ethSpd+" Mb/s":"",r.ethIp].filter(Boolean):["no link"]});}
+  if(r.wifiEnbl){const on=!!r.wifiConn,rssi=num(r.wifiRssi);
+    const sig=!on||rssi===undefined?0:rssi>-55?4:rssi>-65?3:rssi>-75?2:rssi>-85?1:0;
+    net.push({id:"wlan",state:!on?"warn":sig<=1?"warn":"ok",text:on?"Online":"Connecting",signal:sig,
+      detail:on?[r.wifiSsid,r.wifiIp,rssi!==undefined?rssi+" dBm":""].filter(Boolean):[r.wifiSsid||"searching..."]});}
+  if(r.mqttEnable||(typeof r.mqBroker==="string"&&r.mqBroker!=="-"&&r.mqBroker!=="")){   // no enable flag in root: broker "-" == disabled
+    const on=!!r.mqConnect;
+    net.push({id:"mqtt",state:on?"ok":"err",text:on?"Online":"Offline",
+      detail:[r.mqBroker,"↑"+(num(r.mqPublished)||0)+" ↓"+(num(r.mqReceived)||0)]});}
+  if(r.wgInit!==undefined){const up=!!r.wgConnect;
+    net.push({id:"vpn",state:up?"ok":r.wgInit?"warn":"err",text:up?"Online":r.wgInit?"Connecting":"Offline",
+      detail:[(r.wgDeviceAddr||"?")+" → "+(r.wgRemoteAddr||"?")]});}
+  for(const x of Array.isArray(radioInfo)?radioInfo:[]){
+    if(!x||x.role==="raw"||x.roleId===0||x.role===undefined)continue;
+    const t=String(x.type||x.role||"?").toLowerCase(),st=x.busy?"warn":x.ok?"ok":"off";
+    const fam=t==="znp"?["Zigbee","Z-Stack"]:t==="ezsp"?["Zigbee","EmberZNet"]:[t.toUpperCase()];
+    const m=[];if(num(x.rtt)!==undefined)m.push({k:"RTT",v:x.rtt,unit:"ms"});
+    if(!x.ok&&x.reason)m.push({k:"Reason",v:x.reason});
+    radios.push({n:x.uart,chip:x.model||"",protos:fam,status:st,statusText:x.busy?"Busy":x.ok?"Active":"Inactive",
+      fw:[x.fw?"fw "+x.fw:"",x.proto?"proto "+x.proto:""].filter(Boolean).join(" · "),ieee:x.ieee,metrics:m,
+      devices:x.devices,rssi:x.rssi,txPower:x.txPower,
+      deviceTypes:Array.isArray(x.deviceTypes)?x.deviceTypes.filter(d=>DT.includes(d)):undefined});}
+  const up=num(r.uptime);
+  const heap=num(r.espHeapSize)?num(r.espHeapUsed)/r.espHeapSize*100:undefined;
+  const fs=num(r.espFsSize)?num(r.espFsUsed)/r.espFsSize*100:undefined;
+  const mdl=r.espModel||chip.model;
+  const sys={uptimeS:up===undefined?undefined:up/1000,tempC:num(r.deviceTemp),cpuPct:num(r.espCpu),ramPct:heap,fsPct:fs,
+    fw:r.VERSION,idf:r.idfVersion,chip:mdl?[mdl,r.espCores?r.espCores+"c":"",r.espFreq?r.espFreq+" MHz":""].filter(Boolean).join(" · "):undefined,
+    time:r.localTime};
+  let h="ok";for(const x of net)if(x.state==="err")h="err";else if(x.state!=="ok"&&h==="ok")h="warn";
+  for(const x of radios)if(x.status!=="ok"&&h==="ok")h="warn";
+  if(!radios.length&&h==="ok")h="warn";
+  return{hub:{name:r.hostname||r.deviceId||"XZG",version:r.VERSION,health:h},net,sys,radios,logs:[]};
+}
+
+/* ---------- tiny DOM helpers: patch, never rebuild ---------- */
+const NS="http://www.w3.org/2000/svg";
+function h(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function ico(id){const s=document.createElementNS(NS,"svg");s.setAttribute("class","ic ic-"+id);s.setAttribute("viewBox","0 0 24 24");
+  const u=document.createElementNS(NS,"use");u.setAttribute("href","#"+id);s.appendChild(u);return s}
+const T=(e,v)=>{v=v==null?"":String(v);if(e.textContent!==v)e.textContent=v};
+const S=(e,s)=>{if(e.dataset.s!==s)e.dataset.s=s};
+const V=(e,k,v)=>{if(e.style.getPropertyValue(k)!==v)e.style.setProperty(k,v)};
+// keyed list: items[{key,...}] -> existing nodes reused, order kept
+function list(box,items,make,upd){const have=new Map([...box.children].map(c=>[c.dataset.k,c]));
+  const keep=new Set();items.forEach((it,i)=>{keep.add(String(it.key));let el=have.get(String(it.key));
+    if(!el){el=make(it);el.dataset.k=it.key}upd(el,it);if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null)});
+  for(const[k,el]of have)if(!keep.has(k)&&!el.classList.contains("empty"))el.remove()}
+function empty(box,txt){let e=box.querySelector(".empty");if(!txt){if(e)e.remove();return}
+  if(!e){e=h("div","empty");box.prepend(e)}T(e,txt)}
+
+/* ---------- renderers ---------- */
+const NETICO={lan:"i-lan",wlan:"i-wifi",mqtt:"i-mqtt",vpn:"i-vpn"},NETNAME={lan:"LAN",wlan:"WLAN",mqtt:"MQTT",vpn:"VPN"};
+function renderNet(box,net){
+  empty(box,net.length?"":"No interfaces enabled");
+  list(box,net.map(x=>({...x,key:x.id})),it=>{const r=h("div","row"),b=h("div","rb"),t=h("div","rt");
+    t.append(h("b","",NETNAME[it.id]+":"),h("span","st"));b.append(t,h("div","rd"));r.append(ico(NETICO[it.id]),b);
+    if(it.id==="wlan"){const g=ico("i-bars");g.classList.add("sig");r.append(g)}return r},
+  (el,it)=>{S(el,it.state);T(el.querySelector(".st"),it.text);T(el.querySelector(".rd"),it.detail.join(" · "));
+    if(it.id==="wlan"){const s=el.querySelector(".sig");for(let i=1;i<=4;i++)V(s,"--o"+i,i<=(it.signal||0)?"1":".2")}});
+}
+const dhm=s=>{s=Math.floor(s);return Math.floor(s/86400)+"d "+Math.floor(s%86400/3600)+"h "+Math.floor(s%3600/60)+"m"};
+function renderSys(box,s){
+  const M=[];
+  if(s.uptimeS!==undefined)M.push({key:"up",ic:"i-clock",l:"Uptime:",v:dhm(s.uptimeS),st:"info"});
+  if(s.tempC!==undefined)M.push({key:"t",ic:"i-therm",l:"Temp:",v:s.tempC.toFixed(1)+" °C",st:lvl(s.tempC,THR.temp),f:Math.min(1,Math.max(0,(s.tempC-20)/80))});
+  if(s.cpuPct!==undefined)M.push({key:"c",ic:"i-cpu",l:"CPU:",v:Math.round(s.cpuPct)+" %",st:lvl(s.cpuPct,THR.cpu),bar:s.cpuPct});
+  if(s.ramPct!==undefined)M.push({key:"r",ic:"i-batt",l:"RAM:",v:Math.round(s.ramPct)+" %",st:lvl(s.ramPct,THR.ram),f:Math.min(1,s.ramPct/100)});
+  if(s.fsPct!==undefined)M.push({key:"f",ic:"i-fs",l:"Flash:",v:Math.round(s.fsPct)+" %",st:lvl(s.fsPct,THR.fs),bar:s.fsPct});
+  let mb=box.querySelector(".ms2");if(!mb){mb=h("div","ms2");box.append(mb)}
+  list(mb,M,it=>{const r=h("div","m");r.append(ico(it.ic),h("b"),h("span","v"));
+      if(it.bar!==undefined){const b=h("div","bar");b.append(h("i"));r.append(b)}return r},
+  (el,it)=>{S(el,it.st);T(el.querySelector("b"),it.l);T(el.querySelector(".v"),it.v);
+    if(it.f!==undefined)V(el.querySelector("svg"),"--f",it.f.toFixed(2));
+    if(it.bar!==undefined)V(el.querySelector(".bar i"),"--w",Math.min(100,it.bar).toFixed(0)+"%")});
+  let kb=box.querySelector(".kvs");if(!kb){kb=h("div","kvs");box.append(kb);const c=h("div","clock");c.id="clock";box.append(c)}
+  const K=[["FW:",s.fw],["ESP-IDF:",s.idf],["Chip:",s.chip]].filter(x=>x[1]).map(x=>({key:x[0],k:x[0],v:x[1]}));
+  list(kb,K,it=>{const r=h("div","kv");r.append(h("span"),h("span"));return r},(el,it)=>{T(el.firstChild,it.k);T(el.lastChild,it.v)});
+  T($("#clock"),s.time||"");
+}
+function renderRadios(box,rs){
+  empty(box,rs.length?"":"No radio detected");
+  list(box,rs.map(x=>({...x,key:x.n})),it=>{const m=h("div","mod"),i=h("div","mi"),hd=h("div","mh");
+    hd.append(h("b"),h("span"));i.append(hd,h("div","kv c-chip"),h("div","ieee"),h("div","kv c-st"),h("div","mx"),h("div","kv c-fw"));
+    const v=h("div","mv");v.append(document.importNode($("#mast").content.firstElementChild,true),h("div","dt"));
+    m.append(i,v);return m},
+  (el,it)=>{S(el,it.status);T(el.querySelector(".mh b"),"Module "+it.n+":");T(el.querySelector(".mh span"),it.protos.join(" · "));
+    const kv=[".c-chip",".c-st",".c-fw"].map(c=>el.querySelector(c));
+    const row=(e,k,v,cls)=>{if(!e.firstChild){e.append(h("span"),h("span"))}T(e.firstChild,k);T(e.lastChild,v);if(cls!==undefined)e.lastChild.className=cls;e.hidden=v==null||v===""};
+    row(kv[0],"Chip:",it.chip);
+    T(el.querySelector(".ieee"),it.ieee?"IEEE "+it.ieee:"");
+    row(kv[1],"Status:",it.statusText,"st");
+    row(kv[2],"FW:",it.fw);
+    // optional metrics: only what the model really has
+    const X=it.metrics.map(x=>({key:x.k,k:x.k+":",v:x.v+(x.unit?" "+x.unit:"")}));
+    if(it.devices!==undefined)X.push({key:"Devices",k:"Devices:",v:it.devices});
+    if(it.rssi!==undefined)X.push({key:"RSSI",k:"RSSI:",v:it.rssi+" dBm"});
+    if(it.txPower!==undefined)X.push({key:"Tx power",k:"Tx Power:",v:it.txPower+" dBm"});
+    const dt=el.querySelector(".dt"),dk=(it.deviceTypes||[]).join();
+    if(dt.dataset.v!==dk){dt.dataset.v=dk;dt.replaceChildren(...(it.deviceTypes||[]).map(d=>{const s=ico("d-"+d);s.setAttribute("aria-label",d);return s}))}
+    list(el.querySelector(".mx"),X,it2=>{const r=h("div","kv");r.append(h("span"),h("span"));return r},(e,x)=>{T(e.firstChild,x.k);T(e.lastChild,x.v)})});
+}
+const LV={info:"Info:",warn:"Warning:",err:"Error:"};
+function renderLogs(box,logs){
+  empty(box,logs.length?"":"No events yet");
+  list(box,logs.slice(0,5).map((x,i)=>({...x,key:x.id!==undefined?x.id:x.t+x.msg+i})),it=>{const r=h("div","log");
+    r.append(h("span","lv"),h("span","ms"),h("time"));return r},
+  (el,it)=>{S(el,it.lvl);T(el.querySelector("time"),it.t);T(el.querySelector(".lv"),LV[it.lvl]||it.lvl);const m=el.querySelector(".ms");T(m,it.msg);m.title=it.msg});
+}
+function render(m){
+  const hub=$("#hub");S(hub,m.hub.health);S($("#rt"),m.hub.health);T($("#h-name"),m.hub.name);
+  T($("#h-sub"),"Universal Gateway"+(m.hub.version?" v"+m.hub.version:""));document.title=m.hub.name+" – XZG";
+  renderNet($("#net"),m.net);renderSys($("#sys"),m.sys);renderRadios($("#radios"),m.radios);renderLogs($("#logs"),m.logs);
+}
+
+/* ---------- data layer ---------- */
+const st={root:{},radio:[],chip:{},logs:[],upAt:Date.now()},q=new URLSearchParams(location.search),mock=q.get("mock");
+function view(){const r=Object.assign({},st.root);if(typeof r.uptime==="number")r.uptime+=Date.now()-st.upAt;
+  const m=adapt(r,st.radio,st.chip);m.logs=st.logs;return m}
+let raf=0;const paint=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(view())})};
+function badge(txt,s){T($("#badge"),txt);S($("#badge"),s)}
+function pad(n){return String(n).padStart(2,"0")}
+function addLog(line){
+  line=String(line).replace(/\x1b\[[0-9;]*m/g,"").trim();if(!line)return;
+  const m=/(?:^|\s)([IWEDV]) \(\d+\) ([^:\s]+): ?(.*)$/.exec(line);let l="info",msg=line;
+  if(m){if(m[1]==="D"||m[1]==="V")return;l=m[1]==="E"?"err":m[1]==="W"?"warn":"info";msg=m[2]+": "+m[3]}
+  const d=new Date();st.logs.unshift({id:++addLog.n,t:pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()),lvl:l,msg});
+  st.logs.length=Math.min(st.logs.length,5);paint()}
+addLog.n=0;
+function sse(url,onOpen,onEvents,onBad){let back=1000;(function go(){const es=new EventSource(url);
+  es.onopen=()=>{back=1000;onOpen()};onEvents(es);
+  es.onerror=()=>{onBad();es.close();setTimeout(go,back);back=Math.min(back*2,15000)}})()}
+async function get(p){const r=await fetch("/api?action=1&param="+p,{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json()}
+function live(){
+  let ev=false;const bad=()=>badge("reconnecting","warn");
+  get("root").then(j=>{Object.assign(st.root,j);st.upAt=Date.now();paint()}).catch(bad);
+  get("chip").then(j=>{st.chip=j;paint()}).catch(()=>{});
+  const poll=()=>get("radioInfo").then(j=>{st.radio=j;paint()}).catch(()=>{});poll();setInterval(poll,10000);
+  sse("/events",()=>{ev=true;badge("live","ok")},es=>es.addEventListener("root_update",e=>{
+    if(e.data==="finish")return;try{const j=JSON.parse(e.data);Object.assign(st.root,j);if("uptime"in j)st.upAt=Date.now();paint()}catch(_){}}),bad);
+  sse("/log-stream",()=>{},es=>{es.onmessage=e=>addLog(e.data)},()=>{});
+}
+if(mock){const fx=JSON.parse($("#fx").textContent)[mock]||JSON.parse($("#fx").textContent).full;
+  st.root=fx.root;st.radio=fx.radioInfo;st.chip=fx.chip;st.logs=fx.logs.map((x,i)=>({...x,id:i}));badge("mock: "+mock,"info");paint()}
+else live();
+setInterval(paint,1000);paint();
+</script>
+</body>
+</html>

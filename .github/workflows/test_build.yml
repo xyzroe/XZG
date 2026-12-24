@@ -1,0 +1,48 @@
+# Pull request check (required status "test_build" on main): one S3 app variant, the partition table check and the host tests.
+# The full matrix (8 variants, loaders, bridge) runs only for releases (release.yml).
+name: Test build firmware
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test_build:
+    name: test_build
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.1.1
+      volumes:
+        - /:/host   # lets the job prune preinstalled host SDKs (runner disk is ~full)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Free runner disk space
+        run: |
+          rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/usr/local/.ghcup \
+                 /host/opt/hostedtoolcache/CodeQL /host/usr/local/share/boost /host/usr/local/share/powershell \
+                 /host/usr/share/swift /host/usr/local/julia* /host/opt/az || true
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # CMake derives version/commit/FS revision from git history
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24  # web build
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/Espressif/ComponentManager
+          key: idfcm-esp32s3-8mb-${{ hashFiles('main/idf_component.yml') }}
+      - name: Build esp32s3-8mb
+        run: |
+          . "$IDF_PATH/export.sh"
+          tools/build_variant.sh esp32s3-8mb
+      - name: Partition table check
+        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-esp32s3-8mb

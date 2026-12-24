@@ -1,0 +1,17 @@
+/* Zig-Star vendor template: teal accent (placeholder, replace with the real brand colours).
+   Loaded after style.css through <link id="vendorCss">; only overrides the shared variables of custom.css. */
+:root {
+  --link-color: #00897b;
+  --link-hover-color: #26a69a;
+}
+
+.dark-theme {
+  --link-color: #26a69a;
+  --link-hover-color: #80cbc4;
+}
+
+/* header bar text stays readable on the coloured background */
+.bg-top,
+.bg-top .fs-3 {
+  color: #fff;
+}
