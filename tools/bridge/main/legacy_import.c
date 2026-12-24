@@ -2,6 +2,7 @@
 // and main/board.c board_cfg_from_json (IDF defaults are what those functions use for absent keys).
 #include "legacy_import.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 #ifdef ESP_PLATFORM
@@ -440,6 +441,26 @@ int legacy_erase_namespaces(const struct legacy_kv_ops *ops, int (*erase)(void *
         n++;
     }
     return n;
+}
+
+cJSON *legacy_access(cJSON *network, const char *salt, void (*sha256)(const uint8_t *d, size_t n, uint8_t out[32]))
+{
+    cJSON *en = cJSON_GetObjectItem(network, "webAuth"), *u = cJSON_GetObjectItem(network, "webUser"), *p = cJSON_GetObjectItem(network, "webPass");
+    cJSON *o = NULL;
+    if (cJSON_IsTrue(en) && cJSON_IsString(u) && cJSON_IsString(p) && u->valuestring[0] && strlen(u->valuestring) <= 32 && p->valuestring[0]) {
+        char b[100], h[16 + 1 + 64 + 1];
+        uint8_t d[32];
+        snprintf(b, sizeof b, "%s%s", salt, p->valuestring);
+        sha256((const uint8_t *)b, strlen(b), d);
+        int n = snprintf(h, sizeof h, "%.16s$", salt);
+        for (int i = 0; i < 32; i++) n += snprintf(h + n, sizeof h - n, "%02x", d[i]);
+        o = cJSON_CreateObject();
+        cJSON_AddBoolToObject(o, "authEn", 1);
+        cJSON_AddStringToObject(o, "user", u->valuestring);
+        cJSON_AddStringToObject(o, "pass", h);
+    }
+    if (cJSON_IsString(p)) cJSON_SetValuestring(p, "");
+    return o;
 }
 
 static const char *secret_keys[] = {"wifiPass", "apPass", "webPass", "pass", "wgLocalPrivKey", "wgPreSharedKey", "hnJoinCode"};

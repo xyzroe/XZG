@@ -79,6 +79,14 @@ struct erlog { const char *ns[8]; int n; int fail_at; };
 static int do_erase(void *c, const char *ns)
 { struct erlog *l = c; if (l->n == l->fail_at) return -1; l->ns[l->n++] = ns; return 0; }
 
+static char sha_in[100];
+static void fake_sha(const uint8_t *d, size_t n, uint8_t out[32])
+{
+    assert(n < sizeof sha_in);
+    memcpy(sha_in, d, n); sha_in[n] = 0;
+    memset(out, 0, 32); out[0] = (uint8_t)n; out[30] = 0xff; out[31] = 2;
+}
+
 int main(void)
 {
     // ---- 20240914-style: four namespaces, no hw-config
@@ -94,6 +102,17 @@ int main(void)
     EQS(r.network, "ntpServ1", "ntp.local"); EQS(r.network, "ntpServ2", "time.google.com");
     EQB(r.network, "webAuth", 1); EQS(r.network, "webUser", "admin"); EQS(r.network, "webPass", "web-secret");
     EQS(r.network, "fwMask", "255.255.255.0"); // no fwMask in 20240914
+    // web login -> accessCfg as main/access.c reads it; the clear-text password goes away
+    cJSON *acc = legacy_access(r.network, "00112233aabbccdd", fake_sha);
+    assert(acc); EQB(acc, "authEn", 1); EQS(acc, "user", "admin");
+    EQS(acc, "pass", "00112233aabbccdd$" "1a" "0000000000000000000000000000000000000000000000000000000000" "ff" "02");
+    assert(!strcmp(sha_in, "00112233aabbccddweb-secret"));
+    char *mm = legacy_import_print_masked(acc); assert(!strstr(mm, "00112233")); free(mm); cJSON_Delete(acc);
+    EQS(r.network, "webPass", "");
+    assert(!legacy_access(r.network, "00112233aabbccdd", fake_sha));   // no password: no login that nobody could pass
+    cJSON_SetValuestring(cJSON_GetObjectItem(r.network, "webPass"), "x");
+    cJSON_ReplaceItemInObject(r.network, "webAuth", cJSON_CreateFalse());
+    assert(!legacy_access(r.network, "00112233aabbccdd", fake_sha)); EQS(r.network, "webPass", "");
     assert(!cJSON_GetObjectItem(r.network, "wifiPwr"));
     EQS(r.system, "timeZone", "Europe/Kyiv"); EQN(r.system, "workMode", 1); EQS(r.system, "startHour", "23:00");
     assert(!cJSON_GetObjectItem(r.system, "hostname"));

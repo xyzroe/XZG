@@ -54,6 +54,11 @@ cJSON *legacy_hw_from_json(const char *json, const struct legacy_kv_ops *base);
 // Returns the candidate names (caller frees) or NULL.
 cJSON *legacy_hw_resolve(cJSON *hw, const cJSON *boards_root);
 
+// Web login of the old firmware -> blob "accessCfg" of the new one (format of main/access.c: user, pass = "<salt>$<hex SHA-256 of salt + password>").
+// NULL: the login was off, or name / password are empty or the name is longer than the new firmware takes (32). The password in clear text is
+// removed from the network blob in any case, nothing reads it there. salt: 16 hex digits.
+cJSON *legacy_access(cJSON *network, const char *salt, void (*sha256)(const uint8_t *d, size_t n, uint8_t out[32]));
+
 // Printable copy (malloc, caller frees) with secrets (passwords, private/preshared keys) replaced by "***".
 char *legacy_import_print_masked(const cJSON *blob);
 

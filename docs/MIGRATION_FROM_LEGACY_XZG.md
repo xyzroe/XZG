@@ -81,7 +81,8 @@ defaults. A blob is written only when at least one legacy key of that namespace 
 | `network-config`: `ethEnbl`, `ethDhcp`, `ethIp`, `ethMask`, `ethGate`, `ethDns1/2`, `wifiEnbl`, `wifiSsid`, `wifiPass`, `wifiDhcp`, `wifiIp`, `wifiMask`, `wifiGate`, `wifiDns1/2` | `network-config` | copied |
 | `system-config`: `timeZone` | `system-config` | IANA name copied as is |
 | `system-config`: `ntpServ1`, `ntpServ2` | `network-config` | NTP moves to the network settings |
-| `system-config`: `webAuth`, `webUser`, `webPass` and the other system keys | `system-config` | web login mapped 1:1 (harmless, not required) |
+| `system-config`: `webAuth`, `webUser`, `webPass` | `accessCfg` | login on: same name and password in the new firmware (stored as a salted hash). Name longer than 32 characters, or empty name / password: not carried over |
+| the other keys of `system-config` | `system-config` | copied |
 | `mqtt-config` (server, port, user, pass, topic, HA prefix, intervals) | `mqtt-config` | copied |
 | `vpn-config` (WireGuard keys, addresses, endpoints) | `vpn-config` | copied when the namespace exists |
 | `hw-config` (or `/configHw.json` in the old LittleFS): `board`, `addr`, `pwrPin`, `mdcPin`, `mdiPin`, `phyType`, `clkMode`, `zb*Pin`, `btn*`, `led*`, `uartSel*` | `hw-config` | board name, Ethernet pins/PHY/clock, UART1 pins, misc pins |

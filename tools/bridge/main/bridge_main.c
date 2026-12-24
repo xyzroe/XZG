@@ -24,6 +24,8 @@
 #include "bridge.h"
 #include "loader_logic.h"
 #include "freertos/semphr.h"
+#include "esp_random.h"
+#include "psa/crypto.h"
 #include "soc/gpio_reg.h"
 
 #ifdef CONFIG_BRIDGE_DRY_RUN
@@ -190,6 +192,13 @@ static bool read_legacy(struct legacy_import_result *r)   /* writes nothing */
     return true;
 }
 
+static void sha256(const uint8_t *d, size_t n, uint8_t out[32])
+{
+    size_t l = 0;
+    psa_crypto_init();
+    if (psa_hash_compute(PSA_ALG_SHA_256, d, n, out, 32, &l) != PSA_SUCCESS) memset(out, 0, 32);   /* no password fits */
+}
+
 static bool do_import(void)
 {
     struct legacy_import_result r;
@@ -205,6 +214,11 @@ static bool do_import(void)
     nvs_handle_t h;
     if (nvs_open("storage", NVS_READWRITE, &h) != ESP_OK) { cJSON_Delete(cand); legacy_import_free(&r); msg("nvs storage open failed"); return false; }
     int bad = 0;
+    char salt[17];
+    snprintf(salt, sizeof salt, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
+    bool login = cJSON_IsTrue(cJSON_GetObjectItem(r.network, "webAuth"));
+    cJSON *acc = legacy_access(r.network, salt, sha256);
+    bad |= put_blob(h, "accessCfg", acc, &g_br.imported);
     bad |= put_blob(h, LEGACY_NS_NETWORK, r.network, &g_br.imported);
     bad |= put_blob(h, LEGACY_NS_SYSTEM, r.system, &g_br.imported);
     bad |= put_blob(h, LEGACY_NS_MQTT, r.mqtt, &g_br.imported);
@@ -213,6 +227,8 @@ static bool do_import(void)
     bad |= put_blob(h, "hw-cand", cand, &g_br.imported);
     cJSON_Delete(cand);
     nvs_close(h);
+    if (login && !acc) msg("the web login of the old firmware cannot be carried over: set a new one afterwards");
+    cJSON_Delete(acc);
     msg("imported %d of %d legacy keys%s", r.keys_found, r.keys_total, bad ? ", WRITE FAILED" : "");
     s_net = r.network; s_hw = r.hw;     /* kept for the network bring-up */
     r.network = r.hw = NULL;
