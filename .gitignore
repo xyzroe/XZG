@@ -8,3 +8,6 @@ managed_components/*
 managed_components
 .openclaw/
 __pycache__/
+
+# screenshots for documentation: kept next to the repo, not tracked (curated ones go to docs/)
+/screens/
