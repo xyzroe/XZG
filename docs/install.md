@@ -13,6 +13,12 @@ description: Web Installer for XZG Firmware
   .md-content {
       margin-left: 0 !important; 
   }
+  .xzg-status { padding: .4em .7em; border-left: .2rem solid var(--md-default-fg-color--lighter); background: var(--md-code-bg-color); }
+  .xzg-status.ok { border-color: #2e7d32; }
+  .xzg-status.warn { border-color: #f9a825; }
+  .xzg-status.err { border-color: #c62828; }
+  #deviceLinks .md-button { margin: .3em .5em .3em 0; overflow-wrap: anywhere; }
+  .smart-row .md-button { margin: .3em .5em .3em 0; }
 </style>
 
 # XZG - Web Flasher
@@ -50,15 +56,25 @@ Use OTA instead: see [Update & recovery](update.md). Moving from the old Arduino
 
 ## Web installer (ESP Web Tools)
 
-<div id="xzgInstaller" class="web-install" markdown="0">
+<div id="xzgInstaller" class="web-install" markdown="0" data-first-boot="../quick-start/#2-first-boot">
+<div id="noSerial" class="xzg-status warn" style="display:none"><b>This browser has no Web Serial</b> (Firefox, Safari, mobile
+  browsers). Use Chrome or Edge on a desktop, or flash with esptool from the command line: see
+  <a href="#flashing-a-device-over-usb">Flashing a device over USB</a>.</div>
 <ol>
   <li>Plug in your gateway to a USB port.</li>
-  <li>Pick the version and, for the new firmware, the variant of your board.</li>
-  <li>Hit "Install" and select the correct COM port. <a id="serialHelpLink" href="javascript:void(0)">No device found?</a></li>
+  <li>Hit "Detect board" and pick its serial port: the chip, flash and PSRAM are read (nothing is written) and the matching
+    variant is selected. You can still change version and variant by hand.</li>
+  <li>Hit "Install" and select the same port. <a id="serialHelpLink" href="javascript:void(0)">No device found?</a></li>
+  <li>After the install the page restarts the board, reads its boot log and shows the device address.</li>
 </ol>
 <div id="serialHelp" style="display:none">You might be missing the drivers for your board, for example
-  <a href="https://sparks.gogo.co.nz/ch340.html" target="_blank">CH340C</a>. Make sure your USB cable supports data transfer.</div>
+  <a href="https://sparks.gogo.co.nz/ch340.html" target="_blank">CH340C</a>. Make sure your USB cable supports data transfer.
+  Boards without USB auto-reset: hold BOOT while plugging in.</div>
 <p id="installNotice" style="display:none"><b>Only legacy releases are listed:</b> the release index could not be loaded.</p>
+<div id="smartTools" class="smart-row" style="display:none">
+  <button id="detectBoard" class="md-button">Detect board</button>
+  <p id="detectInfo" class="xzg-status" style="display:none"></p>
+</div>
 <div class="pick-variant">
   <label>Version <select id="firmwareVersion"><option>loading…</option></select></label>
   <span id="variantWrap"><label>Variant <select id="firmwareVariant"></select></label></span>
@@ -69,9 +85,12 @@ Use OTA instead: see [Update & recovery](update.md). Moving from the old Arduino
   <span slot="unsupported">Use Chrome or Edge on a desktop</span>
   <span slot="not-allowed">Not allowed to use this on HTTP!</span>
 </esp-web-install-button>
-<br>
-<div>
-<a href="http://XZG-XXXX.local/" target="_blank"><button class="md-button">Open the device web UI (replace XXXX with your device ID)</button></a>
+<div class="smart-row">
+  <button id="findDevice" class="md-button" title="Restart the board over USB and read its address from the boot log">Find my device</button>
+  <p id="deviceInfo" class="xzg-status" style="display:none"></p>
+  <div id="deviceLinks"></div>
+  <small>The address is read from the USB serial port in your browser and is not sent anywhere. Without USB: open
+    <code>http://XZG-XXXX.local/</code> (XXXX = last 4 hex digits of the Ethernet MAC) or look the IP up in your router.</small>
 </div>
 </div>
 

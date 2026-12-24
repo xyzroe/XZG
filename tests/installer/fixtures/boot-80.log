@@ -1,0 +1,30 @@
+ESP-ROM:esp32s3-20210327
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (26) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (27) boot: compile time Dec 24 2026 02:45:09
+I (27) boot: chip revision: v0.2
+I (27) boot.esp32s3: Boot SPI Speed : 40MHz
+I (27) boot.esp32s3: SPI Mode       : DIO
+I (27) boot.esp32s3: SPI Flash Size : 8MB
+I (28) boot: Partition Table:
+I (28) boot: ## Label            Usage          Type ST Offset   Length
+I (28) boot:  0 nvs              WiFi data        01 02 00009000 00005000
+I (29) boot:  1 otadata          OTA data         01 00 0000e000 00002000
+I (29) boot:  2 app0             OTA app          00 10 00010000 00420000
+I (29) boot:  3 loader           factory app      00 00 00430000 000c0000
+I (30) boot:  4 persist          Unknown data     01 41 004f0000 00200000
+I (30) boot:  5 littlefs         Unknown data     01 83 006f0000 000f0000
+I (31) boot:  6 coredump         Unknown data     01 03 007e0000 0001c000
+I (31) boot:  7 certs            Unknown data     01 40 007fc000 00004000
+I (483) boot: Loaded app from partition at offset 0x10000
+I (734) main_task: Started on CPU0
+I (734) main_task: Calling app_main()
+W (934) main: Board: ESP-Thread-BR-S3 (Espressif), status 1
+I (1004) net_mdns_start: mDNS: XZG-89F7.local
+W (3444) main: XZG-89F7 started
+I (3444) main_task: Returned from app_main()
+I (3994) esp_netif_handlers: eth ip: 192.0.2.80, mask: 255.255.255.0, gw: 192.0.2.1
+I (3994) got_ip_event_handler: ip 192.0.2.80 gw 192.0.2.1
+I (3994) print_routing_table: Routing Table:
+I (3994) print_routing_table: Interface: en1, IP: 192.0.2.80, GW: 192.0.2.1
+I (3994) print_routing_table: Interface: lo0, IP: 127.0.0.1, GW: 127.0.0.1
