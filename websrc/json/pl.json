@@ -73,9 +73,6 @@
             "ntf": "Brak oprogramowania sprzętowego Thread.",
             "cte": "Kliknij, aby rozwinąć informacje"
         },
-        "kw": {
-            "msg": "Dzięki tej funkcji możesz pozostawić jeden z kanałów komunikacji aktywnym i mieć dostęp do interfejsu WWW. \nUrządzenie samo wybierze dostępny kanał według priorytetu: WIFI, ETHERNET, WIFI AP"
-        },
         "ss": {
             "msg": "Nowe parametry zostały zapisane.",
             "tt": "USTAWIENIA ZAPISANE"
@@ -110,7 +107,6 @@
                 "ph": "Uzyskaj dostęp do urządzenia przez sieć, używając tej nazwy.local",
                 "tt": "Litery i cyfry łacińskie, bez spacji"
             },
-            "kw": "Zachowaj sieć i serwer WWW",
             "led": {
                 "desc": "Konfiguracja diody LED",
                 "dis": "Całkowite wyłączenie",
@@ -242,7 +238,6 @@
                 "lt": "Czas lokalny",
                 "et1": "Temperatura 1 W"
             },
-            "te": "Ethernet",
             "tw": "WiFi",
             "wgc": {
                 "ed": "Adres punktu końcowego",
@@ -254,7 +249,6 @@
                 "mcl": "Klient"
             },
             "zbc": {
-                "op": "Tryb działania",
                 "opn": "Sieć Zigbee",
                 "opu": "Zigbee-USB",
                 "scc": "Klienci podłączeni do gniazda",
@@ -268,8 +262,7 @@
             },
             "zr": {
                 "c": "Koordynator",
-                "r": "Routera",
-                "t": "OtwórzTread"
+                "r": "Routera"
             },
             "fu": {
                 "a": "Update available: {{v}}",
@@ -277,7 +270,6 @@
             }
         },
         "to": {
-            "cf": "Wybierz plik...",
             "czc": "Sprawdź połączenie Zigbee",
             "czv": "Sprawdź wersję Zigbee",
             "dt": "Narzędzia do debugowania",
@@ -389,11 +381,9 @@
             "st": {
                 "state": "Stan",
                 "adapter": "Adapter",
-                "ieee": "IEEE koordynatora",
                 "net": "Kanał / PAN",
                 "extPan": "Rozszerzony PAN",
                 "lib": "Biblioteka",
-                "cached": "W pamięci podręcznej opisów: {{n}}",
                 "devs": "Urządzenia",
                 "fs": {
                     "full": "System plików jest pełny: rekordy urządzeń i grup nie są zapisywane, nowe urządzenia znikną po restarcie. Usuń niepotrzebne pliki.",
@@ -402,7 +392,6 @@
                 "libBad": "Biblioteka opisów niedostępna: {{u}} ({{e}}). Nowe urządzenia działają bez opisu.",
                 "libNoAnswer": "brak odpowiedzi",
                 "libUseDef": "Użyj biblioteki domyślnej",
-                "libOff": "wyłączona (tylko urządzenia ogólne)",
                 "s": {
                     "up": "działa",
                     "starting": "uruchamianie",
@@ -476,12 +465,6 @@
                 "unknown": "nieznane"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Adres sieciowy",
-                "ep": "Endpointy",
-                "lib": "Opis",
-                "exp": "Właściwość",
-                "acc": "Typ / dostęp",
                 "val": "Wartość",
                 "noExp": "Brak znanych właściwości tego urządzenia"
             },
@@ -514,7 +497,6 @@
                 }
             },
             "cf": {
-                "t": "Ustawienia",
                 "mode": "Lokalny koordynator",
                 "modeT": "Wł.: XZG uruchamia własną sieć Zigbee. Wył.: most szeregowy do zewnętrznego koordynatora",
                 "ad": {
@@ -533,8 +515,7 @@
                 "libUrl": "URL biblioteki opisów",
                 "libUrlT": "Bazowy URL bazy opisów urządzeń, np. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Puste = tylko urządzenia ogólne",
                 "maxDev": "Limit urządzeń",
-                "save": "Zapisz",
-                "urlBad": "Zdalny koordynator wymaga adresu w postaci tcp://192.168.168.87:6638"
+                "save": "Zapisz"
             },
             "err": {
                 "disabled": "Lokalny koordynator jest wyłączony. Włącz go w ustawieniach poniżej.",
@@ -588,7 +569,6 @@
                 "interview": "Wywiad",
                 "lib": "Opis",
                 "power": "Źródło zasilania",
-                "options": "Opcje",
                 "in": "Klastry wejściowe",
                 "out": "Klastry wyjściowe",
                 "manufCode": "Kod producenta",

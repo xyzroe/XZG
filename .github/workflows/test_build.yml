@@ -1,5 +1,10 @@
 # Pull request check (required status "test_build" on main): one S3 app variant, the partition table check and the host tests.
 # The full matrix (8 variants, loaders, bridge) runs only for releases (release.yml).
+# No firmware build for pull requests that change only documentation (*.md, docs/**, images outside websrc/) and/or
+# translations (websrc/json/*.json): job "changes" decides, "test_build" is then skipped at job level, which GitHub
+# counts as a passed required check (no workflow-level paths-ignore: that would leave the required check pending).
+# Any other file in the PR (mixed changes) builds as before. Job "i18n" runs on every PR (seconds): the translation
+# check and the coverage check (every key used by the code exists in en.json) plus their tests.
 name: Test build firmware
 on:
   pull_request:
@@ -13,8 +18,54 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # list the PR files
+    outputs:
+      build: ${{ steps.c.outputs.build }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > files.txt
+          echo "changed files: $(wc -l < files.txt)"
+          build=false
+          while IFS= read -r f; do
+            case "$f" in
+              websrc/json/*/*) build=true ;;                  # not a language file
+              websrc/json/*.json) ;;                          # translations (job i18n checks them)
+              *.md | docs/*) ;;                               # documentation
+              websrc/*) build=true ;;                         # web UI images are part of the firmware
+              *.png | *.jpg | *.jpeg | *.gif | *.webp | *.svg) ;;
+              *) build=true ;;
+            esac
+            [ "$build" = true ] && { echo "firmware build needed: $f"; break; }
+          done < files.txt
+          [ -s files.txt ] || build=true
+          [ "$build" = true ] || echo "only documentation/translations changed: firmware build skipped"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  i18n:
+    name: i18n
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Translation and coverage check
+        run: python3 tools/i18n_sync.py check --coverage .
+      - name: Sync script tests
+        run: tools/test/i18n_sync_test.sh
+
   test_build:
     name: test_build
+    needs: [changes]
+    # fail open: if "changes" itself fails, build anyway (a skipped job would pass the required check)
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:v6.1.1
