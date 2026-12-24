@@ -31,7 +31,7 @@ def wait(f, secs, what):
 def esp(*c): subprocess.run([sys.executable, "-m", "esptool", "--port", a.port, "--baud", "460800", *c], check=True, stdout=subprocess.DEVNULL)
 fa = json.load(open(a.old + "/flasher_args.json"))["flash_files"]
 top = {16: 0x1000000, 8: 0x800000, 4: 0x400000}[a.mb]
-if a.mb == 16: esp("erase-region", "0xCB0000", hex(top - 0xCB0000))
+if a.mb == 16: esp("erase-region", "0x9B0000", hex(top - 0x9B0000))
 if a.mb == 4: esp("erase-region", "0x230000", "0xC0000")
 esp("erase-region", "0x7E0000" if a.mb > 4 else "0x3E0000", "0x20000")
 files = sum(([k, os.path.join(a.old, v)] for k, v in fa.items()), [])

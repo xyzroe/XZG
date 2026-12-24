@@ -26,12 +26,15 @@ static int hit(uint32_t a, uint32_t n, uint32_t b, uint32_t m) { return a < b + 
    inside the new app0, far behind any app, on a bigger one. */
 const fp_src_t FP_SRCS[FP_SRC_N] = {
     /* name                      MB idf slot      app1      fs        size      coredump  size     journal */
-    {"XZG (Arduino), layout A",  4, 0, 0x140000, 0x150000, 0x290000, 0x160000, 0x3F0000, 0x10000, 0x3F0000},
-    {"IDF 4 MB, first table",    4, 1, 0x140000, 0x150000, 0x290000, 0x150000, 0x3E0000, 0x20000, 0x3F0000},
-    {"IDF 4 MB, two slots",      4, 1, 0x190000, 0x1A0000, 0x330000, 0xB0000,  0x3E0000, 0x20000, 0x3F0000},
-    {"IDF 4 MB, one slot (zb4mb)", 4, 1, 0x320000, 0,      0x330000, 0xB0000,  0x3E0000, 0x20000, 0x3F0000},
-    {"IDF 8 MB, two slots",      8, 1, 0x300000, 0x310000, 0x610000, 0x1D0000, 0x7E0000, 0x20000, 0x7F0000},
-    {"IDF 8 MB, two slots (zb8mb)", 8, 1, 0x390000, 0x3A0000, 0x730000, 0xB0000, 0x7E0000, 0x20000, 0x7F0000},
+    {"XZG (Arduino), layout A",  4, 0, 0x140000, 0x150000, 0x290000, 0x160000, 0x3F0000, 0x10000, 0x3F0000, 0},
+    {"IDF 4 MB, first table",    4, 1, 0x140000, 0x150000, 0x290000, 0x150000, 0x3E0000, 0x20000, 0x3F0000, 0},
+    {"IDF 4 MB, two slots",      4, 1, 0x190000, 0x1A0000, 0x330000, 0xB0000,  0x3E0000, 0x20000, 0x3F0000, 0},
+    {"IDF 4 MB, one slot (zb4mb)", 4, 1, 0x320000, 0,      0x330000, 0xB0000,  0x3E0000, 0x20000, 0x3F0000, 0},
+    {"IDF 8 MB, two slots",      8, 1, 0x300000, 0x310000, 0x610000, 0x1D0000, 0x7E0000, 0x20000, 0x7F0000, 0},
+    {"IDF 8 MB, two slots (zb8mb)", 8, 1, 0x390000, 0x3A0000, 0x730000, 0xB0000, 0x7E0000, 0x20000, 0x7F0000, 0},
+    /* loader tables of nightly 20261223 (9fe0103): persist 512 KB / 1 MB (8/16 MB; 4 MB did not change). Only for boards without USB (docs/PARTITIONS.md) */
+    {"loader table 8 MB, persist 512 KB", 8, 1, 0x5A0000, 0, 0x6F0000, 0xF0000,  0x7E0000, 0x1C000, 0x7F0000, 0x5B0000},
+    {"loader table 16 MB, persist 1 MB", 16, 1, 0xCA0000, 0, 0xE70000, 0x170000, 0xFE0000, 0x1C000, 0xFF0000, 0xCB0000},
 };
 
 int fp_make_plan(const fp_src_t *src, uint32_t slot, uint32_t bridge_size, const xzg_layout_t *lay, uint32_t loader_size, struct fp_plan *p)
@@ -85,12 +88,17 @@ enum fp_table_kind fp_table_classify(const uint8_t *t, size_t len, const xzg_lay
     for (int i = 0; i < FP_SRC_N; i++) {
         const fp_src_t *o = &FP_SRCS[i];
         #define LBL(s) (o->idf ? s : NULL)
-        struct ent O[6] = {{1, 2, XZG_NVS_OFF, XZG_NVS_SIZE, LBL("nvs")}, {1, 0, XZG_OTADATA_OFF, XZG_OTADATA_SIZE, LBL("otadata")},
+        struct ent O[8] = {{1, 2, XZG_NVS_OFF, XZG_NVS_SIZE, LBL("nvs")}, {1, 0, XZG_OTADATA_OFF, XZG_OTADATA_SIZE, LBL("otadata")},
             {0, 0x10, FP_APP0, o->slot_size, LBL("app0")}};
         int n = 3;
         if (o->app1) O[n++] = (struct ent){0, 0x11, o->app1, o->slot_size, LBL("app1")};
+        if (o->ldr_off) {
+            O[n++] = (struct ent){0, 0, o->ldr_off, XZG_LOADER_SIZE, XZG_PART_LOADER};
+            O[n++] = (struct ent){1, XZG_SUB_PERSIST, o->ldr_off + XZG_LOADER_SIZE, o->fs_off - o->ldr_off - XZG_LOADER_SIZE, XZG_PART_PERSIST};
+        }
         O[n++] = (struct ent){1, o->idf ? 0x83 : 0x82, o->fs_off, o->fs_size, LBL("littlefs")};
         O[n++] = (struct ent){1, 3, o->dump_off, o->dump_size, LBL("coredump")};
+        if (o->ldr_off) O[n++] = (struct ent){1, XZG_SUB_CERTS, o->dump_off + o->dump_size, XZG_CERTS_SIZE, XZG_PART_CERTS};
         #undef LBL
         if (!tbl_match(t, len, O, n)) continue;
         if (src) *src = o;

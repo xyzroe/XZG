@@ -23,8 +23,9 @@ typedef struct {
     uint32_t slot_size, app1;   /* app1 = 0: only one slot */
     uint32_t fs_off, fs_size, dump_off, dump_size;
     uint32_t journal;           /* 2 sectors in the old coredump, FP_JOURNAL_LEN; in no range the bridge writes and in no app slot */
+    uint32_t ldr_off;           /* != 0: older loader table (app0, loader, persist, littlefs, coredump 0x1C000, certs); data in persist is lost */
 } fp_src_t;
-#define FP_SRC_N 6
+#define FP_SRC_N 8
 extern const fp_src_t FP_SRCS[FP_SRC_N];      /* [0] = layout A */
 
 enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_OVERLAP = -4 };

@@ -74,7 +74,7 @@ int main(void)
     assert(!ldr_file_url("https://g/r/releases/latest/download/manifest.json", "20261223", "a.bin", u, sizeof u) && !strcmp(u, "https://g/r/releases/download/20261223/a.bin"));
     assert(!ldr_file_url("https://g/r/releases/download/nightly/manifest.json", "nightly", "a.bin", u, sizeof u) && !strcmp(u, "https://g/r/releases/download/nightly/a.bin"));
     assert(ldr_file_url("https://g/r/releases/download/nightly/manifest.json", "nightly", "a.bin", u, 20));
-    assert(ldr_layout(0x220000)->flash_mb == 4 && ldr_layout(0xCA0000)->flash_mb == 16 && !ldr_layout(0x190000));
+    assert(ldr_layout(0x220000)->flash_mb == 4 && ldr_layout(0x9A0000)->flash_mb == 16 && !ldr_layout(0x190000));
 
     /* superblock order */
     uint8_t a[16] = {5}, b[16] = {6};

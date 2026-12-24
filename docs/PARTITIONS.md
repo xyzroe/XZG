@@ -14,10 +14,10 @@ the bootloader at 0x1000 (ESP32) or 0x0 (ESP32-S3). The same values are in `main
 |---|---|---|---|---|
 | `nvs` | data / nvs | 0x9000 / 0x5000 | same | same |
 | `otadata` | data / ota | 0xE000 / 0x2000 | same | same |
-| `app0` | app / ota_0 | 0x10000 / 0x220000 (2176 KB) | 0x10000 / 0x5A0000 (5632 KB) | 0x10000 / 0xCA0000 (12736 KB) |
-| `loader` | app / factory | 0x230000 / 0xC0000 (768 KB) | 0x5B0000 / 0xC0000 | 0xCB0000 / 0xC0000 |
-| `persist` | data / 0x41 | 0x2F0000 / 0x40000 (256 KB) | 0x670000 / 0x80000 (512 KB) | 0xD70000 / 0x100000 (1 MB) |
-| `littlefs` | data / littlefs (0x83) | 0x330000 / 0xB0000 (704 KB) | 0x6F0000 / 0xF0000 (960 KB) | 0xE70000 / 0x170000 (1408 KB) |
+| `app0` | app / ota_0 | 0x10000 / 0x220000 | 0x10000 / 0x420000 | 0x10000 / 0x9A0000 |
+| `loader` | app / factory | 0x230000 / 0xC0000 | 0x430000 / 0xC0000 | 0x9B0000 / 0xC0000 |
+| `persist` | data / 0x41 | 0x2F0000 / 0x40000 | 0x4F0000 / 0x200000 | 0xA70000 / 0x400000 |
+| `littlefs` | data / littlefs (0x83) | 0x330000 / 0xB0000 | 0x6F0000 / 0xF0000 | 0xE70000 / 0x170000 |
 | `coredump` | data / coredump | 0x3E0000 / 0x1C000 | 0x7E0000 / 0x1C000 | 0xFE0000 / 0x1C000 |
 | `certs` | data / 0x40 | 0x3FC000 / 0x4000 | 0x7FC000 / 0x4000 | 0xFFC000 / 0x4000 |
 
@@ -29,9 +29,9 @@ This table is generated from the CSVs: `IDF_PATH=... python3 tools/test/ptable_t
 | `nvs`, `otadata`, start of `app0` | fixed: 0x9000/0x5000, 0xE000/0x2000, app0 at 0x10000 | same as the older IDF tables, so settings survive a flash without erase |
 | last 128 KB | `coredump` 0x1C000 + `certs` 0x4000, at the end of every table | same on all sizes |
 | `loader` | larger loader binary x 1.1, rounded **up to 64 KB**. Planning value: S3 685,248 B x 1.1 = 753,773 -> 0xC0000. 64 KB rounding because the slot can never grow over the air | 0xC0000 everywhere; CI build 2026-12-23: ESP32 678,032 B (86.2 %), S3 687,152 B (87.4 %) |
-| `persist` | flash / 16 | 256 KB / 512 KB / 1 MB |
+| `persist` | 4 MB: flash / 16; 8 and 16 MB: flash / 4 (2026-12-24, Zigbee DB + OTA images for end devices in `/persist/zbota`) | 256 KB / 2 MB / 4 MB |
 | `littlefs` | ceil64K(1.3 x web files) + flash / 16, with web files = 524,288 B at planning time | 0xB0000 / 0xF0000 / 0x170000. Web files are smaller today (311,615 B, 43.2 % of the 4 MB slot); the tables are not changed for that |
-| `app0` | all the rest | 53 % / 70 % / 79 % of the flash; app 77.7 % (ESP32) and 76.3 % (S3) full on 4 MB |
+| `app0` | all the rest; on 8/16 MB at least 2 x the largest app (`ptable_test.py`) | 2176 KB / 4224 KB / 9856 KB; largest app 2026-12-24: 1,739,360 B (esp32-16mb) = 78 % / 40 % / 17 % |
 
 - On 4 MB `littlefs` and `coredump` keep the offsets of the older tables (0x330000, 0x3E0000), so the bridge journal at
   0x3F0000 stays valid.
@@ -46,6 +46,41 @@ Rules:
   install only. `flash.json` of a release lists the files for a flash that keeps both.
 - Check: `IDF_PATH=... python3 tools/test/ptable_test.py [build dirs]` (IDF parser, rules, `xzg_parts.h`, and with build
   dirs the binary table of each build). Runs in CI for every app variant.
+
+## Design note: larger `persist` (2026-12-24, branch `feat/persist-2mb`)
+Why: `persist` holds the Zigbee DB and now OTA images for end devices (`/persist/zbota`, often 200-600 KB per image);
+512 KB / 1 MB were too small. `app0` was far too large (5.6 MB / 12.6 MB for a 1.7 MB app).
+
+| | 8 MB before | 8 MB after | 16 MB before | 16 MB after |
+|---|---|---|---|---|
+| `app0` | 0x10000 / 0x5A0000 (5632 KB) | 0x10000 / 0x420000 (4224 KB) | 0x10000 / 0xCA0000 | 0x10000 / 0x9A0000 (9856 KB) |
+| `loader` | 0x5B0000 | 0x430000 | 0xCB0000 | 0x9B0000 |
+| `persist` | 0x670000 / 512 KB | 0x4F0000 / **2 MB** | 0xD70000 / 1 MB | 0xA70000 / **4 MB** |
+| `littlefs`, `coredump`, `certs` | unchanged | unchanged | unchanged | unchanged |
+
+- `persist` grows downwards: everything from `littlefs` up keeps its offset and size, so release web images, the coredump
+  and the certs are the same; only `app0` shrinks and `loader` + `persist` move. App margin: 4224 KB = 2.4 x the largest
+  app (1,739,360 B); `ptable_test.py` fails if an 8/16 MB `app0` gets below 2 x that size.
+- **4 MB is not changed** (owner decision): the app already uses 78 % of its 2176 KB slot, no room to give.
+- **No compatibility with the old 8/16 MB tables and no data migration** (owner decision 2026-12-24: only our test boards
+  carry them). The app, the loader and the update manifest know only the new layouts; a board on the old table must be
+  moved to the new one (below). Its `persist` (Zigbee DB) is erased: the Zigbee devices must be paired again.
+- The only code for the move: the bridge knows the two old loader tables as sources (`FP_SRCS`, `ldr_off`), so a board
+  without USB can be moved over the network. It treats them like the older IDF tables: new loader, certs, blank
+  `persist`, table + bootloader in the finisher (same 0.6 s unrecoverable window as every bridge migration).
+
+### Moving a board to the new table
+Before (every board): remove the Zigbee devices from the network (leave / remove through the coordinator, e.g. in Z2M or
+ZHA), otherwise they stay orphaned on the old network key and PAN; note the channel/PAN if wanted.
+- **USB path (.80 S3 8 MB, .82 16 MB, .79 T-ETH-Lite; .87 is 4 MB and needs nothing):** clean install: `-full.bin` of the new
+  build at 0x0 (or `tools/build_variant.sh <variant> erase-flash flash` + loader + certs, see `flash.json`). nvs is erased
+  too: Wi-Fi/Ethernet/MQTT settings again.
+- **Network path (.86 has no USB; .79 and .80 may also use it):** with the bridge, as for a legacy board
+  ([tools/bridge/MIGRATION.md](../tools/bridge/MIGRATION.md)): `POST /app/boot?label=loader` with `X-Confirm: loader`,
+  upload the bridge `.bin` on the loader page; the bridge recognizes the old table (the two 20261223 loader tables are
+  kept in `FP_SRCS` only for this), writes loader, certs, the new table and the bootloader, then installs the app and the
+  web files. NVS is kept, `persist` is blank. Keep the power on during the finisher.
+After (every board): check `/partinfo` (persist 2 MB / 4 MB, `persistState` `ok`), enable permit join and pair the Zigbee devices again.
 
 ## Variants
 Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, `esp32s3-16mb` (compile definition `XZG_VARIANT`).

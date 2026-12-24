@@ -18,9 +18,19 @@ TYPES = {"nvs": (1, 2), "otadata": (1, 0), "app0": (0, 0x10), "loader": (0, 0), 
          "littlefs": (1, 0x83), "coredump": (1, 3), "certs": (1, 0x40)}
 hdr = open(os.path.join(ROOT, "main", "xzg_parts.h")).read()
 D = {k: int(v, 16) for k, v in re.findall(r"#define (XZG_\w+)\s+(0x[0-9A-Fa-f]+)", hdr)}
-rows = {int(m[0]): [int(x, 16) for x in re.findall(r"0x[0-9A-F]+", m[1])]
-        for m in re.findall(r"^\s*\{(\d+),\s*(0x[^}]*)\}", hdr, re.M)}
+def block(name):   # rows {MB: [values]} of one layout array in xzg_parts.h
+    body = re.search(r"%s\[\] = \{(.*?)\n\};" % name, hdr, re.S)[1]
+    return {int(m[0]): [int(x, 16) for x in re.findall(r"0x[0-9A-F]+", m[1])]
+            for m in re.findall(r"^\s*\{(\d+),\s*(0x[^}]*)\}", body, re.M)}
+
+
+rows = block("XZG_LAYOUTS")
 assert sorted(rows) == [4, 8, 16]
+apps = [r[0] for r in rows.values()]
+assert len(apps) == len(set(apps)), "app0 sizes must identify the layout"
+# app0 sizing (docs/PARTITIONS.md): >= 2 x the largest app (ESP32 16 MB, 1,739,360 B on 2026-12-24) on 8/16 MB;
+# the 4 MB table is not changed by this rule
+assert all(rows[mb][0] >= 2 * 1739360 for mb in (8, 16))
 assert (D["XZG_SUB_CERTS"], D["XZG_SUB_PERSIST"], D["XZG_SUB_WEBFS"]) == (0x40, 0x41, 0x83)
 
 

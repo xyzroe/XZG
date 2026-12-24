@@ -4,9 +4,9 @@
 # Name,     Type, SubType, Offset,   Size, Flags
 nvs,        data, nvs,      0x9000,   0x5000,
 otadata,    data, ota,      0xE000,   0x2000,
-app0,       app,  ota_0,    0x10000,  0xCA0000,
-loader,     app,  factory,  0xCB0000, 0xC0000,
-persist,    data, 0x41,     0xD70000, 0x100000,
+app0,       app,  ota_0,    0x10000,  0x9A0000,
+loader,     app,  factory,  0x9B0000, 0xC0000,
+persist,    data, 0x41,     0xA70000, 0x400000,
 littlefs,   data, littlefs, 0xE70000, 0x170000,
 coredump,   data, coredump, 0xFE0000, 0x1C000,
 certs,      data, 0x40,     0xFFC000, 0x4000,

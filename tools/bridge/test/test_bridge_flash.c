@@ -173,7 +173,7 @@ static void table(uint8_t *t, const uint32_t (*e)[4], const char *const *names, 
 /* the tables of the old firmware, written down here once more and not taken from FP_SRCS; bootloader for their flash size */
 static void source(const fp_src_t *src)
 {
-    static const struct { int n; uint32_t e[6][4]; const char *names[6]; } O[FP_SRC_N] = {
+    static const struct { int n; uint32_t e[8][4]; const char *names[8]; } O[FP_SRC_N] = {
         {6, {{1, 2, 0x9000, 0x5000}, {1, 0, 0xE000, 0x2000}, {0, 0x10, 0x10000, 0x140000}, {0, 0x11, 0x150000, 0x140000}, {1, 0x82, 0x290000, 0x160000}, {1, 3, 0x3F0000, 0x10000}},
          {"nvs", "otadata", "app0", "app1", "spiffs", "coredump"}},
         {6, {{1, 2, 0x9000, 0x5000}, {1, 0, 0xE000, 0x2000}, {0, 0x10, 0x10000, 0x140000}, {0, 0x11, 0x150000, 0x140000}, {1, 0x83, 0x290000, 0x150000}, {1, 3, 0x3E0000, 0x20000}},
@@ -186,11 +186,18 @@ static void source(const fp_src_t *src)
          {"nvs", "otadata", "app0", "app1", "littlefs", "coredump"}},
         {6, {{1, 2, 0x9000, 0x5000}, {1, 0, 0xE000, 0x2000}, {0, 0x10, 0x10000, 0x390000}, {0, 0x11, 0x3A0000, 0x390000}, {1, 0x83, 0x730000, 0xB0000}, {1, 3, 0x7E0000, 0x20000}},
          {"nvs", "otadata", "app0", "app1", "littlefs", "coredump"}},
+        /* loader tables of nightly 20261223 (9fe0103) */
+        {8, {{1, 2, 0x9000, 0x5000}, {1, 0, 0xE000, 0x2000}, {0, 0x10, 0x10000, 0x5A0000}, {0, 0, 0x5B0000, 0xC0000}, {1, 0x41, 0x670000, 0x80000},
+             {1, 0x83, 0x6F0000, 0xF0000}, {1, 3, 0x7E0000, 0x1C000}, {1, 0x40, 0x7FC000, 0x4000}},
+         {"nvs", "otadata", "app0", "loader", "persist", "littlefs", "coredump", "certs"}},
+        {8, {{1, 2, 0x9000, 0x5000}, {1, 0, 0xE000, 0x2000}, {0, 0x10, 0x10000, 0xCA0000}, {0, 0, 0xCB0000, 0xC0000}, {1, 0x41, 0xD70000, 0x100000},
+             {1, 0x83, 0xE70000, 0x170000}, {1, 3, 0xFE0000, 0x1C000}, {1, 0x40, 0xFFC000, 0x4000}},
+         {"nvs", "otadata", "app0", "loader", "persist", "littlefs", "coredump", "certs"}},
     };
     int i = src - FP_SRCS;
     S = src;
     table(tblO, O[i].e, O[i].names, O[i].n);
-    if (S->idf) sibling(oldbl, newbl[0], sizeof oldbl, S->mb == 8 ? 3 : 2, newbl[0][100] ^ 0x55);
+    if (S->idf) sibling(oldbl, newbl[0], sizeof oldbl, S->mb == 16 ? 4 : S->mb == 8 ? 3 : 2, newbl[0][100] ^ 0x55);
     else fill(oldbl, sizeof oldbl, 2);
 }
 static void images(uint32_t blen, uint32_t llen)

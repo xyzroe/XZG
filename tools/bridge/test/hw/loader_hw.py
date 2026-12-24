@@ -24,7 +24,7 @@ T = {p.name: p for p in gen_esp32part.PartitionTable.from_binary(open(A.table, "
 TMP = tempfile.mkdtemp(prefix="wp2hw")
 APP, FS = open(A.app, "rb").read(), open(A.fs, "rb").read()
 CRASH = open(A.crash, "rb").read() if A.crash else b""
-MB = {0x220000: 4, 0x5A0000: 8, 0xCA0000: 16}[T["app0"].size]
+MB = {0x220000: 4, 0x420000: 8, 0x9A0000: 16}[T["app0"].size]
 random.seed(7)
 PERSIST = random.randbytes(T["persist"].size)   # stands for user data; must be the same bytes after every test
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731

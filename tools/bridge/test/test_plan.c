@@ -62,7 +62,7 @@ static void test_layout(void)
     const struct { uint32_t phys; int a4, a8, mb; } t[] = {{0, 0, 0, 4}, {0x400000, 0, 0, 4}, {0x800000, 0, 0, 8}, {0x1000000, 0, 0, 16},
         {0x2000000, 0, 0, 16}, {0x800000, 1, 0, 4}, {0x1000000, 1, 0, 4}, {0x1000000, 0, 1, 8}, {0x1000000, 1, 1, 4}, {0x200000, 0, 0, 4}};
     for (unsigned i = 0; i < sizeof t / sizeof t[0]; i++) CHECK(fp_layout_pick(t[i].phys, t[i].a4, t[i].a8)->flash_mb == t[i].mb);
-    CHECK(fp_layout_mb(16)->loader_off == 0xCB0000 && !fp_layout_mb(0) && !fp_layout_mb(32));
+    CHECK(fp_layout_mb(16)->loader_off == 0x9B0000 && !fp_layout_mb(0) && !fp_layout_mb(32));
 }
 
 static int load(const char *name, uint8_t *t)
@@ -89,6 +89,18 @@ static void test_table(void)
         for (int e = 0; e < n; e++) for (int b = 0; b < 13; b++) {   /* any other value anywhere: unknown */
             t[e * 32 + b] ^= 1; CHECK(fp_table_classify(t, sizeof t, &l, &src, NULL) == FP_TABLE_UNKNOWN && !src); t[e * 32 + b] ^= 1;
         }
+    }
+    /* loader tables of nightly 20261223 (9fe0103, persist 512 KB / 1 MB): migrated by the bridge like an old table */
+    static const char *const ldr[] = {"9fe0103_8mb", "9fe0103_16mb"};
+    for (int i = 0; i < 2; i++) {
+        char p[64];
+        snprintf(p, sizeof p, "fixtures/ptable_%s.bin", ldr[i]);
+        CHECK(load(p, t) && fp_table_classify(t, sizeof t, &l, &src, &n) == FP_TABLE_OLD && !l && src == &FP_SRCS[6 + i] && n == 8 &&
+              src->ldr_off && src->mb == (i ? 16 : 8));
+        for (int e = 0; e < n; e++) { t[e * 32 + 8] ^= 1; CHECK(fp_table_classify(t, sizeof t, &l, &src, NULL) == FP_TABLE_UNKNOWN); t[e * 32 + 8] ^= 1; }
+        struct fp_plan pl;   /* the bridge in app0 and every new area: no overlap, journal outside */
+        const fp_src_t *s = &FP_SRCS[6 + i];
+        CHECK(fp_make_plan(s, FP_APP0, 0xE4000, fp_layout_mb(s->mb), 700000, &pl) == FP_OK);
     }
     for (int i = 0; i < N_LAY; i++) {   /* the embedded tables, built by IDF from partitions_*mb.csv */
         char p[64];
