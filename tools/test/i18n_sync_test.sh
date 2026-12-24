@@ -81,4 +81,31 @@ rm -rf c5; git clone -q -b i18n origin.git c5
 [ "$(run main)" = commit ] || fail "main should lose the removed key in other languages"
 [ "$(run main)" = nochange ] && [ "$(run i18n)" = nochange ] || fail "loop after key removal"
 echo "ok 5 key removal/addition propagates, fixed point"
+# 6. coverage: every key used by the code exists in en.json (check --coverage)
+cd "$T"; C=cov; mkdir -p $C/websrc/html $C/websrc/js
+j $C/websrc/json/en.json '{"p":{"a":{"t":"Title","tt":"Tip"},"zb":{"ui":{"x":"X"},"st":{"s":{"up":"Up","starting":"Starting","down":"Down","error":"Error"}}}},"c":{"ok":"OK","en":"On","dis":"Off"}}'
+j $C/websrc/html/a.html '<span data-i18n="p.a.t"></span><input data-i18n="p.a.t[placeholder];p.a.tt[title]">'
+j $C/websrc/js/a.js 'const zbT = (k, o) => i18next.t("p.zb." + k, o); const zbUi = (k, o) => zbT("ui." + k, o);
+x(i18next.t(on ? "c.en" : "c.dis")); x(zbUi("x")); x(i18next.t("p.zb.st.s." + s)); const M = {a: "c.ok"};'
+j $C/websrc/json/de.json '{"c":{"ok":"OK"}}'
+$S check --coverage $C >/dev/null || fail "coverage should pass"
+python3 -c "import json;p='$C/websrc/json/en.json';d=json.load(open(p));del d['p']['a']['tt'];json.dump(d,open(p,'w'))"
+out=$($S check --coverage $C) && fail "removed used key not detected"
+grep -q "missing in en.json: p.a.tt" <<<"$out" || fail "missing key not listed: $out"
+$S check $C >/dev/null || fail "plain check must not run coverage"
+python3 -c "import json;p='$C/websrc/json/en.json';d=json.load(open(p));d['p']['a']['tt']='Tip';del d['c']['dis'];json.dump(d,open(p,'w'))"
+out=$($S check --coverage $C) && fail "ternary branch key not detected"
+grep -q "missing in en.json: c.dis" <<<"$out" || fail "ternary key not listed"
+python3 -c "import json;p='$C/websrc/json/en.json';d=json.load(open(p));d['c']['dis']='Off';del d['p']['zb']['ui']['x'];json.dump(d,open(p,'w'))"
+out=$($S check --coverage $C) && fail "helper key not detected"
+grep -q "missing in en.json: p.zb.ui.x" <<<"$out" || fail "helper key p.zb.ui.x not listed"
+python3 -c "import json;p='$C/websrc/json/en.json';d=json.load(open(p));d['p']['zb']['ui']['x']='X';del d['p']['zb']['st']['s']['down'];json.dump(d,open(p,'w'))"
+out=$($S check --coverage $C) && fail "documented dynamic suffix not checked"
+grep -q "missing in en.json: p.zb.st.s.down" <<<"$out" || fail "dynamic suffix not listed"
+python3 -c "import json;p='$C/websrc/json/en.json';d=json.load(open(p));d['p']['zb']['st']['s']['down']='Down';json.dump(d,open(p,'w'))"
+echo 'x(i18next.t("p.new." + v));' >> $C/websrc/js/a.js
+out=$($S check --coverage $C) && fail "undocumented run-time prefix not detected"
+grep -q "not listed in DYNAMIC.*p.new\." <<<"$out" || fail "undocumented prefix not listed"
+$S check --coverage "$ROOT" >/dev/null || fail "the repository itself has keys missing in en.json"
+echo "ok 6 coverage: used keys exist in en.json (repo passes, removed key / undocumented prefix fail)"
 echo "ALL OK"

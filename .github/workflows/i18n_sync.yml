@@ -5,6 +5,8 @@
 #
 # Weblate pulls i18n through the existing GitHub webhook (https://hosted.weblate.org/hooks/github/) and pushes
 # back itself (component setting "push on commit"), so no Weblate token is stored in GitHub.
+# Coverage: to_i18n first runs `i18n_sync.py check --coverage` on main and stops (no push) if the code uses a key that
+# en.json lacks; pull requests run the same check in test_build.yml (job i18n).
 # No loop: both jobs run the same merge (tools/i18n_sync.py), which reaches a fixed point after one round and
 # only writes files whose parsed content changed; each job commits only if there is a real change.
 # Token: secret I18N_SYNC_TOKEN (fine-grained PAT for xyzroe/XZG: Contents + Pull requests read/write). PRs opened
@@ -57,6 +59,9 @@ jobs:
         with: { ref: main, path: main, persist-credentials: false }
       - uses: actions/checkout@v7
         with: { ref: i18n, path: i18n, token: "${{ secrets.I18N_SYNC_TOKEN || github.token }}" }
+      - name: Coverage (every key used by the code exists in en.json)
+        # fails before anything reaches Weblate: a key missing in en.json would show up raw in the web UI
+        run: python3 main/tools/i18n_sync.py check --coverage main
       - name: Merge main -> i18n
         run: |
           python3 main/tools/i18n_sync.py check main || echo "::warning::main has translation issues (fixed by the merge)"
