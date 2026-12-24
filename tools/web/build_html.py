@@ -33,7 +33,7 @@ def get_git_commit_sha():
 def npm_install():
     marker_file = ".npm_install_marker"
     if not os.path.exists(marker_file):
-        subprocess.run(["npm", "install"], check=True)
+        subprocess.run(["npm", "ci"], check=True)
         with open(marker_file, "w") as f:
             f.write("npm install executed")
     else:
