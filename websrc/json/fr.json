@@ -17,11 +17,9 @@
             "st": {
                 "state": "État",
                 "adapter": "Adaptateur",
-                "ieee": "IEEE du coordinateur",
                 "net": "Canal / PAN",
                 "extPan": "PAN étendu",
                 "lib": "Bibliothèque",
-                "cached": "{{n}} descriptions en cache",
                 "devs": "Appareils",
                 "fs": {
                     "full": "Le système de fichiers est plein : les enregistrements d'appareils et de groupes ne sont pas sauvegardés, les nouveaux appareils sont perdus au redémarrage. Supprimez les fichiers inutiles.",
@@ -30,7 +28,6 @@
                 "libBad": "Bibliothèque de descriptions indisponible : {{u}} ({{e}}). Les nouveaux appareils fonctionnent sans description.",
                 "libNoAnswer": "pas de réponse",
                 "libUseDef": "Utiliser la bibliothèque par défaut",
-                "libOff": "désactivée (appareils génériques uniquement)",
                 "s": {
                     "up": "en marche",
                     "starting": "démarrage",
@@ -104,12 +101,6 @@
                 "unknown": "inconnu"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Adresse réseau",
-                "ep": "Endpoints",
-                "lib": "Description",
-                "exp": "Propriété",
-                "acc": "Type / accès",
                 "val": "Valeur",
                 "noExp": "Aucune propriété connue pour cet appareil"
             },
@@ -142,7 +133,6 @@
                 }
             },
             "cf": {
-                "t": "Paramètres",
                 "mode": "Coordinateur local",
                 "modeT": "Activé : XZG gère son propre réseau Zigbee. Désactivé : pont série vers un coordinateur externe",
                 "ad": {
@@ -161,8 +151,7 @@
                 "libUrl": "URL de la bibliothèque de descriptions",
                 "libUrlT": "URL de base de la base de descriptions d'appareils, p. ex. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Vide = appareils génériques uniquement",
                 "maxDev": "Limite d'appareils",
-                "save": "Enregistrer",
-                "urlBad": "Un coordinateur distant nécessite une adresse comme tcp://192.168.168.87:6638"
+                "save": "Enregistrer"
             },
             "err": {
                 "disabled": "Le coordinateur local est désactivé. Activez-le dans les paramètres ci-dessous.",
@@ -216,7 +205,6 @@
                 "interview": "Interview",
                 "lib": "Description",
                 "power": "Source d'alimentation",
-                "options": "Options",
                 "in": "Clusters d'entrée",
                 "out": "Clusters de sortie",
                 "manufCode": "Code fabricant",
@@ -516,7 +504,6 @@
                 "lt": "Heure locale",
                 "et1": "Température 1W"
             },
-            "te": "Ethernet",
             "tw": "Wifi",
             "wgc": {
                 "tt": "WireGuard",
@@ -528,7 +515,6 @@
                 "map": "PA"
             },
             "zbc": {
-                "op": "Mode opérationnel",
                 "opn": "Réseau Zigbee",
                 "opu": "Zigbee-USB",
                 "scc": "Client de socket connecté",
@@ -542,8 +528,7 @@
             },
             "zr": {
                 "c": "Coordinateur",
-                "r": "Routeur",
-                "t": "Ouvrir la bande de roulement"
+                "r": "Routeur"
             },
             "fu": {
                 "a": "Update available: {{v}}",
@@ -557,7 +542,6 @@
                 "ph": "Accédez à l'appareil sur le réseau en utilisant ce nom.local",
                 "tt": "Lettres et chiffres latins, sans espaces"
             },
-            "kw": "Conserver le réseau",
             "led": {
                 "desc": "Configuration LED",
                 "dis": "Désactivation complète",
@@ -705,7 +689,6 @@
             "czv": "Vérifier la version de Zigbee",
             "fb": "Navigateur de fichiers",
             "efu": "Mise à jour du fichier ESP32",
-            "cf": "Choisir le fichier...",
             "fu": {
                 "h": "Firmware update",
                 "cur": "Installed version",
@@ -853,9 +836,6 @@
         "ss": {
             "tt": "PARAMÈTRES SAUVEGARDÉS",
             "msg": "Nouveaux paramètres enregistrés."
-        },
-        "kw": {
-            "msg": "Cette fonction permet de laisser actif un des canaux de communication et d'avoir accès à l'interface web. \nL'appareil sélectionnera lui-même un canal disponible en fonction de la priorité : WIFI, ETHERNET, WIFI AP"
         },
         "zg": {
             "fu": {

@@ -17,11 +17,9 @@
             "st": {
                 "state": "Durum",
                 "adapter": "Adaptör",
-                "ieee": "Koordinatör IEEE",
                 "net": "Kanal / PAN",
                 "extPan": "Genişletilmiş PAN",
                 "lib": "Kütüphane",
-                "cached": "{{n}} açıklama önbellekte",
                 "devs": "Cihazlar",
                 "fs": {
                     "full": "Dosya sistemi dolu: cihaz kayıtları ve gruplar kaydedilmiyor, yeni cihazlar yeniden başlatmadan sonra kaybolur. Gereksiz dosyaları silin.",
@@ -30,7 +28,6 @@
                 "libBad": "Açıklama kütüphanesi kullanılamıyor: {{u}} ({{e}}). Yeni cihazlar açıklama olmadan çalışır.",
                 "libNoAnswer": "yanıt yok",
                 "libUseDef": "Varsayılan kütüphaneyi kullan",
-                "libOff": "kapalı (yalnızca genel cihazlar)",
                 "s": {
                     "up": "çalışıyor",
                     "starting": "başlıyor",
@@ -104,12 +101,6 @@
                 "unknown": "bilinmiyor"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Ağ adresi",
-                "ep": "Uç noktalar",
-                "lib": "Açıklama",
-                "exp": "Özellik",
-                "acc": "Tür / erişim",
                 "val": "Değer",
                 "noExp": "Bu cihaz için bilinen özellik yok"
             },
@@ -142,7 +133,6 @@
                 }
             },
             "cf": {
-                "t": "Ayarlar",
                 "mode": "Yerel koordinatör",
                 "modeT": "Açık: XZG kendi Zigbee ağını çalıştırır. Kapalı: harici koordinatöre seri köprü",
                 "ad": {
@@ -161,8 +151,7 @@
                 "libUrl": "Açıklama kütüphanesi URL'si",
                 "libUrlT": "Cihaz açıklama veritabanının temel URL'si, örn. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Boş = yalnızca genel cihazlar",
                 "maxDev": "Cihaz sınırı",
-                "save": "Kaydet",
-                "urlBad": "Uzak koordinatör için tcp://192.168.168.87:6638 gibi bir adres gerekir"
+                "save": "Kaydet"
             },
             "err": {
                 "disabled": "Yerel koordinatör kapalı. Aşağıdaki ayarlardan açın.",
@@ -216,7 +205,6 @@
                 "interview": "Görüşme",
                 "lib": "Açıklama",
                 "power": "Güç kaynağı",
-                "options": "Seçenekler",
                 "in": "Giriş kümeleri",
                 "out": "Çıkış kümeleri",
                 "manufCode": "Üretici kodu",
@@ -516,7 +504,6 @@
                 "lt": "Yerel zaman",
                 "et1": "1W Sıcaklık"
             },
-            "te": "ethernet",
             "tw": "Wifi",
             "wgc": {
                 "tt": "Tel Koruma",
@@ -528,7 +515,6 @@
                 "map": "Erişim noktası"
             },
             "zbc": {
-                "op": "Operasyonel mod",
                 "opn": "Zigbee Ağı",
                 "opu": "Zigbee-USB",
                 "scc": "Soket istemcisi bağlandı",
@@ -542,8 +528,7 @@
             },
             "zr": {
                 "c": "Koordinatör",
-                "r": "Yönlendirici",
-                "t": "Açık Sırt"
+                "r": "Yönlendirici"
             },
             "fu": {
                 "a": "Update available: {{v}}",
@@ -557,7 +542,6 @@
                 "ph": "Bu adı kullanarak ağ üzerinden cihaza erişin.yerel",
                 "tt": "Latin harfleri ve rakamları, boşluk yok"
             },
-            "kw": "Ağı koru",
             "led": {
                 "desc": "LED yapılandırması",
                 "dis": "Tam devre dışı bırakma",
@@ -705,7 +689,6 @@
             "czv": "Zigbee sürümünü kontrol edin",
             "fb": "Dosya tarayıcısı",
             "efu": "Dosya ESP32 güncellemesi",
-            "cf": "Dosya seçin...",
             "fu": {
                 "h": "Firmware update",
                 "cur": "Installed version",
@@ -853,9 +836,6 @@
         "ss": {
             "tt": "AYARLAR KAYDEDİLDİ",
             "msg": "Yeni parametreler kaydedildi."
-        },
-        "kw": {
-            "msg": "Bu fonksiyon iletişim kanallarından birini aktif bırakıp web arayüzüne erişmenizi sağlar. \nCihazın kendisi önceliğe göre uygun bir kanal seçecektir: WIFI, ETHERNET, WIFI AP"
         },
         "zg": {
             "fu": {

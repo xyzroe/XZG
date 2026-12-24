@@ -17,11 +17,9 @@
             "st": {
                 "state": "Stav",
                 "adapter": "Adaptér",
-                "ieee": "IEEE koordinátoru",
                 "net": "Kanál / PAN",
                 "extPan": "Rozšířené PAN",
                 "lib": "Knihovna",
-                "cached": "{{n}} popisů v mezipaměti",
                 "devs": "Zařízení",
                 "fs": {
                     "full": "Souborový systém je plný: záznamy zařízení a skupin se neukládají, nová zařízení se po restartu ztratí. Smažte nepotřebné soubory.",
@@ -30,7 +28,6 @@
                 "libBad": "Knihovna popisů není dostupná: {{u}} ({{e}}). Nová zařízení fungují bez popisu.",
                 "libNoAnswer": "bez odpovědi",
                 "libUseDef": "Použít výchozí knihovnu",
-                "libOff": "vypnuto (pouze obecná zařízení)",
                 "s": {
                     "up": "běží",
                     "starting": "spouští se",
@@ -104,12 +101,6 @@
                 "unknown": "neznámé"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Síťová adresa",
-                "ep": "Endpointy",
-                "lib": "Popis",
-                "exp": "Vlastnost",
-                "acc": "Typ / přístup",
                 "val": "Hodnota",
                 "noExp": "Pro toto zařízení nejsou známy žádné vlastnosti"
             },
@@ -142,7 +133,6 @@
                 }
             },
             "cf": {
-                "t": "Nastavení",
                 "mode": "Lokální koordinátor",
                 "modeT": "Zapnuto: XZG provozuje vlastní síť Zigbee. Vypnuto: sériový most k externímu koordinátoru",
                 "ad": {
@@ -161,8 +151,7 @@
                 "libUrl": "URL knihovny popisů",
                 "libUrlT": "Základní URL databáze popisů zařízení, např. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Prázdné = pouze obecná zařízení",
                 "maxDev": "Limit zařízení",
-                "save": "Uložit",
-                "urlBad": "Vzdálený koordinátor potřebuje adresu ve tvaru tcp://192.168.168.87:6638"
+                "save": "Uložit"
             },
             "err": {
                 "disabled": "Lokální koordinátor je vypnutý. Zapněte jej v nastavení níže.",
@@ -216,7 +205,6 @@
                 "interview": "Interview",
                 "lib": "Popis",
                 "power": "Zdroj napájení",
-                "options": "Volby",
                 "in": "Vstupní clustery",
                 "out": "Výstupní clustery",
                 "manufCode": "Kód výrobce",
@@ -516,7 +504,6 @@
                 "lt": "Místní čas",
                 "et1": "Teplota 1W"
             },
-            "te": "Ethernet",
             "tw": "WiFi",
             "wgc": {
                 "tt": "WireGuard",
@@ -528,7 +515,6 @@
                 "map": "AP"
             },
             "zbc": {
-                "op": "Režim",
                 "opn": "Zigbee-síť",
                 "opu": "Zigbee-USB",
                 "scc": "Socket",
@@ -542,8 +528,7 @@
             },
             "zr": {
                 "c": "Koordinátor",
-                "r": "Router",
-                "t": "OpenTread"
+                "r": "Router"
             },
             "fu": {
                 "a": "Update available: {{v}}",
@@ -557,7 +542,6 @@
                 "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",
                 "tt": "Písmena latinky a číslice bez mezer"
             },
-            "kw": "Udržovat síť a webový server",
             "led": {
                 "desc": "Konfigurace LED",
                 "dis": "Úplné zakázání",
@@ -705,7 +689,6 @@
             "czv": "Zkontrolovat verzi Zigbee",
             "fb": "Prohlížeč souborů",
             "efu": "Ruční flashování ESP32",
-            "cf": "Vybrat soubor s firmwarem...",
             "fu": {
                 "h": "Firmware update",
                 "cur": "Installed version",
@@ -853,9 +836,6 @@
         "ss": {
             "tt": "NASTAVENÍ ULOŽENO",
             "msg": "Nové parametry uloženy."
-        },
-        "kw": {
-            "msg": "Tato funkce umožňuje ponechat jeden z komunikačních kanálů aktivní a mít přístup k webovému rozhraní. Zařízení samo vybere dostupný kanál podle priority: WIFI, ETHERNET, WIFI AP"
         },
         "zg": {
             "fu": {
