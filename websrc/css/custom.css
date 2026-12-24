@@ -67,7 +67,7 @@
 }
 
 #toastButtons {
-  display: flex !important;
+  display: flex;
   justify-content: space-evenly;
   gap: 1em;
 }
@@ -81,6 +81,7 @@
 }
 
 .card-body-update {
+  padding: 0;
   display: flex;
   align-items: center;
   text-align: center;
@@ -513,21 +514,21 @@ body {
 }
 
 .inline_btn {
-  --bs-btn-color: #6c757d !important;
-  --bs-btn-border-color: #ced4da !important;
-  --bs-btn-hover-color: #7a7c7e;
-  --bs-btn-hover-bg: #b6b6b6;
-  --bs-btn-hover-border-color: #ced4da !important;
-  --bs-btn-active-color: #000;
-  --bs-btn-active-bg: #000;
-  --bs-btn-active-border-color: #000;
-  background-color: #fff !important;
+  --bs-btn-color: var(--table-text-color);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: var(--bs-border-color-translucent);
+  --bs-btn-hover-color: var(--text-color);
+  --bs-btn-hover-bg: rgba(128, 128, 128, 0.2);
+  --bs-btn-hover-border-color: var(--bs-border-color-translucent);
+  --bs-btn-active-color: var(--text-color);
+  --bs-btn-active-bg: rgba(128, 128, 128, 0.3);
+  --bs-btn-active-border-color: var(--bs-border-color-translucent);
 }
 
-.cmd_btn {
+.btn.cmd_btn {
   flex: 0 0 auto;
-  width: auto !important;
-  margin: 0.4rem !important;
+  width: auto;
+  margin: 0.4rem;
 }
 
 .cmd_row {
@@ -893,3 +894,16 @@ body.dash-full #credits { display: none; }
   .zd { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .zc-pend, .zc-sk { animation: none; opacity: .6; } }
+
+/*zb_ota card ring*/
+.zc-ota{flex:none;width:18px;height:18px;margin-left:auto;font-size:15px;line-height:18px;text-align:center;color:var(--bs-success)}.zc-ota.bad{color:var(--bs-danger)}
+.zc-ota svg{display:block;width:100%;height:100%}.zc-ota circle{transform:rotate(-90deg);transform-origin:50% 50%;fill:none;stroke:var(--bs-border-color);stroke-width:4}.zc-ota circle+circle{stroke:var(--bs-primary)}
+
+/* shared utilities for page packages */
+.zb-prog { height: 0.5rem; }
+.pre-wrap { white-space: pre-wrap; word-break: break-all; }
+
+/* header title and sidebar links: readable on both accents */
+#pageName { color: var(--sb-fg); }
+#sidenav .nav { --bs-nav-link-color: #d5dae0; --bs-nav-link-hover-color: #fff; }
+@media (max-width: 400px) { .icon-container { flex-wrap: wrap; } }

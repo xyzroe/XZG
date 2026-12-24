@@ -3,7 +3,7 @@
         <div class="row masonry">
             <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttEt" hidden>
                 <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.st.te"></span></div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.st.tea"></span></div>
                     <div class="card-body">
                         <table class="table">
                             <tbody>
@@ -100,7 +100,7 @@
                                 <tr><td data-i18n="p.ne.gw"></td><td id="wifiGate"></td></tr>
                                 <tr><td data-i18n="p.ne.dns"></td><td id="wifiDns1"></td></tr>
                                 <tr><td data-i18n="p.ne.wifi.rssi"></td><td>
-                                    <div class="progress progress-div"><div id="prgRssi" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                    <div class="progress progress-div"><div id="prgRssi" class="progress-bar progress-bar-striped progress-bar-animated w-100" role="progressbar"></div>
                                     <div class="progress-text"><span id="wifiRssi"></span></div></div></td></tr>
                                 <tr><td data-i18n="c.mac"></td><td id="wifiMac"></td></tr>
                                 <tr id="wifiIPv6Row" hidden><td data-i18n="p.ne.ipv6"></td><td id="wifiIPv6"></td></tr>
@@ -172,21 +172,20 @@
                                         <tr id="wifiScanPreloader" class="visually-hidden">
                                             <td colspan="4">
                                                 <div class="progress">
-                                                    <div class="progress-bar progress-bar-striped progress-bar-animated"
-                                                        role="progressbar" aria-label="Animated striped example"
-                                                        aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"
-                                                        style="width: 100%"></div>
+                                                    <div class="progress-bar progress-bar-striped progress-bar-animated w-100"
+                                                        role="progressbar" aria-label="Wi-Fi"
+                                                        aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
                                                 </div>
                                             </td>
                                         </tr>
                                         <tr id="wifiScanButton">
                                             <td colspan="4">
                                                 <div class="row my-3 mx-3 justify-content-md-center"><button
-                                                        type="button" class="btn btn-outline-primary col-sm-12 col-md-6"
+                                                        type="button" class="btn btn-outline-primary col-12 col-md-6"
                                                         onclick="getWifiList()" data-i18n="p.ne.wifi.btn.scan"></button>
                                                 </div>
                                                 <div class="row my-3 mx-3 justify-content-md-center"><button
-                                                        type="button" class="btn btn-outline-warning col-sm-12 col-md-6"
+                                                        type="button" class="btn btn-outline-secondary col-12 col-md-6"
                                                         onclick="showWifiCreds();$('#wifiEnbl').prop('checked', true);applyDeps();"
                                                         data-i18n="p.ne.wifi.btn.man"></button></div>
                                             </td>
@@ -207,7 +206,7 @@
                                                     placeholder="Password" aria-label="Password"
                                                     aria-describedby="tglPassViewVisibility" name="wifiPass"
                                                     minlength="8" maxlength="80" required>
-                                                <button class="btn inline_btn" type="button" id="tglPassViewVisibility"
+                                                <button class="btn btn-outline-secondary" type="button" id="tglPassViewVisibility"
                                                     onclick="tglPassView(this)">
                                                     <svg viewBox="0 0 16 16" class="inline_icon">
                                                         <use xlink:href="/img/icons.svg#eye-fill"></use>
@@ -224,7 +223,7 @@
             </div>
             <div class="col-sm-12 col-md-6 mb-4 live-stats" id="ttAp" hidden>
                 <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.ne.ap"></span></div>
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#wifi" /></svg><span data-i18n="p.st.tap"></span></div>
                     <div class="card-body">
                         <table class="table">
                             <tbody>
@@ -270,7 +269,7 @@
                 </div>
             </div>
             <div class="col-12 d-flex justify-content-center mb-4"><button type="submit"
-                    class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+                    class="btn btn-outline-primary col-12 col-md-6" name="save" data-i18n="c.save"></button></div>
         </div>
     </form>
 </div>

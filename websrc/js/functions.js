@@ -1,6 +1,6 @@
 const disbl = "disabled";
 const chck = "checked";
-const classHide = "visually-hidden";
+const classHide = "visually-hidden d-none"; // d-none removes layout; visually-hidden kept for pages not yet migrated
 var hostName = "XZG"; // page title suffix, replaced by the Device ID once known
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
@@ -298,7 +298,7 @@ function identifyLed(event, element, led) {
     blinkingText.textContent = i18next.t("p.to.lb");
     toggleEmoji();
   }).fail(function () {
-    alert(i18next.t("c.ercn"));
+    errToast(i18next.t("c.ercn"));
   });
 }
 
@@ -535,7 +535,7 @@ function apiGetPage(page, doneCall, loader = true) {
             },
             error: function (x) {
               const t = "p.zb.err." + (x && x.responseText); // texts of the Zigbee settings (uartBusy, badPanId ...)
-              alert(i18next.t("c.erss") + (page.num === api.pages.API_PAGE_ZIGBEE.num && i18next.exists(t) ? ": " + i18next.t(t) : ""));
+              errToast(i18next.t("c.erss") + (page.num === api.pages.API_PAGE_ZIGBEE.num && i18next.exists(t) ? ": " + i18next.t(t) : ""));
             },
             complete: function () {
               spiner.remove();
@@ -1033,8 +1033,15 @@ const TOASTS = {
     ],
   },
   anyNetEnbl: { tt: "ts.esp.ane.tt", msg: "ts.esp.ane.msg", btns: [_aToastClose] },
+  err: { tt: "c.err", btns: [_aToastClose], autoHide: 10000 },
   noZbFw: { tt: "ts.zb.nzfa.tt", btns: [_aToastClose], autoHide: 10000 },
 };
+
+// non-blocking error notice instead of errToast()
+function errToast(text) {
+  if ($("#toastBody").length) toastConstructor("err", text);
+  else alert(text);
+}
 
 function toastConstructor(params, text) {
   $("#toastButtons").html("");
@@ -1089,7 +1096,7 @@ function connectEvents() {
   }
 
   if (retryCount >= maxRetries) {
-    alert(i18next.t("c.cerp"));
+    errToast(i18next.t("c.cerp"));
     return;
   }
 
@@ -1475,7 +1482,7 @@ function modalConstructor(type, params) {
       _bModalBtn("btn-warning", i18next.t("c.sure"), function () {
         _bModalWait();
         $.get(apiCmdUrl + api.commands.CMD_BRD_NAME + "&board=" + selectElement.value, () => location.reload()).fail((x) => {
-          alert(x.responseText || x.status); // e.g. a pin of that board is taken by the PSRAM
+          errToast(x.responseText || x.status); // e.g. a pin of that board is taken by the PSRAM
           location.reload();
         });
       });
@@ -1673,7 +1680,7 @@ function modalConstructor(type, params) {
                       <div class="row">
                           <div class="col-sm-12">
                               <div class="form-group">
-                                  <div class="alert alert-warning visually-hidden" role="alert" id="apAlert" data-i18n="p.zi.cfg.alarm"></div>
+                                  <div class="alert alert-warning d-none" role="alert" id="apAlert" data-i18n="p.zi.cfg.alarm"></div>
                                   <label for="generatedFile" data-i18n="p.zi.cfg.sel"></label>
                                   <label>
                                       <div class="ms-1 form-check form-check-inline">
@@ -1830,7 +1837,7 @@ function getWifiList() {
       $.get(apiLink + api.actions.API_WIFISCANSTATUS, function (data) {
         if (!data.scanDone) return;
         if (!data.wifi) {
-          alert(i18next.t("p.ne.wifi.nnf"));
+          errToast(i18next.t("p.ne.wifi.nnf"));
         } else {
           if (data.wifi.length > 0) {
             data.wifi.forEach((elem) => {
@@ -1987,7 +1994,7 @@ function cdClear() {
   if (!confirm(i18next.t("p.to.cdq"))) return;
   $.post("/coredump/erase")
     .done(() => partsPageInit())
-    .fail((x) => alert(i18next.t("p.to.cdf") + ": " + (x.responseText || x.status)));
+    .fail((x) => errToast(i18next.t("p.to.cdf") + ": " + (x.responseText || x.status)));
 }
 
 function renderParts(d) {
@@ -2021,7 +2028,7 @@ function restoreBackup(input) {
   f.text().then((txt) => {
     $.ajax({ type: "POST", url: "/restore", data: txt, contentType: "application/json", processData: false })
       .done(() => modalConstructor("restartWait"))
-      .fail((x) => alert(i18next.t("p.to.bkf") + ": " + (x.responseText || x.status)));
+      .fail((x) => errToast(i18next.t("p.to.bkf") + ": " + (x.responseText || x.status)));
   });
 }
 
@@ -2073,7 +2080,7 @@ let fbPath = FB_ROOT;
 const fbEnc = (p) => encodeURIComponent(p).replace(/%2F/g, "/");
 const fbSize = (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB");
 function fbErr(x) {
-  alert(i18next.t("p.to.fbe") + ": " + (x.responseText || x.statusText || x.status));
+  errToast(i18next.t("p.to.fbe") + ": " + (x.responseText || x.statusText || x.status));
 }
 function fbList(path) {
   if (path) fbPath = path;
@@ -2130,7 +2137,7 @@ function fbDel(full, it) {
 function fbMkdir() {
   const n = (prompt(i18next.t("p.to.fbm")) || "").trim();
   if (!n) return;
-  if (/[\/\\]/.test(n)) return alert(i18next.t("p.to.fbe"));
+  if (/[\/\\]/.test(n)) return errToast(i18next.t("p.to.fbe"));
   $.post("/fs/mkdir?path=" + fbEnc(fbPath + "/" + n)).done(() => fbList()).fail(fbErr);
 }
 function fbUpload(input) {

@@ -24,9 +24,9 @@
                 <div class="card-body">
                     <p class="text-muted small" data-i18n="p.lg.viewerhint"></p>
                     <div class="d-flex flex-wrap gap-2 mb-2">
-                        <button type="button" id="lgSseStart" class="btn btn-success px-4" onclick="logSseStart()" data-i18n="p.lg.start"></button>
-                        <button type="button" id="lgSseStop" class="btn btn-danger px-4" onclick="logSseStop()" disabled data-i18n="p.lg.stop"></button>
-                        <button type="button" id="lgSseClear" class="btn btn-outline-secondary px-4" onclick="logSseClear()" data-i18n="p.lg.clear"></button>
+                        <button type="button" id="lgSseStart" class="btn btn-outline-success cmd_btn" onclick="logSseStart()" data-i18n="p.lg.start"></button>
+                        <button type="button" id="lgSseStop" class="btn btn-outline-danger cmd_btn" onclick="logSseStop()" disabled data-i18n="p.lg.stop"></button>
+                        <button type="button" id="lgSseClear" class="btn btn-outline-secondary cmd_btn" onclick="logSseClear()" data-i18n="p.lg.clear"></button>
                     </div>
                     <div id="lgSseMsg" class="small text-danger mb-1"></div>
                     <div id="lgSseView" class="lg-term" aria-live="off"></div>
@@ -153,7 +153,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary cmd_btn" name="save" data-i18n="c.save"></button></div>
         </div>
     </form>
 </div>

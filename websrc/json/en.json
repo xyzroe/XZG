@@ -187,7 +187,8 @@
                 "noMem": "Out of memory",
                 "badPanId": "PAN ID: 1 to 4 hex digits, 0001 to FFFD",
                 "badExtPanId": "Extended PAN ID: 16 hex digits, not all 0 or all F",
-                "badNetKey": "Network key: 32 hex digits, not all 0 or all F", "uartBusy": "That UART cannot run the coordinator: it has no pins, is the USB bridge or its role is Raw (Hardware / UART pages)"
+                "badNetKey": "Network key: 32 hex digits, not all 0 or all F",
+                "uartBusy": "That UART cannot run the coordinator: it has no pins, is the USB bridge or its role is Raw (Hardware / UART pages)"
             },
             "tab": {
                 "devices": "Devices",
@@ -437,6 +438,69 @@
                 "hysteresis": "Hysteresis",
                 "calibration": "Calibration",
                 "reverse": "Reverse direction"
+            },
+            "ota": {
+                "h": "Firmware (OTA)",
+                "tune": "Transfer settings",
+                "block": "Block size, bytes",
+                "period": "Pause between blocks, ms",
+                "speed": "{{bps}} B/s, ETA {{eta}}",
+                "cur": "Current version",
+                "manuf": "Manufacturer code",
+                "type": "Image type",
+                "unknown": "unknown (device has not answered yet)",
+                "query": "Query device",
+                "file": "Update file (.ota, .zigbee, .bin)",
+                "uploading": "Uploading…",
+                "size": "Size",
+                "stack": "Stack",
+                "str": "Header string",
+                "fver": "File version",
+                "match": "The file matches the device.",
+                "mismatch": "This file does not match the device ({{why}}). Flashing it may brick the device; you take full responsibility.",
+                "understand": "I understand",
+                "start": "Start update",
+                "cancel": "Cancel",
+                "del": "Delete file",
+                "keep": "Keep file",
+                "done": "Update finished: {{from}} → {{to}}",
+                "keepAsk": "Keep the file for other devices?",
+                "kept": "File kept.",
+                "deleted": "File deleted.",
+                "failed": "Update failed: {{zcl}}",
+                "busy": "Another OTA is running.",
+                "state": {
+                    "idle": "Idle",
+                    "querying": "Querying the device…",
+                    "wait_query": "Waiting for the device to ask for an image…",
+                    "transfer": "Transferring",
+                    "verify": "Verifying",
+                    "done": "Done",
+                    "failed": "Failed",
+                    "cancelled": "Cancelled"
+                },
+                "why": {
+                    "manuf": "manufacturer code",
+                    "type": "image type",
+                    "dst": "destination",
+                    "hw": "hardware version",
+                    "same_ver": "same version",
+                    "bad_header": "bad header"
+                },
+                "zcl": {
+                    "x95": "aborted (0x95)",
+                    "x96": "invalid image (0x96)",
+                    "x98": "no image available (0x98)",
+                    "x7e": "not authorized (0x7E)"
+                },
+                "err": {
+                    "409": "Wrong offset",
+                    "413": "No space for the file",
+                    "423": "An OTA is running",
+                    "412": "File does not match; confirm to force",
+                    "404": "No file"
+                },
+                "ring": "Firmware update in progress"
             }
         },
         "st": {
@@ -472,6 +536,8 @@
             },
             "te": "Ethernet",
             "tw": "Wi-Fi",
+            "tea": "Ethernet status",
+            "tap": "Access point status",
             "mq": {
                 "since": "Connected for",
                 "traffic": "Messages sent / received"
@@ -507,6 +573,9 @@
             "fu": {
                 "a": "Update available: {{v}}",
                 "fs": "Web interface files are outdated"
+            },
+            "dash": {
+                "nodata": "No data yet"
             }
         },
         "ge": {
@@ -522,7 +591,9 @@
                 "dis": "Full disable",
                 "pwr": "Power LED",
                 "mode": "Work mode LED",
-                "night": "Night mode"
+                "night": "Night mode",
+                "idp": "Identify power LED",
+                "idm": "Identify work mode LED"
             },
             "ntp": {
                 "desc": "NTP",
@@ -647,7 +718,9 @@
                 "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
             },
             "hap": {
-                "n": "Discovery prefix"
+                "n": "Discovery prefix",
+                "ph": "homeassistant",
+                "tt": "MQTT discovery topic prefix; default: homeassistant"
             },
             "user": {
                 "ph": "Username",
@@ -670,7 +743,9 @@
                 "n": "Enable Auto Custom"
             },
             "hp": {
-                "n": "HOMEd topic prefix"
+                "n": "HOMEd topic prefix",
+                "ph": "homed",
+                "tt": "HOMEd topic prefix; default: homed"
             }
         },
         "vp": {
@@ -1020,7 +1095,8 @@
             "dev": {
                 "mac": "MAC",
                 "name": "Name",
-                "age": "Age"
+                "age": "Age",
+                "none": "No devices"
             }
         }
     },

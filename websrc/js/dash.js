@@ -133,9 +133,9 @@ function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=j;paint()}).catch(()=>{});
   if(st.root.bleOn)fetch(apiParamUrl+"bt").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
-window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;
+window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;const mg=$("#dzMsg");if(mg){mg.textContent=i18next.t("p.st.dash.nodata");mg.hidden=Object.keys(st.root).length>0}
   stg.onclick=e=>{if(e.target===stg||e.target.id==="dzScene"||e.target.id==="dzCards"){open.clear();render()}};
   fetch(apiParamUrl+"chip").then(r=>r.json()).then(j=>{st.chip=j}).catch(()=>{});
   poll();timers.push(setInterval(poll,10000),setInterval(()=>paint(),1000));addEventListener("resize",onRes);i18next.on("languageChanged",onLang);paint()};
-window.dashFeed=function(v){Object.assign(st.root,v);if("uptime"in v)st.upAt=Date.now();if($("#dzStage"))paint()};
+window.dashFeed=function(v){const mg=$("#dzMsg");if(mg&&!mg.hidden)mg.hidden=true;Object.assign(st.root,v);if("uptime"in v)st.upAt=Date.now();if($("#dzStage"))paint()};
 })();

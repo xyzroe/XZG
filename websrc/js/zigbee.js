@@ -64,7 +64,7 @@ function zbPaintStatus() {
   const s = ZB.status;
   if (!s) return;
   const cls = { up: "success", starting: "warning", down: "danger", error: "danger" }[s.state] || "secondary";
-  $("#zbState").text(zbT("st.s." + s.state, { defaultValue: s.state || "—" })).attr("class", "badge text-bg-" + cls);
+  $("#zbState").text(zbT("st.s." + s.state, { defaultValue: s.state || "—" })).attr("class", "badge rounded-pill text-bg-" + cls);
   zbNotice(s.storage === "full" || s.storage === "noCache" ? zbT("st.fs." + s.storage) : 0);
   if (s.storage !== "full") zbLibNotice(s.lib || {});
   $("#zbPermitBtn").prop("disabled", s.state !== "up");
@@ -82,7 +82,7 @@ async function zbLoadStatus() {
     ZB.status = null;
     zbNotice(zbT({ 409: "err.disabled", 404: "err.unsupported", 501: "err.unsupported", 503: "err.notReady" }[e.status] || "err.unreachable"));
     $("#zbPermitBtn").prop("disabled", true);
-    $("#zbState").attr("class", "badge text-bg-secondary").text("—");
+    $("#zbState").attr("class", "badge rounded-pill text-bg-secondary").text("—");
   }
 }
 
@@ -409,6 +409,23 @@ const zbSub = (d) => (d.desc && d.desc.text) || [/^_T/.test(d.manuf || "") ? "Tu
 const zbPicHtml = (d, k) => { const n = zbPicName(d); return '<span class="zc-pic" data-keep="' + k + "|" + zbEsc(n) + '" data-img="' + zbEsc(n) + '">' + zbI(k) + "</span>"; };
 const ZB_IV = ["new", "nodeDesc", "activeEp", "simpleDesc", "basic", "library", "bindReport", "done"];
 
+// zb_ota: per-card progress ring (wait_query/transfer/verify), tick/cross for 5 s after done/failed
+const zbRg = new Map();
+const zbRingHtml = (k) => { const r = zbRg.get(k); return '<span class="zc-ota' + (r ? "" : " d-none") + (r && r.e ? (r.bad ? " bad" : " ok") : "") + '"' + (r ? ' role="img" title="' + zbEsc(zbOtaT(r.e ? (r.bad ? "state.failed" : "state.done") : "ring")) + '" aria-label="' + zbEsc(zbOtaT(r.e ? (r.bad ? "state.failed" : "state.done") : "ring")) + '"' : "") + '>' + (r ? (r.e || '<svg viewBox="0 0 36 36"><circle r="16" cx="18" cy="18" pathLength="100"/><circle r="16" cx="18" cy="18" pathLength="100" stroke-dasharray="' + r.p + ' 100"/></svg>') : "") + "</span>"; };
+function zbRing(x) {
+  if (!x || !x.ieee) return;
+  const k = x.ieee, st = x.state, e = st === "done" ? "\u2713" : st === "failed" ? "\u2715" : "";
+  if (/^(wait_query|transfer|verify)$/.test(st)) zbRg.set(k, { p: Math.max(0, Math.min(100, x.pct | 0)) });
+  else if (e) { const r = { e, bad: st === "failed", t: setTimeout(() => (zbRg.get(k) === r && zbRg.delete(k), zbRingPut(k)), 5000) }; clearTimeout((zbRg.get(k) || {}).t); zbRg.set(k, r); }
+  else zbRg.delete(k);
+  zbRingPut(k);
+}
+function zbRingPut(k) {
+  const c = document.querySelector('.zc[data-ieee="' + k + '"] .zc-ota'), t = document.createElement("div");
+  if (!c) return;
+  t.innerHTML = zbRingHtml(k);
+  zbMorph(c, t.firstChild);
+}
 function zbCardHtml(d) {
   const m = (d.m = zbModel(d)), off = d.online === false, one = m.ctl.filter((c) => /switch|light|lock/.test(c.t)), q = one.length === 1 ? one[0] : null;
   const isOn = m.ctl.some((c) => /switch|light/.test(c.t) && zbOn((d.state || {})[c.on])), iv = d.interview && d.interview !== "done";
@@ -416,8 +433,8 @@ function zbCardHtml(d) {
   if (d.interview === "failed") b = '<div class="zc-note bad">' + zbUi("ivFail") + '</div><button type="button" class="btn btn-sm btn-outline-primary zb-retry">' + zbUi("retry") + "</button>";
   else if (iv) {
     const i = Math.max(0, ZB_IV.indexOf(d.interview)) + 1;
-    b = '<div class="zc-note">' + zbUi("iv", { n: i, t: ZB_IV.length }) + '</div><div class="progress" style="height:4px"><div class="progress-bar" style="width:' + (i / ZB_IV.length) * 100 + '%"></div></div>';
-  } else if (!d.hyd && !d.state) b = '<div class="zc-sk"></div><div class="zc-sk w"></div>';
+    b = '<div class="zc-note">' + zbUi("iv", { n: i, t: ZB_IV.length }) + '</div><div class="progress zb-prog"><div class="progress-bar" style="width:' + (i / ZB_IV.length) * 100 + '%"></div></div>';
+  } else if (!d.hyd && !d.state && (d.try || 0) < 3) b = '<div class="zc-sk"></div><div class="zc-sk w"></div>';
   else {
     b = m.ctl.map((c) => zbCtlHtml(d, c, c === q)).join("");
     const st = d.state || {}, s = m.sens.filter((x) => !/^battery/.test(x.k) && zbHas(st, x.k) && !(d.power === "battery" && zbBase(x.k) === "voltage") && !(/^(tamper|fault|alarm|sos)/.test(x.k) && !zbOn(st[x.k])));
@@ -427,7 +444,7 @@ function zbCardHtml(d) {
     if (!b && !q) b = '<div class="zc-note">' + zbUi(m.sens.length ? "wait" : m.kind === "router" ? "repeater" : "noVal") + "</div>";
   }
   return '<div class="zc' + (off ? " off" : "") + (isOn ? " on" : "") + '" data-ieee="' + zbEsc(d.ieee) + '"><div class="zc-h">' + zbPicHtml(d, m.kind) + '<div class="zc-n"><button type="button" class="zc-name zb-open">' + zbEsc(zbName(d)) +
-    '</button><div class="zc-sub">' + zbEsc(zbSub(d)) + "</div></div>" + (off ? '<span class="zc-off">' + zbT("av.offline") + "</span>" : "") + (q && !iv && d.state ? zbSwitch(d, q, q.on, zbName(d)) : "") + '</div><div class="zc-body">' + b +
+    '</button><div class="zc-sub">' + zbEsc(zbSub(d)) + "</div></div>" + zbRingHtml(d.ieee) + (off ? '<span class="badge rounded-pill text-bg-danger">' + zbT("av.offline") + "</span>" : "") + (q && !iv && d.state ? zbSwitch(d, q, q.on, zbName(d)) : "") + '</div><div class="zc-body">' + b +
     '</div><div class="zc-f"><span class="zc-seen" data-ts="' + (d.lastSeen || 0) + '">' + zbAgo(d.lastSeen) + "</span>" + zbBat(d) + zbSig(d) + "</div></div>";
 }
 
@@ -682,7 +699,7 @@ function zbDlgHead() {
   const adv = ZB_ADV.includes(ZB.tab), b = (t, on, x = "") => '<button type="button" class="' + (x || "zd-tab") + (on ? " on" : "") + '" data-dtab="' + t + '" aria-selected="' + on + '" role="tab">' + zbT("d.tab." + t, { defaultValue: "" }) + "</button>";
   const u = (t, on) => '<button type="button" class="zd-tab' + (on ? " on" : "") + '" data-dtab="' + t + '" aria-selected="' + on + '" role="tab">' + zbUi("tab." + t) + "</button>";
   zbSetHtml(document.getElementById("zbDlgHead"), '<div class="zd-h">' + zbPicHtml(d, c ? "net" : (d.m || zbModel(d)).kind) + '<div class="zc-n"><h5>' + zbEsc(zbName(d)) + '</h5><div class="zc-sub">' + zbEsc(zbSub(d)) + "</div>" +
-    (c ? "" : '<div class="zc-f"><span class="zc-seen" data-ts="' + (d.lastSeen || 0) + '">' + zbAgo(d.lastSeen) + "</span>" + (d.online === false ? '<span class="zc-off">' + zbT("av.offline") + "</span>" : "") + zbBat(d) + zbSig(d) + "</div>") +
+    (c ? "" : '<div class="zc-f"><span class="zc-seen" data-ts="' + (d.lastSeen || 0) + '">' + zbAgo(d.lastSeen) + "</span>" + (d.online === false ? '<span class="badge rounded-pill text-bg-danger">' + zbT("av.offline") + "</span>" : "") + zbBat(d) + zbSig(d) + "</div>") +
     '</div><button type="button" class="zc-b zd-x" aria-label="' + zbUi("close") + '">' + zbI("x") + '</button></div><div class="zd-tabs" role="tablist">' + (c ? u("coord", ZB.tab === "coord") + u("raw", ZB.tab === "raw") :
       u("state", ZB.tab === "state") + ((d.m || {}).cfg || []).slice(0, 1).map(() => u("config", ZB.tab === "config")).join("") + u("device", ZB.tab === "device") + u("adv", adv)) + "</div>" +
     (adv ? '<div class="zd-tabs zd-sub" role="tablist">' + ZB_ADV.map((t) => b(t, t === ZB.tab, "zc-chip")).join("") + "</div>" : ""));
@@ -736,7 +753,7 @@ async function zbDetailTab(d) {
     const full = await zbFetch("device?ieee=" + d.ieee);
     zbTake(d, full);
     zbUpdate(d);
-    if (t === "device") put(zbDeviceHtml(d));
+    if (t === "device") (put(zbDeviceHtml(d) + zbOtaBox(d)), zbOtaInit(d));
     else if (t === "endpoints") put(zbEpHtml(d));
     else if (t === "options") put(zbOptionsHtml(d));
     else if (t === "groups") put(zbDevGroupsHtml(d, await zbGroupsLoad()));
@@ -747,6 +764,155 @@ async function zbDetailTab(d) {
   } catch (e) {
     if (t !== "state" && t !== "config") put('<div class="text-danger">' + zbEsc(zbT("err." + e.message, { defaultValue: e.message })) + "</div>");
   }
+}
+
+// ---- device firmware (OTA, cluster 0x0019 server on the coordinator): section of the Device tab, API /api/zbota/* ----
+const ZB_OTA_RUN = ["wait_query", "transfer", "verify"], ZB_OTA_CHUNK = 32768;
+const zbOtaT = (k, o) => zbT("ota." + k, o);
+async function zbOtaApi(path, method, body) {
+  const r = await fetch("/api/zbota/" + path, { method: method || "GET", cache: "no-store", ...(body ? { body, headers: { "Content-Type": "application/octet-stream" } } : {}) });
+  let j = null;
+  try { j = await r.json(); } catch { /* not JSON */ }
+  if (!r.ok) { const e = new Error((j && j.error) || zbOtaT("err." + r.status, { defaultValue: r.statusText })); e.status = r.status; throw e; }
+  return j;
+}
+const zbOtaHas = (d) => (d.ep || []).some((e) => (e.out || []).includes(0x19));
+const zbOtaVer = (v) => "0x" + (v >>> 0).toString(16).padStart(8, "0") + " (" + (v >>> 24) + "." + ((v >>> 16) & 255) + "." + (v & 65535) + ")";
+const zbOtaHex = (v) => "0x" + (v >>> 0).toString(16).toUpperCase().padStart(4, "0");
+function zbOtaBox(d) {
+  return zbOtaHas(d) ? '<hr><div id="zbOta" data-ieee="' + d.ieee + '">' + zbOtaHtml(ZB.ota && ZB.ota.ieee === d.ieee ? ZB.ota : { ieee: d.ieee, state: "querying" }) + "</div>" : "";
+}
+function zbOtaTune(o) {
+  const b = o.block_size || 64, pr = o.block_period_ms || 0;
+  return '<details class="small mb-2"><summary>' + zbOtaT("tune") + " (" + b + " B / " + pr + ' ms)</summary><div class="row g-2 mt-0 zb-tune"><div class="col-6"><label class="form-label mb-0" for="zbOtaBlk">' + zbOtaT("block") + '</label><select class="form-select form-select-sm" id="zbOtaBlk">' +
+    [8, 16, 24, 32, 40, 48, 56, 64].map((v) => "<option" + (v === b ? " selected" : "") + ">" + v + "</option>").join("") + '</select></div><div class="col-6"><label class="form-label mb-0" for="zbOtaPer">' + zbOtaT("period") + '</label><input class="form-control form-control-sm" type="number" id="zbOtaPer" min="0" max="5000" step="10" value="' + pr + '"></div></div></details>';
+}
+function zbOtaHtml(o) {
+  const dv = o.dev || {}, f = o.file || {}, st = o.state || "idle", run = ZB_OTA_RUN.includes(st), up = o.up;
+  const bar = (p) => '<div class="progress zb-prog mb-2"><div class="progress-bar" role="progressbar" style="width:' + (p || 0) + '%" aria-valuenow="' + (p || 0) + '" aria-valuemin="0" aria-valuemax="100">' + (p || 0) + "%</div></div>";
+  let h = "<h6>" + zbOtaT("h") + "</h6>" + zbKv([[zbOtaT("cur"), dv.known ? "<code>" + zbEsc(zbOtaVer(dv.ver)) + "</code>" : '<span class="text-body-secondary">' + zbOtaT(st === "querying" ? "state.querying" : "unknown") + "</span>"],
+    ...(dv.known ? [[zbOtaT("manuf"), "<code>" + zbOtaHex(dv.manuf) + "</code>"], [zbOtaT("type"), "<code>" + zbOtaHex(dv.type) + "</code>"]] : [])]);
+  if (up != null) h += "<div class='small mb-1'>" + zbOtaT("uploading") + "</div>" + bar(up);
+  else if (run) h += "<div class='small mb-1'>" + zbOtaT("state." + st) + "</div>" + bar(o.pct) + (o.state === "transfer" && o.bytes_per_s != null ? "<div class='small mb-1'>" + zbOtaT("speed", { bps: o.bytes_per_s, eta: o.eta_s > 0 ? (o.eta_s >= 60 ? Math.floor(o.eta_s / 60) + " min " : "") + (o.eta_s % 60) + " s" : "—" }) + "</div>" : "") + zbOtaTune(o) + '<button type="button" class="btn btn-sm btn-outline-danger zb-ota" data-ota="cancel">' + zbOtaT("cancel") + "</button>";
+  else if (st === "done") {
+    h += '<div class="alert alert-success py-2 small">' + zbEsc(zbOtaT("done", { from: o.before != null ? zbOtaVer(o.before) : "?", to: f.present ? zbOtaVer(f.ver) : "?" })) + "</div>";
+    h += f.present && o.keep == null ? '<div class="small mb-1">' + zbOtaT("keepAsk") + '</div><div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary zb-ota" data-ota="keep">' + zbOtaT("keep") + '</button><button type="button" class="btn btn-sm btn-outline-danger zb-ota" data-ota="delete">' + zbOtaT("del") + "</button></div>"
+      : '<div class="small text-body-secondary">' + zbOtaT(o.keep ? "kept" : "deleted") + "</div>";
+  } else {
+    if (st === "failed" || st === "cancelled") h += '<div class="alert alert-danger py-2 small">' + zbEsc(st === "failed" ? zbOtaT("failed", { zcl: o.zcl ? zbOtaT("zcl.x" + o.zcl.toString(16), { defaultValue: "0x" + o.zcl.toString(16) }) : "?" }) : zbOtaT("state.cancelled")) + "</div>";
+    if (f.present) {
+      h += zbKv([[zbOtaT("manuf"), "<code>" + zbOtaHex(f.manuf) + "</code>"], [zbOtaT("type"), "<code>" + zbOtaHex(f.type) + "</code>"], [zbOtaT("fver"), "<code>" + zbEsc(zbOtaVer(f.ver)) + "</code>"],
+        [zbOtaT("size"), f.size + " B"], [zbOtaT("stack"), f.stack], [zbOtaT("str"), zbEsc(f.str || "—")]]);
+      h += f.match ? '<div class="alert alert-success py-2 small">' + zbOtaT("match") + (f.why === "same_ver" ? " (" + zbOtaT("why.same_ver") + ")" : "") + "</div>"
+        : '<div class="alert alert-danger py-2 small">' + zbEsc(zbOtaT("mismatch", { why: zbOtaT("why." + f.why, { defaultValue: f.why || "?" }) })) + '<div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="zbOtaForce"' + (o.force ? " checked" : "") + '><label class="form-check-label" for="zbOtaForce">' + zbOtaT("understand") + "</label></div></div>";
+      h += zbOtaTune(o) + '<div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-primary zb-ota" data-ota="start"' + (f.match || o.force ? "" : " disabled") + ">" + zbOtaT("start") + '</button><button type="button" class="btn btn-sm btn-outline-danger zb-ota" data-ota="delete">' + zbOtaT("del") + "</button></div>";
+    }
+    if (st === "failed" && f.present === false) h += "";
+    h += '<div class="mt-2"><label class="form-label small mb-1" for="zbOtaFile">' + zbOtaT("file") + '</label><input class="form-control form-control-sm" type="file" id="zbOtaFile" accept=".ota,.zigbee,.bin"></div>' +
+      '<button type="button" class="btn btn-sm btn-outline-secondary zb-ota mt-2" data-ota="query">' + zbOtaT("query") + "</button>";
+  }
+  if (o.err) h += '<div class="text-danger small mt-2">' + zbEsc(o.err) + "</div>";
+  return h;
+}
+function zbOtaDraw() {
+  const el = document.getElementById("zbOta");
+  if (!el || !ZB.ota || el.dataset.ieee !== ZB.ota.ieee) return;
+  const a = document.activeElement, keep = el.contains(a) && a.closest(".zb-tune") ? a.closest("details") : null;
+  if (!keep) $(el).html(zbOtaHtml(ZB.ota));
+  else {
+    // focus is inside the tune box: repaint everything else, leave the focused <details> alone (was: whole draw skipped -> frozen card)
+    const t = document.createElement("div");
+    t.innerHTML = zbOtaHtml(ZB.ota);
+    const o = [...el.children], n = [...t.children];
+    if (o.length !== n.length) return $(el).html(zbOtaHtml(ZB.ota)), void 0;
+    o.forEach((c, i) => c !== keep && c.outerHTML !== n[i].outerHTML && c.replaceWith(n[i]));
+  }
+  zbOtaPoll();
+}
+// fallback: while an OTA runs and the card is open, poll status every 3 s (no overlap)
+function zbOtaPoll() {
+  const o = ZB.ota, run = o && ZB_OTA_RUN.includes(o.state) && document.getElementById("zbOta");
+  if (!run) return clearTimeout(ZB.otaPt), (ZB.otaPt = null);
+  if (ZB.otaPt || ZB.otaBusy) return;
+  ZB.otaPt = setTimeout(async () => {
+    ZB.otaPt = null;
+    const el = document.getElementById("zbOta"), c = ZB.ota;
+    if (!ZB.live || !el || !c || !ZB_OTA_RUN.includes(c.state)) return;
+    ZB.otaBusy = true;
+    try { zbOtaTake(await zbOtaApi("status?ieee=" + c.ieee)); } catch (e) { /* ignore */ }
+    ZB.otaBusy = false;
+    zbOtaPoll();
+  }, 3000);
+}
+function zbOtaTake(x) {
+  if (!x || !ZB.ota || x.ieee !== ZB.ota.ieee) return;
+  const prev = ZB.ota;
+  ZB.ota = { ...prev, ...x, up: prev.up, err: x.state === "failed" ? "" : prev.err, force: prev.force, before: prev.before };
+  if (x.state === "transfer" && prev.before == null && x.dev && x.dev.known) ZB.ota.before = x.dev.ver;
+  zbOtaDraw();
+}
+async function zbOtaInit(d) {
+  if (!zbOtaHas(d)) return;
+  ZB.ota = { ieee: d.ieee, state: "querying" };
+  zbOtaDraw();
+  const q = "?ieee=" + d.ieee, cur = ZB.ota;
+  try {
+    await zbOtaApi("query" + q, "POST");
+    for (const w of [800, 2500]) {
+      await new Promise((r) => setTimeout(r, w));
+      if (ZB.ota !== cur && !(ZB.ota && ZB.ota.ieee === d.ieee)) return;
+      const s = await zbOtaApi("status" + q);
+      zbOtaTake(s);
+      if (s.dev && s.dev.known) break;
+    }
+    if (ZB.ota.state === "querying") (ZB.ota.state = "idle"), zbOtaDraw();
+  } catch (e) {
+    if (ZB.ota) (ZB.ota.state = "idle"), (ZB.ota.err = e.message), zbOtaDraw();
+  }
+}
+async function zbOtaUpload(file) {
+  const o = ZB.ota, q = "?ieee=" + o.ieee + "&total=" + file.size;
+  o.err = "";
+  try {
+    for (let off = 0; off < file.size; off += ZB_OTA_CHUNK) {
+      o.up = Math.round((off * 100) / file.size);
+      zbOtaDraw();
+      await zbOtaApi("upload" + q + "&off=" + off, "POST", file.slice(off, off + ZB_OTA_CHUNK));
+    }
+    o.up = null;
+    zbOtaTake(await zbOtaApi("status?ieee=" + o.ieee));
+  } catch (e) {
+    o.up = null;
+    o.err = e.message;
+  }
+  zbOtaDraw();
+}
+async function zbOtaTuneSet() {
+  const o = ZB.ota, b = +document.getElementById("zbOtaBlk").value, p = Math.max(0, Math.min(5000, +document.getElementById("zbOtaPer").value || 0));
+  try { await zbOtaApi("tune?block=" + b + "&period=" + p, "POST"); o.block_size = b; o.block_period_ms = p; o.err = ""; } catch (e) { o.err = e.message; }
+  zbOtaDraw();
+}
+async function zbOtaClick(t) {
+  const o = ZB.ota, a = t[0].dataset.ota;
+  if (!o) return;
+  const q = "?ieee=" + o.ieee;
+  try {
+    o.err = "";
+    if (a === "query") { zbOtaInit(ZB.devs.get(o.ieee)); return; }
+    if (a === "start") {
+      o.before = o.dev && o.dev.known ? o.dev.ver : null;
+      await zbOtaApi("start" + q + "&force=" + (o.file && o.file.match ? 0 : 1), "POST");
+    } else if (a === "cancel") await zbOtaApi("cancel", "POST");
+    else if (a === "delete" || a === "keep") {
+      await zbOtaApi(a + q, "POST");
+      if (a === "keep") o.keep = true;
+      else (o.keep = false), (o.file = { present: false });
+    }
+    if (a !== "keep" && a !== "delete") zbOtaTake(await zbOtaApi("status" + q));
+  } catch (e) {
+    o.err = e.message;
+  }
+  zbOtaDraw();
 }
 
 function zbKv(rows) {
@@ -813,7 +979,7 @@ function zbRepHtml(d, g) {
 const ZB_AST = { ok: "success", unsupported: "secondary", error: "danger", timeout: "warning", pending: "info", notRead: "light" };
 function zbAttrBadge(a) {
   const st = (a && a.st) || "notRead";
-  return "<span class='badge text-bg-" + (ZB_AST[st] || "light") + "' title='" + zbEsc(zbT("d.ast." + st + "H")) + "'>" + zbEsc(zbT("d.ast." + st)) +
+  return "<span class='badge rounded-pill text-bg-" + (ZB_AST[st] || "light") + "' title='" + zbEsc(zbT("d.ast." + st + "H")) + "'>" + zbEsc(zbT("d.ast." + st)) +
     (a && a.status != null ? " " + zbHex(a.status, 2) : "") + "</span>";
 }
 function zbAttrsHtml(d, g) {
@@ -874,6 +1040,7 @@ async function zbDetailClick(e) {
     if (ZB_ADV.includes(ZB.tab)) ZB.adv = ZB.tab;
     return zbDetailTab(d || zbCoordRow());
   }
+  if (t.hasClass("zb-ota")) return zbOtaClick(t);
   if (!d || zbCmdClick(e)) return;
   const at = ZB.tab;
   try {
@@ -1065,7 +1232,7 @@ function zbGroupHtml(g) {
     zbGrpBtn("member", zbT("dev.remove"), { id: g.id, ieee: m.ieee, ep: m.ep, cmd: "remove" }) + "</li>").join("");
   const devs = [...ZB.devs.values()].filter((d) => d.type !== "coordinator");
   return '<div class="card mb-2" data-gid="' + g.id + '"><div class="card-body p-2"><div class="d-flex align-items-center gap-2 mb-1"><b>' + zbEsc(g.name) + "</b> <span class='text-body-secondary'>#" + g.id +
-    "</span> <span class='badge " + (g.online ? "text-bg-success" : "text-bg-secondary") + "'>" + zbT("av." + (g.online ? "online" : "offline")) + "</span><span class='ms-auto'>" +
+    "</span> <span class='badge rounded-pill " + (g.online ? "text-bg-success" : "text-bg-secondary") + "'>" + zbT("av." + (g.online ? "online" : "offline")) + "</span><span class='ms-auto'>" +
     zbGrpBtn("delete", zbT("g.del"), { id: g.id }, "btn-outline-danger") + "</span></div>" +
     (ctl ? '<div class="zb-gctl mb-2">' + ctl + "</div>" : "") +
     '<ul class="small mb-1">' + (mem || "<li class='text-body-secondary'>" + zbT("g.noMembers") + "</li>") + "</ul>" +
@@ -1212,7 +1379,7 @@ function zbOnEvent(x) {
 }
 
 function zigbeeSse(es) {
-  [["zb_status", zbOnStatus], ["zb_device", zbOnDevice], ["zb_state", zbOnState], ["zb_event", zbOnEvent], ["zb_permit", (x) => x && typeof x.permitJoin === "number" && zbPermitSet(x.permitJoin)]].forEach(([ev, fn]) =>
+  [["zb_status", zbOnStatus], ["zb_device", zbOnDevice], ["zb_state", zbOnState], ["zb_event", zbOnEvent], ["zb_ota", (x) => (zbRing(x), zbOtaTake(x))], ["zb_permit", (x) => x && typeof x.permitJoin === "number" && zbPermitSet(x.permitJoin)]].forEach(([ev, fn]) =>
     es.addEventListener(ev, (e) => {
       if (!ZB.live) return;
       try {
@@ -1368,7 +1535,7 @@ function zigbeeInit() {
     const c = e.target.closest(".zc-w");
     if (c) zbDetailOpen(c.dataset.ieee);
   }).on("change", zbSetChange).on("input", zbInput);
-  $("#zbDlg").on("click", zbDetailClick).on("change", zbSetChange).on("input", zbInput).on("close", zbDetailClose);
+  $("#zbDlg").on("change", (e) => { const i = e.target; if (i.id === "zbOtaFile" && i.files[0]) zbOtaUpload(i.files[0]); else if ((i.id === "zbOtaBlk" || i.id === "zbOtaPer") && ZB.ota) zbOtaTuneSet(); else if (i.id === "zbOtaForce" && ZB.ota) (ZB.ota.force = i.checked), zbOtaDraw(); }).on("click", zbDetailClick).on("change", zbSetChange).on("input", zbInput).on("close", zbDetailClose);
   $("#zbPics").prop("checked", zbPicsOn()).on("change", (e) => (zbStore(localStorage, "zbPics", e.target.checked ? "1" : "0"), zbPicLoad(), zbRender()));
   zbPicLoad();
   ZB.listAt = 0;

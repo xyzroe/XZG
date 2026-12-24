@@ -109,8 +109,10 @@
                                     <td><input class="form-control font-monospace zb-net" id="zbNetKey" name="zbNetKey" type="text" maxlength="47" autocomplete="off" spellcheck="false" data-i18n="p.zb.net.auto[placeholder]"></td></tr>
                                 </tbody>
                             </table>
-                            <div class="d-flex justify-content-center mb-3"><button type="button" class="btn btn-outline-danger col-6" id="zbNetOver" data-i18n="p.zb.net.over"></button></div>
-                            <div class="d-flex justify-content-center"><button type="submit" class="btn btn-outline-primary col-6" id="zbCfgSave" data-i18n="p.zb.cf.save"></button></div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="submit" class="btn btn-outline-primary flex-fill" id="zbCfgSave" data-i18n="p.zb.cf.save"></button>
+                                <button type="button" class="btn btn-outline-danger flex-fill" id="zbNetOver" data-i18n="p.zb.net.over"></button>
+                            </div>
                         </form>
                         <label class="form-check mt-3 mb-0"><input type="checkbox" class="form-check-input" id="zbPics"> <span data-i18n="p.zb.ui.pics"></span></label>
                     </div>

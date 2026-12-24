@@ -101,9 +101,9 @@
                         <button type="button" data-cmd="0" data-uart="1" class="btn btn-outline-primary cmd_btn ri-zs" data-i18n="p.to.rr"></button>
                     </div>
                     <div class="row cmd_row ri-probe" hidden>
-                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'ping', this)" data-i18n="p.to.czc"></button>
-                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(1, 'version', this)" data-i18n="p.to.czv"></button>
-                        <button type="button" class="btn btn-outline-warning cmd_btn ri-idf" onclick="radioIdentify(1, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
+                        <button type="button" class="btn btn-outline-secondary cmd_btn" onclick="radioProbe(1, 'ping', this)" data-i18n="p.to.czc"></button>
+                        <button type="button" class="btn btn-outline-secondary cmd_btn" onclick="radioProbe(1, 'version', this)" data-i18n="p.to.czv"></button>
+                        <button type="button" class="btn btn-outline-secondary cmd_btn ri-idf" onclick="radioIdentify(1, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
                     </div>
                     <div id="ri1res" class="text-center mt-2"></div>
                 </div>
@@ -157,9 +157,9 @@
                         <button type="button" data-cmd="0" data-uart="2" class="btn btn-outline-primary cmd_btn ri-zs" data-i18n="p.to.rr"></button>
                     </div>
                     <div class="row cmd_row ri-probe" hidden>
-                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(2, 'ping', this)" data-i18n="p.to.czc"></button>
-                        <button type="button" class="btn btn-outline-success cmd_btn" onclick="radioProbe(2, 'version', this)" data-i18n="p.to.czv"></button>
-                        <button type="button" class="btn btn-outline-warning cmd_btn ri-idf" onclick="radioIdentify(2, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
+                        <button type="button" class="btn btn-outline-secondary cmd_btn" onclick="radioProbe(2, 'ping', this)" data-i18n="p.to.czc"></button>
+                        <button type="button" class="btn btn-outline-secondary cmd_btn" onclick="radioProbe(2, 'version', this)" data-i18n="p.to.czv"></button>
+                        <button type="button" class="btn btn-outline-secondary cmd_btn ri-idf" onclick="radioIdentify(2, this)" data-i18n="p.uart.rc.idf;p.uart.rc.idtt[title]"></button>
                     </div>
                     <div id="ri2res" class="text-center mt-2"></div>
                 </div>
@@ -168,9 +168,9 @@
 
         <div class="col-12 mb-4">
             <form class="saveParams" method="POST" action="saveParams" id="uartCfg">
-                <div class="alert alert-danger visually-hidden" role="alert" id="uartAlert" data-i18n="p.uart.same"></div>
+                <div class="alert alert-danger d-none" role="alert" id="uartAlert" data-i18n="p.uart.same"></div>
                 <div class="d-flex justify-content-center">
-                    <button type="submit" class="btn btn-outline-primary col-6 col-md-3" name="save" data-i18n="c.save"></button>
+                    <button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button>
                 </div>
             </form>
         </div>
