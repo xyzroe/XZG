@@ -123,6 +123,7 @@ exclude_docs: |
 # screenshot placeholders without a file become a visible box instead of a broken link
 hooks:
   - scripts/mkdocs_placeholders.py
+  - scripts/mkdocs_year.py
 
 plugins:
   - git-committers:

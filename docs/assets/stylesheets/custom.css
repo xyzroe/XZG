@@ -1058,3 +1058,9 @@ screen and (max-width:600px) {
   height: 2em;
   text-align: center;
 }
+/* the footer must reach the bottom of the window also on short pages (no white band under it) */
+html { background: var(--md-footer-bg-color, #212121); }
+body { background: var(--md-default-bg-color); min-height: 100vh; display: flex; flex-direction: column; }
+.md-container { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 100vh; }
+.md-main { flex: 1 0 auto; }
+.md-footer { flex-shrink: 0; }
