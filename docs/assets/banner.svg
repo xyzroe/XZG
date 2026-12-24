@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" role="img" aria-labelledby="t d">
   <title id="t">XZG Firmware</title>
-  <desc id="d">XZG: ESP-IDF firmware for Zigbee and serial gateways</desc>
+  <desc id="d">XZG: ESP32 / ESP32-S3 firmware with two UART to TCP bridges, a local Zigbee coordinator, an ESPHome BLE proxy and MQTT auto-discovery for Home Assistant and HOMEd. C on ESP-IDF.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0f1b2d"/>
@@ -11,34 +11,34 @@
       <stop offset="1" stop-color="#ff7a00"/>
     </linearGradient>
   </defs>
-  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
-  <!-- Zigbee mesh -->
-  <g stroke="#3d6c99" stroke-width="2" opacity="0.7" fill="none">
-    <path d="M760 70 L880 120 L1010 60 L1120 140 L1000 220 L880 120 L840 250 L1000 220 M760 70 L700 180 L840 250 M1120 140 L1150 260 L1000 220 M700 180 L880 120"/>
+  <rect width="1200" height="410" rx="24" fill="url(#bg)"/>
+  <!-- Zigbee mesh (decoration) -->
+  <g stroke="#3d6c99" stroke-width="2" opacity="0.55" fill="none">
+    <path d="M780 60 L900 110 L1030 50 L1130 130 L1020 200 L900 110 L860 230 L1020 200 M780 60 L730 160 L860 230 M1130 130 L1150 240 L1020 200"/>
   </g>
-  <g fill="#7fb3e0">
-    <circle cx="760" cy="70" r="7"/><circle cx="1010" cy="60" r="7"/><circle cx="1120" cy="140" r="7"/>
-    <circle cx="700" cy="180" r="7"/><circle cx="840" cy="250" r="7"/><circle cx="1150" cy="260" r="7"/>
-    <circle cx="1000" cy="220" r="7"/>
+  <g fill="#7fb2e0" opacity="0.8">
+    <circle cx="780" cy="60" r="7"/><circle cx="900" cy="110" r="7"/><circle cx="1030" cy="50" r="7"/><circle cx="1130" cy="130" r="7"/>
+    <circle cx="1020" cy="200" r="7"/><circle cx="730" cy="160" r="7"/><circle cx="860" cy="230" r="7"/><circle cx="1150" cy="240" r="7"/>
   </g>
-  <!-- brand icon (websrc/img/logo.svg): chip with the cross, restyled -->
-  <g transform="translate(880 120) scale(1.9) translate(-32 -32)">
+  <!-- brand icon (websrc/img/logo.svg), restyled -->
+  <g transform="translate(145 120) scale(2.5) translate(-32 -32)">
     <path fill="#9fb4c8" d="M32 9.7h18c2.3 0 3.7 1 4.2 3 .1.3.1.6.1.9v36.8c0 2.5-1.6 4.1-4.2 4.1H13.7c-2.5 0-4.2-1.6-4.2-4.2V13.6c0-2.1 1.6-3.8 3.7-3.8 6.4-.1 18.8-.1 18.8-.1zM17.7 1.2c-.7 0-1.2.1-1.3 1l-.7 5.5c-.1.6.2.9.7.9h5c.6 0 .8-.2.7-.8L21.3 2c-.1-.5-.4-.8-.9-.8h-2.7zM43.9 1.2c-.7 0-1.2.1-1.3 1l-.7 5.5c-.1.6.2.9.7.9h5c.6 0 .8-.2.7-.8L47.5 2c-.1-.5-.4-.8-.9-.8h-2.7zM30.8 1.2c-.7 0-1.2.1-1.3 1l-.7 5.5c-.1.6.2.9.7.9h5c.6 0 .8-.2.7-.8L34.4 2c-.1-.5-.4-.8-.9-.8h-2.7zM20.1 62.8c.7 0 1.2-.1 1.3-1l.7-5.5c.1-.6-.2-.9-.7-.9h-5c-.6 0-.8.2-.7.8l.8 5.8c.1.5.4.8.9.8h2.7zM33.2 62.8c.7 0 1.2-.1 1.3-1l.7-5.5c.1-.6-.2-.9-.7-.9h-5c-.6 0-.8.2-.7.8l.8 5.8c.1.5.4.8.9.8h2.7zM46.2 62.8c.7 0 1.2-.1 1.3-1l.7-5.5c.1-.6-.2-.9-.7-.9h-5c-.6 0-.8.2-.7.8l.8 5.8c.1.5.4.8.9.8h2.7zM62.8 44c0-.7-.1-1.2-1-1.3l-5.5-.7c-.6-.1-.9.2-.9.7v5c0 .6.2.8.8.7l5.8-.8c.5-.1.8-.4.8-.9V44zM62.8 30.9c0-.7-.1-1.2-1-1.3l-5.5-.7c-.6-.1-.9.2-.9.7v5c0 .6.2.8.8.7l5.8-.8c.5-.1.8-.4.8-.9v-2.7zM62.8 17.8c0-.7-.1-1.2-1-1.3l-5.5-.7c-.6-.1-.9.2-.9.7v5c0 .6.2.8.8.7l5.8-.8c.5-.1.8-.4.8-.9v-2.7zM1.2 20.1c0 .7.1 1.2 1 1.3l5.5.7c.6.1.9-.2.9-.7v-5c0-.6-.2-.8-.8-.7l-5.8.8c-.5.1-.8.4-.8.9v2.7zM1.2 33.2c0 .7.1 1.2 1 1.3l5.5.7c.6.1.9-.2.9-.7v-5c0-.6-.2-.8-.8-.7l-5.8.8c-.5.1-.8.4-.8.9v2.7zM1.2 46.2c0 .7.1 1.2 1 1.3l5.5.7c.6.1.9-.2.9-.7v-5c0-.6-.2-.8-.8-.7l-5.8.8c-.5.1-.8.4-.8.9v2.7z"/>
     <path d="M49.9 45.2c0 2.7-2.1 4.7-4.7 4.7H18.8c-2.7 0-4.7-2.2-4.7-4.8V18.7c0-2.5 1.8-4.5 4.4-4.7 1.2-.1 2.4 0 3.7 0 7.8 0 15.5 0 23.3.1 2.5 0 4.5 1.9 4.5 4.5 0 4.5-.1 22.2-.1 26.6z" fill="url(#acc)"/>
     <path d="M25.7 19.9c2 2 3.9 3.8 5.7 5.8.5.5.7.5 1.2 0 1.7-1.8 3.5-3.5 5.2-5.2.3-.4.5-.5.9-.1 1.6 1.7 3.2 3.3 4.9 4.9.4.4.4.5 0 .9l-5.4 5.4c-.3.3-.4.5 0 .9 1.8 1.7 3.5 3.5 5.3 5.3.5.4.6.7.1 1.2-1.6 1.5-3.2 3.1-4.8 4.8-.4.4-.5.3-.9 0-1.8-1.8-3.6-3.5-5.3-5.3-.4-.4-.6-.5-1.1 0-1.7 1.8-3.5 3.5-5.2 5.2-.5.5-.7.4-1.1 0-1.5-1.6-3.1-3.2-4.7-4.7-.4-.4-.4-.7 0-1 1.7-1.7 3.4-3.4 5.1-5 .7-.6.4-1-.1-1.5-1.7-1.6-3.3-3.3-5-4.9-.5-.5-.5-.7 0-1.2 1.8-1.9 3.5-3.7 5.2-5.5z" fill="#231f20"/>
   </g>
-  <!-- wordmark -->
-  <text x="80" y="160" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#ffffff" letter-spacing="6">XZG</text>
-  <rect x="84" y="182" width="260" height="6" rx="3" fill="url(#acc)"/>
-  <text x="82" y="228" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#d6e4f0">Zigbee &amp; serial gateway firmware</text>
-  <rect x="80" y="252" width="103" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
-  <text x="94" y="274" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">2 × UART</text>
-  <rect x="195" y="252" width="254" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
-  <text x="209" y="274" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">Local Zigbee coordinator</text>
-  <rect x="461" y="252" width="188" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
-  <text x="475" y="274" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">ESPHome BLE proxy</text>
-  <rect x="80" y="294" width="366" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
-  <text x="94" y="316" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">Home Assistant + HOMEd auto-discovery</text>
-  <rect x="458" y="294" width="273" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
-  <text x="472" y="316" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">ESP32 / ESP32-S3 · ESP-IDF</text>
+  <text x="260" y="152" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#ffffff" letter-spacing="6">XZG</text>
+  <rect x="264" y="172" width="260" height="6" rx="3" fill="url(#acc)"/>
+  <text x="262" y="218" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#d6e4f0">Zigbee &amp; serial gateway firmware</text>
+  <path d="M80 284 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="118" y="290" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">ESP32 / ESP32-S3</text>
+  <path d="M80 326 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="118" y="332" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">2 × UART  ⇄  TCP bridge</text>
+  <path d="M80 368 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="118" y="374" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">Local Zigbee coordinator</text>
+  <path d="M600 284 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="638" y="290" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">BLE proxy (ESPHome)</text>
+  <path d="M600 326 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="638" y="332" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">MQTT auto-discovery: Home Assistant &amp; HOMEd</text>
+  <path d="M600 368 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="638" y="374" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">C on ESP-IDF</text>
 </svg>
