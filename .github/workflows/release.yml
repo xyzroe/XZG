@@ -290,3 +290,50 @@ jobs:
           for a in $(gh release view nightly --json assets -q '.assets[].name'); do
             [ -e "dist/$a" ] || gh release delete-asset nightly "$a" -y
           done
+
+  webinstall:  # tags only, public repo: web installer snapshot for xzg.xyzroe.cc/install/ (tools/release/webinstall.py)
+    needs: release
+    if: github.ref_type == 'tag' && needs.release.result == 'success' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    concurrency:
+      group: webinstall  # one writer of `installer` at a time
+      cancel-in-progress: false
+    env:
+      NAME: ${{ vars.RELEASE_AUTHOR_NAME || 'xyzroe' }}
+      EMAIL: ${{ vars.RELEASE_AUTHOR_EMAIL || 'i@xyzroe.cc' }}
+      LIMIT_MB: ${{ vars.INSTALLER_LIMIT_MB || '800' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7  # legacy release list: only */manifest.json of `releases`, no binaries
+        with:
+          ref: releases
+          path: rel
+          filter: blob:none
+          sparse-checkout: "*/manifest.json"
+          sparse-checkout-cone-mode: false
+      - name: Previous snapshot as download cache (sha256-checked)
+        run: |
+          mkdir cache
+          if git ls-remote --exit-code origin refs/heads/installer >/dev/null; then
+            git fetch -q --depth 1 origin installer && git archive FETCH_HEAD | tar -x -C cache
+          fi
+      - name: Build the snapshot from ALL stable GitHub releases
+        run: |
+          python3 tools/release/webinstall.py snapshot --repo "$GITHUB_REPOSITORY" --out inst --cache cache \
+            --legacy-releases rel --require-tag "$GITHUB_REF_NAME"
+          python3 tools/release/webinstall.py check --dir inst
+      - name: Rewrite `installer` (ONE orphan commit, size guard)
+        run: |
+          cd inst
+          git init -q -b installer
+          git add -A
+          git -c user.name="$NAME" -c user.email="$EMAIL" commit -qm "installer snapshot: $GITHUB_REF_NAME and all earlier stable releases"
+          git repack -adq
+          RAW=$(( $(git ls-files -z | xargs -0 cat | wc -c) / 1000000 ))
+          PACK_KB=$(git count-objects -v | sed -n 's/^size-pack: //p')
+          echo "installer snapshot: ${RAW} MB raw, $((PACK_KB / 1024)) MB packed (limit ${LIMIT_MB} MB packed)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$PACK_KB" -gt $((LIMIT_MB * 1024)) ]; then
+            echo "::error::installer snapshot $((PACK_KB / 1024)) MB > ${LIMIT_MB} MB: not pushed (see RELEASING.md, CORS proxy fallback)"; exit 1
+          fi
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" installer
