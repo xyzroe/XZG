@@ -1,0 +1,121 @@
+# Two-way sync of the web UI translations with Weblate (project xzg-fw, component web).
+#
+#   main --(push touching websrc/json)--> job to_i18n: en.json copied, other languages merged --> branch i18n
+#   i18n --(Weblate pushes, ~1 h after the last edit)--> job to_main: translations merged --> PR "weblate/translations" -> main
+#
+# Weblate pulls i18n through the existing GitHub webhook (https://hosted.weblate.org/hooks/github/) and pushes
+# back itself (component setting "push on commit"), so no Weblate token is stored in GitHub.
+# No loop: both jobs run the same merge (tools/i18n_sync.py), which reaches a fixed point after one round and
+# only writes files whose parsed content changed; each job commits only if there is a real change.
+# Token: secret I18N_SYNC_TOKEN (fine-grained PAT for xyzroe/XZG: Contents + Pull requests read/write). PRs opened
+# with it trigger the required test_build check. Without it GITHUB_TOKEN is used: the i18n push still works, but
+# opening the PR needs "Allow GitHub Actions to create pull requests" and test_build will not start on its own
+# (close and reopen the PR to start it).
+name: i18n sync
+
+on:
+  push:
+    branches: [main, i18n]
+    paths: ["websrc/json/**"]
+  schedule:
+    - cron: "17 4 * * *"   # safety net if a push event was missed
+  workflow_dispatch:
+    inputs:
+      direction:
+        description: "both | to_i18n | to_main"
+        default: both
+      prefer:
+        description: "who wins for a key translated on both sides (main only for the one-time bootstrap)"
+        default: i18n
+
+concurrency:
+  group: i18n-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  PREFER: ${{ github.event.inputs.prefer || 'i18n' }}
+  PR_BRANCH: weblate/translations
+  GIT_AUTHOR_NAME: xyzroe
+  GIT_AUTHOR_EMAIL: i@xyzroe.cc
+  GIT_COMMITTER_NAME: xyzroe
+  GIT_COMMITTER_EMAIL: i@xyzroe.cc
+
+jobs:
+  to_i18n:
+    if: >-
+      github.repository == 'xyzroe/XZG' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+       github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && github.event.inputs.direction != 'to_main'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, path: main, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: i18n, path: i18n, token: "${{ secrets.I18N_SYNC_TOKEN || github.token }}" }
+      - name: Merge main -> i18n
+        run: |
+          python3 main/tools/i18n_sync.py check main || echo "::warning::main has translation issues (fixed by the merge)"
+          python3 main/tools/i18n_sync.py merge --main main --i18n i18n --target i18n --prefer "$PREFER"
+          python3 main/tools/i18n_sync.py check i18n
+      - name: Commit and push
+        working-directory: i18n
+        run: |
+          git add websrc/json
+          if git diff --cached --quiet; then echo "i18n is up to date"; exit 0; fi
+          git commit -q -m "i18n: sync source strings from main (${GITHUB_SHA::8})"
+          git push origin HEAD:i18n
+
+  to_main:
+    needs: [to_i18n]
+    if: >-
+      always() && github.repository == 'xyzroe/XZG' && needs.to_i18n.result != 'failure' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/i18n') ||
+       github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && github.event.inputs.direction != 'to_i18n'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.I18N_SYNC_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, path: main, fetch-depth: 0, token: "${{ secrets.I18N_SYNC_TOKEN || github.token }}" }
+      - uses: actions/checkout@v7
+        with: { ref: i18n, path: i18n, persist-credentials: false }
+      - name: Merge i18n -> main
+        id: merge
+        run: |
+          python3 main/tools/i18n_sync.py merge --main main --i18n i18n --target main --prefer "$PREFER" --report "$RUNNER_TEMP/report.md"
+          python3 main/tools/i18n_sync.py check main
+          cd main
+          if git diff --quiet -- websrc/json; then echo "main already has all translations"; echo "changed=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+          git diff --stat -- websrc/json | tail -1
+          # languages that Weblate has but the language picker (websrc/js/functions.js) does not list yet
+          for f in websrc/json/*.json; do l=$(basename "$f" .json)
+            grep -q "value: \"$l\"" websrc/js/functions.js || echo "- \`$l\` is not in the language picker (websrc/js/functions.js)" >> "$RUNNER_TEMP/new.md"
+          done; true
+      - name: Open or update the pull request
+        if: steps.merge.outputs.changed == '1'
+        working-directory: main
+        run: |
+          git switch -q -C "$PR_BRANCH"
+          git add websrc/json
+          git commit -q -m "fix(i18n): translations from Weblate"
+          git push -q -f origin "$PR_BRANCH"
+          {
+            echo "Automatic pull request from the [Weblate](https://hosted.weblate.org/projects/xzg-fw/) branch \`i18n\` (workflow \`i18n sync\`)."
+            echo "Merge with **squash**; the branch is force-updated by every Weblate push until merged."
+            echo; cat "$RUNNER_TEMP/report.md"
+            [ -f "$RUNNER_TEMP/new.md" ] && { echo; echo "New languages (add them to the picker to make them selectable):"; cat "$RUNNER_TEMP/new.md"; }
+          } > "$RUNNER_TEMP/body.md"
+          gh label create translations --color 0e8a16 --description "Weblate translations" 2>/dev/null || true
+          if [ -n "$(gh pr list --head "$PR_BRANCH" --base main --state open --json number --jq '.[0].number')" ]; then
+            gh pr edit "$PR_BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$PR_BRANCH" --title "fix(i18n): translations from Weblate" \
+              --body-file "$RUNNER_TEMP/body.md" --label translations
+          fi

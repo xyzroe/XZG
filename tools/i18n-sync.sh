@@ -2,6 +2,8 @@
 # Sync web UI translations with the `i18n` branch of xyzroe/XZG (Weblate project xzg-fw, component web).
 #   tools/i18n-sync.sh pull   - take translations from i18n branch into websrc/json/ (all langs, en.json too)
 #   tools/i18n-sync.sh push   - publish local websrc/json/*.json (esp. new keys in en.json) to i18n branch
+# Normally not needed: the workflow .github/workflows/i18n_sync.yml syncs both directions automatically
+# (merge logic in tools/i18n_sync.py). Manual use only for debugging.
 # Needs push access to xyzroe/XZG; use GH_TOKEN env or your git credentials.
 set -euo pipefail
 REPO=${I18N_REPO:-https://github.com/xyzroe/XZG.git}; BR=i18n
