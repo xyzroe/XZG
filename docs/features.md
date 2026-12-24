@@ -49,7 +49,7 @@ By focusing the community's efforts on enhancing one product, XZG aims to stream
 | SLZB-06 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | [ZigStar LAN](https://zig-star.com/projects/zigbee-gw-lan/) | :x: | :x: | :white_check_mark: | :white_check_mark: |
 | [LilyZig](https://zig-star.com/projects/zigstar-lilyzig/) | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
-| [Olizig](https://zig-star.com/projects/zigstar-olizig/) | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| [Olizig](https://zig-star.com/projects/zigstar-olizig/) | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
 | China-GW | :x: | :x: | :white_check_mark: | :white_check_mark: |
 | TubesZB-eth | :x: | :x: | :white_check_mark: | :white_check_mark: |
 | TubesZB-eth_usb | :x: | :x: | :white_check_mark: | :white_check_mark: |
@@ -61,6 +61,10 @@ By focusing the community's efforts on enhancing one product, XZG aims to stream
 | WGNETZG | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | SmartAll ZgwMix | :x: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | ZG-806Z | :white_check_mark: | :white_check_mark: | :white_check_mark: | :x: |
+| ZB-GW03-V1.2 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| Sonoff Dongle-M | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| T-ETH-Lite-ESP32 | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| ESP-Thread-BR-S3 | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
 
 * Some devices do not support all features
 
