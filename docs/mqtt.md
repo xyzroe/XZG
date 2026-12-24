@@ -167,7 +167,7 @@ With **Enable Auto Discovery** on, the gateway publishes retained configs to `<h
 | Update | fw | Firmware update | ESP firmware only, installs via `cmd/update` = `INSTALL` |
 
 !!! note "Radio firmware"
-    There is no update entity for the radio (Zigbee) firmware. Update it from the web interface tools.
+    There is no update entity for the radio (Zigbee) firmware. Flash it with XZG-MT (see [XZG-MT bridge](mt-bridge.md)). Zigbee *end devices* are updated on the Zigbee page, see [Zigbee coordinator](zigbee.md#firmware-update-of-zigbee-devices-ota).
 
 !!! warning "Upgrading from an older release"
     The old discovery used different entities. Delete the old entities in Home Assistant, because Home Assistant keeps their unique IDs.
@@ -175,6 +175,10 @@ With **Enable Auto Discovery** on, the gateway publishes retained configs to `<h
 ## HOMEd
 
 With **Enable Auto Custom** on, the gateway sends one `updateDevice` command per boot to `<homedPrefix>/command/custom`. It exposes the same sensors (temperature, CPU load, free heap, uptime, clients, RSSI, IP, connection, firmware, radio firmware, reconnects, night active), toggles (night mode, power LED off, USB LED off) and buttons (restart, radio reset, radio bootloader, router rejoin), bound to `<topic>/state` and `<topic>/cmd/<name>`. HOMEd control messages on `<homedPrefix>/td/custom/<id>`, e.g. `{"nightMode":true}`, are forwarded to the command topics.
+
+## Zigbee devices
+
+When the [local Zigbee coordinator](zigbee.md) runs, its devices and groups are published under `<topic>/zigbee/...` (state, availability, set commands) and announced to Home Assistant and HOMEd with the same discovery switches and prefixes as the gateway itself. Saving only the discovery switches on the MQTT page applies without a restart. Topic list: [Zigbee coordinator](zigbee.md#mqtt-and-home-assistant).
 
 ## Flash mode
 

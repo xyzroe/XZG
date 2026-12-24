@@ -1,6 +1,6 @@
 # Serial bridge and Zigbee radio
 
-XZG turns the serial port of a Zigbee radio into a network service. Everything is configured on the **UARTs** page of the Web UI. The UART pins themselves (TX, RX, RTS, CTS, RST, BSL) are set on the **Hardware** page.
+XZG turns the serial port of a Zigbee radio into a network service. Everything is configured on the **UARTs** page of the Web UI. To run a Zigbee network on the gateway itself instead, see [Zigbee coordinator](zigbee.md). The UART pins themselves (TX, RX, RTS, CTS, RST, BSL) are set on the **Hardware** page.
 
 ![UARTs page, one UART card with Role, Port, baud and radio buttons](assets/images/wiki/uarts-page.png){ data-title="UARTs page, one UART card with Role, Port, baud and radio buttons" }
 
@@ -18,21 +18,22 @@ XZG turns the serial port of a Zigbee radio into a network service. Everything i
 |---|---|---|
 | TCP port | One port per UART, 1..65535. The two ports must differ ("UART TCP ports must differ"). | UART1 6638, UART2 6639 |
 | Baud rate | 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600 | 115200 |
-| Role | What the firmware expects on this UART (see below) | Raw |
-| Port | **Network** or **USB** (see below) | Network |
+| Role | What the firmware expects on this UART (see below); set on the **Hardware** page together with the RST/BSL levels | Raw |
+| Port | **Network**, **USB** or **Zigbee coordinator** (see below) | Network |
 
 The serial format is fixed at **8N1** (8 data bits, no parity, 1 stop bit) with no flow control. The firmware can apply other formats (7 data bits, odd/even parity, 2 stop bits, RTS/CTS), but the Web UI and API do not expose those settings.
 
-The **UARTs** page has one Save button for roles, ports, baud and USB mode. Each UART has a status card with **Socket** (client state), **Connection time** and **Traffic** (tx / rx in KB).
+The **UARTs** page has one Save button for ports, baud and USB mode. Each UART has a status card with **Socket** (client state), **Connection time** and **Traffic** (tx / rx in KB).
 
 A baud rate can also be changed at runtime through the API (1200..2000000). It is stored only if it is a multiple of 9600; other values (for example 500000 for some TI firmware) are runtime only. In USB mode the USB side follows the new baud.
 
 ## USB mode
 
-On each UART card the select **Port** has the options **Network** and **USB**.
+On each UART card the select **Port** has the options **Network**, **USB** and, when the local coordinator is set to this UART, **Zigbee coordinator**.
 
 - **Network**: the UART is served over TCP.
 - **USB**: that UART is connected to the board's USB port, so a computer sees the radio as a USB serial device.
+- **Zigbee coordinator**: the firmware itself drives the radio as the coordinator of its own network; no TCP port is opened. It is chosen on the Zigbee page, see [Zigbee coordinator](zigbee.md).
 - Only one UART can be in USB mode. Selecting USB on one UART makes the other one Network.
 - Changing it needs a restart. The error "USB bridge: that UART is not configured" appears if the UART has no pins.
 - In USB mode **no TCP port is opened** for that UART, and serial console logs are blocked. Use the network log sinks instead.
@@ -41,13 +42,14 @@ On each UART card the select **Port** has the options **Network** and **USB**.
 
 ## Radio roles
 
-The **Role** tells the firmware what is connected. It is set per UART and applies after Save, without a restart.
+The **Role** tells the firmware what is connected. It is set per UART on the Hardware page and applies after Save, without a restart. The local Zigbee coordinator needs a role other than Raw.
 
 | Role | Meaning |
 |---|---|
 | Raw (bridge only) | Plain bridge. No reset sequences, no probes; only manual pin control. |
 | Z-Stack (TI) | TI ZNP radios (CC26xx / CC13xx / CC2538). |
 | EZSP (Silabs) | Silicon Labs NCP with EZSP. |
+| ZBOSS | ZBOSS NCP (for example the ESP32-H2 of the ESP-Thread-BR-S3). The default baud is 460800. |
 
 !!! note
     "Coordinator" and "router" are not roles. Thread/Spinel, CPC, Z-Wave and BLE probes are not in the firmware. The bridge still passes any protocol in Raw mode.
@@ -115,6 +117,7 @@ If the radio does not answer, check the baud rate: set the baud on the UART card
 
 - **TI** CC26xx / CC13xx / CC2538 / CC26x4 with Z-Stack: ping, version, identify, flashing through the bootloader (via XZG-MT). Recognised models include CC2652P7, CC1352P7, CC2652P2, CC2652RB, CC2538, CC2674P10. Verified on CC2652P7 boards; other TI chips are UNVERIFIED on hardware.
 - **Silicon Labs** EFR32MG with EZSP: identify, reset and bootloader sequences. Verified on hardware with the Sonoff Dongle-M (shown as "EFR32MG<n>").
+- **ZBOSS** NCP (Espressif, for example ESP32-H2): the chip model is read once at boot from the Espressif ROM.
 - Any other serial radio: **Raw** bridge only.
 
 ## Troubleshooting

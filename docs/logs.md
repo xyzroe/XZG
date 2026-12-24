@@ -23,7 +23,7 @@ One global level applies to all log tags at once:
 
 ## The Logs page (/logs)
 
-Open the **Tools** menu group and select the **Logs** tab (terminal icon), next to the Tools and Debug tabs.
+Open **Tools** and select the **Logs** tab (terminal icon), next to the System and Debug tabs.
 
 ![Logs page /logs: Status card, Live log viewer (Live badge), settings cards](assets/images/wiki/logs-page.png){ data-title="Logs page /logs: Status card, Live log viewer (Live badge), settings cards" }
 
@@ -166,15 +166,15 @@ mosquitto_sub -h <broker> -t '<base topic>/log'
 
 ## Debug page (/debug)
 
-The **Debug** tab (bug icon) in the **Tools** menu group has no settings form — it is a diagnostics toolbox with three cards.
+The **Debug** tab (bug icon) in the **Tools** menu group has no settings form — it is a diagnostics toolbox with three cards: File manager, Crash dump, Partitions.
 
-![Debug page /debug: File manager, Crash dump, Firmware slots cards](assets/images/wiki/debug-page.png){ data-title="Debug page /debug: File manager, Crash dump, Firmware slots cards" }
+![Debug page /debug: File manager, Crash dump, Partitions cards](assets/images/wiki/debug-page.png){ data-title="Debug page /debug: File manager, Crash dump, Partitions cards" }
 
 ### File manager
 
 ![Debug page, File manager card](assets/images/wiki/debug-file-manager.png){ data-title="Debug page, File manager card" }
 
-A browser for the `/fs_data` LittleFS web partition (`/fs/list`, `/fs/put`, `/fs/mkdir`, `/fs/del`, `/fs/get` endpoints):
+A browser for the `/fs_data` LittleFS web partition; the `/persist` partition (Zigbee data) is listed read-only (`/fs/list`, `/fs/put`, `/fs/mkdir`, `/fs/del`, `/fs/get` endpoints):
 
 - Breadcrumb navigation, a usage bar ("X used of Y (Z free)", red above 90%), and **Upload** (with progress bar), **New folder**, **Refresh** buttons.
 - Files can be downloaded, and small text files (up to 64 KiB, extensions `.txt .json .html .css .js .csv .log .conf .md`) can be previewed in a modal.
@@ -190,11 +190,13 @@ Shows whether a crash dump is stored — "No crash dump saved" or "Crash dump pr
 - **Report issue** — opens a prefilled GitHub issue with the system details.
 - **Clear** — erases the dump (asks for confirmation).
 
-### Firmware slots
+### Partitions
 
-![Debug page, Firmware slots card](assets/images/wiki/debug-firmware-slots.png){ data-title="Debug page, Firmware slots card" }
+![Debug page, Partitions card](assets/images/wiki/debug-partitions.png){ data-title="Debug page, Partitions card" }
 
-Lists the OTA slots with label, size in KB, badges — **running**, **next boot**, **empty**, or the image state (valid, new, pending verify, invalid, aborted, no state) — plus version and build date/time. **Boot from this** marks a slot for the next boot and restarts the device (the UI shows a restart-wait modal meanwhile).
+Lists the installed partition table: name, type/subtype, offset, size, and used space or version (`app0` = running firmware, `loader` = loader version and protocol, `littlefs` = web files, `persist` = Zigbee data). A `persist` partition that cannot be mounted shows *corrupt* or *missing*; its data is kept and never formatted automatically. The table and the update flow are explained in [Tools & updates](tools.md#loader-and-recovery).
+
+There is no second app slot any more, so the former *Firmware slots* card and its *Boot from this* button are gone.
 
 ## Not available in this firmware
 

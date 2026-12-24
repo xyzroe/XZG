@@ -2,7 +2,7 @@ XZG Firmware unifies the best innovations from previous Zigbee gateway projects 
 
 By focusing the community's efforts on enhancing one product, XZG aims to streamline development, thereby improving the features and efficiency of your Zigbee Gateways. 🌍
 
-The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a serial Zigbee radio into a network device that works with Zigbee2MQTT, ZHA and other software.
+The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a serial Zigbee radio into a network device that works with Zigbee2MQTT, ZHA and other software, or runs its own Zigbee network as a local coordinator.
 
 <div class="badges">
   <img src="https://img.shields.io/badge/Visual%20Studio%20Code-007ACC?logo=visualstudiocode&logoColor=fff&style=plastic" alt="Visual Studio Code Badge">
@@ -23,7 +23,8 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 | Feature | Description | Details |
 | :-- | :-- | :-- |
 | UART to TCP bridge | Transparent bridge, up to **two UARTs** (UART 1 on port 6638, UART 2 on port 6639 by default), up to 5 clients per port. Zigbee2MQTT and ZHA work unchanged. | [Serial & Zigbee](serial-zigbee.md) |
-| Radio roles | Per UART: **Raw** (plain bridge), **Z-Stack** (TI) or **EZSP** (Silicon Labs). | [Serial & Zigbee](serial-zigbee.md) |
+| Local Zigbee coordinator | The gateway runs its own Zigbee network (Z-Stack, EZSP, ZBOSS, ZiGate, ESP Zigbee radios): device cards and controls, network map, groups, OTA updates for Zigbee devices, MQTT with Home Assistant / HOMEd discovery. | [Zigbee coordinator](zigbee.md) |
+| Radio roles | Per UART: **Raw** (plain bridge), **Z-Stack** (TI), **EZSP** (Silicon Labs) or **ZBOSS** (Espressif). | [Serial & Zigbee](serial-zigbee.md) |
 | Radio control | Restart the radio, put it into bootloader (BSL) mode, router reconnect (Z-Stack), chip identification, manual RST/BSL pin control. | [Serial & Zigbee](serial-zigbee.md) |
 | Zigbee mode | :material-lan: Network *or* :fontawesome-brands-usb: USB on boards that have a UART select pin; switch in the web UI or with the button. | [Serial & Zigbee](serial-zigbee.md), [Hardware & LEDs](hardware.md) |
 | Radio firmware flashing | Flash the Zigbee chip from the browser with the XZG-MT tool, through the WebSocket bridge. | [XZG-MT bridge](mt-bridge.md) |
@@ -49,7 +50,7 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 | :-- | :-- | :-- |
 | MQTT client | :simple-mqtt: Publishes gateway state and accepts commands. | [MQTT & Home Assistant](mqtt.md) |
 | Home Assistant discovery | MQTT auto discovery including a firmware update entity; HOMEd custom discovery is also supported. | [MQTT & Home Assistant](mqtt.md) |
-| Bluetooth proxy | ESPHome-style Bluetooth LE proxy for Home Assistant. **Experimental**, ESP32 classic only, off by default. | [Bluetooth proxy](bluetooth-proxy.md) |
+| Bluetooth proxy | ESPHome-style Bluetooth LE proxy for Home Assistant. **Experimental**, ESP32 and ESP32-S3, off by default. | [Bluetooth proxy](bluetooth-proxy.md) |
 | 1-Wire temperature | DS18B20 sensor support on boards with a 1-Wire pin. | [Hardware & LEDs](hardware.md) |
 | HTTP API | Single `/api` endpoint plus event streams. | [HTTP API](http_api.md) |
 
@@ -69,8 +70,8 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 
 | Feature | Description | Details |
 | :-- | :-- | :-- |
-| Firmware update | Update from GitHub or upload a `.bin`; automatic rollback of an image that does not start. | [Tools & updates](tools.md) |
-| Firmware slots, crash dump, file manager | Manage OTA slots, read crash dumps, browse files on the Debug page. | [Tools & updates](tools.md) |
+| Firmware update | Update from GitHub or upload a `.bin` through the loader. The permanent loader installs updates and restores the last good release when a new build keeps crashing. | [Tools & updates](tools.md) |
+| Partitions, crash dump, file manager | Partition table, crash dumps and files on the Debug tab. | [Tools & updates](tools.md) |
 | Backup and restore | Settings export/import as a JSON file. | [Tools & updates](tools.md) |
 | Factory reset | Erases all settings: *Tools -> System -> Factory reset*, or hold the board button for 2 s while powering on. | [Tools & updates](tools.md) |
 | Network logging | System log to UDP, TCP, HTTP, MQTT or a live view in the browser. | [Logs & debugging](logs.md) |
@@ -96,7 +97,7 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 
 ## 🎮 Supported devices
 
-The firmware ships with **19 board profiles**: 17 with a Z-Stack (TI) radio and 2 with an EZSP (Silicon Labs) radio, from Zig-Star, SMLIGHT, TubesZB, cod.m, HamGeek, SmartAll and others (for example SLZB-06, UZG-01, CZC-1.0, ZigStar LAN, TubesZB, Sonoff Dongle-M and ZB-GW03-V1.2).
+The firmware ships with **21 board profiles**: 17 with a Z-Stack (TI) radio, 2 with an EZSP (Silicon Labs) radio, the ESP32-S3 based ESP-Thread-BR-S3 (ZBOSS) and the LilyGO T-ETH-Lite, from Zig-Star, SMLIGHT, TubesZB, cod.m, HamGeek, SmartAll and others (for example SLZB-06, UZG-01, CZC-1.0, ZigStar LAN, TubesZB, Sonoff Dongle-M and ZB-GW03-V1.2).
 
 The full table with Ethernet PHY, radio protocol, button, LEDs and UART select per board is on the [Hardware & LEDs](hardware.md#supported-boards) page.
 

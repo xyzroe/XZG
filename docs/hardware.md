@@ -64,9 +64,9 @@ The detected radio protocol, baud rate and bootloader polarity are written to th
 | Card | Contents |
 |---|---|
 | Board | Board from list (+ Apply), Name, Vendor, Logo (file or URL), Custom CSS (file or URL), **Re-run autodetect** |
-| Ethernet (inner heading "Ethernet"; PHY and the pins are dropdown lists, PHY Addr is a number field) | PHY (None, LAN8720, IP101, RTL8201, DP83848, KSZ80XX, TLK110, GENERIC), PHY Addr (-1…31), CLK, MDC, MDIO, PWR / RST |
+| Ethernet (inner heading "Ethernet"; PHY and the pins are dropdown lists, PHY Addr is a number field). W5500 shows SPI pins instead of the EMAC pins; ESP32-S3 has no EMAC, so only W5500 is offered there | PHY (None, LAN8720, IP101, RTL8201, DP83848, KSZ80XX, TLK110, GENERIC, W5500), PHY Addr (-1…31), CLK, MDC, MDIO, PWR / RST; for W5500: SPI host, SCLK, MOSI, MISO, CS, INT, clock |
 | Buttons, LEDs, sensors | Button, Power LED, Mode LED, UART select (each with Active level HIGH/LOW), 1-Wire (DS18B20) GPIO, Temp offset (-127…127, default 0) |
-| UART pins | UART 1 and UART 2: RX, TX, RTS, CTS, RST, BSL |
+| UART pins | UART 1 and UART 2: RX, TX, RTS, CTS, RST, BSL, plus the radio **Role** (Raw, Z-Stack, EZSP, ZBOSS) and the active level of RST and BSL |
 
 ![Hardware page, all cards visible](assets/images/wiki/hardware-page.png){ data-title="Hardware page, all cards visible" }
 
@@ -94,7 +94,7 @@ Two ways to erase all stored settings and restart the device:
 
 ## Supported boards
 
-Generated from the firmware's board list (19 boards). "–" means the board has no such pin in the list.
+Generated from the firmware's board list (21 boards). "–" means the board has no such pin in the list.
 
 | Board | Vendor | Ethernet PHY | Radio protocol | Button | Power LED | Mode LED | UART select |
 |---|---|---|---|---|---|---|---|
@@ -117,5 +117,7 @@ Generated from the firmware's board list (19 boards). "–" means the board has 
 | ZG-806Z | – | none | Z-Stack (ZNP) | yes | yes | yes | – |
 | ZB-GW03-V1.2 | – | LAN8720 | EZSP | yes | yes | yes | – |
 | Sonoff Dongle-M | – | IP101 | EZSP (921600 baud) | yes | yes | yes | – |
+| T-ETH-Lite-ESP32 | LilyGO | RTL8201 | – (no radio in the list) | – | – | – | – |
+| ESP-Thread-BR-S3 (ESP32-S3) | Espressif | W5500 (SPI) | ZBOSS (ESP32-H2, 460800 baud); starts the local Zigbee coordinator on UART 1 by default | yes | – | – | – |
 
-The radio chip is not part of the list; the protocol indicates the family (Z-Stack: Texas Instruments, EZSP: Silicon Labs). Pin assignments are in the firmware sources (`websrc/boards/boards.json`).
+The radio chip is not part of the list; the protocol indicates the family (Z-Stack: Texas Instruments, EZSP: Silicon Labs, ZBOSS: Espressif). Pin assignments are in the firmware sources (`websrc/boards/boards.json`).

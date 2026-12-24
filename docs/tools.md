@@ -1,8 +1,8 @@
 # Tools & updates
 
-The **Tools** page holds device maintenance: updates, backup, restart and factory reset. Low-level diagnostics (files, crash dump, firmware slots) live on the separate **Debug** page.
+The **Tools** page holds device maintenance: updates, backup, restart and factory reset. Low-level diagnostics (files, crash dump, partitions) live on the **Debug** tab.
 
-The Tools page has a **System** tab. Its cards: **Device**, **System**, **Settings backup**, **Firmware update**, **ESP32 update: local file**.
+The Tools page has the tabs **System**, **Logs** and **Debug**. Cards of the System tab: **Device**, **System**, **Settings backup**, **Firmware update**, **ESP32 update: local file**. The Device card shows the firmware version and, below it, the version of the **loader**.
 
 ![Tools page, all cards visible](assets/images/wiki/tools-page.png){ data-title="Tools page, all cards visible" }
 
@@ -20,23 +20,29 @@ The **Firmware update** card checks the official releases of `xyzroe/XZG` (the r
 |---|---|
 | Installed version | Version currently running |
 | Latest version | Newest release found |
+| Board variant | Chip + flash size of the installed partition table, for example `esp32-4mb` or `esp32s3-8mb`. The device takes only the files of this variant |
 | Last check | Time of last check, or "never" |
 | **Check** | Look for a newer release |
-| **Install** | Enabled only when an update is available. Asks "Install version {{v}}? The device will download it and restart." |
-| **Releases and versions…** | List of releases (pre-releases are tagged); lets you pick another or older version |
+| **Install** | Enabled only when an update is available. Asks "Install version {{v}}? The device restarts into the loader, which downloads and starts it." |
+| **Releases and versions…** | List of releases (pre-releases are tagged; a release without files for this board shows "no firmware for this device"); lets you pick another or older version |
 | Release notes | Link to the notes |
 
 How it works:
 
-1. The device downloads the release `manifest.json` and compares its timestamp with the running build; "newer" means a later timestamp.
-2. The firmware image is downloaded and its SHA-256 is checked against the manifest.
-3. The device switches to the new slot and reboots.
-4. If the web interface files are outdated after boot, the device downloads `littlefs.bin` of the same release and writes it. This starts about 10 s after the network is up and is retried a limited number of times. Until then the card warns "Web interface files are outdated; they will be updated on the next start."
+1. The device downloads the release `manifest.json` (schema 2) and takes the entry of its own board variant; "newer" means a later build timestamp. A release without an entry for this variant is refused.
+2. The app checks that the file is on the server with the announced size, then **hands over to the loader** and restarts.
+3. The loader downloads the app into the single app slot and checks size, SHA-256 and the image. The head of the image is written last, so a cut or a wrong hash leaves nothing that starts. It then starts the new app.
+4. The app shows what the loader did (an error appears on the card), and marks itself valid after 30 s. After 10 minutes of uptime it becomes the **last good release**.
+5. If the web interface files are outdated, the app downloads the `-fs.bin` of the same release, checks its hash and writes it (at most 3 attempts per revision). Until then the card warns "Web interface files are outdated; they will be updated on the next start."
+6. About 45 s after the network is up, the app also updates the **loader** and the **TLS certificates** from the same release when they differ (at most 3 loader writes per build).
 
-Status shown on the card: Idle, Checking…, Downloading firmware…, Downloading web interface…, Restarting…, Error.
+Status shown on the card: Idle, Checking…, Downloading firmware…, Downloading web interface…, Downloading loader…, Restarting…, Error.
 
 !!! note
-    The update is refused when another update is running, when the device is in flash mode, or when free memory is too low for the TLS connection (about 32 KB free heap needed).
+    There is only **one** app slot: the previous version is gone after an update. The loader's retries, the last good release and the loader page replace the old rollback to a second slot.
+
+!!! note
+    The update is refused when another update is running, when the device is in flash mode, when there is no loader, or when free memory is too low for the TLS connection (about 32 KB free heap needed).
 
 ### Scheduled / automatic check
 
@@ -55,13 +61,29 @@ With Home Assistant, an update entity and an MQTT button "Check for updates" are
 
 ### From a local file
 
-Card **ESP32 update: local file**: choose a `.bin` with **Select firmware file…** and press **Install**.
+Card **ESP32 update: local file**: "The app takes no firmware files. The device restarts into the loader, whose page uploads the image." Press **Upload via loader** and confirm. The device restarts into the loader and the browser opens its page, where you choose the app `.bin` or the web files `-fs.bin`. Use the file of your board variant.
 
-The type is detected automatically, so one box accepts both the **firmware** image and a **LittleFS (web interface)** image. Anything else fails with "Unknown image". On success the device restarts. Only one update can run at a time (a second one gets "update running").
+Behind the button: `POST /app/boot?label=loader` with the header `X-Confirm: loader`. The app's own `POST /update` accepts only a web files (LittleFS) image; an app image gets `409`.
 
-### Rollback
+## Loader and recovery
 
-A new firmware is marked valid after the web server has run for 30 s; otherwise the bootloader returns to the previous slot. You can also switch manually on the Debug page (see below).
+The **loader** is a small permanent firmware in its own partition. It installs the app and the web files, and it is the safety net when the app does not start. It has its own web page on the same address (English and Russian).
+
+| Situation | What the loader does |
+|---|---|
+| No command, app and web files complete | Starts the app |
+| Update from GitHub | Downloads, checks and installs, then starts the app. A failed download is retried 3 times (after 5 and 30 s); if the old app is still complete it starts and reports the error |
+| **Upload via loader** | Shows its page and waits 10 minutes for an upload, then starts the old app if it is still complete |
+| App or web files missing | Shows its page |
+| New app crashed before it confirmed itself | Installs the last good release, once |
+| App crashes 5 times without 10 minutes of uptime in between | The app hands over to the loader, which installs the last good release, once. If there is none, or it is the crashing build, the page opens, names the last good build and asks for its file |
+
+The loader page can upload an app `.bin` or a web files `-fs.bin`, install the last good release or the newest release, start the app anyway, and set Wi-Fi. If the loader gets no network address within 60 s it opens an access point `XZG-LOADER-XXXX` (http://192.168.4.1).
+
+!!! tip
+    The device keeps no copy of a build you flashed by USB or uploaded yourself. Keep the `.bin` files: after a crash loop the loader can only reinstall a **release** by itself.
+
+A command for the loader counts for one start: after a reset, a power cycle or a USB flash the app starts if it is complete. A power cycle also removes the one-time token of an upload session, so a lost loader page never locks you out.
 
 ## Radio firmware and flash mode
 
@@ -99,18 +121,16 @@ The file contains the hardware, system, network, MQTT, VPN and log settings. Key
 A factory reset is also possible with the board button: hold it for 2 s while powering on (on boards that have a button). The NVS partition is erased and the device restarts.
 
 !!! note
-    Factory reset does **not** touch files in the LittleFS filesystem (web interface, uploaded files).
+    Factory reset does **not** touch the web files or the Zigbee data in `persist` (paired devices, groups). The Zigbee network parameters are in NVS and are erased.
 
-## Tools vs Debug page
+## Debug tab
 
-| Tools | Debug |
+| System tab | Debug tab |
 |---|---|
-| Device, System, Settings backup, Firmware update, local file update | File manager, Crash dump, Firmware slots |
+| Device, System, Settings backup, Firmware update, local file update | File manager, Crash dump, Partitions |
 
-The Debug page:
-
-- **File manager** – browse, upload, view and delete files in LittleFS; create folders. Deleting web interface files can break the UI until the filesystem is flashed again.
+- **File manager** – browse, upload, view and delete files in the web file system; create folders. Deleting web interface files can break the UI until the web files are installed again. The `persist` partition (Zigbee data) is shown read-only.
 - **Crash dump** – shows the last reset reason and crash details; **Download**, **Report issue**, **Clear**. Decoding needs the ELF file of the same build.
-- **Firmware slots** – shows the two app slots (running / next boot / empty, version, build date). **Boot from this** switches slot and restarts, handy to roll back to the previous firmware.
+- **Partitions** – the installed partition table with type/subtype, offset, size and use (used space, or the version for `app0` and `loader`). A broken `persist` partition is flagged: "persist storage corrupt: Zigbee data not saved". It is never formatted automatically, the data is kept.
 
 For log viewing and diagnostics see [Logs](logs.md).

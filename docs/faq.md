@@ -10,12 +10,15 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
 
     The default bridge port is **6638** (a second UART uses 6639). If you prefer MQTT, the device publishes its Home Assistant discovery entities automatically - sensors, control buttons and a firmware update entity - and HOMEd is supported as well. Details: [Serial & Zigbee](./serial-zigbee.md) and [MQTT & Home Assistant](./mqtt.md).
 
+??? question "Do I need Zigbee2MQTT or ZHA at all?"
+    No. XZG can run the Zigbee network itself: devices are paired and controlled on the **Zigbee** page and published over MQTT with Home Assistant / HOMEd discovery. Without PSRAM a board takes about 24 devices; boards with PSRAM take more. See [Zigbee coordinator](./zigbee.md). For large networks or devices the built-in library does not know yet, Zigbee2MQTT or ZHA through the serial bridge remain the better choice.
+
 ??? question "Is it possible to run more than one coordinator with a single Home Assistant instance?"
     Certainly. Run a separate Zigbee2MQTT instance for each coordinator. According to user reports, about 6-8 LAN devices have been used alongside a single Home Assistant setup. Coordinators beyond your LAN (another building, another country) can be reached over the internet or through the built-in [WireGuard VPN](./VPN.md).
 
 ??? question "Zigbee2MQTT or ZHA cannot connect to the coordinator. What should I check?"
     - **Bridge port**: UART1 listens on TCP `6638` by default, UART2 on `6639` (see the *UARTs* page).
-    - **USB mode**: while a UART is bridged to USB, its TCP port is closed. Set the UART's *Port* back to `Network` on the *UARTs* page.
+    - **USB mode or local coordinator**: while a UART is bridged to USB, or runs the local Zigbee coordinator, its TCP port is closed. Set the UART's *Port* back to `Network` on the *UARTs* page, or turn the local coordinator off on the *Zigbee* page.
     - **IP access lists**: if the *TCP serial bridge ports* service is covered by your rules, the client IP must be allowed ([Web interface & security](./web-interface.md)).
     - **Radio role**: `Z-Stack (TI)` for CC2652/CC2538-class radios, `EZSP (Silabs)` for EFR32. With `Raw (bridge only)` the bridge passes bytes, but the restart/flash buttons do not work.
     - **Busy radio**: while a flasher is connected in flash mode, or while a radio probe is running, additional clients are refused - wait and retry.
@@ -55,7 +58,9 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     - Installs are refused while another update is running, while the radio is in flash mode, or when memory is low: the updater needs at least 32 KB of free heap (largest block >= 18 KB). Disable the BT proxy or other services and retry.
     - A release without assets for your device is listed as *no firmware for this device*.
 
-    As a fallback, *Tools -> ESP32 update: local file* accepts an app `.bin` or a web-UI (littlefs) image, and the *Debug* page can boot the previous firmware slot again. See [Tools & updates](./tools.md).
+    - Installs are also refused when the device has no loader (for example a board flashed by USB with the app only); the app installs a loader from the release by itself after about 45 s of network uptime.
+
+    As a fallback, *Tools -> ESP32 update: local file -> Upload via loader* restarts into the loader, whose page takes an app `.bin` or a web files `-fs.bin`. There is only one app slot: if a new build keeps crashing, the loader reinstalls the last good release by itself. See [Tools & updates](./tools.md#loader-and-recovery).
 
 ??? question "How do I factory reset the device - or recover a lost web password?"
     Two ways to erase all settings:

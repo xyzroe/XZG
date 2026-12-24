@@ -177,6 +177,7 @@ nav:
       - Web interface: web-interface.md
       - Network: network.md
       - Serial & Zigbee: serial-zigbee.md
+      - Zigbee coordinator: zigbee.md
       - MQTT & Home Assistant: mqtt.md
       - VPN: VPN.md
       - Tools & updates: tools.md

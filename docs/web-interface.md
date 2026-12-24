@@ -9,16 +9,17 @@ The sidebar contains:
 | Item | Tabs on the page |
 |------|------------------|
 | Status | – (dashboard) |
+| Zigbee | – (local Zigbee coordinator: Devices, Map, Groups, Settings tabs inside the page) |
 | UARTs | UARTs, MT |
 | Network | Network, VPN |
 | Integrations (MQTT) | MQTT, BT proxy |
 | Settings (General) | General, Hardware |
-| Tools | Tools, Logs, Debug |
+| Tools | System, Logs, Debug |
 | About | – |
 
 At the bottom of the sidebar you find the dark/light theme switch and the language selector. Pages of a group appear as tabs above the content.
 
-Page URLs: `/` (Status), `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/mt`, `/bt`, `/debug`.
+Page URLs: `/` (Status), `/zigbee`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/mt`, `/bt`, `/debug`.
 
 !!! note
     The sidebar "Logout" item is normally hidden. To sign out use the **Logout** link on the General page or open `/logout`.
@@ -31,9 +32,10 @@ The top bar shows a clock and a row of icons. An icon is shown only when its fea
 
 - Ethernet, Wi-Fi, Access point
 - MQTT, VPN (WireGuard), BT proxy
-- UART 1 / UART 2 bridge (clients, ↑ tx / ↓ rx in kB)
+- Zigbee coordinator (state, radio type, channel / PAN, devices, open joining)
+- UART 1 / UART 2 bridge (clients, ↑ tx / ↓ rx in kB); hidden for a UART that runs the local coordinator
 - Remote logs
-- Update available / Updating
+- Update available / Updating / Web files outdated
 - System warning – temperature ≥ 70 °C or heap usage ≥ 90 %
 
 ![Top bar with clock and status icons](assets/images/wiki/status-bar-icons.png){ data-title="Top bar with clock and status icons" }
@@ -55,8 +57,9 @@ Cards appear only for enabled features. An enabled link that is down is drawn da
 | Access point | AP active | SSID, Channel, Security, Clients, IPv4 |
 | VPN | WireGuard enabled | Local IP address, Endpoint address |
 | MQTT | broker configured | MQTT broker, Connected for, Messages sent / received |
-| UART 1 / UART 2 | that UART enabled | USB (when bridged), Role (Z-Stack / EZSP / RAW / LoRa), Chip model, Firmware, IEEE address, RTT (ms), Socket (clients), Connection time, TX / RX (KB) |
+| UART 1 / UART 2 | that UART enabled | USB (when bridged), Role (Z-Stack / EZSP / ZBOSS / RAW / LoRa), Chip model, Firmware, IEEE address, RTT (ms), Socket (clients), Connection time, TX / RX (KB) |
 | Bluetooth | BLE on | API clients, Connections used (x/y), Advert rate (/s) |
+| Zigbee · UART n / Zigbee · TCP | local coordinator on (it replaces the UART card of its line) | State, Adapter, Coordinator address (TCP), Channel / PAN, Devices, Permit join, RX / TX (KB) |
 | System | always | see below |
 
 ![Dashboard, System card expanded](assets/images/wiki/dashboard-system-card-expanded.png){ data-title="Dashboard, System card expanded" }

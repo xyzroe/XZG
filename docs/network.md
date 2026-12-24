@@ -41,7 +41,7 @@ The **Ethernet** status card shows Status, Speed (10 or 100 Mbps), DHCP, IPv4, S
 ![Network page, Ethernet settings card](assets/images/wiki/network-ethernet-card.png){ data-title="Network page, Ethernet settings card" }
 
 !!! note
-    The PHY type (LAN8720, IP101, RTL8201, DP83848, KSZ80xx, TLK110 or generic 802.3), its pins, PHY address and RMII clock mode come from the **board configuration**, not from the Network page. The Ethernet is the internal ESP32 MAC (RMII); SPI Ethernet chips are not supported by this code.
+    The PHY type (LAN8720, IP101, RTL8201, DP83848, KSZ80xx, TLK110 or generic 802.3 on the internal EMAC of the ESP32; W5500 over SPI on the ESP32-S3), its pins, PHY address and RMII clock mode come from the **board configuration**, not from the Network page. The Ethernet is the internal ESP32 MAC (RMII); SPI Ethernet chips are not supported by this code.
 
 ## Wi-Fi
 
@@ -108,9 +108,11 @@ Ethernet and Wi-Fi are configured independently. To use a static address, switch
 |---|---|---|
 | NTP server 1 | Network, **NTP** card | pool.ntp.org |
 | NTP server 2 | Network, **NTP** card | time.google.com |
+| Get NTP server from DHCP (auto) | Network, **NTP** card | on |
 | Timezone | General | Europe/Berlin |
 
-- Empty server fields fall back to the defaults; NTP servers offered by DHCP are ignored. Max 50 characters per server.
+- **Get NTP server from DHCP (auto)** (switch on the NTP card, default **on**): an NTP server offered in the DHCP lease is used first; servers 1 and 2 stay as fallbacks. Switch it off to use only your own servers.
+- Empty server fields fall back to the defaults. Max 50 characters per server.
 - Time is re-synchronised whenever Ethernet or Wi-Fi gets an IP. A POSIX TZ string is accepted; an unknown zone name falls back to UTC.
 - Changing the time zone applies immediately without a restart.
 - There is no battery-backed clock: after a reboot the time is invalid until SNTP succeeds. Features that need time (for example night mode for the LEDs) work only after that; WireGuard waits for the sync.

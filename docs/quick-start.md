@@ -4,7 +4,7 @@ From a flashed device to a working Zigbee gateway.
 
 ## 1. Flash
 
-Flash the firmware over USB; see [Install](./install.md) (a full image is still pending the first release). A device that already runs this firmware is updated over the air instead (step 6); a device with the old Arduino-based XZG firmware can be migrated over the air with the [migration bridge](./migration.md).
+Flash the firmware over USB; see [Install](./install.md) (write the `-full.bin` of your board variant at 0x0). A device that already runs this firmware is updated over the air instead (step 6); a device with the old Arduino-based XZG firmware can be migrated over the air with the [migration bridge](./migration.md).
 
 ## 2. First boot
 
@@ -52,13 +52,16 @@ Set the radio role and UART in [Serial bridge and Zigbee radio](./serial-zigbee.
 
 For MQTT and Home Assistant discovery of the gateway itself see [MQTT](./mqtt.md).
 
+No Zigbee2MQTT or ZHA? The gateway can run the Zigbee network itself: open the **Zigbee** page, choose the UART and radio type in its *Settings* tab, then pair devices with **Permit join**. See [Zigbee coordinator](./zigbee.md).
+
 ![UART settings](assets/images/wiki/uarts-page.png){ data-title="UART settings" }
 
 
 ## 6. Update
 
-- **Web OTA:** upload `XZG_esp-idf.bin` (app) or `littlefs.bin` (web UI) in Tools. The device restarts. Do not send two uploads back to back.
-- **GitHub check:** manual from the web UI, MQTT or API; automatic checking is off by default.
+- **From GitHub:** *Tools -> Firmware update -> Check / Install*. The device restarts into the loader, which downloads, checks and installs the release of your board variant, then starts it.
+- **Local file:** *Tools -> ESP32 update: local file -> Upload via loader*. The device restarts into the loader; upload the app `xzg-<variant>-<tag>.bin` or the web files `-fs.bin` on its page.
+- The check runs manually from the web UI, MQTT or API; automatic checking is off by default.
 
 ![Firmware update on the Tools page](assets/images/wiki/tools-firmware-update-card.png){ data-title="Firmware update on the Tools page" }
 

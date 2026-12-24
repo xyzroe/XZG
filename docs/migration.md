@@ -1,58 +1,60 @@
 # Migrating from the old Arduino-based XZG firmware
 
-This page is for devices that run the old Arduino-based XZG firmware and are moved to this ESP-IDF firmware.
+This page is for devices that run the old Arduino-based XZG firmware (or an early ESP-IDF build with two app slots) and are moved to the current XZG firmware.
 
 !!! note
-    The over-the-air **migration bridge** described here comes from the firmware repository's pull request #8. At the time of writing it is not yet part of a release, so the download location and some details will be added at release.
+    The release asset of the bridge is `xzg-bridge-esp32-<tag>.bin`, published next to the firmware files of a release. A run against the real GitHub release server has not been tested on hardware yet (the tests used a release server in the LAN).
 
 ## What the bridge is
 
-The migration bridge is a small, separate firmware (project `xzg_bridge`). It is not part of the normal firmware build, and the new firmware contains no migration code. You upload the bridge to the old device like an ordinary firmware update. The bridge then does all the work:
+The old firmware cannot be updated over the air to this firmware: the app format and the partition table differ. The **migration bridge** is a small, separate firmware for ESP32. You upload it to the old device like an ordinary firmware update. It then:
 
-1. Checks the device (chip, 4 MB flash, old partition layout). If the check fails it reports "precheck failed: nothing written" and the old firmware stays.
+1. Checks the device: chip, flash size and the installed partition table. An unknown table is refused, the old firmware starts again.
 2. Reads the old settings and writes them in the format of the new firmware.
-3. Connects to the network, downloads the release manifest and the new firmware from GitHub, and verifies size and SHA-256.
-4. Shows a 30 s countdown that you can cancel.
-5. Writes the new partition table, bootloader and firmware, then restarts into the new firmware.
+3. Connects to the network, downloads the release manifest and checks all files of the release (sizes, SHA-256) without writing them.
+4. Shows a **30 s countdown** that you can cancel.
+5. Installs the permanent [loader](tools.md#loader-and-recovery) and the certificates, prepares the `persist` partition, then writes the new bootloader and partition table.
+6. Restarts into the loader, which downloads and installs the app and the web interface files of the same release.
 
 Because the bridge replaces the partition table and the bootloader itself, **no USB flash is needed** for supported devices.
 
 ## Supported and tested devices
 
-The bridge supports only ESP32 boards with 4 MB flash and the partition layout of the old Arduino-based XZG firmware. Boards with other flash sizes or layouts are refused by the precheck. Hardware tests (ESP32-D0WD-V3, 4 MB, Ethernet LAN8720):
-
-| Board | Old firmware version | Result |
+| Old firmware / table | Flash | How |
 |---|---|---|
-| Olizig | 20240914 | Migrated |
-| Olizig | 20261115 | Migrated |
-| UZG-01 | 20240914 | Migrated |
-| UZG-01 | 20261115 | Migrated |
+| Old Arduino XZG (releases 20240914, 20241001, 20261115) | 4 MB | bridge, tested on hardware |
+| Old Arduino XZG | 8 / 16 MB | bridge, **only simulated** |
+| Early ESP-IDF builds with two app slots (ESP32) | 4 / 8 / 16 MB | bridge; the 16 MB path is tested on hardware. Settings stay as they are, nothing is imported |
+| Early ESP-IDF build with one app slot (`4mb_zb`) or ESP32-S3 | any | no bridge (the bridge is ESP32 only): USB flash, see [Install](install.md) |
 
-Not tested: other old versions, other boards, Wi-Fi-only boards, flash sizes other than 4 MB, ESP32-Solo, secure boot / flash encryption, and the legacy auto-install option. A run against a real GitHub release had not been done in these tests (a local test server was used).
+The new layout is chosen for the real flash size of the chip. Hardware tests of the Arduino path: Olizig and UZG-01 with the old releases 20240914 and 20261115 (ESP32, 4 MB, Ethernet).
+
+Not tested: other old versions and boards, Wi-Fi-only boards, ESP32-Solo, secure boot / flash encryption (refused).
 
 ## Prerequisites
 
-- A device running the old XZG firmware on the supported layout (see above), reachable in its old web interface.
+- A device running the old firmware on a supported layout (see above), reachable in its old web interface.
 - The device must reach the internet over HTTPS (github.com and its download CDN). Ethernet is the tested path.
-- Time is set automatically (SNTP); TLS needs it. NTP servers from the old settings are used, otherwise `pool.ntp.org`.
+- Time is set automatically (SNTP); TLS needs it.
 - **Stable power.** Do not power off after the countdown ends.
 - Note down what is not carried over (see below), especially the hostname and your Home Assistant / MQTT entities.
+- Zigbee devices paired to an **old XZG_esp-idf build** with the local coordinator: the new `persist` partition starts blank, so they must be paired again. Remove them from the network first.
 
 ## Procedure
 
-1. Get the bridge `.bin`. *Download location: details will be added at release.*
-2. In the **old** web interface use the normal firmware update and upload the bridge `.bin`. The device restarts into the bridge.
-3. Open `http://<device IP>/` (same IP as before). The page "XZG migration bridge" shows State, Network, Download progress, Message, Firmware, Plan and the imported settings (secrets are masked as `***`). It refreshes every 2 s.
-![Bridge status page during the check, with State, Network, Plan and imported settings](assets/images/wiki/migration-bridge-status.png){ data-title="Bridge status page during the check, with State, Network, Plan and imported settings" }
-4. The bridge checks the download (the manifest and the firmware file are probed without writing to flash). On failure it retries 3 times, 30 s apart.
-5. A **30 s countdown** starts: "Point of no return in N s - cancel now to keep the old firmware". Press **Cancel** to boot back to the old firmware with nothing changed.
-![Bridge status page during the countdown with the Cancel button](assets/images/wiki/migration-bridge-countdown.png){ data-title="Bridge status page during the countdown with the Cancel button" }
-6. After the countdown it is the **point of no return**: "do not power off". The firmware is downloaded and written, the old settings are erased from NVS, and the device restarts. The final step can take up to about 1 minute.
-7. The device restarts several times. When the new firmware answers on the old IP, open its web interface and follow "After the migration".
+1. Download `xzg-bridge-esp32-<tag>.bin` from the release.
+2. In the **old** web interface use the normal firmware update and upload the bridge `.bin`. The device restarts into the bridge, on the same address.
+   From the command line (early ESP-IDF builds take the raw file as the request body):
+   `curl -H "Content-Type: application/octet-stream" -H "Expect:" --data-binary @xzg-bridge-esp32-<tag>.bin http://<device-ip>/update`
+3. Open `http://<device IP>/` (reload the page of the old firmware if needed). The bridge page shows the steps, the check of the files, the facts of the plan (chip, flash size, table found, new layout) and a log. Check that the layout fits the chip (for example `flash 16 MB, layout 16 MB`).
+4. A **30 s countdown** follows, with *Cancel, keep the old firmware*. Cancel restarts the old firmware with nothing changed.
+5. After the countdown the migration runs by itself. The page can stay open: it follows the loader and ends with *Migration done* and a button that opens the new firmware.
+
+![Bridge page: countdown, loader download, loader at work, done](assets/images/wiki/migration-bridge-status.png){ data-title="Bridge page: countdown, loader download, loader at work, done" }
 
 If the device has no IP within 60 s, the bridge opens an open access point `XZG-BRIDGE-XXXX` (192.168.4.1). Connect to it to see the bridge page.
 
-During the bridge phase the device may look dead (no old web interface). *How the LEDs behave during migration: details will be added at release.*
+During the bridge phase the old web interface is gone; the bridge page is the only interface.
 
 ## Duration
 
@@ -93,21 +95,19 @@ The import runs once. If you cancel in the countdown, nothing is written and the
 
 | Situation | Result |
 |---|---|
-| Network, manifest or download failure, wrong checksum, bad image before staging | Retries 3 times, then reports FAILED. The old firmware boots, nothing changed. |
+| Unknown table, unknown bootloader, full NVS, network or download failure before the countdown ends | Nothing is written. The old firmware starts again. |
 | You press Cancel in the countdown | Old firmware boots, nothing changed. |
-| Failure after the point of no return | The old firmware is gone. The device stays on the bridge page; a restart retries without countdown. |
-| Power loss during download or the early steps | The bridge starts again and continues. |
-| Power loss in a few very short moments of the final write (well under one second) | The device may not boot; it then needs a USB flash. See [Install](install.md). |
-| New firmware crashes in its first ~30 s | The bridge tries the main firmware again (up to 2 times). |
-| Crashes twice | Recovery page "main firmware failed to start twice; recovery mode" with buttons to download and reinstall the main firmware (about 40 s) or try again. |
+| Reset, crash or power cut after the countdown | The old firmware is gone, but every step is repeated from the flash content: the bridge continues by itself, or its page shows *Try again*. Failed downloads are repeated with a fresh manifest. |
+| Power cut in the final write of bootloader and partition table (measured 0.2-0.6 s) | The device may not boot; it then needs a USB flash. See [Install](install.md). |
+| Power cut while the loader installs the app | The loader repeats the install. |
 
-A USB flash without erasing NVS keeps the imported settings. **Going back to the old firmware after a completed migration is not possible with the bridge**, because the old firmware and its settings are erased.
+USB recovery: flash the `-full.bin` of the release at 0x0 (erases the settings), or each file of `flash.json` at its offset (keeps the imported settings). **Going back to the old firmware after a completed migration is not possible with the bridge.**
 
 ## Limits
 
-- Only the supported partition layout, 4 MB flash, ESP32 (not Solo), no secure boot / flash encryption.
-- Only the combinations in the table above were hardware-tested.
-- The unavoidable power-loss window described above exists.
+- ESP32 only (not Solo), no secure boot / flash encryption.
+- Only the combinations in the table above were tested on hardware.
+- The short power-loss window described above exists.
 - Needs working internet access from the device.
 
 ## Old and new firmware compared
@@ -152,7 +152,6 @@ Compared with the old firmware:
 - Radio firmware flashing from a URL or file inside the firmware (use XZG-MT at `/mt`).
 - Husarnet (dropped).
 - Ethernet-to-Wi-Fi failover at runtime and the Wi-Fi TX power setting.
-- SPI Ethernet (W5500).
 - Spinel / CPC / Z-Wave probes.
 - mDNS serial services (`_zigstar_gw`).
 - Importing old backup files (*Restore* accepts only backups created by this firmware). Old *settings* are imported by the migration bridge instead.
@@ -162,4 +161,4 @@ Compared with the old firmware:
 
 ## New in this firmware
 
-Access control and firewall, WireGuard, netlog sinks, BT proxy, crash dump and firmware slots, backup/restore, captive portal and the MT bridge. See [Features](features.md).
+Local Zigbee coordinator with device pages and OTA for end devices, the loader with recovery, access control and firewall, WireGuard, netlog sinks, BT proxy, crash dump, backup/restore, captive portal and the MT bridge. See [Features](features.md).

@@ -17,40 +17,63 @@ description: Web Installer for XZG Firmware
 
 # XZG - Web Flasher
 
-!!! warning "Pending the first release"
-    The web installer below needs **one full flash image** (bootloader, partition table and app merged, written at offset 0x0). The current release assets do not contain such an image, and no web-installer manifest is published yet. Until that changes, the **INSTALL** button cannot flash this firmware. Use the manual methods further down.
+!!! warning "Web installer not ready yet"
+    The **INSTALL** button below needs an ESP Web Tools manifest, which is not published yet. The release does contain a merged full image per board variant (`-full.bin`), so a USB flash works with esptool, see below.
 
 ## What a release contains
 
-A GitHub release of this firmware has only these assets:
+Firmware files are built per **variant** = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, `esp32s3-16mb`, and `esp32s3-8mb-octal`, `esp32s3-16mb-octal` for modules with octal PSRAM. For a variant `<v>` and a release tag `<tag>`:
 
 | Asset | Use |
 |---|---|
-| `XZG_esp-idf.bin` | Application image (OTA update) |
-| `littlefs.bin` | Web UI image (OTA update) |
-| `manifest.json` | Release information for the built-in update check |
+| `xzg-<v>-<tag>.bin` | Application (goes to `app0`) |
+| `xzg-<v>-<tag>-fs.bin` | Web interface files (LittleFS, goes to `littlefs`) |
+| `xzg-<v>-<tag>-boot.bin` | Bootloader |
+| `xzg-<v>-<tag>-ptable.bin` | Partition table |
+| `xzg-<v>-<tag>-full.bin` | Everything merged, written at 0x0: **clean install**, erases settings and Zigbee data |
+| `xzg-loader-<chip>-<tag>.bin` | The [loader](tools.md#loader-and-recovery) (one per chip, for every flash size) |
+| `xzg-certs-<tag>.bin` | TLS root certificates used for downloads |
+| `xzg-bridge-esp32-<tag>.bin` | [Migration bridge](migration.md) for the old firmware |
+| `manifest.json` | Release information for the built-in update (schema 2) |
+| `flash.json` | Offset of every file, for a USB flash that keeps the settings |
 
-There is **no** bootloader, partition table or merged `full.bin` in a release. Those are needed to flash a blank or foreign ESP32 over USB.
+!!! note "Not tested on hardware yet"
+    `esp32-8mb`, `esp32s3-4mb` (app image), `esp32s3-16mb` and both `-octal` variants are built and checked, but have not run on a real board with the current partition table.
 
-## Flashing a blank device over USB
+## Partition layout
 
-Full flash offsets (4 MB flash, `dio`, 40 MHz):
+The same three tables are used on ESP32 and ESP32-S3, one per flash size. The partition table is at 0x8000, the bootloader at 0x1000 (ESP32) or 0x0 (ESP32-S3).
 
-| Offset | File |
-|---|---|
-| 0x1000 | `bootloader.bin` |
-| 0x8000 | `partition-table.bin` |
-| 0xE000 | `ota_data_initial.bin` |
-| 0x10000 | `XZG_esp-idf.bin` |
-| 0x330000 | `littlefs.bin` |
+| Partition | Purpose | 4 MB | 8 MB | 16 MB |
+|---|---|---|---|---|
+| `nvs` | Settings, Zigbee network parameters, update state | 0x9000, 20 KB | same | same |
+| `otadata` | Which app starts | 0xE000, 8 KB | same | same |
+| `app0` | The only app slot | 0x10000, 2176 KB | 0x10000, 4224 KB | 0x10000, 9856 KB |
+| `loader` | Permanent small firmware that installs updates | 0x230000, 768 KB | 0x430000 | 0x9B0000 |
+| `persist` | Zigbee data (devices, groups) and OTA files for Zigbee devices; never touched by an update | 0x2F0000, 256 KB | 0x4F0000, 2 MB | 0xA70000, 4 MB |
+| `littlefs` | Web interface files only | 0x330000, 704 KB | 0x6F0000, 960 KB | 0xE70000, 1472 KB |
+| `coredump` | Crash dumps | 0x3E0000 | 0x7E0000 | 0xFE0000 |
+| `certs` | TLS root certificates | 0x3FC000, 16 KB | 0x7FC000 | 0xFFC000 |
 
-The first three files come from a build of the firmware (`idf.py build`; flash with `idf.py flash` or esptool `write-flash`). Boards without USB auto-reset (for example ZigStar LAN): hold the boot button and run esptool with `--before no-reset`.
+The variant name follows the **installed** table, not the chip: a 16 MB chip with the 8 MB table is `*-8mb`.
 
-To start clean (the board is detected again), erase the flash first. With non-empty settings the saved board is reused.
+## Flashing a device over USB
+
+**Clean install** (blank or foreign device, or a full reset): write `xzg-<v>-<tag>-full.bin` at offset 0x0. This erases the settings (NVS) and the Zigbee data:
+
+```
+esptool --chip esp32 write-flash 0x0 xzg-esp32-4mb-<tag>-full.bin
+```
+
+Use `--chip esp32s3` for ESP32-S3 boards. Boards without USB auto-reset (for example ZigStar LAN): hold the boot button and run esptool with `--before no-reset`.
+
+**Keep the settings and Zigbee data:** write each file listed for your variant in `flash.json` at its offset (bootloader, partition table, app, loader, web files, certs) and leave `nvs`, `otadata` and `persist` alone. This works only when the device already has the same partition table.
+
+After the flash the bootloader starts the loader, which checks the app and the web files and starts the app. On the first start the board is detected again when the settings are empty.
 
 ## Already running XZG?
 
-Use OTA instead: see [Update](./quick-start.md#update). Moving from the old Arduino-based XZG firmware works over the air with the migration bridge on supported devices (ESP32, 4 MB flash, old partition layout) and imports the settings; a USB flash is only the fallback for unsupported layouts or recovery. See [Migration](./migration.md).
+Use OTA instead: see [Update](./quick-start.md#6-update). Moving from the old Arduino-based XZG firmware works over the air with the migration bridge on supported devices (ESP32, see the table on the migration page) and imports the settings; a USB flash is only the fallback for unsupported layouts or recovery. See [Migration](./migration.md).
 
 ## Web installer (ESP Web Tools)
 

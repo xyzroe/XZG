@@ -88,13 +88,14 @@ The `root` object groups its keys by area:
 
 | Group | Keys |
 |---|---|
-| Hardware | hwRev, espModel, espCores, espFreq, espFlashSize, espPsram, espFlashType |
+| Hardware | hwRev, espModel, espCores, espFreq, espFlashSize, espFlashType, espPsram, espPsramHeapSize/Used, espPsramType, espPsramPkg |
 | Ethernet | ethEnbl, ethMac, ethConn, ethSpd, ethDhcp, ethIp, ethMask, ethGate, ethDns1, ethDns2, ethIPv6 |
 | Access point | apState, apName, apChan, apCli, apAuth, apAddr |
 | Wi-Fi | wifiEnbl, wifiMac, wifiConn, wifiMode, wifiDhcp, wifiSsid, wifiRssi, wifiIp, wifiMask, wifiGate, wifiDns1, wifiIPv6 |
-| System | uptime, deviceTemp, espCpu, localTime, espHeapSize/Used, espFsSize/Used, espNvsSize/Used, ledPwrOn, ledModeOn, nightActive, flashMode |
+| System | uptime, deviceTemp, espCpu, localTime, espHeapSize/Used, espFsSize/Used, persistSize/Used, persistState (`ok`, `missing`, `corrupt`), espNvsSize/Used, ledPwrOn, ledModeOn, nightActive, flashMode |
 | UARTs | u1/u2: cln, time, tx, rx, rstLvl, bslLvl, pinBusy; connectedSocket, connectedSocketStatus, workMode |
-| Versions | VERSION, deviceId, idfVersion, gccVersion |
+| Versions | VERSION, ldrVersion (loader), deviceId, idfVersion, gccVersion |
+| Zigbee coordinator | zbOn, zbState, zbAdapter, zbLine (`uart1`, `uart2`, `tcp`), zbHost, zbCh, zbPan, zbDev, zbJoin, zbTx, zbRx |
 | MQTT | mqConnect, mqBroker, mqConnectTime, mqPublished, mqReceived |
 | WireGuard | wgEn, wgInit, wgConnect, wgDeviceAddr, wgRemoteAddr |
 | BT / logging | bleOn, bleCln, logOn, logBad |
@@ -117,7 +118,7 @@ The `root` object groups its keys by area:
 | 16 | Apply board profile | `&board=<name>` |
 | 17 | Hardware re-detect | — |
 | 18 | UART baud rate | `&uart=1|2&baud=1200..2000000` |
-| 19 | UART role | `&uart=1|2&role=0|1|2` |
+| 19 | UART role | `&uart=1|2&role=0..3` (0 Raw, 1 Z-Stack, 2 EZSP, 3 ZBOSS) |
 | 20 | UART control pin | `&uart=1|2&pin=rst|bsl&level=0|1` (runtime only, not saved) |
 | 21 | Check for firmware update | optional `&tag=<tag>` |
 | 22 | Install available update | `409` + reason when refused |
@@ -130,18 +131,19 @@ Saves one settings-page form. The body is `application/x-www-form-urlencoded` wi
 |---|---|---|
 | 1 | General | accAuth, accUser, accPass (4–32 chars), accListEn, accAllow, accDeny, accSvc*; changing deviceId restarts the device |
 | 2 | Network | restarts the device |
-| 3 | UARTs | uart1/2TcpPort 1–65535 (not 80, 443, 8765), uartNRole, uartNBaud, uartNUsb |
+| 3 | UARTs | uart1/2TcpPort 1–65535 (not 80, 443, 8765), uartNBaud, uartNMode (0 network, 1 USB, 2 local Zigbee coordinator) |
 | 7 | MQTT | — |
 | 8 | VPN | — |
 | 9 | Hardware | pin values are validated |
 | 10 | Logs | network log settings, applied without restart |
 | 12 | BT | restarts the device |
+| 13 | Zigbee | local coordinator settings (zbMode, zbAdapter, zbPort, zbUrl, zbBaud, zbChannel, zbLibUrl, zbMaxDev, network parameters); `ok` or `restart`; `400` with `badRequest` / `uartBusy` |
 
 The response is `ok`, or `restart` when the device reboots (about 1 s later). Invalid values or access errors return `400` with a text message. Any other `pageId` (4, 5, 6, 11, unknown) returns `501 Saving this page is not implemented`.
 
 ## File manager (/fs/*)
 
-All file-manager endpoints require authentication. Paths must be absolute and inside `/fs_data`, without `..` or `//`.
+All file-manager endpoints require authentication. Paths must be absolute and inside `/fs_data` or `/persist`, without `..` or `//`. `/persist` (Zigbee data) is read-only: writes return `403 persist is read-only`.
 
 | Method and path | Query | Response |
 |---|---|---|
@@ -153,7 +155,62 @@ All file-manager endpoints require authentication. Paths must be absolute and in
 
 ## Firmware update (POST /update)
 
-Uploads a raw binary image. A first byte of `0xE9` marks an application OTA image; the string `littlefs` at offset 8 marks a filesystem image; anything else → `500 Unknown image`. The response is `OK` and the device restarts; while an update is running the endpoint returns `409`.
+Takes only a **web files (LittleFS) image** (`-fs.bin`; the string `littlefs` at offset 8). The response is `OK` and the device restarts. An **application** image is refused with `409`: the app cannot overwrite itself, the loader installs it (see below). Only one update runs at a time.
+
+## Loader handoff (POST /app/boot)
+
+`POST /app/boot?label=loader` with the header `X-Confirm: loader` restarts the device into the loader for a manual upload:
+
+```sh
+curl -X POST -H 'X-Confirm: loader' 'http://<device-ip>/app/boot?label=loader'
+```
+
+It answers `{"ok":true,"tok":"<32 hex>"}`. Without the header, or with an `Origin` that is not this device, the answer is `403` and nothing happens (behind a reverse proxy the proxy has to pass `Host` on). The loader then serves its own API on the same address; every POST there needs the header `X-Ldr-Token: <tok>`:
+
+| Loader request | Effect |
+|---|---|
+| `GET /status` | JSON state of the loader (version, variant, progress, error, last good build) |
+| `POST /upload` | Body = app `.bin` |
+| `POST /upload?t=fs` | Body = web files `-fs.bin` |
+| `POST /retry` | The pending command again, else the last good release |
+| `POST /last`, `POST /latest` | Install the last good release / the newest release (app + web files) |
+| `POST /boot` | Start the app, even without web files |
+| `POST /wifi` | `{"wifiSsid","wifiPass"}`, saves and restarts |
+
+The token is dropped by a power cycle.
+
+## Zigbee coordinator (/api/zigbee/*)
+
+The local coordinator (see [Zigbee coordinator](zigbee.md)) has its own REST endpoints, used by the Zigbee page. Main ones:
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/zigbee/status` | GET | State, adapter, IEEE, channel, PAN, permit join, devices |
+| `/api/zigbee/permit_join` | POST | `{"time":180}` (0 = stop) |
+| `/api/zigbee/devices` | GET | All devices |
+| `/api/zigbee/device?ieee=…` | GET | One device with endpoints, exposes, state, options |
+| `/api/zigbee/device/set` | POST | `{"ieee":"…","ep":1,"values":{"status":"on"}}` |
+| `/api/zigbee/device/rename`, `/remove`, `/reinterview` | POST | `{"ieee":"…",…}` (`remove` with `"force":true` = forget without leave) |
+| `/api/zigbee/groups` | GET / POST | Groups and their members |
+| `/api/zigbee/map` | GET / POST | Network map; POST starts a scan |
+| `/api/zigbee/network` | GET | Saved network parameters (`?key=1` with the key) |
+| `/api/zigbee/settings` | GET | Settings; saving goes through `POST /saveParams` with `pageId=13` |
+
+Until the coordinator has started, all endpoints except `status` and `settings` answer `503`.
+
+### Zigbee device OTA
+
+Firmware update of a Zigbee end device or router (`/api/zbota/*`). `ieee` = 16 hex digits. One file at a time, stored in `/persist/zbota`.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/zbota/status?ieee=…` | GET | State of the device and of the stored file (version, match, progress, speed) |
+| `/api/zbota/query?ieee=…` | POST | Ask the device for its current version |
+| `/api/zbota/upload?ieee=…&off=N&total=N` | POST | Upload the file in parts (body = bytes at offset `off`); `409` wrong offset, `413` not enough space in `persist`, `423` an OTA is running |
+| `/api/zbota/start?ieee=…[&force=1]` | POST | Start the update; `412` + reason when the file does not match the device (`force=1` overrides) |
+| `/api/zbota/cancel?ieee=…` | POST | Stop the running update |
+| `/api/zbota/tune?block=8..64&period=0..5000` | POST | Block size (bytes) and minimum pause between blocks (ms); both optional |
+| `/api/zbota/keep`, `/api/zbota/delete` | POST | Keep the file after the update, or delete it |
 
 ## Other endpoints
 
@@ -163,10 +220,10 @@ Uploads a raw binary image. A first byte of `0xE9` marks an application OTA imag
 | `/log-stream` | GET | SSE stream of the network logs |
 | `/backup` | GET | Download a settings backup |
 | `/restore` | POST | Restore a settings backup |
-| `/partinfo` | GET | Partition table info |
+| `/partinfo` | GET | Partition table: `app` (app0), `loader` (with `proto`), `parts` (label, type, subtype, offset, size) |
 | `/coredump.bin` | GET | Download the core dump |
 | `/coredump/erase` | POST | Erase the core dump |
-| `/app/boot` | POST | Switch the boot partition |
+| `/app/boot` | POST | Restart into the loader (see above) |
 | `/generate_204`, `/hotspot-detect.html`, … | GET | Captive-portal probes, `302` to the portal |
 | `/mdns`, `/gl`, `/mt/*` | GET | XZG-MT proxy (port 80 → 8765) |
 | `/connect` | GET (WebSocket) | WebSocket bridge |
@@ -189,14 +246,14 @@ curl -u admin:PASSWORD "http://<device-ip>/api?action=8&cmd=18&uart=1&baud=11520
 curl -u admin:PASSWORD "http://<device-ip>/api?action=8&cmd=20&uart=1&pin=bsl&level=1"
 
 # Save a settings page (urlencoded, pageId required):
-curl -u admin:PASSWORD -d "pageId=3&uart1Baud=115200&uart1Role=1" http://<device-ip>/saveParams
+curl -u admin:PASSWORD -d "pageId=3&uart1Baud=115200&uart1Mode=0" http://<device-ip>/saveParams
 
 # File manager:
 curl -u admin:PASSWORD "http://<device-ip>/fs/list?path=/fs_data/html"
 curl -u admin:PASSWORD --data-binary @x.bin "http://<device-ip>/fs/put?path=/fs_data/x.bin"
 
-# Web OTA upload (app or littlefs image), device reboots:
-curl -u admin:PASSWORD --data-binary @firmware.bin http://XZG-XXXX.local/update
+# Web files upload (-fs.bin), device reboots:
+curl -u admin:PASSWORD --data-binary @xzg-esp32-4mb-<tag>-fs.bin http://XZG-XXXX.local/update
 ```
 
 `/fs/put` and `/update` need a `Content-Length` header (curl sends it automatically); the `saveParams` body must stay under 4096 bytes.
@@ -214,6 +271,6 @@ curl -u admin:PASSWORD --data-binary @firmware.bin http://XZG-XXXX.local/update
 | `action=7` WIFICONNECTSTAT | Not available in this firmware |
 | `action=9` GET_LOG | Not available in this firmware |
 | `action=10` DEL_FILE | Use `POST /fs/del` |
-| `action=11` FLASH_ZB | Use `POST /update` and cmd 21/22 |
+| `action=11` FLASH_ZB | Use cmd 21/22 or the loader |
 | cmds 7–12, 14 (ZB_FLASH, CLEAR_LOG, ESP_UPD_URL, ZB_CHK_FW, ZB_CHK_HW, ZB_LED_TOG, ZB_ERASE_NVRAM) | Not available in this firmware; update check/install is now cmd 21/22 |
 | params refreshLogs, zbFwVer, zbHwVer, espVer, wifiEnable, coordMode, all, vars, update_root | Not available in this firmware; use the current param set above |
