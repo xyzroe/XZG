@@ -1,5 +1,6 @@
 {
     "l": {
+        "zb": "Zigbee",
         "st": "Status",
         "ge": "General",
         "ne": "Network",
@@ -13,11 +14,495 @@
         "hw": "Hardware",
         "lg": "Logs",
         "mt": "MT",
-        "bl": "BLE proxy",
+        "bl": "BT proxy",
         "in": "Integrations",
         "sy": "Settings"
     },
     "p": {
+        "zb": {
+            "t": "Zigbee network",
+            "st": {
+                "state": "State",
+                "adapter": "Adapter",
+                "ieee": "Coordinator IEEE",
+                "net": "Channel / PAN",
+                "extPan": "Extended PAN",
+                "lib": "Library",
+                "cached": "{{n}} descriptions cached",
+                "devs": "Devices",
+                "fs": {
+                    "full": "The file system is full: device records and groups are not saved, new devices are lost after a restart. Delete files that are not needed.",
+                    "noCache": "The file system is almost full: device descriptions are not stored and are downloaded again after every restart."
+                },
+                "libBad": "Description library not available: {{u}} ({{e}}). New devices work without a description.",
+                "libNoAnswer": "no answer",
+                "libUseDef": "Use the default library",
+                "libOff": "off (generic devices only)",
+                "s": {
+                    "up": "running",
+                    "starting": "starting",
+                    "down": "stopped",
+                    "error": "error"
+                },
+                "ch": "ch {{c}} · PAN {{p}}",
+                "tr": "Transport",
+                "trb": "RX / TX",
+                "trc": "Connections",
+                "trcn": "{{n}}",
+                "tren": "errors: {{n}}"
+            },
+            "pj": {
+                "n": "Permit join",
+                "btn": "Permit join",
+                "stop": "Stop",
+                "left": "Joining open for {{n}} s",
+                "closed": "Joining closed"
+            },
+            "dev": {
+                "t": "Devices",
+                "name": "Name",
+                "model": "Model",
+                "type": "Type",
+                "lqi": "LQI",
+                "seen": "Last seen",
+                "state": "State",
+                "empty": "No devices yet. Permit join, then pair the device.",
+                "router": "router",
+                "end": "end device",
+                "coord": "coordinator",
+                "mains": "mains",
+                "dc": "DC source",
+                "battery": "battery",
+                "pwrMains": "Mains powered",
+                "pwrBattery": "Battery {{n}}%",
+                "inactive": "inactive",
+                "now": "just now",
+                "never": "never",
+                "ago": "{{t}} ago",
+                "lib": {
+                    "ok": "library",
+                    "generic": "generic",
+                    "nomem": "not enough memory",
+                    "missing": "no description",
+                    "pending": "loading",
+                    "none": "no description"
+                },
+                "iv": {
+                    "new": "new, interview pending",
+                    "nodeDesc": "interview: node descriptor",
+                    "activeEp": "interview: endpoints",
+                    "simpleDesc": "interview: endpoint descriptors",
+                    "basic": "interview: basic clusters",
+                    "library": "interview: device library",
+                    "bindReport": "interview: bindings",
+                    "done": "interviewed",
+                    "failed": "interview failed"
+                },
+                "rename": "Rename",
+                "reinterview": "Interview again",
+                "remove": "Remove",
+                "renameQ": "New name for \"{{n}}\":",
+                "renameT": "1-47 characters",
+                "reinterviewQ": "Interview \"{{n}}\" again? Its properties are re-read from the device.",
+                "reinterviewing": "\"{{n}}\": interview started",
+                "removeQ": "Remove \"{{n}}\"? The device is told to leave the network.",
+                "forceQ": "\"{{n}}\" does not answer. Forget it anyway?",
+                "avail": "Availability",
+                "coordName": "Coordinator",
+                "unknown": "unknown"
+            },
+            "det": {
+                "ieee": "IEEE",
+                "nwk": "Network address",
+                "ep": "Endpoints",
+                "lib": "Description",
+                "exp": "Property",
+                "acc": "Type / access",
+                "val": "Value",
+                "noExp": "No properties known for this device"
+            },
+            "ev": {
+                "joined": "\"{{n}}\" joined",
+                "interviewFinished": "\"{{n}}\" interviewed",
+                "left": "\"{{n}}\" left",
+                "libraryMissing": "No description for \"{{n}}\", generic mode",
+                "limitReached": "Device limit reached, \"{{n}}\" was rejected"
+            },
+            "net": {
+                "now": "Current network",
+                "new": "New network",
+                "hint": "Used when the radio has no network yet. Empty = generated. A network that the radio already holds is always kept, unless you overwrite it.",
+                "pan": "PAN ID",
+                "ext": "Extended PAN ID",
+                "key": "Network key",
+                "auto": "Generated automatically",
+                "show": "Show",
+                "hide": "Hide",
+                "copy": "Copy",
+                "copied": "Copied",
+                "keyNo": "not provided by the radio",
+                "over": "Overwrite the network in the radio",
+                "overQ": "The network in the radio will be deleted and a new one formed on channel {{ch}}. ALL paired devices are lost and have to be paired again. Continue?",
+                "bad": {
+                    "zbPanId": "1 to 4 hex digits, 0001 to FFFD",
+                    "zbExtPanId": "16 hex digits, not all 0 or all F",
+                    "zbNetKey": "32 hex digits, not all 0 or all F"
+                }
+            },
+            "cf": {
+                "t": "Settings",
+                "mode": "Local coordinator",
+                "modeT": "On: XZG runs its own Zigbee network. Off: serial bridge to an external coordinator",
+                "ad": {
+                    "zstack": "TI Z-Stack (CC2652 and similar)"
+                },
+                "adapter": "Radio type",
+                "uart": "Connection",
+                "tcp": "Remote, TCP bridge",
+                "u1": "UART 1",
+                "u2": "UART 2",
+                "url": "Coordinator address",
+                "baud": "Baud rate",
+                "channel": "Channel",
+                "autoB": "Auto (by radio type)",
+                "auto": "Auto (11)",
+                "libUrl": "Description library URL",
+                "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
+                "maxDev": "Device limit",
+                "save": "Save",
+                "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"
+            },
+            "err": {
+                "disabled": "The local coordinator is off. Turn it on in the settings below.",
+                "unsupported": "This firmware does not provide the Zigbee coordinator API.",
+                "notReady": "Zigbee settings are not available yet.",
+                "unreachable": "Coordinator status is not available.",
+                "failed": "Request failed",
+                "busy": "The coordinator is busy",
+                "notFound": "Device not found",
+                "badRequest": "Invalid request",
+                "notSupported": "Not supported by the coordinator yet",
+                "timeout": "No answer from the device",
+                "tooLarge": "Request too large",
+                "noMem": "Out of memory",
+                "badPanId": "PAN ID: 1 to 4 hex digits, 0001 to FFFD",
+                "badExtPanId": "Extended PAN ID: 16 hex digits, not all 0 or all F",
+                "badNetKey": "Network key: 32 hex digits, not all 0 or all F",
+                "uartBusy": "That UART cannot run the coordinator: it has no pins, is the USB bridge or its role is Raw (Hardware / UART pages)"
+            },
+            "tab": {
+                "devices": "Devices",
+                "map": "Map",
+                "settings": "Settings",
+                "groups": "Groups"
+            },
+            "f": {
+                "search": "Search name, IEEE, model…"
+            },
+            "av": {
+                "online": "online",
+                "offline": "offline"
+            },
+            "d": {
+                "tab": {
+                    "data": "Data",
+                    "attrs": "Attributes",
+                    "binds": "Binds",
+                    "reporting": "Reporting",
+                    "endpoints": "Clusters / Endpoints",
+                    "actions": "Actions",
+                    "diag": "Diagnostics",
+                    "options": "Options",
+                    "groups": "Groups"
+                },
+                "optHint": "User options of this device (JSON, homed options.json semantics: they win over the description). Examples: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Removing a key deletes it.",
+                "optSave": "Save options",
+                "optDesc": "Description options (read-only)",
+                "optUser": "Device options",
+                "optBad": "Invalid JSON object",
+                "optOk": "Saved",
+                "interview": "Interview",
+                "lib": "Description",
+                "power": "Power source",
+                "options": "Options",
+                "in": "In clusters",
+                "out": "Out clusters",
+                "manufCode": "Manufacturer code",
+                "readAt": "Read from the device:",
+                "notRead": "not read yet",
+                "read": "Read from device",
+                "cluster": "Cluster",
+                "target": "Target",
+                "group": "Group",
+                "bind": "Bind",
+                "libBinds": "Bindings from the description",
+                "attr": "Attribute",
+                "typeSt": "Type / status",
+                "change": "Change",
+                "apply": "Apply",
+                "forceRemove": "Force remove",
+                "actHint": "Remove = the device is told to leave. Force remove = only forget it here (for devices that do not answer).",
+                "ast": {
+                    "ok": "ok",
+                    "okH": "Read from the device",
+                    "unsupported": "not supported",
+                    "unsupportedH": "The device answered UNSUPPORTED_ATTRIBUTE (0x86): it does not have this attribute",
+                    "error": "read error",
+                    "errorH": "The device answered with an error status",
+                    "timeout": "no answer",
+                    "timeoutH": "Request sent, no answer within 10 s (sleeping/offline device?)",
+                    "pending": "reading…",
+                    "pendingH": "Request sent, waiting for the answer",
+                    "notRead": "not read",
+                    "notReadH": "Not requested yet"
+                },
+                "reread": "re-read",
+                "readAll": "Read all",
+                "astCol": "Status",
+                "astHint": "Attributes are read after the interview and on request. \"not supported\" = the device itself said it has no such attribute; \"no answer\" = no reply (battery devices answer only while awake)."
+            },
+            "map": {
+                "scan": "Scan network",
+                "scanning": "Scanning neighbor tables…",
+                "rr": "Router ↔ router",
+                "re": "Router ↔ end device",
+                "co": "Coordinator",
+                "bind": "Bindings",
+                "lqi": "LQI colour/width",
+                "labels": "Labels",
+                "hint": "Drag nodes to arrange. Data: Mgmt_Lqi_req neighbor tables of the coordinator and routers.",
+                "info": "{{n}} nodes, {{l}} links, scanned {{t}}"
+            },
+            "g": {
+                "create": "Create group",
+                "del": "Delete group",
+                "delQ": "Delete group {{n}}? The members are asked to leave it.",
+                "add": "Add",
+                "none": "No groups",
+                "noMembers": "No members",
+                "forceQ": "The device did not answer. Remove it from the group anyway?"
+            },
+            "ui": {
+                "sum": "{{n}} devices",
+                "sumOff": "{{n}} offline",
+                "coordBtn": "Coordinator details",
+                "empty": "No devices yet",
+                "emptyT": "Open the network, then put the device into pairing mode (usually: hold its button for 5-10 s).",
+                "noMatch": "Nothing found",
+                "unknown": "Unknown device",
+                "more": "{{n}} more values",
+                "wait": "Waiting for the first report",
+                "repeater": "Extends the network range",
+                "noVal": "No values",
+                "iv": "Getting to know the device: step {{n}} of {{t}}",
+                "ivFail": "The device did not finish pairing",
+                "retry": "Try again",
+                "noAck": "\"{{n}}\" did not confirm the command",
+                "renamed": "Name saved",
+                "close": "Close",
+                "raw": "Raw values",
+                "maker": "Manufacturer",
+                "run": "Run",
+                "cfgNote": "A change is sent to the device at once.",
+                "cfgSleep": "A change is sent at once. A battery device may take it only when it wakes up.",
+                "pics": "Device pictures from zigbee2mqtt.io (loaded by this browser, needs internet)",
+                "sort": {
+                    "t": "Sort",
+                    "name": "By name",
+                    "kind": "By kind",
+                    "seen": "Last seen first",
+                    "lqi": "Weak signal first"
+                },
+                "cat": {
+                    "all": "All",
+                    "light": "Lights",
+                    "power": "Switches",
+                    "cover": "Covers",
+                    "climate": "Climate",
+                    "sensor": "Sensors",
+                    "remote": "Remotes",
+                    "other": "Other",
+                    "offline": "Offline",
+                    "battery": "Low battery"
+                },
+                "tab": {
+                    "state": "State",
+                    "config": "Settings",
+                    "device": "Device",
+                    "adv": "Advanced",
+                    "coord": "Coordinator",
+                    "raw": "Diagnostics"
+                },
+                "c": {
+                    "open": "Open",
+                    "close": "Close",
+                    "stop": "Stop",
+                    "warmer": "Warmer",
+                    "cooler": "Cooler",
+                    "running": "Heating or cooling now"
+                },
+                "v": {
+                    "on": "On",
+                    "off": "Off",
+                    "yes": "Yes",
+                    "no": "No",
+                    "open": "Open",
+                    "closed": "Closed",
+                    "motion": "Motion",
+                    "clear": "Clear",
+                    "leak": "Leak!",
+                    "dry": "Dry",
+                    "detected": "Detected",
+                    "alarm": "Alarm!",
+                    "heat": "Heat",
+                    "cool": "Cool",
+                    "auto": "Auto",
+                    "fan": "Fan",
+                    "previous": "As before",
+                    "toggle": "Toggle",
+                    "singleClick": "Single click",
+                    "doubleClick": "Double click",
+                    "tripleClick": "Triple click",
+                    "hold": "Hold",
+                    "release": "Release",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "high": "High"
+                },
+                "u": {
+                    "s": "s",
+                    "min": "min",
+                    "h": "h",
+                    "d": "d"
+                }
+            },
+            "k": {
+                "switch": "Switch",
+                "light": "Light",
+                "cover": "Cover",
+                "lock": "Lock",
+                "status": "Switch",
+                "level": "Brightness",
+                "color": "Colour",
+                "colorTemperature": "White temperature",
+                "position": "Position",
+                "temperature": "Temperature",
+                "floorTemperature": "Floor temperature",
+                "targetTemperature": "Target temperature",
+                "systemMode": "Mode",
+                "operationMode": "Operation mode",
+                "fanMode": "Fan mode",
+                "humidity": "Humidity",
+                "moisture": "Moisture",
+                "pressure": "Pressure",
+                "illuminance": "Illuminance",
+                "co2": "CO₂",
+                "voc": "VOC",
+                "pm25": "PM2.5",
+                "pm10": "PM10",
+                "formaldehyde": "Formaldehyde",
+                "power": "Power",
+                "energy": "Energy",
+                "voltage": "Voltage",
+                "current": "Current",
+                "battery": "Battery",
+                "batteryLow": "Battery low",
+                "contact": "Contact",
+                "occupancy": "Presence",
+                "motion": "Motion",
+                "vibration": "Vibration",
+                "waterLeak": "Water",
+                "smoke": "Smoke",
+                "gas": "Gas",
+                "carbonMonoxide": "Carbon monoxide",
+                "tamper": "Tamper",
+                "alarm": "Alarm",
+                "sos": "SOS",
+                "action": "Last action",
+                "powerOnStatus": "State after power loss",
+                "childLock": "Child lock",
+                "indicatorMode": "Indicator",
+                "switchType": "Switch type",
+                "switchMode": "Switch mode",
+                "statusMemory": "Remember state",
+                "temperatureOffset": "Temperature correction",
+                "humidityOffset": "Humidity correction",
+                "sensitivity": "Sensitivity",
+                "windowDetection": "Open window detection",
+                "windowOpen": "Window",
+                "awayTemperature": "Away temperature",
+                "ecoTemperature": "Eco temperature",
+                "comfortTemperature": "Comfort temperature",
+                "temperatureLow": "Minimum temperature",
+                "temperatureHigh": "Maximum temperature",
+                "hysteresis": "Hysteresis",
+                "calibration": "Calibration",
+                "reverse": "Reverse direction"
+            },
+            "ota": {
+                "h": "Firmware (OTA)",
+                "tune": "Transfer settings",
+                "block": "Block size, bytes",
+                "period": "Pause between blocks, ms",
+                "speed": "{{bps}} B/s, ETA {{eta}}",
+                "cur": "Current version",
+                "manuf": "Manufacturer code",
+                "type": "Image type",
+                "unknown": "unknown (device has not answered yet)",
+                "query": "Query device",
+                "file": "Update file (.ota, .zigbee, .bin)",
+                "uploading": "Uploading…",
+                "size": "Size",
+                "stack": "Stack",
+                "str": "Header string",
+                "fver": "File version",
+                "match": "The file matches the device.",
+                "mismatch": "This file does not match the device ({{why}}). Flashing it may brick the device; you take full responsibility.",
+                "understand": "I understand",
+                "start": "Start update",
+                "cancel": "Cancel",
+                "del": "Delete file",
+                "keep": "Keep file",
+                "done": "Update finished: {{from}} → {{to}}",
+                "keepAsk": "Keep the file for other devices?",
+                "kept": "File kept.",
+                "deleted": "File deleted.",
+                "failed": "Update failed: {{zcl}}",
+                "busy": "Another OTA is running.",
+                "state": {
+                    "idle": "Idle",
+                    "querying": "Querying the device…",
+                    "wait_query": "Waiting for the device to ask for an image…",
+                    "transfer": "Transferring",
+                    "verify": "Verifying",
+                    "done": "Done",
+                    "failed": "Failed",
+                    "cancelled": "Cancelled"
+                },
+                "why": {
+                    "manuf": "manufacturer code",
+                    "type": "image type",
+                    "dst": "destination",
+                    "hw": "hardware version",
+                    "same_ver": "same version",
+                    "bad_header": "bad header"
+                },
+                "zcl": {
+                    "x95": "aborted (0x95)",
+                    "x96": "invalid image (0x96)",
+                    "x98": "no image available (0x98)",
+                    "x7e": "not authorized (0x7E)"
+                },
+                "err": {
+                    "409": "Wrong offset",
+                    "413": "No space for the file",
+                    "423": "An OTA is running",
+                    "412": "File does not match; confirm to force",
+                    "404": "No file"
+                },
+                "ring": "Firmware update in progress"
+            }
+        },
         "st": {
             "dic": {
                 "tt": "Device",
@@ -30,6 +515,10 @@
                 "psr": "PSRAM",
                 "mb": "Mb",
                 "ehs": "Heap",
+                "phs": "PSRAM heap",
+                "hall": "Total heap",
+                "hmin": "min free",
+                "hblk": "largest block",
                 "kb": "KiB",
                 "efti": "internal",
                 "efte": "external",
@@ -41,10 +530,14 @@
                 "et1": "1W Temperature",
                 "idf": "ESP-IDF version",
                 "gcc": "GCC version",
-                "cpu": "CPU load"
+                "cpu": "CPU load",
+                "nops": "no PSRAM",
+                "psrc": "{{c}} MB chip, {{u}} MB usable"
             },
             "te": "Ethernet",
-            "tw": "WiFi",
+            "tw": "Wi-Fi",
+            "tea": "Ethernet status",
+            "tap": "Access point status",
             "mq": {
                 "since": "Connected for",
                 "traffic": "Messages sent / received"
@@ -69,6 +562,7 @@
             },
             "c": {
                 "fv": "Firmware",
+                "lv": "Loader",
                 "hv": "Hardware"
             },
             "zr": {
@@ -79,9 +573,13 @@
             "fu": {
                 "a": "Update available: {{v}}",
                 "fs": "Web interface files are outdated"
+            },
+            "dash": {
+                "nodata": "No data yet"
             }
         },
         "ge": {
+            "mtb": "XZG-MT bridge API (port 8765)",
             "host": {
                 "n": "Device ID",
                 "ph": "Access device over network using this name.local",
@@ -93,10 +591,13 @@
                 "dis": "Full disable",
                 "pwr": "Power LED",
                 "mode": "Work mode LED",
-                "night": "Night mode"
+                "night": "Night mode",
+                "idp": "Identify power LED",
+                "idm": "Identify work mode LED"
             },
             "ntp": {
                 "desc": "NTP",
+                "dhcp": "Get NTP server from DHCP (auto)",
                 "zone": "Timezone",
                 "server": {
                     "n": "NTP server",
@@ -217,7 +718,9 @@
                 "tt": "💡 Enable this for Home Assistant MQTT discovery feature"
             },
             "hap": {
-                "n": "Discovery prefix"
+                "n": "Discovery prefix",
+                "ph": "homeassistant",
+                "tt": "MQTT discovery topic prefix; default: homeassistant"
             },
             "user": {
                 "ph": "Username",
@@ -240,7 +743,9 @@
                 "n": "Enable Auto Custom"
             },
             "hp": {
-                "n": "HOMEd topic prefix"
+                "n": "HOMEd topic prefix",
+                "ph": "homed",
+                "tt": "HOMEd topic prefix; default: homed"
             }
         },
         "vp": {
@@ -272,7 +777,7 @@
             "fr": "Factory reset",
             "lt": "LEDs toggle",
             "ls": "starting...",
-            "lb": "blinking...",
+            "lb": "Upload via loader",
             "pwr": "Power",
             "mode": "Mode",
             "czc": "Check Zigbee connect",
@@ -307,21 +812,7 @@
             "cdq": "Delete the saved crash dump?",
             "cdi": "Download coredump.bin first and attach it to the issue. Decode with: idf.py coredump-info -c coredump.bin",
             "cdf": "Crash dump request failed",
-            "ap": "Firmware slots",
-            "apr": "running",
-            "apb": "next boot",
-            "ape": "empty",
-            "apg": "Boot from this",
-            "apq": "Boot from slot {{l}} and restart the device?",
-            "apf": "Slot switch failed",
-            "apv": "Version",
-            "apd": "Built",
-            "ap_valid": "valid",
-            "ap_new": "new",
-            "ap_pending": "pending verify",
-            "ap_invalid": "invalid",
-            "ap_aborted": "aborted",
-            "ap_undefined": "no state",
+            "ap": "Partitions",
             "fu": {
                 "h": "Firmware update",
                 "cur": "Installed version",
@@ -332,7 +823,7 @@
                 "bi": "Install",
                 "rn": "Release notes",
                 "fsw": "Web interface files are outdated; they will be updated on the next start.",
-                "conf": "Install version {{v}}? The device will download it and restart.",
+                "conf": "Install version {{v}}? The device restarts into the loader, which downloads and starts it.",
                 "rbt": "Device is restarting…",
                 "uptd": "Up to date",
                 "avail": "Update available",
@@ -344,13 +835,28 @@
                     "downloading_fw": "Downloading firmware…",
                     "downloading_fs": "Downloading web interface…",
                     "rebooting": "Restarting…",
-                    "error": "Error"
+                    "error": "Error",
+                    "downloading_loader": "Downloading loader…"
                 },
                 "rel": "Releases and versions…",
                 "pre": "pre-release",
                 "nofw": "no firmware for this device",
-                "norel": "No releases found"
-            }
+                "norel": "No releases found",
+                "var": "Board variant"
+            },
+            "pn": "Partition",
+            "pt": "Type/sub",
+            "po": "Offset",
+            "ps": "Size",
+            "pu": "Used / version",
+            "pcor": "persist storage corrupt: Zigbee data not saved",
+            "pst_corrupt": "corrupt",
+            "pst_missing": "missing",
+            "ldr": "Loader",
+            "lh": "The app takes no firmware files. The device restarts into the loader, whose page uploads the image.",
+            "lq": "Restart the device into the loader to upload firmware?",
+            "lw": "Restarting into the loader…",
+            "lf": "Failed"
         },
         "lo": {
             "pt": "Login - XZG",
@@ -461,6 +967,10 @@
             "clear": "Clear"
         },
         "uart": {
+            "baud": "Baud rate",
+            "usb": "Port",
+            "usb0": "Network",
+            "usb1": "USB",
             "u1": "UART 1",
             "u2": "UART 2",
             "tcp": {
@@ -472,7 +982,7 @@
             "traffic": "Traffic",
             "rc": {
                 "role": "Role",
-                "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP",
+                "rtt": "What the firmware expects on this UART: Raw = plain bridge (no firmware traffic), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Local Zigbee needs a role other than Raw",
                 "raw": "Raw (bridge only)",
                 "zs": "Z-Stack (TI)",
                 "ez": "EZSP (Silabs)",
@@ -512,6 +1022,7 @@
             "misc": "Buttons, LEDs, sensors",
             "uart": "UART pins",
             "plr": "Active level",
+            "toff": "Temp offset",
             "btn": "Button",
             "ledp": "Power LED",
             "ledm": "Mode LED",
@@ -538,7 +1049,7 @@
             },
             "mc": {
                 "n": "Max connections",
-                "tt": "BLE connections 1..4"
+                "tt": "BT connections 1..4"
             },
             "mcl": {
                 "n": "Max API clients",
@@ -584,7 +1095,8 @@
             "dev": {
                 "mac": "MAC",
                 "name": "Name",
-                "age": "Age"
+                "age": "Age",
+                "none": "No devices"
             }
         }
     },
@@ -719,7 +1231,7 @@
         "ap": "Access point",
         "mqtt": "MQTT",
         "vpn": "VPN (WireGuard)",
-        "ble": "BLE proxy",
+        "ble": "BT proxy",
         "u": "UART{{n}} bridge",
         "log": "Remote logs",
         "upd": "Update available",
