@@ -19,11 +19,20 @@ assert.equal(D.flashMBFromId(0x16405e), 4); assert.equal(D.flashMBFromId(0x17406
 const K = ["esp32-4mb", "esp32-8mb", "esp32-16mb", "esp32s3-4mb", "esp32s3-8mb", "esp32s3-16mb", "esp32s3-8mb-octal", "esp32s3-16mb-octal"];
 const v = d => D.pickVariant(d, K).variant;
 assert.equal(v({ chip: "esp32", chipName: "ESP32", flashMB: 4 }), "esp32-4mb");
-assert.equal(v({ chip: "esp32s3", chipName: "ESP32-S3", flashMB: 8, psramMB: 2 }), "esp32s3-8mb");
-assert.equal(v({ chip: "esp32s3", chipName: "ESP32-S3", flashMB: 16, psramMB: 8, psramOctal: true }), "esp32s3-16mb-octal");
+assert.equal(v({ chip: "esp32s3", chipName: "ESP32-S3", flashMB: 8, psramMB: 2, psramKnown: true }), "esp32s3-8mb");
+assert.equal(v({ chip: "esp32s3", chipName: "ESP32-S3", flashMB: 16, psramMB: 8, psramOctal: true, psramKnown: true }), "esp32s3-16mb-octal");
 assert.equal(v({ chip: "esp32", chipName: "ESP32", flashMB: 32 }), "esp32-16mb");
 assert.equal(D.pickVariant({ chip: "esp32", chipName: "ESP32", flashMB: 2 }, K).ok, false);
 assert.equal(D.pickVariant({ chip: null, chipName: "ESP32-C3" }, K).ok, false);
 assert.equal(D.pickVariant({ chip: "esp32", chipName: "ESP32", flashMB: 4 }, ["esp32"]).variant, "esp32");  // legacy release
+assert.equal(v({ chip: "esp32s3", chipName: "ESP32-S3", flashMB: 8 }), null);  // PSRAM type unknown: the user must choose
+assert.equal(v({ chip: "esp32", chipName: "ESP32", flashMB: 0 }), null);  // flash size unknown: the user must choose
+assert.equal(D.checkVariant({ chip: "esp32", chipName: "ESP32", flashMB: 4 }, "esp32-8mb").level, "block");
+assert.equal(D.checkVariant({ chip: "esp32", chipName: "ESP32", flashMB: 4 }, "esp32s3-4mb").level, "block");
+assert.equal(D.checkVariant({ chip: "esp32s3", chipName: "ESP32-S3", flashMB: 8, psramKnown: true }, "esp32s3-8mb-octal").level, "block");
+assert.equal(D.checkVariant({ chip: "esp32s3", chipName: "ESP32-S3", flashMB: 16, psramKnown: true, psramOctal: true }, "esp32s3-16mb").level, "block");
+assert.equal(D.checkVariant({ chip: "esp32", chipName: "ESP32", flashMB: 16 }, "esp32-4mb").level, "warn");
+assert.deepEqual(D.esp32Pkg(7 << 9), { pkg: 7, name: "ESP32-D0WDR2-V3", psramMB: 2 });  // SONOFF Dongle Max eFuse
+assert.equal(D.md5(new TextEncoder().encode("The quick brown fox jumps over the lazy dog")), "9e107d9d372bb6826bd81d3542a419d6");
 assert.equal(D.rebase(D.RAW_INSTALLER + "x/m.json", "http://localhost:1/i"), "http://localhost:1/i/x/m.json");
 console.log("parse_test: all pass");

@@ -177,6 +177,7 @@ extra_css:
     - assets/stylesheets/custom.css
     - https://cdn.jsdelivr.net/gh/rod2ik/cdn@main/mkdocs/css/massilia-columns.css
     - assets/stylesheets/google-translate.css
+    - assets/stylesheets/installer.css
 
 nav:
   - Home: index.md
