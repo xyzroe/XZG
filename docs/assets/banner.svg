@@ -29,16 +29,16 @@
   <text x="260" y="152" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#ffffff" letter-spacing="6">XZG</text>
   <rect x="264" y="172" width="260" height="6" rx="3" fill="url(#acc)"/>
   <text x="262" y="218" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#d6e4f0">Zigbee &amp; serial gateway firmware</text>
-  <path d="M80 284 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="118" y="290" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">ESP32 / ESP32-S3</text>
-  <path d="M80 326 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="118" y="332" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">2 × UART  ⇄  TCP bridge</text>
-  <path d="M80 368 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="118" y="374" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">Local Zigbee coordinator</text>
-  <path d="M600 284 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="638" y="290" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">BLE proxy (ESPHome)</text>
-  <path d="M600 326 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="638" y="332" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">MQTT auto-discovery: Home Assistant &amp; HOMEd</text>
-  <path d="M600 368 l7 8 l15 -17" fill="none" stroke="url(#acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="638" y="374" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">C on ESP-IDF</text>
+  <g transform="translate(80 263) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></g>
+  <g transform="translate(80 305) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14M14 5l4 4-4 4M20 15H6M10 11l-4 4 4 4"/></g>
+  <g transform="translate(80 347) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/><path d="M6.3 6.3l3.8 3.8M17.7 6.3l-3.8 3.8M6.3 17.7l3.8-3.8M17.7 17.7l-3.8-3.8"/></g>
+  <g transform="translate(600 263) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></g>
+  <g transform="translate(600 305) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="19" r="1" fill="#f5b700"/><path d="M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 14 0M1.8 8.5a15 15 0 0 1 20.4 0"/></g>
+  <g transform="translate(600 347) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></g>
 </svg>
