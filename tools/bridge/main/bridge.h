@@ -10,12 +10,22 @@
 
 struct br_status {
     volatile enum br_st st;
+    volatile enum br_st at;        /* last step before st became terminal: where it stopped */
     volatile int countdown;        /* seconds left, -1 = not counting */
     volatile bool cancel;          /* POST /cancel */
     volatile bool can_retry, retry;/* the bridge waits for POST /retry */
     volatile bool legacy_ok;
     bool dry;
     char msg[200];                 /* last event / error */
+    volatile bool err;             /* msg is an error, the step is repeated */
+    char last_err[200];            /* stays when the repetition goes on */
+    struct {                       /* what check_release() found out, for the page only; valid once layout_mb != 0 */
+        const char *src;           /* old table, NULL = already the new one */
+        uint32_t slot, size, loader;
+        uint8_t flash_mb, layout_mb;
+        bool copy, files;          /* bridge is copied to app0 first; all files are on the server */
+        int diff, nvs;             /* bootloader sectors that differ, free NVS entries; -1 = not known */
+    } facts;
     char plan[200];
     char manifest_url[257];
     char version[48];

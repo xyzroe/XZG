@@ -1,15 +1,20 @@
-// Status page: GET / (auto refresh), POST /cancel, POST /retry, test builds: GET /?manifest=<url> (saved to NVS bridge/manifest_url).
+// GET /: the page (web/bridge.html, gzipped; it polls GET /status). A client that does not accept gzip (curl, test/hw/gate.py) gets the
+// same facts as plain HTML without a style: keep its texts, the scripts read them. POST /cancel, POST /retry, test builds: GET /?manifest=<url> (saved to NVS bridge/manifest_url).
 #include "bridge.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "esp_http_server.h"
 #include "esp_system.h"
+#include "esp_app_desc.h"
 #include "nvs.h"
 #include "fetch.h"
 #include "net.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+
+extern const uint8_t page_gz_start[] asm("_binary_bridge_html_gz_start");
+extern const uint8_t page_gz_end[] asm("_binary_bridge_html_gz_end");
 
 static void esc(httpd_req_t *r, const char *s)
 {
@@ -20,6 +25,48 @@ static void esc(httpd_req_t *r, const char *s)
         if (e) { strcpy(b + n, e); n += strlen(e); } else b[n++] = *s;
     }
     if (n) httpd_resp_send_chunk(r, b, n);
+}
+
+/* ,"key":"value" as JSON; the text may change while it is read, it always ends within its buffer */
+static void js_str(httpd_req_t *r, const char *key, const char *s)
+{
+    char b[256]; int n = snprintf(b, sizeof b, ",\"%s\":\"", key);
+    for (; s && *s; s++) {
+        unsigned char c = *s;
+        if (n > (int)sizeof b - 8) { httpd_resp_send_chunk(r, b, n); n = 0; }
+        if (c == '"' || c == '\\') { b[n++] = '\\'; b[n++] = c; }
+        else if (c < 0x20) n += snprintf(b + n, 8, "\\u%04x", c);
+        else b[n++] = c;
+    }
+    b[n++] = '"';
+    httpd_resp_send_chunk(r, b, n);
+}
+
+/* "bridge" tells the page that it does not talk to the loader or a firmware, which use the same address later */
+static esp_err_t h_status(httpd_req_t *r)
+{
+    char b[420], ip[48];
+    net_describe(ip, sizeof ip);
+    httpd_resp_set_type(r, "application/json");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    snprintf(b, sizeof b, "{\"bridge\":1,\"st\":%d,\"at\":%d,\"dry\":%d,\"cd\":%d,\"cdt\":%d,\"can\":%d,\"cancel\":%d,\"retry\":%d,\"legacy\":%d,\"err\":%d,"
+             "\"done\":%lu,\"total\":%lu,\"flash\":%u,\"layout\":%u,\"slot\":%lu,\"size\":%lu,\"ldr\":%lu,\"copy\":%d,\"files\":%d,\"diff\":%d,\"nvs\":%d",
+             g_br.st, g_br.at, g_br.dry, g_br.countdown, CONFIG_BRIDGE_COUNTDOWN_S, g_br.st <= BR_COUNTDOWN && g_br.legacy_ok, g_br.cancel, g_br.can_retry, g_br.legacy_ok, g_br.err,
+             (unsigned long)g_fetch_done, (unsigned long)g_fetch_total, g_br.facts.flash_mb, g_br.facts.layout_mb, (unsigned long)g_br.facts.slot,
+             (unsigned long)g_br.facts.size, (unsigned long)g_br.facts.loader, g_br.facts.copy, g_br.facts.files, g_br.facts.diff, g_br.facts.nvs);
+    httpd_resp_sendstr_chunk(r, b);
+    js_str(r, "net", ip);
+    js_str(r, "phy", net_phy());
+    js_str(r, "ver", g_br.version);
+    js_str(r, "bver", esp_app_get_description()->version);
+    js_str(r, "murl", g_br.manifest_url);
+    js_str(r, "src", g_br.facts.src);
+    js_str(r, "msg", g_br.msg);
+    js_str(r, "lerr", g_br.last_err);
+    js_str(r, "log", g_br.log);
+    js_str(r, "imported", g_br.imported);
+    httpd_resp_sendstr_chunk(r, "}");
+    return httpd_resp_send_chunk(r, NULL, 0);
 }
 
 static void reboot_task(void *a) { vTaskDelay(pdMS_TO_TICKS(1000)); esp_restart(); }
@@ -47,12 +94,17 @@ static esp_err_t h_root(httpd_req_t *r)
         xTaskCreate(reboot_task, "rb", 2048, NULL, 5, NULL);
         return ESP_OK;
     }
+    char ae[64] = "";
+    httpd_req_get_hdr_value_str(r, "Accept-Encoding", ae, sizeof ae);   /* cut off when longer: gzip comes first in every browser */
     httpd_resp_set_type(r, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");   /* loader and firmware answer at the same address later */
+    httpd_resp_set_hdr(r, "Vary", "Accept-Encoding");
+    if (strstr(ae, "gzip")) {
+        httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+        return httpd_resp_send(r, (const char *)page_gz_start, page_gz_end - page_gz_start);
+    }
     httpd_resp_sendstr_chunk(r, "<!doctype html><html><head><meta charset=utf-8><meta http-equiv=refresh content=2>"
         "<meta name=viewport content='width=device-width'><title>XZG migration bridge</title>"
-        "<style>body{font-family:sans-serif;max-width:900px;margin:1em auto;padding:0 1em}"
-        ".w{color:#fff;background:#c00;font-size:1.6em;font-weight:bold;padding:.6em;border-radius:6px}"
-        "pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;background:#eee;padding:.5em;font-size:.8em}button{font-size:1.3em;padding:.4em 1.5em}</style>"
         "</head><body><h1>XZG migration bridge</h1><div class=w>");
     httpd_resp_sendstr_chunk(r, BR_WARN_EN "<br><br>" BR_WARN_RU "</div>");
     char b[256], ip[48];
@@ -114,8 +166,10 @@ void web_start(void)
     if (httpd_start(&s, &c) != ESP_OK) { printf("bridge: httpd start failed\n"); return; }
     httpd_uri_t u1 = {.uri = "/", .method = HTTP_GET, .handler = h_root};
     httpd_uri_t u2 = {.uri = "/cancel", .method = HTTP_POST, .handler = h_cancel};
+    httpd_uri_t u4 = {.uri = "/status", .method = HTTP_GET, .handler = h_status};
     httpd_register_uri_handler(s, &u1);
     httpd_register_uri_handler(s, &u2);
     httpd_uri_t u3 = {.uri = "/retry", .method = HTTP_POST, .handler = h_retry};
     httpd_register_uri_handler(s, &u3);
+    httpd_register_uri_handler(s, &u4);
 }

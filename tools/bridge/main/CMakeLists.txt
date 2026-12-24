@@ -1,3 +1,14 @@
+# web page: web/<name>.html + web/page.css (shared look), gzipped at build time, embedded as <name>.html.gz
+function(br_page name)
+    idf_build_get_property(python PYTHON)
+    set(web "${COMPONENT_DIR}/../web")
+    set(gz "${CMAKE_CURRENT_BINARY_DIR}/${name}.html.gz")
+    add_custom_command(OUTPUT "${gz}" COMMAND ${python} "${web}/pack.py" "${web}/${name}.html" "${gz}"
+        DEPENDS "${web}/${name}.html" "${web}/page.css" "${web}/pack.py" VERBATIM)
+    add_custom_target(${name}_page DEPENDS "${gz}")
+    target_add_binary_data(${COMPONENT_LIB} "${gz}" BINARY DEPENDS ${name}_page)
+endfunction()
+
 if(CONFIG_XZG_LDR_PROFILE_LOADER)
     # LOADER: network + http(s) download + app0 / web FS writer + tiny web server + crash-loop recovery only.
     idf_component_register(SRCS "loader_main.c" "loader_web.c" "loader_install.c" "loader_manifest.c" "net.c" "http_open.c" "manifest.c"
@@ -10,15 +21,7 @@ if(CONFIG_XZG_LDR_PROFILE_LOADER)
     if(DEFINED XZG_RELEASE_BASE)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE "XZG_RELEASE_BASE=\"${XZG_RELEASE_BASE}\"")
     endif()
-    # page: web/loader.html (hand-minified source) gzipped at build time
-    idf_build_get_property(python PYTHON)
-    set(gz "${CMAKE_CURRENT_BINARY_DIR}/loader.html.gz")
-    add_custom_command(OUTPUT "${gz}"
-        COMMAND ${python} -c "import gzip,sys;open(sys.argv[2],'wb').write(gzip.compress(open(sys.argv[1],'rb').read(),9,mtime=0))"
-                "${COMPONENT_DIR}/../web/loader.html" "${gz}"
-        DEPENDS "${COMPONENT_DIR}/../web/loader.html" VERBATIM)
-    add_custom_target(loader_page DEPENDS "${gz}")
-    target_add_binary_data(${COMPONENT_LIB} "${gz}" BINARY DEPENDS loader_page)
+    br_page(loader)
     return()
 endif()
 
@@ -32,6 +35,8 @@ idf_component_register(SRCS "bridge_main.c" "bridge_core.c" "certs_fmt.c" "legac
 if(DEFINED XZG_RELEASE_BASE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE "XZG_RELEASE_BASE=\"${XZG_RELEASE_BASE}\"")
 endif()
+
+br_page(bridge)
 
 # Embedded payload, zlib-compressed at build time (inflated with the ROM tinfl, see payload.c): saves ~20 KB of image.
 idf_build_get_property(python PYTHON)

@@ -49,7 +49,7 @@ static bool payload_load(const xzg_layout_t *lay, uint8_t **tbl, uint8_t **bl, s
     return false;
 }
 
-struct br_status g_br = {.countdown = -1, .legacy_ok = true};
+struct br_status g_br = {.countdown = -1, .legacy_ok = true, .facts = {.diff = -1, .nvs = -1}};
 static struct br_sm s_sm;
 static struct br_core s_c;
 static cJSON *s_net, *s_hw;
@@ -61,6 +61,7 @@ static void msg(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(g_br.msg, sizeof g_br.msg, fmt, ap);
     va_end(ap);
+    g_br.err = false;
     printf("bridge: %s\n", g_br.msg);
     char l[sizeof g_br.msg + 16];
     size_t n = snprintf(l, sizeof l, "%lu s: %s\n", (unsigned long)(esp_log_timestamp() / 1000), g_br.msg), o = strlen(g_br.log);
@@ -71,6 +72,14 @@ static void msg(const char *fmt, ...)
         o -= k;
     }
     memcpy(g_br.log + o, l, n + 1);
+}
+
+static char s_err[160];
+static void msg_err(void)   /* the step is repeated; the page keeps the error */
+{
+    msg("%s", s_err);
+    strlcpy(g_br.last_err, s_err, sizeof g_br.last_err);
+    g_br.err = true;
 }
 
 /* ---- deadline: nobody may be near the board. Before the point of no return the old firmware is started again when the
@@ -226,7 +235,6 @@ static void warn_uart(void)
 
 static struct br_release s_r;
 static char s_app_url[LDR_URL_MAX + 1], s_fs_url[LDR_URL_MAX + 1];
-static char s_err[160];
 
 static bool file_url(const struct br_file *f, char *out, size_t n, char *err, int errlen)
 {
@@ -257,6 +265,10 @@ static bool check_release(void)
              s_c.src ? s_c.src->name : "new table", (unsigned long)(s_c.phys >> 20), s_c.lay->flash_mb, (unsigned long)s_c.slot, (unsigned long)s_c.bridge_size,
              s_c.plan.self_copy ? ", is copied to app0 first" : "", (unsigned long)s_r.loader.size, (unsigned long)s_c.lay->loader_off);
     printf("bridge: plan: %s\n", g_br.plan);
+    g_br.facts.src = s_c.src ? s_c.src->name : NULL;
+    g_br.facts.slot = s_c.slot; g_br.facts.size = s_c.bridge_size; g_br.facts.loader = s_r.loader.size;
+    g_br.facts.flash_mb = s_c.phys >> 20; g_br.facts.copy = s_c.plan.self_copy; g_br.facts.files = false;
+    g_br.facts.layout_mb = s_c.lay->flash_mb;
     uint8_t *t, *b; size_t bl;
     if (!payload_load(s_c.lay, &t, &b, &bl)) { snprintf(s_err, sizeof s_err, "embedded bootloader or table unusable"); return false; }
     uint32_t crc;
@@ -264,6 +276,7 @@ static bool check_release(void)
     free(t); free(b);
     nvs_stats_t ns = {0};
     nvs_get_stats(NULL, &ns);
+    g_br.facts.diff = diff; g_br.facts.nvs = ns.available_entries;
     msg("last step: %d bootloader sectors differ (old CRC32 %08lx); NVS: %u entries free", diff, (unsigned long)crc, (unsigned)ns.available_entries);
     if (s_c.src && s_c.src->idf && s_c.next == FP_DO_FRESH) {   /* behind the point of no return nobody could do anything about it */
         if (diff < 0 || diff > FW_BOOT_DIFF_MAX) { snprintf(s_err, sizeof s_err, "refused: unknown bootloader, %d sectors differ", diff); return false; }
@@ -275,6 +288,7 @@ static bool check_release(void)
         char u[LDR_URL_MAX + 1];
         if (!file_url(f[i], u, sizeof u, s_err, sizeof s_err) || fetch_probe(u, BR_TEST_BUILD, f[i], s_err, sizeof s_err) != ESP_OK) return false;
     }
+    g_br.facts.files = true;
     msg("release %s found, all files are there", s_r.version);
     return true;
 }
@@ -332,6 +346,7 @@ static void terminal(void)
 
 static void step(enum br_ev ev)
 {
+    g_br.at = s_sm.st;
     g_br.st = br_sm_step(&s_sm, ev);
     if (br_sm_terminal(s_sm.st)) terminal();
 }
@@ -364,6 +379,7 @@ static void finish(void)
 static void self_copy(void)
 {
     legacy_gone();
+    s_sm.st = g_br.st = g_br.at = BR_SELFCOPY;
     msg("copying the bridge to app0 (%lu B) - do not power off", (unsigned long)s_c.bridge_size);
     esp_err_t e = br_core_selfcopy(&s_c);
     if (e == ESP_OK) {
@@ -439,14 +455,14 @@ void app_main(void)
     while (s_sm.st == BR_CHECK) {
         if (g_br.cancel) step(BR_EV_CANCEL);
         bool ok = check_release();
-        if (!ok) msg("%s", s_err);
+        if (!ok) msg_err();
         else if (s_c.refused) {
             /* the same loader again only on request; another one (new release) by itself */
             if (br_core_loader_is(&s_c, &s_r.loader)) {
                 msg("the bootloader does not start the loader of release %s. Try again, or wait for a newer release", s_r.version);
                 if (!wait_retry(600)) continue;
             }
-            if ((err = br_core_retry(&s_c)) != ESP_OK) { snprintf(s_err, sizeof s_err, "flash or NVS write failed (0x%x)", err); msg("%s", s_err); ok = false; }
+            if ((err = br_core_retry(&s_c)) != ESP_OK) { snprintf(s_err, sizeof s_err, "flash or NVS write failed (0x%x)", err); msg_err(); ok = false; }
         }
         step(ok ? BR_EV_OK : BR_EV_FAIL);
         if (!ok) vTaskDelay(pdMS_TO_TICKS(30000));
@@ -474,7 +490,7 @@ void app_main(void)
     /* STAGE: from here on it tries until it works, with a fresh manifest each time */
     for (int n = 0; s_sm.st == BR_STAGE; n++) {
         bool ok = (!n || check_release()) && stage();
-        if (!ok) msg("%s", s_err);
+        if (!ok) msg_err();
         step(ok ? BR_EV_OK : BR_EV_FAIL);
         if (!ok) vTaskDelay(pdMS_TO_TICKS(n < 5 ? 10000 : 60000));
     }
