@@ -1,0 +1,255 @@
+{
+ "olizig": {
+  "_doc": "Zig-Star Olizig (ESP32, LAN8720 Ethernet, Z-Stack on UART 1)",
+  "root": {
+   "hwRev": "Olizig",
+   "espModel": "ESP32-D0WD-V3",
+   "espFlashSize": 4,
+   "espPsram": 0,
+   "espPsramHeapSize": 0,
+   "espFsSize": 704
+  },
+  "pages": {
+   "9": {
+    "boardName": "Olizig",
+    "boardVendor": "Zig-Star",
+    "boardLogo": "/img/vendors/zigstar.svg",
+    "boardCss": "/css/vendors/zigstar.css",
+    "hwStatus": 4,
+    "ethPhy": "LAN8720",
+    "ethAddr": 0,
+    "ethClk": "17_OUT",
+    "ethMdc": 23,
+    "ethMdio": 18,
+    "ethPwr": 12,
+    "ethSclk": -1,
+    "ethMosi": -1,
+    "ethMiso": -1,
+    "ethCs": -1,
+    "ethInt": -1,
+    "ethMhz": 20,
+    "mistBtn": 34,
+    "mistBtnPlr": 0,
+    "tempOffset": 0,
+    "1uartRx": 36,
+    "1uartTx": 4,
+    "1uartRst": 16,
+    "1uartBsl": 32,
+    "1uartRole": 1,
+    "hwCand": []
+   }
+  },
+  "params": {
+   "chip": {
+    "family": "ESP32",
+    "model": "ESP32-D0WD-V3",
+    "target": "esp32",
+    "emac": true,
+    "uarts": 3,
+    "gpios": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     21,
+     22,
+     23,
+     25,
+     26,
+     27,
+     32,
+     33,
+     34,
+     35,
+     36,
+     39
+    ],
+    "inputOnly": [
+     34,
+     35,
+     36,
+     39
+    ]
+   },
+   "hwState": {
+    "status": 4,
+    "board": "Olizig",
+    "vendor": "Zig-Star",
+    "logo": "/img/vendors/zigstar.svg",
+    "css": "/css/vendors/zigstar.css"
+   }
+  }
+ },
+ "leds": {
+  "_doc": "board with power + mode LED, night mode on",
+  "pages": {
+   "1": {
+    "hwLedUsbIs": true,
+    "hwLedPwrIs": true,
+    "nightMode": true,
+    "startHour": "22:00",
+    "endHour": "07:00"
+   }
+  }
+ },
+ "acl": {
+  "_doc": "example IP access lists (General page)",
+  "pages": {
+   "1": {
+    "accAllow": "192.168.1.0/24, 10.0.0.5",
+    "accDeny": "203.0.113.7"
+   }
+  }
+ },
+ "wifi": {
+  "_doc": "Wi-Fi enabled (scan results come from /api?action=3)",
+  "pages": {
+   "2": {
+    "wifiEnbl": true
+   }
+  },
+  "root": {
+   "wifiEnbl": 1,
+   "wifiConn": 2
+  }
+ },
+ "serial": {
+  "_doc": "UART 1 as a network serial bridge (no local Zigbee coordinator)",
+  "root": {
+   "zbOn": 0
+  },
+  "zigbee": "off",
+  "pages": {
+   "3": {
+    "uart1Mode": 0
+   }
+  },
+  "radioInfo": [
+   {
+    "uart": 1,
+    "role": "zstack",
+    "roleId": 1,
+    "ok": true,
+    "busy": false,
+    "canBsl": true,
+    "canReset": true,
+    "uptime": 273840000,
+    "local": false,
+    "valid": true,
+    "type": "znp",
+    "model": "CC2652P7",
+    "modelAge": 2600,
+    "ieee": "AA:BB:CC:00:00:56:43:C3",
+    "fw": "20260101",
+    "proto": "2.1",
+    "product": 1,
+    "transport": 2,
+    "stackType": 0,
+    "build": -1,
+    "board": "",
+    "mfg": "",
+    "bootloader": "",
+    "bootOnly": false,
+    "baud": 115200,
+    "rtt": 3,
+    "updated": 2600,
+    "age": 2600,
+    "fromBoot": true
+   },
+   {
+    "uart": 2,
+    "role": "raw",
+    "roleId": 0,
+    "ok": false,
+    "reason": "raw",
+    "busy": false,
+    "canBsl": false,
+    "canReset": false,
+    "uptime": 273840000
+   }
+  ]
+ },
+ "statusbar": {
+  "_doc": "header icons Ethernet, Wi-Fi, remote logs with a warning",
+  "root": {
+   "wifiEnbl": 1,
+   "wifiConn": 2,
+   "logOn": 2,
+   "logBad": 1,
+   "mqBroker": "-",
+   "bleOn": 0,
+   "zbOn": 0,
+   "wgEn": 0,
+   "u1cln": null
+  }
+ },
+ "allicons": {
+  "_doc": "every header icon active",
+  "root": {
+   "wifiEnbl": 1,
+   "wifiConn": 1,
+   "wifiSsid": "HomeNet",
+   "wifiIp": "192.168.1.51",
+   "wifiRssi": -52,
+   "wgEn": 1,
+   "wgConnect": 1,
+   "updAvail": true,
+   "updLatest": "20261231",
+   "u1cln": 1
+  }
+ },
+ "update": {
+  "_doc": "a newer release is available",
+  "root": {
+   "updAvail": true,
+   "updLatest": "20261231"
+  },
+  "params": {
+   "update": {
+    "available": true,
+    "latest": "20261231 (5d6e7f8)",
+    "tag": "20261231",
+    "checked": 1798110000
+   }
+  }
+ },
+ "coredump": {
+  "_doc": "a stored crash dump",
+  "partinfo": {
+   "coredump": {
+    "present": true,
+    "size": 65536,
+    "summary": {
+     "task": "zb_task",
+     "pc": "0x420a1b2c",
+     "exc": "LoadProhibited",
+     "ver": "20261224 (1a2b3c4)"
+    }
+   }
+  }
+ },
+ "selftest-leak": {
+  "_doc": "NOT for shots: non-synthetic values that shoot.mjs --check must reject",
+  "root": {
+   "ethIp": "172.16.5.9",
+   "ethMac": "F0:12:34:56:78:9A"
+  }
+ },
+ "zigbee-one": {
+  "_doc": "Zigbee network with only ZigUSB_C6",
+  "zigbee": "one",
+  "root": {
+   "zbDev": 1
+  }
+ }
+}
