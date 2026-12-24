@@ -74,17 +74,18 @@ if(A("ol").innerHTML0!==h)A("ol").innerHTML=A("ol").innerHTML0=h;
 var F=facts(d);if(s.lerr&&!E)F.unshift([d.err,s.lerr]);h=JSON.stringify(F);if(A("dl").k!==h){A("dl").k=h;A("dl").textContent="";F.forEach(function(x){["dt","dd"].forEach(function(g,i){var e=document.createElement(g);e.textContent=x[i];A("dl").appendChild(e)})})}A("dl").hidden=!F.length;
 var lo=A("lo"),end=lo.scrollHeight-lo.scrollTop-lo.clientHeight<20;tx("lo",s.log||"–");if(end)lo.scrollTop=lo.scrollHeight;tx("is",s.imported||d.kept)}
 function t(){var d=D[L];document.documentElement.lang=L;tx("lg",d.l);document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=d[e.dataset.t]});r()}
-function F(u,o){var a=new AbortController,i=setTimeout(function(){a.abort()},4000);o=o||{};o.signal=a.signal;o.cache="no-store";return fetch(u,o).then(function(x){return x.text().then(function(b){clearTimeout(i);return{ok:x.ok,c:x.status,b:b}})},function(e){clearTimeout(i);throw e})}
+function F(u,o,ms){var a=new AbortController,i=setTimeout(function(){a.abort()},ms||4000);o=o||{};o.signal=a.signal;o.cache="no-store";return fetch(u,o).then(function(x){return x.text().then(function(b){clearTimeout(i);return{ok:x.ok,c:x.status,b:b}})},function(e){clearTimeout(i);throw e})}
 function js(b){try{return JSON.parse(b)}catch(e){return null}}
-function g(){F("/status").then(function(x){var j=x.ok&&js(x.b);
+/* one probe per second, short timeout: switch about a second after the new firmware answers */
+function g(){var t0=Date.now();F("/status",0,900).then(function(x){var j=x.ok&&js(x.b);
 if(j&&j.bridge){if(j.copy&&j.st>=4)C=1;S=j;B=null;X=0;E="";return}
 if(j&&j.proto){B=j;X=0;E="";return}
 /* neither bridge nor loader: a firmware answers. Only the new one has a loader partition */
-return F("/partinfo").then(function(y){var q=y.ok&&js(y.b);if(!S&&!B){location.reload();return}
+return F("/partinfo",0,900).then(function(y){var q=y.ok&&js(y.b);if(!S&&!B){location.reload();return}
 /* 401: its password was imported */
 E=q&&q.loader||past()||y.c==401&&S.st==4&&!S.cancel?"new":"old";V=q&&q.fw||"";
 /* the new firmware is up: open it (the "op" button stays for a browser that blocks this) */
-if(E=="new")setTimeout(function(){location.replace("/")},3000)})}).catch(function(){if(!E&&!X)X=Date.now()}).then(function(){r();if(!E)setTimeout(g,1000)})}
+if(E=="new")location.replace("/")})}).catch(function(){if(!E&&!X)X=Date.now()}).then(function(){r();if(!E)setTimeout(g,Math.max(0,1000-(Date.now()-t0)))})}
 function post(u){Q=Date.now()+3000;r();F(u,{method:"POST",redirect:"manual"}).catch(function(){})}
 A("lg").onclick=function(){L=L=="ru"?"en":"ru";try{localStorage.l=L}catch(e){}t()};A("cn").onclick=function(){post("/cancel")};A("rt").onclick=function(){post("/retry")};A("op").onclick=function(){location.reload()};
 t();g()

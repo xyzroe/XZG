@@ -2739,7 +2739,7 @@ function getURLParameter(sParam) {
 // the app its page shell (or a login redirect). No answer = restarting.
 function xzgWho() {
   const c = new AbortController();
-  const t = setTimeout(() => c.abort(), 3000);
+  const t = setTimeout(() => c.abort(), 900); // a hanging request must not delay the next probe
   return fetch("/status", { cache: "no-store", redirect: "manual", signal: c.signal })
     .then((x) =>
       x.text().then((b) => {
@@ -2754,18 +2754,21 @@ function xzgWho() {
     .finally(() => clearTimeout(t));
 }
 // Follows a restart: polls until accept(who, wasDown) holds, then calls go(who). The old firmware keeps answering for a few
-// seconds after the restart request, so "app" should only count once the device was down (wasDown)
+// seconds after the restart request, so "app" should only count once the device was down (wasDown). One probe per second:
+// the page switches about a second after the device answers
 function xzgFollow(accept, go, onWait) {
   let down = false;
   const t0 = Date.now();
-  const step = () =>
+  const step = () => {
+    const ts = Date.now();
     xzgWho().then((w) => {
       if (w === "down") down = true;
       if (accept(w, down, Date.now() - t0)) return go(w);
       if (onWait) onWait(w);
-      setTimeout(step, 1500);
+      setTimeout(step, Math.max(0, 1000 - (Date.now() - ts)));
     });
-  setTimeout(step, 1500);
+  };
+  setTimeout(step, 300);
 }
 
 // Manual upload: the app does not take images; it restarts into the loader whose page does the upload
