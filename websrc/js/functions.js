@@ -1770,29 +1770,21 @@ function modalConstructor(type, params) {
           class: classHide,
         }),
       }).appendTo(modalBtns);
-      var waitTmr = setInterval(function () {
-        $.ajax({
-          url: "/",
-          method: "GET",
-          cache: false,
-          timeout: 2000,
-          success: function () {
-            clearInterval(waitTmr);
-            clearTimeout(timeoutTmr);
-            closeModal();
-            window.location = "/";
-          },
-          error: function (jqXHR, textStatus) {
-            if (textStatus === "timeout") {
-              console.log("timeout");
-            } else {
-              console.log("Error:", textStatus);
-            }
-          },
-        });
-      }, 3000);
+      // the old firmware answers for a moment after the request: wait until it was down (or 20 s passed), then open the page
+      // that answers now (app, loader or bridge)
+      var waitDone = false;
+      xzgFollow(
+        (w, down, ms) => waitDone || (w !== "down" && (down || ms > 20000)),
+        () => {
+          if (waitDone) return;
+          waitDone = true;
+          clearTimeout(timeoutTmr);
+          closeModal();
+          window.location = "/";
+        }
+      );
       var timeoutTmr = setTimeout(function () {
-        clearInterval(waitTmr);
+        waitDone = true;
         $(modalBtns).html("");
         $(modalBody).text(i18next.t("md.esp.rst.nrps")).css("color", "red");
         _bModalBtn("btn-warning", i18next.t("c.cl"), closeModal);
@@ -2743,16 +2735,49 @@ function getURLParameter(sParam) {
   }
 }
 
+// GET /status tells the device's current firmware apart: the loader answers JSON with "proto", the bridge JSON with "bridge",
+// the app its page shell (or a login redirect). No answer = restarting.
+function xzgWho() {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 900); // a hanging request must not delay the next probe
+  return fetch("/status", { cache: "no-store", redirect: "manual", signal: c.signal })
+    .then((x) =>
+      x.text().then((b) => {
+        let j = null;
+        try {
+          j = JSON.parse(b);
+        } catch (e) {}
+        return j && j.proto ? "loader" : j && j.bridge ? "bridge" : "app";
+      })
+    )
+    .catch(() => "down")
+    .finally(() => clearTimeout(t));
+}
+// Follows a restart: polls until accept(who, wasDown) holds, then calls go(who). The old firmware keeps answering for a few
+// seconds after the restart request, so "app" should only count once the device was down (wasDown). One probe per second:
+// the page switches about a second after the device answers
+function xzgFollow(accept, go, onWait) {
+  let down = false;
+  const t0 = Date.now();
+  const step = () => {
+    const ts = Date.now();
+    xzgWho().then((w) => {
+      if (w === "down") down = true;
+      if (accept(w, down, Date.now() - t0)) return go(w);
+      if (onWait) onWait(w);
+      setTimeout(step, Math.max(0, 1000 - (Date.now() - ts)));
+    });
+  };
+  setTimeout(step, 300);
+}
+
 // Manual upload: the app does not take images; it restarts into the loader whose page does the upload
 function ldrHandoff() {
   if (!confirm(i18next.t("p.to.lq"))) return;
   $("#ldrUpload").prop(disbl, true);
   $("#ldrState").text(i18next.t("p.to.lw"));
   $.ajax({ url: "/app/boot?label=loader", method: "POST", headers: { "X-Confirm": "loader" } })
-    .done((r) => {
-      const go = () => fetch("/status", { cache: "no-store" }).then((x) => (x.ok ? (location.href = "/#" + r.tok) : Promise.reject())).catch(() => setTimeout(go, 1500));
-      setTimeout(go, 3000);
-    })
+    .done((r) => xzgFollow((w) => w === "loader", () => location.replace("/#" + r.tok)))
     .fail((x) => {
       $("#ldrUpload").prop(disbl, false);
       $("#ldrState").text(i18next.t("p.to.lf") + ": " + (x.responseText || x.status));
@@ -3054,15 +3079,24 @@ function fwuPoll() {
   if (!$("#fwuCard").length) return; // left the page
   $.getJSON(apiParamUrl + "update")
     .done((u) => {
-      if (fwuRebooting && u.state !== "rebooting") return location.reload();
       fwuRender(u);
-      if (u.state === "rebooting") fwuRebooting = true;
+      if (u.state === "rebooting") return fwuFollow();
       fwuTimer = setTimeout(fwuPoll, ["idle", "error"].includes(u.state) ? 30000 : 1000);
     })
     .fail(() => {
-      if (fwuRebooting) $("#fwuState").text(i18next.t("p.to.fu.rbt"));
-      fwuTimer = setTimeout(fwuPoll, fwuRebooting ? 2000 : 30000);
+      fwuTimer = setTimeout(fwuPoll, 30000);
     });
+}
+// The device restarts into the loader, which installs the release and starts the app again. Show the loader page (progress,
+// errors, it returns to the app by itself); when the app is already back, open this page again (full load: login if needed)
+function fwuFollow() {
+  if (fwuRebooting) return;
+  fwuRebooting = true;
+  $("#fwuState").text(i18next.t("p.to.fu.rbt"));
+  xzgFollow(
+    (w, down) => w === "loader" || w === "bridge" || (w === "app" && down),
+    (w) => location.replace(w === "app" ? location.pathname : "/")
+  );
 }
 function fwuCmd(cmd) {
   $("#fwuCheck, #fwuInstall").prop(disbl, true);

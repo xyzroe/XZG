@@ -23,6 +23,7 @@ extern const uint8_t page_gz_end[] asm("_binary_loader_html_gz_end");
 static esp_err_t h_root(httpd_req_t *r)
 {
     httpd_resp_set_type(r, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");   /* the app answers at the same address later */
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
     return httpd_resp_send(r, (const char *)page_gz_start, page_gz_end - page_gz_start);
 }
@@ -43,6 +44,7 @@ static esp_err_t h_status(httpd_req_t *r)
              g_ldr.recovery, g_ldr.fs ? "ok" : "missing", certs_seq(), LDR_PROTO, g_ldr.tok[0] != 0,
              g_ldr.last, g_ldr.op, g_ldr.variant, g_ldr.gver, g_ldr.gsha, g_ldr.grel, g_ldr.gsame, g_ldr.crash, m);
     httpd_resp_set_type(r, "application/json");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     return httpd_resp_sendstr(r, b);
 }
 
