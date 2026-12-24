@@ -97,6 +97,32 @@ The firmware is built on **ESP-IDF** for ESP32-based Zigbee gateways and turns a
 
 ## 🎮 Supported devices
 
+| Device Name                                                 |       Button       |     ESP32 LEDs     | Remote Network / USB mode selection |      Ethernet      |
+| :---------------------------------------------------------- | :----------------: | :----------------: | :---------------------------------: | :----------------: |
+| SLS-classic | :white_check_mark: | :x: | :white_check_mark: | :x: |
+| [UZG-01](https://uzg.zig-star.com) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| SLZB-06 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| [ZigStar LAN](https://zig-star.com/projects/zigbee-gw-lan/) | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| [LilyZig](https://zig-star.com/projects/zigstar-lilyzig/) | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
+| [Olizig](https://zig-star.com/projects/zigstar-olizig/) | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
+| China-GW | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| TubesZB-eth | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| TubesZB-eth_usb | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| TubesZB-poe | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| TubesZB-poe-2022 | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| TubesZB-poe-2023 | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| CZC-1.0 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| HG POE Plus | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| WGNETZG | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| SmartAll ZgwMix | :x: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| ZG-806Z | :white_check_mark: | :white_check_mark: | :white_check_mark: | :x: |
+| ZB-GW03-V1.2 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| Sonoff Dongle-M | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| T-ETH-Lite-ESP32 | :x: | :x: | :white_check_mark: | :white_check_mark: |
+| ESP-Thread-BR-S3 | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
+
+* Some devices do not support all features
+
 The firmware ships with **21 board profiles**: 17 with a Z-Stack (TI) radio, 2 with an EZSP (Silicon Labs) radio, the ESP32-S3 based ESP-Thread-BR-S3 (ZBOSS) and the LilyGO T-ETH-Lite, from Zig-Star, SMLIGHT, TubesZB, cod.m, HamGeek, SmartAll and others (for example SLZB-06, UZG-01, CZC-1.0, ZigStar LAN, TubesZB, Sonoff Dongle-M and ZB-GW03-V1.2).
 
 The full table with Ethernet PHY, radio protocol, button, LEDs and UART select per board is on the [Hardware & LEDs](hardware.md#supported-boards) page.
