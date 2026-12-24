@@ -23,6 +23,7 @@
 #include "fwupdate_logic.h"
 #if CONFIG_XZG_ZIGBEE
 #include "zigbee_api.h"
+#include "zbota_api.h"
 #include "zigbee_glue.h"
 #include "zb_core.h"
 #endif
@@ -1714,6 +1715,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(access_register(server, &save_params_uri));
 #if CONFIG_XZG_ZIGBEE
     CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
+    CHECK(zbota_api_register(server));  // /api/zbota/* (Zigbee end-device OTA)
 #endif
     CHECK(ota_register(server));
     CHECK(mtproxy_register(server));

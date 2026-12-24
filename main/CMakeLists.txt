@@ -38,6 +38,7 @@ idf_component_register(
         bt_proxy_glue.c
         zigbee_glue.c
         zigbee_api.c
+        zbota_api.c
         utils/fs.c
         utils/common.c
         utils/json.c
