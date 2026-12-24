@@ -191,7 +191,7 @@ Models used:
   - **Claude Opus 5.5** - architecture, code review, hard debugging, planning and reports. The one called in when a crash dump makes no sense yet.
   - **Claude Sonnet 5.5** - day-to-day coding, builds, tests and orchestration of the other agents. Did most of the typing and most of the waiting for compilers.
 - **Z.ai**
-  - **GLM 5.2** - documentation and wiki drafts. Wrote a lot of words so that humans had fewer to fix.
+  - **GLM 5.4** - documentation and wiki drafts. Wrote a lot of words so that humans had fewer to fix.
 
 ## 📄 License
 
