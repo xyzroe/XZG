@@ -51,20 +51,12 @@ Full list with screenshots: **[features page](https://xzg.xyzroe.cc/features/)**
 
 ## 📸 Screenshots
 
-The web interface (synthetic demo data, 14 real Zigbee device models): the status dashboard, the Zigbee devices tab and the Zigbee settings:
+The web interface (synthetic demo data, 14 real Zigbee device models): the status dashboard, the Zigbee devices tab and the error state of the migration bridge page:
 
 <p align="center">
   <img src="docs/assets/screenshots/dashboard.png" width="32%" alt="Web interface: status dashboard">
   <img src="docs/assets/screenshots/zigbee-devices.png" width="32%" alt="Web interface: Zigbee devices">
-  <img src="docs/assets/screenshots/zigbee-settings.png" width="32%" alt="Web interface: Zigbee settings">
-</p>
-
-The migration bridge page (light, error state and dark / Russian UI):
-
-<p align="center">
-  <img src="docs/bridge/page-en.png" width="32%" alt="Migration bridge page">
   <img src="docs/bridge/page-errors.png" width="32%" alt="Migration bridge page with errors">
-  <img src="docs/bridge/page-ru-dark.png" width="32%" alt="Migration bridge page, dark theme, Russian">
 </p>
 
 More screenshots of every page of the web interface are in the [wiki](https://xzg.xyzroe.cc/web-interface/).
