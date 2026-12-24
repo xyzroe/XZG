@@ -51,7 +51,7 @@ Full list with screenshots: **[features page](https://xzg.xyzroe.cc/features/)**
 
 ## 📸 Screenshots
 
-The web interface (synthetic demo data): the status dashboard, the Zigbee devices tab and the Zigbee settings:
+The web interface (synthetic demo data, 14 real Zigbee device models): the status dashboard, the Zigbee devices tab and the Zigbee settings:
 
 <p align="center">
   <img src="docs/assets/screenshots/dashboard.png" width="32%" alt="Web interface: status dashboard">

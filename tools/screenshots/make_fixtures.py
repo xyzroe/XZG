@@ -41,7 +41,7 @@ root = {
     "mqConnect": True, "mqBroker": "192.168.1.10", "mqConnectTime": 262_000, "mqPublished": 29, "mqReceived": 0,
     "wgEn": 1, "wgInit": 1, "wgConnect": 0, "wgDeviceAddr": "10.100.0.2", "wgRemoteAddr": "vpn.example.com",
     "zbOn": 1, "zbState": "up", "zbLine": "uart1", "zbAdapter": "ZBOSS", "zbCh": 11, "zbPan": "6a1e",
-    "zbDev": 12, "zbJoin": 0, "zbRx": 48213, "zbTx": 30177,
+    "zbDev": 14, "zbJoin": 0, "zbRx": 48213, "zbTx": 30177,
     "bleOn": 1, "bleCln": 1, "logOn": 1, "logBad": 0, "hwStatus": 1,
 }
 
@@ -172,7 +172,7 @@ loglines = [
     "I (273801300) ntp: time synced from pool.ntp.org",
     "I (273801420) mqtt: connected to 192.168.1.10:1883 as XZG-1A2B",
     "I (273801480) zb: ZBOSS 20260101 on UART 1, channel 11, PAN 0x6a1e",
-    "I (273801520) zb: network up, 12 devices",
+    "I (273801520) zb: network up, 14 devices",
     "D (273802010) zb: rx 0x3f21 genOnOff report status=on lqi 168",
     "I (273803110) ble_proxy: api client 192.168.1.20 connected",
     "D (273804500) ble_proxy: adv rate 13 /s, dropped 0",
@@ -195,7 +195,8 @@ zseed["status"].update({"adapter": "zboss", "fw": "20260101", "ieee": "aabbcc000
                         "lib": {"url": "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb", "state": "ok", "cached": 34},
                         "transport": {"type": "uart", "rx": 48213, "tx": 30177, "connects": 1, "errors": 0}})
 keep = ["Kitchen plug", "Washing machine", "Living room light", "Desk lamp", "Hallway switch", "Bedroom curtain",
-        "Bathroom radiator", "Bedroom sensor", "Front door", "Stairs motion", "Cellar thermometer"]
+        "Bathroom radiator", "Bedroom sensor", "Front door", "Stairs motion", "Cellar thermometer",
+        "Garden relay", "Under the sink"]
 devs = [d for d in zseed["devices"] if d["name"] in keep]
 for i, d in enumerate(devs):
     d["ieee"] = "aabbcc%04x%06x" % (0xfffe, 0x100 + i)
@@ -229,9 +230,11 @@ zseed["groups"] = [{"id": 1, "name": "Living room", "state": {"status": "on", "l
 zone = dict(zseed, devices=[zigusb], groups=[])
 zone["status"] = dict(zseed["status"], devices=1)
 
-zbota = {"ieee": zigusb["ieee"], "state": "idle", "pct": 0, "off": 0, "total": 0, "zcl": 0, "block_size": 0,
-         "block_period_ms": 0, "bytes_per_s": 0, "eta_s": 0,
-         "dev": {"known": True, "manuf": 0x3443, "type": 0x1011, "ver": 407, "upg": 0}, "file": {"present": False}, "keep": None}
+deskl = next(d for d in devs if d["name"] == "Desk lamp")  # IKEA bulb: firmware update running (OTA progress ring + dialog)
+zbota = {"ieee": deskl["ieee"], "state": "transfer", "pct": 42, "off": 188_416, "total": 448_000, "zcl": 0, "block_size": 48,
+         "block_period_ms": 250, "bytes_per_s": 190, "eta_s": 1363,
+         "dev": {"known": True, "manuf": 0x117C, "type": 0x2101, "ver": 0x24070631, "upg": 0},
+         "file": {"present": True, "ver": 0x24070638, "size": 448_000}, "keep": None}
 
 # profiles: overlays (deep merge) picked per shot with ?mock=<a,b> / the xzgmock cookie
 profiles = {
