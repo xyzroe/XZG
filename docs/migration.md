@@ -3,7 +3,7 @@
 This page is for devices that run the old Arduino-based XZG firmware (or an early ESP-IDF build with two app slots) and are moved to the current XZG firmware.
 
 !!! note
-    The release asset of the bridge is `xzg-bridge-esp32-<tag>.bin`, published next to the firmware files of a release. A run against the real GitHub release server has not been tested on hardware yet (the tests used a release server in the LAN).
+    The release asset of the bridge is `xzg-bridge-esp32-<tag>.bin`, published next to the firmware files of a release. Devices on the old firmware are offered the bridge as a normal update. The migration from a real GitHub release has been tested on one ESP32 4 MB board.
 
 ## What the bridge is
 
