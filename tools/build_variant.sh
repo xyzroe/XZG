@@ -19,7 +19,7 @@ mkdir -p "$B"   # per-build copy of the pinned dependencies.lock: the component 
 T_YL=$(mktemp)   # npm (v7+) rewrites the tracked tools/web/yarn.lock on install: restored afterwards
 STAMP=fs_data/.web_stamp
 if [ -z "$XZG_SKIP_WEB" ] && { [ ! -f "$STAMP" ] || [ -n "$(find websrc tools/web/gulpfile.js tools/web/package.json -newer "$STAMP" -not -path '*/node_modules/*' -print -quit)" ]; }; then
-    (cd tools/web && cp yarn.lock "$T_YL" && { [ -d node_modules/gulp ] || { npm install --no-audit --no-fund --no-package-lock; }; } && npx gulp xzg; cp "$T_YL" yarn.lock)
+    (cd tools/web && cp yarn.lock "$T_YL" && { [ -d node_modules/gulp ] || { npm install --no-audit --no-fund --no-package-lock; }; } && npx gulp xzg; cp "$T_YL" yarn.lock; git checkout -q -- yarn.lock 2>/dev/null || true)
     mkdir -p fs_data && touch "$STAMP"
 fi
 [ $# -gt 0 ] || set -- build
