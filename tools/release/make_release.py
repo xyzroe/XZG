@@ -21,6 +21,8 @@ VARIANTS = ["esp32-4mb", "esp32-8mb", "esp32-16mb", "esp32s3-4mb", "esp32s3-8mb"
             "esp32s3-8mb-octal", "esp32s3-16mb-octal"]
 BOOT_OFF = {"esp32": 0x1000, "esp32s3": 0x0}
 TABLE_OFF = 0x8000
+LEGACY_SLOT = 0x140000  # legacy Arduino XZG app0/app1 size (tools/bridge/partitions_legacyA.csv)
+BRIDGE_GATE = 0x100000  # tools/bridge/size_gate.cmake
 
 
 def git(*args, root):
@@ -70,6 +72,20 @@ def app_version(path, name):
     if head[0] != 0xE9:
         die(name + ": image magic is not 0xE9")
     return head[VER_OFF:VER_OFF + 32].split(b"\0")[0].decode()
+
+
+def check_legacy_image(path):
+    """The legacy updater (Arduino Update + esp_ota_set_boot_partition) accepts only a plain ESP32 app image."""
+    d = open(path, "rb").read(24)
+    n = os.path.getsize(path)
+    if len(d) < 24 or d[0] != 0xE9:
+        die("legacy alias: %s magic is not 0xE9" % path)
+    if d[12] | d[13] << 8:
+        die("legacy alias: %s chip id %d is not ESP32 (0)" % (path, d[12] | d[13] << 8))
+    if d[23] != 1:
+        die("legacy alias: %s has no appended SHA-256 (hash_appended=%d)" % (path, d[23]))
+    if n > BRIDGE_GATE or n > LEGACY_SLOT:
+        die("legacy alias: %s is %d bytes, limit 0x%X (gate) / 0x%X (legacy slot)" % (path, n, BRIDGE_GATE, LEGACY_SLOT))
 
 
 def merge(path, flash_size, items):
@@ -178,6 +194,8 @@ def main():
     ap.add_argument("--certs-seq", type=int, default=1)
     ap.add_argument("--allow-no-loader", action="store_true", help="a chip without loader build gets no full.bin (until the S3 loader exists)")
     ap.add_argument("--fsrev", default=os.path.join(root, "fs_data", "fsrev.txt"))
+    ap.add_argument("--legacy-alias", choices=["auto", "on", "off"], default="auto",
+                    help="XZG_<tag>.ota.bin = copy of the esp32 bridge for legacy devices (auto: on for YYYYMMDD tags, never for nightly)")
     ap.add_argument("--partial", action="store_true", help="allow fewer than the 8 app variants (local tests)")
     a = ap.parse_args()
     if not a.builds:
@@ -223,8 +241,22 @@ def main():
         if not os.path.isfile(src):
             die("bridge: missing " + src)
         bridges[c] = asset(src, "xzg-bridge-%s-%s.bin" % (c, tag), a.out)
+    alias = a.legacy_alias == "on" or (a.legacy_alias == "auto" and tag != "nightly")
+    if alias and tag == "nightly":
+        die("nightly never gets the legacy alias (legacy compareVersions cannot handle it)")
+    if alias:
+        if "esp32" not in bridges:
+            die("legacy alias needs --bridge esp32=...")
+        name = "XZG_%s.ota.bin" % tag  # legacy web.cpp: <FW_UPDATE_URL_BASE><version>/XZG_<version>.ota.bin
+        check_legacy_image(os.path.join(a.out, bridges["esp32"]["file"]))
+        shutil.copyfile(os.path.join(a.out, bridges["esp32"]["file"]), os.path.join(a.out, name))
+        bridges["esp32"]["legacy"] = name
     if bridges:
         man["bridge"] = bridges
+    # a XZG_<tag>.fs.bin asset would be written to LittleFS of every legacy device at boot (legacy main.cpp checkFileSys)
+    bad = [f for f in os.listdir(a.out) if re.fullmatch(r"XZG_.*\.fs\.bin", f)]
+    if bad:
+        die("refusing legacy FS images in the release: " + ", ".join(bad))
     txt = json.dumps(man, separators=(",", ":"))
     if len(txt) > MANIFEST_MAX:  # MANIFEST_MAX in fwupdate.c / fetch.c is 8192
         die("manifest.json is %d bytes, the limit is %d" % (len(txt), MANIFEST_MAX))

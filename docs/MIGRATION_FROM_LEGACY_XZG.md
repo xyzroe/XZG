@@ -183,6 +183,19 @@ firmware image.
 - [ ] A Wi-Fi-only board migrated once (countdown page reachable, access point after 60 s).
 - [ ] `manifest.json` <= 8192 bytes; bridge <= 1 MB; CI green (8 apps, 2 loaders, bridge, host tests).
 - [ ] A release build (no `XZG_RELEASE_BASE` override): no http, no manifest override.
+- [ ] The tag is `YYYYMMDD[.n]` and newer than `20261115` (legacy `compareVersions` compares the number before the first dot;
+      `nightly` or `v1.0` are never "newer").
+- [ ] The release is **Latest and not a prerelease** (release.yml: `--latest`, then `gh release edit --prerelease=false --latest`
+      and the "Verify published release" step). The bridge reads `/releases/latest/download/manifest.json`; on a prerelease
+      it finds the old 20240914 release, waits 15 minutes and goes back to legacy.
+- [ ] The release has `XZG_<tag>.ota.bin` = byte copy of `xzg-bridge-esp32-<tag>.bin` (make_release.py `--legacy-alias`,
+      on for numeric tags, refused for nightly; manifest `bridge.esp32.legacy`). The legacy updater downloads
+      `releases/download/<version>/XZG_<version>.ota.bin`, the legacy "GitHub releases" list offers every release with a
+      `.ota.bin` asset.
+- [ ] The release has **no** `XZG_<tag>.fs.bin` (make_release.py refuses it): legacy `checkFileSys()` writes that file to
+      LittleFS at boot without asking whenever `fs_sha` in `xzg.json` differs.
+- [ ] Go-live for legacy devices is a separate manual switch: `releases:latest/xzg.json` -> the new tag, without `fs_sha`
+      (`legacy_offer` workflow, dry run first; restore mode writes 20261115 back).
 
 ## 8. Upgrading boards that run the previous (two-OTA) IDF layouts
 

@@ -53,7 +53,11 @@ with tempfile.TemporaryDirectory() as tmp:
         json.dump({"project_version": "ldr1"}, open(b + "/project_description.json", "w"))
         args += ["--loader", "%s=%s" % (c, b)]
     br = os.path.join(tmp, "build-bridge"); os.makedirs(br)
-    open(br + "/xzg_bridge.bin", "wb").write(b"\xE9" * 1000)
+    def bridge(path, size, chip=0, hashed=1):
+        b = bytearray(b"\x66" * size)
+        b[0], b[12], b[13], b[23] = 0xE9, chip & 0xFF, chip >> 8, hashed
+        open(path, "wb").write(b)
+    bridge(br + "/xzg_bridge.bin", 1000)
     base = mk + ["--out", out, "--fsrev", fsrev, "--certs", os.path.join(root, "tools/bridge/certs/loader_roots.pem"), "--bridge", "esp32=" + br]
     try:
         tag = subprocess.check_output(base + ["--tag", "nightly", "--notes", "test", "--allow-dirty"] + args, text=True, stderr=subprocess.STDOUT).strip()
@@ -89,6 +93,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for c, e in m["loaders"].items():
         check(e); assert e["proto"] >= 2 and e["version"] == "ldr1"
     check(m["certs"]); check(m["bridge"]["esp32"])
+    assert "legacy" not in m["bridge"]["esp32"] and not [f for f in os.listdir(out) if f.startswith("XZG_")], "nightly got a legacy alias"
+    assert subprocess.run(base + ["--tag", "nightly", "--allow-dirty", "--legacy-alias", "on"] + args, capture_output=True).returncode != 0
     fl = json.load(open(os.path.join(out, "flash.json")))
     for n in VARS:
         offs = [x["offset"] for x in fl["variants"][n]]
@@ -100,4 +106,24 @@ with tempfile.TemporaryDirectory() as tmp:
     assert subprocess.run(base + ["--allow-dirty"] + args[1:], capture_output=True).returncode != 0, "missing variant"
     assert subprocess.run(base + ["--allow-dirty", "--partial", "esp32-zb4mb=" + args[0].split("=")[1]] + args[8:],
                           capture_output=True).returncode != 0, "old variant name"
+    # stable tag: legacy alias XZG_<tag>.ota.bin = byte copy of the bridge, refusals for unusable bridges and legacy FS images
+    out2 = os.path.join(tmp, "dist2")
+    b2 = [x if not x.startswith(out) else out2 for x in base]
+    r = subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty"] + args, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-600:]
+    m2 = json.load(open(os.path.join(out2, "manifest.json")))
+    al = os.path.join(out2, "XZG_20261223.ota.bin")
+    assert m2["bridge"]["esp32"]["legacy"] == "XZG_20261223.ota.bin"
+    assert hashlib.sha256(open(al, "rb").read()).hexdigest() == m2["bridge"]["esp32"]["sha256"]
+    assert not [f for f in os.listdir(out2) if f.endswith(".fs.bin") and f.startswith("XZG_")]
+    assert subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty", "--legacy-alias", "off"] + args, capture_output=True).returncode == 0
+    m3 = json.load(open(os.path.join(out2, "manifest.json")))
+    assert "legacy" not in m3["bridge"]["esp32"]
+    open(os.path.join(out2, "XZG_20261223.fs.bin"), "wb").write(b"x")
+    assert subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty"] + args, capture_output=True).returncode != 0, "legacy fs image"
+    os.remove(os.path.join(out2, "XZG_20261223.fs.bin"))
+    for kw, why in (({"size": 0x100001}, "too big"), ({"size": 1000, "chip": 9}, "S3 bridge"), ({"size": 1000, "hashed": 0}, "no sha")):
+        bridge(br + "/xzg_bridge.bin", **kw)
+        assert subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty"] + args, capture_output=True).returncode != 0, why
+    bridge(br + "/xzg_bridge.bin", 1000)
 print("OK")

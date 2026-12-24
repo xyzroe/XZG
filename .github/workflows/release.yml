@@ -260,8 +260,25 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" dist/* --clobber
-          else gh release create "$TAG" dist/* --verify-tag --title "XZG $TAG" --notes-file notes.md --generate-notes; fi
+          else gh release create "$TAG" dist/* --verify-tag --latest --title "XZG $TAG" --notes-file notes.md --generate-notes; fi
+          # stable tags are always Latest and never prerelease: the bridge and the firmware OTA read /releases/latest
+          gh release edit "$TAG" --prerelease=false --latest
+      - name: Verify published release (Latest, manifest, legacy alias)
+        if: github.ref_type == 'tag'
+        run: |
+          R="$GITHUB_REPOSITORY"; U="https://github.com/$R/releases"
+          for _ in 1 2 3 4 5 6; do L=$(gh api "repos/$R/releases/latest" -q .tag_name || true); [ "$L" = "$TAG" ] && break; sleep 10; done
+          [ "$L" = "$TAG" ] || { echo "::error::releases/latest is '$L', expected $TAG"; exit 1; }
+          if [ "$(gh api "repos/$R" -q .private)" = true ]; then echo "::notice::private repo: anonymous download checks skipped"; exit 0; fi
+          V=$(curl -sfL "$U/latest/download/manifest.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["tag"])')
+          [ "$V" = "$TAG" ] || { echo "::error::latest/download/manifest.json tag is '$V'"; exit 1; }
+          curl -sfL -o alias.bin "$U/download/$TAG/XZG_$TAG.ota.bin"
+          [ "$(sha256sum < alias.bin | cut -c1-64)" = "$(sha256sum < "dist/xzg-bridge-esp32-$TAG.bin" | cut -c1-64)" ] \
+            || { echo "::error::XZG_$TAG.ota.bin differs from the bridge"; exit 1; }
+          if curl -sfIL -o /dev/null "$U/download/$TAG/XZG_$TAG.fs.bin"; then echo "::error::XZG_$TAG.fs.bin must not exist"; exit 1; fi
+          echo "release $TAG ok: Latest, manifest, legacy alias = bridge, no legacy FS image" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish nightly
+        # nightly: prerelease, no legacy alias (make_release.py refuses it), never touches releases:latest/xzg.json
         if: github.ref_type == 'branch' && github.ref_name == 'master' && (github.event_name == 'push' || inputs.publish == 'nightly')
         run: |
           git tag -f nightly "$GITHUB_SHA" && git push -f origin refs/tags/nightly
