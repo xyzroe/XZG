@@ -127,9 +127,8 @@ static esp_err_t fin_set(uint8_t n)
     return e;
 }
 
-esp_err_t br_core_start(struct br_core *c)
+static esp_err_t decide(struct br_core *c)
 {
-    memset(c, 0, sizeof *c);
     const xzg_layout_t *tl;
     uint32_t running = 0;
     c->table = fw_table_read(&tl);
@@ -163,6 +162,18 @@ esp_err_t br_core_start(struct br_core *c)
     return ESP_OK;
 }
 
+esp_err_t br_core_start(struct br_core *c)
+{
+    memset(c, 0, sizeof *c);
+    esp_err_t e = decide(c);
+    if (!fw_dual_core()) {   /* also when an earlier bridge without this check has begun */
+        c->single_core = true;
+        c->past = e == ESP_OK && c->next != FP_DO_FRESH && c->next != FP_DO_REFUSE;
+        c->next = FP_DO_REFUSE;
+    }
+    return e;
+}
+
 bool br_core_past_blind(void)
 {
     struct fp_jrec j;
@@ -174,6 +185,7 @@ void br_core_loader_blind(void)
 {
     static RTC_NOINIT_ATTR uint32_t tries, inv;
     const xzg_layout_t *l;
+    if (!fw_dual_core()) return;
     if (fw_table_read(&l) != FP_TABLE_TARGET || !l || !fw_layout(l->flash_mb, NULL)) return;
     if (tries != ~inv) tries = 0;
     if (tries >= BR_FIN_MAX || fw_image_check(NULL, l->loader_off, XZG_LOADER_SIZE, NULL) != ESP_OK) return;
@@ -203,6 +215,7 @@ static esp_err_t forget(void)
 esp_err_t br_core_prechecked(struct br_core *c)
 {
     esp_err_t e;
+    if (c->single_core) return ESP_ERR_NOT_SUPPORTED;
     if (fw_probe_high(c->lay) != ESP_OK) {   /* the id promises more than the chip can do */
         printf("bridge: flash above %u MB is not usable, using the %u MB layout\n", c->src->mb, c->src->mb);
         c->lay = fp_layout_mb(c->src->mb);
@@ -215,6 +228,7 @@ bool br_core_loader_is(const struct br_core *c, const struct br_file *f) { retur
 
 esp_err_t br_core_retry(struct br_core *c)
 {
+    if (c->single_core) return ESP_ERR_NOT_SUPPORTED;
     esp_err_t e = fw_otadata_select(0, FP_OTA_IMG_VALID);   /* the bridge starts while there is no loader */
     if (e == ESP_OK) e = fin_set(0);
     if (e == ESP_OK) e = fw_make_blank(c->lay->loader_off, FP_SECTOR);
@@ -230,6 +244,7 @@ int br_core_plan(struct br_core *c, const struct br_release *r)
 esp_err_t br_core_commit(struct br_core *c)
 {
     nvs_handle_t h;
+    if (c->single_core) return ESP_ERR_NOT_SUPPORTED;
     esp_err_t e = fw_otadata_select(c->slot != FP_APP0, FP_OTA_IMG_VALID);
     if (e == ESP_OK) e = nvs_open("storage", NVS_READWRITE, &h);
     if (e != ESP_OK) return e;
@@ -241,6 +256,7 @@ esp_err_t br_core_commit(struct br_core *c)
 
 esp_err_t br_core_selfcopy(struct br_core *c)
 {
+    if (c->single_core) return ESP_ERR_NOT_SUPPORTED;
     esp_err_t e = c->j.state >= FP_ST_SELFCOPIED ? ESP_OK : journal(c, FP_ST_SELFCOPYING);
     if (e == ESP_OK) e = fw_selfcopy(c->bridge_size);
     if (e == ESP_OK && c->j.state < FP_ST_SELFCOPIED) e = journal(c, FP_ST_SELFCOPIED);
@@ -294,6 +310,7 @@ esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const cha
     bool old = c->table == FP_TABLE_OLD;
     uint32_t running = 0, n;
     err[0] = 0;
+    if (c->single_core) BAD("single-core chip");
     if (br_core_plan(c, r) != FP_OK) BAD("no plan for this image");
     if (fw_running(&running, &n) != ESP_OK || running != FP_APP0) BAD("the bridge does not run from app0");
     /* the bridge must be what starts until everything is in place (also when a damaged loader let us in here) */
@@ -329,7 +346,7 @@ esp_err_t br_core_stage(struct br_core *c, const struct br_release *r, const cha
 
 enum fw_fin br_core_finish(struct br_core *c, const uint8_t *table, const uint8_t *bl, size_t bl_len)
 {
-    if (!ready(c)) return FW_FIN_REFUSED;
+    if (c->single_core || !ready(c)) return FW_FIN_REFUSED;
     uint8_t n = c->table == FP_TABLE_TARGET ? fin_count() + 1 : 0;
     if (cmd_pending() != ESP_OK || fin_set(n) != ESP_OK) return FW_FIN_REFUSED;
     if (c->table == FP_TABLE_OLD && c->j.state != FP_ST_BOOTLOADER && journal(c, FP_ST_ARMED) != ESP_OK) return FW_FIN_REFUSED;

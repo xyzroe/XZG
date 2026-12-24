@@ -123,6 +123,7 @@ The chosen layout is kept in the journal, a restart does not decide again.
 `fp_next()`:
 | Table | Condition | Next |
 |---|---|---|
+| any | the chip has one core (ESP32-SOLO-1): loader and app would not start | refuse without a write; page with the reason, then the old firmware (if it is still there) |
 | unknown | | refuse, start the old firmware |
 | old | no marker, or journal before the self-copy or DONE | fresh start with countdown |
 | old | old settings (IDF tables: always) and a complete old firmware in the other slot: nothing is lost yet, or the old firmware was flashed back over USB | fresh start, leftovers of the earlier run are cleared |

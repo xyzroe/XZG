@@ -23,6 +23,7 @@ w0:["You can still cancel","Nothing has been changed, the old firmware is comple
 w1:["Do not power off","An interruption only repeats the current step."],w2:["DO NOT POWER OFF","An interruption of this step (less than 1 s) can make a USB flash necessary."],
 w3:["Do not power off","The loader installs the new firmware and the web files, about 2 minutes. This page follows it."],
 can:"The old firmware starts again. Nothing was changed.",fo:"The old firmware starts again.",old:"The old firmware is running again",oldt:"The migration did not take place.",done:"Migration done",donet:"The new firmware is running: %",
+solo:["This device stays on the old firmware","Its ESP32 has only one CPU core (ESP32-SOLO-1). The new firmware needs two and would not start. Nothing was changed. The old firmware starts again by itself after 5 minutes.","Its ESP32 has only one CPU core (ESP32-SOLO-1), the new firmware would not start. The old firmware is gone already: flash it again over USB.","Back to the old firmware"],
 lp:{i:"Loader started",d:"Loader: downloading",w:"Loader: writing",c:"Loader: verifying",o:"Starting the new firmware"},le:"Loader: error",err:"Last error",
 f:{ver:"New firmware",src:"Old partition table",fl:"Flash / layout",slot:"Bridge",ldr:"Loader",diff:"Bootloader",files:"Files",phy:"Ethernet PHY",net:"Network",nvs:"Settings storage",bver:"Bridge version",murl:"Manifest"},
 sec:"% sectors differ",free:"% entries free",ok:"all on the server",cp:"is copied to app0 first",nt:"already the new one"},
@@ -34,6 +35,7 @@ w0:["Ещё можно отменить","Ничего не изменено, с
 w1:["Не выключайте питание","Прерывание лишь повторит текущий шаг."],w2:["НЕ ВЫКЛЮЧАЙТЕ ПИТАНИЕ","Если прервать этот шаг (меньше 1 с), может понадобиться прошивка по USB."],
 w3:["Не выключайте питание","Загрузчик ставит новую прошивку и веб-файлы, около 2 минут. Эта страница следит за ним."],
 can:"Старая прошивка запускается снова. Ничего не изменено.",fo:"Старая прошивка запускается снова.",old:"Снова работает старая прошивка",oldt:"Миграция не состоялась.",done:"Миграция завершена",donet:"Новая прошивка работает: %",
+solo:["Устройство остаётся на старой прошивке","У этого ESP32 только одно ядро (ESP32-SOLO-1). Новой прошивке нужны два, она не запустится. Ничего не изменено. Старая прошивка запустится сама через 5 минут.","У этого ESP32 только одно ядро (ESP32-SOLO-1), новая прошивка не запустится. Старой прошивки уже нет: прошейте её снова по USB.","Вернуться к старой прошивке"],
 lp:{i:"Загрузчик запущен",d:"Загрузчик: скачивание",w:"Загрузчик: запись",c:"Загрузчик: проверка",o:"Запуск новой прошивки"},le:"Загрузчик: ошибка",err:"Последняя ошибка",
 f:{ver:"Новая прошивка",src:"Старая таблица разделов",fl:"Флеш / раскладка",slot:"Мост",ldr:"Загрузчик",diff:"Bootloader",files:"Файлы",phy:"Ethernet PHY",net:"Сеть",nvs:"Хранилище настроек",bver:"Версия моста",murl:"Манифест"},
 sec:"отличается секторов: %",free:"свободно записей: %",ok:"все есть на сервере",cp:"сначала копируется в app0",nt:"уже новая"}},
@@ -59,7 +61,8 @@ else if(n=="failed"){k+=" e";bad=1;p=100;if(!s.retry)m+=" – "+d.fo}
 else if(n=="cancelled"){m=d.can}
 else if(n=="dry"){k+=" k";p=100;m=d.can}
 else an=!s.retry;
-if(s.err){k+=" e";bad=1;an=0}}
+if(s.err){k+=" e";bad=1;an=0}
+if(s.solo&&s.st!=9){t=d.solo[0];m=d.solo[s.legacy?1:2];k="c e";p=an=0;w=null}}
 if(B){cur=6;bad=0;wp=0;w=d.w3;t=d.lp[B.ph]||d.lp.i;m=B.msg;an=0;p=B.total?B.done*100/B.total:0;k="c";if(B.err){t=d.le;k="c e";bad=1}}
 if(G){an=1;p=0;var z=Date.now()-X>18e4;if(z){t=d.rsl;m=d.rst;k="c e";an=0}else if(!S)t=d.wait;else if(past()){t=d.rs;m="";k="c";bad=0;if(s.st==7&&!B)cur=6}else if(s.st<8){t=d.off;m=""}}
 if(E){k="c k";p=100;an=0;w=null;bad=0;if(E=="new"){t=d.done;m=V?d.donet.replace("%",V):"";dn=1}else{k="c";p=0;if(s.st==9)t=d.st.cancelled;else if(s.st==8)t=d.st.dry;else t=d.old;m=d.old+(s.st>7?". ":". "+d.oldt)}}
@@ -67,7 +70,7 @@ if(s.can&&s.cancel&&s.st<5&&!G)m=d.canceling;
 if(s.dry&&s.st<8&&!E)m=d.dry+" "+m;
 A("c").className=k;tx("ph",t);tx("ms",m);A("ba").className=an?"b a":"b";A("pb").style.width=Math.min(100,p)+"%";
 A("hp").hidden=!w;A("hp").className=wp?"p":"";if(w){tx("h1",w[0]);tx("h2",w[1])}
-var on=!G&&!E&&!B;A("cn").hidden=!(on&&s.can);A("cn").className=n=="countdown"?"":"g";A("cn").disabled=s.st==4&&s.cd<0||!!s.cancel||Q>Date.now();A("rt").hidden=!(on&&s.retry);A("rt").disabled=Q>Date.now();
+var on=!G&&!E&&!B;A("cn").hidden=!(on&&s.can);A("cn").className=n=="countdown"?"":"g";A("cn").disabled=s.st==4&&s.cd<0||!!s.cancel||Q>Date.now();tx("cn",s.solo?d.solo[3]:d.cancel);A("ol").hidden=!!s.solo;A("rt").hidden=s.solo||!(on&&s.retry);A("rt").disabled=Q>Date.now();
 A("op").hidden=!(E||B&&B.err);tx("op",E?d.open:d.openl);A("bs").hidden=A("cn").hidden&&A("rt").hidden&&A("op").hidden;
 var h="";d.s.forEach(function(x,i){if(i==3&&!s.copy&&!C&&s.st!=5||s.dry&&(i==3||i>4))return;var q=dn||cur>i||s.st==8?"d":cur==i&&(S||B)?bad?"f":s.st==9?"":"n":"";h+="<li class='"+q+"'><i>"+(q=="d"?"✓":q=="f"?"!":"")+"</i>"+x+"</li>"});
 if(A("ol").innerHTML0!==h)A("ol").innerHTML=A("ol").innerHTML0=h;

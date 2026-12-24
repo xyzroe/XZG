@@ -26,6 +26,8 @@ STATES = dict(
     cancelled=dict(PLAN, st=9, at=4, can=0), failed=dict(START, st=10, at=0, can=0, msg="this board cannot be migrated (0x106): nothing changed"),
     failedretry=dict(PAST, st=10, at=7, retry=1, msg="bootloader or partition table could not be written; the old content is back, nothing is lost"),
     refused=dict(PAST, st=3, at=2, retry=1, msg="the bootloader does not start the loader of release 20261224. Try again, or wait for a newer release"),
+    solo=dict(START, solo=1, err=1, msg="this ESP32 has only one CPU core (SOLO-1), the new firmware needs two: refused, nothing changed, the old firmware starts again"),
+    sologone=dict(START, solo=1, st=10, can=0, legacy=0, retry=1, msg="this ESP32 has only one CPU core (SOLO-1), the new firmware needs two: refused, the old firmware is gone, flash it over USB"),
     dry=dict(PLAN, st=6, at=4, dry=1, done=1, total=4), drydone=dict(PLAN, st=8, at=6, dry=1, can=0),
     loader=dict(proto=2, ph="w", done=1200000, total=2600000, err=0, msg="installing the firmware"),
     loadererr=dict(proto=2, ph="i", done=0, total=0, err=1, msg="download interrupted"), done=None, old=None)

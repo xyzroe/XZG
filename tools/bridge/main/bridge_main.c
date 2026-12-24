@@ -180,14 +180,20 @@ int br_core_erase_legacy(void)
     return n;
 }
 
+static bool read_legacy(struct legacy_import_result *r)   /* writes nothing */
+{
+    if (legacy_import_to_json(legacy_nvs_ops(), r) != 0) return false;
+    if (!r->hw) {   /* 20240914 and older: board only in LittleFS /configHw.json (read-only mount) */
+        static char hwtxt[1024];
+        if (legacy_lfs_read_hw(hwtxt, sizeof hwtxt) > 0) r->hw = legacy_hw_from_json(hwtxt, legacy_nvs_ops());
+    }
+    return true;
+}
+
 static bool do_import(void)
 {
     struct legacy_import_result r;
-    if (legacy_import_to_json(legacy_nvs_ops(), &r) != 0) { msg("legacy import failed"); return false; }
-    if (!r.hw) {   /* 20240914 and older: board only in LittleFS /configHw.json (read-only mount) */
-        static char hwtxt[1024];
-        if (legacy_lfs_read_hw(hwtxt, sizeof hwtxt) > 0) r.hw = legacy_hw_from_json(hwtxt, legacy_nvs_ops());
-    }
+    if (!read_legacy(&r)) { msg("legacy import failed"); return false; }
     cJSON *cand = NULL;
     if (r.hw) {   /* name unknown to boards.json (legacy "Multi_N"): pin-matching boards become candidates */
         char *bjs = payload_boards_json(NULL);
@@ -351,6 +357,31 @@ static void step(enum br_ev ev)
     if (br_sm_terminal(s_sm.st)) terminal();
 }
 
+/* Loader and app need two cores. Release 20240914 is a build for the single-core ESP32-SOLO-1 and is offered the bridge like any other.
+   Nothing is written, not even the imported settings; the network comes up only to show the page. Does not return. */
+#define SOLO_WAIT_S 300
+static void refuse_single_core(void)
+{
+    struct legacy_import_result r;
+    if (s_c.past) legacy_gone();
+    else {
+        deadline(DL_BEFORE_S, false);
+        if (br_core_legacy_settings() && read_legacy(&r)) {
+            s_net = r.network; s_hw = r.hw;
+            r.network = r.hw = NULL;
+            legacy_import_free(&r);
+        }
+    }
+    g_br.solo = true;
+    msg("this ESP32 has only one CPU core (SOLO-1), the new firmware needs two: refused, %s",
+        s_c.past ? "the old firmware is gone, flash it over USB" : "nothing changed, the old firmware starts again");
+    g_br.err = true;
+    net_up();
+    if (s_c.past) step(BR_EV_FAIL);
+    for (int s = 0; s < SOLO_WAIT_S && !g_br.cancel; s++) vTaskDelay(pdMS_TO_TICKS(1000));
+    step(BR_EV_CANCEL);
+}
+
 /* does not return on success */
 static void finish(void)
 {
@@ -422,6 +453,7 @@ void app_main(void)
     }
     printf("bridge: table %d, slot 0x%lx, journal %lu, flash %lu KB, layout %u MB -> %d\n", s_c.table, (unsigned long)s_c.slot,
            (unsigned long)s_c.j.state, (unsigned long)(s_c.phys >> 10), s_c.lay ? s_c.lay->flash_mb : 0, s_c.next);
+    if (s_c.single_core) refuse_single_core();
     if (s_c.refused) printf("bridge: the bootloader did not start the loader %d times\n", BR_FIN_MAX);
     bool past = err == ESP_OK && (s_c.next == FP_DO_SELFCOPY || s_c.next == FP_DO_STAGE || s_c.next == FP_DO_FINISH);
     if (past) {

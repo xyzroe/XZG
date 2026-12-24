@@ -21,8 +21,9 @@
 static inline void sim_print(const char *f, uint32_t a, uint32_t b, uint32_t c) { (void)f; (void)a; (void)b; (void)c; }
 #define esp_rom_printf sim_print
 #define esp_rom_output_tx_wait_idle(n) ((void)(n))
-typedef struct { uint16_t revision; } esp_chip_info_t;
-static inline void esp_chip_info(esp_chip_info_t *i) { i->revision = 300; }
+typedef struct { uint16_t revision; uint8_t cores; } esp_chip_info_t;
+extern int sim_cores;
+static inline void esp_chip_info(esp_chip_info_t *i) { i->revision = 300; i->cores = (uint8_t)sim_cores; }
 #define CONFIG_IDF_FIRMWARE_CHIP_ID 0
 #define psa_crypto_init() ((void)0)
 #define vTaskDelay(t) ((void)(t))
