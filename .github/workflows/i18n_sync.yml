@@ -1,7 +1,7 @@
 # Two-way sync of the web UI translations with Weblate (project xzg-fw, component web).
 #
 #   main --(push touching websrc/json)--> job to_i18n: en.json copied, other languages merged --> branch i18n
-#   i18n --(Weblate pushes, ~1 h after the last edit)--> job to_main: translations merged --> PR "i18n/weblate" -> main
+#   i18n --(Weblate pushes, ~1 h after the last edit)--> job to_main: translations merged --> PR "weblate/translations" -> main
 #
 # Weblate pulls i18n through the existing GitHub webhook (https://hosted.weblate.org/hooks/github/) and pushes
 # back itself (component setting "push on commit"), so no Weblate token is stored in GitHub.
@@ -38,7 +38,7 @@ permissions:
 
 env:
   PREFER: ${{ github.event.inputs.prefer || 'i18n' }}
-  PR_BRANCH: i18n/weblate
+  PR_BRANCH: weblate/translations
   GIT_AUTHOR_NAME: xyzroe
   GIT_AUTHOR_EMAIL: i@xyzroe.cc
   GIT_COMMITTER_NAME: xyzroe
