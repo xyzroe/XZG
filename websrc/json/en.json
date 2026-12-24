@@ -71,6 +71,7 @@
                 "end": "end device",
                 "coord": "coordinator",
                 "mains": "mains",
+                "dc": "DC source",
                 "battery": "battery",
                 "pwrMains": "Mains powered",
                 "pwrBattery": "Battery {{n}}%",

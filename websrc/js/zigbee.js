@@ -392,7 +392,10 @@ function zbTile(d, s) {
 // ---- cards ----
 function zbBat(d) {
   const st = d.state || {}, b = st.battery, low = st.batteryLow === true || (typeof b === "number" && b < 15);
-  if (d.power !== "battery" && !zbHas(st, "battery") && !zbHas(st, "batteryLow")) return "";
+  // battery icon: battery powered (Basic 0x0007 = 3), battery backup (bit7) or power not known yet but battery values. A mains/DC
+  // device (ZigUSB C6: DC, IAS batteryLow=false) does not get it just because it has battery attributes; only a warning shows.
+  const bat = d.power === "battery" || d.batteryBackup === true || ((!d.power || d.power === "unknown") && (zbHas(st, "battery") || zbHas(st, "batteryLow")));
+  if (!bat && !low) return "";
   const n = typeof b === "number" ? Math.round(b) : null;
   return '<span class="zc-bat' + (low ? " bad" : "") + '" title="' + zbEsc(n != null ? zbT("dev.pwrBattery", { n }) : zbT("dev.battery")) + '"><svg viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="3"/><path d="M24.5 5v4"/>' +
     (n != null || low ? '<rect class="f" x="3.5" y="3.5" height="7" rx="1" width="' + (16 * Math.max(6, Math.min(100, n ?? 8)) / 100).toFixed(1) + '"/>' : "") + "</svg>" + (n != null ? n + "%" : "") + "</span>";
