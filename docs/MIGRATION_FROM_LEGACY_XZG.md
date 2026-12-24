@@ -128,10 +128,6 @@ old firmware's web page reachable.
 
    ![Countdown, loader download, loader at work, done](bridge/page-en.png)
 
-   After *Cancel* (Russian, dark): the old firmware is back, nothing was changed.
-
-   ![Countdown and cancelled](bridge/page-ru-dark.png)
-
    Errors: no release found, broken download (both are repeated by themselves), a failure that waits for *Try again* (this one is a preview, not a real run).
 
    ![Errors](bridge/page-errors.png)
