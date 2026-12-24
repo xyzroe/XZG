@@ -328,6 +328,7 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
         }
         if (status == 200)
         {
+            err[0] = '\0'; // no leftover of the redirect hops: the caller shows err next to a successful state
             *out = hc;
             return RES_OK;
         }
@@ -345,6 +346,9 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
             snprintf(err, errSize, "bad redirect: %s", esp_err_to_name(e));
             break;
         }
+    }
+    if (res == RES_RETRY && !err[0]) // the loop ended on the hop limit (every other exit sets its own message)
+    {
         strlcpy(err, "too many redirects", errSize);
     }
     esp_http_client_cleanup(hc);
