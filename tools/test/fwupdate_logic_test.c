@@ -38,5 +38,12 @@ int main(void)
     // the crash counter is cleared at the same uptime: every build either becomes "good" or gives up, nothing in between
     assert(FWU_GOOD_S > FWU_MARK_VALID_S && FWU_GOOD_S == LDR_CRASH_UP_S);
     puts("fwupdate_logic_test: all passed");
+    // release install: op 6 (app + web FS in the loader) only with a protocol-2 loader, an FS file and another FS revision
+    assert(fwul_install_op(2, true, true) == 6);
+    assert(fwul_install_op(3, true, true) == 6);
+    assert(fwul_install_op(2, true, false) == 1);   // same web FS: app only
+    assert(fwul_install_op(2, false, true) == 1);   // release without a web FS file
+    assert(fwul_install_op(1, true, true) == 1);    // older loader
+    assert(fwul_install_op(0, true, true) == 1);    // loader never reported its protocol
     return 0;
 }

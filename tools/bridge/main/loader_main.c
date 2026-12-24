@@ -215,6 +215,7 @@ static esp_err_t install_cmd(char *err, int errlen)
         uint8_t bit = fs ? LDR_DONE_FS : LDR_DONE_APP;
         if (!(want & bit) || (done & bit)) continue;
         const struct img *i = fs && want != LDR_DONE_FS ? &s_cmdfs : &s_cmd;
+        if (want == (LDR_DONE_APP | LDR_DONE_FS)) ldr_msg("%s (%d/2)", fs ? "web files" : "firmware", fs + 1);   /* op 6: which bar is this */
         if ((e = install_url(i, fs, err, errlen)) != ESP_OK) break;
         if (!fs) set_cand(i);
         nvs_set_u8(s_nvs, LDR_K_DONE, done |= bit);

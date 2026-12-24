@@ -16,6 +16,11 @@ typedef struct {
     bool has_sha;
     uint32_t seq;     // optional (app counter to match a result to its command)
     char tok[LDR_TOKEN_LEN + 1];   // "" = the loader page is open. Set it only when somebody gets it: nobody could use the page otherwise
+    // op 6 only: the web FS of the same release (keys fsurl/fssize/fssha)
+    char fsurl[LDR_URL_MAX + 1];
+    uint32_t fssize;
+    uint8_t fssha[32];
+    bool has_fssha;
 } ldr_cmd_t;
 
 typedef struct {
@@ -28,22 +33,33 @@ typedef struct {
     char lver[33];
 } ldr_result_t;
 
-static inline bool ldr_op_is_url(uint8_t op) { return op == LDR_OP_APP_URL || op == LDR_OP_FS_URL; }
+static inline bool ldr_op_is_url(uint8_t op) { return op == LDR_OP_APP_URL || op == LDR_OP_FS_URL || op == LDR_OP_APP_FS_URL; }
+
+static inline const char *ldr_url_check(const char *u, size_t cap)
+{
+    size_t n = strnlen(u, cap);
+    if (n == 0 || n > LDR_URL_MAX) return "bad url";
+    if (strncmp(u, "http://", 7) && strncmp(u, "https://", 8)) return "bad url scheme";
+    for (size_t i = 0; i < n; i++)
+        if ((unsigned char)u[i] <= ' ' || u[i] == '"' || u[i] == '\\' || u[i] == 0x7f) return "bad url char";
+    return NULL;
+}
 
 // Validates a command before it is written. Returns NULL when OK, else a short reason.
 static inline const char *ldr_cmd_check(const ldr_cmd_t *c)
 {
-    if (!c || !(c->op == LDR_OP_APP_URL || c->op == LDR_OP_APP_UPLOAD || c->op == LDR_OP_FS_URL || c->op == LDR_OP_FS_UPLOAD || c->op == LDR_OP_RECOVER))
-        return "bad op";   // certs: the app writes them itself; app + FS in one command: only the bridge
+    if (!c || !(c->op == LDR_OP_APP_URL || c->op == LDR_OP_APP_UPLOAD || c->op == LDR_OP_FS_URL || c->op == LDR_OP_FS_UPLOAD ||
+                c->op == LDR_OP_APP_FS_URL || c->op == LDR_OP_RECOVER))
+        return "bad op";   // certs: the app writes them itself
     size_t t = strnlen(c->tok, sizeof c->tok);
     if (t && (t != LDR_TOKEN_LEN || strspn(c->tok, "0123456789abcdef") != t)) return "bad token";
-    size_t n = strnlen(c->url, sizeof c->url);
+    const char *w;
     if (ldr_op_is_url(c->op)) {
-        if (n == 0 || n > LDR_URL_MAX) return "bad url";
-        if (strncmp(c->url, "http://", 7) && strncmp(c->url, "https://", 8)) return "bad url scheme";
-        for (size_t i = 0; i < n; i++)
-            if ((unsigned char)c->url[i] <= ' ' || c->url[i] == '"' || c->url[i] == '\\' || c->url[i] == 0x7f) return "bad url char";
-    } else if (n) return "url not allowed";
+        if ((w = ldr_url_check(c->url, sizeof c->url))) return w;
+    } else if (strnlen(c->url, sizeof c->url)) return "url not allowed";
+    if (c->op == LDR_OP_APP_FS_URL) {
+        if ((w = ldr_url_check(c->fsurl, sizeof c->fsurl))) return w;
+    } else if (strnlen(c->fsurl, sizeof c->fsurl)) return "fs url not allowed";
     return NULL;
 }
 
