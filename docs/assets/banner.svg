@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
+  <title id="t">XZG Firmware</title>
+  <desc id="d">XZG: ESP-IDF firmware for Zigbee and serial gateways</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1b2d"/>
+      <stop offset="1" stop-color="#16324f"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5b700"/>
+      <stop offset="1" stop-color="#ff7a00"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <!-- Zigbee mesh -->
+  <g stroke="#3d6c99" stroke-width="2" opacity="0.7" fill="none">
+    <path d="M760 70 L880 120 L1010 60 L1120 140 L1000 220 L880 120 L840 250 L1000 220 M760 70 L700 180 L840 250 M1120 140 L1150 260 L1000 220 M700 180 L880 120"/>
+  </g>
+  <g fill="#7fb3e0">
+    <circle cx="760" cy="70" r="7"/><circle cx="1010" cy="60" r="7"/><circle cx="1120" cy="140" r="7"/>
+    <circle cx="700" cy="180" r="7"/><circle cx="840" cy="250" r="7"/><circle cx="1150" cy="260" r="7"/>
+    <circle cx="1000" cy="220" r="7"/>
+  </g>
+  <!-- coordinator chip in the mesh centre -->
+  <g transform="translate(880 120)">
+    <g stroke="#f5b700" stroke-width="3" stroke-linecap="round">
+      <path d="M-18 -30 v-10 M0 -30 v-10 M18 -30 v-10 M-18 30 v10 M0 30 v10 M18 30 v10 M-30 -18 h-10 M-30 0 h-10 M-30 18 h-10 M30 -18 h10 M30 0 h10 M30 18 h10"/>
+    </g>
+    <rect x="-30" y="-30" width="60" height="60" rx="8" fill="#0f1b2d" stroke="url(#acc)" stroke-width="3"/>
+    <text x="0" y="6" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f5b700">ZB</text>
+  </g>
+  <!-- wordmark -->
+  <text x="80" y="160" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#ffffff" letter-spacing="6">XZG</text>
+  <rect x="84" y="182" width="260" height="6" rx="3" fill="url(#acc)"/>
+  <text x="82" y="228" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#d6e4f0">Zigbee &amp; serial gateway firmware</text>
+  <text x="82" y="266" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#8fb0cc">ESP-IDF · ESP32 / ESP32-S3 · Ethernet · Wi-Fi · MQTT · Home Assistant</text>
+</svg>
