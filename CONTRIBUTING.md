@@ -62,6 +62,25 @@ The process is straight-forward.
 
 --------------------------------------
 
+## Translating
+
+The web UI is translated on [Weblate](https://hosted.weblate.org/projects/xzg-fw/web/), please do not edit
+`websrc/json/<lang>.json` in pull requests (those files are Weblate-owned and your edit would be overwritten).
+
+[![Translation status](https://hosted.weblate.org/widget/xzg-fw/web/svg-badge.svg)](https://hosted.weblate.org/engage/xzg-fw/)
+
+- **English** (`websrc/json/en.json`) is the source and is edited in normal code PRs. After a merge the workflow
+  `i18n sync` copies it to the branch `i18n`, and Weblate picks the new/changed strings up within minutes.
+- **Other languages** are translated on Weblate. Weblate commits to `i18n` about one hour after the last edit, and the
+  workflow then opens or updates the pull request `fix(i18n): translations from Weblate` (label `translations`).
+- Keep `{{placeholders}}` exactly as in English; a translation with different placeholders is dropped and the UI
+  shows English instead. Missing strings also fall back to English.
+- A removed or renamed key in `en.json` is removed from all languages on the next sync (a renamed key starts
+  untranslated; Weblate's translation memory suggests the old text).
+- A new language added on Weblate becomes selectable after it is added to `languages` in `websrc/js/functions.js`
+  (the PR lists such languages). Each fully translated language adds about 14 KB (gzip) to the web file system.
+- Maintainers: `tools/i18n_sync.py check <checkout>` validates the files; `tools/test/i18n_sync_test.sh` tests the sync.
+
 ## Contributor License Agreement (CLA)
 
 ```
