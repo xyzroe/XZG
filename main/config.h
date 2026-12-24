@@ -346,17 +346,17 @@ typedef struct
 typedef struct
 {
   bool enable;
-  char server[60];
+  char server[61]; // string buffers: form maxlength + 1
   uint16_t port;
-  char user[30];
+  char user[129];
   char pass[129]; // up to 128 characters (tokens, generated passwords)
-  char topic[50];
+  char topic[51];
   // bool retain; // commented as per the structure definition
   uint16_t updateInt;
   bool discovery; // Home Assistant MQTT discovery, published once per boot
   bool homed;
-  char haPrefix[24];
-  char homedPrefix[24];     // HOMEd Custom: register the device with bindings via command/custom
+  char haPrefix[41];
+  char homedPrefix[41];     // HOMEd Custom: register the device with bindings via command/custom
   uint16_t reconnectInt;
   // unsigned long heartbeatTime;
 } MqttConfigStruct;

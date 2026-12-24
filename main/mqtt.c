@@ -209,7 +209,7 @@ static cJSON *device_block(void)
 
 static void publish_discovery(esp_mqtt_client_handle_t c)
 {
-    char topic[MAX_DEV_ID_LONG + 64], buf[80];
+    char topic[MAX_DEV_ID_LONG + 100], buf[80];
     for (size_t i = 0; i < N_ENTS; i++)
     {
         const typeof(s_ents[0]) *e = &s_ents[i];
