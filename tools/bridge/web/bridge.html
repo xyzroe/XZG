@@ -82,7 +82,9 @@ if(j&&j.proto){B=j;X=0;E="";return}
 /* neither bridge nor loader: a firmware answers. Only the new one has a loader partition */
 return F("/partinfo").then(function(y){var q=y.ok&&js(y.b);if(!S&&!B){location.reload();return}
 /* 401: its password was imported */
-E=q&&q.loader||past()||y.c==401&&S.st==4&&!S.cancel?"new":"old";V=q&&q.fw||""})}).catch(function(){if(!E&&!X)X=Date.now()}).then(function(){r();if(!E)setTimeout(g,1000)})}
+E=q&&q.loader||past()||y.c==401&&S.st==4&&!S.cancel?"new":"old";V=q&&q.fw||"";
+/* the new firmware is up: open it (the "op" button stays for a browser that blocks this) */
+if(E=="new")setTimeout(function(){location.replace("/")},3000)})}).catch(function(){if(!E&&!X)X=Date.now()}).then(function(){r();if(!E)setTimeout(g,1000)})}
 function post(u){Q=Date.now()+3000;r();F(u,{method:"POST",redirect:"manual"}).catch(function(){})}
 A("lg").onclick=function(){L=L=="ru"?"en":"ru";try{localStorage.l=L}catch(e){}t()};A("cn").onclick=function(){post("/cancel")};A("rt").onclick=function(){post("/retry")};A("op").onclick=function(){location.reload()};
 t();g()
