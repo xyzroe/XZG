@@ -1,66 +1,104 @@
-# AGENTS.md — XZG
+# AGENTS.md — XZG_esp-idf
 
-Guide for AI agents and humans. Keep it current when you change build, env or structure.
+Guide for AI agents and humans working on this repo. Keep it current when you change build, env or structure.
 
 ## What this is
-XZG — Zigbee/serial gateway firmware for ESP32 boards with a TI CC26xx/CC2652 radio (UZG-01, SLZB-06, ZigStar,
-Olimex, …). Arduino framework, PlatformIO. Upstream: `git@github.com:xyzroe/XZG.git` (branch `main`).
-Sibling repo `../XZG_esp-idf` is a local-only plain ESP-IDF rewrite (see its `AGENTS.md`, `docs/PORT_SCOPE.md`).
+Rewrite of the XZG Zigbee/serial gateway firmware (sibling repo `../XZG`, Arduino + PlatformIO, upstream
+`github.com/xyzroe/XZG`) in plain C on **ESP-IDF v6.1**, target `esp32`. Not a git fork: own repo, remote `origin` = `github.com/xyzroe/XZG_esp-idf` (branch `master`), pushing is allowed.
+Push credential tip: the global osxkeychain helper can return a stale token (403); reset the chain inline:
+`git -c credential.helper= -c credential.helper='!f() { echo username=xyzroe; echo password=$GH; }; f' push origin master` with the PAT in `$GH` (never write it to a file). Web UI originates from XZG `src/websrc`, but has diverged (UARTs/Logs/MT pages, no Security page).
 
-## Environment (macOS, Apple Silicon)
-- Everything must run **native arm64**. `/usr/local/bin` is Intel Homebrew (x86_64); avoid tools from there for new installs.
-- PlatformIO: use `~/.platformio/penv/bin/pio` (arm64). `/usr/local/bin/pio` is broken (points to python2.7).
-- Node for the web build: nvm `v18.17.0` (CI uses 18) or `v20.18.3` — both arm64; other nvm versions are x86_64.
-  `export PATH=$HOME/.nvm/versions/node/v18.17.0/bin:$PATH`
-- Submodule `lib/WireGuard` is required: `git submodule update --init --recursive`.
+Status and remaining work: **[docs/PORT_SCOPE.md](docs/PORT_SCOPE.md)** (module table, components, critical path).
+Hardware for tests: **[docs/TESTBENCH.md](docs/TESTBENCH.md)** (devices, ports, flash + health-check procedure).
+Heap budget: **[docs/HEAP_ANALYSIS.md](docs/HEAP_ANALYSIS.md)**. Flash size: **[docs/SIZE_ANALYSIS.md](docs/SIZE_ANALYSIS.md)**. Radio plan: **[docs/RADIO_SUPPORT_PLAN.md](docs/RADIO_SUPPORT_PLAN.md)**.
+Flashing test devices is allowed whenever needed (user said so); keep TESTBENCH.md state log current.
+
+## Environment (macOS, Apple Silicon) — read first
+- Everything must be **native arm64**. `/usr/local/bin` is Intel Homebrew (x86_64 bash/cmake/ninja/python3.12/git):
+  if it is on PATH, IDF tools and the Python venv get installed/run under Rosetta and break (`incompatible architecture`).
+- Always enter the env via:
+  ```bash
+  arch -arm64 /bin/bash -c '. tools/idf_env.sh && idf.py build'
+  ```
+  `tools/idf_env.sh` sets a clean PATH (Python 3.13.3 framework, Node 20.18.3 arm64 from nvm) and sources
+  `~/esp/v6.1/esp-idf/export.sh`.
+- ESP-IDF 6.1: `~/esp/v6.1/esp-idf`, tools in `~/.espressif` (venv `python_env/idf6.1_py3.13_env`).
+  Reinstall (only if broken):
+  `cd ~/esp/v6.1/esp-idf && env -i HOME=$HOME PIP_NO_CACHE_DIR=1 PATH=/Library/Frameworks/Python.framework/Versions/3.13/bin:/usr/bin:/bin:/usr/sbin:/sbin arch -arm64 /bin/bash ./install.sh esp32`
+  then `python $IDF_PATH/tools/idf_tools.py install cmake ninja`. Verify with `lipo -archs`.
+  Never run `./install.sh` directly (its `#!/usr/bin/env bash` picks the x86 bash).
+- Node for the web build: nvm `v20.18.3` or `v18.17.0` are arm64; other nvm versions are x86_64.
+- Older IDFs (`~/esp/v5.4.1`, `~/esp/v5.5.1`) still exist with py3.13 venvs; not used by this project.
+
+### Intel Mac (x86_64) variant
+The notes above assume Apple Silicon. On an Intel Mac there is no Rosetta issue, but the tools differ:
+- ESP-IDF v6.1.1 in `~/esp/v6.1.1`; Python 3.14 from MacPorts through a private `~/esp/pybin/python3` symlink; cmake/ninja via
+  `python $IDF_PATH/tools/idf_tools.py install cmake ninja` (the plain install does not fetch them).
+- Env helper (not in the repo): `env -i HOME=$HOME /bin/bash -c '. ~/esp/idf_env_x64.sh && idf.py build'`; Node 26 runs the gulp web build fine.
+- Long builds must run as a background process of the calling tool (nohup children get killed).
+- A build touches `dependencies.lock` and `tools/web/yarn.lock`; do not commit those changes.
+- Web sources are built into `fs_data/` only at CMake configure time: after editing `websrc/` run `idf.py reconfigure build`, a plain `build` ships the old UI.
+- Dev-server mock: `XZG_MOCK=<dir> node tools/web/devserver.mjs ...` serves `<dir>/<path>.json` for GET (e.g. `/partinfo` -> `<dir>/partinfo.json`) when the device lacks an endpoint.
+- Visual check of a page (headless Chrome via DevTools, real time, works with SSE; prints JS errors): `node tools/test/shot.mjs http://<ip>/ /tmp/x.png 8`.
+## Web UI work: MANDATORY dev-server workflow (user rule, 2026-11-28)
+When only `websrc/` changes (no C code), **never rebuild + flash the device per iteration**. Instead:
+1. `node tools/web/devserver.mjs <device-ip> 3000` (run in background, e.g. `nohup ... &`) - serves `websrc/` straight from disk (no gulp, no gzip, no flashing), live-reloads the browser on every file change, and proxies `/api`, `/saveParams`, `/events`, `/log-stream`... (everything that is not a static file/page route) to the real device, streaming, so SSE works.
+2. Iterate against `http://localhost:3000/<page>`; screenshot with `node tools/test/shot.mjs http://localhost:3000/<page> /tmp/x.png 6` (headless Chrome prints JS errors).
+3. Only when the web part is final: ONE `idf.py reconfigure build` + flash (littlefs) to confirm on the device. Flash for C changes only.
+New page routes: the devserver serves the loader for any `/[a-z]+` path; paths with `-` or `/` fall through to the device.
+Briefs for web subagents must say this explicitly (a free-model child cannot flash, but must use the devserver + screenshots, and must verify the i18n key nesting in en.json, e.g. `p.lg`, not `p.hw.lg`).
+- Host unit test for the pure logic: `cc -I main -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test`.
+- Host unit test for the radio protocol helpers (ZNP / TI BSL / ASH): `cc -I main -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test`.
+- Radio identity: `curl -s 'http://<ip>/api?action=1&param=radioInfo'` (role per UART on the UARTs page; Raw = no firmware traffic).
+  Control lines: `curl -s 'http://<ip>/api?action=1&param=pinState'`; sequences come from the role table in `main/zb_ctl.c`.
+- Bridge check on a TI gateway: `python3 tools/test/bridge_test.py <ip> [--bsl]`; speed before/after a build change: `python3 tools/test/bridge_bench.py <ip>` (ZNP ping, HTTP latency). Known: `--bsl` gets no autobaud reply on OLIZIG (2026-12-01, with and without `-Os`), open.
 
 ## Build
-CI (`.github/workflows/build_fw.yml` on tag, `test_build_fw.yml` on PR) = Python 3.12, Node 18,
-`pip install platformio==6.2.0 && pio run` (default env `prod-dual`). Releases: push a tag `YYYYMMDD`; the workflow
-builds, publishes a **pre-release** (notes = message of an annotated tag `git tag -a --cleanup=verbatim YYYYMMDD -F notes.md` — verbatim keeps markdown `#` headers, else body of
-the tagged commit), copies full.bin to the `releases` branch and updates `releases/latest/xzg.json` (devices' update check).
-Notifications are separate: run `Notify about release` (`notify_release.yml`, manual, Telegram + Discord in parallel).
-Releases must be built by Actions only. Local equivalent of the build:
-```bash
-export PATH=$HOME/.nvm/versions/node/v18.17.0/bin:$PATH
-~/.platformio/penv/bin/pio run -e prod-dual
-```
-Pipeline (extra_scripts in `platformio.ini`):
-1. `tools/build/pre_build.py` — generates `src/const/keys.h` from `keys.cpp`; defines `PLATFORM_NAME` ("espressif32@x.y.z").
-2. `tools/build/version_update.py` — writes `src/version.h` (`YYYYMMDD`; CI overwrites with the tag). Don't commit build-date bumps.
-3. `tools/webfilesbuilder/build_html.py` — **full build**: npm install (once) → `npx gulp xzg` (minify+gzip `src/websrc` →
-   `data/`), writes `data/x/commit` (last commit of `src/websrc`), builds LittleFS image → `bin/XZG.fs.bin`.
-   **Short build** (code only): `touch tools/.no_web_update` → web/FS step skipped.
-4. `tools/build/build.py` (post) — full build: merges bootloader+partitions+app+fs into
-   `bin/XZG_<ver>.full.bin`, plus `.ota.bin` and `.fs.bin`. Short build: only `.ota.bin`.
-   SCons skips relinking when nothing changed — delete `.pio/build/<env>/firmware.*` to force outputs.
-- Envs: `prod-dual` (esp32dev, espressif32 6.10.0 = Arduino 2.0.17 / IDF 4.4), `debug-dual` (+`-DDEBUG`,
-  `DISABLE_FS_AUTO_UPDATE`), `prod-solo`/`debug-solo` (Tasmota platform, Arduino 3.1.3 / IDF 5.3).
-- App flash usage is ~98.4% of the 1.25 MB slot — watch size when adding code/libs.
-- Known: `prod-solo` fails locally at CMake (`git config --get remote.origin.url` in IDF component manager for a git
-  dependency of the Tasmota framework). Not built by CI.
-
-## Flash & verify
-See TESTBENCH.md. Short version:
-```bash
-ESPTOOL="$HOME/.platformio/penv/bin/python $HOME/.platformio/packages/tool-esptoolpy/esptool.py"
-$ESPTOOL --chip esp32 -p <port> -b 460800 write_flash 0x0 bin/XZG_<ver>.full.bin   # erase_flash first to force board autodetect
-~/.platformio/penv/bin/python ../XZG_esp-idf/tools/test/serial_log.py <alias> --reset -t 60
-../XZG_esp-idf/tools/test/check_device.sh <alias>
-```
-Board name is stored in NVS; autodetect (`findBrdConfig`, chain `iNN` → `Try brd` → reboot …) only runs with empty NVS.
+- `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
+  → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
+- Release variants: `tools/build_variant.sh <esp32|esp32s3>-<4mb|8mb|16mb>` builds into `build-<variant>/`. Tables, loader slot, `persist`: docs/PARTITIONS.md. Plain `idf.py build` = esp32-4mb.
+- Outputs: `build/XZG_esp-idf.bin` (app, built with `-Os`), `build/littlefs.bin`.
+- Config: `sdkconfig.defaults` is the source of truth (flash DIO 40 MHz, 4 MB unless `sdkconfig.flash8`/`sdkconfig.flash16` is added, ETH, IPv6,
+  httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure` (a stale `sdkconfig` silently ignores changed defaults). Size choices: `-Os`, TLS client kept (https/mqtts/wss planned), cert bundle = common roots (CMN), Wi-Fi Enterprise off; asserts keep their text.
+- Managed components (`main/idf_component.yml`, lock in `dependencies.lock`): littlefs 1.23.x, zlib 1.4.x,
+  mqtt 1.1.x, cjson 1.7.x, lan87xx 1.1.x (IDF 6 moved MQTT, cJSON and PHY drivers out of core).
+- `-Werror` is on for warnings like deprecated macros / type-limits — fix, don't silence.
 
 ## Layout
-- `src/main.cpp` — setup/loop, network overseer (Ticker), socket server :6638 (Zigbee serial over TCP), first update check.
-- `src/web.cpp` — WebServer, `/api?action=` (pages, params, ~30 commands), SSE events, OTA upload, update fetch.
-- `src/zb.cpp` + `lib/CCTools` — CC26xx BSL: detect, flash from URL, NV erase, LED, router rejoin.
-- `src/mqtt.cpp` — AsyncMqttClient + Home Assistant discovery. `src/etc.cpp` — misc: time/cron, board autodetect, WireGuard,
-  DNS, update checks, 1-Wire DS18B20. `src/config.cpp` — NVS config structs ↔ JSON. `src/per.cpp` — button/LEDs.
-- `src/const/hw.cpp` — board tables (`brdConfigs`, `ethConfigs`, `zbConfigs`, `mistConfigs`). `src/websrc/` — web UI sources.
-- `bin/` — tracked `bootloader_dio_40m.bin`, `partitions.bin`; build outputs are ignored.
+- `main/main.c` — app_main: NVS → LittleFS (`/fs_data`) → configs → device name (`systemCfg.deviceId`, empty = XZG-XXXX from the MAC) → hw config (autodetect if
+  `status == HW_UNKNOWN`) → Ethernet → Wi-Fi STA + AP fallback → web server → mDNS → 1-Wire.
+- `main/board.c` — board table `websrc/boards/boards.json` (copied minified to `fs_data/boards.json`), hw config ⇄ JSON
+  (same shape in NVS key `hw-config`), autodetect. Status: 0 unknown, 1 auto, 2 confirm (several matches, candidates in
+  NVS `hw-cand`), 3 manual, 4 user. Status 2/3 → web UI redirects to `/hardware` until the user saves.
+  *Detect again*: all PHYs are switched off before the first probe, the board selected before wins if it still matches (`board_pick()`).
+  Nothing matched, or the match has no Ethernet PHY that answers while the old profile has: the old profile stays (`board_keep_old()`), status 3 (nothing matched) or 2.
+  A picked board or a new autodetect keeps the UART port modes (local Zigbee, USB) of the user, unless the profile has its own
+  `mode` (ESP-Thread-BR-S3: 2) or the port cannot do it (`board_apply()`, rule: `port_modes_pick()` in `utils/logic.h`).
+- `main/zigbee_glue.c`, `main/zigbee_api.c` — local coordinator (component `xzg_zigbee_coordinator`). The network the radio holds is never replaced on its
+  own; `zbChannel` follows it. `/saveParams` pageId 13 also takes `zbPanId`, `zbExtPanId`, `zbNetKey` (hex, empty = generated; used when the radio has no
+  network) and `zbNewNet=1` (the user confirmed to overwrite the network). They are kept in the component's NVS `zbNet`, read back with `GET /api/zigbee/network`.
+- `main/ota.c` — `POST /update` raw body, app or LittleFS image detected by content. `main/net_mdns.c`, `main/temp1w.c`.
+- Device name: only `systemCfg.deviceId` (Device ID card on General). It is used by mDNS, DHCP hostname, AP SSID, MQTT/HA, BLE proxy node name. No `hostname` field exists. JSON keys come from the config serializers (no hand-written copies); no legacy/compat code: devices are re-flashed constantly.
+- `main/bt_proxy_glue.{c,h}` + external component `xyzroe/xzg_btproxy_esphome` — optional ESPHome-compatible Bluetooth proxy (NimBLE observer + GATT client, API server :6053 plaintext or Noise, entities, filters), page `/bt`, off by default (`bleEnbl`). Spec/plan: `docs/BT_PROXY_PLAN.md`, `docs/BT_PROXY_PROTOCOL.md`; host tests in `xyzroe/xzg_btproxy_esphome (git dependency)/host_test` and `py_test` (aioesphomeapi venv, `setup.sh`).
+- `new-dash/` — dashboard prototypes (not built into the firmware).
+- `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
+- `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
+  RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP (`apMode` 0 fallback / 1 always on / 2 bridged to ETH), scan. Bridge: `eth.c` builds br0 (ETH port + AP port), the IP lives on br0.
+- `main/webserver.c`, `main/api.c` — esp_http_server (stack 10 KB, WS support on); static gz files, `/api?action=…`, `/saveParams`, SSE `/events`; CPU load via `chip_cpu_load()` (`espCpu`).
+- `main/mtproxy.c`, `main/mtbridge.c`, `main/wsbridge.c` — XZG-MT in the browser: `/mt/*` proxy (page `/mt`), WS `/connect` ⇄ UART, `/sc` `/gl` `/gpio` (zb:boot/zb:reset).
+- `main/fsapi.c` — file manager API `/fs/list|get|put|del|mkdir` (root `/fs_data`), UI on Tools → Debug. The legacy `API_GET_FILELIST/FILE/DEL_FILE` actions are gone.
+- `main/netlog.c` — runtime-configurable log sinks (UDP / TCP client / HTTP POST / MQTT / SSE `/log-stream`), Logs page; `main/mqtt.c` — MQTT + HA/HOMEd discovery, `mqtt_suspend` in flash mode.
+- `main/uarts.c` — UART ↔ TCP bridge (select() server, stats, USB mode); `main/zb_ctl.c` — radio reset/BSL pins per UART, sequences per role (one table), manual pin control; `main/radio_info.c` — per-UART radio identity cache (ZNP `zbprobe.c`, TI BSL `zb_bsl_ti.c`, EZSP `zbprobe_ezsp.c`); `main/per.c` — button, LEDs, night mode; `main/timesync.c` — SNTP, time zone, night scheduler; `main/events.c` — SSE `/events`; `main/utils/logic.h` — pure helpers with a host test. Plan for other radios: `docs/RADIO_SUPPORT_PLAN.md`.
+- `main/wg.c` — WireGuard client (`fugo101/wireguard_lwip`): task waits for SNTP + IP, then `netif_add` in the lwIP thread (`tcpip_callback`), endpoint socket bound to the uplink netif; status in the root JSON (`wgInit`/`wgConnect`). Needs `CONFIG_ESP_NETIF_BRIDGE_EN` + `LWIP_NUM_NETIF_CLIENT_DATA=1` (sdkconfig.defaults), otherwise esp_netif's netif callback crashes on the foreign netif.
+- `main/backup.c` — `GET /backup` (all NVS config blobs as one JSON file) and `POST /restore` (known keys written back, missing ones erased = defaults, reboot); UI on the Tools page.
+- `main/partmgr.c` — Tools → Debug: `GET /partinfo` (core dump summary + app slots), `GET /coredump.bin`, `POST /coredump/erase`, `POST /app/boot?label=loader` (needs the header `X-Confirm: loader`); core dump goes to the `coredump` partition (sdkconfig.defaults), decode with `idf.py coredump-info -c coredump.bin`.
+- `main/utils/` — fs, json helpers, network, common (macros, helpers). `main/chip.{c,h}` — chip family/model/features/GPIO map, die temperature (`tempOffset`), CPU frequency/load, API param `chip`.
+- `main/captive.{c,h}` — captive-portal DNS + redirect on the AP; `main/timesync.c` SNTP + time zones; `main/events.c` SSE `/events`; `main/per.c` button/LEDs/night mode.
+- `websrc/js/zbimg.js` is generated by `tools/web/zbimg.mjs` (device model -> picture name of zigbee2mqtt.io for the cards of `/zigbee`; usage in the file header); rerun it after the device library `ddb` grew. Pictures are loaded by the browser, never through the device.
+- `websrc/` web sources (edit here), `fs_data/` generated, `tools/web/` gulp + `devserver.mjs` (see Web UI work).
+- `tools/build/` scripts copied from XZG (PlatformIO-oriented, mostly unused here). `tools/test/` hardware test helpers.
+- Add a board: append to `websrc/boards/boards.json` (pins -1/absent = unused, `logo`/`css` = LittleFS path or URL). `uart1.baud` = speed/9600 (probed first), `uart1.rstPlr`/`bslPlr` = active level of the RST/BSL line (default 0; Sonoff Dongle-M has `bslPlr` 1: HIGH enters the Gecko bootloader). Autodetect (`zb_autodetect.c`) scans ZNP/EZSP bauds, recognises the Gecko bootloader menu and finds an inverted BSL by itself; the NCP answers an ASH RST only ~1.2 s after its restart (long probe window).
 
-## Notes / pitfalls
-- Never block the Ticker/esp_timer callbacks (`handleTmrNetworkOverseer`); do long work from `loop()` or a task.
-- LittleFS is not safe for concurrent file access from different tasks on this core (seen as `assert lfs_file_seek`) —
-  keep FS-using code (update checks, web handlers) on the loop task.
-- HTTPS update checks need valid time: the first update check waits for NTP (up to 5 min) before running.
+## Conventions
+- C, ESP-IDF APIs only (no Arduino). Log with `ESP_LOGx`; `LOG_TAG()` macro gives `task | func`.
+- Commit with Conventional-style messages (`feat:`, `fix:`, `docs:`, `perf:`); push to `origin/master` when asked/needed.

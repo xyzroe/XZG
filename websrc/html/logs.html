@@ -1,0 +1,159 @@
+<div id="main">
+    <form class="saveParams" method="POST" action="saveParams">
+        <div class="row masonry">
+            <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bar-chart-line" /></svg><span data-i18n="p.lg.stat"></span></div>
+                <div class="card-body">
+                    <table class="table">
+                        <tbody>
+                        <tr><td data-i18n="p.lg.udp.n"></td><td>⬆️ <span id="lgUdpSent">-</span> / ⬇️ <span id="lgUdpDrop">-</span> <span id="lgUdpErr" class="text-danger"></span></td></tr>
+                        <tr><td data-i18n="p.lg.tcp.n"></td><td><span id="lgTcpConn"></span></td></tr>
+                        <tr><td data-i18n="p.lg.http.n"></td><td><span id="lgHttp"></span></td></tr>
+                        <tr><td data-i18n="p.lg.mqtt.n"></td><td><span id="lgMqtt"></span></td></tr>
+                        <tr><td data-i18n="p.lg.sse.n"></td><td><span id="lgSse"></span></td></tr>
+                        <tr><td data-i18n="p.lg.heap"></td><td><span id="lgHeap"></span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+            <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#terminal" /></svg><span data-i18n="p.lg.viewer"></span><span id="lgSseState" class="badge bg-danger ms-2" data-i18n="p.lg.stopped"></span></div>
+                <div class="card-body">
+                    <p class="text-muted small" data-i18n="p.lg.viewerhint"></p>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <button type="button" id="lgSseStart" class="btn btn-outline-success cmd_btn" onclick="logSseStart()" data-i18n="p.lg.start"></button>
+                        <button type="button" id="lgSseStop" class="btn btn-outline-danger cmd_btn" onclick="logSseStop()" disabled data-i18n="p.lg.stop"></button>
+                        <button type="button" id="lgSseClear" class="btn btn-outline-secondary cmd_btn" onclick="logSseClear()" data-i18n="p.lg.clear"></button>
+                    </div>
+                    <div id="lgSseMsg" class="small text-danger mb-1"></div>
+                    <div id="lgSseView" class="lg-term" aria-live="off"></div>
+                </div>
+            </div>
+        </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sliders" /></svg><span data-i18n="p.lg.desc"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="logStdout" data-i18n="p.lg.stdout.n;p.lg.stdout.tt[title]"></label></td>
+                                <td><div class="form-check form-switch"><input id="logStdout" class="form-check-input" type="checkbox" role="switch" name="logStdout"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="logLevel" data-i18n="p.lg.level.n;p.lg.level.tt[title]"></label></td>
+                                <td><select class="form-select" id="logLevel" name="logLevel"><option value="0" data-i18n="p.lg.l0"></option><option value="1" data-i18n="p.lg.l1"></option><option value="2" data-i18n="p.lg.l2"></option><option value="3" data-i18n="p.lg.l3"></option><option value="4" data-i18n="p.lg.l4"></option><option value="5" data-i18n="p.lg.l5"></option></select></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#broadcast-pin" /></svg><span data-i18n="p.lg.udp.n"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="logUdpEn" data-i18n="c.enable"></label></td>
+                                <td><div class="form-check form-switch"><input id="logUdpEn" class="form-check-input" type="checkbox" role="switch" name="logUdpEn"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="logUdpHost" data-i18n="p.lg.host.n"></label></td>
+                                <td><input class="form-control" id="logUdpHost" name="logUdpHost" type="text" data-dep="#logUdpEn" maxlength="60" data-i18n="p.lg.host.ph[placeholder];p.lg.host.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="logUdpPort" data-i18n="p.lg.port.n"></label></td>
+                                <td><input class="form-control" id="logUdpPort" name="logUdpPort" type="number" data-dep="#logUdpEn" min="1" max="65535" placeholder="6789" data-i18n="p.lg.port.ph[placeholder];p.lg.port.tt[title]"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-network" /></svg><span data-i18n="p.lg.tcp.n"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="logTcpEn" data-i18n="c.enable"></label></td>
+                                <td><div class="form-check form-switch"><input id="logTcpEn" class="form-check-input" type="checkbox" role="switch" name="logTcpEn"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="logTcpHost" data-i18n="p.lg.host.n"></label></td>
+                                <td><input class="form-control" id="logTcpHost" name="logTcpHost" type="text" data-dep="#logTcpEn" maxlength="60" data-i18n="p.lg.host.ph[placeholder];p.lg.host.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="logTcpPort" data-i18n="p.lg.port.n"></label></td>
+                                <td><input class="form-control" id="logTcpPort" name="logTcpPort" type="number" data-dep="#logTcpEn" min="1" max="65535" placeholder="8080" data-i18n="p.lg.port.ph[placeholder];p.lg.port.tt[title]"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#globe2" /></svg><span data-i18n="p.lg.http.n"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="logHttpEn" data-i18n="c.enable"></label></td>
+                                <td><div class="form-check form-switch"><input id="logHttpEn" class="form-check-input" type="checkbox" role="switch" name="logHttpEn"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="logHttpUrl" data-i18n="p.lg.url.n"></label></td>
+                                <td><input class="form-control" id="logHttpUrl" name="logHttpUrl" type="text" data-dep="#logHttpEn" maxlength="63" data-i18n="p.lg.url.ph[placeholder];p.lg.url.tt[title]"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#mqtt" /></svg><span data-i18n="p.lg.mqtt.n"></span></div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2" data-i18n="p.lg.mqtthint"></p>
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="logMqttEn" data-i18n="c.enable"></label></td>
+                                <td><div class="form-check form-switch"><input id="logMqttEn" class="form-check-input" type="checkbox" role="switch" name="logMqttEn"></div></td>
+                            </tr>
+                            <tr>
+                                <td><label for="logMqttTopic" data-i18n="p.lg.topic.n"></label></td>
+                                <td><input class="form-control" id="logMqttTopic" name="logMqttTopic" type="text" data-dep="#logMqttEn" maxlength="60" data-i18n="p.lg.topic.ph[placeholder];p.lg.topic.tt[title]"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#window-desktop" /></svg><span data-i18n="p.lg.sse.n"></span></div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2" data-i18n="p.lg.ssehint"></p>
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="logSseEn" data-i18n="c.enable"></label></td>
+                                <td><div class="form-check form-switch"><input id="logSseEn" class="form-check-input" type="checkbox" role="switch" name="logSseEn"></div></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary cmd_btn" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
+</div>

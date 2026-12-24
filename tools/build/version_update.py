@@ -1,9 +1,8 @@
 """ Create version header and tracker file if missing """
+
 import datetime
 import os
 import sys
-
-Import("env")
 
 VERSION_HEADER = "version.h"
 
@@ -12,8 +11,10 @@ from func import print_logo, print_colored
 
 print_logo()
 
+
 def get_formatted_date(dateTimeBuild):
     return dateTimeBuild.strftime("%Y%m%d")
+
 
 def read_version_from_file(file_path):
     if os.path.exists(file_path):
@@ -24,7 +25,9 @@ def read_version_from_file(file_path):
                     return version
     return None
 
+
 def write_version_to_file(file_path, version):
+    print_colored(f"file_path: {file_path}", "magenta")
     header_content = f"""// AUTO GENERATED FILE
 #ifndef VERSION
     #define VERSION "{version}"
@@ -33,19 +36,20 @@ def write_version_to_file(file_path, version):
     with open(file_path, "w") as file:
         file.write(header_content)
 
+
 dateTimeBuild = datetime.datetime.now()
 current_date = get_formatted_date(dateTimeBuild)
 
-if os.environ.get("PLATFORMIO_INCLUDE_DIR") is not None:
-    VERSION_HEADER = os.environ.get("PLATFORMIO_INCLUDE_DIR") + os.sep + VERSION_HEADER
-elif os.path.exists("src"):
-    VERSION_HEADER = "src" + os.sep + VERSION_HEADER
-else:
-    PROJECT_DIR = env.subst("$PROJECT_DIR")
-    if not os.path.exists(PROJECT_DIR + os.sep + "include"):
-        os.mkdir(PROJECT_DIR + os.sep + "include")
-    VERSION_HEADER = "include" + os.sep + VERSION_HEADER
-    
+# Determine the project directory
+PROJECT_DIR = os.getcwd()  # Use the current working directory
+VERSION_HEADER_DIR = os.path.join(PROJECT_DIR, "main", "const")
+
+# Ensure the directory exists
+if not os.path.exists(VERSION_HEADER_DIR):
+    os.makedirs(VERSION_HEADER_DIR)
+
+VERSION_HEADER = os.path.join(VERSION_HEADER_DIR, VERSION_HEADER)
+
 current_version = read_version_from_file(VERSION_HEADER)
 
 if current_version is None:

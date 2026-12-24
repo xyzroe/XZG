@@ -1,0 +1,46 @@
+# Releasing XZG (ESP-IDF)
+
+Public releases are made in xyzroe/XZG (`main`). This repo (XZG_esp-idf, private) is the source; its Actions minutes are a
+monthly budget: build and test locally (`tools/build_variant.sh`, `tools/test/*`, `tools/bridge/test/run.sh`), do not dispatch here.
+
+## Pieces
+| What | Where |
+|---|---|
+| Assets, manifest.json (schema 2), flash.json, legacy alias `XZG_<tag>.ota.bin` (= bridge) | `tools/release/make_release.py`, `release.yml` job `release` |
+| Publish as **Latest, non-prerelease** + post-publish check | `release.yml` steps *Publish release*, *Verify published release* |
+| Web installer: orphan branch `installer` = snapshot of ALL stable releases (multi-part manifests from flash.json, `index.json` incl. legacy), rebuilt as one commit per release, fails above `vars.INSTALLER_LIMIT_MB` (800) packed | `tools/release/webinstall.py`, `release.yml` job `webinstall` |
+| Legacy go-live: `releases:latest/xzg.json` -> tag (no `fs_sha`) / restore | `legacy_offer.yml`, `tools/release/legacy_offer.py`, `legacy_sim.py` |
+| Announcement (Telegram, Discord), default = Latest, never nightly | `notify_release.yml`, `tools/release/notify_tag.sh` |
+
+Rules: tags are `YYYYMMDD[.n]` and newer than `20261115` for the legacy `compareVersions` (`20261115.1` is NOT newer than
+`20261115`: prefer a new date over `.n`). `nightly` is a prerelease, never Latest, never gets the alias or the legacy switch.
+No release may contain `XZG_*.fs.bin` (legacy devices write it to LittleFS at boot). Commits made by workflows on `releases` and
+`installer` are authored `vars.RELEASE_AUTHOR_NAME/EMAIL`, default `xyzroe <i@xyzroe.cc>`.
+
+## First release runbook
+0. Before merging #206: refresh it from this repo's `master` (contains the release PRs) and drop the obsolete
+   `.github/workflows/cp_releases.yml` there (legacy backfill, replaced by `webinstall.py backfill`). After the merge:
+   `git log origin/main` shows the release changes; `releases:latest/xzg.json` is still 20261115 (the restore constant in
+   `legacy_offer.py` is that exact file).
+1. Dry run (public repo, free): Actions -> `release` on `main`, `publish=none`, `scope=full`: all green; artifact `dist` has no
+   `XZG_*.ota.bin` (nightly), manifest <= 8000 B. Locally: `python3 tools/test/webinstall_test.py` and `python3 tools/test/webinstall_workflow_test.py`.
+2. Owner creates the tag on the merge commit: `git tag -a 20261228 -m "..." <sha> && git push origin 20261228`.
+3. `release.yml` (tag -> full): publishes Latest, non-prerelease, incl. `XZG_<tag>.ota.bin`; *Verify published release* green;
+   job `webinstall` rebuilds `installer` from all stable releases (one orphan commit; summary shows raw/packed size).
+4. Verify read-only: `gh api repos/xyzroe/XZG/releases/latest -q .tag_name`;
+   `curl -sfL https://github.com/xyzroe/XZG/releases/latest/download/manifest.json | jq .tag`;
+   `curl -sI https://raw.githubusercontent.com/xyzroe/XZG/installer/<tag>/manifest-esp32-4mb.json` (200,
+   `access-control-allow-origin: *`); `curl -s .../installer/index.json | jq '.releases[0].tag'`; the installer page lists
+   the tag (after the wiki deploy). If the size guard ever fails: fallback = a small CORS proxy for release assets (not built).
+5. Hardware, new firmware: a board on the new firmware finds the update itself and installs it.
+6. Hardware, legacy -> bridge over the real GitHub (the path that can only be tested now): a legacy 20261115 test board (.87
+   Olizig), legacy UI -> "GitHub releases" -> Install on the new tag (works before step 7, the alias exists). Expected: bridge
+   downloads `latest/download/manifest.json` over https, migrates, new firmware with the settings.
+7. Go live: Actions -> `legacy_offer`, `tag=<tag>`, `mode=offer`, `dry_run=true`, review the diff in the summary; again with
+   `dry_run=false`. After ~5 min: `curl -s https://raw.githubusercontent.com/xyzroe/XZG/releases/latest/xzg.json`.
+   Locally: `tools/release/legacy_sim.py --device-version 20261115 --commit f8fa7af` -> "update available <tag>", "fs: no download".
+8. Every later stable release: run step 7 again (the bridge carries the tables of its own tag). Automatic switching from
+   `release.yml` is a follow-up, not implemented.
+9. `notify_release` (tag empty = Latest).
+10. Rollback: `legacy_offer`, `mode=restore` (legacy devices stop being offered the bridge). Never delete a published release
+    (a bridge mid-migration needs its manifest).

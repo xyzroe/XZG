@@ -1,0 +1,122 @@
+<div id="main">
+            <div class="row masonry">
+                <div class="col-sm-12 col-md-6 mb-4 live-stats">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-stack" /></svg><span data-i18n="p.st.dic.tt"></span></div>
+                        <div class="card-body">
+                            <table class="table">
+                                <tbody>
+                                    <tr><td data-i18n="p.st.dic.dm"></td><td id="hwRev"></td></tr>
+                                    <tr><td data-i18n="p.st.c.fv"></td><td id="VERSION"></td></tr>
+                                    <tr><td data-i18n="p.st.c.lv"></td><td id="ldrVersion"></td></tr>
+                                    <tr id="updRow" hidden><td colspan="2"><a href="/tools" class="badge text-bg-warning text-decoration-none" id="updBadge"></a></td></tr>
+                                    <tr><td data-i18n="p.st.dic.idf"></td><td id="idfVersion"></td></tr>
+                                    <tr><td data-i18n="p.st.dic.gcc"></td><td id="gccVersion"></td></tr>
+                                    <tr><td data-i18n="p.st.c.hv"></td><td id="espModel"></td></tr>
+                                    <tr><td data-i18n="p.st.dic.et"></td><td>
+                                        <div class="progress progress-div"><div id="prgTemp" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="deviceTemp"></span> °C</div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.ef"></td><td><span id="espCores"></span> <span data-i18n="p.st.dic.cs"></span> @ <span id="espFreq"></span> <span data-i18n="p.st.dic.mhz"></span></td></tr>
+                                    <tr><td data-i18n="p.st.dic.ehs"></td><td>
+                                        <div class="progress progress-div"><div id="prgHeap" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espHeapUsed"></span> / <span id="espHeapSize"></span> <span data-i18n="p.st.dic.kb"></span></div></div></td></tr>
+                                    <tr id="espPsramHeapRow" hidden><td data-i18n="p.st.dic.phs"></td><td id="espPsramHeapCell">
+                                        <div class="progress progress-div"><div id="prgPsramHeap" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espPsramHeapUsed"></span> / <span id="espPsramHeapSize"></span> <span data-i18n="p.st.dic.kb"></span></div></div></td></tr>
+                                    <tr id="espHeapAllRow" hidden><td data-i18n="p.st.dic.hall"></td><td>
+                                        <div class="progress progress-div"><div id="prgHeapAll" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espHeapAllUsed"></span> / <span id="espHeapAllSize"></span> <span data-i18n="p.st.dic.kb"></span></div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.cpu"></td><td>
+                                        <div class="progress progress-div"><div id="prgCpu" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espCpu"></span> %</div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.efs"></td><td><span id="espFlashSize"></span> <span data-i18n="p.st.dic.mb"></span>, <span id="espFlashType"></span></td></tr>
+                                    <tr id="espPsramRow"><td data-i18n="p.st.dic.psr"></td><td><span id="espPsram"></span><span id="espPsramType" class="ms-1"></span></td></tr>
+                                    <tr><td data-i18n="p.st.dic.ens"></td><td>
+                                        <div class="progress progress-div"><div id="prgNvs" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espNvsUsed"></span> / <span id="espNvsSize"></span> <span data-i18n="p.st.dic.ent"></span></div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.efss"></td><td>
+                                        <div class="progress progress-div"><div id="prgFs" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="espFsUsed"></span> / <span id="espFsSize"></span> <span data-i18n="p.st.dic.kb"></span></div></div></td></tr>
+                                    <tr><td data-i18n="p.st.dic.du"></td><td id="uptime"></td></tr>
+                                    <tr><td data-i18n="p.st.dic.lt"></td><td id="localTime"></td></tr>
+                                    <tr id="1wBar" hidden><td data-i18n="p.st.dic.et1"></td><td>
+                                        <div class="progress progress-div"><div id="prgTemp1w" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"></div>
+                                        <div class="progress-text"><span id="1wTemp"></span> °C</div></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#gear" /></svg><span data-i18n="p.to.sc"></span></div>
+                        <div class="card-body">
+                            <div class="row cmd_row">
+                                <button type="button" data-cmd="3" class="btn btn-outline-warning cmd_btn"
+                                    data-i18n="p.to.rst" onclick="modalConstructor('restartWait')"></button>
+                                <button type="button" onclick="modalConstructor('factoryResetWarning')"
+                                    class="btn btn-outline-danger cmd_btn" data-i18n="p.to.fr"></button>
+                                <button type="button" onclick="modalConstructor('deviceSelect')"
+                                    class="btn btn-outline-primary cmd_btn" data-i18n="p.to.cs"></button>
+                            </div>
+                            <div class="row cmd_row">
+                                <span class="mt-2 text-center" data-i18n="p.to.lt"></span>
+                                <button type="button" data-cmd="6&led=0&act=2" class="btn btn-outline-success cmd_btn"
+                                    data-i18n="p.to.pwr" id="pwrLedBtn"></button>
+                                <button type="button" data-cmd="6&led=1&act=2" class="btn btn-outline-success cmd_btn"
+                                    data-i18n="p.to.mode" id="modeLedBtn" hidden></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#folder2-open" /></svg><span data-i18n="p.to.bk"></span></div>
+                        <div class="card-body">
+                            <div class="row cmd_row">
+                                <a href="/backup" download class="btn btn-outline-primary cmd_btn" data-i18n="p.to.bkd"></a>
+                                <label class="btn btn-outline-warning cmd_btn mb-0"><span data-i18n="p.to.bkr"></span><input type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></label>
+                            </div>
+                            <div class="row cmd_row"><span class="mt-2 text-center text-muted" data-i18n="p.to.bkh"></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card" id="fwuCard">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#cloud-download" /></svg><span data-i18n="p.to.fu.h"></span></div>
+                        <div class="card-body">
+                            <table class="table table-sm mb-2"><tbody>
+                                <tr><td data-i18n="p.to.fu.cur"></td><td id="fwuCur" class="text-end"></td></tr>
+                                <tr><td data-i18n="p.to.fu.lat"></td><td id="fwuLat" class="text-end"></td></tr>
+                                <tr><td data-i18n="p.to.fu.var"></td><td id="fwuVar" class="text-end"></td></tr>
+                                <tr><td data-i18n="p.to.fu.chk"></td><td id="fwuChk" class="text-end"></td></tr>
+                            </tbody></table>
+                            <div class="progress mb-2" id="fwuBarWrap" hidden><div class="progress-bar" id="fwuBar" role="progressbar" style="width:0%">0%</div></div>
+                            <div class="small text-muted text-center mb-2" id="fwuNotesTxt" hidden></div>
+                            <div class="text-center mb-2"><span id="fwuState"></span> <a id="fwuNotes" href="#" target="_blank" rel="noopener" hidden data-i18n="p.to.fu.rn"></a></div>
+                            <div class="text-danger text-center mb-2" id="fwuErr" hidden></div>
+                            <div class="text-warning text-center mb-2" id="fwuFs" hidden data-i18n="p.to.fu.fsw"></div>
+                            <div class="row cmd_row">
+                                <button type="button" id="fwuCheck" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fu.bc"></button>
+                                <button type="button" id="fwuInstall" class="btn btn-outline-primary cmd_btn" data-i18n="p.to.fu.bi" disabled></button>
+                            </div>
+                            <div class="row cmd_row mt-2">
+                                <button type="button" id="fwuReleases" class="btn btn-outline-secondary cmd_btn" data-i18n="p.to.fu.rel"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-4">
+                    <div class="card card-update">
+                        <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#upload" /></svg><span data-i18n="p.to.efu"></span></div>
+                        <div class="card-body card-body-update">
+                            <div class="container fw_form">
+                                <p class="small text-muted mb-2" data-i18n="p.to.lh"></p>
+                                <button type="button" id="ldrUpload" class="btn btn-outline-danger cmd_btn" data-i18n="p.to.lb"></button>
+                                <div class="small mt-2" id="ldrState"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+</div>

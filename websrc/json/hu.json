@@ -1,0 +1,896 @@
+{
+    "l": {
+        "st": "Állapot",
+        "ge": "Általános",
+        "ne": "Hálózat",
+        "mq": "MQTT",
+        "vp": "VPN",
+        "se": "Biztonság",
+        "to": "Eszközök",
+        "ab": "Névjegy",
+        "lo": "Kijelentkezés",
+        "ua": "UART-ok"
+    },
+    "p": {
+        "st": {
+            "dic": {
+                "tt": "Eszköz",
+                "dm": "Modell",
+                "et": "Hőmérséklet",
+                "ef": "Processzor",
+                "cs": "mag",
+                "mhz": "MHz",
+                "efs": "Memória",
+                "psr": "PSRAM",
+                "mb": "Mb",
+                "ehs": "Heap",
+                "kb": "KiB",
+                "efti": "belső",
+                "efte": "külső",
+                "ens": "Tartós tárhely",
+                "ent": "bejegyzés",
+                "efss": "Fájlrendszer",
+                "du": "Működési idő",
+                "lt": "Helyi idő",
+                "et1": "1W Hőmérséklet"
+            },
+            "te": "Ethernet",
+            "tw": "WiFi",
+            "wgc": {
+                "tt": "WireGuard",
+                "lip": "Helyi IP cím",
+                "ed": "Végpont cím"
+            },
+            "wc": {
+                "mcl": "Kliens",
+                "map": "AP"
+            },
+            "zbc": {
+                "op": "Mód",
+                "opn": "Zigbee-Hálózat",
+                "opu": "Zigbee-USB",
+                "scc": "Socket",
+                "sccn": "Nincs kapcsolat",
+                "sccy": "{{count}} kliens",
+                "su": "Kapcsolat időtartama"
+            },
+            "c": {
+                "fv": "Firmware",
+                "hv": "Hardware"
+            },
+            "zr": {
+                "c": "Koordinátor",
+                "r": "Router",
+                "t": "OpenThread"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            }
+        },
+        "ge": {
+            "mtb": "XZG-MT híd API (8765-ös port)",
+            "host": {
+                "n": "Hostnév",
+                "ph": "Az eszköz elérése a name.local néven",
+                "tt": "Latin betűk és számok, szóköz nélkül"
+            },
+            "kw": "Hálózat és webszerver megtartása",
+            "led": {
+                "desc": "LED beállítások",
+                "dis": "Teljesen ki",
+                "pwr": "Tápfeszültség LED",
+                "mode": "Működésmód LED",
+                "night": "Éjszakai mód"
+            },
+            "ntp": {
+                "desc": "NTP",
+                "dhcp": "NTP-szerver lekérése DHCP-ről (automatikus)",
+                "zone": "Időzóna",
+                "server": {
+                    "n": "NTP szerver",
+                    "ph": "pool.ntp.org",
+                    "tt": "Adjon érvényes domain nevet"
+                }
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "u": {
+                "h": "Új firmware ellenőrzés ideje",
+                "d": {
+                    "tt": "A hét napján",
+                    "ev": "Mindennap",
+                    "mn": "Hétfő",
+                    "tu": "Kedd",
+                    "wd": "Szerda",
+                    "th": "Csütörtök",
+                    "fr": "Péntek",
+                    "sa": "Szombat",
+                    "su": "Vasárnap"
+                }
+            }
+        },
+        "ne": {
+            "descEth": "Ethernet",
+            "dhcp": "DHCP",
+            "ip": "IPv4",
+            "mask": "Alhálózat",
+            "gw": "Átjáró",
+            "dns": "DNS",
+            "descWifi": "Wi-Fi",
+            "wifi": {
+                "btn": {
+                    "scan": "Wi-Fi hálózatok keresése",
+                    "man": "Beállítás kézzel"
+                },
+                "rssi": "RSSI",
+                "ssid": "SSID",
+                "sc": "Biztonság",
+                "ch": "Csatorna",
+                "nnf": "WiFi hálózat nem található",
+                "mode": "Mód"
+            },
+            "ipv6": "IPv6"
+        },
+        "zi": {
+            "cfg": {
+                "tt": "Konfiguráció generáló",
+                "sel": "Generálás ehhez:",
+                "alarm": "XZG AP módban működik (IP: 192.168.1.1). Az IP cím meg fog változni Ethernet vagy Wi-Fi hálózathoz csatlakozáskor, ezután újra szükséges generálni a konfigurációt.",
+                "ss": "Soros beállítások",
+                "lxzg": "Az XZG helyzete",
+                "dzl": "Zigbee LED kikapcsolása?",
+                "sopm": "Adóteljesítmény max 20-ra",
+                "ha": "Home Assistant-hoz: Menj a \"Beállítások\"→\"Rendszer\"→\"Hardver\"→Válaszd a három pontos menüt a sarokban→\"Összes hardver\"→Görgess ttyUSB-hoz és keresd meg az adaptert→Másold ki az eszközelérési utat mint \"/dev/ttyUSB0\"",
+                "lin": "USB eszközök listázása Linux alatt: ls  /dev/ttyUSB*",
+                "dp": "IDE_JON_AZ_ESZKOZ_ELERESI_UTJA"
+            }
+        },
+        "mq": {
+            "enb": "Ezt be kell kapcsolni az MQTT beállítások aktiválásához",
+            "desc": "Beállítások",
+            "broker": {
+                "n": "Szerver",
+                "ph": "Hostnév vagy IP cím",
+                "tt": "Érvényes hostnév vagy IP cím megadása szükséges"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "MQTT port szám",
+                "tt": "MQTT port megadása szükséges (általában 1883)"
+            },
+            "topic": {
+                "n": "Topic",
+                "ph": "MQTT topic",
+                "tt": "Az MQTT topic megadása szükséges X/Y/Z vagy X/Y vagy X formátumban. Szóköz nem támogatott."
+            },
+            "interval": {
+                "n": "Időköz",
+                "ph": "Frissítési időköz másodpercben",
+                "tt": "Az MQTT frissítési intervallum (másodpercben)"
+            },
+            "disc": {
+                "tt": "💡 Bekapcsolása szükséges a Home Assistant MQTT autodiscoveryhez",
+                "n": "Bekapcsolás Auto Discovery"
+            },
+            "user": {
+                "ph": "Felhasználónév",
+                "tt": "Az MQTT szerver felhasználónév megadása szükséges"
+            },
+            "pass": {
+                "ph": "Jelszó",
+                "tt": "Az MQTT szerver jelszó megadása szükséges"
+            },
+            "reconnect": {
+                "n": "Újracsatlakozás",
+                "ph": "Újracsatlakozási időköz másodpercben",
+                "tt": "Az MQTT újracsatlakozási időköz megadása szükséges (másodpercben)"
+            },
+            "hd": {
+                "n": "Bekapcsolás Auto Custom"
+            }
+        },
+        "vp": {
+            "wg": {
+                "tt": "WireGuard Interface Beállítások",
+                "lip": "Helyi interfész IP címe",
+                "lpk": "Helyi interfész privát kulcsa",
+                "ea": "Kapcsolódó végpont IP címe",
+                "epk": "Kapcsolódó végpont publikus kulcsa",
+                "ep": "Kapcsolódó végpont port",
+                "lsn": "Helyi alhálózat",
+                "aip": "Engedélyezett IP címek",
+                "am": "Engedélyezett alhálózat",
+                "md": "Tegye alapértelmezetté",
+                "psk": "Előre megosztott kulcs",
+                "lp": "Helyi port"
+            }
+        },
+        "to": {
+            "sc": "Rendszer",
+            "dt": "Hibakeresés",
+            "rst": "Újraindítás",
+            "fm": "Flash Mód",
+            "rr": "Router újracsatlakozás",
+            "fr": "Gyári beállítások",
+            "lt": "LED állapot váltás",
+            "ls": "indítás...",
+            "lb": "villogtatás...",
+            "pwr": "Teljesítmény",
+            "mode": "Mód",
+            "czc": "Zigbee csatlakozás ellenőrzése",
+            "czv": "Zigbee verzió ellenőrzése",
+            "fb": "Fájlböngésző",
+            "efu": "ESP32 kézi flashelése",
+            "cf": "Válassz firmware fájlt...",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error"
+                }
+            }
+        },
+        "lo": {
+            "pt": "XZG - Belépés",
+            "lbl": "Bejelentkezés szükséges",
+            "btn": "Bejelentkezés",
+            "mnl": "Belépés szükséges",
+            "mwc": "Hibás belépési adatok",
+            "mlo": "Sikeres kilépés"
+        },
+        "ab": {
+            "l1": "Az XZG Firmware egyesíti a legjobb újításokat számos",
+            "l2": "előző Zigbee gateway projektből egyetlen teljes körű megoldásba.",
+            "l3": "A közösség erőfeszítéseinek egyetlen termékre összpontosításával az XZG célja a fejlesztési folyamat egyszerűsítése, ezáltal javítva Zigbee átjáróid képességeit és hatékonyságát. 🌍",
+            "w": {
+                "t": "Wiki",
+                "m": "Hogy többet megtudj az XZG projektről, látogassa meg: 📘",
+                "l": "a hivatalos Wiki-t"
+            },
+            "f": {
+                "t": "Visszajelzés",
+                "m": "Amennyiben ötleted, javaslatod van, vagy bármi egyéb módon segítenél, ne habozz hogy 📬",
+                "l": "Felkeresd a készítőt"
+            },
+            "s": {
+                "m": "Támogasd ezt a projektet az egyik következő módon: 💖",
+                "t": "Támogatás"
+            },
+            "c": {
+                "t": "Közreműködés",
+                "m": "Csatlakozz hozzánk fordításban, dokumentáció javításában, vagy új funkciók fejlesztésében. 💻",
+                "l": "Projekt forrástár"
+            },
+            "r": {
+                "t": "Bejelentés",
+                "m": "Hibabejelentéshez vagy új funkció kéréséhez: 🐞",
+                "l": "Hibajegy nyitása"
+            },
+            "cm": {
+                "m": "A felismeréseid, visszajelzésed, és együttműködésed felbecsülhetetlen számunkra 🤝",
+                "t": "Közösség",
+                "l": "Telegram csoport",
+                "d": "Discord közösséghez csatlakozás"
+            }
+        },
+        "zb": {
+            "t": "Zigbee hálózat",
+            "st": {
+                "state": "Állapot",
+                "adapter": "Adapter",
+                "ieee": "Koordinátor IEEE",
+                "net": "Csatorna / PAN",
+                "extPan": "Kiterjesztett PAN",
+                "lib": "Könyvtár",
+                "cached": "{{n}} leírás gyorsítótárazva",
+                "devs": "Eszközök",
+                "fs": {
+                    "full": "A fájlrendszer megtelt: az eszközök és csoportok adatai nem mentődnek, az új eszközök újraindítás után elvesznek. Törölje a felesleges fájlokat.",
+                    "noCache": "A fájlrendszer majdnem megtelt: az eszközleírások nem tárolódnak, és minden újraindítás után újra letöltődnek."
+                },
+                "libBad": "A leírástár nem érhető el: {{u}} ({{e}}). Az új eszközök leírás nélkül működnek.",
+                "libNoAnswer": "nincs válasz",
+                "libUseDef": "Alapértelmezett könyvtár használata",
+                "libOff": "ki (csak általános eszközök)",
+                "s": {
+                    "up": "fut",
+                    "starting": "indul",
+                    "down": "leállítva",
+                    "error": "hiba"
+                },
+                "ch": "cs. {{c}} · PAN {{p}}",
+                "tr": "Átvitel",
+                "trb": "RX / TX",
+                "trc": "Kapcsolatok",
+                "trcn": "{{n}}",
+                "tren": "hibák: {{n}}"
+            },
+            "pj": {
+                "n": "Csatlakozás engedélyezése",
+                "btn": "Csatlakozás engedélyezése",
+                "stop": "Leállítás",
+                "left": "A csatlakozás {{n}} mp-ig nyitva",
+                "closed": "A csatlakozás lezárva"
+            },
+            "dev": {
+                "t": "Eszközök",
+                "name": "Név",
+                "model": "Modell",
+                "type": "Típus",
+                "lqi": "LQI",
+                "seen": "Utoljára látva",
+                "state": "Állapot",
+                "empty": "Még nincs eszköz. Engedélyezze a csatlakozást, majd párosítsa az eszközt.",
+                "router": "router",
+                "end": "végeszköz",
+                "coord": "koordinátor",
+                "mains": "hálózati",
+                "battery": "elem",
+                "pwrMains": "Hálózati táplálás",
+                "pwrBattery": "Elem {{n}}%",
+                "inactive": "inaktív",
+                "now": "épp most",
+                "never": "soha",
+                "ago": "{{t}} ezelőtt",
+                "lib": {
+                    "ok": "könyvtár",
+                    "generic": "általános",
+                    "nomem": "nincs elég memória",
+                    "missing": "nincs leírás",
+                    "pending": "betöltés",
+                    "none": "nincs leírás"
+                },
+                "iv": {
+                    "new": "új, interjú függőben",
+                    "nodeDesc": "interjú: csomópont-leíró",
+                    "activeEp": "interjú: végpontok",
+                    "simpleDesc": "interjú: végpont-leírók",
+                    "basic": "interjú: alap klaszterek",
+                    "library": "interjú: eszközkönyvtár",
+                    "bindReport": "interjú: kötések",
+                    "done": "interjú kész",
+                    "failed": "az interjú sikertelen"
+                },
+                "rename": "Átnevezés",
+                "reinterview": "Újabb interjú",
+                "remove": "Eltávolítás",
+                "renameQ": "Új név ehhez: \"{{n}}\":",
+                "renameT": "1-47 karakter",
+                "reinterviewQ": "Újra lekérdezi: \"{{n}}\"? A tulajdonságok újra beolvasásra kerülnek az eszközről.",
+                "reinterviewing": "\"{{n}}\": interjú elindítva",
+                "removeQ": "Eltávolítja: \"{{n}}\"? Az eszköz utasítást kap a hálózat elhagyására.",
+                "forceQ": "\"{{n}}\" nem válaszol. Mégis elfelejti?",
+                "avail": "Elérhetőség",
+                "coordName": "Koordinátor",
+                "unknown": "ismeretlen"
+            },
+            "det": {
+                "ieee": "IEEE",
+                "nwk": "Hálózati cím",
+                "ep": "Végpontok",
+                "lib": "Leírás",
+                "exp": "Tulajdonság",
+                "acc": "Típus / hozzáférés",
+                "val": "Érték",
+                "noExp": "Ehhez az eszközhöz nem ismert tulajdonság"
+            },
+            "ev": {
+                "joined": "\"{{n}}\" csatlakozott",
+                "interviewFinished": "\"{{n}}\" interjúja kész",
+                "left": "\"{{n}}\" kilépett",
+                "libraryMissing": "Nincs leírás ehhez: \"{{n}}\", általános mód",
+                "limitReached": "Az eszközkorlát elérve, \"{{n}}\" elutasítva"
+            },
+            "net": {
+                "now": "Jelenlegi hálózat",
+                "new": "Új hálózat",
+                "hint": "Akkor használatos, ha a rádióban még nincs hálózat. Üres = generált. A rádióban már meglévő hálózat mindig megmarad, hacsak felül nem írja.",
+                "pan": "PAN ID",
+                "ext": "Kiterjesztett PAN ID",
+                "key": "Hálózati kulcs",
+                "auto": "Automatikusan generálva",
+                "show": "Mutat",
+                "hide": "Elrejt",
+                "copy": "Másolás",
+                "copied": "Másolva",
+                "keyNo": "a rádió nem adja meg",
+                "over": "A rádióban lévő hálózat felülírása",
+                "overQ": "A rádióban lévő hálózat törlődik, és új jön létre a(z) {{ch}}. csatornán. MINDEN párosított eszköz elvész, újra kell párosítani. Folytatja?",
+                "bad": {
+                    "zbPanId": "1–4 hexa számjegy, 0001–FFFD",
+                    "zbExtPanId": "16 hexa számjegy, nem csupa 0 vagy csupa F",
+                    "zbNetKey": "32 hexa számjegy, nem csupa 0 vagy csupa F"
+                }
+            },
+            "cf": {
+                "t": "Beállítások",
+                "mode": "Helyi koordinátor",
+                "modeT": "Be: az XZG saját Zigbee hálózatot futtat. Ki: soros híd külső koordinátorhoz",
+                "ad": {
+                    "zstack": "TI Z-Stack (CC2652 és hasonlók)"
+                },
+                "adapter": "Rádió típusa",
+                "uart": "Kapcsolat",
+                "tcp": "Távoli, TCP híd",
+                "u1": "UART 1",
+                "u2": "UART 2",
+                "url": "Koordinátor címe",
+                "baud": "Baud rate",
+                "channel": "Csatorna",
+                "autoB": "Auto (rádiótípus szerint)",
+                "auto": "Auto (11)",
+                "libUrl": "Leírástár URL",
+                "libUrlT": "Az eszközleíró adatbázis alap URL-je, pl. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Üres = csak általános eszközök",
+                "maxDev": "Eszközkorlát",
+                "save": "Mentés",
+                "urlBad": "Távoli koordinátorhoz tcp://192.168.168.87:6638 formátumú cím kell"
+            },
+            "err": {
+                "disabled": "A helyi koordinátor ki van kapcsolva. Kapcsolja be az alábbi beállításokban.",
+                "unsupported": "Ez a firmware nem nyújt Zigbee koordinátor API-t.",
+                "notReady": "A Zigbee beállítások még nem érhetők el.",
+                "unreachable": "A koordinátor állapota nem érhető el.",
+                "failed": "A kérés sikertelen",
+                "busy": "A koordinátor foglalt",
+                "notFound": "Az eszköz nem található",
+                "badRequest": "Érvénytelen kérés",
+                "notSupported": "A koordinátor még nem támogatja",
+                "timeout": "Az eszköz nem válaszol",
+                "tooLarge": "A kérés túl nagy",
+                "noMem": "Elfogyott a memória",
+                "badPanId": "PAN ID: 1–4 hexa számjegy, 0001–FFFD",
+                "badExtPanId": "Kiterjesztett PAN ID: 16 hexa számjegy, nem csupa 0 vagy csupa F",
+                "badNetKey": "Hálózati kulcs: 32 hexa számjegy, nem csupa 0 vagy csupa F",
+                "uartBusy": "Ez az UART nem futtathat koordinátort: nincsenek kivezetései, az USB híd, vagy a szerepe Raw (Hardver / UART oldalak)"
+            },
+            "tab": {
+                "devices": "Eszközök",
+                "map": "Térkép",
+                "settings": "Beállítások",
+                "groups": "Csoportok"
+            },
+            "f": {
+                "search": "Keresés: név, IEEE, modell…"
+            },
+            "av": {
+                "online": "online",
+                "offline": "offline"
+            },
+            "d": {
+                "tab": {
+                    "data": "Adatok",
+                    "attrs": "Attribútumok",
+                    "binds": "Kötések",
+                    "reporting": "Jelentés",
+                    "endpoints": "Klaszterek / Végpontok",
+                    "actions": "Műveletek",
+                    "diag": "Diagnosztika",
+                    "options": "Opciók",
+                    "groups": "Csoportok"
+                },
+                "optHint": "Az eszköz felhasználói opciói (JSON, homed options.json szemantika: felülírják a leírást). Példák: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. A kulcs eltávolítása törli azt.",
+                "optSave": "Opciók mentése",
+                "optDesc": "Leírás opciói (csak olvasható)",
+                "optUser": "Eszköz opciói",
+                "optBad": "Érvénytelen JSON objektum",
+                "optOk": "Mentve",
+                "interview": "Interjú",
+                "lib": "Leírás",
+                "power": "Tápforrás",
+                "options": "Opciók",
+                "in": "Bemeneti klaszterek",
+                "out": "Kimeneti klaszterek",
+                "manufCode": "Gyártó kódja",
+                "readAt": "Beolvasva az eszközről:",
+                "notRead": "még nincs beolvasva",
+                "read": "Beolvasás az eszközről",
+                "cluster": "Klaszter",
+                "target": "Cél",
+                "group": "Csoport",
+                "bind": "Kötés",
+                "libBinds": "Kötések a leírásból",
+                "attr": "Attribútum",
+                "typeSt": "Típus / állapot",
+                "change": "Módosítás",
+                "apply": "Alkalmaz",
+                "forceRemove": "Kényszerített eltávolítás",
+                "actHint": "Eltávolítás = az eszköz utasítást kap a kilépésre. Kényszerített eltávolítás = csak itt felejti el (nem válaszoló eszközökhöz).",
+                "ast": {
+                    "ok": "ok",
+                    "okH": "Beolvasva az eszközről",
+                    "unsupported": "nem támogatott",
+                    "unsupportedH": "Az eszköz UNSUPPORTED_ATTRIBUTE (0x86) választ adott: nincs ilyen attribútuma",
+                    "error": "olvasási hiba",
+                    "errorH": "Az eszköz hibakóddal válaszolt",
+                    "timeout": "nincs válasz",
+                    "timeoutH": "A kérés elküldve, 10 mp-en belül nincs válasz (alvó/offline eszköz?)",
+                    "pending": "olvasás…",
+                    "pendingH": "A kérés elküldve, válaszra várunk",
+                    "notRead": "nincs beolvasva",
+                    "notReadH": "Még nem lett lekérve"
+                },
+                "reread": "újraolvasás",
+                "readAll": "Összes beolvasása",
+                "astCol": "Állapot",
+                "astHint": "Az attribútumok az interjú után és kérésre olvasódnak be. \"nem támogatott\" = maga az eszköz jelezte, hogy nincs ilyen attribútuma; \"nincs válasz\" = nem válaszolt (az elemes eszközök csak ébren válaszolnak)."
+            },
+            "map": {
+                "scan": "Hálózat keresése",
+                "scanning": "Szomszédtáblák beolvasása…",
+                "rr": "Router ↔ router",
+                "re": "Router ↔ végeszköz",
+                "co": "Koordinátor",
+                "bind": "Kötések",
+                "lqi": "LQI szín/vastagság",
+                "labels": "Címkék",
+                "hint": "Húzza a csomópontokat az elrendezéshez. Adatok: a koordinátor és a routerek Mgmt_Lqi_req szomszédtáblái.",
+                "info": "{{n}} csomópont, {{l}} kapcsolat, beolvasva: {{t}}"
+            },
+            "g": {
+                "create": "Csoport létrehozása",
+                "del": "Csoport törlése",
+                "delQ": "Törli a(z) {{n}} csoportot? A tagok utasítást kapnak a kilépésre.",
+                "add": "Hozzáadás",
+                "none": "Nincs csoport",
+                "noMembers": "Nincs tag",
+                "forceQ": "Az eszköz nem válaszolt. Mégis eltávolítja a csoportból?"
+            },
+            "ui": {
+                "sum": "{{n}} eszköz",
+                "sumOff": "{{n}} offline",
+                "coordBtn": "Koordinátor részletei",
+                "empty": "Még nincs eszköz",
+                "emptyT": "Nyissa meg a hálózatot, majd állítsa párosítási módba az eszközt (általában: tartsa nyomva a gombját 5-10 mp-ig).",
+                "noMatch": "Nincs találat",
+                "unknown": "Ismeretlen eszköz",
+                "more": "további {{n}} érték",
+                "wait": "Várakozás az első jelentésre",
+                "repeater": "Növeli a hálózat hatótávját",
+                "noVal": "Nincs érték",
+                "iv": "Az eszköz megismerése: {{n}}. lépés / {{t}}",
+                "ivFail": "Az eszköz nem fejezte be a párosítást",
+                "retry": "Újra",
+                "noAck": "\"{{n}}\" nem igazolta vissza a parancsot",
+                "renamed": "Név mentve",
+                "close": "Bezárás",
+                "raw": "Nyers értékek",
+                "maker": "Gyártó",
+                "run": "Futtatás",
+                "cfgNote": "A módosítás azonnal elküldésre kerül az eszköznek.",
+                "cfgSleep": "A módosítás azonnal elküldésre kerül. Az elemes eszköz csak ébredéskor veheti át.",
+                "pics": "Eszközképek a zigbee2mqtt.io-ról (a böngésző tölti be, internet szükséges)",
+                "sort": {
+                    "t": "Rendezés",
+                    "name": "Név szerint",
+                    "kind": "Fajta szerint",
+                    "seen": "Legutóbb látott elöl",
+                    "lqi": "Gyenge jel elöl"
+                },
+                "cat": {
+                    "all": "Mind",
+                    "light": "Lámpák",
+                    "power": "Kapcsolók",
+                    "cover": "Árnyékolók",
+                    "climate": "Klíma",
+                    "sensor": "Érzékelők",
+                    "remote": "Távirányítók",
+                    "other": "Egyéb",
+                    "offline": "Offline",
+                    "battery": "Alacsony elemszint"
+                },
+                "tab": {
+                    "state": "Állapot",
+                    "config": "Beállítások",
+                    "device": "Eszköz",
+                    "adv": "Speciális",
+                    "coord": "Koordinátor",
+                    "raw": "Diagnosztika"
+                },
+                "c": {
+                    "open": "Nyit",
+                    "close": "Zár",
+                    "stop": "Állj",
+                    "warmer": "Melegebb",
+                    "cooler": "Hűvösebb",
+                    "running": "Fűtés vagy hűtés folyamatban"
+                },
+                "v": {
+                    "on": "Be",
+                    "off": "Ki",
+                    "yes": "Igen",
+                    "no": "Nem",
+                    "open": "Nyitva",
+                    "closed": "Zárva",
+                    "motion": "Mozgás",
+                    "clear": "Nincs",
+                    "leak": "Szivárgás!",
+                    "dry": "Száraz",
+                    "detected": "Észlelve",
+                    "alarm": "Riasztás!",
+                    "heat": "Fűtés",
+                    "cool": "Hűtés",
+                    "auto": "Auto",
+                    "fan": "Ventilátor",
+                    "previous": "Mint korábban",
+                    "toggle": "Váltás",
+                    "singleClick": "Egy kattintás",
+                    "doubleClick": "Dupla kattintás",
+                    "tripleClick": "Tripla kattintás",
+                    "hold": "Nyomva tartás",
+                    "release": "Elengedés",
+                    "low": "Alacsony",
+                    "medium": "Közepes",
+                    "high": "Magas"
+                },
+                "u": {
+                    "s": "mp",
+                    "min": "perc",
+                    "h": "ó",
+                    "d": "n"
+                }
+            },
+            "k": {
+                "switch": "Kapcsoló",
+                "light": "Lámpa",
+                "cover": "Árnyékoló",
+                "lock": "Zár",
+                "status": "Kapcsoló",
+                "level": "Fényerő",
+                "color": "Szín",
+                "colorTemperature": "Fehér színhőmérséklet",
+                "position": "Pozíció",
+                "temperature": "Hőmérséklet",
+                "floorTemperature": "Padló hőmérséklete",
+                "targetTemperature": "Cél hőmérséklet",
+                "systemMode": "Mód",
+                "operationMode": "Üzemmód",
+                "fanMode": "Ventilátor mód",
+                "humidity": "Páratartalom",
+                "moisture": "Nedvesség",
+                "pressure": "Nyomás",
+                "illuminance": "Megvilágítás",
+                "co2": "CO₂",
+                "voc": "VOC",
+                "pm25": "PM2.5",
+                "pm10": "PM10",
+                "formaldehyde": "Formaldehid",
+                "power": "Teljesítmény",
+                "energy": "Energia",
+                "voltage": "Feszültség",
+                "current": "Áram",
+                "battery": "Elem",
+                "batteryLow": "Alacsony elemszint",
+                "contact": "Érintkező",
+                "occupancy": "Jelenlét",
+                "motion": "Mozgás",
+                "vibration": "Rezgés",
+                "waterLeak": "Víz",
+                "smoke": "Füst",
+                "gas": "Gáz",
+                "carbonMonoxide": "Szén-monoxid",
+                "tamper": "Szabotázs",
+                "alarm": "Riasztás",
+                "sos": "SOS",
+                "action": "Utolsó művelet",
+                "powerOnStatus": "Állapot áramkimaradás után",
+                "childLock": "Gyerekzár",
+                "indicatorMode": "Jelzőfény",
+                "switchType": "Kapcsoló típusa",
+                "switchMode": "Kapcsoló mód",
+                "statusMemory": "Állapot megjegyzése",
+                "temperatureOffset": "Hőmérséklet-korrekció",
+                "humidityOffset": "Páratartalom-korrekció",
+                "sensitivity": "Érzékenység",
+                "windowDetection": "Nyitott ablak érzékelése",
+                "windowOpen": "Ablak",
+                "awayTemperature": "Távollét hőmérséklete",
+                "ecoTemperature": "Eco hőmérséklet",
+                "comfortTemperature": "Komfort hőmérséklet",
+                "temperatureLow": "Minimális hőmérséklet",
+                "temperatureHigh": "Maximális hőmérséklet",
+                "hysteresis": "Hiszterézis",
+                "calibration": "Kalibráció",
+                "reverse": "Irány megfordítása"
+            },
+            "ota": {
+                "h": "Firmware (OTA)",
+                "tune": "Átviteli beállítások",
+                "block": "Blokkméret, bájt",
+                "period": "Szünet a blokkok között, ms",
+                "speed": "{{bps}} B/s, hátra: {{eta}}",
+                "cur": "Jelenlegi verzió",
+                "manuf": "Gyártó kódja",
+                "type": "Képtípus",
+                "unknown": "ismeretlen (az eszköz még nem válaszolt)",
+                "query": "Eszköz lekérdezése",
+                "file": "Frissítő fájl (.ota, .zigbee, .bin)",
+                "uploading": "Feltöltés…",
+                "size": "Méret",
+                "stack": "Stack",
+                "str": "Fejléc szöveg",
+                "fver": "Fájl verziója",
+                "match": "A fájl megfelel az eszköznek.",
+                "mismatch": "Ez a fájl nem felel meg az eszköznek ({{why}}). A felírása tönkreteheti az eszközt; Ön vállalja a teljes felelősséget.",
+                "understand": "Megértettem",
+                "start": "Frissítés indítása",
+                "cancel": "Mégse",
+                "del": "Fájl törlése",
+                "keep": "Fájl megtartása",
+                "done": "A frissítés kész: {{from}} → {{to}}",
+                "keepAsk": "Megtartja a fájlt más eszközökhöz?",
+                "kept": "Fájl megtartva.",
+                "deleted": "Fájl törölve.",
+                "failed": "A frissítés sikertelen: {{zcl}}",
+                "busy": "Másik OTA fut.",
+                "state": {
+                    "idle": "Tétlen",
+                    "querying": "Eszköz lekérdezése…",
+                    "wait_query": "Várakozás, hogy az eszköz képet kérjen…",
+                    "transfer": "Átvitel",
+                    "verify": "Ellenőrzés",
+                    "done": "Kész",
+                    "failed": "Sikertelen",
+                    "cancelled": "Megszakítva"
+                },
+                "why": {
+                    "manuf": "gyártó kódja",
+                    "type": "képtípus",
+                    "dst": "cél",
+                    "hw": "hardververzió",
+                    "same_ver": "azonos verzió",
+                    "bad_header": "hibás fejléc"
+                },
+                "zcl": {
+                    "x95": "megszakítva (0x95)",
+                    "x96": "érvénytelen kép (0x96)",
+                    "x98": "nincs elérhető kép (0x98)",
+                    "x7e": "nem engedélyezett (0x7E)"
+                },
+                "err": {
+                    "409": "Hibás eltolás",
+                    "413": "Nincs hely a fájlnak",
+                    "423": "Egy OTA fut",
+                    "412": "A fájl nem egyezik; erősítse meg a kényszerítéshez",
+                    "404": "Nincs fájl"
+                }
+            }
+        }
+    },
+    "c": {
+        "user": "Felhasználónév",
+        "pass": "Jelszó",
+        "save": "Mentés",
+        "enable": "Bekapcsolás",
+        "en": "Bekapcsolva",
+        "dis": "Kikapcsolva",
+        "cancel": "Mégsem",
+        "sure": "Biztos vagyok benne",
+        "ltr": "Később",
+        "drm": "Ne emlékeztessen",
+        "err": "Hiba",
+        "ok": "OK",
+        "mode": "Mód",
+        "cst": "Állapot",
+        "csp": "Sebesség",
+        "mac": "MAC",
+        "conn": "Csatlakozva",
+        "connecting": "Csatlakozás",
+        "disconn": "Lecsatlakozva",
+        "init": "Inicializálva",
+        "host": "Hostnév",
+        "inst": "Telepítés",
+        "cc": "Vágólapra másolás",
+        "erss": "Hiba a mentés során. Ellenőrizd a hálózatot",
+        "ercn": "Hiba. Ellenőrizd a hálózatot",
+        "proj": "❤️el készítette",
+        "nc": "Nincs kapcsolat",
+        "cl": "Bezár",
+        "t": {
+            "e": "Befejezés időpontja",
+            "s": "Kezdés időpontja"
+        },
+        "cerp": "Esemény-újrakapcsolódás maximum újrapróbálkozás elérve. Frissítsd az oldalt a folytatáshoz.",
+        "more": "További infó"
+    },
+    "md": {
+        "esp": {
+            "rst": {
+                "tt": "ESZKÖZ ÚJRAINDÍTÁSA",
+                "msg": "Az eszköz épp újraindul. Ez az ablak magától bezáródik.",
+                "nrps": "Nincs válasz, ellenőrizd, hogy az IP cím vagy az USB mód megváltozott-e."
+            },
+            "fr": {
+                "tt": "FIGYELMEZTETÉS GYÁRI BEÁLLÍTÁSOK VISSZAÁLLÍTÁSA",
+                "msg": "Ez MINDEN beállítást törölni fog."
+            },
+            "fu": {
+                "tt": "XZG FIRMWARE FRISSÍTÉS",
+                "lfm": "Frissítés helyi fájlból.",
+                "wm": "MINDEN socket kapcsolat meg fog szakadni",
+                "wdm": "Várakozás az eszközre...",
+                "fri": "Firmware információk letöltése...",
+                "ucr": "Frissítés kész! Újraindítás!",
+                "prgs": "Frissítés: {{per}}%",
+                "gvt": "GitHub kiadások"
+            },
+            "mc": {
+                "tt": "Válaszd ki az eszköz típusát",
+                "mi": "Több mint egy eszköz támogatott pontosan a te hardvereddel. Ki kell választanod az eszközödet."
+            }
+        },
+        "zb": {
+            "dtc": "Koordinátor",
+            "dtr": "Router",
+            "efr": "Hiba történt a firmware információ letöltésekor<br>Ellenőrizd a hálózatot!",
+            "ncf": "A koordinátor firmware hiányzik.",
+            "nrf": "A router firmware hiányzik.",
+            "ot": "Zigbee OTA frissítés",
+            "rfm": "Firmware-információk letöltése...",
+            "ntf": "A Thread firmware hiányzik.",
+            "dtt": "OpenThread",
+            "cte": "Kattints a további infóért"
+        },
+        "ss": {
+            "tt": "BEÁLLíTÁSOK ELMENTVE",
+            "msg": "Új paraméterek elmentve."
+        },
+        "kw": {
+            "msg": "Ez a funkció hozzáférést biztosít a webes felülethez és nyitva hagyja az egyik kommunikációs csatornát. Az eszköz ki fogja választani az elérhető csatornát prioritás lista alapján: WIFI, ETHERNET, WIFI AP"
+        },
+        "zg": {
+            "fu": {
+                "f": "{{file}} flash-be írása",
+                "fn": "Az új verzió sikeresen telepítve!",
+                "nv": "Új verzió: {{ver}}",
+                "st": "CC2652 flash indítása...",
+                "er": "Törlés befejeződött"
+            }
+        }
+    },
+    "ts": {
+        "esp": {
+            "upd": {
+                "tt": "ESP32 frissítés elérhető 🚀",
+                "msg": "Újabb verziójú XZG firmware elérhető"
+            },
+            "beta": {
+                "tt": "Béta FW visszajelzés",
+                "msg": "Köszönjük, hogy kipróbáltad az új verziót! 🎢\nNe feledj visszajelzést adni 💌",
+                "cnt": "Kapcsolat 🧧"
+            },
+            "ane": {
+                "tt": "Hálózati konfigurációs hiba",
+                "msg": "Nincs engedélyezett hálózati interfész. Kérlek aktiválj legalább egyet a folytatáshoz."
+            }
+        },
+        "zb": {
+            "nzfa": {
+                "tt": "Nem található firmware"
+            },
+            "upd": {
+                "tt": "Zigbee firmware frissítés elérhető 🌟",
+                "msg": "Újabb verziójú firmware elérhető az RCP modulhoz"
+            }
+        }
+    }
+}

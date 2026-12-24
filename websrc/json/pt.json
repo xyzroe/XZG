@@ -1,0 +1,896 @@
+{
+    "c": {
+        "cancel": "Cancelar",
+        "cc": "Copiar para área de transferência",
+        "conn": "Conectado",
+        "csp": "Velocidade de conexão",
+        "cst": "Status da conexão",
+        "drm": "Não lembre",
+        "enable": "Habilitar",
+        "ercn": "Erro. \nVerifique sua rede",
+        "erss": "Erro ao salvar as configurações. \nVerifique sua rede",
+        "host": "nome de anfitrião",
+        "init": "Inicializado",
+        "inst": "Instalar",
+        "ltr": "Mais tarde",
+        "mac": "Endereço MAC",
+        "mode": "Modo",
+        "pass": "Senha",
+        "proj": "Criado com ❤️ por",
+        "save": "Salvar",
+        "sure": "Tenho certeza",
+        "user": "Nome de usuário",
+        "ok": "OK",
+        "connecting": "Conectando",
+        "dis": "Desabilitado",
+        "disconn": "Desconectado",
+        "en": "Habilitado",
+        "err": "Erro",
+        "nc": "Sem conexão",
+        "cl": "Fechar",
+        "t": {
+            "e": "Fim do tempo",
+            "s": "Hora de início"
+        },
+        "cerp": "Máximo de tentativas de reconexão de eventos atingido. \nAtualize a página para continuar.",
+        "more": "Mais informações"
+    },
+    "md": {
+        "esp": {
+            "fr": {
+                "msg": "Isso apagará TODAS as configurações.",
+                "tt": "AVISO DE REINICIALIZAÇÃO DE FÁBRICA"
+            },
+            "fu": {
+                "fri": "Buscando informações de firmware...",
+                "gvt": "Lançamentos do GitHub",
+                "lfm": "Atualizando do arquivo local.",
+                "prgs": "Atualização: {{per}}%",
+                "tt": "ATUALIZAÇÃO DE FIRMWARE XZG",
+                "ucr": "Atualização completa! \nReiniciando!",
+                "wdm": "Aguardando dispositivo...",
+                "wm": "Isso desconectará TODAS as conexões de soquete"
+            },
+            "rst": {
+                "msg": "Esperando a reinicialização. \nFechará automaticamente.",
+                "nrps": "Nenhuma resposta; \nverifique se o modo IP ou USB mudou.",
+                "tt": "DISPOSITIVO DE REINÍCIO"
+            },
+            "mc": {
+                "mi": "Mais de um dispositivo com exatamente a sua configuração é suportado. \nVocê precisa selecionar seu dispositivo.",
+                "tt": "Selecione o modelo do seu dispositivo"
+            }
+        },
+        "zb": {
+            "dtc": "Coordenador",
+            "dtr": "Roteador",
+            "efr": "Erro ao buscar informações de firmware<br>Verifique sua rede!",
+            "ncf": "Nenhum firmware de coordenador disponível.",
+            "nrf": "Nenhum firmware de roteador disponível.",
+            "ot": "Atualização Zigbee OTA",
+            "rfm": "Buscando informações de firmware...",
+            "dtt": "OpenThread",
+            "ntf": "O firmware do Thread está faltando.",
+            "cte": "Clique para expandir as informações"
+        },
+        "kw": {
+            "msg": "Esta função permite deixar um dos canais de comunicação ativo e ter acesso à interface web. \nO próprio dispositivo selecionará um canal disponível de acordo com a prioridade: WIFI, ETHERNET, WIFI AP"
+        },
+        "ss": {
+            "msg": "Novos parâmetros salvos.",
+            "tt": "CONFIGURAÇÕES SALVAS"
+        },
+        "zg": {
+            "fu": {
+                "f": "Indo piscar: {{file}}",
+                "fn": "Piscou com sucesso!",
+                "nv": "Nova versão: {{ver}}",
+                "st": "Flash CC2652 iniciando...",
+                "er": "Apagar concluído"
+            }
+        }
+    },
+    "l": {
+        "ab": "Sobre",
+        "ge": "Em geral",
+        "lo": "Sair",
+        "mq": "MQTT",
+        "ne": "Rede",
+        "se": "Segurança",
+        "st": "Status",
+        "to": "Ferramentas",
+        "vp": "VPN",
+        "ua": "UARTs"
+    },
+    "p": {
+        "ge": {
+            "mtb": "API da ponte XZG-MT (porta 8765)",
+            "host": {
+                "n": "nome de anfitrião",
+                "ph": "Acesse o dispositivo pela rede usando este nome.local",
+                "tt": "Letras e números latinos, sem espaços"
+            },
+            "kw": "Manter rede",
+            "led": {
+                "desc": "Configuração de LED",
+                "dis": "Desativação total",
+                "mode": "LED de modo de trabalho",
+                "night": "Modo noturno - controle de LEDs baseado em tempo",
+                "pwr": "LED de força"
+            },
+            "ntp": {
+                "desc": "Configuração NTP",
+                "dhcp": "Obter servidor NTP por DHCP (automático)",
+                "server": {
+                    "n": "Servidor NTP",
+                    "ph": "pool.ntp.org",
+                    "tt": "Insira um nome de domínio válido"
+                },
+                "zone": "Fuso horário"
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "u": {
+                "d": {
+                    "ev": "Diariamente",
+                    "fr": "Sexta-feira",
+                    "mn": "Segunda-feira",
+                    "sa": "Sábado",
+                    "su": "Domingo",
+                    "th": "Quinta-feira",
+                    "tt": "Dia da semana",
+                    "tu": "Terça-feira",
+                    "wd": "Quarta-feira"
+                },
+                "h": "Tempo de verificação do novo firmware"
+            }
+        },
+        "lo": {
+            "btn": "Cante",
+            "lbl": "Por favor, inscreva-se",
+            "pt": "Entrar - XZG",
+            "mlo": "Desconectado com sucesso",
+            "mnl": "Precisa fazer login",
+            "mwc": "Credenciais erradas"
+        },
+        "mq": {
+            "broker": {
+                "n": "Corretor",
+                "ph": "Nome de domínio ou endereço IP",
+                "tt": "Insira um domínio ou IP válido"
+            },
+            "desc": "Configuração MQTT",
+            "disc": {
+                "tt": "💡 Habilite isto para o recurso de descoberta MQTT do Home Assistant",
+                "n": "Habilitar Auto Discovery"
+            },
+            "enb": "Habilite isto para ativar o MQTT",
+            "interval": {
+                "n": "Intervalo",
+                "ph": "Intervalo de atualização em segundos",
+                "tt": "Insira com que frequência enviar atualizações (em segundos)"
+            },
+            "pass": {
+                "ph": "Senha MQTT",
+                "tt": "Digite a senha do seu corretor"
+            },
+            "port": {
+                "n": "Porta",
+                "ph": "Número da porta MQTT",
+                "tt": "Digite o número da porta (geralmente 1883)"
+            },
+            "topic": {
+                "n": "Tema",
+                "ph": "Tópico MQTT",
+                "tt": "Insira o tópico MQTT do dispositivo X/Y/Z ou X/Y ou X. Sem espaços."
+            },
+            "user": {
+                "ph": "Nome de usuário MQTT",
+                "tt": "Digite o nome de usuário do seu corretor"
+            },
+            "reconnect": {
+                "n": "Reconectar",
+                "ph": "Intervalo de reconexão em segundos",
+                "tt": "Digite rápido, tente reconectar o corretor (em segundos)"
+            },
+            "hd": {
+                "n": "Habilitar Auto Custom"
+            }
+        },
+        "ne": {
+            "descEth": "Configuração Ethernet",
+            "descWifi": "Configuração de Wi-Fi",
+            "dhcp": "DHCP",
+            "dns": "Servidor dns",
+            "gw": "Porta de entrada",
+            "ip": "PI",
+            "mask": "mascarar",
+            "wifi": {
+                "btn": {
+                    "man": "Entre manualmente",
+                    "scan": "Procure redes Wi-Fi"
+                },
+                "ch": "Canal",
+                "rssi": "RSSI",
+                "sc": "Segurança",
+                "ssid": "SSID",
+                "nnf": "Redes WiFi não encontradas",
+                "mode": "Modo"
+            },
+            "ipv6": "IPv6"
+        },
+        "st": {
+            "dic": {
+                "cs": "núcleos",
+                "dm": "Modelo do dispositivo",
+                "ef": "Processador",
+                "efs": "Memória",
+                "psr": "PSRAM",
+                "ehs": "Pilha",
+                "et": "Temperatura",
+                "kb": "KiB",
+                "mb": "MB",
+                "mhz": "MHz",
+                "tt": "Informação de dispositivo",
+                "efte": "externo",
+                "efti": "interno",
+                "efss": "Sistema de arquivo",
+                "ens": "Armazenamento NV",
+                "ent": "entradas",
+                "du": "Tempo de atividade do dispositivo",
+                "lt": "Horário local",
+                "et1": "Temperatura 1W"
+            },
+            "te": "Ethernet",
+            "tw": "Wi-fi",
+            "wgc": {
+                "ed": "Endereço do terminal",
+                "lip": "Endereço IP local",
+                "tt": "WireGuard"
+            },
+            "wc": {
+                "map": "PA",
+                "mcl": "Cliente"
+            },
+            "zbc": {
+                "op": "Modo operacional",
+                "opn": "Rede Zigbee",
+                "opu": "Zigbee-USB",
+                "scc": "Cliente de soquete conectado",
+                "sccn": "Sem conexão",
+                "su": "Tempo de conexão",
+                "sccy": "Sim, {{count}} clientes"
+            },
+            "c": {
+                "fv": "Revisão do firmware",
+                "hv": "Versão HW"
+            },
+            "zr": {
+                "c": "Coordenador",
+                "r": "Roteador",
+                "t": "OpenTread"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            }
+        },
+        "to": {
+            "cf": "Escolher arquivo...",
+            "czc": "Verifique a conexão Zigbee",
+            "czv": "Verifique a versão do Zigbee",
+            "dt": "Ferramentas de depuração",
+            "efu": "Atualização do arquivo ESP32",
+            "fb": "Navegador de arquivos",
+            "fm": "Modo de flash",
+            "fr": "Restauração de fábrica",
+            "lb": "piscando...",
+            "ls": "iniciando...",
+            "lt": "LEDs alternam",
+            "mode": "Modo",
+            "pwr": "Poder",
+            "rr": "Reconectar roteador",
+            "rst": "Reiniciar",
+            "sc": "Controle de sistema",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error"
+                }
+            }
+        },
+        "vp": {
+            "wg": {
+                "ea": "Endereço do ponto final",
+                "ep": "Porta do ponto final",
+                "epk": "Chave pública do ponto final",
+                "lip": "Endereço IP da interface local",
+                "lpk": "Chave privada da interface local",
+                "tt": "Configuração do WireGuard",
+                "aip": "IPs permitidos",
+                "am": "Máscara permitida",
+                "lsn": "Sub-rede local",
+                "md": "Tornar padrão",
+                "psk": "Chave Pré-Compartilhada",
+                "lp": "Porta local"
+            }
+        },
+        "zi": {
+            "cfg": {
+                "alarm": "Parece que o XZG funciona em modo ponto de acesso (IP 192.168.1.1). \nO endereço IP mudará após a conexão com Ethernet ou Wi-Fi, após isso a configuração precisará ser gerada novamente.",
+                "dp": "INSERT_DEVICE_PATCH_HERE",
+                "dzl": "Desativar led Zigbee?",
+                "ha": "Para Home Assistant: Vá para \"Configurações\"→\"Sistema\"→\"Hardware\"→Selecione o menu de 3 pontos no canto superior direito→\"Todo o Hardware\"→Role até ttyUSB e encontre seu adaptador→Copiar caminho do dispositivo como \"/dev/ \nttyUSB0\"",
+                "lin": "Listar dispositivos USB no Linux: ls /dev/ttyUSB*",
+                "lxzg": "Localização do XZG",
+                "sel": "Gerar configuração para",
+                "sopm": "Defina a potência de saída para no máximo 20",
+                "ss": "Configuração serial",
+                "tt": "Gerador de configuração"
+            }
+        },
+        "ab": {
+            "c": {
+                "l": "Repositório de Projetos",
+                "m": "Junte-se a nós para melhorar a tradução, aprimorar a documentação ou codificar novos recursos. \n💻",
+                "t": "Contribuir"
+            },
+            "cm": {
+                "l": "Junte-se ao grupo Telegram",
+                "m": "Seus insights, feedback e colaboração são inestimáveis ​​para nós 🤝",
+                "t": "Comunidade",
+                "d": "Junte-se à comunidade Discord"
+            },
+            "f": {
+                "l": "Entre em contato com o autor",
+                "m": "Se você tiver alguma ideia, sugestão ou quiser ajudar de outra forma, não hesite em: 📬",
+                "t": "Opinião"
+            },
+            "l1": "Firmware XZG unifica as melhores inovações de",
+            "l2": "projetos anteriores de gateway Zigbee em uma solução única e abrangente.",
+            "l3": "Ao concentrar os esforços da comunidade no aprimoramento de um produto, a XZG visa agilizar o desenvolvimento, melhorando assim as capacidades e a eficiência dos seus Zigbee Gateways. \n🌍",
+            "r": {
+                "l": "Abra um problema",
+                "m": "Para relatar um bug ou solicitar um recurso, por favor: 🐞",
+                "t": "Relatório"
+            },
+            "s": {
+                "m": "Apoie este projeto de uma das seguintes formas: 💖",
+                "t": "Apoiar"
+            },
+            "w": {
+                "l": "Wiki Oficial",
+                "m": "Para saber mais sobre o projeto de firmware XZG, visite nosso: 📘",
+                "t": "Wikipédia"
+            }
+        },
+        "zb": {
+            "t": "Rede Zigbee",
+            "st": {
+                "state": "Estado",
+                "adapter": "Adaptador",
+                "ieee": "IEEE do coordenador",
+                "net": "Canal / PAN",
+                "extPan": "PAN estendido",
+                "lib": "Biblioteca",
+                "cached": "{{n}} descrições em cache",
+                "devs": "Dispositivos",
+                "fs": {
+                    "full": "O sistema de ficheiros está cheio: os registos de dispositivos e grupos não são guardados e os novos dispositivos perdem-se após o reinício. Apague os ficheiros desnecessários.",
+                    "noCache": "O sistema de ficheiros está quase cheio: as descrições dos dispositivos não são guardadas e são transferidas de novo após cada reinício."
+                },
+                "libBad": "Biblioteca de descrições indisponível: {{u}} ({{e}}). Os novos dispositivos funcionam sem descrição.",
+                "libNoAnswer": "sem resposta",
+                "libUseDef": "Usar a biblioteca predefinida",
+                "libOff": "desligada (apenas dispositivos genéricos)",
+                "s": {
+                    "up": "em execução",
+                    "starting": "a iniciar",
+                    "down": "parado",
+                    "error": "erro"
+                },
+                "ch": "can. {{c}} · PAN {{p}}",
+                "tr": "Transporte",
+                "trb": "RX / TX",
+                "trc": "Ligações",
+                "trcn": "{{n}}",
+                "tren": "erros: {{n}}"
+            },
+            "pj": {
+                "n": "Permitir adesão",
+                "btn": "Permitir adesão",
+                "stop": "Parar",
+                "left": "Adesão aberta durante {{n}} s",
+                "closed": "Adesão fechada"
+            },
+            "dev": {
+                "t": "Dispositivos",
+                "name": "Nome",
+                "model": "Modelo",
+                "type": "Tipo",
+                "lqi": "LQI",
+                "seen": "Visto por último",
+                "state": "Estado",
+                "empty": "Ainda sem dispositivos. Permita a adesão e emparelhe o dispositivo.",
+                "router": "router",
+                "end": "dispositivo final",
+                "coord": "coordenador",
+                "mains": "rede elétrica",
+                "battery": "bateria",
+                "pwrMains": "Alimentado pela rede elétrica",
+                "pwrBattery": "Bateria {{n}}%",
+                "inactive": "inativo",
+                "now": "agora mesmo",
+                "never": "nunca",
+                "ago": "há {{t}}",
+                "lib": {
+                    "ok": "biblioteca",
+                    "generic": "genérico",
+                    "nomem": "memória insuficiente",
+                    "missing": "sem descrição",
+                    "pending": "a carregar",
+                    "none": "sem descrição"
+                },
+                "iv": {
+                    "new": "novo, entrevista pendente",
+                    "nodeDesc": "entrevista: descritor do nó",
+                    "activeEp": "entrevista: endpoints",
+                    "simpleDesc": "entrevista: descritores de endpoint",
+                    "basic": "entrevista: clusters básicos",
+                    "library": "entrevista: biblioteca de dispositivos",
+                    "bindReport": "entrevista: associações",
+                    "done": "entrevistado",
+                    "failed": "entrevista falhou"
+                },
+                "rename": "Mudar o nome",
+                "reinterview": "Entrevistar de novo",
+                "remove": "Remover",
+                "renameQ": "Novo nome para \"{{n}}\":",
+                "renameT": "1-47 caracteres",
+                "reinterviewQ": "Entrevistar \"{{n}}\" de novo? As suas propriedades são relidas do dispositivo.",
+                "reinterviewing": "\"{{n}}\": entrevista iniciada",
+                "removeQ": "Remover \"{{n}}\"? O dispositivo é instruído a sair da rede.",
+                "forceQ": "\"{{n}}\" não responde. Esquecê-lo mesmo assim?",
+                "avail": "Disponibilidade",
+                "coordName": "Coordenador",
+                "unknown": "desconhecido"
+            },
+            "det": {
+                "ieee": "IEEE",
+                "nwk": "Endereço de rede",
+                "ep": "Endpoints",
+                "lib": "Descrição",
+                "exp": "Propriedade",
+                "acc": "Tipo / acesso",
+                "val": "Valor",
+                "noExp": "Nenhuma propriedade conhecida para este dispositivo"
+            },
+            "ev": {
+                "joined": "\"{{n}}\" aderiu",
+                "interviewFinished": "\"{{n}}\" entrevistado",
+                "left": "\"{{n}}\" saiu",
+                "libraryMissing": "Sem descrição para \"{{n}}\", modo genérico",
+                "limitReached": "Limite de dispositivos atingido, \"{{n}}\" foi rejeitado"
+            },
+            "net": {
+                "now": "Rede atual",
+                "new": "Nova rede",
+                "hint": "Usado quando o rádio ainda não tem rede. Vazio = gerado. Uma rede que o rádio já contém é sempre mantida, a menos que a substitua.",
+                "pan": "PAN ID",
+                "ext": "PAN ID estendido",
+                "key": "Chave de rede",
+                "auto": "Gerado automaticamente",
+                "show": "Mostrar",
+                "hide": "Ocultar",
+                "copy": "Copiar",
+                "copied": "Copiado",
+                "keyNo": "não fornecida pelo rádio",
+                "over": "Substituir a rede no rádio",
+                "overQ": "A rede no rádio será apagada e uma nova será formada no canal {{ch}}. TODOS os dispositivos emparelhados serão perdidos e terão de ser emparelhados de novo. Continuar?",
+                "bad": {
+                    "zbPanId": "1 a 4 dígitos hex, 0001 a FFFD",
+                    "zbExtPanId": "16 dígitos hex, nem todos 0 nem todos F",
+                    "zbNetKey": "32 dígitos hex, nem todos 0 nem todos F"
+                }
+            },
+            "cf": {
+                "t": "Definições",
+                "mode": "Coordenador local",
+                "modeT": "Ligado: o XZG executa a sua própria rede Zigbee. Desligado: ponte série para um coordenador externo",
+                "ad": {
+                    "zstack": "TI Z-Stack (CC2652 e semelhantes)"
+                },
+                "adapter": "Tipo de rádio",
+                "uart": "Ligação",
+                "tcp": "Remoto, ponte TCP",
+                "u1": "UART 1",
+                "u2": "UART 2",
+                "url": "Endereço do coordenador",
+                "baud": "Taxa de transmissão",
+                "channel": "Canal",
+                "autoB": "Auto (pelo tipo de rádio)",
+                "auto": "Auto (11)",
+                "libUrl": "URL da biblioteca de descrições",
+                "libUrlT": "URL base da base de dados de descrições de dispositivos, p. ex. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Vazio = apenas dispositivos genéricos",
+                "maxDev": "Limite de dispositivos",
+                "save": "Guardar",
+                "urlBad": "Um coordenador remoto precisa de um endereço como tcp://192.168.168.87:6638"
+            },
+            "err": {
+                "disabled": "O coordenador local está desligado. Ligue-o nas definições abaixo.",
+                "unsupported": "Este firmware não disponibiliza a API de coordenador Zigbee.",
+                "notReady": "As definições Zigbee ainda não estão disponíveis.",
+                "unreachable": "O estado do coordenador não está disponível.",
+                "failed": "O pedido falhou",
+                "busy": "O coordenador está ocupado",
+                "notFound": "Dispositivo não encontrado",
+                "badRequest": "Pedido inválido",
+                "notSupported": "Ainda não suportado pelo coordenador",
+                "timeout": "Sem resposta do dispositivo",
+                "tooLarge": "Pedido demasiado grande",
+                "noMem": "Sem memória",
+                "badPanId": "PAN ID: 1 a 4 dígitos hex, 0001 a FFFD",
+                "badExtPanId": "PAN ID estendido: 16 dígitos hex, nem todos 0 nem todos F",
+                "badNetKey": "Chave de rede: 32 dígitos hex, nem todos 0 nem todos F",
+                "uartBusy": "Essa UART não pode executar o coordenador: não tem pinos, é a ponte USB ou a sua função é Raw (páginas Hardware / UART)"
+            },
+            "tab": {
+                "devices": "Dispositivos",
+                "map": "Mapa",
+                "settings": "Definições",
+                "groups": "Grupos"
+            },
+            "f": {
+                "search": "Pesquisar nome, IEEE, modelo…"
+            },
+            "av": {
+                "online": "online",
+                "offline": "offline"
+            },
+            "d": {
+                "tab": {
+                    "data": "Dados",
+                    "attrs": "Atributos",
+                    "binds": "Associações",
+                    "reporting": "Relatórios",
+                    "endpoints": "Clusters / Endpoints",
+                    "actions": "Ações",
+                    "diag": "Diagnóstico",
+                    "options": "Opções",
+                    "groups": "Grupos"
+                },
+                "optHint": "Opções do utilizador deste dispositivo (JSON, semântica do options.json do homed: prevalecem sobre a descrição). Exemplos: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Remover uma chave apaga-a.",
+                "optSave": "Guardar opções",
+                "optDesc": "Opções da descrição (só de leitura)",
+                "optUser": "Opções do dispositivo",
+                "optBad": "Objeto JSON inválido",
+                "optOk": "Guardado",
+                "interview": "Entrevista",
+                "lib": "Descrição",
+                "power": "Fonte de alimentação",
+                "options": "Opções",
+                "in": "Clusters de entrada",
+                "out": "Clusters de saída",
+                "manufCode": "Código do fabricante",
+                "readAt": "Lido do dispositivo:",
+                "notRead": "ainda não lido",
+                "read": "Ler do dispositivo",
+                "cluster": "Cluster",
+                "target": "Destino",
+                "group": "Grupo",
+                "bind": "Associar",
+                "libBinds": "Associações da descrição",
+                "attr": "Atributo",
+                "typeSt": "Tipo / estado",
+                "change": "Alterar",
+                "apply": "Aplicar",
+                "forceRemove": "Forçar remoção",
+                "actHint": "Remover = o dispositivo é instruído a sair. Forçar remoção = apenas esquecê-lo aqui (para dispositivos que não respondem).",
+                "ast": {
+                    "ok": "ok",
+                    "okH": "Lido do dispositivo",
+                    "unsupported": "não suportado",
+                    "unsupportedH": "O dispositivo respondeu UNSUPPORTED_ATTRIBUTE (0x86): não tem este atributo",
+                    "error": "erro de leitura",
+                    "errorH": "O dispositivo respondeu com um estado de erro",
+                    "timeout": "sem resposta",
+                    "timeoutH": "Pedido enviado, sem resposta em 10 s (dispositivo em suspensão/offline?)",
+                    "pending": "a ler…",
+                    "pendingH": "Pedido enviado, a aguardar a resposta",
+                    "notRead": "não lido",
+                    "notReadH": "Ainda não pedido"
+                },
+                "reread": "reler",
+                "readAll": "Ler tudo",
+                "astCol": "Estado",
+                "astHint": "Os atributos são lidos após a entrevista e a pedido. \"não suportado\" = o próprio dispositivo disse que não tem esse atributo; \"sem resposta\" = sem resposta (os dispositivos a bateria só respondem quando acordados)."
+            },
+            "map": {
+                "scan": "Analisar rede",
+                "scanning": "A analisar as tabelas de vizinhos…",
+                "rr": "Router ↔ router",
+                "re": "Router ↔ dispositivo final",
+                "co": "Coordenador",
+                "bind": "Associações",
+                "lqi": "Cor/largura LQI",
+                "labels": "Etiquetas",
+                "hint": "Arraste os nós para organizar. Dados: tabelas de vizinhos Mgmt_Lqi_req do coordenador e dos routers.",
+                "info": "{{n}} nós, {{l}} ligações, analisado {{t}}"
+            },
+            "g": {
+                "create": "Criar grupo",
+                "del": "Eliminar grupo",
+                "delQ": "Eliminar o grupo {{n}}? Os membros são instruídos a sair.",
+                "add": "Adicionar",
+                "none": "Sem grupos",
+                "noMembers": "Sem membros",
+                "forceQ": "O dispositivo não respondeu. Removê-lo do grupo mesmo assim?"
+            },
+            "ui": {
+                "sum": "{{n}} dispositivos",
+                "sumOff": "{{n}} offline",
+                "coordBtn": "Detalhes do coordenador",
+                "empty": "Ainda sem dispositivos",
+                "emptyT": "Abra a rede e ponha o dispositivo em modo de emparelhamento (normalmente: mantenha o botão premido 5-10 s).",
+                "noMatch": "Nada encontrado",
+                "unknown": "Dispositivo desconhecido",
+                "more": "mais {{n}} valores",
+                "wait": "A aguardar o primeiro relatório",
+                "repeater": "Alarga o alcance da rede",
+                "noVal": "Sem valores",
+                "iv": "A conhecer o dispositivo: passo {{n}} de {{t}}",
+                "ivFail": "O dispositivo não concluiu o emparelhamento",
+                "retry": "Tentar de novo",
+                "noAck": "\"{{n}}\" não confirmou o comando",
+                "renamed": "Nome guardado",
+                "close": "Fechar",
+                "raw": "Valores brutos",
+                "maker": "Fabricante",
+                "run": "Executar",
+                "cfgNote": "Uma alteração é enviada de imediato ao dispositivo.",
+                "cfgSleep": "Uma alteração é enviada de imediato. Um dispositivo a bateria pode aceitá-la só quando acordar.",
+                "pics": "Imagens de dispositivos de zigbee2mqtt.io (carregadas por este navegador, requer internet)",
+                "sort": {
+                    "t": "Ordenar",
+                    "name": "Por nome",
+                    "kind": "Por tipo",
+                    "seen": "Visto mais recentemente primeiro",
+                    "lqi": "Sinal fraco primeiro"
+                },
+                "cat": {
+                    "all": "Todos",
+                    "light": "Luzes",
+                    "power": "Interruptores",
+                    "cover": "Estores",
+                    "climate": "Clima",
+                    "sensor": "Sensores",
+                    "remote": "Comandos",
+                    "other": "Outros",
+                    "offline": "Offline",
+                    "battery": "Bateria fraca"
+                },
+                "tab": {
+                    "state": "Estado",
+                    "config": "Definições",
+                    "device": "Dispositivo",
+                    "adv": "Avançado",
+                    "coord": "Coordenador",
+                    "raw": "Diagnóstico"
+                },
+                "c": {
+                    "open": "Abrir",
+                    "close": "Fechar",
+                    "stop": "Parar",
+                    "warmer": "Mais quente",
+                    "cooler": "Mais frio",
+                    "running": "A aquecer ou arrefecer agora"
+                },
+                "v": {
+                    "on": "Ligado",
+                    "off": "Desligado",
+                    "yes": "Sim",
+                    "no": "Não",
+                    "open": "Aberto",
+                    "closed": "Fechado",
+                    "motion": "Movimento",
+                    "clear": "Livre",
+                    "leak": "Fuga!",
+                    "dry": "Seco",
+                    "detected": "Detetado",
+                    "alarm": "Alarme!",
+                    "heat": "Aquecer",
+                    "cool": "Arrefecer",
+                    "auto": "Auto",
+                    "fan": "Ventoinha",
+                    "previous": "Como antes",
+                    "toggle": "Alternar",
+                    "singleClick": "Clique simples",
+                    "doubleClick": "Clique duplo",
+                    "tripleClick": "Clique triplo",
+                    "hold": "Manter premido",
+                    "release": "Soltar",
+                    "low": "Baixo",
+                    "medium": "Médio",
+                    "high": "Alto"
+                },
+                "u": {
+                    "s": "s",
+                    "min": "min",
+                    "h": "h",
+                    "d": "d"
+                }
+            },
+            "k": {
+                "switch": "Interruptor",
+                "light": "Luz",
+                "cover": "Estore",
+                "lock": "Fechadura",
+                "status": "Interruptor",
+                "level": "Brilho",
+                "color": "Cor",
+                "colorTemperature": "Temperatura do branco",
+                "position": "Posição",
+                "temperature": "Temperatura",
+                "floorTemperature": "Temperatura do chão",
+                "targetTemperature": "Temperatura alvo",
+                "systemMode": "Modo",
+                "operationMode": "Modo de operação",
+                "fanMode": "Modo da ventoinha",
+                "humidity": "Humidade",
+                "moisture": "Humidade (solo)",
+                "pressure": "Pressão",
+                "illuminance": "Luminosidade",
+                "co2": "CO₂",
+                "voc": "VOC",
+                "pm25": "PM2.5",
+                "pm10": "PM10",
+                "formaldehyde": "Formaldeído",
+                "power": "Potência",
+                "energy": "Energia",
+                "voltage": "Tensão",
+                "current": "Corrente",
+                "battery": "Bateria",
+                "batteryLow": "Bateria fraca",
+                "contact": "Contacto",
+                "occupancy": "Presença",
+                "motion": "Movimento",
+                "vibration": "Vibração",
+                "waterLeak": "Água",
+                "smoke": "Fumo",
+                "gas": "Gás",
+                "carbonMonoxide": "Monóxido de carbono",
+                "tamper": "Violação",
+                "alarm": "Alarme",
+                "sos": "SOS",
+                "action": "Última ação",
+                "powerOnStatus": "Estado após falha de energia",
+                "childLock": "Bloqueio para crianças",
+                "indicatorMode": "Indicador",
+                "switchType": "Tipo de interruptor",
+                "switchMode": "Modo do interruptor",
+                "statusMemory": "Memorizar estado",
+                "temperatureOffset": "Correção de temperatura",
+                "humidityOffset": "Correção de humidade",
+                "sensitivity": "Sensibilidade",
+                "windowDetection": "Deteção de janela aberta",
+                "windowOpen": "Janela",
+                "awayTemperature": "Temperatura ausente",
+                "ecoTemperature": "Temperatura eco",
+                "comfortTemperature": "Temperatura de conforto",
+                "temperatureLow": "Temperatura mínima",
+                "temperatureHigh": "Temperatura máxima",
+                "hysteresis": "Histerese",
+                "calibration": "Calibração",
+                "reverse": "Inverter direção"
+            },
+            "ota": {
+                "h": "Firmware (OTA)",
+                "tune": "Definições de transferência",
+                "block": "Tamanho do bloco, bytes",
+                "period": "Pausa entre blocos, ms",
+                "speed": "{{bps}} B/s, ETA {{eta}}",
+                "cur": "Versão atual",
+                "manuf": "Código do fabricante",
+                "type": "Tipo de imagem",
+                "unknown": "desconhecido (o dispositivo ainda não respondeu)",
+                "query": "Consultar dispositivo",
+                "file": "Ficheiro de atualização (.ota, .zigbee, .bin)",
+                "uploading": "A enviar…",
+                "size": "Tamanho",
+                "stack": "Stack",
+                "str": "Texto do cabeçalho",
+                "fver": "Versão do ficheiro",
+                "match": "O ficheiro corresponde ao dispositivo.",
+                "mismatch": "Este ficheiro não corresponde ao dispositivo ({{why}}). Gravá-lo pode danificar o dispositivo; assume toda a responsabilidade.",
+                "understand": "Compreendo",
+                "start": "Iniciar atualização",
+                "cancel": "Cancelar",
+                "del": "Eliminar ficheiro",
+                "keep": "Manter ficheiro",
+                "done": "Atualização concluída: {{from}} → {{to}}",
+                "keepAsk": "Manter o ficheiro para outros dispositivos?",
+                "kept": "Ficheiro mantido.",
+                "deleted": "Ficheiro eliminado.",
+                "failed": "A atualização falhou: {{zcl}}",
+                "busy": "Outra OTA está em execução.",
+                "state": {
+                    "idle": "Inativo",
+                    "querying": "A consultar o dispositivo…",
+                    "wait_query": "A aguardar que o dispositivo peça uma imagem…",
+                    "transfer": "A transferir",
+                    "verify": "A verificar",
+                    "done": "Concluído",
+                    "failed": "Falhou",
+                    "cancelled": "Cancelado"
+                },
+                "why": {
+                    "manuf": "código do fabricante",
+                    "type": "tipo de imagem",
+                    "dst": "destino",
+                    "hw": "versão de hardware",
+                    "same_ver": "mesma versão",
+                    "bad_header": "cabeçalho inválido"
+                },
+                "zcl": {
+                    "x95": "abortado (0x95)",
+                    "x96": "imagem inválida (0x96)",
+                    "x98": "nenhuma imagem disponível (0x98)",
+                    "x7e": "não autorizado (0x7E)"
+                },
+                "err": {
+                    "409": "Offset errado",
+                    "413": "Sem espaço para o ficheiro",
+                    "423": "Uma OTA está em execução",
+                    "412": "O ficheiro não corresponde; confirme para forçar",
+                    "404": "Sem ficheiro"
+                }
+            }
+        }
+    },
+    "ts": {
+        "esp": {
+            "ane": {
+                "msg": "Nenhuma interface de rede está habilitada. \nAtive pelo menos uma interface para continuar.",
+                "tt": "Erro de configuração de rede"
+            },
+            "beta": {
+                "cnt": "Contato 🧧",
+                "msg": "Obrigado por testar a nova versão! 🎢\nNão se esqueça de dar feedback 💌",
+                "tt": "Feedback beta do firmware"
+            },
+            "upd": {
+                "msg": "Uma versão mais recente do firmware XZG foi encontrada",
+                "tt": "Atualização ESP32 disponível 🚀"
+            }
+        },
+        "zb": {
+            "nzfa": {
+                "tt": "Nenhum firmware encontrado"
+            },
+            "upd": {
+                "tt": "Novo firmware Zigbee encontrado 🌟",
+                "msg": "Uma versão mais recente do firmware para o módulo RCP foi encontrada"
+            }
+        }
+    }
+}

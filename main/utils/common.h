@@ -1,0 +1,82 @@
+#ifndef COMMON_H_
+#define COMMON_H_
+
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/param.h>
+
+#include <esp_log.h>
+#include <esp_err.h>
+#include "esp_system.h"
+#include "esp_event.h"
+
+#include <lwip/ip4_addr.h>
+
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include <freertos/queue.h>
+#include <freertos/semphr.h>
+#include <freertos/event_groups.h>
+
+#include "driver/uart.h"
+#include "driver/gpio.h"
+
+#include <nvs_flash.h>
+#include <nvs.h>
+
+#include "esp_netif.h"
+#include "esp_eth_mac.h"
+#include "esp_eth_phy.h"
+#include "esp_eth_com.h"
+#include "esp_eth_netif_glue.h"
+#include "esp_eth.h"
+#include "esp_timer.h"
+#include "esp_efuse.h"
+
+#include <esp_wifi.h>
+
+#include "lwip/err.h"
+#include "lwip/sockets.h"
+#include "lwip/sys.h"
+#include <lwip/netdb.h>
+
+// #include <esp_http_client.h>
+// #include <esp_littlefs.h>
+#include <cJSON.h>
+
+#include "esp_efuse.h"
+#include "esp_efuse_table.h"
+#include "esp_flash.h"
+#include "esp_chip_info.h"
+#include "esp_heap_caps.h"
+
+#define CHECK(x)                  \
+    do                            \
+    {                             \
+        esp_err_t __;             \
+        if ((__ = (x)) != ESP_OK) \
+            return __;            \
+    } while (0)
+
+#ifndef MAX
+#define MAX(a, b) \
+    ({ __typeof__(a) _a = (a); \
+      __typeof__(b) _b = (b); \
+      _a > _b ? _a : _b; })
+#endif
+
+#ifndef MIN
+#define MIN(a, b) \
+    ({ __typeof__(a) _a = (a); \
+      __typeof__(b) _b = (b); \
+      _a < _b ? _a : _b; })
+#endif
+
+#include <stdio.h>
+#include "esp_log.h"
+#include <math.h>
+
+const char *get_chip_model();
+
+#endif /* COMMON_H_ */

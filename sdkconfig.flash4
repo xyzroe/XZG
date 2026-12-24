@@ -1,0 +1,5 @@
+# Flash size overlay: 4 MB, ESP32 and ESP32-S3 (variants esp32-4mb, esp32s3-4mb). Build: tools/build_variant.sh <variant>
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=n
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=n
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4mb.csv"

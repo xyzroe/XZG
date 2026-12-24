@@ -1,0 +1,10 @@
+# ESP32-S3 OCTAL-PSRAM overlay (variants esp32s3-8mb-octal, esp32s3-16mb-octal). UNTESTED on hardware (no octal board).
+# Boards: QUAD flash + octal PSRAM (N8R8, N16R8, N16R8V ...). Not for modules with octal (OPI) flash (R8V/OPI flash).
+# Applied after sdkconfig.defaults.esp32s3 and sdkconfig.flash<N>; overrides the quad PSRAM mode of the plain S3 image.
+CONFIG_SPIRAM_MODE_QUAD=n
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+# Flash stays quad (the loader and bootloader assume it): DIO @ 40 MHz from sdkconfig.defaults, octal flash must be off
+CONFIG_ESPTOOLPY_OCT_FLASH=n
+# No octal PSRAM found (board without it): continue without, as in the plain image
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y

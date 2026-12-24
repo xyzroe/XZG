@@ -1,0 +1,1726 @@
+#include "heapdiag.h"
+#include "sdkconfig.h"
+#if CONFIG_SPIRAM
+#include "esp_psram.h"
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "esp_efuse.h"
+#include "esp_efuse_table.h"
+#endif
+#include "utils/fs.h"
+#endif
+#include "mqtt.h"
+#include "chip.h"
+#include "access.h"
+#include "captive.h"
+#include "api.h"
+#include "wg.h"
+#include "backup.h"
+#include "ldr_handoff.h"
+#include "fsapi.h"
+#include "partmgr.h"
+#include "bt_proxy_glue.h"
+#include "netlog.h"
+#include "fwupdate_logic.h"
+#if CONFIG_XZG_ZIGBEE
+#include "zigbee_api.h"
+#include "zbota_api.h"
+#include "zigbee_glue.h"
+#include "zb_core.h"
+#endif
+#include "driver/gpio.h"
+
+static const char *TAG_web = "WEB_SERVER";
+
+/* Max length a file path can have on storage */
+#define FILE_PATH_MAX (ESP_VFS_PATH_MAX + CONFIG_SPIFFS_OBJ_NAME_LEN)
+#define IS_FILE_EXT(filename, ext) \
+    (strlen(filename) >= strlen(ext) && strcasecmp(&filename[strlen(filename) - strlen(ext)], ext) == 0)
+
+#define BUFFSIZE 1024
+#define MAX_POST_SIZE 4096
+/* Max size of an individual file. Make sure this
+ * value is same as that set in upload_script.html */
+#define MAX_FILE_SIZE (200 * 1024) // 200 KB
+#define MAX_FILE_SIZE_STR "200KB"
+/* File send chunk, allocated per request (not kept while idle) */
+#define SCRATCH_BUFSIZE 4096
+struct file_server_data
+{
+    /* Base path of file storage */
+    char base_path[ESP_VFS_PATH_MAX + 1];
+};
+
+// Define a structure for URI-to-filepath mapping
+typedef struct
+{
+    const char *uri;
+    const char *filepath;
+} uri_filepath_map_t;
+
+static const uri_filepath_map_t uri_filepath_map[] = {
+    {"/login", "/html/login.html"},
+};
+
+extern SysVarsStruct vars;
+extern SystemConfigStruct systemCfg;
+extern NetworkConfigStruct networkCfg;
+extern VpnConfigStruct vpnCfg;
+extern MqttConfigStruct mqttCfg;
+extern LogConfigStruct logCfg;
+extern ThisConfigStruct hwConfig;
+
+// In-place decode of application/x-www-form-urlencoded strings
+static void url_decode(char *s)
+{
+    char *o = s;
+    for (; *s; s++, o++)
+    {
+        if (*s == '+')
+        {
+            *o = ' ';
+        }
+        else if (*s == '%' && isxdigit((unsigned char)s[1]) && isxdigit((unsigned char)s[2]))
+        {
+            char hex[3] = {s[1], s[2], 0};
+            *o = (char)strtol(hex, NULL, 16);
+            s += 2;
+        }
+        else
+        {
+            *o = *s;
+        }
+    }
+    *o = '\0';
+}
+
+// Function to get the mapped filepath for a given URI
+static const char *get_mapped_filepath(const char *uri)
+{
+    const size_t map_len = sizeof(uri_filepath_map) / sizeof(uri_filepath_map[0]);
+    for (size_t i = 0; i < map_len; ++i)
+    {
+        if (strcmp(uri, uri_filepath_map[i].uri) == 0)
+        {
+            return uri_filepath_map[i].filepath;
+        }
+    }
+    return NULL;
+}
+
+static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filename)
+{
+    static const struct
+    {
+        const char *ext;
+        const char *type;
+    } content_types[] = {
+        {".pdf", "application/pdf"},
+        {".html", "text/html"},
+        {".htm", "text/html"},
+        {".css", "text/css"},
+        {".js", "application/javascript"},
+        {".json", "application/json"},
+        {".txt", "text/plain"},
+        {".jpg", "image/jpeg"},
+        {".jpeg", "image/jpeg"},
+        {".png", "image/png"},
+        {".gif", "image/gif"},
+        {".ico", "image/x-icon"},
+        {".xml", "text/xml"},
+        {".zip", "application/x-zip"},
+        {".svg", "image/svg+xml"},
+    };
+
+    bool is_gz = IS_FILE_EXT(filename, ".gz");
+    char *base_filename = NULL;
+    if (is_gz)
+    {
+        base_filename = strndup(filename, strlen(filename) - 3);
+        if (!base_filename)
+        {
+            ESP_LOGE(TAG_web, "no mem for base name");
+            return ESP_ERR_NO_MEM;
+        }
+        filename = base_filename;
+    }
+
+    const char *type = "text/plain";
+    for (size_t i = 0; i < sizeof(content_types) / sizeof(content_types[0]); ++i)
+    {
+        if (IS_FILE_EXT(filename, content_types[i].ext))
+        {
+            type = content_types[i].type;
+            break;
+        }
+    }
+    httpd_resp_set_type(req, type);
+    // web UI files change between firmware releases; without this header browsers keep serving a
+    // stale copy from their heuristic cache (dashboard updates only after a manual page reload)
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    free(base_filename);
+    return is_gz ? httpd_resp_set_hdr(req, "Content-Encoding", "gzip") : ESP_OK;
+}
+
+static const char *get_path_from_uri(char *dest, const char *base_path, const char *uri, size_t destsize)
+{
+    const size_t base_pathlen = strlen(base_path);
+    size_t pathlen = strlen(uri);
+
+    const char *quest = strchr(uri, '?');
+    if (quest)
+    {
+        pathlen = MIN(pathlen, quest - uri);
+    }
+    const char *hash = strchr(uri, '#');
+    if (hash)
+    {
+        pathlen = MIN(pathlen, hash - uri);
+    }
+
+    if (base_pathlen + pathlen + 1 > destsize)
+    {
+        return NULL;
+    }
+
+    strcpy(dest, base_path);
+    strlcpy(dest + base_pathlen, uri, pathlen + 1);
+
+    return dest + base_pathlen;
+}
+
+// Function to check if a path is a directory
+static bool is_directory(const char *path)
+{
+    return path[strlen(path) - 1] == '/';
+}
+
+// Function to check if a path has an extension
+static bool has_extension(const char *path)
+{
+    const char *dot = strrchr(path, '.');
+    return dot != NULL;
+}
+
+static esp_err_t send_file(httpd_req_t *req, const char *filepath)
+{
+    FILE *fd = fopen(filepath, "r");
+    if (!fd)
+    {
+        ESP_LOGE(TAG_web, "open failed: %s", filepath);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to open file");
+        return ESP_FAIL;
+    }
+
+    struct stat file_stat;
+    if (stat(filepath, &file_stat) == -1)
+    {
+        ESP_LOGE(TAG_web, "stat failed: %s", filepath);
+        fclose(fd);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to stat file");
+        return ESP_FAIL;
+    }
+
+    set_content_type_from_file(req, filepath);
+
+    struct file_server_data *server_data = (struct file_server_data *)req->user_ctx;
+    if (!server_data)
+    {
+        ESP_LOGE(TAG_web, "no server data");
+        fclose(fd);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Server data is NULL");
+        return ESP_FAIL;
+    }
+
+    char *chunk = malloc(SCRATCH_BUFSIZE);
+    if (!chunk)
+    {
+        ESP_LOGE(TAG_web, "no scratch buf");
+        fclose(fd);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Scratch buffer is NULL");
+        return ESP_FAIL;
+    }
+
+    size_t chunksize;
+    do
+    {
+        chunksize = fread(chunk, 1, SCRATCH_BUFSIZE, fd);
+        if (chunksize > 0)
+        {
+            if (httpd_resp_send_chunk(req, chunk, chunksize) != ESP_OK)
+            {
+                free(chunk);
+                fclose(fd);
+                ESP_LOGE(TAG_web, "send failed");
+                httpd_resp_sendstr_chunk(req, NULL);
+                httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to send file");
+                return ESP_FAIL;
+            }
+        }
+    } while (chunksize > 0);
+
+    free(chunk);
+    fclose(fd);
+    httpd_resp_send_chunk(req, NULL, 0);
+    return ESP_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+static esp_err_t download_get_handler(httpd_req_t *req)
+{
+
+    char filepath[FILE_PATH_MAX];
+    struct stat file_stat;
+
+    // Determine the file path
+    const char *uri = req->uri;
+    const char *mapped_filepath = get_mapped_filepath(uri);
+    if (mapped_filepath)
+    {
+        uri = mapped_filepath;
+    }
+
+    const char *filename = get_path_from_uri(filepath, ((struct file_server_data *)req->user_ctx)->base_path,
+                                             uri, sizeof(filepath));
+    if (!filename)
+    {
+        ESP_LOGE(TAG_web, "path too long");
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Filename too long");
+        return ESP_FAIL;
+    }
+
+    // Check if the path is a directory or does not have an extension
+    if (!mapped_filepath && (is_directory(req->uri) || !has_extension(req->uri)))
+    {
+        strlcpy(filepath, "/fs_data/html/loader.html", sizeof(filepath));
+    }
+
+    if (stat(filepath, &file_stat) == -1)
+    {
+        strcat(filepath, ".gz");
+        if (stat(filepath, &file_stat) == -1)
+        {
+            httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "File does not exist");
+            return ESP_FAIL;
+        }
+    }
+
+    return send_file(req, filepath);
+}
+
+static httpd_uri_t file_download = {
+    .uri = "/*", // Match all URIs of type /path/to/file
+    .method = HTTP_GET,
+    .handler = download_get_handler,
+    .user_ctx = NULL};
+
+static esp_err_t cors_handler(httpd_req_t *req)
+{
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+    if (req->method == HTTP_OPTIONS)
+    {
+        httpd_resp_send(req, HTTPD_200, HTTPD_RESP_USE_STRLEN);
+    }
+    return ESP_OK;
+}
+
+static httpd_uri_t cors_options_uri = {
+    .uri = "/*",
+    .method = HTTP_OPTIONS,
+    .handler = cors_handler};
+
+cJSON *getRootData(bool update_only)
+{
+
+    const char *noConn = "noConn";
+
+    cJSON *json = cJSON_CreateObject();
+    if (!update_only)
+    {
+        cJSON_AddStringToObject(json, "hwRev", hwConfig.board);
+        const char *chip_model = get_chip_model();
+        cJSON_AddStringToObject(json, "espModel", chip_model);
+
+        esp_chip_info_t chip_info;
+        esp_chip_info(&chip_info);
+
+        cJSON_AddNumberToObject(json, "espCores", chip_info.cores);
+
+        cJSON_AddNumberToObject(json, "espFreq", esp_clk_cpu_freq() / 1000000);
+
+        uint32_t flash_size = 0;
+        if (esp_flash_get_physical_size(NULL, &flash_size) != ESP_OK || flash_size == 0)
+        {
+            esp_flash_get_size(NULL, &flash_size); // image-header size when the chip cannot tell
+        }
+        cJSON_AddNumberToObject(json, "espFlashSize", flash_size / (1024 * 1024));
+        // PSRAM the firmware really mapped (CONFIG_SPIRAM + IGNORE_NOTFOUND: boards without it run unchanged);
+        // espPsramType 1 = in-package (D0WDR2-V3, PICO-V3-02), 2 = external chip (WROVER-like modules)
+#if CONFIG_SPIRAM
+        size_t psram = esp_psram_is_initialized() ? esp_psram_get_size() : 0;
+#else
+        size_t psram = 0;
+#endif
+        cJSON_AddNumberToObject(json, "espPsram", psram / (1024 * 1024));
+        {   // ESP32-S3: in-package PSRAM per eFuse (octal modules are not usable with the quad images); 0 elsewhere
+            int pkg = 0;
+#if CONFIG_IDF_TARGET_ESP32S3
+            uint32_t cap = 0; // eFuse PSRAM_CAP: 0 none, 1 = 8 MB, 2 = 2 MB
+            if (esp_efuse_read_field_blob(ESP_EFUSE_PSRAM_CAP, &cap, 2) == ESP_OK)
+                pkg = cap == 1 ? 8 : cap == 2 ? 2 : 0;
+#endif
+            cJSON_AddNumberToObject(json, "espPsramPkg", pkg);
+        }
+        cJSON_AddNumberToObject(json, "espPsramType", (chip_info.features & CHIP_FEATURE_EMB_PSRAM) ? 1 : 2);
+
+        cJSON_AddNumberToObject(json, "espFlashType", (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? 1 : 2);
+    }
+    // Ethernet variables
+    if (networkCfg.ethEnable)
+    {
+        cJSON_AddNumberToObject(json, ethEnblKey, networkCfg.ethEnable);
+        cJSON_AddStringToObject(json, "ethMac", vars.ethMac);
+        cJSON_AddNumberToObject(json, "ethConn", vars.connectedEther ? 1 : 0); // to-do remove
+        cJSON_AddNumberToObject(json, "ethSpd", vars.ethSpeed);
+
+        cJSON_AddNumberToObject(json, ethDhcpKey, networkCfg.ethDhcp ? 1 : 0);
+
+        if (vars.connectedEther)
+        {
+            cJSON_AddStringToObject(json, ethIpKey, getEthIpAddress());
+            cJSON_AddStringToObject(json, ethMaskKey, getEthSubnetMask());
+            cJSON_AddStringToObject(json, ethGateKey, getEthGateway());
+            cJSON_AddStringToObject(json, ethDns1Key, getEthDns1());
+            cJSON_AddStringToObject(json, ethDns2Key, getEthDns2());
+            cJSON_AddStringToObject(json, "ethIPv6", getEthIPv6Address());
+        }
+        else
+        {
+            const bool d = networkCfg.ethDhcp;
+            cJSON_AddStringToObject(json, ethIpKey, d ? noConn : getEthIpAddress());
+            cJSON_AddStringToObject(json, ethMaskKey, d ? noConn : getEthSubnetMask());
+            cJSON_AddStringToObject(json, ethGateKey, d ? noConn : getEthGateway());
+            cJSON_AddStringToObject(json, ethDns1Key, d ? noConn : getEthDns1());
+            cJSON_AddStringToObject(json, ethDns2Key, d ? noConn : getEthDns2());
+            cJSON_AddStringToObject(json, "ethIPv6", noConn);
+        }
+    }
+
+    // Access point card (own block: it can run without the Wi-Fi client)
+    {
+        char ap_ssid[33];
+        uint8_t ap_ch;
+        int ap_cli;
+        bool ap_sec, ap_br;
+        if (wifi_ap_status(ap_ssid, sizeof(ap_ssid), &ap_ch, &ap_cli, &ap_sec, &ap_br))
+        {
+            cJSON_AddNumberToObject(json, "apState", ap_br ? 2 : 1);
+            cJSON_AddStringToObject(json, "apName", ap_ssid);
+            cJSON_AddNumberToObject(json, "apChan", ap_ch);
+            cJSON_AddNumberToObject(json, "apCli", ap_cli);
+            cJSON_AddStringToObject(json, "apAuth", ap_sec ? "WPA2-PSK" : "Open");
+            cJSON_AddStringToObject(json, "apAddr", ap_br ? (vars.connectedEther ? getEthIpAddress() : noConn) : "192.168.4.1");
+        }
+    }
+
+    // WiFi variables
+    if (networkCfg.wifiEnable)
+    {
+
+        cJSON_AddNumberToObject(json, wifiEnblKey, networkCfg.wifiEnable);
+        cJSON_AddStringToObject(json, "wifiMac", vars.wifiMac);
+        cJSON_AddNumberToObject(json, "wifiConn", vars.connectedWifi ? 1 : 0);
+        cJSON_AddNumberToObject(json, wifiModeKey, 1);
+
+        cJSON_AddNumberToObject(json, "wifiDhcp", networkCfg.wifiDhcp ? 1 : 0);
+
+        cJSON_AddStringToObject(json, wifiSsidKey, networkCfg.wifiSsid);
+
+        if (vars.connectedWifi)
+        {
+            cJSON_AddNumberToObject(json, "wifiRssi", wifi_get_rssi());
+
+            cJSON_AddStringToObject(json, wifiIpKey, getWifiIpAddress());
+            cJSON_AddStringToObject(json, wifiMaskKey, getWifiSubnetMask());
+            cJSON_AddStringToObject(json, wifiGateKey, getWifiGateway());
+            cJSON_AddStringToObject(json, wifiDns1Key, getWifiDns1());
+            cJSON_AddStringToObject(json, "wifiIPv6", getWifiIPv6Address());
+        }
+        else
+        {
+            cJSON_AddStringToObject(json, "wifiRssi", noConn);
+
+            const bool d = networkCfg.wifiDhcp;
+            cJSON_AddStringToObject(json, wifiIpKey, d ? noConn : getWifiIpAddress());
+            cJSON_AddStringToObject(json, wifiMaskKey, d ? noConn : getWifiSubnetMask());
+            cJSON_AddStringToObject(json, wifiGateKey, d ? noConn : getWifiGateway());
+            cJSON_AddStringToObject(json, wifiDns1Key, d ? noConn : getWifiDns1());
+            cJSON_AddStringToObject(json, "wifiIPv6", noConn);
+        }
+    }
+
+    cJSON_AddNumberToObject(json, "uptime", esp_timer_get_time() / 1000);
+
+    char temp_str[10];
+    float chip_c;
+    if (chip_temperature(&chip_c))
+    {
+        snprintf(temp_str, sizeof(temp_str), "%.1f", chip_c + (int8_t)hwConfig.tempOffset);
+        cJSON_AddStringToObject(json, "deviceTemp", temp_str);
+    }
+
+    cJSON_AddNumberToObject(json, "espCpu", chip_cpu_load());
+
+    // espHeap* = internal RAM (DMA-capable, the scarce one); espPsram* = external RAM (only when mapped as heap);
+    // espHeapAll* = both together (what malloc() can really use). Sizes in KB.
+    const uint32_t capI = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    int heapSize = heap_caps_get_total_size(capI) / 1024;
+    int heapFree = heap_caps_get_free_size(capI) / 1024;
+    cJSON_AddNumberToObject(json, "espHeapSize", heapSize);
+    cJSON_AddNumberToObject(json, "espHeapUsed", heapSize - heapFree);
+    cJSON_AddNumberToObject(json, "espHeapMin", heap_caps_get_minimum_free_size(capI) / 1024);
+    cJSON_AddNumberToObject(json, "espHeapBlock", heap_caps_get_largest_free_block(capI) / 1024);
+
+    int psSize = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1024;
+    int psFree = heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;
+    cJSON_AddNumberToObject(json, "espPsramHeapSize", psSize);
+    if (psSize > 0)
+    {
+        cJSON_AddNumberToObject(json, "espPsramHeapUsed", psSize - psFree);
+        cJSON_AddNumberToObject(json, "espPsramHeapMin", heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024);
+        cJSON_AddNumberToObject(json, "espPsramHeapBlock", heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024);
+    }
+    cJSON_AddNumberToObject(json, "espHeapAllSize", heapSize + psSize);
+    cJSON_AddNumberToObject(json, "espHeapAllUsed", (heapSize - heapFree) + (psSize - psFree));
+    cJSON_AddNumberToObject(json, "espHeapAllMin", heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT) / 1024);
+
+    unsigned int totalFs = 0;
+    unsigned int usedFs = 0;
+    if (!ota_fs_offline())
+    {
+        get_fs_info(&totalFs, &usedFs);
+    }
+    cJSON_AddNumberToObject(json, "espFsSize", totalFs);
+    cJSON_AddNumberToObject(json, "espFsUsed", usedFs);
+    unsigned int pTotal = 0, pUsed = 0;
+    get_persist_info(&pTotal, &pUsed);
+    cJSON_AddNumberToObject(json, "persistSize", pTotal);
+    cJSON_AddNumberToObject(json, "persistUsed", pUsed);
+    cJSON_AddStringToObject(json, "persistState", persist_state_str());
+
+    int total, used;
+    getNvsStats(&total, &used);
+
+    cJSON_AddNumberToObject(json, "espNvsSize", total);
+    cJSON_AddNumberToObject(json, "espNvsUsed", used);
+
+    char lt[32];
+    timesync_local_str(lt, sizeof(lt));
+    cJSON_AddStringToObject(json, "localTime", lt);
+    if (vars.hwLedPwrIs)
+        cJSON_AddNumberToObject(json, "ledPwrOn", per_led_on(POWER_LED));
+    if (vars.hwLedUsbIs)
+        cJSON_AddNumberToObject(json, "ledModeOn", per_led_on(MODE_LED));
+    cJSON_AddNumberToObject(json, "nightActive", per_night_active());
+    {
+        uart_stats_t st;
+        char kb[16];
+        cJSON_AddNumberToObject(json, "connectedSocketStatus", uarts_clients());
+        cJSON_AddNumberToObject(json, "flashMode", uarts_flash_mode() ? 1 : 0);
+        for (int i = 0; i < 2; i++)
+        {
+            if (!uarts_port_stats(i, &st))
+                continue;
+            char key[12];
+            snprintf(key, sizeof(key), "u%dcln", i + 1);
+            cJSON_AddNumberToObject(json, key, st.clients);
+            snprintf(key, sizeof(key), "u%dtime", i + 1);
+            cJSON_AddNumberToObject(json, key, st.connect_ms);
+            snprintf(key, sizeof(key), "u%dtx", i + 1);
+            snprintf(kb, sizeof(kb), "%.1f", st.tx_bytes / 1024.0);
+            cJSON_AddStringToObject(json, key, kb);
+            snprintf(key, sizeof(key), "u%drx", i + 1);
+            snprintf(kb, sizeof(kb), "%.1f", st.rx_bytes / 1024.0);
+            cJSON_AddStringToObject(json, key, kb);
+            if (i == 0)
+                cJSON_AddNumberToObject(json, "connectedSocket", st.connect_ms);
+            int rp = -1, bp = -1, rl = 1, bl = 1;
+            zb_ctl_pin_info(i, &rp, &bp, NULL, NULL);
+            zb_ctl_level_info(i, &rl, &bl);
+            snprintf(key, sizeof(key), "u%drstLvl", i + 1);
+            if (rp >= 0)
+                cJSON_AddNumberToObject(json, key, rl);
+            snprintf(key, sizeof(key), "u%dbslLvl", i + 1);
+            if (bp >= 0)
+                cJSON_AddNumberToObject(json, key, bl);
+            snprintf(key, sizeof(key), "u%dpinBusy", i + 1);
+            cJSON_AddNumberToObject(json, key, zb_ctl_is_busy(i) || uarts_flash_mode());
+        }
+    }
+    cJSON_AddStringToObject(json, "VERSION", VERSION);
+    cJSON_AddStringToObject(json, "ldrVersion", ldr_version());
+    fwu_add_root(json);
+    cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
+    cJSON_AddStringToObject(json, "idfVersion", chip_idf_info());
+    cJSON_AddStringToObject(json, "gccVersion", chip_gcc_version());
+    cJSON_AddBoolToObject(json, "mqConnect", vars.mqttConn);
+    cJSON_AddStringToObject(json, "mqBroker", mqttCfg.enable ? mqttCfg.server : "-");
+    mqtt_stats_t mq;
+    mqtt_stats(&mq);
+    cJSON_AddNumberToObject(json, "mqConnectTime", mq.connected_ms); // uptime ms of the connect, 0 = offline
+    cJSON_AddNumberToObject(json, "mqPublished", mq.published);
+    cJSON_AddNumberToObject(json, "mqReceived", mq.received);
+    cJSON_AddNumberToObject(json, "wgEn", vpnCfg.wgEnable ? 1 : 0);
+#if CONFIG_XZG_ZIGBEE
+    zigbee_root_status(json); // zbOn, zbState, zbLine, ...
+#endif
+    cJSON_AddNumberToObject(json, "bleOn", btProxyCfg.bleEnbl ? 1 : 0);
+    if (btProxyCfg.bleEnbl)
+        cJSON_AddNumberToObject(json, "bleCln", bt_proxy_clients());
+    {
+        int on, bad;
+        netlog_summary(&on, &bad);
+        cJSON_AddNumberToObject(json, "logOn", on);
+        cJSON_AddNumberToObject(json, "logBad", bad);
+    }
+    if (vpnCfg.wgEnable)
+    {
+        wg_stats_t wg;
+        wg_stats(&wg);
+        cJSON_AddNumberToObject(json, "wgInit", wg.up);
+        cJSON_AddNumberToObject(json, "wgConnect", wg.connected);
+        cJSON_AddStringToObject(json, "wgDeviceAddr", ip4addr_ntoa(&vpnCfg.wgLocalIP));
+        cJSON_AddStringToObject(json, "wgRemoteAddr", vpnCfg.wgEndAddr);
+    }
+    cJSON_AddNumberToObject(json, "hwStatus", hwConfig.status);
+    if (vars.oneWireIs)
+    {
+        snprintf(temp_str, sizeof(temp_str), "%.1f", vars.temp1w);
+        cJSON_AddStringToObject(json, "1wTemp", temp_str);
+    }
+
+    return json;
+}
+
+static esp_err_t send_json(httpd_req_t *req, cJSON *json)
+{
+    char *str = cJSON_PrintUnformatted(json);
+    cJSON_Delete(json);
+    if (!str)
+    {
+        return httpd_resp_send_500(req);
+    }
+    httpd_resp_set_type(req, "application/json");
+    esp_err_t err = httpd_resp_sendstr(req, str);
+    free(str);
+    return err;
+}
+
+static void restart_cb(void *arg)
+{
+    esp_restart();
+}
+
+// Restart shortly after the HTTP response has been sent
+void schedule_restart(void)
+{
+    static esp_timer_handle_t t = NULL;
+    const esp_timer_create_args_t args = {.callback = restart_cb, .name = "api_restart"};
+    if (t || esp_timer_create(&args, &t) == ESP_OK)
+    {
+        esp_timer_start_once(t, 1000 * 1000);
+    }
+}
+
+// ---------- Hardware (flat keys = element ids of hardware.html) ----------
+
+static const char *const HW_UART_PINS[6] = {"Rx", "Tx", "Rts", "Cts", "Rst", "Bsl"};
+static const char *const HW_UART_EXTRA[3] = {"Role", "RstPlr", "BslPlr"}; // radio role, active level of RST / BSL
+
+static cJSON *hw_to_flat(const ThisConfigStruct *c)
+{
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "boardName", c->board);
+    cJSON_AddStringToObject(o, "boardVendor", c->vendor);
+    cJSON_AddStringToObject(o, "boardLogo", c->logo);
+    cJSON_AddStringToObject(o, "boardCss", c->css);
+    cJSON_AddNumberToObject(o, "hwStatus", c->status);
+    cJSON_AddStringToObject(o, "ethPhy", board_phy_name(c->eth.phyType));
+    cJSON_AddNumberToObject(o, "ethAddr", c->eth.addr);
+    cJSON_AddStringToObject(o, "ethClk", board_clk_name(c->eth.clkMode));
+    cJSON_AddNumberToObject(o, "ethMdc", c->eth.mdcPin);
+    cJSON_AddNumberToObject(o, "ethMdio", c->eth.mdiPin);
+    cJSON_AddNumberToObject(o, "ethPwr", c->eth.pwrPin);
+    cJSON_AddNumberToObject(o, "ethHost", c->eth.spiHost);
+    cJSON_AddNumberToObject(o, "ethSclk", c->eth.sclkPin);
+    cJSON_AddNumberToObject(o, "ethMosi", c->eth.mosiPin);
+    cJSON_AddNumberToObject(o, "ethMiso", c->eth.misoPin);
+    cJSON_AddNumberToObject(o, "ethCs", c->eth.csPin);
+    cJSON_AddNumberToObject(o, "ethInt", c->eth.intPin);
+    cJSON_AddNumberToObject(o, "ethMhz", c->eth.spiMhz);
+    cJSON_AddNumberToObject(o, "mistBtn", c->mist.btnPin);
+    cJSON_AddNumberToObject(o, "mistBtnPlr", c->mist.btnPlr);
+    cJSON_AddNumberToObject(o, "mistLedPwr", c->mist.ledPwrPin);
+    cJSON_AddNumberToObject(o, "mistLedPwrPlr", c->mist.ledPwrPlr);
+    cJSON_AddNumberToObject(o, "mistLedMode", c->mist.ledModePin);
+    cJSON_AddNumberToObject(o, "mistLedModePlr", c->mist.ledModePlr);
+    cJSON_AddNumberToObject(o, "mistUartSel", c->mist.uartSelPin);
+    cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
+    cJSON_AddNumberToObject(o, "oneWire", c->mist.oneWirePin);
+    cJSON_AddNumberToObject(o, "tempOffset", (int8_t)c->tempOffset);
+    const UartConfig *u[2] = {&c->uart1, &c->uart2};
+    char key[16];
+    for (int i = 0; i < 2; i++)
+    {
+        const int pins[] = {u[i]->rxPin, u[i]->txPin, u[i]->rtsPin, u[i]->ctsPin, u[i]->rstPin, u[i]->bslPin};
+        for (int k = 0; k < 6; k++)
+        {
+            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
+            cJSON_AddNumberToObject(o, key, pins[k]);
+        }
+        const int extra[] = {u[i]->uartRole, u[i]->rstPlr, u[i]->bslPlr};
+        for (int k = 0; k < 3; k++)
+        {
+            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_EXTRA[k]);
+            cJSON_AddNumberToObject(o, key, extra[k]);
+        }
+    }
+    cJSON_AddItemToObject(o, "hwCand", board_candidates());
+    return o;
+}
+
+static const char *s_form_bad; // first form key with a bad value (hw_from_form)
+static char s_form_bad_key[16];
+
+static bool form_int(const cJSON *f, const char *key, int *out)
+{
+    const cJSON *it = cJSON_GetObjectItem(f, key);
+    if (!cJSON_IsString(it) || it->valuestring[0] == '\0')
+    {
+        return false;
+    }
+    char *end;
+    long l = strtol(it->valuestring, &end, 10);
+    if (*end || l < -128 || l > 1000000)
+    {
+        strlcpy(s_form_bad_key, key, sizeof(s_form_bad_key)); // the caller reuses its key buffer
+        s_form_bad = s_form_bad_key; // a number the save would silently drop: the form gets a 400 instead of "ok"
+        return false;
+    }
+    *out = (int)l;
+    return true;
+}
+
+#define FORM_SET(key, field)     \
+    if (form_int(f, key, &v))    \
+    {                            \
+        field = v;               \
+    }
+
+// NULL = ok, else the first key whose value was not taken (not a number, out of range, unknown name)
+static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
+{
+    int v;
+    const cJSON *it;
+    s_form_bad = NULL;
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardName")) && it->valuestring[0])
+        strlcpy(c->board, it->valuestring, sizeof(c->board));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardVendor")))
+        strlcpy(c->vendor, it->valuestring, sizeof(c->vendor));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardLogo")))
+        strlcpy(c->logo, it->valuestring, sizeof(c->logo));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "boardCss")))
+        strlcpy(c->css, it->valuestring, sizeof(c->css));
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethPhy")))
+    {
+        c->eth.phyType = board_phy_from_name(it->valuestring);
+        if (c->eth.phyType == ETH_PHY_NONE && it->valuestring[0] && strcasecmp(it->valuestring, board_phy_name(ETH_PHY_NONE)))
+            s_form_bad = "ethPhy";
+    }
+    if (cJSON_IsString(it = cJSON_GetObjectItem(f, "ethClk")))
+    {
+        c->eth.clkMode = board_clk_from_name(it->valuestring);
+        if (strcmp(it->valuestring, board_clk_name(c->eth.clkMode)))
+            s_form_bad = "ethClk";
+    }
+    FORM_SET("ethAddr", c->eth.addr);
+    FORM_SET("ethMdc", c->eth.mdcPin);
+    FORM_SET("ethMdio", c->eth.mdiPin);
+    FORM_SET("ethPwr", c->eth.pwrPin);
+    FORM_SET("ethHost", c->eth.spiHost);
+    FORM_SET("ethSclk", c->eth.sclkPin);
+    FORM_SET("ethMosi", c->eth.mosiPin);
+    FORM_SET("ethMiso", c->eth.misoPin);
+    FORM_SET("ethCs", c->eth.csPin);
+    FORM_SET("ethInt", c->eth.intPin);
+    if (form_int(f, "ethMhz", &v))
+    {
+        if (v >= 1 && v <= 80) c->eth.spiMhz = v;
+        else s_form_bad = "ethMhz";
+    }
+    FORM_SET("mistBtn", c->mist.btnPin);
+    FORM_SET("mistBtnPlr", c->mist.btnPlr);
+    FORM_SET("mistLedPwr", c->mist.ledPwrPin);
+    FORM_SET("mistLedPwrPlr", c->mist.ledPwrPlr);
+    FORM_SET("mistLedMode", c->mist.ledModePin);
+    FORM_SET("mistLedModePlr", c->mist.ledModePlr);
+    FORM_SET("mistUartSel", c->mist.uartSelPin);
+    FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
+    FORM_SET("oneWire", c->mist.oneWirePin);
+    if (form_int(f, "tempOffset", &v))
+    {
+        if (v >= -127 && v <= 127) c->tempOffset = (uint8_t)(int8_t)v;
+        else s_form_bad = "tempOffset";
+    }
+    UartConfig *u[2] = {&c->uart1, &c->uart2};
+    char key[16];
+    for (int i = 0; i < 2; i++)
+    {
+        gpio_num_t *const pp[] = {&u[i]->rxPin, &u[i]->txPin, &u[i]->rtsPin, &u[i]->ctsPin, &u[i]->rstPin, &u[i]->bslPin};
+        for (int k = 0; k < 6; k++)
+        {
+            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
+            FORM_SET(key, *pp[k]);
+        }
+        snprintf(key, sizeof(key), "%duartRole", i + 1);
+        if (form_int(f, key, &v))
+        {
+            if (v >= 0 && v < UART_ROLE_MAX) u[i]->uartRole = (uart_role_t)v;
+            else s_form_bad = i ? "2uartRole" : "1uartRole";
+        }
+        snprintf(key, sizeof(key), "%duartRstPlr", i + 1);
+        if (form_int(f, key, &v))
+            u[i]->rstPlr = v ? 1 : 0;
+        snprintf(key, sizeof(key), "%duartBslPlr", i + 1);
+        if (form_int(f, key, &v))
+            u[i]->bslPlr = v ? 1 : 0;
+        // pins decide whether the port exists: both RX/TX set -> bridge on, otherwise UART2 off
+        bool pins = u[i]->rxPin != GPIO_NUM_NC && u[i]->txPin != GPIO_NUM_NC;
+        if (pins && u[i]->uartLink == OFF)
+            u[i]->uartLink = LAN;
+        else if (!pins && i == 1)
+            u[i]->uartLink = OFF;
+    }
+    c->status = HW_USER;
+    return s_form_bad;
+}
+
+static cJSON *hw_state(void)
+{
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddNumberToObject(o, "status", hwConfig.status);
+    cJSON_AddBoolToObject(o, "attention", board_needs_attention(&hwConfig));
+    cJSON_AddStringToObject(o, "board", hwConfig.board);
+    cJSON_AddStringToObject(o, "vendor", hwConfig.vendor);
+    cJSON_AddStringToObject(o, "logo", hwConfig.logo);
+    cJSON_AddStringToObject(o, "css", hwConfig.css);
+    return o;
+}
+
+// ---------- Pages ----------
+
+static esp_err_t api_page(httpd_req_t *req, int page)
+{
+    cJSON *json = NULL;
+    switch (page)
+    {
+    case API_PAGE_ROOT:
+        json = getRootData(false);
+        break;
+    case API_PAGE_GENERAL:
+        json = cJSON_CreateObject();
+        serializeSystemConfigToJson(&systemCfg, json);
+        cJSON_AddStringToObject(json, timeZoneNameKey, systemCfg.timeZone);
+        cJSON_AddBoolToObject(json, "hwBtnIs", vars.hwBtnIs);
+        cJSON_AddBoolToObject(json, "hwLedUsbIs", vars.hwLedUsbIs);
+        cJSON_AddBoolToObject(json, "hwLedPwrIs", vars.hwLedPwrIs);
+        serializeAccessConfigToJson(&accessCfg, json);
+        break;
+    case API_PAGE_NETWORK:
+        json = cJSON_CreateObject();
+        serializeNetworkConfigToJson(&networkCfg, json);
+        break;
+    case API_PAGE_MQTT:
+        json = cJSON_CreateObject();
+        serializeMqttConfigToJson(&mqttCfg, json, mqttSuffixKey);
+        break;
+    case API_PAGE_VPN:
+        json = cJSON_CreateObject();
+        serializeVpnConfigToJson(&vpnCfg, json, NULL);
+        break;
+    case API_PAGE_HARDWARE:
+        json = hw_to_flat(&hwConfig);
+        break;
+    case API_PAGE_LOGS:
+        json = cJSON_CreateObject();
+        serializeLogConfigToJson(&logCfg, json);
+        break;
+    case API_PAGE_BT:
+        json = cJSON_CreateObject();
+        serializeBtProxyConfigToJson(&btProxyCfg, json);
+        break;
+    case API_PAGE_UARTS:
+        json = cJSON_CreateObject();
+        cJSON_AddNumberToObject(json, "uart1TcpPort", hwConfig.uart1.tcpPort);
+        cJSON_AddNumberToObject(json, "uart2TcpPort", hwConfig.uart2.tcpPort);
+        cJSON_AddBoolToObject(json, "uart1On", uart_cfg_on(&hwConfig.uart1));
+        cJSON_AddBoolToObject(json, "uart2On", uart_cfg_on(&hwConfig.uart2));
+        cJSON_AddNumberToObject(json, "uart1Role", hwConfig.uart1.uartRole); // read-only here (Hardware page)
+        cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
+        cJSON_AddNumberToObject(json, "uart1Baud", 9600 * hwConfig.uart1.baudRate);
+        cJSON_AddNumberToObject(json, "uart2Baud", 9600 * hwConfig.uart2.baudRate);
+        cJSON_AddNumberToObject(json, "uart1Mode", hwConfig.uart1.mode); // port_mode_t: 0 network, 1 USB, 2 local
+        cJSON_AddNumberToObject(json, "uart2Mode", hwConfig.uart2.mode);
+#if CONFIG_XZG_ZIGBEE
+        cJSON_AddNumberToObject(json, "zbAvail", 1); // the UI offers the local mode only then
+#endif
+        break;
+    case API_PAGE_TOOLS: // Device card: static chip/firmware fields (the live SSE sends only the changing ones)
+        json = getRootData(false);
+        break;
+    case API_PAGE_MT:
+    case API_PAGE_ABOUT:
+    case API_PAGE_SECURITY:
+        json = cJSON_CreateObject();
+        break;
+    default:
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid page");
+    }
+    return send_json(req, json);
+}
+
+// ---------- Commands ----------
+
+static int cmd_uart_idx(const char *query)
+{
+    char ub[4];
+    return httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK && atoi(ub) == 2 ? 1 : 0;
+}
+
+static esp_err_t api_cmd(httpd_req_t *req, const char *query)
+{
+    char val[64];
+    if (httpd_query_key_value(query, "cmd", val, sizeof(val)) != ESP_OK)
+    {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing cmd");
+    }
+    switch (atoi(val))
+    {
+    case CMD_ESP_RES:
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    case CMD_ZB_RST: // optional &uart=1|2 (default 1); sequences come from the UART role (raw: none -> 409)
+    case CMD_ZB_BSL:
+    case CMD_ZB_ROUTER_RECON:
+    {
+        int idx = cmd_uart_idx(query), c = atoi(val);
+        zb_seq_t seq = c == CMD_ZB_RST ? ZB_SEQ_RESET : c == CMD_ZB_BSL ? ZB_SEQ_BSL : ZB_SEQ_REJOIN;
+        if (!zb_ctl_has_seq(idx, seq) || zb_ctl_is_busy(idx))
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            return httpd_resp_sendstr(req, zb_ctl_is_busy(idx) ? "busy" : "no sequence for this role / pins");
+        }
+        if (seq == ZB_SEQ_BSL)
+        {
+            uarts_exclusive(true); // flashing begins: no new clients, MQTT paused
+        }
+        if (!zb_ctl_run_async(idx, seq)) // own task: the httpd worker is free at once (reset/rejoin leave flash mode)
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            return httpd_resp_sendstr(req, "busy");
+        }
+        if (seq != ZB_SEQ_REJOIN)
+        {
+            radio_info_invalidate(idx, seq == ZB_SEQ_RESET); // BSL: may get reflashed; RESET: read again
+        }
+        return httpd_resp_sendstr(req, "ok");
+    }
+    case CMD_UART_PIN: // &uart=1|2&pin=rst|bsl&level=0|1: runtime only, configured pins only
+    {
+        char pb[8] = "", lb[4] = "";
+        int idx = cmd_uart_idx(query);
+        if (httpd_query_key_value(query, "pin", pb, sizeof(pb)) != ESP_OK ||
+            httpd_query_key_value(query, "level", lb, sizeof(lb)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing pin/level");
+        }
+        int r = zb_ctl_manual_set(idx, pb, lb[0] == '1' ? 1 : lb[0] == '0' ? 0 : -1);
+        if (r == -1)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad uart/pin/level");
+        }
+        if (r == -2)
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            return httpd_resp_sendstr(req, "busy");
+        }
+        return send_json(req, zb_ctl_pin_json(idx));
+    }
+    case CMD_UART_ROLE: // &uart=1|2&role=0..3: persisted at once, the radio_info cache follows (UI: Hardware page)
+    {
+        char rb[4];
+        int idx = cmd_uart_idx(query);
+        if (httpd_query_key_value(query, "role", rb, sizeof(rb)) != ESP_OK || atoi(rb) < 0 ||
+            atoi(rb) >= UART_ROLE_MAX)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad role");
+        }
+        UartConfig *u = idx ? &hwConfig.uart2 : &hwConfig.uart1;
+        if (u->mode == PORT_MODE_LOCAL && atoi(rb) == UART_ROLE_RAW)
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "UART is in local Zigbee mode: raw role not allowed");
+        if (u->uartRole != (uart_role_t)atoi(rb))
+        {
+            u->uartRole = (uart_role_t)atoi(rb);
+            saveHwConfig(&hwConfig);
+        }
+        httpd_resp_sendstr(req, "ok");
+        zb_ctl_set_role(idx, u->uartRole);
+        radio_info_set_role(idx, u->uartRole);
+        return ESP_OK;
+    }
+    case CMD_UART_BAUD:
+    {
+        char ub[8], bb[16];
+        if (httpd_query_key_value(query, "baud", bb, sizeof(bb)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing baud");
+        }
+        int idx = 0; // default: UART1
+        if (httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK)
+        {
+            idx = atoi(ub) - 1;
+        }
+        int baud = atoi(bb);
+        if (baud < 1200 || baud > 2000000)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad baud");
+        }
+        if (!uarts_set_baud(idx, baud))
+        {
+            return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "No such uart");
+        }
+        if (baud % 9600 == 0 && baud / 9600 <= 255)
+        { // fits the 9600-multiplier config field: persist
+            if (idx == 0)
+            {
+                hwConfig.uart1.baudRate = baud / 9600;
+            }
+            else if (idx == 1)
+            {
+                hwConfig.uart2.baudRate = baud / 9600;
+            }
+            saveHwConfig(&hwConfig);
+        }
+        else
+        {
+            ESP_LOGW(TAG_web, "baud %d not 9600x: not saved", baud);
+        }
+        return httpd_resp_sendstr(req, "ok");
+    }
+    case CMD_ADAP_LAN:
+    case CMD_ADAP_USB: // &uart=1|2: which UART is bridged to the USB port (default 1)
+    {
+        int wm = 0;
+        if (atoi(val) == CMD_ADAP_USB)
+        {
+            char ub[8];
+            wm = httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK ? atoi(ub) : 1;
+            if (wm != 1 && wm != 2)
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "No such uart");
+        }
+        ThisConfigStruct hw = hwConfig; // USB on that UART (unless it is local), the other USB one back to network
+        UartConfig *uu[2] = {&hw.uart1, &hw.uart2};
+        for (int i = 0; i < 2; i++)
+            if (uu[i]->mode != PORT_MODE_LOCAL)
+                uu[i]->mode = wm == i + 1 ? PORT_MODE_USB : PORT_MODE_NET;
+        const char *bad = wm && uu[wm - 1]->mode != PORT_MODE_USB ? "UART is in local Zigbee mode" : board_uart_modes_check(&hw);
+        if (bad)
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        hwConfig = hw;
+        saveHwConfig(&hwConfig);
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    }
+    case CMD_LED_ACT:
+    {
+        char led[8], act[8];
+        if (httpd_query_key_value(query, "led", led, sizeof(led)) != ESP_OK ||
+            httpd_query_key_value(query, "act", act, sizeof(act)) != ESP_OK ||
+            atoi(led) < 0 || atoi(led) > 1 || atoi(act) < 0 || atoi(act) > LED_FLASH_3Hz)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad led/act");
+        }
+        per_led_set((LED_t)atoi(led), (LEDMode)atoi(act));
+        return httpd_resp_sendstr(req, "ok");
+    }
+    case CMD_ESP_FAC_RES:
+        ESP_LOGW(TAG_web, "factory reset");
+        nvs_flash_erase();
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    case CMD_BRD_NAME:
+    {
+        // Apply a board from boards.json as a user choice
+        char name[64];
+        if (httpd_query_key_value(query, "board", name, sizeof(name)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing board");
+        }
+        url_decode(name);
+        cJSON *root = boards_load();
+        const cJSON *b = root ? boards_find(root, name) : NULL;
+        if (!b)
+        {
+            cJSON_Delete(root);
+            return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Board not found");
+        }
+        ThisConfigStruct tmp = hwConfig;
+        board_apply(&tmp, b);
+        const char *clash = board_psram_clash(&tmp) >= 0 ? board_pins_check(&tmp) : NULL;
+        if (clash) // would crash at every start
+        {
+            cJSON_Delete(root);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, clash);
+        }
+        hwConfig = tmp;
+        hwConfig.status = HW_USER;
+        cJSON_Delete(root);
+        saveHwConfig(&hwConfig);
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    }
+    case CMD_HW_DETECT:
+        hwConfig.status = HW_UNKNOWN;
+        saveHwConfig(&hwConfig);
+        httpd_resp_sendstr(req, "ok");
+        schedule_restart();
+        return ESP_OK;
+    case CMD_UPD_CHECK:
+    {
+        // optional tag = check that release (web release list), else the latest one
+        char tb[48];
+        if (httpd_query_key_value(query, "tag", tb, sizeof(tb)) == ESP_OK)
+        {
+            if (!fwul_pick_tag_valid(tb, 40))
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad tag");
+            fwu_check_tag(tb);
+            return httpd_resp_sendstr(req, "ok");
+        }
+        fwu_check();
+        return httpd_resp_sendstr(req, "ok");
+    }
+    case CMD_UPD_INSTALL:
+    {
+        const char *why = "";
+        if (!fwu_install(&why))
+        {
+            httpd_resp_set_status(req, "409 Conflict");
+            httpd_resp_set_type(req, HTTPD_TYPE_TEXT);
+            return httpd_resp_sendstr(req, why);
+        }
+        return httpd_resp_sendstr(req, "ok");
+    }
+    default:
+        return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Command not implemented");
+    }
+}
+
+static esp_err_t api_get_handler(httpd_req_t *req)
+{
+    cors_handler(req);
+    char query[256];
+    char val[96];
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
+        httpd_query_key_value(query, "action", val, sizeof(val)) != ESP_OK)
+    {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing action");
+    }
+    ESP_LOGD(TAG_web, "API %s", query);
+    const int action = atoi(val);
+
+    switch (action)
+    {
+    case API_GET_PAGE:
+        if (httpd_query_key_value(query, "page", val, sizeof(val)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing page");
+        }
+        return api_page(req, atoi(val));
+    case API_GET_PARAM:
+        if (httpd_query_key_value(query, "param", val, sizeof(val)) != ESP_OK)
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing param");
+        }
+#if CONFIG_XZG_HEAPDIAG
+        if (strcmp(val, "heapDiag") == 0)
+            return send_json(req, heapdiag_json());
+#endif
+        if (strcmp(val, "root") == 0)
+            return send_json(req, getRootData(false));
+        if (strcmp(val, "hw") == 0)
+            return send_json(req, hw_to_flat(&hwConfig));
+        if (strcmp(val, "hwState") == 0)
+            return send_json(req, hw_state());
+        if (strcmp(val, "chip") == 0)
+            return send_json(req, chip_info_json());
+        if (strcmp(val, "zbPing") == 0 || strcmp(val, "zbVersion") == 0)
+        {
+            // compatibility (UART1): the probe also refreshes the radio_info cache
+            bool ping = strcmp(val, "zbPing") == 0;
+            cJSON *r = radio_info_json(0, ping ? RADIO_OP_PING : RADIO_OP_VERSION);
+            const cJSON *rs = cJSON_GetObjectItem(r, "reason");
+            if (!r || (cJSON_IsString(rs) && strcmp(rs->valuestring, "busy") == 0))
+            {
+                cJSON_Delete(r);
+                httpd_resp_set_status(req, "409 Conflict");
+                httpd_resp_set_type(req, HTTPD_TYPE_TEXT);
+                return httpd_resp_sendstr(req, "bridge busy");
+            }
+            if (!ping)
+            {
+                const cJSON *fw = cJSON_GetObjectItem(r, "fw");
+                cJSON_AddStringToObject(r, "version", cJSON_IsString(fw) ? fw->valuestring : "");
+            }
+            return send_json(req, r);
+        }
+        if (strcmp(val, "update") == 0)
+            return send_json(req, fwu_json());
+        if (strcmp(val, "bt") == 0)
+            return send_json(req, bt_proxy_status_json());
+        if (strcmp(val, "pinState") == 0)
+        {
+            char ub[4] = "";
+            if (httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK && (atoi(ub) == 1 || atoi(ub) == 2))
+                return send_json(req, zb_ctl_pin_json(atoi(ub) - 1));
+            cJSON *arr = cJSON_CreateArray();
+            for (int i = 0; i < ZB_CTL_UARTS; i++)
+                cJSON_AddItemToArray(arr, zb_ctl_pin_json(i));
+            return send_json(req, arr);
+        }
+        if (strcmp(val, "radioInfo") == 0)
+        {
+            char ub[4] = "", fb[4] = "";
+            int one = httpd_query_key_value(query, "uart", ub, sizeof(ub)) == ESP_OK ? atoi(ub) : 0;
+            radio_op_t op = httpd_query_key_value(query, "refresh", fb, sizeof(fb)) == ESP_OK && atoi(fb)
+                                ? RADIO_OP_VERSION
+                                : RADIO_OP_CACHED;
+            if (httpd_query_key_value(query, "identify", fb, sizeof(fb)) == ESP_OK && atoi(fb))
+            {
+                // disruptive TI BSL identification, runs in the background; poll radioInfo for the result
+                const char *why = NULL;
+                bool queued = radio_info_identify(one > 0 ? one - 1 : 0, &why);
+                cJSON *r = cJSON_CreateObject();
+                cJSON_AddBoolToObject(r, "ok", queued);
+                cJSON_AddBoolToObject(r, "queued", queued);
+                if (why) { cJSON_AddStringToObject(r, "reason", why); }
+                return send_json(req, r);
+            }
+            if (one == 1 || one == 2)
+            {
+                cJSON *r = radio_info_json(one - 1, op);
+                return r ? send_json(req, r) : httpd_resp_send_500(req);
+            }
+            cJSON *arr = cJSON_CreateArray();
+            for (int i = 0; i < 2; i++)
+            {
+                cJSON *r = radio_info_json(i, op);
+                if (r) { cJSON_AddItemToArray(arr, r); }
+            }
+            return send_json(req, arr);
+        }
+        if (strcmp(val, "timeZones") == 0)
+        {
+            cJSON *arr = cJSON_CreateArray();
+            for (size_t i = 0; i < tz_count(); i++)
+                cJSON_AddItemToArray(arr, cJSON_CreateString(tz_name(i)));
+            return send_json(req, arr);
+        }
+        if (strcmp(val, "logStat") == 0)
+            return send_json(req, netlog_status());
+        return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Unknown param");
+    case API_STARTWIFISCAN:
+        return httpd_resp_sendstr(req, wifi_scan_start() == ESP_OK ? "ok" : "error");
+    case API_WIFISCANSTATUS:
+    {
+        cJSON *res = cJSON_CreateObject();
+        cJSON *list = wifi_scan_results();
+        cJSON_AddBoolToObject(res, "scanDone", list != NULL);
+        if (list)
+        {
+            cJSON_AddItemToObject(res, "wifi", list);
+        }
+        return send_json(req, res);
+    }
+    case API_CMD:
+        return api_cmd(req, query);
+    default:
+        return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Action not implemented");
+    }
+}
+
+static httpd_uri_t api_get_uri = {
+    .uri = "/api",
+    .method = HTTP_GET,
+    .handler = api_get_handler,
+    .user_ctx = NULL};
+
+// ---------- POST /saveParams (urlencoded form) ----------
+
+// Lays form string values over a serialized config, keeping each item's JSON type.
+static void overlay_form(cJSON *cfg, const cJSON *form)
+{
+    const cJSON *f;
+    cJSON_ArrayForEach(f, form)
+    {
+        cJSON *cur = cJSON_GetObjectItem(cfg, f->string);
+        if (!cur || !cJSON_IsString(f))
+        {
+            continue;
+        }
+        const char *v = f->valuestring;
+        cJSON *nv = NULL;
+        if (cJSON_IsBool(cur))
+        {
+            nv = cJSON_CreateBool(strcmp(v, "on") == 0 || strcmp(v, "true") == 0 || strcmp(v, "1") == 0);
+        }
+        else if (cJSON_IsNumber(cur))
+        {
+            nv = cJSON_CreateNumber(atof(v));
+        }
+        else if (cJSON_IsString(cur))
+        {
+            nv = cJSON_CreateString(v);
+        }
+        if (nv)
+        {
+            cJSON_ReplaceItemInObject(cfg, f->string, nv);
+        }
+    }
+}
+
+// Unchecked checkboxes are absent from the form: default them to "0".
+static void default_unchecked(cJSON *form, const char *const *checks, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+    {
+        if (!cJSON_GetObjectItem(form, checks[i]))
+        {
+            cJSON_AddStringToObject(form, checks[i], "0");
+        }
+    }
+}
+
+static cJSON *parse_form(char *body)
+{
+    cJSON *form = cJSON_CreateObject();
+    char *save = NULL;
+    for (char *pair = strtok_r(body, "&", &save); pair; pair = strtok_r(NULL, "&", &save))
+    {
+        char *eq = strchr(pair, '=');
+        if (!eq)
+        {
+            continue;
+        }
+        *eq = '\0';
+        url_decode(pair);
+        url_decode(eq + 1);
+        cJSON_DeleteItemFromObject(form, pair);
+        cJSON_AddStringToObject(form, pair, eq + 1);
+    }
+    return form;
+}
+
+// Generic save for plain config pages: serialize the current config, overlay the form
+// (unchecked checkboxes default to 0), deserialize back and persist.
+static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
+{
+    static const char *const mqtt_checks[] = {"mqttEnable", "mqttDiscovery", "mqttHomed"};
+    static const char *const vpn_checks[] = {"wgEnable", "wgMakeDefault"};
+    static const char *const log_checks[] = {"logStdout", "logUdpEn", "logTcpEn", "logHttpEn", "logMqttEn", "logSseEn"};
+    cJSON *cfg = cJSON_CreateObject();
+    const char *const *checks;
+    size_t n;
+
+    if (page == API_PAGE_MQTT)
+    {
+        serializeMqttConfigToJson(&mqttCfg, cfg, mqttSuffixKey);
+        checks = mqtt_checks;
+        n = sizeof(mqtt_checks) / sizeof(*checks);
+    }
+    else if (page == API_PAGE_LOGS)
+    {
+        serializeLogConfigToJson(&logCfg, cfg);
+        checks = log_checks;
+        n = sizeof(log_checks) / sizeof(*checks);
+    }
+    else // API_PAGE_VPN
+    {
+        serializeVpnConfigToJson(&vpnCfg, cfg, NULL);
+        checks = vpn_checks;
+        n = sizeof(vpn_checks) / sizeof(*checks);
+    }
+    default_unchecked(form, checks, n);
+    overlay_form(cfg, form);
+    if (page == API_PAGE_MQTT)
+    {
+        MqttConfigStruct old, cmp;
+        memcpy(&old, &mqttCfg, sizeof(old)); // memcpy (not =): padding and string tails compare too
+        deserializeMqttConfigFromJson(&mqttCfg, cfg, mqttSuffixKey);
+        saveMqttConfig(&mqttCfg);
+        // the client starts at boot; only the discovery switches changed -> live (zigbee discovery polls mqttCfg
+        // and publishes/clears its retained configs, the gateway's own configs are announced now)
+        memcpy(&cmp, &mqttCfg, sizeof(cmp));
+        cmp.discovery = old.discovery;
+        cmp.homed = old.homed;
+        *restart = memcmp(&cmp, &old, sizeof(old)) != 0;
+        if (!*restart)
+            mqtt_discovery_apply();
+    }
+    else if (page == API_PAGE_LOGS)
+    {
+        deserializeLogConfigFromJson(&logCfg, cfg); // clamps level / ports to valid values
+        saveLogConfig(&logCfg);
+        netlog_apply(); // sinks start/stop at runtime, no reboot
+    }
+    else
+    {
+        deserializeVpnConfigFromJson(&vpnCfg, cfg);
+        saveVpnConfig(&vpnCfg);
+        *restart = true; // the tunnel is brought up at boot
+    }
+    cJSON_Delete(cfg);
+    return ESP_OK;
+}
+
+// UARTs page: bridge TCP ports (bound at boot -> restart when changed). NULL = ok, else the error text.
+static const char *save_uart_ports(const cJSON *form, bool *restart)
+{
+    int p1 = hwConfig.uart1.tcpPort, p2 = hwConfig.uart2.tcpPort;
+    const cJSON *it;
+    if (cJSON_IsString(it = cJSON_GetObjectItem(form, "uart1TcpPort")))
+        p1 = atoi(it->valuestring);
+    if (cJSON_IsString(it = cJSON_GetObjectItem(form, "uart2TcpPort")))
+        p2 = atoi(it->valuestring);
+    if (p1 < 1 || p1 > 65535 || p2 < 1 || p2 > 65535)
+        return "TCP port must be 1..65535";
+    if (p1 == p2)
+        return "UART1 and UART2 TCP ports must differ";
+    static const int reserved[] = {80, 443, 8765}; // web, MT bridge
+    for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); i++)
+        if (p1 == reserved[i] || p2 == reserved[i])
+            return "TCP port is reserved (80, 443, 8765)";
+    UartConfig *uc[2] = {&hwConfig.uart1, &hwConfig.uart2};
+    // baud (uartNBaud): saved and applied at once
+    for (int i = 0; i < 2; i++)
+    {
+        char k[12];
+        snprintf(k, sizeof(k), "uart%dBaud", i + 1);
+        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
+            continue;
+        int bd = atoi(it->valuestring);
+        if (bd < 1200 || bd > 2000000)
+            return "Bad baud rate";
+        if (bd % 9600 == 0 && bd / 9600 <= 255 && uc[i]->baudRate != bd / 9600)
+        {
+            uc[i]->baudRate = bd / 9600;
+            saveHwConfig(&hwConfig);
+            uarts_set_baud(i, bd);
+        }
+    }
+    // port modes (uartNMode: 0 network, 1 USB, 2 local Zigbee): one check for all conflicts, restart when changed
+    ThisConfigStruct hw = hwConfig;
+    UartConfig *hu[2] = {&hw.uart1, &hw.uart2};
+    for (int i = 0; i < 2; i++)
+    {
+        char k[12];
+        snprintf(k, sizeof(k), "uart%dMode", i + 1);
+        if (!cJSON_IsString(it = cJSON_GetObjectItem(form, k)))
+            continue;
+        int m = atoi(it->valuestring);
+        if (m < 0 || m >= PORT_MODE_MAX)
+            return "Bad UART mode";
+        hu[i]->mode = (port_mode_t)m;
+    }
+    const char *bad = board_uart_modes_check(&hw);
+    if (bad)
+        return bad;
+    if (hw.uart1.mode != hwConfig.uart1.mode || hw.uart2.mode != hwConfig.uart2.mode)
+    {
+#if CONFIG_XZG_ZIGBEE
+        int zb_old = board_uart_with_mode(&hwConfig, PORT_MODE_LOCAL), zb_new = board_uart_with_mode(&hw, PORT_MODE_LOCAL);
+        if (zb_new && zb_new != zb_old)
+        {
+            zbCfg.zbUrl[0] = '\0'; // a UART line replaces the TCP one
+            if (!zbCfg.zbChannel)
+                zbCfg.zbChannel = 11; // same default as /api/zigbee/config
+            saveZigbeeConfig(&zbCfg);
+            zb_core_forget_network(); // another radio: adopt its network (as /api/zigbee/config)
+        }
+#endif
+        hwConfig.uart1.mode = hw.uart1.mode;
+        hwConfig.uart2.mode = hw.uart2.mode;
+        saveHwConfig(&hwConfig);
+        *restart = true;
+    }
+    if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)
+    {
+        hwConfig.uart1.tcpPort = p1;
+        hwConfig.uart2.tcpPort = p2;
+        saveHwConfig(&hwConfig);
+        *restart = true;
+    }
+    return NULL;
+}
+
+static esp_err_t save_params_handler(httpd_req_t *req)
+{
+    if (req->content_len <= 0 || req->content_len > MAX_POST_SIZE)
+    {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad body size");
+    }
+    char *body = calloc(1, req->content_len + 1);
+    if (!body)
+    {
+        return httpd_resp_send_500(req);
+    }
+    int got = 0;
+    while (got < req->content_len)
+    {
+        int n = httpd_req_recv(req, body + got, req->content_len - got);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT)
+        {
+            continue;
+        }
+        if (n <= 0)
+        {
+            free(body);
+            return httpd_resp_send_500(req);
+        }
+        got += n;
+    }
+    cJSON *form = parse_form(body);
+    free(body);
+
+    int page = getIntFromJson(form, "pageId", -1);
+    const cJSON *pid = cJSON_GetObjectItem(form, "pageId");
+    if (cJSON_IsString(pid))
+    {
+        page = atoi(pid->valuestring);
+    }
+
+    bool restart = false;
+    esp_err_t err = ESP_OK;
+    switch (page)
+    {
+    case API_PAGE_GENERAL:
+    {
+        // renaming the device restarts it (mDNS/DHCP name, AP SSID, MQTT ids); an empty field is ignored
+        const cJSON *h = cJSON_GetObjectItem(form, deviceIdKey);
+        if (cJSON_IsString(h) && !h->valuestring[0])
+        {
+            cJSON_DeleteItemFromObject(form, deviceIdKey);
+        }
+        else if (cJSON_IsString(h) && strcmp(h->valuestring, systemCfg.deviceId) != 0)
+        {
+            restart = true;
+        }
+        const char *accErr = access_update_from_form(form, access_req_ip(req));
+        if (accErr)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, accErr);
+        }
+        cJSON *cfg = cJSON_CreateObject();
+        serializeSystemConfigToJson(&systemCfg, cfg);
+        // the page names the zone field timeZoneName; unchecked checkboxes are absent from the form
+        const cJSON *tz = cJSON_GetObjectItem(form, timeZoneNameKey);
+        if (cJSON_IsString(tz))
+        {
+            cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
+        }
+        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns", "updAutoCheck"};
+        default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
+        if (cJSON_GetObjectItem(form, "mtBridgeForm")) // absent = older page or a script without this switch: keep the value
+        {
+            static const char *const mt[] = {"mtBridge"};
+            default_unchecked(form, mt, 1);
+        }
+        bool mtOld = systemCfg.mtBridge;
+        overlay_form(cfg, form);
+        deserializeSystemConfigFromJson(&systemCfg, cfg);
+        restart |= systemCfg.mtBridge != mtOld;
+        cJSON_Delete(cfg);
+        saveSystemConfig(&systemCfg);
+        per_apply_config();
+        timesync_apply();
+        break;
+    }
+    case API_PAGE_NETWORK:
+    {
+        cJSON *cfg = cJSON_CreateObject();
+        serializeNetworkConfigToJson(&networkCfg, cfg);
+        overlay_form(cfg, form);
+        deserializeNetworkConfigFromJson(&networkCfg, cfg);
+        cJSON_Delete(cfg);
+        saveNetworkConfig(&networkCfg);
+        restart = true;
+        break;
+    }
+    case API_PAGE_HARDWARE:
+    {
+        ThisConfigStruct tmp = hwConfig;
+        const char *form_bad = hw_from_form(&tmp, form);
+        const UartConfig *uu[2] = {&tmp.uart1, &tmp.uart2};
+        static char pin_err[64];
+        if (form_bad)
+            snprintf(pin_err, sizeof(pin_err), "Bad value: %s", form_bad);
+        // e.g. a local Zigbee UART set to raw / without pins, or a UART pin on the Ethernet PHY
+        const char *mode_bad = form_bad ? pin_err : board_uart_modes_check(&tmp);
+        if (!mode_bad && (mode_bad = board_pins_check(&tmp)))
+        {
+            // only a new clash: a preset that already shares a pin (China-GW: UART1 RST = PHY power) still saves
+            strlcpy(pin_err, mode_bad, sizeof(pin_err));
+            const char *old = board_pins_check(&hwConfig);
+            mode_bad = old && !strcmp(old, pin_err) ? NULL : pin_err;
+        }
+        if (mode_bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, mode_bad);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            bool tx_bad = uu[i]->txPin != GPIO_NUM_NC && !GPIO_IS_VALID_OUTPUT_GPIO(uu[i]->txPin);
+            bool rx_bad = uu[i]->rxPin != GPIO_NUM_NC && !GPIO_IS_VALID_GPIO(uu[i]->rxPin);
+            if (tx_bad || rx_bad)
+            {
+                snprintf(pin_err, sizeof(pin_err), "UART%d: GPIO %d cannot be used as %s", i + 1,
+                         tx_bad ? uu[i]->txPin : uu[i]->rxPin, tx_bad ? "TX (input-only pin)" : "RX");
+                cJSON_Delete(form);
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, pin_err);
+            }
+        }
+        hwConfig = tmp;
+        saveHwConfig(&hwConfig);
+        restart = true;
+        break;
+    }
+    case API_PAGE_MQTT:
+    case API_PAGE_VPN:
+    case API_PAGE_LOGS:
+        err = save_cfg_page(page, form, &restart);
+        break;
+    case API_PAGE_BT:
+    {
+        static const char *const ble_checks[] = {"bleEnbl"};
+        cJSON *cfg = cJSON_CreateObject();
+        serializeBtProxyConfigToJson(&btProxyCfg, cfg);
+        default_unchecked(form, ble_checks, 1);
+        overlay_form(cfg, form);
+        deserializeBtProxyConfigFromJson(&btProxyCfg, cfg);
+        saveBtProxyConfig(&btProxyCfg);
+        cJSON_Delete(cfg);
+        restart = true;
+        break;
+    }
+    case API_PAGE_UARTS:
+    {
+        const char *bad = save_uart_ports(form, &restart);
+        if (bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        }
+        break;
+    }
+#if CONFIG_XZG_ZIGBEE
+    case API_PAGE_ZIGBEE:
+    {
+        cJSON *cfg = cJSON_CreateObject();
+        serializeZigbeeConfigToJson(&zbCfg, cfg);
+        // virtual line (UART modes + zbUrl, as GET /api/zigbee/settings shows it): without it the form's zbPort is
+        // dropped and the save keeps the old line. TCP needs a tcp://host:port zbUrl, else 400 badRequest
+        cJSON_AddNumberToObject(cfg, "zbPort", zigbee_glue_line());
+        overlay_form(cfg, form);
+        const char *bad = zigbee_cfg_save(cfg, form, &restart);
+        cJSON_Delete(cfg);
+        if (bad)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+        }
+        break;
+    }
+#endif
+    default:
+        err = ESP_ERR_NOT_SUPPORTED;
+    }
+    cJSON_Delete(form);
+
+    if (err != ESP_OK)
+    {
+        return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Saving this page is not implemented");
+    }
+    httpd_resp_sendstr(req, restart ? "restart" : "ok"); // the UI shows the reboot wait only for "restart"
+    if (restart)
+    {
+        schedule_restart();
+    }
+    return ESP_OK;
+}
+
+static httpd_uri_t save_params_uri = {
+    .uri = "/saveParams",
+    .method = HTTP_POST,
+    .handler = save_params_handler,
+    .user_ctx = NULL};
+
+esp_err_t api_init(httpd_handle_t server)
+{
+    const char *base_path = "/fs_data";
+    static struct file_server_data *server_data = NULL;
+    if (server_data)
+    {
+        ESP_LOGE(TAG_web, "already started");
+        return ESP_ERR_INVALID_STATE;
+    }
+    server_data = calloc(1, sizeof(struct file_server_data));
+    if (!server_data)
+    {
+        ESP_LOGE(TAG_web, "no mem for server data");
+        return ESP_ERR_NO_MEM;
+    }
+    strlcpy(server_data->base_path, base_path,
+            sizeof(server_data->base_path));
+
+    file_download.user_ctx = server_data;
+    api_get_uri.user_ctx = server_data;
+
+    CHECK(access_register_public(server, &cors_options_uri));
+    CHECK(access_init(server));
+    CHECK(events_register(server));
+    CHECK(netlog_register(server));
+    CHECK(backup_register(server));
+    CHECK(ldr_handoff_register(server));
+    CHECK(fsapi_register(server));
+    CHECK(partmgr_register(server));
+    CHECK(captive_register(server)); // before the catch-all file handler
+    CHECK(access_register(server, &api_get_uri));
+    CHECK(access_register(server, &save_params_uri));
+#if CONFIG_XZG_ZIGBEE
+    CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
+    CHECK(zbota_api_register(server));  // /api/zbota/* (Zigbee end-device OTA)
+#endif
+    CHECK(ota_register(server));
+    CHECK(mtproxy_register(server));
+    CHECK(wsbridge_register(server));
+    CHECK(access_register_public(server, &file_download));
+
+    return ESP_OK;
+}

@@ -1,0 +1,27 @@
+choice XZG_LDR_PROFILE
+    prompt "Firmware profile (shared loader/bridge codebase)"
+    default XZG_LDR_PROFILE_LEGACY_BRIDGE
+    help
+        LEGACY_BRIDGE: one-shot migration bridge for legacy (Arduino-era / old IDF) layouts.
+        LOADER: permanent factory loader that installs and boots ota_0 (plan v3, sections 2-3).
+config XZG_LDR_PROFILE_LEGACY_BRIDGE
+    bool "LEGACY_BRIDGE (migration bridge)"
+config XZG_LDR_PROFILE_LOADER
+    bool "LOADER (permanent factory loader)"
+endchoice
+
+config XZG_LDR_TEST_ENDPOINTS
+    bool "LOADER: test-only endpoints /certs (roots update) and /probe (TLS download check)"
+    depends on XZG_LDR_PROFILE_LOADER
+    default n
+
+menu "XZG migration bridge"
+    depends on XZG_LDR_PROFILE_LEGACY_BRIDGE
+config BRIDGE_DRY_RUN
+    bool "Dry run (download + verify, never run the finisher, boot back to legacy)"
+    default y
+config BRIDGE_COUNTDOWN_S
+    int "Countdown before the final step (s)"
+    range 5 300
+    default 30
+endmenu
