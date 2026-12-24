@@ -65,3 +65,22 @@ Variants: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, 
 - Manual `workflow_dispatch`: `scope=quick` (default: 2 app variants + host tests, ~15 min) or `scope=full` (everything, ~100+ min), build only (artifacts); `publish=nightly` on master refreshes the nightly. Do builds/tests locally first.
 Assets (tools/release/make_release.py, schema 2). Per variant V (8: esp32 and esp32s3 x 4/8/16 MB, esp32s3 8/16 MB `-octal`) and tag T: `xzg-V-T.bin` (app, goes to app0), `xzg-V-T-fs.bin` (LittleFS), `xzg-V-T-boot.bin`, `xzg-V-T-ptable.bin`, `xzg-V-T-full.bin` (clean install, flash at 0x0: bootloader, table, app, loader, LittleFS, certs; nvs, otadata, persist and coredump stay 0xFF, but flashing it at 0x0 ERASES nvs and persist, so it wipes settings and Zigbee data). `flash.json` lists, per variant, every file with its offset for a flash that keeps nvs and persist (write each file at its offset, skip otadata). Per chip `xzg-loader-C-T.bin` (esp32, esp32s3), `xzg-certs-T.bin`, `xzg-bridge-esp32-T.bin`. `manifest.json` (schema 2, at most 8000 bytes): `version, tag, commit, ts, notes, variants{V:{chip,flash,version,commit,app{file,size,sha256,max},fs{...,rev},full{...,offset,erases}}}, loaders{C:{version,proto,file,size,sha256}}, certs{seq,...}, bridge{esp32:{...}}`; no top-level app/fs (older firmware reports an unknown schema instead of fetching an image that does not fit its table). A device takes only `variants[XZG_VARIANT]`. CI gates (size_report.py): app <= 90 % of app0, loader <= 90 % of its slot, web files <= 85 % of littlefs.
 Local: `idf.py build && idf.py merge-bin && tools/release/make_release.py [--tag T] esp32=build` writes `dist/`. Check: `python3 tools/test/release_test.py`.
+
+## Legacy channel (Arduino XZG devices, `releases:latest/xzg.json`)
+Legacy firmware (xyzroe/XZG up to 20261115) reads `https://raw.githubusercontent.com/xyzroe/XZG/refs/heads/releases/latest/xzg.json`
+at boot and every 6 h. If `version` is newer for its `compareVersions` (number before the first dot, then the rest as a string:
+`20261228` > `20261115`, but `20261115.1` is **not** newer than `20261115`, and `nightly` never is), the UI shows "update available";
+a click downloads `releases/download/<version>/XZG_<version>.ota.bin`. A stable release carries that file as a copy of the bridge
+(make_release.py `--legacy-alias`), so the click installs the migration bridge. Hazard: if `fs_sha` is present and differs from
+`/x/commit` (or `/x/commit` is missing) the device downloads `XZG_<version>.fs.bin` at boot and writes LittleFS without asking;
+the new `xzg.json` therefore has no `fs_sha` and releases never contain `XZG_*.fs.bin` (a 404 writes nothing).
+- Switch: Actions -> `legacy_offer` (`tag`, `mode=offer`, `dry_run=true` first, then `false`). `tools/release/legacy_offer.py` refuses
+  unless the tag is Latest, `latest/download/manifest.json` is that tag with a bridge, `XZG_<tag>.ota.bin` == bridge (sha256), no
+  `XZG_<tag>.fs.bin`, and the legacy logic replay (`tools/release/legacy_sim.py`) shows the update without an FS write.
+  Commits on `releases` are authored by `vars.RELEASE_AUTHOR_NAME/EMAIL` (default `xyzroe <i@xyzroe.cc>`).
+- Rollback: same workflow, `mode=restore` (writes the pre-switch 20261115 file back byte for byte).
+- Every later stable release should switch too (the bridge embeds the tables of its own tag); automatic switching from release.yml
+  is a follow-up, today it is the manual workflow.
+- Check locally: `python3 tools/test/legacy_offer_test.py` (mock GitHub; also checks the port against the legacy sources in
+  `~/xzg_development/XZG` or `LEGACY_REPO`); `tools/release/legacy_sim.py --device-version 20261115 --commit f8fa7af` = what a
+  real legacy device sees right now.
