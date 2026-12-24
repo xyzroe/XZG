@@ -92,6 +92,7 @@ page never locks the owner out. Without a token the page is open to the LAN (own
 - Host: `tools/bridge/test/run.sh` (`test_loader_logic.c`: decisions, token, URLs, manifest; `test_loader_install.c`: installs on an
   emulated flash with all three tables, power cuts, nothing outside the target changes).
 - Hardware: `tools/bridge/test/hw/handoff_hw.py` (keeps the settings): restart into the loader only on request, one start per command, USB flash.
+- Test releases: the manifest `tag` must equal the app's own `XZG_RELEASE_TAG` (build with `XZG_VERSION_DATE=XZG_RELEASE_TAG=<tag>`), otherwise the app finds no manifest for itself and never updates the loader/certs; the loader is written once per commit (`ptRev`), so a second test release needs another commit.
 - Hardware: `tools/bridge/test/hw/loader_hw.py` (erases the settings of the board). `nightly` needs a loader built with
   `XZG_RELEASE_BASE=http://...`: a release build refuses a manifest over plain http.
 
