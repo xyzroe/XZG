@@ -44,3 +44,15 @@ No release may contain `XZG_*.fs.bin` (legacy devices write it to LittleFS at bo
 9. `notify_release` (tag empty = Latest).
 10. Rollback: `legacy_offer`, `mode=restore` (legacy devices stop being offered the bridge). Never delete a published release
     (a bridge mid-migration needs its manifest).
+
+## Release notes, prerelease and promotion
+
+- Release title is the bare tag (`20261224`, no product prefix). The body is: downloads badge, the optional hand-written lead
+  `.github/release-notes/<tag>.md`, translators, and a link to the workflow run with the flash/memory report (no size tables in the notes).
+- A notes file containing the line `<!-- prerelease -->` makes `release.yml` publish the tag as a **prerelease, not Latest**: nobody is
+  offered it (the bridge and the firmware OTA read `/releases/latest`), the web installer snapshot is skipped, and the verify step
+  only checks that the assets download. Use it for a release that must be reviewed first.
+- Promote: `gh release edit <tag> --prerelease=false --latest`; then run workflow `installer` with that tag (rebuilds the `installer`
+  branch) and `legacy_offer` (`mode=offer`, dry run first).
+- Re-issuing a tag that has no users yet (bugs found): `gh release delete <tag> --cleanup-tag -y`, make sure `releases:latest/xzg.json`
+  is the pre-switch one (`legacy_offer mode=restore`), move on to a new tag push on the fixed commit.
