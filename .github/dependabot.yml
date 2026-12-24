@@ -1,0 +1,15 @@
+# Dependabot opens the update PRs: one grouped PR per ecosystem per week; security fixes come as they appear.
+version: 2
+updates:
+  - package-ecosystem: npm  # web build tools (not part of the firmware)
+    directory: /tools/web
+    schedule: { interval: weekly }
+    commit-message: { prefix: "build(deps)" }
+    groups:
+      web-tools: { patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: "ci(deps)" }
+    groups:
+      actions: { patterns: ["*"] }

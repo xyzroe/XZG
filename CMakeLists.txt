@@ -18,12 +18,11 @@ if(DEFINED ENV{XZG_VERSION_DATE} AND NOT "$ENV{XZG_VERSION_DATE}" STREQUAL "")
 else()
     string(TIMESTAMP XZG_BUILD_DATE "%Y%m%d")
 endif()
-# "-dirty" = tracked files modified (a build itself modifies none: see tools/build_variant.sh; tools/web/yarn.lock is ignored: npm rewrites it
-# on install and a CI release build must not become "-dirty" because of it)
+# "-dirty" = tracked files modified (a build itself modifies none: the web tools are installed with "npm ci")
 execute_process(COMMAND git rev-parse --short=7 HEAD
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE XZG_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
-execute_process(COMMAND git status --porcelain --untracked-files=no -- . ":(exclude)tools/web/yarn.lock" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+execute_process(COMMAND git status --porcelain --untracked-files=no WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
                 OUTPUT_VARIABLE XZG_TREE_DIRTY OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 if(NOT XZG_GIT_REV)
     set(XZG_GIT_REV "nogit")
