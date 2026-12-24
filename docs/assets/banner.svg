@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" role="img" aria-labelledby="t d">
+  <title id="t">XZG Firmware</title>
+  <desc id="d">XZG: ESP32 / ESP32-S3 firmware with two UART to TCP bridges, a local Zigbee coordinator, an ESPHome BLE proxy and MQTT auto-discovery for Home Assistant and HOMEd. C on ESP-IDF.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1b2d"/>
+      <stop offset="1" stop-color="#16324f"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5b700"/>
+      <stop offset="1" stop-color="#ff7a00"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="410" rx="24" fill="url(#bg)"/>
+  <!-- Zigbee mesh (decoration) -->
+  <g stroke="#3d6c99" stroke-width="2" opacity="0.55" fill="none">
+    <path d="M780 60 L900 110 L1030 50 L1130 130 L1020 200 L900 110 L860 230 L1020 200 M780 60 L730 160 L860 230 M1130 130 L1150 240 L1020 200"/>
+  </g>
+  <g fill="#7fb2e0" opacity="0.8">
+    <circle cx="780" cy="60" r="7"/><circle cx="900" cy="110" r="7"/><circle cx="1030" cy="50" r="7"/><circle cx="1130" cy="130" r="7"/>
+    <circle cx="1020" cy="200" r="7"/><circle cx="730" cy="160" r="7"/><circle cx="860" cy="230" r="7"/><circle cx="1150" cy="240" r="7"/>
+  </g>
+  <!-- brand icon (websrc/img/logo.svg), restyled -->
+  <g transform="translate(145 120) scale(2.5) translate(-32 -32)">
+    <path fill="#9fb4c8" d="M32 9.7h18c2.3 0 3.7 1 4.2 3 .1.3.1.6.1.9v36.8c0 2.5-1.6 4.1-4.2 4.1H13.7c-2.5 0-4.2-1.6-4.2-4.2V13.6c0-2.1 1.6-3.8 3.7-3.8 6.4-.1 18.8-.1 18.8-.1zM17.7 1.2c-.7 0-1.2.1-1.3 1l-.7 5.5c-.1.6.2.9.7.9h5c.6 0 .8-.2.7-.8L21.3 2c-.1-.5-.4-.8-.9-.8h-2.7zM43.9 1.2c-.7 0-1.2.1-1.3 1l-.7 5.5c-.1.6.2.9.7.9h5c.6 0 .8-.2.7-.8L47.5 2c-.1-.5-.4-.8-.9-.8h-2.7zM30.8 1.2c-.7 0-1.2.1-1.3 1l-.7 5.5c-.1.6.2.9.7.9h5c.6 0 .8-.2.7-.8L34.4 2c-.1-.5-.4-.8-.9-.8h-2.7zM20.1 62.8c.7 0 1.2-.1 1.3-1l.7-5.5c.1-.6-.2-.9-.7-.9h-5c-.6 0-.8.2-.7.8l.8 5.8c.1.5.4.8.9.8h2.7zM33.2 62.8c.7 0 1.2-.1 1.3-1l.7-5.5c.1-.6-.2-.9-.7-.9h-5c-.6 0-.8.2-.7.8l.8 5.8c.1.5.4.8.9.8h2.7zM46.2 62.8c.7 0 1.2-.1 1.3-1l.7-5.5c.1-.6-.2-.9-.7-.9h-5c-.6 0-.8.2-.7.8l.8 5.8c.1.5.4.8.9.8h2.7zM62.8 44c0-.7-.1-1.2-1-1.3l-5.5-.7c-.6-.1-.9.2-.9.7v5c0 .6.2.8.8.7l5.8-.8c.5-.1.8-.4.8-.9V44zM62.8 30.9c0-.7-.1-1.2-1-1.3l-5.5-.7c-.6-.1-.9.2-.9.7v5c0 .6.2.8.8.7l5.8-.8c.5-.1.8-.4.8-.9v-2.7zM62.8 17.8c0-.7-.1-1.2-1-1.3l-5.5-.7c-.6-.1-.9.2-.9.7v5c0 .6.2.8.8.7l5.8-.8c.5-.1.8-.4.8-.9v-2.7zM1.2 20.1c0 .7.1 1.2 1 1.3l5.5.7c.6.1.9-.2.9-.7v-5c0-.6-.2-.8-.8-.7l-5.8.8c-.5.1-.8.4-.8.9v2.7zM1.2 33.2c0 .7.1 1.2 1 1.3l5.5.7c.6.1.9-.2.9-.7v-5c0-.6-.2-.8-.8-.7l-5.8.8c-.5.1-.8.4-.8.9v2.7zM1.2 46.2c0 .7.1 1.2 1 1.3l5.5.7c.6.1.9-.2.9-.7v-5c0-.6-.2-.8-.8-.7l-5.8.8c-.5.1-.8.4-.8.9v2.7z"/>
+    <path d="M49.9 45.2c0 2.7-2.1 4.7-4.7 4.7H18.8c-2.7 0-4.7-2.2-4.7-4.8V18.7c0-2.5 1.8-4.5 4.4-4.7 1.2-.1 2.4 0 3.7 0 7.8 0 15.5 0 23.3.1 2.5 0 4.5 1.9 4.5 4.5 0 4.5-.1 22.2-.1 26.6z" fill="url(#acc)"/>
+    <path d="M25.7 19.9c2 2 3.9 3.8 5.7 5.8.5.5.7.5 1.2 0 1.7-1.8 3.5-3.5 5.2-5.2.3-.4.5-.5.9-.1 1.6 1.7 3.2 3.3 4.9 4.9.4.4.4.5 0 .9l-5.4 5.4c-.3.3-.4.5 0 .9 1.8 1.7 3.5 3.5 5.3 5.3.5.4.6.7.1 1.2-1.6 1.5-3.2 3.1-4.8 4.8-.4.4-.5.3-.9 0-1.8-1.8-3.6-3.5-5.3-5.3-.4-.4-.6-.5-1.1 0-1.7 1.8-3.5 3.5-5.2 5.2-.5.5-.7.4-1.1 0-1.5-1.6-3.1-3.2-4.7-4.7-.4-.4-.4-.7 0-1 1.7-1.7 3.4-3.4 5.1-5 .7-.6.4-1-.1-1.5-1.7-1.6-3.3-3.3-5-4.9-.5-.5-.5-.7 0-1.2 1.8-1.9 3.5-3.7 5.2-5.5z" fill="#231f20"/>
+  </g>
+  <text x="260" y="152" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#ffffff" letter-spacing="6">XZG</text>
+  <rect x="264" y="172" width="260" height="6" rx="3" fill="url(#acc)"/>
+  <text x="262" y="218" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#d6e4f0">Zigbee &amp; serial gateway firmware</text>
+  <text x="118" y="290" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">ESP32 / ESP32-S3</text>
+  <text x="118" y="332" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">2 × UART  ⇄  TCP bridge</text>
+  <text x="118" y="374" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">Local Zigbee coordinator</text>
+  <text x="638" y="290" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">BLE proxy (ESPHome)</text>
+  <text x="638" y="332" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">MQTT auto-discovery: Home Assistant &amp; HOMEd</text>
+  <text x="638" y="374" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#e8f1f8">C on ESP-IDF</text>
+  <g transform="translate(80 263) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></g>
+  <g transform="translate(80 305) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14M14 5l4 4-4 4M20 15H6M10 11l-4 4 4 4"/></g>
+  <g transform="translate(80 347) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/><path d="M6.3 6.3l3.8 3.8M17.7 6.3l-3.8 3.8M6.3 17.7l3.8-3.8M17.7 17.7l-3.8-3.8"/></g>
+  <g transform="translate(600 263) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></g>
+  <g transform="translate(600 305) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="19" r="1" fill="#f5b700"/><path d="M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 14 0M1.8 8.5a15 15 0 0 1 20.4 0"/></g>
+  <g transform="translate(600 347) scale(1.4)" fill="none" stroke="url(#acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></g>
+</svg>
