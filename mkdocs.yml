@@ -116,6 +116,14 @@ markdown_extensions:
   - neoteroi.timeline
 
 # Plugins
+# not part of the site: spec for the screenshot script
+exclude_docs: |
+  screenshots.yml
+
+# screenshot placeholders without a file become a visible box instead of a broken link
+hooks:
+  - scripts/mkdocs_placeholders.py
+
 plugins:
   - git-committers:
       repository: xyzroe/XZG
@@ -170,26 +178,34 @@ extra_css:
 
 nav:
   - Home: index.md
-  - Features: features.md
-  - Web Installer: install.md
-  - Wiki:
-    - Quick start: quick-start.md
-    - Guide:
-      - Web interface: web-interface.md
-      - Network: network.md
-      - Serial & Zigbee: serial-zigbee.md
-      - Zigbee coordinator: zigbee.md
-      - MQTT & Home Assistant: mqtt.md
-      - VPN: VPN.md
-      - Tools & updates: tools.md
-      - Logs & debugging: logs.md
-      - Hardware & LEDs: hardware.md
-      - Bluetooth proxy: bluetooth-proxy.md
-      - XZG-MT bridge: mt-bridge.md
-      - HTTP API: http_api.md
-    - Migration from the old XZG firmware: migration.md
+  - Quick start: quick-start.md
+  - Install & update:
+    - Web installer: install.md
+    - Update & recovery: update.md
+    - Migrate from the old firmware: migration.md
+  - Hardware:
+    - Supported hardware: hardware.md
+    - Supported devices: features.md
+  - Builds & variants: builds.md
+  - Features:
+    - UARTs & serial bridge: serial-zigbee.md
+    - Zigbee coordinator: zigbee.md
+    - MQTT & Home Assistant: mqtt.md
+    - Bluetooth proxy: bluetooth-proxy.md
+    - VPN (WireGuard): VPN.md
+    - XZG-MT bridge: mt-bridge.md
+  - Settings & tools:
+    - Web interface: web-interface.md
+    - General: general.md
+    - Network: network.md
+    - Time: time.md
+    - Security & access: security.md
+    - Tools: tools.md
+    - Logs: logs.md
+    - HTTP API: http_api.md
+  - Help:
     - FAQ: faq.md
     - Lifehacks: lifehacks.md
-  - About:
-    - about.md
- 
+  - Translate XZG: translate.md
+  - About: about.md
+

@@ -25,7 +25,7 @@ One global level applies to all log tags at once:
 
 Open **Tools** and select the **Logs** tab (terminal icon), next to the System and Debug tabs.
 
-![Logs page /logs: Status card, Live log viewer (Live badge), settings cards](assets/images/wiki/logs-page.png){ data-title="Logs page /logs: Status card, Live log viewer (Live badge), settings cards" }
+![Logs page /logs: Status card, Live log viewer (Live badge), settings cards](assets/images/wiki/logs-page.png)
 
 ### Status card
 
@@ -168,11 +168,11 @@ mosquitto_sub -h <broker> -t '<base topic>/log'
 
 The **Debug** tab (bug icon) in the **Tools** menu group has no settings form — it is a diagnostics toolbox with three cards: File manager, Crash dump, Partitions.
 
-![Debug page /debug: File manager, Crash dump, Partitions cards](assets/images/wiki/debug-page.png){ data-title="Debug page /debug: File manager, Crash dump, Partitions cards" }
+![Debug page /debug: File manager, Crash dump, Partitions cards](assets/images/wiki/debug-page.png)
 
 ### File manager
 
-![Debug page, File manager card](assets/images/wiki/debug-file-manager.png){ data-title="Debug page, File manager card" }
+![Debug page, File manager card](assets/images/wiki/debug-file-manager.png)
 
 A browser for the `/fs_data` LittleFS web partition; the `/persist` partition (Zigbee data) is listed read-only (`/fs/list`, `/fs/put`, `/fs/mkdir`, `/fs/del`, `/fs/get` endpoints):
 
@@ -182,7 +182,7 @@ A browser for the `/fs_data` LittleFS web partition; the `/persist` partition (Z
 
 ### Crash dump
 
-![Debug page, Crash dump card](assets/images/wiki/debug-crash-dump.png){ data-title="Debug page, Crash dump card" }
+![Debug page, Crash dump card](assets/images/wiki/debug-crash-dump.png)
 
 Shows whether a crash dump is stored — "No crash dump saved" or "Crash dump present, X KB" — with a summary: panic reason, task, PC, cause, backtrace, ELF SHA and the last reset reason.
 
@@ -192,9 +192,9 @@ Shows whether a crash dump is stored — "No crash dump saved" or "Crash dump pr
 
 ### Partitions
 
-![Debug page, Partitions card](assets/images/wiki/debug-partitions.png){ data-title="Debug page, Partitions card" }
+![Debug page, Partitions card](assets/images/wiki/debug-partitions.png)
 
-Lists the installed partition table: name, type/subtype, offset, size, and used space or version (`app0` = running firmware, `loader` = loader version and protocol, `littlefs` = web files, `persist` = Zigbee data). A `persist` partition that cannot be mounted shows *corrupt* or *missing*; its data is kept and never formatted automatically. The table and the update flow are explained in [Tools & updates](tools.md#loader-and-recovery).
+Lists the installed partition table: name, type/subtype, offset, size, and used space or version (`app0` = running firmware, `loader` = loader version and protocol, `littlefs` = web files, `persist` = Zigbee data). A `persist` partition that cannot be mounted shows *corrupt* or *missing*; its data is kept and never formatted automatically. The table and the update flow are explained in [Tools & updates](update.md#loader-and-recovery).
 
 There is no second app slot any more, so the former *Firmware slots* card and its *Boot from this* button are gone.
 

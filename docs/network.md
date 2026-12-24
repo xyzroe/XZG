@@ -1,21 +1,15 @@
 # Network
 
-All network settings live on the **Network** page of the Web UI. The device name and time zone are on the **General** page.
+All network settings live on the **Network** page of the Web UI. The device name is set on the **General** page ([General](general.md)); time servers and the time zone are covered on [Time](time.md).
 
 !!! warning
     Saving the Network page **always restarts the device**. The Web UI also refuses to save if neither Ethernet nor Wi-Fi is enabled ("No network interfaces are enabled. Please activate at least one interface to continue.").
 
-![Network page, all cards (Ethernet, NTP, Wi-Fi, Access point)](assets/images/wiki/network-page.png){ data-title="Network page, all cards (Ethernet, NTP, Wi-Fi, Access point)" }
+![Network page, all cards (Ethernet, NTP, Wi-Fi, Access point)](assets/images/wiki/network-page.png)
 
 ## Device ID (name)
 
-On the **General** page the field **Device ID** is the one name the device uses everywhere: mDNS hostname (`<device-id>.local`), DHCP hostname, the fallback access point name and the MQTT/Home Assistant identifiers.
-
-- 3 to 50 characters; the hint says "Latin letters and numbers, no spaces".
-- If it is empty on first boot, `XZG-XXXX` is used (the last two bytes of the Ethernet MAC).
-- Changing it restarts the device.
-
-![General page, Device ID and Timezone fields](assets/images/wiki/general-device-id-timezone.png){ data-title="General page, Device ID and Timezone fields" }
+The device name (mDNS hostname, DHCP hostname, AP name, MQTT identifiers) is set on the **General** page — see [General](general.md#device-card).
 
 ## Startup order
 
@@ -36,16 +30,16 @@ Both interfaces can be up at the same time. Ethernet has the higher route priori
 
 The **Ethernet** status card shows Status, Speed (10 or 100 Mbps), DHCP, IPv4, Subnet, Gateway, DNS, MAC and the IPv6 link-local address.
 
-![Network page, Ethernet status card](assets/images/wiki/network-ethernet-status-card.png){ data-title="Network page, Ethernet status card" }
+![Network page, Ethernet status card](assets/images/wiki/network-ethernet-status-card.png)
 
-![Network page, Ethernet settings card](assets/images/wiki/network-ethernet-card.png){ data-title="Network page, Ethernet settings card" }
+![Network page, Ethernet settings card](assets/images/wiki/network-ethernet-card.png)
 
 !!! note
-    The PHY type (LAN8720, IP101, RTL8201, DP83848, KSZ80xx, TLK110 or generic 802.3 on the internal EMAC of the ESP32; W5500 over SPI on the ESP32-S3), its pins, PHY address and RMII clock mode come from the **board configuration**, not from the Network page. The Ethernet is the internal ESP32 MAC (RMII); SPI Ethernet chips are not supported by this code.
+    The PHY type (LAN8720, IP101, RTL8201, DP83848, KSZ80xx, TLK110 or generic 802.3 on the internal EMAC of the ESP32; W5500 over SPI on the ESP32-S3), its pins, PHY address and RMII clock mode come from the **board configuration**, not from the Network page. On the ESP32 the Ethernet uses the internal MAC (RMII); ESP32-S3 boards use a W5500 chip over SPI. No other SPI Ethernet chip is supported.
 
 ## Wi-Fi
 
-![Network page, Wi-Fi settings card](assets/images/wiki/network-wifi-card.png){ data-title="Network page, Wi-Fi settings card" }
+![Network page, Wi-Fi settings card](assets/images/wiki/network-wifi-card.png)
 
 | Setting | Description | Default |
 |---|---|---|
@@ -59,7 +53,7 @@ The **Ethernet** status card shows Status, Speed (10 or 100 Mbps), DHCP, IPv4, S
 - Use **Scan for Wi-Fi networks** to pick a network (table: SSID, Security, Channel, RSSI; up to 20 entries; "WiFi networks not found" if empty) or **Enter manually**. A scan briefly interrupts a connection attempt that is in progress.
 - The device reconnects automatically after a disconnect.
 
-![Wi-Fi card after a scan: list of networks](assets/images/wiki/network-wifi-scan.png){ data-title="Wi-Fi card after a scan (neighbouring network names replaced)" }
+![Wi-Fi card after a scan: list of networks](assets/images/wiki/network-wifi-scan.png)
 - The ESP32 radio is 2.4 GHz.
 - A "Mode" selector (11B/11G/11N/LR) is visible on the page, but it has no effect in this firmware; ignore it.
 
@@ -104,18 +98,7 @@ Ethernet and Wi-Fi are configured independently. To use a static address, switch
 
 ## Time sync (NTP)
 
-| Setting | Where | Default |
-|---|---|---|
-| NTP server 1 | Network, **NTP** card | pool.ntp.org |
-| NTP server 2 | Network, **NTP** card | time.google.com |
-| Get NTP server from DHCP (auto) | Network, **NTP** card | on |
-| Timezone | General | Europe/Berlin |
-
-- **Get NTP server from DHCP (auto)** (switch on the NTP card, default **on**): an NTP server offered in the DHCP lease is used first; servers 1 and 2 stay as fallbacks. Switch it off to use only your own servers.
-- Empty server fields fall back to the defaults. Max 50 characters per server.
-- Time is re-synchronised whenever Ethernet or Wi-Fi gets an IP. A POSIX TZ string is accepted; an unknown zone name falls back to UTC.
-- Changing the time zone applies immediately without a restart.
-- There is no battery-backed clock: after a reboot the time is invalid until SNTP succeeds. Features that need time (for example night mode for the LEDs) work only after that; WireGuard waits for the sync.
+The **NTP** card on the Network page holds the two NTP servers and the *Get NTP server from DHCP* switch; the time zone lives on the General page. How time works — and what breaks without it — is described on [Time](time.md).
 
 ## mDNS
 
@@ -137,5 +120,5 @@ See also [Lifehacks](lifehacks.md) for Zigbee2MQTT autodiscovery via `mdns://`.
 | Own AP `XZG-XXXX` appeared | No link for 60 s in fallback mode. Connect to it, open `http://192.168.4.1/` and fix the settings. |
 | AP has no password | A password under 8 characters is stored as empty; set 8+ characters. |
 | Cannot save the Network page | Enable at least one interface. |
-| Wrong time | Check NTP servers and DNS reachability; time is lost on every reboot until sync. |
+| Wrong time | See [Time](time.md) |
 | Changed settings, device went offline | Saving restarts the device; wait and reconnect, possibly on the new IP. |

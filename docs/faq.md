@@ -8,7 +8,7 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     - **Zigbee2MQTT**: serial port `tcp://<device-ip>:6638`, adapter `zstack` (TI Z-Stack radios) or `ember` (Silabs EZSP radios);
     - **ZHA**: serial port `socket://<device-ip>:6638`, radio type `ZNP` (TI) or `EZSP` (Silabs).
 
-    The default bridge port is **6638** (a second UART uses 6639). If you prefer MQTT, the device publishes its Home Assistant discovery entities automatically - sensors, control buttons and a firmware update entity - and HOMEd is supported as well. Details: [Serial & Zigbee](./serial-zigbee.md) and [MQTT & Home Assistant](./mqtt.md).
+    The default bridge port is **6638** (a second UART uses 6639). If you prefer MQTT, the device publishes its Home Assistant discovery entities automatically - sensors, control buttons and a firmware update entity - and HOMEd is supported as well. Details: [UARTs & serial bridge](./serial-zigbee.md) and [MQTT & Home Assistant](./mqtt.md).
 
 ??? question "Do I need Zigbee2MQTT or ZHA at all?"
     No. XZG can run the Zigbee network itself: devices are paired and controlled on the **Zigbee** page and published over MQTT with Home Assistant / HOMEd discovery. Without PSRAM a board takes about 24 devices; boards with PSRAM take more. See [Zigbee coordinator](./zigbee.md). For large networks or devices the built-in library does not know yet, Zigbee2MQTT or ZHA through the serial bridge remain the better choice.
@@ -19,7 +19,7 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
 ??? question "Zigbee2MQTT or ZHA cannot connect to the coordinator. What should I check?"
     - **Bridge port**: UART1 listens on TCP `6638` by default, UART2 on `6639` (see the *UARTs* page).
     - **USB mode or local coordinator**: while a UART is bridged to USB, or runs the local Zigbee coordinator, its TCP port is closed. Set the UART's *Port* back to `Network` on the *UARTs* page, or turn the local coordinator off on the *Zigbee* page.
-    - **IP access lists**: if the *TCP serial bridge ports* service is covered by your rules, the client IP must be allowed ([Web interface & security](./web-interface.md)).
+    - **IP access lists**: if the *TCP serial bridge ports* service is covered by your rules, the client IP must be allowed ([Security & access](./security.md#ip-access-lists)).
     - **Radio role**: `Z-Stack (TI)` for CC2652/CC2538-class radios, `EZSP (Silabs)` for EFR32. With `Raw (bridge only)` the bridge passes bytes, but the restart/flash buttons do not work.
     - **Busy radio**: while a flasher is connected in flash mode, or while a radio probe is running, additional clients are refused - wait and retry.
 
@@ -37,9 +37,9 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     In USB mode one radio UART is routed to the device's USB port, so the coordinator behaves like an ordinary USB stick - handy for ZHA/Zigbee2MQTT over USB or for flashing with desktop tools. Two ways to switch:
 
     - *UARTs* page: set the UART's `Port` select to `USB` and save - the device restarts;
-    - hardware button (boards that have one): hold for **3-5 s** - the Mode LED starts flashing at 3 s - then release; the device restarts.
+    - hardware button (boards that have one): hold for **3-5 s** - the Mode LED starts flashing at 3 s (1 Hz) - then release; the device restarts.
 
-    While a UART is in USB mode its TCP port is closed and serial console output is suppressed; collect logs over the network instead ([Logs & debugging](./logs.md)). Only one UART can be USB at a time, and not every board has the required USB-bridge hardware ([Hardware & LEDs](./hardware.md)).
+    While a UART is in USB mode its TCP port is closed and serial console output is suppressed; collect logs over the network instead ([Logs & debugging](./logs.md)). Only one UART can be USB at a time, and not every board has the required USB-bridge hardware ([Supported hardware](./hardware.md#button)).
 
 ??? question "Why is my MQTT password rejected?"
     The MQTT password is limited to **49 characters** (the username to 29, the server address to 59). A longer password is cut silently, so the broker keeps refusing it - keep it short enough. Note also that the device always connects with plain `mqtt://`; TLS is not available in this firmware. All settings: [MQTT & Home Assistant](./mqtt.md).
@@ -48,9 +48,9 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     The built-in WireGuard client is intentionally minimal: exactly **one server peer** and **one Allowed IP + subnet mask**, IPv4 only. Lists such as `10.0.0.0/8, 192.168.2.0/24` are not supported - importing a `.conf` file takes only the first IPv4 entry, the rest is ignored. For a full tunnel use Allowed IPs `0.0.0.0` with subnet `0.0.0.0` and `Make default` enabled; to cover several ranges, use one supernet that includes them all. Setup guide: [VPN](./VPN.md).
 
 ??? question "Can I update the firmware remotely, without physical access to the device?"
-    Yes. The **ESP32 firmware** updates over the network: *Tools -> System tab -> Firmware update -> Check / Install* downloads the release from GitHub - or use the Home Assistant update entity or the MQTT `update` command. Enable *Automatic update check* on the *General* page and the device checks GitHub by itself every 24 hours. The **Zigbee radio firmware** is flashed from your browser: put the radio into *Flash Mode* on the *UARTs* page and flash it with the XZG-MT tool (the `MT` page). Both work without physical access on boards whose BSL lines are wired. Details: [Tools & updates](./tools.md).
+    Yes. The **ESP32 firmware** updates over the network: *Tools -> System tab -> Firmware update -> Check / Install* downloads the release from GitHub - or use the Home Assistant update entity or the MQTT `update` command. Enable *Automatic update check* on the *General* page and the device checks GitHub by itself every 24 hours. The **Zigbee radio firmware** is flashed from your browser: put the radio into *Flash Mode* on the *UARTs* page and flash it with the XZG-MT tool (the `MT` page). Both work without physical access on boards whose BSL lines are wired. Details: [UARTs & serial bridge](./serial-zigbee.md#flash-mode).
 
-    ![Tools page, Firmware update card with Installed version, Latest version, Check, Install and Releases and versions buttons](assets/images/wiki/tools-firmware-update-card.png){ data-title="Tools page, Firmware update card with Installed version, Latest version, Check, Install and Releases and versions buttons" }
+    ![Tools page, Firmware update card with Installed version, Latest version, Check, Install and Releases and versions buttons](assets/images/wiki/tools-firmware-update-card.png)
 
 ??? question "The update check says 'Up to date' or the install is refused. What is wrong?"
     - The device must be able to reach `github.com` over HTTPS (the repository is fixed to `xyzroe/XZG`).
@@ -60,7 +60,7 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
 
     - Installs are also refused when the device has no loader (for example a board flashed by USB with the app only); the app installs a loader from the release by itself after about 45 s of network uptime.
 
-    As a fallback, *Tools -> ESP32 update: local file -> Upload via loader* restarts into the loader, whose page takes an app `.bin` or a web files `-fs.bin`. There is only one app slot: if a new build keeps crashing, the loader reinstalls the last good release by itself. See [Tools & updates](./tools.md#loader-and-recovery).
+    As a fallback, *Tools -> ESP32 update: local file -> Upload via loader* restarts into the loader, whose page takes an app `.bin` or a web files `-fs.bin`. There is only one app slot: if a new build keeps crashing, the loader reinstalls the last good release by itself. See [Update & recovery](./update.md#loader-and-recovery).
 
 ??? question "How do I factory reset the device - or recover a lost web password?"
     Two ways to erase all settings:
@@ -68,9 +68,9 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     - Web UI: *Tools -> System -> Factory reset* and confirm `I'm sure`.
     - Hardware button (boards that have one): hold the button **while powering the device on** and keep it held for 2 seconds.
 
-    Both erase the whole NVS storage - **all settings**: Wi-Fi, MQTT, VPN, web login, hardware config (the board is re-detected on the next boot) - and restart the device. Web interface files are not touched. The web login is not part of a settings backup, so on boards with a button the boot-time reset is the way out of a lost password; boards without one need an erase and re-flash over USB. See [Tools & updates](./tools.md) and [Web interface & security](./web-interface.md).
+    Both erase the whole NVS storage - **all settings**: Wi-Fi, MQTT, VPN, web login, hardware config (the board is re-detected on the next boot) - and restart the device. Web interface files are not touched. The web login is not part of a settings backup, so on boards with a button the boot-time reset is the way out of a lost password; boards without one need an erase and re-flash over USB. See [Tools](./tools.md) and [Security & access](./security.md#web-login).
 
-    ![Tools page, System card with Restart, Factory reset and Select device config buttons](assets/images/wiki/tools-system-card.png){ data-title="Tools page, System card with Restart, Factory reset and Select device config buttons" }
+    ![Tools page, System card with Restart, Factory reset and Select device config buttons](assets/images/wiki/tools-system-card.png)
 
 ??? question "How do I capture logs for a bug report?"
     Open the **Logs** page, enable the `SSE (browser stream)` sink, save, then press `Start` in the *Live log viewer* (login required, max 2 viewers, only new lines are shown). Raise the log *Level* to *Debug* or *Verbose* first - the change applies immediately, without a reboot.

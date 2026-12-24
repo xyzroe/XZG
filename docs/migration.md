@@ -13,7 +13,7 @@ The old firmware cannot be updated over the air to this firmware: the app format
 2. Reads the old settings and writes them in the format of the new firmware.
 3. Connects to the network, downloads the release manifest and checks all files of the release (sizes, SHA-256) without writing them.
 4. Shows a **30 s countdown** that you can cancel.
-5. Installs the permanent [loader](tools.md#loader-and-recovery) and the certificates, prepares the `persist` partition, then writes the new bootloader and partition table.
+5. Installs the permanent [loader](update.md#loader-and-recovery) and the certificates, prepares the `persist` partition, then writes the new bootloader and partition table.
 6. Restarts into the loader, which downloads and installs the app and the web interface files of the same release.
 
 Because the bridge replaces the partition table and the bootloader itself, **no USB flash is needed** for supported devices.
@@ -50,7 +50,7 @@ Not tested: other old versions and boards, Wi-Fi-only boards, ESP32-Solo, secure
 4. A **30 s countdown** follows, with *Cancel, keep the old firmware*. Cancel restarts the old firmware with nothing changed.
 5. After the countdown the migration runs by itself. The page can stay open: it follows the loader and ends with *Migration done* and a button that opens the new firmware.
 
-![Bridge page: countdown, loader download, loader at work, done](assets/images/wiki/migration-bridge-status.png){ data-title="Bridge page: countdown, loader download, loader at work, done" }
+![Bridge page: countdown, loader download, loader at work, done](assets/images/wiki/migration-bridge-status.png)
 
 If the device has no IP within 60 s, the bridge opens an open access point `XZG-BRIDGE-XXXX` (192.168.4.1). Connect to it to see the bridge page.
 
@@ -115,12 +115,12 @@ USB recovery: flash the `-full.bin` of the release at 0x0 (erases the settings),
 | Area | Old firmware | This firmware |
 |---|---|---|
 | Hostname | `xzg.local` | `<device-id>.local`, e.g. `XZG-1A2B.local`. Device ID defaults to the last two MAC bytes. |
-| Hardware config | `configHw.json`, edited in a file browser | No `configHw.json` and no file browser. Hardware is stored in NVS and edited on the **Hardware** page, with board autodetect and "Re-run autodetect". |
+| Hardware config | `configHw.json`, edited in a file browser | No `configHw.json`. Hardware is stored in NVS and edited on the **Hardware** page, with board autodetect and "Re-run autodetect". |
 | LEDs | Power, Mode and Zigbee LED | Only Power and Mode LED. No Zigbee LED. |
 | Factory reset | Hold the button at power-up | Hold the button for 2 s at power-up (erases NVS), or use the **Tools** page. |
 | Button | Mode change, factory reset | At boot: hold 2 s = factory reset. While running: click = LEDs off until reboot; hold 3-5 s = network/USB mode; hold 5 s or longer = BSL. |
 | Radio firmware flashing | From a URL or file in the firmware | Not in the firmware; use XZG-MT in the browser (MT page). |
-| Update schedule | Hour / day auto-install | Automatic check at a set time and weekday, with optional automatic install (see [Tools & updates](tools.md#scheduled-automatic-check)). |
+| Update schedule | Hour / day auto-install | Automatic check at a set time and weekday, with optional automatic install (see [Tools & updates](update.md#scheduled-check)). |
 | Access | Default `admin` / `admin` | Login off by default; access lists available. |
 
 ### MQTT

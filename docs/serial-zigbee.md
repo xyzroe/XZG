@@ -1,8 +1,10 @@
-# Serial bridge and Zigbee radio
+# UARTs & serial bridge
 
-XZG turns the serial port of a Zigbee radio into a network service. Everything is configured on the **UARTs** page of the Web UI. To run a Zigbee network on the gateway itself instead, see [Zigbee coordinator](zigbee.md). The UART pins themselves (TX, RX, RTS, CTS, RST, BSL) are set on the **Hardware** page.
+XZG's original job: turn the serial port of a Zigbee radio into a **network service**. Zigbee2MQTT, ZHA and any other software talk to the radio through a TCP socket — as if it were plugged in by USB. Everything is configured on the **UARTs** page of the web UI.
 
-![UARTs page, one UART card with Role, Port, baud and radio buttons](assets/images/wiki/uarts-page.png){ data-title="UARTs page, one UART card with Role, Port, baud and radio buttons" }
+**When to use it:** you already run Zigbee2MQTT, ZHA or other Zigbee software and just want the coordinator on the network. If you have no server at all, let the gateway run the network itself instead: [Zigbee coordinator](zigbee.md).
+
+The UART pins themselves (TX, RX, RTS, CTS, RST, BSL) are set on the **Hardware** page — see [Supported hardware](hardware.md#hardware-page).
 
 ## How the bridge works
 
@@ -10,9 +12,11 @@ XZG turns the serial port of a Zigbee radio into a network service. Everything i
 - Each bridge is a **transparent UART <-> TCP server**. The firmware does not parse the traffic, so any protocol works unchanged (Zigbee2MQTT, ZHA and others).
 - A UART is skipped if its TX or RX pin is not set, or its link is off.
 - The server listens on all interfaces, with up to **5 clients per port**. An extra client is dropped.
-- If the firewall is enabled, the client IP must be allowed for the **bridge** service (see [IP access lists](web-interface.md#ip-access-lists)).
+- If the firewall is enabled, the client IP must be allowed for the **bridge** service (see [Security & access](security.md#ip-access-lists)).
 
 ## UART settings
+
+![UARTs page, one UART card with Role, Port, baud and radio buttons](assets/images/wiki/uarts-page.png)
 
 | Setting | Description | Default |
 |---|---|---|
@@ -38,7 +42,7 @@ On each UART card the select **Port** has the options **Network**, **USB** and, 
 - Changing it needs a restart. The error "USB bridge: that UART is not configured" appears if the UART has no pins.
 - In USB mode **no TCP port is opened** for that UART, and serial console logs are blocked. Use the network log sinks instead.
 - The RST/BSL pins are left released in USB mode, because the USB chip's RTS/DTR lines may drive the same nets.
-- Holding the board button for **3–5 s** toggles between network and USB mode (UART1), saves the setting and restarts the device (all button actions: [Hardware](hardware.md#button)).
+- Holding the board button for **3–5 s** toggles between network and USB mode (UART1), saves the setting and restarts the device (all button actions: [Supported hardware](hardware.md#button)).
 
 ## Radio roles
 
@@ -55,6 +59,8 @@ The **Role** tells the firmware what is connected. It is set per UART on the Har
     "Coordinator" and "router" are not roles. Thread/Spinel, CPC, Z-Wave and BLE probes are not in the firmware. The bridge still passes any protocol in Raw mode.
 
 ## Radio card
+
+![UARTs page, radio card with Restart, Flash Mode and info rows](assets/images/wiki/uarts-radio-card.png)
 
 Buttons depend on the role. On Raw, **Restart** and **Flash Mode** answer HTTP 409.
 
@@ -84,21 +90,24 @@ Lines are active low unless the board says otherwise. A button is refused if a l
 | Z-Stack | RST low 50 ms, release 500 ms | RST low, BSL low 50 ms, RST release 500 ms, BSL release 500 ms |
 | EZSP | BSL released, RST low 300 ms, release 500 ms | BSL released, RST low 300 ms, BSL low 300 ms, RST release 600 ms, BSL release 300 ms |
 
-## Exclusive flash mode
+## Flash mode
 
-**Flash Mode** is used with a flasher such as [XZG-MT](https://mt.xyzroe.cc):
+**Flash Mode** is used with a flasher such as [XZG-MT](https://mt.xyzroe.cc) to write the radio's own firmware (the Zigbee chip). While the gateway firmware updates only the ESP32 ([Update & recovery](update.md)), the radio firmware is flashed from the browser:
 
-- While it is on, no additional TCP client is accepted while one is connected, and MQTT publishing is paused.
+1. Press **Flash Mode** on the radio card — the radio reboots into its bootloader and the gateway takes exclusive control.
+2. Open the **MT** page ([XZG-MT bridge](mt-bridge.md)) or [mt.xyzroe.cc](https://mt.xyzroe.cc), choose "Local Serial via Bridge", pick the UART and flash.
+
+While flash mode is on:
+
+- No additional TCP client is accepted while one is connected, and MQTT publishing is paused.
 - It switches off by itself after **5 minutes** without network-to-UART traffic, and on Restart or Router Reconnect.
-- The log shows "flash mode on/off".
+- The log shows "flash mode on/off". GitHub updates are refused while it is on.
 
-### WebSocket bridge and XZG-MT
-
-See also the dedicated page [XZG-MT bridge](mt-bridge.md).
+## WebSocket bridge and XZG-MT
 
 The device also offers a WebSocket endpoint `/connect?host=..&port=<6638|6639>` (binary frames <-> UART; port 6639 selects UART2). Only one session at a time; if a TCP client or another WebSocket is active the answer is HTTP 503 "radio busy".
 
-The path `/mt/` reverse-proxies the XZG-MT flasher UI from `mt.xyzroe.cc` over plain HTTP; nothing is stored on the device, and the device needs internet access for it. XZG-MT can use "Local Serial via Bridge" with `/dev/uart1` (port 6638) and `/dev/uart2` (port 6639).
+The path `/mt/` reverse-proxies the XZG-MT flasher UI from `mt.xyzroe.cc` over plain HTTP; nothing is stored on the device, and the device needs internet access for it. XZG-MT can use "Local Serial via Bridge" with `/dev/uart1` (port 6638) and `/dev/uart2` (port 6639). The dedicated page is [XZG-MT bridge](mt-bridge.md).
 
 ## Connecting clients
 
