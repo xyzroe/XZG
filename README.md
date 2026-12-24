@@ -5,7 +5,7 @@
 <br>
 
 <a href="https://github.com/xyzroe/XZG/releases/latest"><img src="https://img.shields.io/github/v/release/xyzroe/XZG" alt="Latest release"></a>
-<a href="https://github.com/xyzroe/XZG/actions/workflows/test_build.yml"><img src="https://img.shields.io/github/actions/workflow/status/xyzroe/XZG/test_build.yml?branch=main&label=test%20build" alt="Test build status"></a>
+<a href="https://github.com/xyzroe/XZG/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/xyzroe/XZG/release.yml?label=release%20build" alt="Release build status"></a>
 <a href="https://github.com/xyzroe/XZG/releases"><img src="https://img.shields.io/github/downloads/xyzroe/XZG/total.svg" alt="Downloads"></a>
 <a href="https://github.com/xyzroe/XZG/issues"><img src="https://img.shields.io/github/issues/xyzroe/XZG" alt="Issues"></a>
 <a href="https://github.com/xyzroe/XZG/stargazers"><img src="https://img.shields.io/github/stars/xyzroe/XZG" alt="Stars"></a>
