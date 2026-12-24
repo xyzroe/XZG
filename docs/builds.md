@@ -8,7 +8,7 @@ The XZG firmware is released in eight **variants** — combinations of chip and 
 |---|---|---|---|
 | `esp32-4mb` | ESP32 | 4 MB | :material-check: yes — most classic LAN gateways |
 | `esp32-8mb` | ESP32 | 8 MB | :material-close: built, not tested |
-| `esp32-16mb` | ESP32 | 16 MB | :material-close: built, not tested |
+| `esp32-16mb` | ESP32 | 16 MB | :material-check: yes — SONOFF Dongle Max (clean install of 20261224, Ethernet up) |
 | `esp32s3-4mb` | ESP32-S3 | 4 MB | :material-close: built, not tested |
 | `esp32s3-8mb` | ESP32-S3 | 8 MB | :material-check: yes |
 | `esp32s3-16mb` | ESP32-S3 | 16 MB | :material-close: built, not tested |
@@ -75,11 +75,8 @@ The device shows its installed table on **Tools -> Debug -> Partitions** ([Tools
 
 ## What is tested on hardware
 
-- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, including the update flow, the loader and the migration bridge (see [Update & recovery](update.md) and [Migration](migration.md)).
+- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, and a clean install of `esp32-16mb` (SONOFF Dongle Max, ESP32-D0WDR2-V3), including the update flow, the loader and the migration bridge (see [Update & recovery](update.md) and [Migration](migration.md)).
 - **Built and checked, but not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb` and both `-octal` variants.
-
-!!! warning "to verify"
-    No hardware test of `esp32-16mb` is confirmed. Ask in the community before you rely on this variant.
 
 !!! tip
     Running an untested variant? Your reports help close the gaps — see [About](about.md) for where to report.
