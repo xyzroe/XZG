@@ -1044,6 +1044,12 @@ function errToast(text) {
 }
 
 function toastConstructor(params, text) {
+  if (!i18next.hasResourceBundle("en", "translation")) {
+    // an API error before the translations are loaded would show raw keys (c.err, c.cl); isInitialized is not
+    // enough: it turns true before en.json arrives because changeLanguage() runs during init
+    const later = () => { i18next.off("loaded", later); toastConstructor(params, text); };
+    return i18next.on("loaded", later);
+  }
   $("#toastButtons").html("");
   $("#toastHeaderText").text("");
   $("#toastBody").text("");
@@ -2678,7 +2684,15 @@ function localize() {
         if (key.includes("[")) {
           const parts = key.split("[");
           const attr = parts[1].slice(0, -1);
-          element.setAttribute(attr, i18next.t(parts[0]));
+          const txt = i18next.t(parts[0]);
+          const orig = element.getAttribute("data-bs-original-title");
+          if (attr === "title" && orig !== null) {
+            // Bootstrap already moved an earlier (possibly untranslated) title into data-bs-original-title and aria-label
+            element.setAttribute("data-bs-original-title", txt);
+            if (element.getAttribute("aria-label") === orig) element.setAttribute("aria-label", txt);
+          } else {
+            element.setAttribute(attr, txt);
+          }
         } else {
           const inputChild = element.querySelector("input");
           if (inputChild) {
