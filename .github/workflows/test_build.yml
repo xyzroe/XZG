@@ -64,7 +64,8 @@ jobs:
   test_build:
     name: test_build
     needs: [changes]
-    if: needs.changes.outputs.build == 'true'
+    # fail open: if "changes" itself fails, build anyway (a skipped job would pass the required check)
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:v6.1.1
