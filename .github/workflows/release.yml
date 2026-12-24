@@ -318,3 +318,11 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
     secrets: inherit
+
+  notify:  # Telegram + Discord, only for a published stable release
+    needs: release
+    if: github.ref_type == 'tag' && needs.release.result == 'success' && needs.release.outputs.prerelease != 'true' && !github.event.repository.private
+    uses: ./.github/workflows/notify_release.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

@@ -41,7 +41,7 @@ No release may contain `XZG_*.fs.bin` (legacy devices write it to LittleFS at bo
    Locally: `tools/release/legacy_sim.py --device-version 20261115 --commit f8fa7af` -> "update available <tag>", "fs: no download".
 8. Every later stable release: run step 7 again (the bridge carries the tables of its own tag). Automatic switching from
    `release.yml` is a follow-up, not implemented.
-9. `notify_release` (tag empty = Latest).
+9. Announcement (Telegram, Discord) is sent automatically after a stable release or promotion; own text: `.github/announcements/<tag>.md` (commit it before tagging). Manual resend: `notify_release` (tag empty = Latest).
 10. Rollback: `legacy_offer`, `mode=restore` (legacy devices stop being offered the bridge). Never delete a published release
     (a bridge mid-migration needs its manifest).
 
