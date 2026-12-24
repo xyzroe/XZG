@@ -12,7 +12,7 @@
 <a href="LICENSE"><img src="https://img.shields.io/github/license/xyzroe/XZG.svg" alt="License: GPL-3.0"></a>
 <br>
 <a href="https://xzg.xyzroe.cc"><img src="https://img.shields.io/badge/docs-wiki-blue" alt="Wiki"></a>
-<a href="https://hosted.weblate.org/engage/xzg/"><img src="https://hosted.weblate.org/widget/xzg/svg-badge.svg" alt="Translation status"></a>
+<a href="https://hosted.weblate.org/engage/xzg-fw/"><img src="https://hosted.weblate.org/widget/xzg-fw/web/svg-badge.svg" alt="Translation status"></a>
 <a href="https://t.me/xzg_fw"><img src="https://img.shields.io/badge/Telegram-xzg__fw-26A5E4?logo=telegram&logoColor=white" alt="Telegram"></a>
 
 <br><br>
@@ -151,9 +151,9 @@ Every pull request runs the `test_build` check. Releases are built by the `relea
 
 The web UI speaks 14 languages: 🇬🇧 🇺🇦 🇨🇳 🇪🇸 🇵🇹 🇷🇺 🇫🇷 🇩🇪 🇯🇵 🇹🇷 🇮🇹 🇵🇱 🇨🇿 🇭🇺. Most are partly translated; missing texts fall back to English.
 
-<a href="https://hosted.weblate.org/engage/xzg/"><img src="https://hosted.weblate.org/widget/xzg/multi-auto.svg" alt="Translation status per language"></a>
+<a href="https://hosted.weblate.org/engage/xzg-fw/"><img src="https://hosted.weblate.org/widget/xzg-fw/multi-auto.svg" alt="Translation status per language"></a>
 
-**Help translate XZG on [Weblate](https://hosted.weblate.org/projects/xzg/)** - no coding needed. Translation files live in [`websrc/json/`](websrc/json/).
+**Help translate XZG on [Weblate](https://hosted.weblate.org/projects/xzg-fw/)** - no coding needed. Translation files live in [`websrc/json/`](websrc/json/).
 
 ## 🖥️ Contribute
 
