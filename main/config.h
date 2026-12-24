@@ -349,7 +349,7 @@ typedef struct
   char server[60];
   uint16_t port;
   char user[30];
-  char pass[50];
+  char pass[129]; // up to 128 characters (tokens, generated passwords)
   char topic[50];
   // bool retain; // commented as per the structure definition
   uint16_t updateInt;
