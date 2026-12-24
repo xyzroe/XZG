@@ -1,5 +1,6 @@
 {
   "name": "XZG Firmware",
-  "version": "20261224",
-  "fw_sha": "1b51ed8"
+  "version": "20261115",
+  "fw_sha": "7d06ee4",
+  "fs_sha": "f8fa7af"
 }
