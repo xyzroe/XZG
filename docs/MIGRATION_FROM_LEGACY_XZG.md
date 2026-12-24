@@ -121,9 +121,20 @@ old firmware's web page reachable.
    Such a **test build** also takes another manifest at run time: `http://<bridge>/?manifest=<url>`. A release build
    has neither: https and the built-in address only.
 3. On the old firmware's update page upload the bridge (`.bin`) like a firmware update. The old firmware reboots into it.
-4. The bridge page shows the import result and the check of the files, then the **countdown (30 s)** with *Cancel*.
-   After the countdown the migration runs by itself. Then the loader installs app + web files and the new app starts
-   with the imported settings.
+4. Open the address of the device (the page of the old firmware may have to be reloaded). The bridge page shows the steps, the check of the files and the
+   facts of the plan, then the **countdown (30 s)** with *Cancel, keep the old firmware*. After the countdown the migration runs by itself. Then the loader installs app + web files
+   and the new app starts with the imported settings. The page can stay open all the time: it follows the loader and ends with *Migration done*
+   and a button that opens the new firmware.
+
+   ![Countdown, loader download, loader at work, done](bridge/page-en.png)
+
+   After *Cancel* (Russian, dark): the old firmware is back, nothing was changed.
+
+   ![Countdown and cancelled](bridge/page-ru-dark.png)
+
+   Errors: no release found, broken download (both are repeated by themselves), a failure that waits for *Try again* (this one is a preview, not a real run).
+
+   ![Errors](bridge/page-errors.png)
 5. Dry run to see what would be imported: build without `BRIDGE_REAL_RUN`.
 6. Hardware test script: `tools/bridge/test/hw/hw.py` (erases the settings of the board; needs the old firmware on it).
 

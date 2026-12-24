@@ -35,6 +35,7 @@ Differences to layout A:
 | `main/flash_writer.{c,h}` | flash access: size detection, verified writes, IRAM finisher |
 | `main/bridge_core.{c,h}` | the sequence after the point of no return; same code on the device and in the simulation |
 | `main/bridge_main.c`, `bridge_sm.c`, `web.c` | import, network, countdown, retries, status page |
+| `web/bridge.html`, `web/page.css`, `web/pack.py`, `web/preview.py` | the page; look shared with the loader page (`web/loader.html`); packing at build time; preview without a board |
 | `main/manifest.c`, `fetch.c`, `http_open.c` | release manifest schema 2, downloads |
 | `main/legacy_*.c` | old settings, see [MIGRATION.md](MIGRATION.md) |
 | `payload/`, `main/payload.c` | bootloader and table for 4, 8 and 16 MB, embedded (zlib) |
@@ -45,11 +46,24 @@ Differences to layout A:
     tools/bridge/gen_payload.sh                        # payload/ from build-esp32-{4,8,16}mb, checks size and header
     cd tools/bridge && idf.py -B ../../build-bridge -D BRIDGE_REAL_RUN=1 -D SDKCONFIG=../../build-bridge/sdkconfig build
 Without `BRIDGE_REAL_RUN` it is a **dry run**: imports the settings into NVS `storage`, downloads and checks everything, then starts the
-old firmware again; no other flash write. Size now 770400 B, gate `FP_BRIDGE_MAX` 0x100000, old slot 0x140000.
+old firmware again; no other flash write. Size now 787664 B (6.4 KB of it the page), gate `FP_BRIDGE_MAX` 0x100000, old slot 0x140000.
 
 Release server: `XZG_RELEASE_BASE` (`main/ldr_proto.h`), for tests `-D XZG_RELEASE_BASE=http://<host>:<port>` .
 Such a **test build** also accepts plain http and another manifest at run time: `http://<bridge>/?manifest=<url>` (kept in NVS
 `bridge/manifest_url`, empty value clears it). A release build has neither: https and the built-in address only.
+
+## Status page
+![Countdown, loader download, loader at work, done](../../docs/bridge/page-en.png)
+
+One static page (gzip), en/ru by browser language or button, light/dark by system. It asks `GET /status` (JSON) every second and shows the current step in a list, progress, what to
+do or not to do, the last error, the facts of the plan (old table, flash and layout, bootloader sectors that differ, PHY, files), the log since the start (boards without a
+serial port) and the imported settings with masked secrets. Messages of the bridge itself are English only.
+- `POST /cancel` works until the end of the countdown, `POST /retry` when the page offers "Try again". Same address and calls as before.
+- The page stays open over the restarts: the loader answers `/status` as well (`proto` instead of `bridge`), a firmware answers `/partinfo`. So it follows the loader and ends with "Migration done", or
+  with "The old firmware is running again".
+- A client without `Accept-Encoding: gzip` (curl, `test/hw/gate.py`) gets the same facts as plain HTML without script: `curl http://<ip>/`. The scripts search its texts
+  (`State:`, `Point of no return in`, `all files are there`, ...), do not change them.
+- `web/preview.py` shows every state on the PC.
 
 ## What it does
 | Step | Writes | Power cut |
@@ -74,7 +88,6 @@ Such a **test build** also accepts plain http and another manifest at run time: 
   after 30 minutes and goes on. Off during the last step.
 - **Guards for IDF tables**, checked before the countdown: at most 3 sectors of the installed bootloader may differ (2 are normal; checked again right
   before the last step), at least 100 free NVS entries. Both numbers and the CRC32 of the old bootloader are on the page.
-- The status page has a log with all messages since the start (boards without a serial port).
 - Ethernet uses the same PHY drivers as the app (`net.c`), also in the loader. The generic driver does not wait after the reset pin goes high; where
   this pin switches the power of the PHY (T-ETH-Lite: RTL8201, GPIO12) the PHY would not answer yet.
 - After step 5 there is no way back: failed downloads are repeated with a fresh manifest, the status page stays.
@@ -150,6 +163,8 @@ Reset = EN pulled low through RTS.
 | Reset at 0.53, 0.60 and 0.65 s (table done, otadata, end) | both | new firmware starts (3 of 3) |
 | After a cut at 0.25 s: old firmware flashed over USB, NVS and journal kept, migrated again | both | countdown and new import, PASS (2 runs) |
 
+- New status page, 2026-12-24: one browser page open from the countdown to "Migration done". Cancel in the countdown (20240914: old firmware back), full run from 20240914, full run from
+  20261115 with a 404 during the check and a broken loader download: all PASS. The plain text was read by `page()` of `gate.py` at the same time, all its states and facts found.
 - Time in the last step: bootloader 449-504 ms, table 47-67 ms, otadata 88-128 ms (no power cut there is fatal). No reset hit the
   table write itself; by design it is fatal too.
 - otadata as the old firmware leaves it: VALID or UNDEFINED; 20261115 also NEW after its own update. All handled.
