@@ -73,9 +73,6 @@
             "ntf": "Falta el firmware de Thread.",
             "cte": "Haz clic para ampliar información"
         },
-        "kw": {
-            "msg": "Esta función le permite dejar activo uno de los canales de comunicación y tener acceso a la interfaz web. El propio dispositivo seleccionará un canal disponible según la prioridad: WIFI, ETHERNET, WIFI AP"
-        },
         "ss": {
             "msg": "Nuevos parámetros guardados.",
             "tt": "AJUSTES GUARDADOS"
@@ -110,7 +107,6 @@
                 "ph": "Acceda al dispositivo a través de la red usando este nombre.local",
                 "tt": "Letras y números latinos, sin espacios."
             },
-            "kw": "Mantener la red y servidor web",
             "led": {
                 "desc": "Configuración de LED",
                 "dis": "Desactivación total",
@@ -242,7 +238,6 @@
                 "lt": "Hora local",
                 "et1": "Temperatura de 1W"
             },
-            "te": "Ethernet",
             "tw": "Wifi",
             "wgc": {
                 "ed": "Dirección del endpoint",
@@ -254,7 +249,6 @@
                 "mcl": "Cliente"
             },
             "zbc": {
-                "op": "Modo de operación",
                 "opn": "Red Zigbee",
                 "opu": "Zigbee-USB",
                 "scc": "Cliente de socket conectado",
@@ -268,8 +262,7 @@
             },
             "zr": {
                 "c": "Coordinador",
-                "r": "Enrutador",
-                "t": "OpenTread"
+                "r": "Enrutador"
             },
             "fu": {
                 "a": "Update available: {{v}}",
@@ -277,7 +270,6 @@
             }
         },
         "to": {
-            "cf": "Elija el archivo...",
             "czc": "Verifique la conexión Zigbee",
             "czv": "Consultar versión Zigbee",
             "dt": "Herramientas de depuración",
@@ -389,11 +381,9 @@
             "st": {
                 "state": "Estado",
                 "adapter": "Adaptador",
-                "ieee": "IEEE del coordinador",
                 "net": "Canal / PAN",
                 "extPan": "PAN extendido",
                 "lib": "Biblioteca",
-                "cached": "{{n}} descripciones en caché",
                 "devs": "Dispositivos",
                 "fs": {
                     "full": "El sistema de archivos está lleno: los registros de dispositivos y grupos no se guardan y los dispositivos nuevos se pierden tras reiniciar. Elimina los archivos innecesarios.",
@@ -402,7 +392,6 @@
                 "libBad": "Biblioteca de descripciones no disponible: {{u}} ({{e}}). Los dispositivos nuevos funcionan sin descripción.",
                 "libNoAnswer": "sin respuesta",
                 "libUseDef": "Usar la biblioteca predeterminada",
-                "libOff": "desactivada (solo dispositivos genéricos)",
                 "s": {
                     "up": "en marcha",
                     "starting": "iniciando",
@@ -476,12 +465,6 @@
                 "unknown": "desconocido"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Dirección de red",
-                "ep": "Endpoints",
-                "lib": "Descripción",
-                "exp": "Propiedad",
-                "acc": "Tipo / acceso",
                 "val": "Valor",
                 "noExp": "No se conocen propiedades de este dispositivo"
             },
@@ -514,7 +497,6 @@
                 }
             },
             "cf": {
-                "t": "Ajustes",
                 "mode": "Coordinador local",
                 "modeT": "Activado: XZG gestiona su propia red Zigbee. Desactivado: puente serie a un coordinador externo",
                 "ad": {
@@ -533,8 +515,7 @@
                 "libUrl": "URL de la biblioteca de descripciones",
                 "libUrlT": "URL base de la base de datos de descripciones de dispositivos, p. ej. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Vacío = solo dispositivos genéricos",
                 "maxDev": "Límite de dispositivos",
-                "save": "Guardar",
-                "urlBad": "Un coordinador remoto necesita una dirección como tcp://192.168.168.87:6638"
+                "save": "Guardar"
             },
             "err": {
                 "disabled": "El coordinador local está desactivado. Actívalo en los ajustes de abajo.",
@@ -588,7 +569,6 @@
                 "interview": "Entrevista",
                 "lib": "Descripción",
                 "power": "Fuente de alimentación",
-                "options": "Opciones",
                 "in": "Clústeres de entrada",
                 "out": "Clústeres de salida",
                 "manufCode": "Código de fabricante",

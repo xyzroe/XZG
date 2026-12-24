@@ -24,11 +24,9 @@
             "st": {
                 "state": "State",
                 "adapter": "Adapter",
-                "ieee": "Coordinator IEEE",
                 "net": "Channel / PAN",
                 "extPan": "Extended PAN",
                 "lib": "Library",
-                "cached": "{{n}} descriptions cached",
                 "devs": "Devices",
                 "fs": {
                     "full": "The file system is full: device records and groups are not saved, new devices are lost after a restart. Delete files that are not needed.",
@@ -37,7 +35,6 @@
                 "libBad": "Description library not available: {{u}} ({{e}}). New devices work without a description.",
                 "libNoAnswer": "no answer",
                 "libUseDef": "Use the default library",
-                "libOff": "off (generic devices only)",
                 "s": {
                     "up": "running",
                     "starting": "starting",
@@ -112,12 +109,6 @@
                 "unknown": "unknown"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Network address",
-                "ep": "Endpoints",
-                "lib": "Description",
-                "exp": "Property",
-                "acc": "Type / access",
                 "val": "Value",
                 "noExp": "No properties known for this device"
             },
@@ -150,7 +141,6 @@
                 }
             },
             "cf": {
-                "t": "Settings",
                 "mode": "Local coordinator",
                 "modeT": "On: XZG runs its own Zigbee network. Off: serial bridge to an external coordinator",
                 "ad": {
@@ -169,8 +159,7 @@
                 "libUrl": "Description library URL",
                 "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
                 "maxDev": "Device limit",
-                "save": "Save",
-                "urlBad": "A remote coordinator needs an address like tcp://192.168.168.87:6638"
+                "save": "Save"
             },
             "err": {
                 "disabled": "The local coordinator is off. Turn it on in the settings below.",
@@ -224,7 +213,6 @@
                 "interview": "Interview",
                 "lib": "Description",
                 "power": "Power source",
-                "options": "Options",
                 "in": "In clusters",
                 "out": "Out clusters",
                 "manufCode": "Manufacturer code",
@@ -534,7 +522,6 @@
                 "nops": "no PSRAM",
                 "psrc": "{{c}} MB chip, {{u}} MB usable"
             },
-            "te": "Ethernet",
             "tw": "Wi-Fi",
             "tea": "Ethernet status",
             "tap": "Access point status",
@@ -552,7 +539,6 @@
                 "map": "AP"
             },
             "zbc": {
-                "op": "Mode",
                 "opn": "Zigbee-Network",
                 "opu": "Zigbee-USB",
                 "scc": "Socket",
@@ -567,8 +553,7 @@
             },
             "zr": {
                 "c": "Coordinator",
-                "r": "Router",
-                "t": "OpenTread"
+                "r": "Router"
             },
             "fu": {
                 "a": "Update available: {{v}}",
@@ -585,7 +570,6 @@
                 "ph": "Access device over network using this name.local",
                 "tt": "Latin letters and numbers, no spaces"
             },
-            "kw": "Keep network & web server",
             "led": {
                 "desc": "LED configuration",
                 "dis": "Full disable",
@@ -794,7 +778,6 @@
             "fbe": "File operation failed",
             "fbs": "{{u}} used of {{t}} ({{f}} free)",
             "efu": "ESP32 update: local file",
-            "cf": "Select firmware file...",
             "cs": "Select device config",
             "bk": "Settings backup",
             "bkd": "Download backup",
@@ -1179,9 +1162,6 @@
         "ss": {
             "tt": "SETTINGS SAVED",
             "msg": "New parameters saved."
-        },
-        "kw": {
-            "msg": "This function allows you to leave one of the communication channels active and have access to the web interface. The device itself will select an available channel according to priority: WIFI, ETHERNET, WIFI AP"
         },
         "zg": {
             "fu": {

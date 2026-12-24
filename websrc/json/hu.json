@@ -34,7 +34,6 @@
                 "lt": "Helyi idő",
                 "et1": "1W Hőmérséklet"
             },
-            "te": "Ethernet",
             "tw": "WiFi",
             "wgc": {
                 "tt": "WireGuard",
@@ -46,7 +45,6 @@
                 "map": "AP"
             },
             "zbc": {
-                "op": "Mód",
                 "opn": "Zigbee-Hálózat",
                 "opu": "Zigbee-USB",
                 "scc": "Socket",
@@ -60,8 +58,7 @@
             },
             "zr": {
                 "c": "Koordinátor",
-                "r": "Router",
-                "t": "OpenThread"
+                "r": "Router"
             },
             "fu": {
                 "a": "Update available: {{v}}",
@@ -75,7 +72,6 @@
                 "ph": "Az eszköz elérése a name.local néven",
                 "tt": "Latin betűk és számok, szóköz nélkül"
             },
-            "kw": "Hálózat és webszerver megtartása",
             "led": {
                 "desc": "LED beállítások",
                 "dis": "Teljesen ki",
@@ -223,7 +219,6 @@
             "czv": "Zigbee verzió ellenőrzése",
             "fb": "Fájlböngésző",
             "efu": "ESP32 kézi flashelése",
-            "cf": "Válassz firmware fájlt...",
             "fu": {
                 "h": "Firmware update",
                 "cur": "Installed version",
@@ -298,11 +293,9 @@
             "st": {
                 "state": "Állapot",
                 "adapter": "Adapter",
-                "ieee": "Koordinátor IEEE",
                 "net": "Csatorna / PAN",
                 "extPan": "Kiterjesztett PAN",
                 "lib": "Könyvtár",
-                "cached": "{{n}} leírás gyorsítótárazva",
                 "devs": "Eszközök",
                 "fs": {
                     "full": "A fájlrendszer megtelt: az eszközök és csoportok adatai nem mentődnek, az új eszközök újraindítás után elvesznek. Törölje a felesleges fájlokat.",
@@ -311,7 +304,6 @@
                 "libBad": "A leírástár nem érhető el: {{u}} ({{e}}). Az új eszközök leírás nélkül működnek.",
                 "libNoAnswer": "nincs válasz",
                 "libUseDef": "Alapértelmezett könyvtár használata",
-                "libOff": "ki (csak általános eszközök)",
                 "s": {
                     "up": "fut",
                     "starting": "indul",
@@ -385,12 +377,6 @@
                 "unknown": "ismeretlen"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Hálózati cím",
-                "ep": "Végpontok",
-                "lib": "Leírás",
-                "exp": "Tulajdonság",
-                "acc": "Típus / hozzáférés",
                 "val": "Érték",
                 "noExp": "Ehhez az eszközhöz nem ismert tulajdonság"
             },
@@ -423,7 +409,6 @@
                 }
             },
             "cf": {
-                "t": "Beállítások",
                 "mode": "Helyi koordinátor",
                 "modeT": "Be: az XZG saját Zigbee hálózatot futtat. Ki: soros híd külső koordinátorhoz",
                 "ad": {
@@ -442,8 +427,7 @@
                 "libUrl": "Leírástár URL",
                 "libUrlT": "Az eszközleíró adatbázis alap URL-je, pl. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Üres = csak általános eszközök",
                 "maxDev": "Eszközkorlát",
-                "save": "Mentés",
-                "urlBad": "Távoli koordinátorhoz tcp://192.168.168.87:6638 formátumú cím kell"
+                "save": "Mentés"
             },
             "err": {
                 "disabled": "A helyi koordinátor ki van kapcsolva. Kapcsolja be az alábbi beállításokban.",
@@ -497,7 +481,6 @@
                 "interview": "Interjú",
                 "lib": "Leírás",
                 "power": "Tápforrás",
-                "options": "Opciók",
                 "in": "Bemeneti klaszterek",
                 "out": "Kimeneti klaszterek",
                 "manufCode": "Gyártó kódja",
@@ -853,9 +836,6 @@
         "ss": {
             "tt": "BEÁLLíTÁSOK ELMENTVE",
             "msg": "Új paraméterek elmentve."
-        },
-        "kw": {
-            "msg": "Ez a funkció hozzáférést biztosít a webes felülethez és nyitva hagyja az egyik kommunikációs csatornát. Az eszköz ki fogja választani az elérhető csatornát prioritás lista alapján: WIFI, ETHERNET, WIFI AP"
         },
         "zg": {
             "fu": {

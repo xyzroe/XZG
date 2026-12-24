@@ -20,11 +20,9 @@
             "st": {
                 "state": "Status",
                 "adapter": "Adapter",
-                "ieee": "Koordinator-IEEE",
                 "net": "Kanal / PAN",
                 "extPan": "Erweiterte PAN",
                 "lib": "Bibliothek",
-                "cached": "{{n}} Beschreibungen im Cache",
                 "devs": "Geräte",
                 "fs": {
                     "full": "Das Dateisystem ist voll: Geräteeinträge und Gruppen werden nicht gespeichert, neue Geräte gehen nach einem Neustart verloren. Nicht benötigte Dateien löschen.",
@@ -33,7 +31,6 @@
                 "libBad": "Beschreibungsbibliothek nicht verfügbar: {{u}} ({{e}}). Neue Geräte funktionieren ohne Beschreibung.",
                 "libNoAnswer": "keine Antwort",
                 "libUseDef": "Standardbibliothek verwenden",
-                "libOff": "aus (nur generische Geräte)",
                 "s": {
                     "up": "läuft",
                     "starting": "startet",
@@ -107,12 +104,6 @@
                 "unknown": "unbekannt"
             },
             "det": {
-                "ieee": "IEEE",
-                "nwk": "Netzwerkadresse",
-                "ep": "Endpunkte",
-                "lib": "Beschreibung",
-                "exp": "Eigenschaft",
-                "acc": "Typ / Zugriff",
                 "val": "Wert",
                 "noExp": "Für dieses Gerät sind keine Eigenschaften bekannt"
             },
@@ -145,7 +136,6 @@
                 }
             },
             "cf": {
-                "t": "Einstellungen",
                 "mode": "Lokaler Koordinator",
                 "modeT": "An: XZG betreibt ein eigenes Zigbee-Netzwerk. Aus: serielle Bridge zu einem externen Koordinator",
                 "ad": {
@@ -164,8 +154,7 @@
                 "libUrl": "URL der Beschreibungsbibliothek",
                 "libUrlT": "Basis-URL der Gerätebeschreibungsdatenbank, z. B. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Leer = nur generische Geräte",
                 "maxDev": "Gerätelimit",
-                "save": "Speichern",
-                "urlBad": "Ein Remote-Koordinator braucht eine Adresse wie tcp://192.168.168.87:6638"
+                "save": "Speichern"
             },
             "err": {
                 "disabled": "Der lokale Koordinator ist aus. Unten in den Einstellungen einschalten.",
@@ -219,7 +208,6 @@
                 "interview": "Interview",
                 "lib": "Beschreibung",
                 "power": "Stromquelle",
-                "options": "Optionen",
                 "in": "Eingangs-Cluster",
                 "out": "Ausgangs-Cluster",
                 "manufCode": "Herstellercode",
@@ -523,7 +511,6 @@
                 "lt": "Ortszeit",
                 "et1": "1W Temperatur"
             },
-            "te": "Ethernet",
             "tw": "W-lan",
             "wgc": {
                 "tt": "WireGuard",
@@ -535,7 +522,6 @@
                 "map": "AP"
             },
             "zbc": {
-                "op": "Betriebsmodus",
                 "opn": "Zigbee-Netzwerk",
                 "opu": "Zigbee-USB",
                 "scc": "Socket-Client verbunden",
@@ -550,8 +536,7 @@
             },
             "zr": {
                 "c": "Koordinator",
-                "r": "Router",
-                "t": "OpenTread"
+                "r": "Router"
             },
             "fu": {
                 "a": "Update verfügbar: {{v}}",
@@ -565,7 +550,6 @@
                 "ph": "Zugriff zum Gerät über das Netzwerk mit name.local",
                 "tt": "Lateinische Buchstaben und Zahlen, keine Leerzeichen"
             },
-            "kw": "Netzwerk und Web-Server speichern",
             "led": {
                 "desc": "LED-Konfiguration",
                 "dis": "Vollständige Deaktivierung",
@@ -717,7 +701,6 @@
             "fbe": "Dateioperation fehlgeschlagen",
             "fbs": "{{u}} von {{t}} belegt ({{f}} frei)",
             "efu": "ESP32-Datei update",
-            "cf": "Datei wählen...",
             "cd": "Absturzdump",
             "cdn": "Kein Absturzdump gespeichert",
             "cdp": "Absturzdump vorhanden",
@@ -975,9 +958,6 @@
         "ss": {
             "tt": "EINSTELLUNGEN GESPEICHERT",
             "msg": "Neue Parameter gespeichert."
-        },
-        "kw": {
-            "msg": "Mit dieser Funktion können Sie einen der Kommunikationskanäle aktiv lassen und auf die Weboberfläche zugreifen. \nDas Gerät wählt selbst je nach Priorität einen verfügbaren Kanal aus: WIFI, ETHERNET, WIFI AP"
         },
         "zg": {
             "fu": {
