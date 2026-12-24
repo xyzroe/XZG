@@ -107,6 +107,11 @@ http.createServer(async (req, res) => {
   const d = view(list), zb = zigbee[d.zb] || zigbee.full;
   if (setCookie.length) res.setHeader("Set-Cookie", setCookie);
 
+  if (p === "/api/zigbee/network" && req.method === "GET") { // synthetic network info (the key itself is a made-up value)
+    const st = zb.state?.status || {};
+    return json(res, { exists: true, channel: 11, panId: "0x6a1e", extPanId: "aa:bb:cc:dd:ee:ff:00:11", keyKnown: true,
+                       ...(q.has("key") ? { key: "00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee ff" } : {}) });
+  }
   if (p.startsWith("/api/zigbee/") || (p === "/saveParams" && req.method === "POST")) {
     if (zb.handle(req, res, u)) return;
   }
