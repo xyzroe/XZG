@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
   <title id="t">XZG Firmware</title>
   <desc id="d">XZG: ESP-IDF firmware for Zigbee and serial gateways</desc>
   <defs>
@@ -11,7 +11,7 @@
       <stop offset="1" stop-color="#ff7a00"/>
     </linearGradient>
   </defs>
-  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
   <!-- Zigbee mesh -->
   <g stroke="#3d6c99" stroke-width="2" opacity="0.7" fill="none">
     <path d="M760 70 L880 120 L1010 60 L1120 140 L1000 220 L880 120 L840 250 L1000 220 M760 70 L700 180 L840 250 M1120 140 L1150 260 L1000 220 M700 180 L880 120"/>
@@ -33,5 +33,14 @@
   <text x="80" y="160" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#ffffff" letter-spacing="6">XZG</text>
   <rect x="84" y="182" width="260" height="6" rx="3" fill="url(#acc)"/>
   <text x="82" y="228" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#d6e4f0">Zigbee &amp; serial gateway firmware</text>
-  <text x="82" y="266" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#8fb0cc">ESP-IDF · ESP32 / ESP32-S3 · Ethernet · Wi-Fi · MQTT · Home Assistant</text>
+  <rect x="80" y="252" width="103" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
+  <text x="94" y="274" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">2 × UART</text>
+  <rect x="195" y="252" width="254" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
+  <text x="209" y="274" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">Local Zigbee coordinator</text>
+  <rect x="461" y="252" width="188" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
+  <text x="475" y="274" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">ESPHome BLE proxy</text>
+  <rect x="80" y="294" width="366" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
+  <text x="94" y="316" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">Home Assistant + HOMEd auto-discovery</text>
+  <rect x="458" y="294" width="273" height="32" rx="16" fill="#0f1b2d" fill-opacity="0.75" stroke="#f5b700" stroke-opacity="0.55"/>
+  <text x="472" y="316" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#e8f1f8">ESP32 / ESP32-S3 · ESP-IDF</text>
 </svg>
