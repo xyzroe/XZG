@@ -68,14 +68,14 @@
                                 <span data-i18n="p.ge.ntp.server.n"></span> 1</label>
                             <input class="form-control" id="ntpServ1" name="ntpServ1"
                                 pattern="^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$"
-                                data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="50"
+                                data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="49"
                                 required>
                         </div>
                         <div class="mb-2"><label for="ntpServ2">
                                 <span data-i18n="p.ge.ntp.server.n"></span> 2</label>
                             <input class="form-control" id="ntpServ2" name="ntpServ2"
                                 pattern="^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$"
-                                data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="50"
+                                data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="49"
                                 required>
                         </div>
                         <div class="form-check form-switch">
@@ -197,7 +197,7 @@
                                         <div class="mb-2">
                                             <label for="wifiSsid" data-i18n="p.ne.wifi.ssid"></label>
                                             <input class="form-control" name="wifiSsid" id="wifiSsid" data-dep="#wifiEnbl" value=""
-                                                minlength="2" maxlength="50" required>
+                                                minlength="2" maxlength="32" required>
                                         </div>
                                         <div class="mb-2">
                                             <label for="wifiPass" data-i18n="c.pass"></label>
@@ -205,7 +205,7 @@
                                                 <input type="password" id="wifiPass" data-dep="#wifiEnbl" class="form-control"
                                                     placeholder="Password" aria-label="Password"
                                                     aria-describedby="tglPassViewVisibility" name="wifiPass"
-                                                    minlength="8" maxlength="80" required>
+                                                    minlength="8" maxlength="64" required>
                                                 <button class="btn btn-outline-secondary" type="button" id="tglPassViewVisibility"
                                                     onclick="tglPassView(this)">
                                                     <svg viewBox="0 0 16 16" class="inline_icon">
