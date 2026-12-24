@@ -1,7 +1,7 @@
 # Pull request check (required status "test_build" on main): one S3 app variant, the partition table check and the host tests.
 # The full matrix (8 variants, loaders, bridge) runs only for releases (release.yml).
-# No firmware build for pull requests that change only documentation (*.md, docs/**, images outside websrc/) and/or
-# translations (websrc/json/*.json): job "changes" decides, "test_build" is then skipped at job level, which GitHub
+# No firmware build for pull requests that change only documentation (*.md, docs/**, images outside websrc/), CI and
+# release tooling (.github/** except this file, tools/release/**) and/or translations (websrc/json/*.json): job "changes" decides, "test_build" is then skipped at job level, which GitHub
 # counts as a passed required check (no workflow-level paths-ignore: that would leave the required check pending).
 # Any other file in the PR (mixed changes) builds as before. Job "i18n" runs on every PR (seconds): the translation
 # check and the coverage check (every key used by the code exists in en.json) plus their tests.
@@ -40,6 +40,8 @@ jobs:
               websrc/json/*/*) build=true ;;                  # not a language file
               websrc/json/*.json) ;;                          # translations (job i18n checks them)
               *.md | docs/*) ;;                               # documentation
+              .github/workflows/test_build.yml) build=true ;; # this check itself
+              .github/* | tools/release/*) ;;                 # CI and release tooling, not part of the firmware
               websrc/*) build=true ;;                         # web UI images are part of the firmware
               *.png | *.jpg | *.jpeg | *.gif | *.webp | *.svg) ;;
               *) build=true ;;
@@ -47,7 +49,7 @@ jobs:
             [ "$build" = true ] && { echo "firmware build needed: $f"; break; }
           done < files.txt
           [ -s files.txt ] || build=true
-          [ "$build" = true ] || echo "only documentation/translations changed: firmware build skipped"
+          [ "$build" = true ] || echo "only documentation/translations/CI changed: firmware build skipped"
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
   i18n:

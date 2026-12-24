@@ -1,7 +1,19 @@
 name: Notify about release
 
-# Manual run: sends Telegram and Discord notifications in parallel. Default tag = /releases/latest (never nightly).
+# Telegram and Discord announcement of a stable release. Runs:
+#  - from release.yml after a tag published a stable release (GITHUB_TOKEN releases do not raise `release` events)
+#  - when a person publishes a release or promotes a prerelease (`released`)
+#  - by hand (default tag = /releases/latest; nightly and prereleases are refused)
+# Own text for a release: .github/announcements/<tag>.md (else the release notes are sent).
+# Timeouts, 429 and 5xx are retried by tools/release/notify_send.py (up to about 19 minutes).
 on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  release:
+    types: [released]
   workflow_dispatch:
     inputs:
       tag:
@@ -13,57 +25,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: notify-release
-  cancel-in-progress: true
+  group: notify-release-${{ inputs.tag || github.event.release.tag_name || 'latest' }}
+  cancel-in-progress: false
 
 jobs:
-  release_info:
+  send:
     runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.info.outputs.tag }}
-      notes: ${{ steps.info.outputs.notes }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false  # one messenger failing must not stop (or resend) the other
+      matrix:
+        target: [telegram, discord]
     steps:
       - uses: actions/checkout@v7
-      - name: Get release tag and notes
-        id: info
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Send ${{ matrix.target }} notification
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
-          TAG=$(tools/release/notify_tag.sh "${{ github.repository }}" "$TAG")
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          # release body without the downloads badge line
-          notes=$(gh release view "$TAG" -R "${{ github.repository }}" --json body -q .body | grep -v 'img.shields.io')
-          {
-            echo "notes<<EOF_NOTES"
-            printf "%s\n" "$notes"
-            echo "EOF_NOTES"
-          } >> "$GITHUB_OUTPUT"
-          echo "Tag: $TAG"
-
-  telegram:
-    needs: release_info
-    runs-on: ubuntu-latest
-    steps:
-      - name: Send Telegram notification
-        uses: appleboy/telegram-action@v1.1.2  # docker action, latest release
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          format: markdown
-          message: |
-            ${{ needs.release_info.outputs.notes }}
-
-            [${{ needs.release_info.outputs.tag }}](https://github.com/${{ github.repository }}/releases/tag/${{ needs.release_info.outputs.tag }})
-
-  discord:
-    needs: release_info
-    runs-on: ubuntu-latest
-    steps:
-      - name: Send Discord notification
-        env:
-          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          URL: https://github.com/${{ github.repository }}/releases/tag/${{ needs.release_info.outputs.tag }}
-        run: |
-          json_payload=$(jq -n --arg content "$URL" '{content: $content}')
-          curl --fail-with-body -H "Content-Type: application/json" -d "$json_payload" "$WEBHOOK"
+          TAG=$(tools/release/notify_tag.sh "$GITHUB_REPOSITORY" "$TAG")
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body > "$RUNNER_TEMP/notes.md"
+          python3 tools/release/notify_send.py ${{ matrix.target }} "$TAG" "$RUNNER_TEMP/notes.md"
