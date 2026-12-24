@@ -143,7 +143,9 @@ http.createServer(async (req, res) => {
     if (p === "/events") zb.attachSse(res);
     const dump = () => { const r = d.pages[0]; for (const k of Object.keys(r)) res.write(`event: root_update\ndata: ${JSON.stringify({ [k]: r[k] })}\n\n`); res.write("event: root_update\ndata: finish\n\n"); };
     dump();
-    const t = setInterval(dump, 2000);
+    const ota = () => { if (d.zbota && d.zbota.state === "transfer") res.write(`event: zb_ota\ndata: ${JSON.stringify({ ieee: d.zbota.ieee, state: "transfer", pct: d.zbota.pct })}\n\n`); };
+    setTimeout(ota, 300);
+    const t = setInterval(() => { dump(); ota(); }, 2000);
     return res.on("close", () => clearInterval(t));
   }
   if (p === "/log-stream") {
