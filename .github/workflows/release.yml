@@ -210,7 +210,8 @@ jobs:
           . "$IDF_PATH/export.sh"
           tools/bridge/gen_payload.sh "$PWD/fw"
           cd tools/bridge
-          idf.py -B ../../build-bridge -D BRIDGE_REAL_RUN=1 -D SDKCONFIG=../../build-bridge/sdkconfig build
+          BT=$([ "$GITHUB_REF_TYPE" = tag ] && echo "$GITHUB_REF_NAME" || echo nightly)  # gen_payload.sh rewrites tracked payload files: git describe would say -dirty
+          idf.py -B ../../build-bridge -D BRIDGE_REAL_RUN=1 -D PROJECT_VER="$BT (${GITHUB_SHA::7})" -D SDKCONFIG=../../build-bridge/sdkconfig build
           cd ../..
           mkdir -p out/build-bridge
           cp build-bridge/xzg_bridge.bin out/build-bridge/
@@ -224,6 +225,8 @@ jobs:
     needs: [plan, build, loader, bridge, host-tests]
     if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && needs.build.result == 'success' && needs.bridge.result == 'success' && needs.loader.result == 'success' && needs.host-tests.result == 'success' }}
     runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.assemble.outputs.prerelease }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -236,6 +239,7 @@ jobs:
           merge-multiple: true
           path: .
       - name: Assemble
+        id: assemble
         run: |
           mkdir -p fs_data && mv fsrev.txt fs_data/
           TAG=$([ "$GITHUB_REF_TYPE" = tag ] && echo "$GITHUB_REF_NAME" || echo nightly)
@@ -245,12 +249,19 @@ jobs:
           for v in esp32-4mb esp32-8mb esp32-16mb esp32s3-4mb esp32s3-8mb esp32s3-16mb esp32s3-8mb-octal esp32s3-16mb-octal; do ARGS+=($v=build-$v); done
           python3 tools/release/make_release.py --tag "$TAG" --out dist --notes "${GITHUB_SHA::7}" \
             --certs tools/bridge/certs/loader_roots.pem --bridge esp32=build-bridge "${ARGS[@]}"
-          tools/release/translators.sh > notes.md || true
+          # release body: downloads badge, optional hand-written lead (.github/release-notes/<tag>.md), translators, link to the size report
+          {
+            echo "![GitHub Downloads](https://img.shields.io/github/downloads/$GITHUB_REPOSITORY/$TAG/total)"; echo
+            if [ -f ".github/release-notes/$TAG.md" ]; then grep -v '^<!-- prerelease -->$' ".github/release-notes/$TAG.md"; echo; fi
+            tools/release/translators.sh || true
+            echo "Flash and memory usage per variant: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > notes.md
+          if [ -f ".github/release-notes/$TAG.md" ] && grep -qx '<!-- prerelease -->' ".github/release-notes/$TAG.md"; then echo "PRERELEASE=true" >> "$GITHUB_ENV"; echo "prerelease=true" >> "$GITHUB_OUTPUT"; fi
           ls -l dist
           python3 -c 'import json;print(len(open("dist/manifest.json").read()), "bytes manifest")'
       - name: Size report and gate
         run: |
-          python3 tools/release/size_report.py report . --summary "$GITHUB_STEP_SUMMARY" --md notes.md
+          python3 tools/release/size_report.py report . --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: dist
@@ -259,14 +270,23 @@ jobs:
       - name: Publish release
         if: github.ref_type == 'tag'
         run: |
+          # .github/release-notes/<tag>.md with the line "<!-- prerelease -->": published as prerelease, NOT Latest (nobody gets it by
+          # accident). Promote: gh release edit <tag> --prerelease=false --latest, then run the `installer` workflow for the tag.
+          if [ "${PRERELEASE:-}" = true ]; then KIND=(--prerelease); else KIND=(--latest); fi
           if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" dist/* --clobber
-          else gh release create "$TAG" dist/* --verify-tag --latest --title "XZG $TAG" --notes-file notes.md --generate-notes; fi
+          else gh release create "$TAG" dist/* --verify-tag "${KIND[@]}" --title "$TAG" --notes-file notes.md --generate-notes; fi
           # stable tags are always Latest and never prerelease: the bridge and the firmware OTA read /releases/latest
-          gh release edit "$TAG" --prerelease=false --latest
+          if [ "${PRERELEASE:-}" != true ]; then gh release edit "$TAG" --prerelease=false --latest; fi
       - name: Verify published release (Latest, manifest, legacy alias)
         if: github.ref_type == 'tag'
         run: |
           R="$GITHUB_REPOSITORY"; U="https://github.com/$R/releases"
+          if [ "${PRERELEASE:-}" = true ]; then
+            [ "$(gh api "repos/$R/releases/tags/$TAG" -q .prerelease)" = true ] || { echo "::error::$TAG must be a prerelease"; exit 1; }
+            curl -sfIL -o /dev/null "$U/download/$TAG/XZG_$TAG.ota.bin" && curl -sfIL -o /dev/null "$U/download/$TAG/manifest.json" \
+              || { echo "::error::$TAG assets are not downloadable"; exit 1; }
+            echo "prerelease $TAG ok: assets downloadable; not Latest, not offered to anybody" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
           for _ in 1 2 3 4 5 6; do L=$(gh api "repos/$R/releases/latest" -q .tag_name || true); [ "$L" = "$TAG" ] && break; sleep 10; done
           [ "$L" = "$TAG" ] || { echo "::error::releases/latest is '$L', expected $TAG"; exit 1; }
           if [ "$(gh api "repos/$R" -q .private)" = true ]; then echo "::notice::private repo: anonymous download checks skipped"; exit 0; fi
@@ -284,56 +304,17 @@ jobs:
           git tag -f nightly "$GITHUB_SHA" && git push -f origin refs/tags/nightly
           V=$(python3 -c 'import json;print(json.load(open("dist/manifest.json"))["version"])')
           N="Automatic build of every merge into main. Not a stable release. Current: $V"
-          if gh release view nightly >/dev/null 2>&1; then gh release edit nightly --prerelease --title "XZG nightly $V" --notes "$N"
-          else gh release create nightly --prerelease --title "XZG nightly $V" --notes "$N"; fi
+          if gh release view nightly >/dev/null 2>&1; then gh release edit nightly --prerelease --title "nightly $V" --notes "$N"
+          else gh release create nightly --prerelease --title "nightly $V" --notes "$N"; fi
           gh release upload nightly dist/* --clobber
           for a in $(gh release view nightly --json assets -q '.assets[].name'); do
             [ -e "dist/$a" ] || gh release delete-asset nightly "$a" -y
           done
 
-  webinstall:  # tags only, public repo: web installer snapshot for xzg.xyzroe.cc/install/ (tools/release/webinstall.py)
+  webinstall:  # tags only, public repo, not for prereleases: web installer snapshot for xzg.xyzroe.cc/install/ (installer.yml)
     needs: release
-    if: github.ref_type == 'tag' && needs.release.result == 'success' && !github.event.repository.private
-    runs-on: ubuntu-latest
-    concurrency:
-      group: webinstall  # one writer of `installer` at a time
-      cancel-in-progress: false
-    env:
-      NAME: ${{ vars.RELEASE_AUTHOR_NAME || 'xyzroe' }}
-      EMAIL: ${{ vars.RELEASE_AUTHOR_EMAIL || 'i@xyzroe.cc' }}
-      LIMIT_MB: ${{ vars.INSTALLER_LIMIT_MB || '800' }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7  # legacy release list: only */manifest.json of `releases`, no binaries
-        with:
-          ref: releases
-          path: rel
-          filter: blob:none
-          sparse-checkout: "*/manifest.json"
-          sparse-checkout-cone-mode: false
-      - name: Previous snapshot as download cache (sha256-checked)
-        run: |
-          mkdir cache
-          if git ls-remote --exit-code origin refs/heads/installer >/dev/null; then
-            git fetch -q --depth 1 origin installer && git archive FETCH_HEAD | tar -x -C cache
-          fi
-      - name: Build the snapshot from ALL stable GitHub releases
-        run: |
-          python3 tools/release/webinstall.py snapshot --repo "$GITHUB_REPOSITORY" --out inst --cache cache \
-            --legacy-releases rel --require-tag "$GITHUB_REF_NAME"
-          python3 tools/release/webinstall.py check --dir inst
-      - name: Rewrite `installer` (ONE orphan commit, size guard)
-        run: |
-          cd inst
-          git init -q -b installer
-          git add -A
-          git -c user.name="$NAME" -c user.email="$EMAIL" commit -qm "installer snapshot: $GITHUB_REF_NAME and all earlier stable releases"
-          git repack -adq
-          RAW=$(( $(git ls-files -z | xargs -0 cat | wc -c) / 1000000 ))
-          PACK_KB=$(git count-objects -v | sed -n 's/^size-pack: //p')
-          echo "installer snapshot: ${RAW} MB raw, $((PACK_KB / 1024)) MB packed (limit ${LIMIT_MB} MB packed)" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$PACK_KB" -gt $((LIMIT_MB * 1024)) ]; then
-            echo "::error::installer snapshot $((PACK_KB / 1024)) MB > ${LIMIT_MB} MB: not pushed (see RELEASING.md, CORS proxy fallback)"; exit 1
-          fi
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" installer
+    if: github.ref_type == 'tag' && needs.release.result == 'success' && needs.release.outputs.prerelease != 'true' && !github.event.repository.private
+    uses: ./.github/workflows/installer.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
