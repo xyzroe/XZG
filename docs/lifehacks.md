@@ -4,7 +4,7 @@
 ### Best channel for a Zigbee network  
 According to this [article by Metageek](https://support.metageek.com/hc/en-us/articles/203845040-ZigBee-and-Wi-Fi-Coexistence) the best is to use channel 15 for Zigbee and channels 1,6 and 11 for your home WiFi networks.  
 
-![Wifi and Zigbee Channels](assets/images/wiki/2-4-ghz-channels.png){ data-title="Wifi and Zigbee Channels" data-description="Wifi and Zigbee Channels Coexistence" }  
+![Wifi and Zigbee Channels](assets/images/wiki/2-4-ghz-channels.png)  
 
 The rule - make the networks as less overlaps as possible.  
 If channel 15 is already crowded in your building, Zigbee channels 20, 25 and 26 also sit in the gaps between the common Wi-Fi channels.  
@@ -66,4 +66,4 @@ serial:
   adapter: zstack # zstack for TI Z-Stack radios, ember for Silabs EZSP radios
 ```
 
-See also [Serial & Zigbee](./serial-zigbee.md) and the [FAQ](./faq.md).
+See also [UARTs & serial bridge](./serial-zigbee.md) and the [FAQ](./faq.md).

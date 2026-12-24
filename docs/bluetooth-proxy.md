@@ -14,7 +14,7 @@ The gateway can act as an **ESPHome Bluetooth proxy**: it forwards raw BLE adver
 
 Open the **BT proxy** page (`/bt`) and turn on **Enable the Bluetooth LE advertisement proxy**. It is **off** by default. Saving restarts the device. While it is off, the Bluetooth controller memory (about 100 KB) is released at boot.
 
-![BT proxy page with live status, device table and settings](assets/images/wiki/bt-proxy-page.png){ data-title="BT proxy page with live status, device table and settings" }
+![BT proxy page with live status, device table and settings](assets/images/wiki/bt-proxy-page.png)
 
 ## Who connects
 
@@ -41,6 +41,15 @@ Open the **BT proxy** page (`/bt`) and turn on **Enable the Bluetooth LE adverti
 | Allow list / Deny list | Comma-separated MAC addresses | Empty |
 
 While the proxy is enabled, the page also shows live status: advertisement rate, dropped adverts, clients, connections used/max, heap (min, free, largest) and a table of the last 20 devices (MAC, RSSI, age).
+
+## Troubleshooting
+
+| Problem | Check |
+|---|---|
+| Home Assistant does not find the proxy | **Enable** is on and the device was restarted after saving; the browser shows the status card with a live advertisement rate; Home Assistant is on the same network (discovery goes over mDNS, which does not cross networks); the address of Home Assistant is not blocked by the access lists for the *Bluetooth proxy API (ESPHome)* service |
+| No advertisements arrive | No BLE devices nearby are sending; **Min RSSI** is not too high; the device is not in the **Deny list** (or is missing in the **Allow list**, when one is set); **Max rate** is not set too low |
+| Web server or MQTT stops, device reboots with the proxy on | Not enough free heap: switch off Wi-Fi, WireGuard or the BT proxy itself; watch the heap bars on the dashboard and the status card |
+| A device cannot be read over GATT | Known limit: GATT connections work but are not fully reliable; bring the device closer and retry. Noise encryption is not finished either |
 
 ## Limits and status
 

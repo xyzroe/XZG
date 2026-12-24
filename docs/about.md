@@ -9,7 +9,7 @@
 
 XZG Firmware unifies the best innovations from previous Zigbee gateway projects into a single, comprehensive solution. 🌍
 
-What that means in practice is on the [Features](./features.md) page; to get started use the [Web Installer](./install.md) and the [Quick start](./quick-start.md) guide.
+What the firmware can do is on the [Home](./index.md) page; to get started use the [Web Installer](./install.md) and the [Quick start](./quick-start.md) guide.
 
 ## Community
 Your insights, feedback, and collaboration are invaluable to us 🤝
@@ -23,7 +23,7 @@ To report a bug or request a feature, please:
  - 🐞 <a href="https://github.com/xyzroe/XZG/issues/new/choose" target="_blank">Open an Issue</a>
 
 ## Contribute
-Join us in improving translating, enhancing documentation, or coding new features. 
+Join us in improving translating, enhancing documentation, or coding new features. Translations are made on Weblate - see [Translate XZG](./translate.md). 
 
  - 💻 <a href="https://github.com/xyzroe/xzg/" target="_blank">Project Repository</a>
 

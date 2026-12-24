@@ -1,0 +1,42 @@
+name: Build Wiki
+on:
+  workflow_dispatch:
+  # copy that lives in the mkdocs branch: a push to this branch (PR merge, update_devices bot commit) rebuilds the site.
+  # (The copy in main also runs after "Update devices in wiki".)
+  push:
+    branches:
+      - mkdocs
+      
+permissions:
+  contents: write
+
+concurrency:
+  group: build-wiki
+  cancel-in-progress: true
+  
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: mkdocs
+      - name: Configure Git Credentials
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+      - uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - run: echo "cache_id=$(date --utc '+%V')" >> $GITHUB_ENV 
+      - uses: actions/cache@v6
+        with:
+          key: mkdocs-material-${{ env.cache_id }}
+          path: .cache
+          restore-keys: |
+            mkdocs-material-
+      - run: pip install mkdocs-material
+      - run: pip install -r requirements.txt
+      - run: mkdocs gh-deploy --force
+        env:
+          MKDOCS_GIT_COMMITTERS_APIKEY: ${{ secrets.GITHUB_TOKEN }}

@@ -7,7 +7,7 @@ The tunnel starts automatically at boot and runs alongside the Zigbee gateway.
 !!! warning "Saving restarts the device"
     VPN settings are applied only after a reboot. Saving the **VPN** page restarts the device automatically, so expect a short downtime after every change.
 
-![VPN page, WireGuard Interface Settings card with the live stats card](assets/images/wiki/vpn-page.png){ data-title="VPN page, WireGuard Interface Settings card with the live stats card" }
+![VPN page, WireGuard Interface Settings card with the live stats card](assets/images/wiki/vpn-page.png)
 
 ## Prerequisites
 
@@ -111,7 +111,7 @@ The **Import .conf** button reads a standard WireGuard client `.conf` file in th
 
 ## Status display
 
-![VPN page, WireGuard live stats card with Initialized, Status, Local IP address, Endpoint address](assets/images/wiki/vpn-status.png){ data-title="VPN page, WireGuard live stats card with Initialized, Status, Local IP address, Endpoint address" }
+![VPN page, WireGuard live stats card with Initialized, Status, Local IP address, Endpoint address](assets/images/wiki/vpn-status.png)
 
 When the VPN is enabled, the **VPN** page shows a **WireGuard** live-stats card (refreshed every 2 s):
 

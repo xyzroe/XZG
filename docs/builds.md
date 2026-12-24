@@ -1,0 +1,85 @@
+# Builds & variants
+
+The XZG firmware is released in eight **variants** — combinations of chip and flash size — so every board gets a build that fits. This page explains which variant to install, what a release contains, how the flash is laid out, and what is tested on hardware.
+
+## Variants
+
+| Variant | Chip | Flash | Hardware-tested |
+|---|---|---|---|
+| `esp32-4mb` | ESP32 | 4 MB | :material-check: yes — most classic LAN gateways |
+| `esp32-8mb` | ESP32 | 8 MB | :material-close: built, not tested |
+| `esp32-16mb` | ESP32 | 16 MB | :material-close: built, not tested |
+| `esp32s3-4mb` | ESP32-S3 | 4 MB | :material-close: built, not tested |
+| `esp32s3-8mb` | ESP32-S3 | 8 MB | :material-check: yes |
+| `esp32s3-16mb` | ESP32-S3 | 16 MB | :material-close: built, not tested |
+| `esp32s3-8mb-octal` | ESP32-S3, octal PSRAM | 8 MB | :material-close: built, not tested |
+| `esp32s3-16mb-octal` | ESP32-S3, octal PSRAM | 16 MB | :material-close: built, not tested |
+
+!!! note "The variant follows the partition table, not the chip"
+    The name is built from the chip and the **installed partition table**: a 16 MB chip flashed with the 8 MB table is `*-8mb`. If unsure, the device web UI (Hardware page) or `esptool flash-id` shows the flash size.
+
+**Which variant?** ESP32 boards with 4 MB flash (most LAN gateways) use `esp32-4mb`; ESP32 boards with 8 or 16 MB use `esp32-8mb` / `esp32-16mb`; ESP32-S3 boards use `esp32s3-<flash>mb`, with `-octal` for modules with octal PSRAM (N16R8, N8R8).
+
+### Differences between the variants
+
+- The Zigbee coordinator is part of **every** variant.
+- The Bluetooth proxy works on ESP32 and ESP32-S3; on ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap ([Bluetooth proxy](bluetooth-proxy.md)).
+- ESP32-S3 boards have no internal Ethernet MAC: they use a W5500 PHY over SPI instead (see [Supported hardware](hardware.md)).
+
+## Release channels
+
+| Channel | What it is | Where it appears |
+|---|---|---|
+| **Stable** | tagged releases (`YYYYMMDD[.n]`), published as *Latest* | GitHub releases, the [web installer](install.md), the built-in updater |
+| **Nightly** | build of the current development branch, published as a **pre-release** | GitHub releases only; never shown as *Latest* |
+
+Both channels contain the same set of assets. The version string is the build date plus the git commit (for example `20261224 (abc1234)`). A release counts as *newer* only when its build timestamp is later than that of the running firmware — the same tag shows *Up to date*.
+
+## What a release contains
+
+For a variant `<v>` and a release tag `<tag>`:
+
+| Asset | Use |
+|---|---|
+| `xzg-<v>-<tag>.bin` | Application image (goes to `app0`) |
+| `xzg-<v>-<tag>-fs.bin` | Web interface files (LittleFS image, goes to `littlefs`) |
+| `xzg-<v>-<tag>-boot.bin` | Bootloader |
+| `xzg-<v>-<tag>-ptable.bin` | Partition table |
+| `xzg-<v>-<tag>-full.bin` | Everything merged, written at offset 0x0 — **clean install**, erases settings and Zigbee data |
+| `xzg-loader-<chip>-<tag>.bin` | The [loader](update.md#loader-and-recovery) (one per chip, for every flash size) |
+| `xzg-certs-<tag>.bin` | TLS root certificates used for downloads |
+| `xzg-bridge-esp32-<tag>.bin` | [Migration bridge](migration.md) for the old firmware |
+| `manifest.json` | Release information for the built-in update (schema 2) |
+| `flash.json` | Offset of every file, for a USB flash that keeps the settings |
+
+Which of these you actually need is described in [Install](install.md) (web installer, USB flash) and [Update & recovery](update.md) (over-the-air update).
+
+## Partition layout
+
+The same three tables are used on ESP32 and ESP32-S3, one per flash size. The partition table is at 0x8000, the bootloader at 0x1000 (ESP32) or 0x0 (ESP32-S3).
+
+| Partition | Purpose | 4 MB | 8 MB | 16 MB |
+|---|---|---|---|---|
+| `nvs` | Settings, Zigbee network parameters, update state | 0x9000, 20 KB | same | same |
+| `otadata` | Which app starts | 0xE000, 8 KB | same | same |
+| `app0` | The only app slot | 0x10000, 2176 KB | 0x10000, 4224 KB | 0x10000, 9856 KB |
+| `loader` | Permanent small firmware that installs updates | 0x230000, 768 KB | 0x430000 | 0x9B0000 |
+| `persist` | Zigbee data (devices, groups) and OTA files for Zigbee devices; never touched by an update | 0x2F0000, 256 KB | 0x4F0000, 2 MB | 0xA70000, 4 MB |
+| `littlefs` | Web interface files only | 0x330000, 704 KB | 0x6F0000, 960 KB | 0xE70000, 1472 KB |
+| `coredump` | Crash dumps | 0x3E0000 | 0x7E0000 | 0xFE0000 |
+| `certs` | TLS root certificates | 0x3FC000, 16 KB | 0x7FC000 | 0xFFC000 |
+
+The device shows its installed table on **Tools -> Debug -> Partitions** ([Tools](tools.md#debug-tab)).
+
+![Debug page, Partitions card](assets/images/wiki/debug-partitions.png)
+
+## What is tested on hardware
+
+- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, including the update flow, the loader and the migration bridge (see [Update & recovery](update.md) and [Migration](migration.md)).
+- **Built and checked, but not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb` and both `-octal` variants.
+
+!!! warning "to verify"
+    No hardware test of `esp32-16mb` is confirmed. Ask in the community before you rely on this variant.
+
+!!! tip
+    Running an untested variant? Your reports help close the gaps — see [About](about.md) for where to report.

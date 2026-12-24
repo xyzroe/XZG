@@ -1,7 +1,7 @@
 {% extends "main.html" %}
 {% block tabs %}
   {{ super() }}
-  <style>.md-header{position:initial}.md-main__inner{margin:20}.md-content{display:none}@media screen and (min-width:60em){.md-sidebar--secondary{display:none}}@media screen and (min-width:76.25em){.md-sidebar--primary{display:none}}</style>
+  <style>.md-header{position:initial}.md-main__inner{margin-top:1.2rem}</style>
   <section class="mdx-container">
     <div class="md-grid md-typeset">
       <div class="mdx-hero">
@@ -10,13 +10,15 @@
         </div>
         <div class="mdx-hero__content">
           <h1>XZG Firmware</h1>
-          <a href="/features" title="Wiki" class="md-button md-button--primary">
-            Features
+          <p>Zigbee gateway firmware for ESP32 boards — serial bridge or local coordinator</p>
+          <a href="/install/" title="Web installer" class="md-button md-button--primary">
+            Install
+          </a>
+          <a href="/quick-start/" title="Quick start" class="md-button">
+            Quick start
           </a>
         </div>
       </div>
     </div>
   </section>
 {% endblock %}
-{% block content %}{% endblock %}
-

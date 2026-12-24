@@ -4,11 +4,21 @@ XZG can publish its status to an MQTT broker, accept commands over MQTT and anno
 
 Throughout this page `<topic>` is the **Base topic** setting (default `XZG`), `<deviceId>` is the device ID of the gateway and `<haPrefix>` is the Home Assistant **Discovery prefix** (default `homeassistant`).
 
+## Enabling in three steps
+
+**When to use it:** you want the gateway itself in Home Assistant (sensors, buttons, an update entity), in HOMEd, or its state and log lines in your own MQTT setup. Without a broker everything else — the serial bridge and the local Zigbee coordinator — works as well.
+
+1. Open the **MQTT** page and turn on **Enable** in the card *MQTT broker*.
+2. Enter the **Server** and **Port** of your broker, optionally **Username** and **Password**. Leave the other fields at their defaults.
+3. Press **Save**. The device restarts and connects; the status card at the top of the page then shows *Connected*.
+
+Home Assistant finds the gateway automatically when *Enable Auto Discovery* is on and the **Discovery prefix** matches the one of your Home Assistant MQTT integration.
+
 ## Settings
 
-Open the **MQTT** page of the web interface.
+All settings are on the **MQTT** page of the web interface.
 
-![MQTT page: MQTT broker, Home Assistant and HOMEd cards, status card on top](assets/images/wiki/mqtt-settings.png){ data-title="MQTT page: MQTT broker, Home Assistant and HOMEd cards, status card on top" }
+![MQTT page: MQTT broker, Home Assistant and HOMEd cards, status card on top](assets/images/wiki/mqtt-settings.png)
 
 ### Card "MQTT broker"
 
