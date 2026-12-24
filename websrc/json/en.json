@@ -932,7 +932,7 @@
             },
             "topic": {
                 "n": "Topic",
-                "ph": "",
+                "ph": "<base topic>/log",
                 "tt": "Empty = <base topic>/log"
             },
             "stat": "Status",
