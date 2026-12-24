@@ -17,8 +17,11 @@ description: Web Installer for XZG Firmware
 
 # XZG - Web Flasher
 
-!!! warning "Web installer not ready yet"
-    The **INSTALL** button below needs an ESP Web Tools manifest, which is not published yet. The release does contain a merged full image per board variant (`-full.bin`), so a USB flash works with esptool, see below.
+The **INSTALL** button below writes a release straight from the browser (Chrome or Edge on a desktop, Web Serial). New
+firmware releases need the **board variant** (chip + flash size, see the table below); the legacy Arduino releases have one
+ESP32 image. Every stable release can be installed. The web installer does a **clean install**: it erases the whole flash
+first, then writes bootloader, partition table, app, loader, web files and certificates (the same result as `-full.bin`), so
+settings and Zigbee data are lost. To keep them, flash over USB with `flash.json` (see below) or update over the air.
 
 ## What a release contains
 
@@ -77,25 +80,23 @@ Use OTA instead: see [Update](./quick-start.md#6-update). Moving from the old Ar
 
 ## Web installer (ESP Web Tools)
 
+<div id="xzgInstaller" class="web-install" markdown="0">
 <ol>
   <li>Plug in your gateway to a USB port.</li>
-  <li id="coms">Hit "Install" and select the correct COM port. <a onclick="showSerialHelp()">No device found?</a></li>
-  <li>Use Chrome or Edge on a desktop (Web Serial).</li>
+  <li>Pick the version and, for the new firmware, the variant of your board.</li>
+  <li>Hit "Install" and select the correct COM port. <a id="serialHelpLink" href="javascript:void(0)">No device found?</a></li>
 </ol>
-
-<div class="web-install">
+<div id="serialHelp" style="display:none">You might be missing the drivers for your board, for example
+  <a href="https://sparks.gogo.co.nz/ch340.html" target="_blank">CH340C</a>. Make sure your USB cable supports data transfer.</div>
+<p id="installNotice" style="display:none"><b>Only legacy releases are listed:</b> the release index could not be loaded.</p>
 <div class="pick-variant">
-  <select id="firmwareVersion" onchange="updateManifestUrl()">
-    
-  </select>
+  <label>Version <select id="firmwareVersion"><option>loading…</option></select></label>
+  <span id="variantWrap"><label>Variant <select id="firmwareVariant"></select></label></span>
 </div>
-
-<script type="module" src="https://unpkg.com/esp-web-tools@9/dist/web/install-button.js?module"></script>
-
-
+<p id="installInfo"></p>
 <esp-web-install-button manifest="" class="button-connect">
   <button slot="activate" class="md-button md-button--primary">INSTALL</button>
-  <span slot="unsupported">Use Chrome Desktop</span>
+  <span slot="unsupported">Use Chrome or Edge on a desktop</span>
   <span slot="not-allowed">Not allowed to use this on HTTP!</span>
 </esp-web-install-button>
 <br>
@@ -104,39 +105,8 @@ Use OTA instead: see [Update](./quick-start.md#6-update). Moving from the old Ar
 </div>
 </div>
 
+**Which variant?** ESP32 boards with 4 MB flash (most LAN gateways) use `esp32-4mb`; ESP32
+boards with 8 or 16 MB use `esp32-8mb` / `esp32-16mb`; ESP32-S3 boards use `esp32s3-<flash>mb`, with `-octal` for octal PSRAM
+modules (N16R8, N8R8). If unsure, the device web UI (Hardware page) or esptool `flash-id` shows the flash size.
+
 <br>Powered by <a href="https://esphome.github.io/esp-web-tools/" target="_blank">ESP Web Tools</a><br>
-
-<script>
-function loadFirmwareVersions() {
-    fetch('https://api.github.com/repos/xyzroe/XZG/releases')
-        .then(response => response.json())
-        .then(data => {
-            const select = document.getElementById('firmwareVersion');
-            select.innerHTML = '';
-            data.forEach(release => {
-                const option = document.createElement('option');
-                option.value = `https://raw.githubusercontent.com/xyzroe/XZG/releases/${release.tag_name}/manifest.json`;
-                option.textContent = release.tag_name;
-                select.appendChild(option);
-            });
-            updateManifestUrl();
-        })
-        .catch(error => console.error('Error fetching releases:', error));
-}
-
-function updateManifestUrl() {
-    var selectedManifest = document.getElementById('firmwareVersion').value;
-    var installButton = document.querySelector('esp-web-install-button');
-    installButton.setAttribute('manifest', selectedManifest);
-}
-
-function showSerialHelp() {
-    document.getElementById('coms').innerHTML = `Hit "Install" and select the correct COM port.<br><br>
-    You might be missing the drivers for your board.<br>
-    Here are drivers for one of the most popular chip:
-    <a href="https://sparks.gogo.co.nz/ch340.html" target="_blank">CH340C</a><br><br>
-    Make sure your USB cable supports data transfer.<br><br>
-    `;
-}
-loadFirmwareVersions();
-</script>

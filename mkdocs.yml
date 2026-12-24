@@ -161,6 +161,7 @@ extra_javascript:
     - assets/javascripts/google-translate.js
     - https://cdn.jsdelivr.net/npm/js-cookie@2/src/js.cookie.min.js
     - assets/javascripts/custom.js
+    - assets/javascripts/installer.js
 
 extra_css:
     - assets/stylesheets/custom.css
