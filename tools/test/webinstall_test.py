@@ -49,7 +49,7 @@ def make_dist(tmp, tag, fill):
         json.dump({"project_version": "ldr1"}, open(b + "/project_description.json", "w"))
         args += ["--loader", "%s=%s" % (c, b)]
     br = os.path.join(w, "bridge"); os.makedirs(br)
-    bb = bytearray(b"\x66" * 1000); bb[0], bb[23] = 0xE9, 1
+    bb = bytearray(b"\x66" * 1000); bb[0], bb[12], bb[13], bb[23] = 0xE9, 0, 0, 1  # plain ESP32 image: chip id 0 (WP1 legacy alias check)
     open(br + "/xzg_bridge.bin", "wb").write(bb)
     fsrev = os.path.join(w, "fsrev.txt"); open(fsrev, "w").write("abc1234\n")
     out = os.path.join(tmp, "dist-" + tag)
