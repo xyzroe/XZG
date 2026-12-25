@@ -42,7 +42,7 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     While a UART is in USB mode its TCP port is closed and serial console output is suppressed; collect logs over the network instead ([Logs & debugging](./logs.md)). Only one UART can be USB at a time, and not every board has the required USB-bridge hardware ([Supported hardware](./hardware.md#button)).
 
 ??? question "Why is my MQTT password rejected?"
-    The MQTT password is limited to **49 characters** (the username to 29, the server address to 59). A longer password is cut silently, so the broker keeps refusing it - keep it short enough. Note also that the device always connects with plain `mqtt://`; TLS is not available in this firmware. All settings: [MQTT & Home Assistant](./mqtt.md).
+    MQTT username and password can be up to **128 characters** each (from 20261225; older versions cut a password after 49 characters and a username after 29, so update first). Note also that the device always connects with plain `mqtt://`; TLS is not available in this firmware. All settings: [MQTT & Home Assistant](./mqtt.md).
 
 ??? question "Why does WireGuard accept only one Allowed IP?"
     The built-in WireGuard client is intentionally minimal: exactly **one server peer** and **one Allowed IP + subnet mask**, IPv4 only. Lists such as `10.0.0.0/8, 192.168.2.0/24` are not supported - importing a `.conf` file takes only the first IPv4 entry, the rest is ignored. For a full tunnel use Allowed IPs `0.0.0.0` with subnet `0.0.0.0` and `Make default` enabled; to cover several ranges, use one supernet that includes them all. Setup guide: [VPN](./VPN.md).

@@ -8,7 +8,7 @@ The **General** page (`/general`) holds the identity of the device and its behav
 
 | Setting | Description | Default |
 |---|---|---|
-| Device ID | The one name the device uses everywhere: mDNS hostname (`<device-id>.local`), DHCP hostname, the fallback access point name and the MQTT/Home Assistant identifiers. 3 to 50 characters, Latin letters and numbers, no spaces. If it is empty on first boot, `XZG-XXXX` is used (the last two bytes of the Ethernet MAC). Changing it restarts the device. | `XZG-XXXX` |
+| Device ID | The one name the device uses everywhere: mDNS hostname (`<device-id>.local`), DHCP hostname, the fallback access point name and the MQTT/Home Assistant identifiers. 3 to 49 characters, Latin letters and numbers, no spaces. If it is empty on first boot, `XZG-XXXX` is used (the last two bytes of the Ethernet MAC). Changing it restarts the device. | `XZG-XXXX` |
 | Time zone | See [Time](time.md). Changing it applies immediately without a restart. | Europe/Berlin |
 | XZG-MT bridge API | Serves the XZG-MT emulation endpoints on port 8765 (see [XZG-MT bridge](mt-bridge.md)). Default **on**; saving a change restarts the device. | on |
 

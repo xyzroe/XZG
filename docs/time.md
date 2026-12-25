@@ -12,7 +12,7 @@ The gateway has no battery-backed clock: after every boot the time is invalid un
 | Timezone | **General** page, Device card | Europe/Berlin |
 
 - **Get NTP server from DHCP (auto)** (default **on**): an NTP server offered in the DHCP lease is used first; servers 1 and 2 stay as fallbacks. Switch it off to use only your own servers.
-- Empty server fields fall back to the defaults. Max 50 characters per server.
+- Empty server fields fall back to the defaults. Max 49 characters per server.
 - Time is re-synchronised whenever Ethernet or Wi-Fi gets an IP.
 - A POSIX TZ string is accepted in the timezone field; an unknown zone name falls back to UTC.
 - Changing the time zone applies immediately without a restart.
