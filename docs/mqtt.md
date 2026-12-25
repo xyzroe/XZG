@@ -25,11 +25,11 @@ All settings are on the **MQTT** page of the web interface.
 | Setting | Description | Default |
 |---|---|---|
 | Enable | Activates MQTT. | off |
-| Server | Broker host name or IP. Max 59 characters. | empty |
+| Server | Broker host name or IP. Max 60 characters. | empty |
 | Port | Broker port, 1-65535. | 1883 |
-| Username | Optional. Max 29 characters. Sent only if not empty. | empty |
-| Password | Optional. Min 4, **max 49 characters**. Sent only if the username/password is not empty. | empty |
-| Base topic | Prefix of all topics. 5-50 characters (stored max 49); letters, digits, `_`, `-` and `/`, must start and end with a letter or digit. | `XZG` |
+| Username | Optional. Max 128 characters. Sent only if not empty. | empty |
+| Password | Optional. **Max 128 characters** (tokens work). Sent only if the username/password is not empty. | empty |
+| Base topic | Prefix of all topics. 5-50 characters; letters, digits, `_`, `-` and `/`, must start and end with a letter or digit. | `XZG` |
 | Publish interval | How often the state is published, in seconds (10-36000). | 60 |
 | Reconnect interval | Delay between reconnect attempts, in seconds (1-90; effective minimum is 5). | 15 |
 
@@ -38,14 +38,14 @@ All settings are on the **MQTT** page of the web interface.
 | Setting | Description | Default |
 |---|---|---|
 | Enable Auto Discovery | Publish Home Assistant MQTT discovery configs. | on |
-| Discovery prefix | Home Assistant discovery prefix. Max 23 characters. | `homeassistant` |
+| Discovery prefix | Home Assistant discovery prefix. Max 40 characters. | `homeassistant` |
 
 ### Card "HOMEd"
 
 | Setting | Description | Default |
 |---|---|---|
 | Enable Auto Custom | Announce the gateway to HOMEd (custom device). | off |
-| HOMEd topic prefix | HOMEd topic prefix. Max 23 characters. | `homed` |
+| HOMEd topic prefix | HOMEd topic prefix. Max 40 characters. | `homed` |
 
 !!! warning "Saving restarts the gateway"
     Saving the MQTT settings reboots the device.
@@ -197,7 +197,7 @@ While the radio firmware is being flashed, MQTT is suspended: nothing is publish
 ## Troubleshooting
 
 - **Shows Disconnected:** check Server and Port. The gateway always connects with plain `mqtt://` (no TLS option in the web interface), so point it at a non-TLS listener.
-- **Authentication fails:** the password is limited to 49 characters and must be at least 4 in the web form; username to 29 characters. Credentials are sent only if the field is not empty, so an anonymous broker must not require them.
+- **Authentication fails:** username and password are limited to 128 characters each. Credentials are sent only if the field is not empty, so an anonymous broker must not require them.
 - **Entities missing in Home Assistant:** make sure *Enable Auto Discovery* is on and the Discovery prefix matches Home Assistant's. The gateway re-announces when Home Assistant publishes `online` on `<haPrefix>/status` (its birth message), so restarting Home Assistant or its MQTT integration triggers it.
 - **Duplicate or stale entities after upgrade:** remove the old entities in Home Assistant.
 - **Base topic rejected:** use 5-50 characters from letters, digits, `_`, `-`, `/`, starting and ending with a letter or digit.

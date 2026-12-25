@@ -45,8 +45,8 @@ The **Ethernet** status card shows Status, Speed (10 or 100 Mbps), DHCP, IPv4, S
 |---|---|---|
 | Enable | Turn the Wi-Fi client on | off |
 | DHCP | Automatic addressing | on |
-| SSID | Network name, 2-50 characters | empty |
-| Password | 8-80 characters; empty means an open network | empty |
+| SSID | Network name, 2-32 characters | empty |
+| Password | 8-64 characters; empty means an open network | empty |
 | IPv4 / Subnet / Gateway / DNS 1 / DNS 2 | Static settings, used only with DHCP off | 0.0.0.0 / 255.255.255.0 / 0.0.0.0 / 1.1.1.1 / 8.8.8.8 |
 
 - The Wi-Fi client is active only if Wi-Fi is enabled **and** the SSID is not empty. Otherwise the Wi-Fi driver is not started, which saves about 36 KB of heap.
