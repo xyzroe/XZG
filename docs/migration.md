@@ -29,7 +29,7 @@ Because the bridge replaces the partition table and the bootloader itself, **no 
 
 The new layout is chosen for the real flash size of the chip. Hardware tests of the Arduino path: Olizig and UZG-01 with the old releases 20240914 and 20261115 (ESP32, 4 MB, Ethernet).
 
-Not tested: other old versions and boards, Wi-Fi-only boards, ESP32-Solo, secure boot / flash encryption (refused).
+Not tested: other old versions and boards, Wi-Fi-only boards, a real ESP32-SOLO-1 (one CPU core: the bridge takes the `esp32-4mb-solo` build, or refuses before it writes anything when the release has none), secure boot / flash encryption (refused).
 
 ## Prerequisites
 
@@ -105,7 +105,7 @@ USB recovery: flash the `-full.bin` of the release at 0x0 (erases the settings),
 
 ## Limits
 
-- ESP32 only (not Solo), no secure boot / flash encryption.
+- ESP32 only, no secure boot / flash encryption.
 - Only the combinations in the table above were tested on hardware.
 - The short power-loss window described above exists.
 - Needs working internet access from the device.

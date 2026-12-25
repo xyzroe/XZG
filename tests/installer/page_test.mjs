@@ -39,8 +39,8 @@ const tops = () => ev(`[...document.querySelectorAll('.xi-step')].map(s => Math.
 const overflow = () => ev(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
 // real detection results (detect_hw.mjs, 2026-12-24)
 const B80 = { chipName: "ESP32-S3", chip: "esp32s3", description: "ESP32-S3 (QFN56) (revision v0.2)", flashMB: 8, psramMB: 2, psramOctal: false, psramKnown: true, tableMB: 8, mac: "44:7b:30:cd:89:f4", ethMac: "44:7b:30:cd:89:f7", deviceId: "XZG-89F7", certain: true };
-const B82 = { chipName: "ESP32", chip: "esp32", description: "ESP32-D0WDR2-V3 (revision 3)", flashMB: 16, psramMB: 2, psramOctal: false, psramKnown: true, tableMB: 16, mac: "48:9d:31:aa:40:98", ethMac: "48:9d:31:aa:40:9b", deviceId: "XZG-409B", certain: true };
-const B87 = { chipName: "ESP32", chip: "esp32", description: "ESP32-D0WD-V3 (revision 3)", flashMB: 4, psramMB: 0, psramOctal: false, psramKnown: true, tableMB: 4, mac: "e0:5a:1b:65:4f:14", ethMac: "e0:5a:1b:65:4f:17", deviceId: "XZG-4F17", certain: true };
+const B82 = { chipName: "ESP32", chip: "esp32", description: "ESP32-D0WDR2-V3 (revision 3)", cores: 2, flashMB: 16, psramMB: 2, psramOctal: false, psramKnown: true, tableMB: 16, mac: "48:9d:31:aa:40:98", ethMac: "48:9d:31:aa:40:9b", deviceId: "XZG-409B", certain: true };
+const B87 = { chipName: "ESP32", chip: "esp32", description: "ESP32-D0WD-V3 (revision 3)", cores: 2, flashMB: 4, psramMB: 0, psramOctal: false, psramKnown: true, tableMB: 4, mac: "e0:5a:1b:65:4f:14", ethMac: "e0:5a:1b:65:4f:17", deviceId: "XZG-4F17", certain: true };
 const N16R8 = { chipName: "ESP32-S3", chip: "esp32s3", description: "ESP32-S3 (QFN56) (revision v0.2)", flashMB: 16, psramMB: 8, psramOctal: true, psramKnown: true, tableMB: 0, certain: true };
 
 await send("Page.enable"); await send("Runtime.enable");
@@ -49,7 +49,8 @@ await send("Page.navigate", { url });
 await until("window.xzgInstaller && document.querySelector('#firmwareVersion').options.length > 1");
 let s = await S(); const latest = s.ver;
 const t0 = await tops();
-check("release list loaded, latest selected, 8 variants", /^\d{8}/.test(latest) && s.variants.length === 8, s);
+check("release list loaded, latest selected, 8 or 9 variants", /^\d{8}/.test(latest) && s.variants.length >= 8, s);
+const hasSolo = s.variants.some(x => /-solo$/.test(x.value || x));
 check("no board: NO variant preselected, Install disabled", s.variant === "" && !s.install, s);
 await shot("01-start-light");
 await det(B80); await sleep(300); s = await S();
@@ -69,6 +70,11 @@ await det(B87); await sleep(200); s = await S();
 check(".87 (ESP32 4 MB) -> esp32-4mb", s.variant === "esp32-4mb" && s.install, s);
 await pickV("esp32-8mb"); s = await S();
 check(".87 + esp32-8mb refused", !s.install && /needs 8 MB/.test(s.note), s);
+await det({ ...B87, description: "ESP32-S0WD (revision 1)", cores: 1 }); await sleep(200); s = await S();
+check("one core -> " + (hasSolo ? "esp32-4mb-solo" : "nothing (release without a -solo build)"), hasSolo ? s.variant === "esp32-4mb-solo" && s.install : s.variant === "" && !s.install, s);
+await pickV("esp32-4mb"); s = await S();
+check("one core + esp32-4mb refused", !s.install && /one CPU core/.test(s.note), s);
+if (hasSolo) { await det(B87); await pickV("esp32-4mb-solo"); s = await S(); check(".87 (two cores) + esp32-4mb-solo refused", !s.install && /two cores/.test(s.note), s); }
 await det(B82); await sleep(200); s = await S();
 check(".82 (ESP32-D0WDR2-V3 16 MB) -> esp32-16mb", s.variant === "esp32-16mb" && s.install, s);
 await shot("04-detected-d0wdr2-light");

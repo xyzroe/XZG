@@ -91,7 +91,7 @@ ESP32 image. Every stable release can be installed. By default the web installer
 
 **Which variant?** ESP32 boards with 4 MB flash (most LAN gateways) use `esp32-4mb`; ESP32
 boards with 8 or 16 MB use `esp32-8mb` / `esp32-16mb`; ESP32-S3 boards use `esp32s3-<flash>mb`, with `-octal` for octal PSRAM
-modules (N16R8, N8R8). If unsure, the device web UI (Hardware page) or esptool `flash-id` shows the flash size. Details: [Builds & variants](builds.md).
+modules (N16R8, N8R8). ESP32 modules with one CPU core (ESP32-SOLO-1) need `esp32-4mb-solo`. If unsure, the device web UI (Hardware page) or esptool `flash-id` shows the flash size. Details: [Builds & variants](builds.md).
 
 Flashing runs in the browser with <a href="https://github.com/espressif/esptool-js" target="_blank" rel="noopener">esptool-js</a> (Web Serial); nothing is uploaded anywhere.
 
@@ -100,7 +100,7 @@ Flashing runs in the browser with <a href="https://github.com/espressif/esptool-
 The release assets (`xzg-<variant>-<tag>.bin`, `-fs.bin`, `-boot.bin`, `-ptable.bin`, `-full.bin`, the loader, certificates, the migration bridge, `manifest.json`, `flash.json`) and the partition layout are described in [Builds & variants](builds.md).
 
 !!! note "Not tested on hardware yet"
-    `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb` and both `-octal` variants are built and checked, but have not run on a real board with the current partition table ([Builds & variants](builds.md#what-is-tested-on-hardware)).
+    `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb`, `esp32-4mb-solo` and both `-octal` variants are built and checked, but have not run on a real board with the current partition table ([Builds & variants](builds.md#what-is-tested-on-hardware)).
 
 ## Flashing a device over USB
 
