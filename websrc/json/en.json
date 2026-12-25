@@ -16,7 +16,8 @@
         "mt": "MT",
         "bl": "BT proxy",
         "in": "Integrations",
-        "sy": "Settings"
+        "sy": "Settings",
+        "ir": "IR"
     },
     "p": {
         "zb": {
@@ -1012,7 +1013,9 @@
             "usel": "UART select",
             "confirm": "Several boards match this hardware. The first one is applied — check the list and confirm or choose another.",
             "manual": "The board was not recognised. Select it from the list or set the pins manually and save.",
-            "cand": "Matching boards: {{list}}"
+            "cand": "Matching boards: {{list}}",
+            "irtx": "IR transmitter",
+            "irrx": "IR receiver"
         },
         "bl": {
             "desc": "Settings",
@@ -1080,6 +1083,109 @@
                 "name": "Name",
                 "age": "Age",
                 "none": "No devices"
+            }
+        },
+        "ir": {
+            "st": {
+                "t": "Infrared",
+                "tx": "Transmitter",
+                "rx": "Receiver",
+                "state": "State",
+                "cnt": "Sent / received / errors",
+                "pr": "Presets",
+                "err": "Last error",
+                "last": "Last received code",
+                "none": "Nothing received yet"
+            },
+            "s": {
+                "idle": "Idle",
+                "learning": "Waiting for a code",
+                "learned": "Code learned",
+                "sending": "Sending",
+                "error": "Error"
+            },
+            "yes": "Ready",
+            "no": "No pin",
+            "listen": "Listening",
+            "rxoff": "Off, runs only while learning",
+            "nopin": "No IR pin is set. Presets can be edited here, sending and receiving need a pin.",
+            "hw": "Set the pins on the Hardware page",
+            "off": "This firmware has no infrared support.",
+            "copy": "Copy",
+            "again": "Send again",
+            "asp": "Save as preset",
+            "set": "Settings",
+            "duty": {
+                "n": "Carrier duty, %",
+                "tt": "Share of the carrier period with the LED on, 25-50 %"
+            },
+            "idle": {
+                "n": "End of a code, ms",
+                "tt": "Silence that ends a received code, 5-32 ms"
+            },
+            "join": {
+                "n": "Join pauses up to, ms",
+                "tt": "While learning, parts of a code with a pause up to this are stored as one code (air conditioners), 0-200 ms"
+            },
+            "mute": {
+                "n": "Receiver pause after sending, ms",
+                "tt": "The receiver is off while the gateway sends and this long after it, 0-1000 ms. 0: it stays on and hears the own transmitter"
+            },
+            "hz": {
+                "n": "Carrier of received codes, Hz",
+                "tt": "A receiver module cannot measure the carrier. This value is stored with received codes: 38000 fits most remotes, change it for a 36, 40 or 56 kHz remote"
+            },
+            "pub": {
+                "n": "Listen continuously",
+                "tt": "On: every received code is published over MQTT and Home Assistant gets a receiver entity. Off: the receiver is stopped and runs only while a code is learned"
+            },
+            "pr": {
+                "t": "Presets",
+                "name": "Name",
+                "n": "Timings",
+                "hz": "Carrier",
+                "none": "No presets yet",
+                "send": "Send",
+                "edit": "Edit",
+                "del": "Delete",
+                "new": "New",
+                "exp": "Export",
+                "imp": "Import",
+                "delq": "Delete the preset \"{{n}}\"?",
+                "impok": "Presets imported: {{n}}",
+                "impf": "Not imported: {{list}}",
+                "impb": "This is not a preset file"
+            },
+            "ed": {
+                "new": "New preset",
+                "edit": "Edit preset",
+                "hz": "Carrier, Hz (0 = none)",
+                "times": "Send, times",
+                "code": "Code: timings in µs (JSON)",
+                "cap": "Capture",
+                "capw": "Press the key on the remote now ({{s}} s)",
+                "capt": "No code received",
+                "sent": "Sent"
+            },
+            "err": {
+                "badJson": "The code is not valid JSON",
+                "badTimings": "The timings are not valid: 1-1024 whole numbers, starting positive, alternating signs, each up to 500000",
+                "badName": "The name must have 1-32 characters",
+                "nameUsed": "This name is already used",
+                "notFound": "Preset not found",
+                "noLast": "No code has been learned",
+                "busy": "Busy, try again",
+                "blocked": "Not possible during an update or in flash mode",
+                "noTx": "No IR transmitter pin is set",
+                "noRx": "No IR receiver pin is set",
+                "noSpace": "No space for more presets",
+                "noStorage": "The preset storage is not available",
+                "tooLong": "The code is too long",
+                "badValue": "A value is out of range",
+                "timeout": "No code received",
+                "noMem": "Not enough memory",
+                "unknownCmd": "Unknown command",
+                "sendFailed": "Sending failed"
             }
         }
     },
