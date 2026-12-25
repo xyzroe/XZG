@@ -8,12 +8,16 @@
 Per app variant V and tag T: xzg-V-T.bin (app, app0), xzg-V-T-fs.bin (LittleFS), xzg-V-T-full.bin (clean install, flash at 0x0:
 bootloader, table, app, loader, LittleFS, certs; nvs, otadata, persist, coredump stay 0xFF), xzg-V-T-boot.bin (bootloader),
 xzg-V-T-ptable.bin. Per chip: xzg-loader-C-T.bin; xzg-certs-T.bin (mkcerts.py); optional xzg-bridge-esp32-T.bin.
+Stable tags also get the bridge as XZG_T.ota.bin, 00_XZG_T.ota.bin and 01_XZG_T.ota.bin for the old firmware (legacy_sim.py).
 manifest.json (schema 2, read by the firmware, <= 8000 bytes) lists variants, loaders, certs, bridge. flash.json (for flashers) lists
 per variant the offset of every file for a flash that KEEPS settings: flashing full.bin at 0x0 erases nvs and persist, even though
 the file has no data there (esptool erases the whole range it writes).
 Publishing is done by .github/workflows/release.yml (gh release upload).
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import legacy_sim  # noqa: E402
 
 VER_OFF = 0x20 + 0x10  # image header 0x18 + segment header 0x8 -> esp_app_desc_t, version at +16
 MANIFEST_MAX = 8000    # firmware reads at most 8192 (fwupdate.c MANIFEST_MAX, fetch.c)
@@ -268,12 +272,20 @@ def main():
         check_legacy_image(os.path.join(a.out, bridges["esp32"]["file"]))
         shutil.copyfile(os.path.join(a.out, bridges["esp32"]["file"]), os.path.join(a.out, name))
         bridges["esp32"]["legacy"] = name
+        # 20240914 and older take the first or second asset of the newest release, whatever it is
+        for n in legacy_sim.offer_names(tag):
+            shutil.copyfile(os.path.join(a.out, bridges["esp32"]["file"]), os.path.join(a.out, n))
     if bridges:
         man["bridge"] = bridges
     # a XZG_<tag>.fs.bin asset would be written to LittleFS of every legacy device at boot (legacy main.cpp checkFileSys)
     bad = [f for f in os.listdir(a.out) if re.fullmatch(r"XZG_.*\.fs\.bin", f)]
     if bad:
         die("refusing legacy FS images in the release: " + ", ".join(bad))
+    names = set(os.listdir(a.out)) | {"manifest.json", "flash.json"}
+    if alias and legacy_sim.github_order(names)[:2] != legacy_sim.offer_names(tag):
+        die("the first two assets must be the bridge for old devices, not " + ", ".join(legacy_sim.github_order(names)[:2]))
+    if not alias and any(n.startswith(legacy_sim.OFFER_PREFIX) for n in names):
+        die("--out has bridge copies for old devices, but this is no stable release")
     txt = json.dumps(man, separators=(",", ":"))
     if len(txt) > MANIFEST_MAX:  # MANIFEST_MAX in fwupdate.c / fetch.c is 8192
         die("manifest.json is %d bytes, the limit is %d" % (len(txt), MANIFEST_MAX))

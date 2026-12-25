@@ -136,6 +136,20 @@ with tempfile.TemporaryDirectory() as tmp:
     assert m2["bridge"]["esp32"]["legacy"] == "XZG_20261223.ota.bin"
     assert hashlib.sha256(open(al, "rb").read()).hexdigest() == m2["bridge"]["esp32"]["sha256"]
     assert not [f for f in os.listdir(out2) if f.endswith(".fs.bin") and f.startswith("XZG_")]
+    # old devices up to 20240914: the first two assets, as GitHub lists them, are the bridge
+    sys.path.insert(0, os.path.join(root, "tools/release"))
+    import legacy_sim
+    first = legacy_sim.github_order(os.listdir(out2))[:2]
+    assert first == ["00_XZG_20261223.ota.bin", "01_XZG_20261223.ota.bin"], first
+    assert all(open(os.path.join(out2, f), "rb").read() == open(al, "rb").read() for f in first)
+    assert not [f for f in os.listdir(out) if f[0].isdigit()], "nightly got the bridge copies"
+    open(os.path.join(out2, "00_a.bin"), "wb").write(b"x")   # anything that sorts in between
+    r = subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty"] + args, capture_output=True, text=True)
+    assert r.returncode != 0 and "first two assets" in r.stderr, r.stderr[-300:]
+    os.remove(os.path.join(out2, "00_a.bin"))
+    assert subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty", "--legacy-alias", "off"] + args, capture_output=True).returncode != 0
+    for f in first:
+        os.remove(os.path.join(out2, f))
     assert subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty", "--legacy-alias", "off"] + args, capture_output=True).returncode == 0
     m3 = json.load(open(os.path.join(out2, "manifest.json")))
     assert "legacy" not in m3["bridge"]["esp32"]

@@ -256,7 +256,10 @@ jobs:
             tools/release/translators.sh || true
             echo "Flash and memory usage per variant: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > notes.md
-          if [ -f ".github/release-notes/$TAG.md" ] && grep -qx '<!-- prerelease -->' ".github/release-notes/$TAG.md"; then echo "PRERELEASE=true" >> "$GITHUB_ENV"; echo "prerelease=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -f ".github/release-notes/$TAG.md" ] && grep -qx '<!-- prerelease -->' ".github/release-notes/$TAG.md"; then echo "PRERELEASE=true" >> "$GITHUB_ENV"; echo "prerelease=true" >> "$GITHUB_OUTPUT"
+            # 20240914 and older take the newest release of the list, prerelease or not: no offer before the promotion (RELEASING.md)
+            rm -f dist/00_XZG_*.ota.bin dist/01_XZG_*.ota.bin
+          fi
           ls -l dist
           python3 -c 'import json;print(len(open("dist/manifest.json").read()), "bytes manifest")'
       - name: Size report and gate
@@ -296,12 +299,16 @@ jobs:
           [ "$(sha256sum < alias.bin | cut -c1-64)" = "$(sha256sum < "dist/xzg-bridge-esp32-$TAG.bin" | cut -c1-64)" ] \
             || { echo "::error::XZG_$TAG.ota.bin differs from the bridge"; exit 1; }
           if curl -sfIL -o /dev/null "$U/download/$TAG/XZG_$TAG.fs.bin"; then echo "::error::XZG_$TAG.fs.bin must not exist"; exit 1; fi
+          # 20240914 and older: first release of the list, second asset. Another release on top (nightly) hides the update from them
+          python3 tools/release/legacy_sim.py --api-list "https://api.github.com/repos/$R/releases" --device-version 20240914 | tee offer.txt || true
+          grep -q "/download/$TAG/01_XZG_$TAG.ota.bin" offer.txt || echo "::warning::$TAG is not offered to old devices up to 20240914: $(cat offer.txt)"
           echo "release $TAG ok: Latest, manifest, legacy alias = bridge, no legacy FS image" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish nightly
         # nightly: prerelease, no legacy alias (make_release.py refuses it), never touches releases:latest/xzg.json
         if: github.ref_type == 'branch' && github.ref_name == 'main' && (github.event_name == 'push' || inputs.publish == 'nightly')
         run: |
           git tag -f nightly "$GITHUB_SHA" && git push -f origin refs/tags/nightly
+          echo "::warning::while nightly is the newest release, old devices up to 20240914 do not see the stable one: delete it after use"
           V=$(python3 -c 'import json;print(json.load(open("dist/manifest.json"))["version"])')
           N="Automatic build of every merge into main. Not a stable release. Current: $V"
           if gh release view nightly >/dev/null 2>&1; then gh release edit nightly --prerelease --title "nightly $V" --notes "$N"
