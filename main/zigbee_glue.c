@@ -103,22 +103,6 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     // zbHaDisc/zbHomedDisc/zbHaPrefix/zbHomedPrefix of older configs are ignored: the MQTT page owns discovery
 }
 
-void saveZigbeeConfig(const ZigbeeConfigStruct *c)
-{
-    cJSON *j = cJSON_CreateObject();
-    serializeZigbeeConfigToJson(c, j);
-    saveJsonToNvs("zbCfg", j);
-    cJSON_Delete(j);
-}
-
-void loadZigbeeConfig(ZigbeeConfigStruct *c)
-{
-    cJSON *j = loadJsonFromNvs("zbCfg");
-    cJSON *e = j ? j : cJSON_CreateObject();
-    deserializeZigbeeConfigFromJson(c, e);
-    cJSON_Delete(e);
-}
-
 // RST pulse via the board's control lines (role sequence of that UART, zb_ctl.c); no pin = soft reset only
 static void glue_reset1(void) { zb_ctl_run(0, ZB_SEQ_RESET); }
 static void glue_reset2(void) { zb_ctl_run(1, ZB_SEQ_RESET); }

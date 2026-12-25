@@ -13,6 +13,7 @@ idf_component_register(
         api.c
         webserver.c 
         config.c
+        settings.c
         uarts.c 
         zb_ctl.c
         chip.c

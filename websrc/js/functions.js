@@ -2025,7 +2025,10 @@ function restoreBackup(input) {
   if (!f) return;
   f.text().then((txt) => {
     $.ajax({ type: "POST", url: "/restore", data: txt, contentType: "application/json", processData: false })
-      .done(() => modalConstructor("restartWait"))
+      .done((r) => {
+        if (r !== "restart") alert(r.replace(/^restart: /, "")); // a note to confirm: IP lists that would lock you out
+        modalConstructor("restartWait");
+      })
       .fail((x) => errToast(i18next.t("p.to.bkf") + ": " + (x.responseText || x.status)));
   });
 }

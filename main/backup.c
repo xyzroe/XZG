@@ -13,10 +13,8 @@
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
 extern SystemConfigStruct systemCfg;
-cJSON *loadJsonFromNvs(const char *key);
-void saveJsonToNvs(const char *key, const cJSON *json);
 
-// Every config lives in NVS as one JSON blob per key: the backup is simply all of them.
+// The backup is the NVS blob of every settings group (settings.c)
 static esp_err_t backup_get(httpd_req_t *req)
 {
     cJSON *root = cJSON_CreateObject(), *cfg = cJSON_AddObjectToObject(root, "cfg");
@@ -25,18 +23,15 @@ static esp_err_t backup_get(httpd_req_t *req)
     cJSON_AddStringToObject(root, deviceIdKey, systemCfg.deviceId);
     cJSON_AddStringToObject(root, "firmware", VERSION);
 
-    nvs_iterator_t it = NULL;
-    for (esp_err_t e = nvs_entry_find("nvs", "storage", NVS_TYPE_BLOB, &it); e == ESP_OK; e = nvs_entry_next(&it))
+    const char *key;
+    for (int i = 0; (key = settings_key(i)); i++)
     {
-        nvs_entry_info_t info;
-        nvs_entry_info(it, &info);
-        cJSON *item = loadJsonFromNvs(info.key);
-        if (item)
+        cJSON *item = loadJsonFromNvs(key);
+        if (item) // else never saved: defaults
         {
-            cJSON_AddItemToObject(cfg, info.key, item);
+            cJSON_AddItemToObject(cfg, key, item);
         }
     }
-    nvs_release_iterator(it);
 
     char *str = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
@@ -84,29 +79,32 @@ static esp_err_t restore_post(httpd_req_t *req)
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "not an XZG backup");
     }
 
-    // Only the known config keys are accepted (the file is user supplied). A key missing from the file was
+    // Only the settings groups are accepted (the file is user supplied). A group missing from the file was
     // at its defaults when the backup was made, so it is erased: the device ends up exactly as backed up.
-    const char *const known[] = {hwConfigKey, systemConfigKey, networkConfigKey, mqttConfigKey, vpnConfigKey, logConfigKey,
-                                 "bleCfg" /* bt_proxy_glue.c */};
     nvs_handle_t h;
     nvs_open("storage", NVS_READWRITE, &h);
-    for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
+    const char *key, *note = NULL;
+    for (int i = 0; (key = settings_key(i)); i++)
     {
-        const cJSON *item = cJSON_GetObjectItem(cfg, known[i]);
+        cJSON *item = cJSON_GetObjectItem(cfg, key);
         if (cJSON_IsObject(item))
         {
-            saveJsonToNvs(known[i], item);
+            const char *t = settings_restore_check(i, item, access_req_ip(req));
+            note = t ? t : note;
+            saveJsonToNvs(key, item);
         }
         else
         {
-            nvs_erase_key(h, known[i]);
+            nvs_erase_key(h, key);
         }
     }
     nvs_commit(h);
     nvs_close(h);
     cJSON_Delete(root);
-    ESP_LOGW(TAG, "restored, restart");
-    httpd_resp_sendstr(req, "restart");
+    ESP_LOGW(TAG, "restored, restart. %s", note ? note : "");
+    char ans[160];
+    snprintf(ans, sizeof(ans), "restart%s%s", note ? ": " : "", note ? note : "");
+    httpd_resp_sendstr(req, ans);
     schedule_restart();
     return ESP_OK;
 }
