@@ -12,6 +12,7 @@
 
 #include "board.h"
 #include "chip.h"
+#include "pins.h"
 #include "zb_autodetect.h"
 #include "eth.h"
 #include "utils/logic.h"
@@ -95,23 +96,18 @@ static void jstr(const cJSON *obj, const char *key, char *dst, size_t size)
     }
 }
 
-// key <-> struct field table shared by from_json / to_json (def used when !use_cur and key is absent)
+// key <-> struct field table shared by from_json / to_json, without the pins: those are in pins.c (def used when !use_cur and key is absent)
 typedef struct { const char *key; uint8_t off, size; int8_t def; } fld_t;
 #define FLD(T, f, k, d) {k, offsetof(T, f), sizeof(((T *)0)->f), d}
 static const fld_t uart_flds[] = {
-    FLD(UartConfig, txPin, "tx", 0), FLD(UartConfig, rxPin, "rx", 0), FLD(UartConfig, rstPin, "rst", 0),
-    FLD(UartConfig, bslPin, "bsl", 0), FLD(UartConfig, rtsPin, "rts", 0), FLD(UartConfig, ctsPin, "cts", 0),
     FLD(UartConfig, baudRate, "baud", 0), FLD(UartConfig, dataBits, "dataBits", 0), FLD(UartConfig, parity, "parity", 0),
     FLD(UartConfig, stopBits, "stopBits", 0), FLD(UartConfig, flowCtrl, "flowCtrl", 0), FLD(UartConfig, tcpPort, "tcpPort", 0),
     FLD(UartConfig, uartLink, "link", 0), FLD(UartConfig, uartRole, "role", 0), FLD(UartConfig, mode, "mode", 0),
     FLD(UartConfig, rstPlr, "rstPlr", 0), FLD(UartConfig, bslPlr, "bslPlr", 0),
 };
 static const fld_t misc_flds[] = {
-    FLD(MistConfig, btnPin, "btn", GPIO_NUM_NC), FLD(MistConfig, btnPlr, "btnPlr", 1),
-    FLD(MistConfig, uartSelPin, "uartSel", GPIO_NUM_NC), FLD(MistConfig, uartSelPlr, "uartSelPlr", 1),
-    FLD(MistConfig, ledModePin, "ledMode", GPIO_NUM_NC), FLD(MistConfig, ledModePlr, "ledModePlr", 1),
-    FLD(MistConfig, ledPwrPin, "ledPwr", GPIO_NUM_NC), FLD(MistConfig, ledPwrPlr, "ledPwrPlr", 1),
-    FLD(MistConfig, oneWirePin, "oneWire", GPIO_NUM_NC),
+    FLD(MistConfig, btnPlr, "btnPlr", 1), FLD(MistConfig, uartSelPlr, "uartSelPlr", 1),
+    FLD(MistConfig, ledModePlr, "ledModePlr", 1), FLD(MistConfig, ledPwrPlr, "ledPwrPlr", 1),
 };
 
 static int fld_get(const void *base, const fld_t *f)
@@ -150,7 +146,6 @@ static void flds_to_json(const void *base, cJSON *obj, const fld_t *t, int n)
 static void uart_defaults(UartConfig *u, uint16_t port)
 {
     memset(u, 0, sizeof(*u));
-    u->txPin = u->rxPin = u->rstPin = u->bslPin = u->rtsPin = u->ctsPin = GPIO_NUM_NC;
     u->baudRate = 12; // 9600 * 12 = 115200
     u->dataBits = 8;
     u->stopBits = 1;
@@ -165,15 +160,13 @@ void board_cfg_defaults(ThisConfigStruct *cfg)
     cfg->status = HW_UNKNOWN;
     cfg->eth.phyType = ETH_PHY_NONE;
     cfg->eth.addr = -1;
-    cfg->eth.pwrPin = cfg->eth.mdcPin = cfg->eth.mdiPin = GPIO_NUM_NC;
-    cfg->eth.sclkPin = cfg->eth.mosiPin = cfg->eth.misoPin = cfg->eth.csPin = cfg->eth.intPin = GPIO_NUM_NC;
     cfg->eth.spiHost = 2;
     cfg->eth.spiMhz = 20;
     uart_defaults(&cfg->uart1, 6638);
     uart_defaults(&cfg->uart2, 6639);
     cfg->uart2.uartLink = OFF;
-    cfg->mist.btnPin = cfg->mist.uartSelPin = cfg->mist.ledModePin = cfg->mist.ledPwrPin = cfg->mist.oneWirePin = GPIO_NUM_NC;
     cfg->mist.btnPlr = cfg->mist.uartSelPlr = cfg->mist.ledModePlr = cfg->mist.ledPwrPlr = 1;
+    pins_clear(cfg);
 }
 
 static void uart_from_json(UartConfig *u, const cJSON *obj)
@@ -200,6 +193,7 @@ void board_cfg_from_json(ThisConfigStruct *cfg, const cJSON *obj)
     jstr(obj, "css", cfg->css, sizeof(cfg->css));
     cfg->status = jint(obj, "status", cfg->status);
     cfg->tempOffset = jint(obj, "tempOffset", cfg->tempOffset);
+    pins_from_json(cfg, obj); // before the UARTs: they look at their pins
 
     const cJSON *eth = cJSON_GetObjectItem(obj, "eth");
     if (cJSON_IsObject(eth))
@@ -207,17 +201,9 @@ void board_cfg_from_json(ThisConfigStruct *cfg, const cJSON *obj)
         const cJSON *phy = cJSON_GetObjectItem(eth, "phy");
         cfg->eth.phyType = board_phy_from_name(cJSON_IsString(phy) ? phy->valuestring : NULL);
         cfg->eth.addr = jint(eth, "addr", -1);
-        cfg->eth.pwrPin = jint(eth, "pwr", GPIO_NUM_NC);
-        cfg->eth.mdcPin = jint(eth, "mdc", GPIO_NUM_NC);
-        cfg->eth.mdiPin = jint(eth, "mdio", GPIO_NUM_NC);
         const cJSON *clk = cJSON_GetObjectItem(eth, "clk");
         cfg->eth.clkMode = board_clk_from_name(cJSON_IsString(clk) ? clk->valuestring : NULL);
         cfg->eth.spiHost = jint(eth, "host", 2);
-        cfg->eth.sclkPin = jint(eth, "sclk", GPIO_NUM_NC);
-        cfg->eth.mosiPin = jint(eth, "mosi", GPIO_NUM_NC);
-        cfg->eth.misoPin = jint(eth, "miso", GPIO_NUM_NC);
-        cfg->eth.csPin = jint(eth, "cs", GPIO_NUM_NC);
-        cfg->eth.intPin = jint(eth, "int", GPIO_NUM_NC);
         cfg->eth.spiMhz = jint(eth, "mhz", 20);
     }
     else if (cJSON_GetObjectItem(obj, "name"))
@@ -257,21 +243,13 @@ void board_cfg_to_json(const ThisConfigStruct *cfg, cJSON *obj)
         cJSON *eth = cJSON_AddObjectToObject(obj, "eth");
         cJSON_AddStringToObject(eth, "phy", board_phy_name(cfg->eth.phyType));
         cJSON_AddNumberToObject(eth, "addr", cfg->eth.addr);
-        cJSON_AddNumberToObject(eth, "pwr", cfg->eth.pwrPin);
         if (cfg->eth.phyType == ETH_PHY_W5500)
         {
             cJSON_AddNumberToObject(eth, "host", cfg->eth.spiHost);
-            cJSON_AddNumberToObject(eth, "sclk", cfg->eth.sclkPin);
-            cJSON_AddNumberToObject(eth, "mosi", cfg->eth.mosiPin);
-            cJSON_AddNumberToObject(eth, "miso", cfg->eth.misoPin);
-            cJSON_AddNumberToObject(eth, "cs", cfg->eth.csPin);
-            cJSON_AddNumberToObject(eth, "int", cfg->eth.intPin);
             cJSON_AddNumberToObject(eth, "mhz", cfg->eth.spiMhz);
         }
         else
         {
-            cJSON_AddNumberToObject(eth, "mdc", cfg->eth.mdcPin);
-            cJSON_AddNumberToObject(eth, "mdio", cfg->eth.mdiPin);
             cJSON_AddStringToObject(eth, "clk", board_clk_name(cfg->eth.clkMode));
         }
     }
@@ -281,6 +259,7 @@ void board_cfg_to_json(const ThisConfigStruct *cfg, cJSON *obj)
 
     cJSON *misc = cJSON_AddObjectToObject(obj, "misc");
     flds_to_json(&cfg->mist, misc, misc_flds, sizeof(misc_flds) / sizeof(*misc_flds));
+    pins_to_json(cfg, obj);
 }
 
 cJSON *boards_load(void)
@@ -361,22 +340,6 @@ static bool button_ok(const MistConfig *m)
 
 #define MAX_ETH_VARIANTS 16
 
-// A pin of the profile that this chip needs for its PSRAM (chip_psram_pin()), -1 = none
-int board_psram_clash(const ThisConfigStruct *c)
-{
-    const int clk = c->eth.phyType == ETH_PHY_NONE || c->eth.phyType == ETH_PHY_W5500 ? -1
-                    : c->eth.clkMode == ETH_CLOCK_GPIO16_OUT ? 16 : c->eth.clkMode == ETH_CLOCK_GPIO17_OUT ? 17 : -1;
-    const EthConfig *e = &c->eth;
-    const MistConfig *m = &c->mist;
-    const int pins[] = {clk, e->pwrPin, e->mdcPin, e->mdiPin, m->btnPin, m->uartSelPin, m->ledModePin, m->ledPwrPin, m->oneWirePin,
-                        c->uart1.txPin, c->uart1.rxPin, c->uart1.rstPin, c->uart1.bslPin, c->uart1.rtsPin, c->uart1.ctsPin,
-                        c->uart2.txPin, c->uart2.rxPin, c->uart2.rstPin, c->uart2.bslPin, c->uart2.rtsPin, c->uart2.ctsPin};
-    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++)
-        if (chip_psram_pin(pins[i]))
-            return pins[i];
-    return -1;
-}
-
 // Optional "chip" key of a board entry (default "esp32") must equal the build target, so an S3 build never probes the
 // ESP32 table and the reverse. A board that uses a PSRAM pin of this chip is another board, and its probe would cut the PSRAM off.
 static bool board_chip_ok(const cJSON *b)
@@ -387,7 +350,7 @@ static bool board_chip_ok(const cJSON *b)
     ThisConfigStruct t;
     board_cfg_defaults(&t);
     board_cfg_from_json(&t, b);
-    return board_psram_clash(&t) < 0;
+    return !pins_fatal(&t);
 }
 
 // A PHY enabled by a probe would keep answering MDIO during the probes that follow and give a false match for another
@@ -764,61 +727,5 @@ const char *board_uart_modes_check(const ThisConfigStruct *cfg)
         if (u[i]->uartRole == UART_ROLE_RAW)
             return "Zigbee coordinator: set the radio role of that UART (Hardware page)";
     }
-    return NULL;
-}
-
-// UART pins vs Ethernet (RMII fixed pins on the internal EMAC, MDC/MDIO/PHY power, SPI PHY pins), the misc pins and
-// each other: a UART on the PHY power pin (GPIO12 on T-ETH-Lite) cuts the network off. NULL = ok, else the error text
-const char *board_pins_check(const ThisConfigStruct *c)
-{
-    static char err[72];
-    const int ps = board_psram_clash(c);
-    if (ps >= 0)
-    {
-        snprintf(err, sizeof(err), "GPIO %d is used by the PSRAM of this chip", ps);
-        return err;
-    }
-    struct { int pin; const char *name; } used[24];
-    int n = 0;
-#define USE(p, s) do { if ((p) >= 0) { used[n].pin = (p); used[n++].name = (s); } } while (0)
-    const EthConfig *e = &c->eth;
-    if (e->phyType == ETH_PHY_W5500)
-    {
-        USE(e->sclkPin, "Ethernet SCLK"); USE(e->mosiPin, "Ethernet MOSI"); USE(e->misoPin, "Ethernet MISO");
-        USE(e->csPin, "Ethernet CS"); USE(e->intPin, "Ethernet INT");
-    }
-    else if (e->phyType != ETH_PHY_NONE)
-    {
-        USE(e->mdcPin, "Ethernet MDC"); USE(e->mdiPin, "Ethernet MDIO");
-#if SOC_EMAC_SUPPORTED
-        static const int rmii[] = {19, 21, 22, 25, 26, 27}; // ESP32 EMAC: TXD0, TX_EN, TXD1, RXD0, RXD1, CRS_DV
-        for (int i = 0; i < 6; i++) USE(rmii[i], "Ethernet RMII");
-        static const int clk[] = {0, 0, 16, 17};
-        USE(clk[e->clkMode & 3], "Ethernet clock");
-#endif
-    }
-    if (e->phyType != ETH_PHY_NONE) USE(e->pwrPin, "Ethernet PHY power/reset");
-    const MistConfig *m = &c->mist;
-    USE(m->btnPin, "button"); USE(m->uartSelPin, "UART select"); USE(m->ledModePin, "mode LED");
-    USE(m->ledPwrPin, "power LED"); USE(m->oneWirePin, "1-Wire");
-    static const char *const pn[] = {"TX", "RX", "RST", "BSL", "RTS", "CTS"};
-    const UartConfig *u[2] = {&c->uart1, &c->uart2};
-    for (int i = 0; i < 2; i++)
-    {
-        const int pp[6] = {u[i]->txPin, u[i]->rxPin, u[i]->rstPin, u[i]->bslPin, u[i]->rtsPin, u[i]->ctsPin};
-        for (int k = 0; k < 6; k++)
-        {
-            if (pp[k] < 0) continue;
-            for (int j = 0; j < n; j++)
-                if (used[j].pin == pp[k])
-                {
-                    snprintf(err, sizeof(err), "UART%d %s: GPIO %d is used by %s", i + 1, pn[k], pp[k], used[j].name);
-                    return err;
-                }
-            used[n].pin = pp[k];
-            used[n++].name = i ? "UART2" : "UART1";
-        }
-    }
-#undef USE
     return NULL;
 }

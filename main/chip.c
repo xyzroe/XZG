@@ -124,6 +124,16 @@ static bool gpio_reserved(int n)
 #endif
 }
 
+const char *chip_pin_problem(int n, bool out, bool *fatal)
+{
+    *fatal = false;
+    if (n < 0 || n >= GPIO_NUM_MAX || !GPIO_IS_VALID_GPIO(n))
+        return "does not exist on this chip";
+    if ((*fatal = gpio_reserved(n)))
+        return chip_psram_pin(n) ? "is used by the PSRAM of this chip" : "is used by the flash of this chip";
+    return out && !GPIO_IS_VALID_OUTPUT_GPIO(n) ? "is input-only" : NULL;
+}
+
 cJSON *chip_info_json(void)
 {
     cJSON *o = cJSON_CreateObject();
