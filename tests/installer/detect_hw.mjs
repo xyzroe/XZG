@@ -15,7 +15,7 @@ try {
   process.exit(2);
 }
 const det = await D.detect(c.loader, { readTable: true });
-const keys = ["esp32-4mb", "esp32-8mb", "esp32-16mb", "esp32s3-4mb", "esp32s3-8mb", "esp32s3-16mb", "esp32s3-8mb-octal", "esp32s3-16mb-octal"];
+const keys = ["esp32-4mb", "esp32-8mb", "esp32-16mb", "esp32s3-4mb", "esp32s3-8mb", "esp32s3-16mb", "esp32s3-8mb-octal", "esp32s3-16mb-octal", "esp32-4mb-solo"];
 console.log(JSON.stringify({ ok: true, baud: c.baud, seconds: (Date.now() - t0) / 1000, ...det, flashId: "0x" + (det.flashId >>> 0).toString(16),
   pick: D.pickVariant(det, keys), legacyPick: D.pickVariant(det, ["esp32"]) }));
 await c.loader.after("hard_reset");

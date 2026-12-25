@@ -61,7 +61,8 @@
 
   /* Board facts from an esptool-js ESPLoader that already ran main() (ROM or stub). readTable = also read the installed
    * partition table (0x8000, 3 KB; needs the stub). Every step is optional: a failure leaves the field empty.
-   * certain = chip family, flash size and (S3) PSRAM type were all read, so a variant may be preselected. */
+   * cores = 1 for ESP32-SOLO-1 / S0WD (eFuse DISABLE_APP_CPU), 0 = could not be read.
+   * certain = chip family, flash size, (ESP32) number of cores and (S3) PSRAM type were all read, so a variant may be preselected. */
   async function detect(loader, opts) {
     opts = opts || {};
     var chip = loader.chip, r = { chipName: chip.CHIP_NAME, chip: chipKey(chip.CHIP_NAME) };
@@ -72,6 +73,13 @@
     r.psramMB = 0;
     r.psramOctal = false;
     r.psramKnown = r.chip === "esp32";  // ESP32: quad PSRAM only, never relevant for the variant
+    r.cores = r.chip === "esp32s3" ? 2 : 0;
+    if (r.chip === "esp32") {
+      try {
+        var w3 = (await loader.readReg(0x3ff5a000 + 12)) >>> 0;  // EFUSE_BLK0_RDATA3, bit 0 = the second core is disabled
+        if (w3 !== 0xffffffff) r.cores = w3 & 1 ? 1 : 2;
+      } catch (e) { /* unknown: no preselection */ }
+    }
     if (r.chip === "esp32" && /unknown/i.test(r.description || "")) {
       try {
         var p = esp32Pkg((await loader.readReg(0x3ff5a000 + 12)) >>> 0);  // EFUSE_BLK0_RDATA3
@@ -93,27 +101,27 @@
     }
     r.deviceId = deviceId(r.mac);
     r.ethMac = ethMac(r.mac);
-    r.certain = !!(r.chip && r.flashMB && r.psramKnown);
+    r.certain = !!(r.chip && r.flashMB && r.psramKnown && r.cores);
     return r;
   }
 
   var ORDER = function (k) {
-    var m = /^(esp32s?3?)-(\d+)mb(-octal)?$/.exec(k) || [k, k, 0, ""];
+    var m = /^(esp32s?3?)-(\d+)mb(-octal|-solo)?$/.exec(k) || [k, k, 0, ""];
     return [m[1] === "esp32" ? 0 : 1, +m[2], m[3] ? 1 : 0];
   };
   function sortVariants(keys) {
     return keys.slice().sort(function (a, b) { var x = ORDER(a), y = ORDER(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
   }
 
-  // "esp32s3-16mb-octal" -> {chip:"esp32s3", flashMB:16, octal:true}; legacy "esp32" -> {chip:"esp32", flashMB:0}
+  // "esp32s3-16mb-octal" -> {chip:"esp32s3", flashMB:16, octal:true}; "esp32-4mb-solo" -> solo:true (one CPU core); legacy "esp32" -> {chip:"esp32", flashMB:0}
   function parseVariant(k) {
-    var m = /^(esp32(?:s3)?)(?:-(\d+)mb)?(-octal)?$/.exec(String(k || ""));
-    return m ? { chip: m[1], flashMB: m[2] ? +m[2] : 0, octal: !!m[3] } : null;
+    var m = /^(esp32(?:s3)?)(?:-(\d+)mb)?(-octal|-solo)?$/.exec(String(k || ""));
+    return m ? { chip: m[1], flashMB: m[2] ? +m[2] : 0, octal: m[3] === "-octal", solo: m[3] === "-solo" } : null;
   }
 
   /* Variant for a CLEAN install: chip family + largest table that fits the flash chip (4/8/16 MB) + "-octal" for octal PSRAM
-   * on ESP32-S3. keys = variants of the chosen release (legacy: one image per chip family, "esp32").
-   * Returns {variant, ok, reason}. ok=false: no safe choice (unsupported chip, flash < 4 MB or unknown, PSRAM type unknown,
+   * on ESP32-S3, "-solo" for an ESP32 with one CPU core. keys = variants of the chosen release (legacy: one image per chip family, "esp32").
+   * Returns {variant, ok, reason}. ok=false: no safe choice (unsupported chip, flash < 4 MB or unknown, PSRAM type or number of cores unknown,
    * no build) -> nothing is preselected, the user must decide. */
   function pickVariant(det, keys) {
     keys = keys || [];
@@ -122,20 +130,23 @@
     if (!det.flashMB) return { variant: null, ok: false, reason: "the flash size could not be read" };
     if (det.flashMB < 4) return { variant: null, ok: false, reason: det.flashMB + " MB flash is too small (4 MB minimum)" };
     if (det.chip === "esp32s3" && !det.psramKnown) return { variant: null, ok: false, reason: "the PSRAM type (quad or octal) could not be read" };
+    if (det.chip === "esp32" && !det.cores) return { variant: null, ok: false, reason: "the number of CPU cores could not be read" };
+    var solo = det.chip === "esp32" && det.cores === 1;
     var sizes = [16, 8, 4].filter(function (s) { return det.flashMB >= s; });
     for (var i = 0; i < sizes.length; i++) {
-      var k = det.chip + "-" + sizes[i] + "mb" + (det.psramOctal ? "-octal" : "");
+      var k = det.chip + "-" + sizes[i] + "mb" + (det.psramOctal ? "-octal" : solo ? "-solo" : "");
       if (keys.indexOf(k) >= 0) {
         var why = det.flashMB + " MB flash" + (det.psramMB ? ", PSRAM " + det.psramMB + " MB " + (det.psramOctal ? "octal" : "quad") : "");
+        if (solo) why += ", one CPU core";
         if (det.flashMB > sizes[i]) why += " (largest build: " + sizes[i] + " MB)";
         return { variant: k, ok: true, reason: why };
       }
     }
-    return { variant: null, ok: false, reason: "this release has no build for " + det.chipName + (det.psramOctal ? " with octal PSRAM" : "") };
+    return { variant: null, ok: false, reason: "this release has no build for " + det.chipName + (det.psramOctal ? " with octal PSRAM" : solo ? " with one CPU core (ESP32-SOLO-1)" : "") };
   }
 
   /* Can image `variant` run on the detected board? {level: "ok" | "warn" | "block", msg}. block = it would not boot (other chip,
-   * partition table larger than the flash, octal build without octal PSRAM, quad build on octal PSRAM). Without detection: ok. */
+   * partition table larger than the flash, octal build without octal PSRAM, quad build on octal PSRAM, build for another number of CPU cores). Without detection: ok. */
   function checkVariant(det, variant) {
     var v = parseVariant(variant);
     if (!det || !v) return { level: "ok", msg: "" };
@@ -146,6 +157,12 @@
       if (v.octal && !det.psramOctal) return { level: "block", msg: variant + " needs octal PSRAM (N8R8/N16R8), this board has " + (det.psramMB ? "quad PSRAM" : "no PSRAM") + "." };
       if (!v.octal && det.psramOctal) return { level: "block", msg: "This board has octal PSRAM: use an -octal build (a quad build does not start)." };
     }
+    if (det.chip === "esp32" && v.flashMB) {
+      if (v.solo && det.cores !== 1) return { level: "block", msg: variant + (det.cores ? " is only for the single-core ESP32-SOLO-1, this board has two cores." : " is only for the single-core ESP32-SOLO-1, and the number of CPU cores could not be read.") };
+      if (!v.solo && det.cores === 1) return { level: "block", msg: "This board has one CPU core (ESP32-SOLO-1): use a -solo build (others do not start)." };
+      if (!v.solo && !det.cores) return { level: "warn", msg: "Number of CPU cores unknown: this build does not start on an ESP32-SOLO-1." };
+    }
+    if (det.chip === "esp32" && !v.flashMB && det.cores === 1) return { level: "warn", msg: "This board has one CPU core: old releases after 20240914 do not start on it." };
     if (v.flashMB && det.flashMB > v.flashMB) return { level: "warn", msg: variant + " uses only " + v.flashMB + " of " + det.flashMB + " MB flash." };
     if (v.flashMB && !det.flashMB) return { level: "warn", msg: "Flash size unknown: make sure the board has at least " + v.flashMB + " MB." };
     return { level: "ok", msg: "" };

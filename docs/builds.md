@@ -1,6 +1,6 @@
 # Builds & variants
 
-The XZG firmware is released in eight **variants** — combinations of chip and flash size — so every board gets a build that fits. This page explains which variant to install, what a release contains, how the flash is laid out, and what is tested on hardware.
+The XZG firmware is released in nine **variants** — combinations of chip and flash size — so every board gets a build that fits. This page explains which variant to install, what a release contains, how the flash is laid out, and what is tested on hardware.
 
 ## Variants
 
@@ -14,11 +14,14 @@ The XZG firmware is released in eight **variants** — combinations of chip and 
 | `esp32s3-16mb` | ESP32-S3 | 16 MB | :material-close: built, not tested |
 | `esp32s3-8mb-octal` | ESP32-S3, octal PSRAM | 8 MB | :material-close: built, not tested |
 | `esp32s3-16mb-octal` | ESP32-S3, octal PSRAM | 16 MB | :material-close: built, not tested |
+| `esp32-4mb-solo` | ESP32 with **one CPU core** (ESP32-SOLO-1, ESP32-S0WD) | 4 MB | :material-close: not tested on a single-core chip; releases after 20261225 |
 
 !!! note "The variant follows the partition table, not the chip"
     The name is built from the chip and the **installed partition table**: a 16 MB chip flashed with the 8 MB table is `*-8mb`. If unsure, the device web UI (Hardware page) or `esptool flash-id` shows the flash size.
 
 **Which variant?** ESP32 boards with 4 MB flash (most LAN gateways) use `esp32-4mb`; ESP32 boards with 8 or 16 MB use `esp32-8mb` / `esp32-16mb`; ESP32-S3 boards use `esp32s3-<flash>mb`, with `-octal` for modules with octal PSRAM (N16R8, N8R8).
+
+**One CPU core?** A few gateways (known: part of the first UZG-01 batch) have an ESP32-SOLO-1. They need `esp32-4mb-solo`; every other ESP32 build stops at the start on them. The web installer reads the number of cores from the chip, and the built-in update and the migration bridge choose by it as well. In the old firmware look at the **number of cores** on the start page, not at the chip name.
 
 ### Differences between the variants
 
@@ -76,7 +79,7 @@ The device shows its installed table on **Tools -> Debug -> Partitions** ([Tools
 ## What is tested on hardware
 
 - **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, and a clean install of `esp32-16mb` (SONOFF Dongle Max, ESP32-D0WDR2-V3), including the update flow, the loader and the migration bridge (see [Update & recovery](update.md) and [Migration](migration.md)).
-- **Built and checked, but not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb` and both `-octal` variants.
+- **Built and checked, but not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb` and both `-octal` variants. `esp32-4mb-solo` ran on a dual-core ESP32 only, not on a real ESP32-SOLO-1.
 
 !!! tip
     Running an untested variant? Your reports help close the gaps — see [About](about.md) for where to report.

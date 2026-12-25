@@ -101,7 +101,7 @@
   function showBoard(root, det) {
     var rows = { bChip: "—", bFlash: "—", bPsram: "—", bTable: "—", bId: "—" };
     if (det) {
-      rows.bChip = det.description || det.chipName || "?";
+      rows.bChip = (det.description || det.chipName || "?") + (det.cores === 1 ? ", one CPU core" : "");
       rows.bFlash = det.flashMB ? det.flashMB + " MB" : "unknown";
       rows.bPsram = !det.psramKnown && det.chip === "esp32s3" ? "unknown" : det.psramMB ? det.psramMB + " MB " + (det.psramOctal ? "octal" : "quad") : "none";
       rows.bTable = det.tableMB ? det.tableMB + " MB" : "none found";
