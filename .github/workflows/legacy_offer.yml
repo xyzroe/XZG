@@ -1,4 +1,4 @@
-# Go-live switch for LEGACY (Arduino) XZG devices: releases:latest/xzg.json -> <tag> (they then offer XZG_<tag>.ota.bin = the
+# Go-live switch for LEGACY (Arduino) XZG devices: releases:latest/xzg.json and 20240914/manifest.json -> <tag> (they then offer XZG_<tag>.ota.bin = the
 # migration bridge). Manual only. tools/release/legacy_offer.py verifies the published release first (Latest, manifest, alias sha256 ==
 # bridge, no XZG_<tag>.fs.bin) and replays the legacy update logic (tools/release/legacy_sim.py). dry_run=true (default) only
 # prints the diff. mode=restore writes the pre-switch content (legacy 20261115) back = rollback.
@@ -42,7 +42,7 @@ jobs:
         with:
           ref: releases
           path: rel
-      - name: Verify and write latest/xzg.json
+      - name: Verify and write latest/xzg.json, 20240914/manifest.json
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -62,7 +62,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           cd rel
-          git diff --quiet -- latest/xzg.json && { echo "latest/xzg.json unchanged"; exit 0; }
-          git -c user.name="$NAME" -c user.email="$EMAIL" commit -m "legacy: latest/xzg.json -> $([ "$MODE" = restore ] && echo "20261115 (restore)" || echo "$TAG")" -- latest/xzg.json
+          git diff --quiet -- latest/xzg.json 20240914/manifest.json && { echo "nothing to change"; exit 0; }
+          git -c user.name="$NAME" -c user.email="$EMAIL" commit -m "legacy: latest/xzg.json -> $([ "$MODE" = restore ] && echo "20261115 (restore)" || echo "$TAG")" -- latest/xzg.json 20240914/manifest.json
           git log -1 --format='%an <%ae> | %cn <%ce>'
           git push origin HEAD:releases

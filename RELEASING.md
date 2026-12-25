@@ -6,10 +6,10 @@ monthly budget: build and test locally (`tools/build_variant.sh`, `tools/test/*`
 ## Pieces
 | What | Where |
 |---|---|
-| Assets, manifest.json (schema 2), flash.json, legacy alias `XZG_<tag>.ota.bin` (= bridge) | `tools/release/make_release.py`, `release.yml` job `release` |
+| Assets, manifest.json (schema 2), flash.json, legacy alias `XZG_<tag>.ota.bin` (= bridge) and its copies `00_XZG_...`, `01_XZG_...` for 20240914 and older | `tools/release/make_release.py`, `release.yml` job `release` |
 | Publish as **Latest, non-prerelease** + post-publish check | `release.yml` steps *Publish release*, *Verify published release* |
 | Web installer: orphan branch `installer` = snapshot of ALL stable releases (multi-part manifests from flash.json, `index.json` incl. legacy), rebuilt as one commit per release, fails above `vars.INSTALLER_LIMIT_MB` (800) packed | `tools/release/webinstall.py`, `release.yml` job `webinstall` |
-| Legacy go-live: `releases:latest/xzg.json` -> tag (no `fs_sha`) / restore | `legacy_offer.yml`, `tools/release/legacy_offer.py`, `legacy_sim.py` |
+| Legacy go-live: `releases:latest/xzg.json` (no `fs_sha`) and `20240914/manifest.json` -> tag / restore. Old versions up to 20240914 need no switch, they see a stable release at once ([OTA_UPDATE.md](docs/OTA_UPDATE.md), "Legacy channel") | `legacy_offer.yml`, `tools/release/legacy_offer.py`, `legacy_sim.py` |
 | Announcement (Telegram, Discord), default = Latest, never nightly | `notify_release.yml`, `tools/release/notify_tag.sh` |
 
 Rules: tags are `YYYYMMDD[.n]` and newer than `20261115` for the legacy `compareVersions` (`20261115.1` is NOT newer than
@@ -52,7 +52,29 @@ No release may contain `XZG_*.fs.bin` (legacy devices write it to LittleFS at bo
 - A notes file containing the line `<!-- prerelease -->` makes `release.yml` publish the tag as a **prerelease, not Latest**: nobody is
   offered it (the bridge and the firmware OTA read `/releases/latest`), the web installer snapshot is skipped, and the verify step
   only checks that the assets download. Use it for a release that must be reviewed first.
-- Promote: `gh release edit <tag> --prerelease=false --latest`; then run workflow `installer` with that tag (rebuilds the `installer`
+- Promote: `gh release edit <tag> --prerelease=false --latest`; add the two bridge copies for old devices (section below, steps 1-3); then run workflow `installer` with that tag (rebuilds the `installer`
   branch) and `legacy_offer` (`mode=offer`, dry run first).
 - Re-issuing a tag that has no users yet (bugs found): `gh release delete <tag> --cleanup-tag -y`, make sure `releases:latest/xzg.json`
   is the pre-switch one (`legacy_offer mode=restore`), move on to a new tag push on the fixed commit.
+
+## Offering an existing release to 20240914 and older
+
+For a release that was published without `00_XZG_<tag>.ota.bin` / `01_XZG_<tag>.ota.bin` (20261225, or a promoted prerelease). Only adds files; no
+existing asset, `manifest.json` or `flash.json` changes, so updater, bridge and web installer are not affected. It is live at once.
+
+1. Take the published bridge and check it against the manifest (in an empty directory):
+   ```
+   T=20261225; R=xyzroe/XZG; U=https://github.com/$R/releases/download/$T
+   curl -sfLO $U/XZG_$T.ota.bin && curl -sfLO $U/manifest.json
+   [ "$(shasum -a 256 < XZG_$T.ota.bin | cut -c1-64)" = "$(python3 -c 'import json;print(json.load(open("manifest.json"))["bridge"]["esp32"]["sha256"])')" ] && echo same
+   ```
+2. Only if it says `same`: `cp XZG_$T.ota.bin 00_XZG_$T.ota.bin; cp XZG_$T.ota.bin 01_XZG_$T.ota.bin; gh release upload $T 00_XZG_$T.ota.bin 01_XZG_$T.ota.bin -R $R`
+   (no `--clobber`; with only one of the two there, nothing is offered).
+3. Check: `tools/release/legacy_sim.py --api-list https://api.github.com/repos/$R/releases --device-version 20240914` -> "update available $T, .../01_XZG_$T.ota.bin".
+4. For 20240926.x: workflow `legacy_offer`, `tag=$T`, `mode=offer`, `dry_run=true`: the diff may only add the `XZG-OTA` build to
+   `20240914/manifest.json`; then `dry_run=false`.
+5. Undo: `gh release delete-asset $T 00_XZG_$T.ota.bin -y -R $R`, the same for `01_`; `legacy_offer` `mode=restore` for the rest.
+
+Before step 2 decide about single-core boards (ESP32-SOLO-1): 20240914 and older are the versions that run on them. The bridge of 20261225 refuses
+such a chip and starts the old firmware again. With automatic installation on (off by default) the old firmware installs the bridge again
+at the next boot, about every 5 minutes, and the gateway is offline most of the time. A release with `esp32-4mb-solo` does not refuse.
