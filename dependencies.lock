@@ -232,6 +232,6 @@ direct_dependencies:
 - xyzroe/xzg_btproxy_esphome
 - xyzroe/xzg_ir_component
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: c892b01deff6c02a0e5f6cfc19960b2bd00d26b7c345a2b1e24f9d0fcbf53672
+manifest_hash: 02f4c802a19e5b3153bb76999ff145e271b3e0520ecf53ceb2b608766e8326ef
 target: esp32s3
 version: 3.0.0
