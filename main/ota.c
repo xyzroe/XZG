@@ -41,13 +41,18 @@ static esp_err_t fail(httpd_req_t *req, const char *msg)
     return ESP_FAIL;
 }
 
-static atomic_bool s_busy;
+static atomic_bool s_busy, s_writing;
 static volatile bool s_fs_off;
 static httpd_handle_t s_server;
 
 bool ota_trylock(void) { return !atomic_exchange(&s_busy, true); }
-void ota_unlock(void) { atomic_store(&s_busy, false); }
+void ota_unlock(void)
+{
+    atomic_store(&s_writing, false);
+    atomic_store(&s_busy, false);
+}
 bool ota_busy(void) { return atomic_load(&s_busy); }
+bool ota_writing(void) { return atomic_load(&s_writing); }
 bool ota_fs_offline(void) { return s_fs_off; }
 
 bool ota_fs_incomplete(void)
@@ -116,7 +121,12 @@ esp_err_t ota_writer_begin(ota_writer_t *w, img_type_t type, size_t size, bool i
     {
         w->part = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, NULL);
         // erased step by step in ota_writer_write(), so the TLS connection does not stall for the whole erase
-        return !w->part || w->part == esp_ota_get_running_partition() ? ESP_ERR_NOT_FOUND : size > w->part->size ? ESP_ERR_INVALID_SIZE : ESP_OK;
+        if (!w->part || w->part == esp_ota_get_running_partition())
+            return ESP_ERR_NOT_FOUND;
+        if (size > w->part->size)
+            return ESP_ERR_INVALID_SIZE;
+        atomic_store(&s_writing, true);
+        return ESP_OK;
     }
     if (type != IMG_FS)
     {
@@ -133,6 +143,7 @@ esp_err_t ota_writer_begin(ota_writer_t *w, img_type_t type, size_t size, bool i
         return err;
     }
     w->part = part;
+    atomic_store(&s_writing, true);
     set_fs_incomplete(true);
     return esp_partition_erase_range(part, 0, part->size);
 }
@@ -160,6 +171,7 @@ esp_err_t ota_writer_finish(ota_writer_t *w)
     {
         set_fs_incomplete(false);
     }
+    atomic_store(&s_writing, false);
     return ESP_OK;
 }
 
@@ -172,6 +184,7 @@ void ota_writer_abort(ota_writer_t *w)
         s_fs_off = mount_storage("/fs_data") != ESP_OK;
         w->part = NULL;
     }
+    atomic_store(&s_writing, false);
 }
 
 static esp_err_t update_inner(httpd_req_t *req)

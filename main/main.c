@@ -159,6 +159,10 @@ void app_main(void)
     wifi_schedule_ap_fallback();
 
     heapdiag_step("wifi");
+#if CONFIG_XZG_IR
+    ir_glue_start(); // pins of the hardware profile, presets in /persist/ir; before its web API can be called
+    heapdiag_step("ir");
+#endif
     webserver_start();
     heapdiag_step("httpd");
     ldr_handoff_init(); // loader result (if any) -> log + /api/loader/status
@@ -177,10 +181,6 @@ void app_main(void)
         mtbridge_start(); // XZG-MT bridge emulation API on :8765
     }
     heapdiag_step("mtbridge");
-#if CONFIG_XZG_IR
-    ir_glue_start(); // pins of the hardware profile, presets in /persist/ir
-    heapdiag_step("ir");
-#endif
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
     heapdiag_step("mqtt");
 #if CONFIG_XZG_ZIGBEE

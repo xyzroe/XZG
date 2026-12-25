@@ -148,7 +148,7 @@ void fwu_status(fwu_status_t *out)
     unlock();
 }
 
-bool fwu_busy(void) { return s_job != JOB_NONE; }
+static bool fwu_busy(void) { return s_job != JOB_NONE; } // any job, also a mere check
 
 static const esp_partition_t *app_part(void) { return esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, XZG_PART_APP); }
 static const esp_partition_t *ldr_part(void) { return esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, XZG_PART_LOADER); }
@@ -746,7 +746,7 @@ static void job_fs(fwum_t *m)
         set_state(FWU_ERROR, "filesystem update failed 3 times");
         return;
     }
-    if (radio_busy() || !ota_trylock())
+    if (radio_busy() || ota_busy())
     {
         s_next_fs = up_s() + 60;
         return;
@@ -754,6 +754,13 @@ static void job_fs(fwum_t *m)
     set_state(FWU_DOWNLOADING_FS, "");
     notify();
     res_t r = own_manifest(m, false, err, sizeof(err));
+    const bool locked = r == RES_OK; // only with something to install: looking for it must not refuse uploads
+    if (locked && (radio_busy() || !ota_trylock()))
+    {
+        set_state(FWU_IDLE, "");
+        s_next_fs = up_s() + 60;
+        return;
+    }
     // Pass 1 checks the file before the old filesystem is erased; pointless when that is already gone
     if (r == RES_OK && !ota_fs_incomplete())
     {
@@ -777,7 +784,8 @@ static void job_fs(fwum_t *m)
     {
         fs_tries_set(tries + 1);
     }
-    ota_unlock();
+    if (locked)
+        ota_unlock();
     s_fs_fails++;
     s_next_fs = counted && tries + 1 >= FS_MAX_TRIES ? INT64_MAX : up_s() + fwul_backoff_s(s_fs_fails);
     snprintf(msg, sizeof(msg), "FS: %.74s", err);
@@ -851,7 +859,7 @@ static res_t certs_update(const fwum_t *m, char *err, size_t errSize)
 static void job_parts(fwum_t *m)
 {
     char err[80] = "", msg[80];
-    if (radio_busy() || !ota_trylock())
+    if (radio_busy() || ota_busy())
     {
         s_next_parts = up_s() + 60;
         return;
@@ -860,13 +868,18 @@ static void job_parts(fwum_t *m)
     bool found = r == RES_OK;
     if (found)
     {
+        if (radio_busy() || !ota_trylock()) // not before: looking for the release must not refuse uploads
+        {
+            s_next_parts = up_s() + 60;
+            return;
+        }
         set_state(FWU_DOWNLOADING_LOADER, "");
         notify();
         r = m->certs.size ? certs_update(m, err, sizeof(err)) : RES_OK;
         res_t r2 = m->loader.size ? loader_update(m, parts_tries(), err, sizeof(err)) : RES_OK;
         r = r2 != RES_OK ? r2 : r;
+        ota_unlock();
     }
-    ota_unlock();
     if (r == RES_OK)
     {
         parts_tries_set(PARTS_DONE);
