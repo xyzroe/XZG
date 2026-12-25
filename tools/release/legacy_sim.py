@@ -7,10 +7,15 @@ Ported from xyzroe/XZG origin/main (2026-12, version 20261115):
   update_available   <- src/etc.cpp  checkUpdateAvail()    (compareVersions(latest, VERSION) > 0)
   check_file_sys     <- src/main.cpp checkFileSys()        (fs_sha vs /x/commit -> automatic FS download at boot)
   get_esp_update     <- src/web.cpp  getEspUpdate()        (Update.begin only on HTTP 200, follows redirects)
+Older generations look elsewhere (checked in the sources of every tag; run on hardware: docs/OTA_UPDATE.md, "Legacy channel"):
+  20240421-20240914  : GitHub API /releases, FIRST release, SECOND asset -> latest_from_api(). 20240415/20240420: only their web page, FIRST asset
+  20240926-20240926.2: releases:20240914/manifest.json, first part of the first build -> latest_from_esp_manifest()
+  20240927-20261115  : releases:latest/xzg.json -> fetch_latest()
 LEGACY_SRC_SHA keeps the sha256 of those function bodies; tools/test/legacy_offer_test.py fails if the legacy source changes.
 
   legacy_sim.py --manifest-url http://127.0.0.1:8000/latest/xzg.json --download-base http://127.0.0.1:8000/download/ \\
       --device-version 20261115 [--commit f8fa7af | --no-commit-file]
+  legacy_sim.py --api-list https://api.github.com/repos/xyzroe/XZG/releases --device-version 20240914
 Exit 0 = the device would do nothing harmful; exit 3 = the device would write LittleFS (legacy FS image found).
 """
 import argparse, json, re, sys, urllib.error, urllib.request
@@ -58,6 +63,68 @@ def compare_versions(v1, v2):
     if not s2:
         return 1
     return (s1 > s2) - (s1 < s2)  # String::compareTo (strcmp sign)
+
+
+# "XZG_<tag>.ota.bin" twice in front of every other asset: GitHub lists assets by name, not in upload order
+OFFER_PREFIX = ("00_", "01_")
+JSON_POOL = 8192   # DynamicJsonDocument of fetchLatestEspFw() / fetchGitHubReleaseInfo()
+
+
+def offer_names(tag):
+    return ["%sXZG_%s.ota.bin" % (p, tag) for p in OFFER_PREFIX]
+
+
+def github_order(names):
+    """order of "assets" in the GitHub API: by name, letter case ignored (checked on 213 releases of 6 repositories, 2026-12-25)"""
+    return sorted(names, key=str.lower)
+
+
+def version_of(url, dev):
+    """extractVersionFromURL(): until 20240603.1 the tag in the path, later the FILE NAME between the last "_" and ".ota.bin" / ".bin" """
+    if compare_versions(dev, "20240607") < 0:
+        a = url.find("/download/") + 10
+        return url[a:url.find("/", a)]
+    a, b = url.rfind("_") + 1, url.find(".ota.bin")
+    b = b if b != -1 else url.find(".bin")
+    return substring(url, a, b) if b != -1 else ""
+
+
+def json_pool(rel):
+    """bytes ArduinoJson 6 needs on the ESP32 for a release up to and including its second asset: 16 per value, every
+    different string once. More than JSON_POOL and browser_download_url (the last key of an asset) would be missing."""
+    strings = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            strings.update(v)
+            return sum(16 + walk(x) for x in v.values())
+        if isinstance(v, list):
+            return sum(16 + walk(x) for x in v)
+        if isinstance(v, str):
+            strings.add(v)
+        return 0
+    head = {}
+    for k, v in rel.items():
+        head[k] = v[:2] if k == "assets" else v
+        if k == "assets":
+            break
+    return 16 + walk(head) + sum(len(s.encode()) + 1 for s in strings)
+
+
+def latest_from_api(body, dev):
+    """20240421-20240914: (url, version) out of api.github.com/repos/xyzroe/XZG/releases"""
+    rels = json.loads(body)
+    if not rels or len(rels[0]["assets"]) < 2 or json_pool(rels[0]) > JSON_POOL:
+        return "", ""
+    url = rels[0]["assets"][1]["browser_download_url"]
+    return url, version_of(url, dev)
+
+
+def latest_from_esp_manifest(body):
+    """20240926, .1, .2: (url, version) out of releases:20240914/manifest.json"""
+    b = json.loads(body).get("builds") or []
+    url = b[0]["parts"][0]["path"].replace(".full.", ".ota.") if b and b[0].get("parts") else ""
+    return url, version_of(url, "20240926")
 
 
 def http_get(url, method="GET"):
@@ -125,11 +192,20 @@ def main():
     ap.add_argument("--manifest-url", default=FW_UPDATE_RELEASE_MANIFEST_URL)
     ap.add_argument("--download-base", default=FW_UPDATE_URL_BASE)
     ap.add_argument("--device-version", required=True, help="legacy VERSION of the device, e.g. 20261115")
-    g = ap.add_mutually_exclusive_group(required=True)
+    ap.add_argument("--api-list", metavar="URL", help="release list for a device of 20240421-20240914 instead of xzg.json; exit 4 = nothing offered")
+    g = ap.add_mutually_exclusive_group()
     g.add_argument("--commit", help="content of /x/commit on the device (first 7 chars count)")
     g.add_argument("--no-commit-file", action="store_true")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    if a.api_list:
+        code, body = http_get(a.api_list)
+        url, ver = latest_from_api(body, a.device_version) if code == 200 else ("", "")
+        ok = update_available(ver, a.device_version)
+        print("%s: %s" % (a.device_version, "update available %s, %s" % (ver, url) if ok else "no update (HTTP %s, %r)" % (code, url)))
+        sys.exit(0 if ok else 4)
+    if not a.commit and not a.no_commit_file:
+        ap.error("--commit or --no-commit-file is needed")
     r = simulate(a.manifest_url, a.download_base, a.device_version, None if a.no_commit_file else a.commit)
     if a.json:
         print(json.dumps(r))
