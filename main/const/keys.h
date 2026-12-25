@@ -2,7 +2,6 @@
 #ifndef XZG_KEYS_H
 #define XZG_KEYS_H
 
-extern const char *networkConfigKey;
 extern const char *wifiEnblKey;
 extern const char *wifiSsidKey;
 extern const char *wifiPassKey;
@@ -27,7 +26,6 @@ extern const char *ethGateKey;
 extern const char *ethDns1Key;
 extern const char *ethDns2Key;
 extern const char *ethIPv6Key;
-extern const char *vpnConfigKey;
 extern const char *wgEnableKey;
 extern const char *wgLocalIPKey;
 extern const char *wgLocalSubnetKey;
@@ -42,7 +40,6 @@ extern const char *wgAllowedMaskKey;
 extern const char *wgMakeDefaultKey;
 extern const char *wgPreSharedKeyKey;
 extern const char *wgKeepaliveKey;
-extern const char *mqttConfigKey;
 extern const char *mqttSuffixKey;
 extern const char *enableKey;
 extern const char *serverKey;
@@ -57,7 +54,6 @@ extern const char *haPrefixKey;
 extern const char *homedPrefixKey;
 extern const char *homedKey;
 extern const char *reconnectKey;
-extern const char *systemConfigKey;
 extern const char *keepWebKey;
 extern const char *disableWebKey;
 extern const char *webAuthKey;
@@ -118,7 +114,6 @@ extern const char *tagZB_FW_err;
 extern const char *tagZB_FW_prgs;
 extern const char *tagZB_NV_prgs;
 extern const char *tagESP_FW_prgs;
-extern const char *hwConfigKey;
 extern const char *boardKey;
 extern const char *addrKey;
 extern const char *pwrPinKey;
@@ -153,7 +148,6 @@ extern const char *RoleKey;
 extern const char *contTypeText;
 
 
-extern const char *logConfigKey;
 extern const char *logStdoutKey;
 extern const char *logLevelKey;
 extern const char *logUdpEnKey;

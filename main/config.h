@@ -4,6 +4,7 @@
 #include "utils/common.h"
 #include "utils/json.h"
 #include "utils/logic.h"
+#include "settings.h"
 
 #define MAX_DEV_ID_LONG 50
 
@@ -411,6 +412,7 @@ typedef struct
   char deviceId[MAX_DEV_ID_LONG];
 } SystemConfigStruct;
 
+// load/save of all groups: generated from the table in settings.c
 // Function prototypes for NetworkConfigStruct
 void saveNetworkConfig(const NetworkConfigStruct *config);
 void loadNetworkConfig(NetworkConfigStruct *config);
@@ -452,8 +454,6 @@ void getNvsStats(int *total, int *used);
 void printNVSFreeSpace();
 
 void saveHwConfig(const ThisConfigStruct *config);
-void saveJsonToNvs(const char *key, const cJSON *json);
-cJSON *loadJsonFromNvs(const char *key);
 void loadHwConfig(ThisConfigStruct *config);
 
 

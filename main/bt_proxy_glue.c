@@ -54,22 +54,6 @@ void deserializeBtProxyConfigFromJson(BtProxyConfigStruct *c, const cJSON *o)
     strlcpy(c->bleDeny, getStringFromJson(o, "bleDeny", ""), sizeof c->bleDeny);
 }
 
-void saveBtProxyConfig(const BtProxyConfigStruct *c)
-{
-    cJSON *j = cJSON_CreateObject();
-    serializeBtProxyConfigToJson(c, j);
-    saveJsonToNvs("bleCfg", j);
-    cJSON_Delete(j);
-}
-
-void loadBtProxyConfig(BtProxyConfigStruct *c)
-{
-    cJSON *j = loadJsonFromNvs("bleCfg");
-    if (!j) j = cJSON_CreateObject();
-    deserializeBtProxyConfigFromJson(c, j);
-    cJSON_Delete(j);
-}
-
 extern SystemConfigStruct systemCfg;
 
 static void log_heap(const char *tag)

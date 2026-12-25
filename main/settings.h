@@ -1,0 +1,21 @@
+#ifndef SETTINGS_H
+#define SETTINGS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "cJSON.h"
+
+// All settings groups of the device, one table (settings.c). A group is a config struct kept in NVS as one JSON blob.
+// The table makes load<Name>Config() / save<Name>Config() and is what GET /backup exports and POST /restore writes:
+// a new group = one row there, nothing in backup.c.
+
+void settings_load_all(void);       // boot: every group from NVS, defaults where nothing is stored
+const char *settings_key(int i);    // NVS key of group i = 0.., NULL = end
+// Before a restored blob of group i is written: may defuse it. NULL = as it is, else a note for the user
+const char *settings_restore_check(int i, cJSON *blob, uint32_t reqIp);
+
+// The NVS blobs. Settings go through the table; direct use is only for state that is no setting (hw-cand)
+void saveJsonToNvs(const char *key, const cJSON *json);
+cJSON *loadJsonFromNvs(const char *key);
+
+#endif

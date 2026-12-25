@@ -20,9 +20,6 @@
 static const char *TAG = "board";
 static const char *candKey = "hw-cand";
 
-void saveJsonToNvs(const char *key, const cJSON *json);
-cJSON *loadJsonFromNvs(const char *key);
-
 static const char *phyNames[] = {"LAN8720", "TLK110", "DP83848", "IP101", "RTL8201", "KSZ80XX", "GENERIC", "W5500"};
 static const char *clkNames[] = {"0_IN", "0_OUT", "16_OUT", "17_OUT"};
 
