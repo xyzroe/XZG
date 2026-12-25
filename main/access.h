@@ -34,6 +34,9 @@ extern AccessConfigStruct accessCfg;
 void loadAccessConfig(AccessConfigStruct *c);
 void saveAccessConfig(const AccessConfigStruct *c);
 void serializeAccessConfigToJson(const AccessConfigStruct *c, cJSON *obj); // never includes the password
+void access_from_json(AccessConfigStruct *c, const cJSON *obj);            // NVS blob "accessCfg", with the password hash
+void access_to_json(const AccessConfigStruct *c, cJSON *obj);
+const char *access_restore_check(cJSON *obj, uint32_t reqIp);              // see settings_restore_check()
 void access_apply(void);                                                   // after accessCfg changed: re-parse lists, drop sessions
 
 // Applies General-page form fields (strings). `reqIp` = address of the browser that saves; returns NULL on success or an

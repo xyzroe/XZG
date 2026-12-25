@@ -50,7 +50,7 @@ void serializeAccessConfigToJson(const AccessConfigStruct *c, cJSON *obj)
     cJSON_AddBoolToObject(obj, "accSvcBle", c->svc & ACC_SVC_BLE);
 }
 
-static void from_json(AccessConfigStruct *c, const cJSON *o)
+void access_from_json(AccessConfigStruct *c, const cJSON *o)
 {
     defaults(c);
     const cJSON *i;
@@ -68,9 +68,8 @@ static void from_json(AccessConfigStruct *c, const cJSON *o)
         c->svc = (uint8_t)i->valueint & ACC_SVC_ALL;
 }
 
-void saveAccessConfig(const AccessConfigStruct *c)
+void access_to_json(const AccessConfigStruct *c, cJSON *o)
 {
-    cJSON *o = cJSON_CreateObject();
     cJSON_AddBoolToObject(o, "authEn", c->authEn);
     cJSON_AddStringToObject(o, "user", c->user);
     cJSON_AddStringToObject(o, "pass", c->pass);
@@ -78,18 +77,6 @@ void saveAccessConfig(const AccessConfigStruct *c)
     cJSON_AddStringToObject(o, "allow", c->allow);
     cJSON_AddStringToObject(o, "deny", c->deny);
     cJSON_AddNumberToObject(o, "svc", c->svc);
-    saveJsonToNvs("accessCfg", o);
-    cJSON_Delete(o);
-}
-
-void loadAccessConfig(AccessConfigStruct *c)
-{
-    cJSON *o = loadJsonFromNvs("accessCfg");
-    if (!o)
-        o = cJSON_CreateObject();
-    from_json(c, o);
-    cJSON_Delete(o);
-    access_apply();
 }
 
 /* ---------- IP lists ---------- */
@@ -335,6 +322,33 @@ const char *access_update_from_form(const cJSON *form, uint32_t reqIp)
     saveAccessConfig(&accessCfg);
     access_apply();
     return NULL;
+}
+
+// A backup may come from another network: its IP lists must not lock out the browser that restores it. The lists are
+// kept, only their switch goes off. (A login without a password is ignored by authed(), a bad list by access_apply().)
+const char *access_restore_check(cJSON *o, uint32_t reqIp)
+{
+    AccessConfigStruct *n = malloc(sizeof(*n));
+    rule_t al[MAX_RULES], de[MAX_RULES];
+    bool ok = true;
+    if (n)
+    {
+        access_from_json(n, o);
+        int nal = parse_list(n->allow, al, NULL, 0), nde = parse_list(n->deny, de, NULL, 0);
+        nal = nal < 0 ? 0 : nal; // as access_apply()
+        nde = nde < 0 ? 0 : nde;
+        if (reqIp)
+            ok = allowed_with(n, al, nal, de, nde, ntohl(reqIp), ACC_SVC_WEB);
+        else // IPv6, as access_ip_allowed()
+            ok = !n->listEn || !(n->svc & ACC_SVC_WEB) || nal == 0;
+    }
+    const bool keep = n && ok;
+    free(n);
+    if (keep)
+        return NULL;
+    cJSON_DeleteItemFromObject(o, "listEn");
+    cJSON_AddBoolToObject(o, "listEn", false);
+    return "The IP lists of this backup would block your own address: restored, but switched off (General page)";
 }
 
 /* ---------- HTTP gate ---------- */

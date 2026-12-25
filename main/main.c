@@ -68,7 +68,6 @@ static void make_device_id(void)
 
 static void hardware_init(void)
 {
-    loadHwConfig(&hwConfig);
     if (hwConfig.status == HW_UNKNOWN)
     {
         ESP_LOGW(TAG, "No hardware config, running board autodetect");
@@ -134,16 +133,7 @@ void app_main(void)
     chip_init();
     printNVSFreeSpace();
 
-    loadNetworkConfig(&networkCfg);
-    loadSystemConfig(&systemCfg);
-    loadMqttConfig(&mqttCfg);
-    loadVpnConfig(&vpnCfg);
-    loadLogConfig(&logCfg);
-    loadAccessConfig(&accessCfg);
-    loadBtProxyConfig(&btProxyCfg);
-#if CONFIG_XZG_ZIGBEE
-    loadZigbeeConfig(&zbCfg);
-#endif
+    settings_load_all();
     heapdiag_step("config");
     make_device_id(); // before BLE: the ESPHome node name comes from it
     bt_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments

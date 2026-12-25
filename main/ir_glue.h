@@ -6,9 +6,17 @@
 #include "esp_http_server.h"
 #include "mqtt_client.h"
 
-#define IR_CFG_KEY "irCfg"
-
 #if CONFIG_XZG_IR
+#include "xzg_ir.h"
+
+typedef ir_settings_t IrConfigStruct; // group "irCfg" of settings.c: value at boot, later the last saved one
+extern IrConfigStruct irCfg;
+
+void ir_cfg_to_json(const IrConfigStruct *c, cJSON *obj);
+void ir_cfg_from_json(IrConfigStruct *c, const cJSON *obj); // absent keys = defaults
+void loadIrConfig(IrConfigStruct *c);
+void saveIrConfig(const IrConfigStruct *c);
+
 void ir_glue_start(void);                         // before mqtt_start(); no pin = presets only, no task
 void ir_glue_cfg_json(cJSON *obj);                // current settings (irDuty ...), GET /api?action=0&page=14
 bool ir_glue_cfg_save(const cJSON *cfg);          // false = a value is out of range, nothing changed

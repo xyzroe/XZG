@@ -10,6 +10,7 @@
 #endif
 #include "mqtt.h"
 #include "chip.h"
+#include "pins.h"
 #include "access.h"
 #include "captive.h"
 #include "api.h"
@@ -637,7 +638,6 @@ void schedule_restart(void)
 
 // ---------- Hardware (flat keys = element ids of hardware.html) ----------
 
-static const char *const HW_UART_PINS[6] = {"Rx", "Tx", "Rts", "Cts", "Rst", "Bsl"};
 static const char *const HW_UART_EXTRA[3] = {"Role", "RstPlr", "BslPlr"}; // radio role, active level of RST / BSL
 
 static cJSON *hw_to_flat(const ThisConfigStruct *c)
@@ -651,40 +651,24 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddStringToObject(o, "ethPhy", board_phy_name(c->eth.phyType));
     cJSON_AddNumberToObject(o, "ethAddr", c->eth.addr);
     cJSON_AddStringToObject(o, "ethClk", board_clk_name(c->eth.clkMode));
-    cJSON_AddNumberToObject(o, "ethMdc", c->eth.mdcPin);
-    cJSON_AddNumberToObject(o, "ethMdio", c->eth.mdiPin);
-    cJSON_AddNumberToObject(o, "ethPwr", c->eth.pwrPin);
     cJSON_AddNumberToObject(o, "ethHost", c->eth.spiHost);
-    cJSON_AddNumberToObject(o, "ethSclk", c->eth.sclkPin);
-    cJSON_AddNumberToObject(o, "ethMosi", c->eth.mosiPin);
-    cJSON_AddNumberToObject(o, "ethMiso", c->eth.misoPin);
-    cJSON_AddNumberToObject(o, "ethCs", c->eth.csPin);
-    cJSON_AddNumberToObject(o, "ethInt", c->eth.intPin);
     cJSON_AddNumberToObject(o, "ethMhz", c->eth.spiMhz);
-    cJSON_AddNumberToObject(o, "mistBtn", c->mist.btnPin);
     cJSON_AddNumberToObject(o, "mistBtnPlr", c->mist.btnPlr);
-    cJSON_AddNumberToObject(o, "mistLedPwr", c->mist.ledPwrPin);
     cJSON_AddNumberToObject(o, "mistLedPwrPlr", c->mist.ledPwrPlr);
-    cJSON_AddNumberToObject(o, "mistLedMode", c->mist.ledModePin);
     cJSON_AddNumberToObject(o, "mistLedModePlr", c->mist.ledModePlr);
-    cJSON_AddNumberToObject(o, "mistUartSel", c->mist.uartSelPin);
     cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
-    cJSON_AddNumberToObject(o, "oneWire", c->mist.oneWirePin);
-    cJSON_AddNumberToObject(o, "irTx", c->mist.irTxPin);
     cJSON_AddNumberToObject(o, "irTxPlr", c->mist.irTxPlr);
-    cJSON_AddNumberToObject(o, "irRx", c->mist.irRxPin);
     cJSON_AddNumberToObject(o, "irRxPlr", c->mist.irRxPlr);
     cJSON_AddNumberToObject(o, "tempOffset", (int8_t)c->tempOffset);
+    ThisConfigStruct *pc = (ThisConfigStruct *)c; // only read here
+    gpio_num_t *pin;
+    const char *id;
+    for (int i = 0; (id = pins_form_field(pc, i, &pin)); i++)
+        cJSON_AddNumberToObject(o, id, *pin);
     const UartConfig *u[2] = {&c->uart1, &c->uart2};
     char key[16];
     for (int i = 0; i < 2; i++)
     {
-        const int pins[] = {u[i]->rxPin, u[i]->txPin, u[i]->rtsPin, u[i]->ctsPin, u[i]->rstPin, u[i]->bslPin};
-        for (int k = 0; k < 6; k++)
-        {
-            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
-            cJSON_AddNumberToObject(o, key, pins[k]);
-        }
         const int extra[] = {u[i]->uartRole, u[i]->rstPlr, u[i]->bslPlr};
         for (int k = 0; k < 3; k++)
         {
@@ -751,33 +735,22 @@ static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
             s_form_bad = "ethClk";
     }
     FORM_SET("ethAddr", c->eth.addr);
-    FORM_SET("ethMdc", c->eth.mdcPin);
-    FORM_SET("ethMdio", c->eth.mdiPin);
-    FORM_SET("ethPwr", c->eth.pwrPin);
     FORM_SET("ethHost", c->eth.spiHost);
-    FORM_SET("ethSclk", c->eth.sclkPin);
-    FORM_SET("ethMosi", c->eth.mosiPin);
-    FORM_SET("ethMiso", c->eth.misoPin);
-    FORM_SET("ethCs", c->eth.csPin);
-    FORM_SET("ethInt", c->eth.intPin);
     if (form_int(f, "ethMhz", &v))
     {
         if (v >= 1 && v <= 80) c->eth.spiMhz = v;
         else s_form_bad = "ethMhz";
     }
-    FORM_SET("mistBtn", c->mist.btnPin);
     FORM_SET("mistBtnPlr", c->mist.btnPlr);
-    FORM_SET("mistLedPwr", c->mist.ledPwrPin);
     FORM_SET("mistLedPwrPlr", c->mist.ledPwrPlr);
-    FORM_SET("mistLedMode", c->mist.ledModePin);
     FORM_SET("mistLedModePlr", c->mist.ledModePlr);
-    FORM_SET("mistUartSel", c->mist.uartSelPin);
     FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
-    FORM_SET("oneWire", c->mist.oneWirePin);
-    FORM_SET("irTx", c->mist.irTxPin);
     FORM_SET("irTxPlr", c->mist.irTxPlr);
-    FORM_SET("irRx", c->mist.irRxPin);
     FORM_SET("irRxPlr", c->mist.irRxPlr);
+    gpio_num_t *pin;
+    const char *id;
+    for (int i = 0; (id = pins_form_field(c, i, &pin)); i++)
+        FORM_SET(id, *pin);
     if (form_int(f, "tempOffset", &v))
     {
         if (v >= -127 && v <= 127) c->tempOffset = (uint8_t)(int8_t)v;
@@ -787,12 +760,6 @@ static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
     char key[16];
     for (int i = 0; i < 2; i++)
     {
-        gpio_num_t *const pp[] = {&u[i]->rxPin, &u[i]->txPin, &u[i]->rtsPin, &u[i]->ctsPin, &u[i]->rstPin, &u[i]->bslPin};
-        for (int k = 0; k < 6; k++)
-        {
-            snprintf(key, sizeof(key), "%duart%s", i + 1, HW_UART_PINS[k]);
-            FORM_SET(key, *pp[k]);
-        }
         snprintf(key, sizeof(key), "%duartRole", i + 1);
         if (form_int(f, key, &v))
         {
@@ -1096,7 +1063,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         }
         ThisConfigStruct tmp = hwConfig;
         board_apply(&tmp, b);
-        const char *clash = board_psram_clash(&tmp) >= 0 ? board_pins_check(&tmp) : NULL;
+        const char *clash = pins_fatal(&tmp);
         if (clash) // would crash at every start
         {
             cJSON_Delete(root);
@@ -1591,35 +1558,28 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
         ThisConfigStruct tmp = hwConfig;
         const char *form_bad = hw_from_form(&tmp, form);
-        const UartConfig *uu[2] = {&tmp.uart1, &tmp.uart2};
-        static char pin_err[64];
-        if (form_bad)
-            snprintf(pin_err, sizeof(pin_err), "Bad value: %s", form_bad);
-        // e.g. a local Zigbee UART set to raw / without pins, or a UART pin on the Ethernet PHY
-        const char *mode_bad = form_bad ? pin_err : board_uart_modes_check(&tmp);
-        if (!mode_bad && (mode_bad = board_pins_check(&tmp)))
+        if (cJSON_GetObjectItem(form, "check")) // the page asks after each change: nothing is saved
         {
-            // only a new clash: a preset that already shares a pin (China-GW: UART1 RST = PHY power) still saves
-            strlcpy(pin_err, mode_bad, sizeof(pin_err));
-            const char *old = board_pins_check(&hwConfig);
-            mode_bad = old && !strcmp(old, pin_err) ? NULL : pin_err;
+            cJSON *res = pins_check_json(&tmp, &hwConfig);
+            char *txt = cJSON_PrintUnformatted(res);
+            cJSON_Delete(res);
+            cJSON_Delete(form);
+            httpd_resp_set_type(req, "application/json");
+            esp_err_t e = txt ? httpd_resp_sendstr(req, txt) : httpd_resp_send_500(req);
+            free(txt);
+            return e;
         }
-        if (mode_bad)
+        static char form_err[40];
+        if (form_bad)
+            snprintf(form_err, sizeof(form_err), "Bad value: %s", form_bad);
+        // e.g. a local Zigbee UART set to raw / without pins, or a UART pin on the Ethernet PHY
+        const char *bad = form_bad ? form_err : board_uart_modes_check(&tmp);
+        if (!bad)
+            bad = pins_check(&tmp, &hwConfig);
+        if (bad)
         {
             cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, mode_bad);
-        }
-        for (int i = 0; i < 2; i++)
-        {
-            bool tx_bad = uu[i]->txPin != GPIO_NUM_NC && !GPIO_IS_VALID_OUTPUT_GPIO(uu[i]->txPin);
-            bool rx_bad = uu[i]->rxPin != GPIO_NUM_NC && !GPIO_IS_VALID_GPIO(uu[i]->rxPin);
-            if (tx_bad || rx_bad)
-            {
-                snprintf(pin_err, sizeof(pin_err), "UART%d: GPIO %d cannot be used as %s", i + 1,
-                         tx_bad ? uu[i]->txPin : uu[i]->rxPin, tx_bad ? "TX (input-only pin)" : "RX");
-                cJSON_Delete(form);
-                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, pin_err);
-            }
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
         }
         hwConfig = tmp;
         saveHwConfig(&hwConfig);

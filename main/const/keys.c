@@ -1,6 +1,5 @@
 #include "keys.h"
 
-const char *networkConfigKey = "network-config";
 const char *wifiEnblKey = "wifiEnbl";
 const char *wifiSsidKey = "wifiSsid";
 const char *wifiPassKey = "wifiPass";
@@ -26,7 +25,6 @@ const char *ethDns1Key = "ethDns1";
 const char *ethDns2Key = "ethDns2";
 const char *ethIPv6Key = "ethIPv6";
 
-const char *vpnConfigKey = "vpn-config";
 const char *wgEnableKey = "wgEnable";
 const char *wgLocalIPKey = "wgLocalIP";
 const char *wgLocalSubnetKey = "wgLocalSubnet";
@@ -43,7 +41,6 @@ const char *wgPreSharedKeyKey = "wgPreSharedKey";
 const char *wgKeepaliveKey = "wgKeepalive";
 
 
-const char *mqttConfigKey = "mqtt-config";
 const char *mqttSuffixKey = "mqtt%s";
 const char *enableKey = "enable";
 const char *serverKey = "server";
@@ -59,7 +56,6 @@ const char *homedPrefixKey = "homedPrefix";
 const char *homedKey = "homed";
 const char *reconnectKey = "reconnect";
 
-const char *systemConfigKey = "system-config";
 // const char *keepWebKey = "keepWeb";
 const char *disableWebKey = "disableWeb";
 const char *webAuthKey = "webAuth";
@@ -124,7 +120,6 @@ const char *tagZB_FW_prgs = "zb.fp";
 const char *tagZB_NV_prgs = "zb.nv";
 const char *tagESP_FW_prgs = "esp.fp";
 
-const char *hwConfigKey = "hw-config";
 const char *boardKey = "board";
 const char *addrKey = "addr";
 const char *pwrPinKey = "pwrPin";
@@ -158,7 +153,6 @@ const char *LinkKey = "Link";
 const char *RoleKey = "Role";
 
 const char *contTypeText = "text/plain";
-const char *logConfigKey = "logCfg";
 const char *logStdoutKey = "logStdout";
 const char *logLevelKey = "logLevel";
 const char *logUdpEnKey = "logUdpEn";

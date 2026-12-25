@@ -153,62 +153,51 @@ document.addEventListener("scroll", function () {
   document.getElementById("credits").style.display = window.innerHeight + window.scrollY >= document.body.offsetHeight ? "block" : "none";
 });
 
-// ESP32 GPIO facts shown live in the pin lists
-const GPIO_INPUT_ONLY = [34, 35, 36, 37, 38, 39]; // no output driver
+// Hints shown in the pin lists (ESP32); what a pin can do and who uses it is told by the firmware (main/pins.c)
 const GPIO_NOTE = { 0: "strapping", 1: "console TX", 2: "strapping", 3: "console RX", 12: "strapping", 15: "strapping" };
-const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn|ethMiso|ethInt|irRx)$/; // everything else drives the pin
 
-function gpioRoleName(id) {
-  const m = id.match(/^(\d)uart(\w+)$/);
-  if (m) return `UART${m[1]} ${m[2].toUpperCase()}`;
-  return id.replace(/^eth/, "ETH ").replace(/^mist/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+// Hardware page: the firmware checks the values of the form (nothing is saved) and the lists show its answer:
+// used = [[pin, element id, name]..], in = ids of pins that are only read, bad = [{id, pin, text, new}..]
+let pinReq = 0;
+function pinCheck() {
+  const form = document.getElementById("hwCfg");
+  if (!form || !gpiosReady) return;
+  const req = ++pinReq;
+  form.querySelectorAll(".gpio-select option:checked").forEach((o) => (o.disabled = false)); // a disabled one is not sent
+  $.post("/saveParams", $(form).serialize() + "&check=1&pageId=" + api.pages.API_PAGE_HARDWARE.num, (r) => {
+    if (req === pinReq && document.contains(form) && r && r.used) showPins(form, r);
+  }, "json");
 }
 
-// Marks pins in every list: input-only / strapping / console / used elsewhere, and flags a selected pin that cannot do its role
-function gpioCapabilities(selects) {
-  const usedBy = {};
-  selects.forEach((sel) => {
-    if (sel.id !== "ethClk" && sel.value !== "-1" && sel.value !== "") usedBy[sel.value] = gpioRoleName(sel.id);
-  });
-  let invalid = false;
-  selects.forEach((sel) => {
-    if (sel.id === "ethClk") return;
-    const needsOut = !GPIO_IN_ROLES.test(sel.id);
+function showPins(form, r) {
+  const inputOnly = chipInfo.inputOnly || [];
+  form.querySelectorAll(".gpio-select").forEach((sel) => {
+    const pinOf = (v) => (sel.id === "ethClk" ? v.split("_")[0] : v); // ethClk: pin part only
     Array.from(sel.options).forEach((o) => {
-      const pin = +o.value;
-      if (o.value === "-1" || isNaN(pin)) return;
+      if (o.value === "-1") return;
+      const pin = +pinOf(o.value);
+      const by = r.used.find((u) => u[0] === pin && u[1] !== sel.id);
+      const noOut = inputOnly.includes(pin);
       const notes = [];
-      if (GPIO_INPUT_ONLY.includes(pin)) notes.push("input only");
-      if (GPIO_NOTE[pin]) notes.push(GPIO_NOTE[pin]);
-      if (usedBy[o.value] && o.value !== sel.value) notes.push("used: " + usedBy[o.value]);
-      o.textContent = notes.length ? `${pin} — ${notes.join(", ")}` : `${pin}`;
-      if (needsOut && GPIO_INPUT_ONLY.includes(pin)) o.disabled = true; // cannot drive this role
+      if (noOut) notes.push("input only");
+      if (chipInfo.target === "esp32" && GPIO_NOTE[pin]) notes.push(GPIO_NOTE[pin]);
+      if (by) notes.push("used: " + by[2]);
+      if (sel.id !== "ethClk") o.textContent = notes.length ? `${pin} — ${notes.join(", ")}` : `${pin}`;
+      o.disabled = o.value !== sel.value && (!!by || (noOut && !r.in.includes(sel.id)));
     });
-    const bad = needsOut && GPIO_INPUT_ONLY.includes(+sel.value);
-    sel.classList.toggle("is-invalid", bad);
-    sel.title = bad ? "GPIO " + sel.value + " is input-only: it cannot be used for " + gpioRoleName(sel.id) : "";
-    invalid = invalid || bad;
+    const bad = r.bad.filter((b) => b.id === sel.id).map((b) => b.text);
+    sel.classList.toggle("is-invalid", bad.length > 0);
+    sel.title = bad.join("; ");
   });
-  $("form.saveParams button[type='submit']").prop(disbl, invalid);
+  $("#pinBad").text(r.bad.map((b) => b.text).join("; "));
+  $("form.saveParams button[type='submit']").prop(disbl, r.bad.some((b) => b.new)); // what the saved config has already may stay
 }
 
 function updateOptions() {
-  const selects = document.querySelectorAll(".gpio-select");
-  const baseOf = (sel, v) => (sel.id === "ethClk" ? v.split("_")[0] : v); // ethClk: pin part only
-  const selectedPins = new Set();
-  selects.forEach((select) => {
-    if (select.value && select.value != "-1") selectedPins.add(baseOf(select, select.value));
-  });
-  selects.forEach((select) => {
-    Array.from(select.options).forEach((option) => {
-      option.disabled = !!option.value && selectedPins.has(baseOf(select, option.value)) && option.value !== select.value;
-    });
-  });
-
-  gpioCapabilities(selects);
   disableEthPhy();
   toggleUartVisibility();
   initMasonry();
+  pinCheck();
 }
 
 function toggleUartVisibility() {
@@ -220,12 +209,11 @@ function toggleUartVisibility() {
 }
 
 function makeGPIOs() {
-  const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]; // ESP32 usable GPIOs
   const ethernetClkModes = ["0_IN", "0_OUT", "16_OUT", "17_OUT"];
 
   fetch(apiParamUrl + "chip").then((r) => r.json()).catch(() => ({})).then((chip) => {
     chipInfo = chip;
-    const pins = chip.target && chip.target !== "esp32" ? chip.gpios : validPins; // ESP32 keeps its fixed list
+    const pins = chip.gpios || [];
     document.querySelectorAll(".gpio-select").forEach((select) => {
       select.innerHTML = "";
       const add = (value, text) => {
@@ -234,7 +222,7 @@ function makeGPIOs() {
         option.textContent = text;
         select.appendChild(option);
       };
-      add(-1, "None");
+      if (select.id !== "ethClk") add(-1, "None"); // the clock always has a mode
       (select.id === "ethClk" ? ethernetClkModes : pins).forEach((v) => add(v, `${v}`));
       select.addEventListener("change", updateOptions);
     });
@@ -242,7 +230,7 @@ function makeGPIOs() {
     if (hwForm) setFormValues(hwForm);
     updateOptions();
     const ethPhy = document.getElementById("ethPhy");
-    if (ethPhy) ethPhy.addEventListener("change", disableEthPhy);
+    if (ethPhy) ethPhy.addEventListener("change", updateOptions);
   });
 }
 
@@ -2034,7 +2022,10 @@ function restoreBackup(input) {
   if (!f) return;
   f.text().then((txt) => {
     $.ajax({ type: "POST", url: "/restore", data: txt, contentType: "application/json", processData: false })
-      .done(() => modalConstructor("restartWait"))
+      .done((r) => {
+        if (r !== "restart") alert(r.replace(/^restart: /, "")); // a note to confirm: IP lists that would lock you out
+        modalConstructor("restartWait");
+      })
       .fail((x) => errToast(i18next.t("p.to.bkf") + ": " + (x.responseText || x.status)));
   });
 }
@@ -2917,7 +2908,7 @@ function boardToForm(b) {
     boardCss: b.css || "",
     ethPhy: e.phy || "None",
     ethAddr: v(e.addr),
-    ethClk: e.clk || -1,
+    ethClk: e.clk || "0_IN", // unused without Ethernet, but the save takes only known names
     ethMdc: v(e.mdc),
     ethMdio: v(e.mdio),
     ethPwr: v(e.pwr),

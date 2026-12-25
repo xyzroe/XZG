@@ -14,7 +14,6 @@
 #include "uarts.h"
 #include "utils/fs.h"
 #include "utils/json.h"
-#include "xzg_ir.h"
 #include "xzg_parts.h"
 
 static const char *TAG = "ir_glue";
@@ -25,7 +24,9 @@ extern SystemConfigStruct systemCfg;
 _Static_assert(MQTT_JOIN_MAX == IR_JSON_MAX, "longest IR message");
 
 // ---- settings ----
-static void cfg_to_json(const ir_settings_t *s, cJSON *o)
+IrConfigStruct irCfg;
+
+void ir_cfg_to_json(const IrConfigStruct *s, cJSON *o)
 {
     cJSON_AddNumberToObject(o, "irDuty", s->duty);
     cJSON_AddNumberToObject(o, "irIdle", s->idle);
@@ -47,7 +48,7 @@ static bool num(const cJSON *o, const char *key, int max, int *out)
     return true;
 }
 
-static bool cfg_from_json(ir_settings_t *s, const cJSON *o)
+static bool cfg_overlay(ir_settings_t *s, const cJSON *o)
 {
     int duty = s->duty, idle = s->idle, join = s->join, mute = s->mute, hz = (int)s->rx_hz;
     if (!num(o, "irDuty", UINT8_MAX, &duty) || !num(o, "irIdle", UINT8_MAX, &idle) || !num(o, "irJoin", UINT8_MAX, &join) ||
@@ -57,26 +58,30 @@ static bool cfg_from_json(ir_settings_t *s, const cJSON *o)
     return true;
 }
 
+void ir_cfg_from_json(IrConfigStruct *c, const cJSON *o)
+{
+    *c = (IrConfigStruct)IR_SETTINGS_DEFAULT;
+    cfg_overlay(c, o);
+}
+
 static void cfg_store(const ir_settings_t *s) // also called by the component after <topic>/ir/cmd/settings
 {
-    cJSON *o = cJSON_CreateObject();
-    cfg_to_json(s, o);
-    saveJsonToNvs(IR_CFG_KEY, o);
-    cJSON_Delete(o);
+    irCfg = *s;
+    saveIrConfig(&irCfg);
 }
 
 void ir_glue_cfg_json(cJSON *obj)
 {
     ir_settings_t s;
     xzg_ir_get_settings(&s);
-    cfg_to_json(&s, obj);
+    ir_cfg_to_json(&s, obj);
 }
 
 bool ir_glue_cfg_save(const cJSON *cfg)
 {
     ir_settings_t s;
     xzg_ir_get_settings(&s);
-    if (!cfg_from_json(&s, cfg) || xzg_ir_set_settings(&s) != ESP_OK)
+    if (!cfg_overlay(&s, cfg) || xzg_ir_set_settings(&s) != ESP_OK)
         return false;
     cfg_store(&s);
     return true;
@@ -139,12 +144,6 @@ void ir_glue_start(void)
     ir_mqtt_set_io(&io);
     ir_disc_set_io(&disc);
 
-    ir_settings_t set = IR_SETTINGS_DEFAULT;
-    cJSON *j = loadJsonFromNvs(IR_CFG_KEY);
-    if (j)
-        cfg_from_json(&set, j);
-    cJSON_Delete(j);
-
     const bool store = persist_state() == PERSIST_OK; // never the web filesystem: updates erase it
     const size_t total = store ? persist_total_bytes() : 0;
     const bool psram = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) > 0;
@@ -159,7 +158,7 @@ void ir_glue_start(void)
         .max_bytes = room == 128 ? 512 * 1024 : room == 64 ? 256 * 1024 : 48 * 1024,
         .fs_free = persist_free_bytes,
         .blocked = blocked,
-        .settings = set,
+        .settings = irCfg,
         .settings_changed = cfg_store,
         .notify = events_send,
     };

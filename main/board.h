@@ -42,7 +42,5 @@ bool board_needs_attention(const ThisConfigStruct *cfg);
 bool uart_cfg_on(const UartConfig *u);                                  // pins assigned and usable
 int board_uart_with_mode(const ThisConfigStruct *cfg, port_mode_t m);   // 1|2 = the UART in that mode, 0 = none
 const char *board_uart_modes_check(const ThisConfigStruct *cfg);      // NULL = ok, else the error text
-int board_psram_clash(const ThisConfigStruct *cfg); // GPIO of the profile that the PSRAM of this chip needs, -1 = none
-const char *board_pins_check(const ThisConfigStruct *cfg);            // UART pins vs Ethernet/misc pins, NULL = ok
 
 #endif

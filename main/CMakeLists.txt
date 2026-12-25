@@ -13,6 +13,7 @@ idf_component_register(
         api.c
         webserver.c 
         config.c
+        settings.c
         uarts.c 
         zb_ctl.c
         chip.c
@@ -30,6 +31,7 @@ idf_component_register(
         wifi.c
         captive.c
         board.c
+        pins.c
         net_mdns.c
         temp1w.c
         ota.c
