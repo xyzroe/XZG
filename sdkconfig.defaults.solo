@@ -1,0 +1,3 @@
+# Single-core ESP32 overlay (variant esp32-4mb-solo): ESP32-SOLO-1 and other modules with the ESP32-S0WD. An image for two
+# cores aborts at the start on them. Everything else is as in esp32-4mb. Never raise the clock: the S0WD is rated 160 MHz.
+CONFIG_FREERTOS_UNICORE=y

@@ -1,6 +1,7 @@
 // decisions, token, URLs and manifest schema 2 of the loader
 #include "loader_logic.h"
 #include "loader_manifest.h"
+#include "../../../main/xzg_cores.h"
 #include <assert.h>
 
 static enum ldr_do D(struct ldr_in i) { return ldr_decide(&i); }
@@ -98,6 +99,14 @@ int main(void)
     assert(ldr_manifest_parse(M("2", "n", FI("a.bin", "17000000000"), FI("f.bin", "720896")), "esp32-4mb", &r));
     assert(ldr_manifest_parse(M("2", "n", FI("a.bin", "1700000"), "{}"), "esp32-4mb", &r));
     assert(ldr_manifest_parse(NULL, "esp32-4mb", &r) && ldr_manifest_parse("<html>", "esp32-4mb", &r) && ldr_manifest_parse("[]", "x", &r));
+    /* variant of the chip: a release without it installs nothing */
+    assert(!strcmp(ldr_manifest_parse(M("2", "n", FI("a.bin", "1700000"), FI("f.bin", "720896")), "esp32-4mb-solo", &r), "manifest: variant missing"));
+#define MS "{\"schema\":2,\"tag\":\"n\",\"variants\":{\"esp32-4mb\":{\"app\":" FI("dual.bin", "1700000") ",\"fs\":" FI("f.bin", "720896") "},\"esp32-4mb-solo\":{\"app\":" FI("solo.bin", "1700000") ",\"fs\":" FI("f.bin", "720896") "}}}"
+    for (int cores = 1; cores <= 2; cores++) {
+        char v[24];
+        snprintf(v, sizeof v, "%s-%umb%s", "esp32", 4, xzg_cores_suffix(cores));
+        assert(!ldr_manifest_parse(MS, v, &r) && !strcmp(r.app.file, cores == 1 ? "solo.bin" : "dual.bin"));
+    }
     printf("test_loader_logic: OK\n");
     return 0;
 }

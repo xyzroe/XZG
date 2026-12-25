@@ -38,12 +38,13 @@ Differences to layout A:
 | `web/bridge.html`, `web/page.css`, `web/pack.py`, `web/preview.py` | the page; look shared with the loader page (`web/loader.html`); packing at build time; preview without a board |
 | `main/manifest.c`, `fetch.c`, `http_open.c` | release manifest schema 2, downloads |
 | `main/legacy_*.c` | old settings, see [MIGRATION.md](MIGRATION.md) |
-| `payload/`, `main/payload.c` | bootloader and table for 4, 8 and 16 MB, embedded (zlib) |
+| `payload/`, `main/payload.c` | bootloader and table for 4, 8 and 16 MB, single-core bootloader for 4 MB, embedded (zlib) |
 
 ## Build
     . ~/esp/idf_env_x64.sh
     for m in 4 8 16; do tools/build_variant.sh esp32-${m}mb bootloader partition-table; done
-    tools/bridge/gen_payload.sh                        # payload/ from build-esp32-{4,8,16}mb, checks size and header
+    tools/build_variant.sh esp32-4mb-solo bootloader partition-table
+    tools/bridge/gen_payload.sh                        # payload/ from build-esp32-{4,8,16}mb and -4mb-solo, checks size and header
     cd tools/bridge && idf.py -B ../../build-bridge -D BRIDGE_REAL_RUN=1 -D SDKCONFIG=../../build-bridge/sdkconfig build
 Without `BRIDGE_REAL_RUN` it is a **dry run**: imports the settings into NVS `storage`, downloads and checks everything, then starts the
 old firmware again; no other flash write. Size now 787664 B (6.4 KB of it the page), gate `FP_BRIDGE_MAX` 0x100000, old slot 0x140000.
@@ -123,7 +124,7 @@ The chosen layout is kept in the journal, a restart does not decide again.
 `fp_next()`:
 | Table | Condition | Next |
 |---|---|---|
-| any | the chip has one core (ESP32-SOLO-1): loader and app would not start | refuse without a write; page with the reason, then the old firmware (if it is still there) |
+| old, fresh start | the chip has one core (ESP32-SOLO-1) | first look for a release with a single-core build, without a write; none: page with the reason, then the old firmware |
 | unknown | | refuse, start the old firmware |
 | old | no marker, or journal before the self-copy or DONE | fresh start with countdown |
 | old | old settings (IDF tables: always) and a complete old firmware in the other slot: nothing is lost yet, or the old firmware was flashed back over USB | fresh start, leftovers of the earlier run are cleared |

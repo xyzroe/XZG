@@ -144,7 +144,7 @@ firmware image.
 | Limit | State |
 |---|---|
 | ESP32 only | by design (the legacy XZG is ESP32 only) |
-| Single-core ESP32 (ESP32-SOLO-1) | **not supported**: loader and app need two cores. The bridge refuses before it writes anything, says so on its page and starts the old firmware again (button, or after 5 minutes). Switch automatic updates of the old firmware off on such a device, or it tries again every time it checks. Do not flash the new firmware over USB either: it does not start |
+| Single-core ESP32 (ESP32-SOLO-1) | needs a release with the variant `esp32-4mb-solo`; the bridge recognizes the chip and takes only that one. It looks for it before it writes anything: without one it says so on its page and starts the old firmware again (button, or after 5 minutes). Migration with the single-core images: tested on a dual-core board that was made to report one core, **not on a real ESP32-SOLO-1** |
 | Flash 4 MB | tested on hardware (2026-12-23): two old releases, bridge in app0 and app1, resets in every step, see the test report |
 | Flash 8 and 16 MB | 16 MB: tested on hardware from an 8 MB IDF table (section 8); from layout A, and 8 MB: **only simulated** |
 | Table must be layout A or one of section 8 | other tables: refused, old firmware starts again |

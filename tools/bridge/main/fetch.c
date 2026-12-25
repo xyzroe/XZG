@@ -6,6 +6,7 @@
 #include "psa/crypto.h"
 #include "flash_writer.h"
 #include "http_open.h"
+#include "../../../main/xzg_cores.h"
 
 #define MANIFEST_MAX 16384
 #define SET_ERR(...) snprintf(err, errlen, __VA_ARGS__)
@@ -25,7 +26,7 @@ esp_err_t fetch_manifest(const char *url, bool allow_http, const xzg_layout_t *l
     done(h);
     if (!body) { SET_ERR("out of memory"); return ESP_ERR_NO_MEM; }
     body[n] = 0;
-    const char *why = n >= MANIFEST_MAX - 1 ? "manifest too large" : br_release_parse(body, lay, m);
+    const char *why = n >= MANIFEST_MAX - 1 ? "manifest too large" : br_release_parse(body, lay, !fw_dual_core(), m);
     free(body);
     if (why) { SET_ERR("%s", why); return ESP_FAIL; }
     return ESP_OK;
@@ -62,6 +63,11 @@ static int rd_cb(void *ctx, uint8_t *buf, size_t max)   /* fills max bytes or up
     while (n < max && (k = esp_http_client_read(r->h, (char *)buf + n, max - n)) > 0) n += k;
     if (k < 0) { r->why = "download interrupted"; return -1; }
     if (!r->got && r->project && (r->why = br_image_check(buf, n, r->project))) return -1;
+    if (!r->got && r->project) {
+        int cores = fw_dual_core() ? 2 : 1;
+        r->why = strcmp(r->project, BR_PROJECT_LDR) ? xzg_app_cores_check(buf, n, cores) : xzg_ldr_cores_check(buf, n, cores);
+        if (r->why) return -1;
+    }
     g_fetch_done = r->got += n;
     return (int)n;
 }

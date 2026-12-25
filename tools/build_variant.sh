@@ -1,13 +1,15 @@
 #!/bin/bash
 # Build one release variant in its own build dir:  tools/build_variant.sh esp32s3-8mb [idf.py arguments, default: build]
-# Variants: esp32 | esp32s3  x  4mb | 8mb | 16mb, plus esp32s3-8mb-octal and esp32s3-16mb-octal (octal PSRAM, untested). Needs the ESP-IDF environment. XZG_RELEASE_BASE=http://... = test server.
+# Variants: esp32 | esp32s3  x  4mb | 8mb | 16mb, plus esp32s3-8mb-octal and esp32s3-16mb-octal (octal PSRAM, untested) and esp32-4mb-solo (one CPU core, ESP32-SOLO-1). Needs the ESP-IDF environment. XZG_RELEASE_BASE=http://... = test server.
 set -e
 V=$1; shift || true
-[[ $V =~ ^(esp32|esp32s3)-(4|8|16)mb(-octal)?$ ]] || { echo "usage: $0 <esp32|esp32s3>-<4|8|16>mb[-octal] [idf.py args]" >&2; exit 2; }
+[[ $V =~ ^(esp32|esp32s3)-(4|8|16)mb(-octal|-solo)?$ ]] || { echo "usage: $0 <esp32|esp32s3>-<4|8|16>mb[-octal|-solo] [idf.py args]" >&2; exit 2; }
 T=${BASH_REMATCH[1]} F=${BASH_REMATCH[2]} O=${BASH_REMATCH[3]}
-[ -z "$O" ] || [ "$F" != 4 ] || { echo "no 4 MB octal variant" >&2; exit 2; }
+if [ "$O" = -solo ]; then [ $T$F = esp324 ] || { echo "solo is esp32-4mb only" >&2; exit 2; }; fi
+[ "$O" != -octal ] || [ "$F" != 4 ] || { echo "no 4 MB octal variant" >&2; exit 2; }
 DEFS="sdkconfig.defaults;sdkconfig.flash$F"; FILES="sdkconfig.defaults sdkconfig.defaults.$T sdkconfig.flash$F"
-[ -z "$O" ] || { [ $T = esp32s3 ] || { echo "octal is S3 only" >&2; exit 2; }; DEFS="$DEFS;sdkconfig.defaults.s3octal"; FILES="$FILES sdkconfig.defaults.s3octal"; }
+[ "$O" != -solo ] || { DEFS="$DEFS;sdkconfig.defaults.solo"; FILES="$FILES sdkconfig.defaults.solo"; }
+[ "$O" != -octal ] || { [ $T = esp32s3 ] || { echo "octal is S3 only" >&2; exit 2; }; DEFS="$DEFS;sdkconfig.defaults.s3octal"; FILES="$FILES sdkconfig.defaults.s3octal"; }
 cd "$(dirname "$0")/.."
 B=${BUILD_DIR:-build-$V}
 for f in $FILES; do   # a stale sdkconfig ignores changed defaults

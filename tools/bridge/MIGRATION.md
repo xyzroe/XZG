@@ -29,11 +29,12 @@ firmware has **no migration code**; it just reads `storage/*` like on a fresh in
   `storage/network-config` and `storage/hw-config`.
 - The erase can be repeated (nothing left = no-op). A failure is logged, leftovers are harmless.
 - Dry run (`CONFIG_BRIDGE_DRY_RUN`): no marker, no erase.
-- Single-core chip (ESP32-SOLO-1, ESP32-S0WD): refused before the first write. Loader and app are dual-core builds and stop at the start on such a
-  chip, but release 20240914 is a single-core build and is offered the bridge as well. `fw_dual_core()` reads the eFuse (`esp_chip_info`), which is
-  right in the single-core build of the bridge too. The settings are only read (for the network), the page says why, and *Back to the old firmware*
-  or 5 minutes start the old firmware again. The same check is in `br_core_start()` (so on every restart, also where an earlier bridge was
-  interrupted), in every function of `bridge_core.c` that writes, and in `fw_finish()`.
+- Single-core chip (ESP32-SOLO-1, ESP32-S0WD): only a release with `esp32-4mb-solo` and a single-core loader (`loaders.esp32.cores` = 1) fits, a
+  dual-core build stops at the start there. `fw_dual_core()` reads the eFuse (`esp_chip_info`), which is right in the single-core build of the
+  bridge too. Before the point of no return the bridge first looks for such a release (`solo_gate()`): until it is found the settings are only
+  read (for the network) and every writing function of `bridge_core.c` fails. None found: the page says why, and *Back to the old firmware* or
+  5 minutes start the old firmware again. Behind the point of no return the only way is forward: it waits for a release that fits. `ready()` and
+  `fw_finish()` check the record in the loader image (`main/xzg_cores.h`), so a loader that would not start never gets the board.
 
 ## Tests
 Host tests (fake kv ops): erase touches only existing namespaces and never `storage`, no blob from
@@ -100,7 +101,7 @@ Now (`main/recovery.c`, pure `br_rec_decide`, host test `test/test_recovery.c`),
 - Ethernet-less / Wi-Fi-only boards, and boards other than the Olizig (the imported pins come from `/configHw.json` or NVS `hw-config`).
 - A legacy device that had `autoIns` or Wi-Fi-only settings; the Olizig test unit had default network, no MQTT.
 - Flash with a different size than 4 MB, secure boot / flash encryption (the bridge checks the chip and table and refuses otherwise).
-- A real ESP32-SOLO-1. The bridge refuses a single-core chip since 2026-12-24 (see "Guards"); before that this list said so, but nothing checked it.
+- A real ESP32-SOLO-1. Until 20261225 the bridge refused every single-core chip; since then it migrates it to `esp32-4mb-solo` (see "Guards").
 
 ### Round 2 (bridge 1ecdef8: Multi_N candidates, tempOffset sign, role Z-Stack), short runs on both boards, legacy 20240914 and 20261115
 | Board | Result |

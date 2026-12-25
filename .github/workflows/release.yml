@@ -1,11 +1,11 @@
-# Firmware builds: 8 app variants (esp32 and esp32s3 x 4/8/16 MB, plus esp32s3 8/16 MB with octal PSRAM), 2 loaders (esp32, esp32s3),
+# Firmware builds: 9 app variants (esp32 and esp32s3 x 4/8/16 MB, esp32s3 8/16 MB with octal PSRAM, esp32 4 MB single-core), 2 loaders (esp32, esp32s3),
 # the migration bridge (esp32) -> assets + manifest.json (schema 2, docs/PARTITIONS.md).
 #  - workflow_dispatch publish=nightly -> prerelease "nightly" (tag "nightly" moved to the commit, assets replaced)
 #  - push of tag YYYYMMDD -> release YYYYMMDD (second release that day: YYYYMMDD.1, .2, ...); version "YYYYMMDD (hash)"
 #  - workflow_dispatch    -> build only (artifacts), nothing published; publish=nightly to refresh the nightly by hand
 name: release
 on:
-  # NO push-to-main trigger on purpose: a full run (8 apps + 2 loaders + bridge + host tests) takes ~100 min. Pull requests get
+  # NO push-to-main trigger on purpose: a full run (9 apps + 2 loaders + bridge + host tests) takes ~100 min. Pull requests get
   # the quick test_build.yml check; run the rest LOCALLY (tools/build_variant.sh, tools/test, tools/bridge/test/run.sh).
   # Publish: push a YYYYMMDD tag, or dispatch with publish=nightly.
   push:
@@ -38,7 +38,7 @@ jobs:
         run: |
           if [ "${{ github.ref_type }}" = "tag" ] || [ "${{ inputs.scope }}" = "full" ] || [ "${{ inputs.publish }}" = "nightly" ]; then
             echo "full=true" >> "$GITHUB_OUTPUT"
-            echo 'variants=["esp32-4mb","esp32-8mb","esp32-16mb","esp32s3-4mb","esp32s3-8mb","esp32s3-16mb","esp32s3-8mb-octal","esp32s3-16mb-octal"]' >> "$GITHUB_OUTPUT"
+            echo 'variants=["esp32-4mb","esp32-8mb","esp32-16mb","esp32s3-4mb","esp32s3-8mb","esp32s3-16mb","esp32s3-8mb-octal","esp32s3-16mb-octal","esp32-4mb-solo"]' >> "$GITHUB_OUTPUT"
           else
             echo "full=false" >> "$GITHUB_OUTPUT"
             echo 'variants=["esp32-4mb","esp32s3-8mb"]' >> "$GITHUB_OUTPUT"
@@ -198,14 +198,14 @@ jobs:
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/download-artifact@v8
         with:
-          pattern: fw-esp32-*mb
+          pattern: "{fw-esp32-*mb,fw-esp32-4mb-solo}"
           merge-multiple: true
           path: fw
       - uses: actions/cache@v6
         with:
           path: ~/.cache/Espressif/ComponentManager
           key: idfcm-bridge-${{ hashFiles('tools/bridge/main/idf_component.yml') }}
-      - name: Build bridge (real run; payload = bootloaders + tables of esp32-4mb, -8mb, -16mb)
+      - name: Build bridge (real run; payload = bootloaders + tables of esp32-4mb, -8mb, -16mb, bootloader of esp32-4mb-solo)
         run: |
           . "$IDF_PATH/export.sh"
           tools/bridge/gen_payload.sh "$PWD/fw"
@@ -246,7 +246,7 @@ jobs:
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           ARGS=()
           for c in esp32 esp32s3; do ARGS+=(--loader $c=build-loader-$c); done
-          for v in esp32-4mb esp32-8mb esp32-16mb esp32s3-4mb esp32s3-8mb esp32s3-16mb esp32s3-8mb-octal esp32s3-16mb-octal; do ARGS+=($v=build-$v); done
+          for v in esp32-4mb esp32-8mb esp32-16mb esp32s3-4mb esp32s3-8mb esp32s3-16mb esp32s3-8mb-octal esp32s3-16mb-octal esp32-4mb-solo; do ARGS+=($v=build-$v); done
           python3 tools/release/make_release.py --tag "$TAG" --out dist --notes "${GITHUB_SHA::7}" \
             --certs tools/bridge/certs/loader_roots.pem --bridge esp32=build-bridge "${ARGS[@]}"
           # release body: downloads badge, optional hand-written lead (.github/release-notes/<tag>.md), translators, link to the size report

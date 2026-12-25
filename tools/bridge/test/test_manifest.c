@@ -28,23 +28,44 @@ static void t_manifest(void)
         const xzg_layout_t *l = &XZG_LAYOUTS[i];
         char v[16];
         snprintf(v, sizeof v, "esp32-%dmb", l->flash_mb);
-        CHECK(!br_release_parse(mk(2, "nightly", 2, 680000, 16384, v, 1727216, l->webfs_size, "xzg-loader-esp32-nightly.bin"), l, &r));
+        CHECK(!br_release_parse(mk(2, "nightly", 2, 680000, 16384, v, 1727216, l->webfs_size, "xzg-loader-esp32-nightly.bin"), l, false, &r));
         CHECK(r.loader.size == 680000 && r.certs.size == 16384 && r.app.size == 1727216 && r.fs.size == l->webfs_size && !strcmp(r.tag, "nightly"));
         CHECK(r.loader.sha[0] == 0 && r.loader.sha[31] == 0xFF && r.app.sha[9] == 0x99 && !strcmp(r.loader.file, "xzg-loader-esp32-nightly.bin") && !strcmp(r.fs.file, "xzg-fs.bin"));
-        CHECK(!br_release_parse(mk(2, "1", 3, XZG_LOADER_SIZE, 16384, v, l->app_size, l->webfs_size, "l.bin"), l, &r));   /* limits */
-        CHECK(br_release_parse(mk(1, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));                 /* schema */
-        CHECK(br_release_parse(mk(2, "a/../b", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));
-        CHECK(br_release_parse(mk(2, "1", 1, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));                 /* loader without op 6 */
-        CHECK(br_release_parse(mk(2, "1", 2, XZG_LOADER_SIZE + 1, 16384, v, 1727216, l->webfs_size, "l.bin"), l, &r));
-        CHECK(br_release_parse(mk(2, "1", 2, 680000, 8192, v, 1727216, l->webfs_size, "l.bin"), l, &r));
-        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, "esp32s3-8mb", 1727216, l->webfs_size, "l.bin"), l, &r));     /* other variant only */
-        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, l->app_size + 1, l->webfs_size, "l.bin"), l, &r));
-        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size - 4096, "l.bin"), l, &r));          /* web FS of another size */
-        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "../l.bin"), l, &r));
+        CHECK(!br_release_parse(mk(2, "1", 3, XZG_LOADER_SIZE, 16384, v, l->app_size, l->webfs_size, "l.bin"), l, false, &r));   /* limits */
+        CHECK(br_release_parse(mk(1, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, false, &r));                 /* schema */
+        CHECK(br_release_parse(mk(2, "a/../b", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, false, &r));
+        CHECK(br_release_parse(mk(2, "1", 1, 680000, 16384, v, 1727216, l->webfs_size, "l.bin"), l, false, &r));                 /* loader without op 6 */
+        CHECK(br_release_parse(mk(2, "1", 2, XZG_LOADER_SIZE + 1, 16384, v, 1727216, l->webfs_size, "l.bin"), l, false, &r));
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 8192, v, 1727216, l->webfs_size, "l.bin"), l, false, &r));
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, "esp32s3-8mb", 1727216, l->webfs_size, "l.bin"), l, false, &r));     /* other variant only */
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, l->app_size + 1, l->webfs_size, "l.bin"), l, false, &r));
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size - 4096, "l.bin"), l, false, &r));          /* web FS of another size */
+        CHECK(br_release_parse(mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "../l.bin"), l, false, &r));
         mk(2, "1", 2, 680000, 16384, v, 1727216, l->webfs_size, "l.bin");
-        *strstr(man, "0011") = 'g'; CHECK(br_release_parse(man, l, &r));
+        *strstr(man, "0011") = 'g'; CHECK(br_release_parse(man, l, false, &r));
     }
-    CHECK(br_release_parse("nope", &XZG_LAYOUTS[0], &r) && br_release_parse(NULL, &XZG_LAYOUTS[0], &r) && br_release_parse("{\"schema\":2}", &XZG_LAYOUTS[0], &r));
+    CHECK(br_release_parse("nope", &XZG_LAYOUTS[0], false, &r) && br_release_parse(NULL, &XZG_LAYOUTS[0], false, &r) && br_release_parse("{\"schema\":2}", &XZG_LAYOUTS[0], false, &r));
+}
+
+/* a dual-core board never gets the -solo files, a single-core one nothing else, whatever the release contains */
+static void t_cores(void)
+{
+    struct br_release r;
+    char both[4000], a[200], b[200], f[200], l[200], c[200];
+    for (int have = 0; have < 4; have++) for (int cores = 0; cores < 3; cores++) for (int i = 0; i < 3; i++) for (int solo = 0; solo < 2; solo++) {
+        const xzg_layout_t *y = &XZG_LAYOUTS[i];
+        char lc[20] = "";
+        E(l, "l.bin", 680000); l[strlen(l) - 1] = 0;
+        if (cores) snprintf(lc, sizeof lc, ",\"cores\":%d", cores);
+        E(f, "f.bin", XZG_LAYOUTS[0].webfs_size); E(a, "dual.bin", 1727216); E(b, "solo.bin", 1727216);
+        int n = snprintf(both, sizeof both, "{\"schema\":2,\"version\":\"v\",\"tag\":\"t\",\"loaders\":{\"esp32\":%s,\"proto\":2%s}},\"certs\":%s,\"variants\":{\"x\":{}", l, lc, E(c, "c.bin", 16384));
+        if (have & 1) n += snprintf(both + n, sizeof both - n, ",\"esp32-4mb\":{\"app\":%s,\"fs\":%s}", a, f);
+        if (have & 2) n += snprintf(both + n, sizeof both - n, ",\"esp32-4mb-solo\":{\"app\":%s,\"fs\":%s}", b, f);
+        snprintf(both + n, sizeof both - n, "}}");
+        const char *e = br_release_parse(both, y, solo, &r);
+        if (solo) { CHECK(!e == (!i && have & 2 && cores == 1)); CHECK(e ? !strcmp(e, BR_E_NO_SOLO) : r.solo && !strcmp(r.app.file, "solo.bin")); }
+        else { CHECK(!e == (!i && have & 1)); CHECK(e || (!r.solo && !strcmp(r.app.file, "dual.bin"))); }
+    }
 }
 
 static void t_url(void)
@@ -122,7 +143,7 @@ static void t_sm(void)
 
 int main(void)
 {
-    t_manifest(); t_url(); t_image(); t_sm();
+    t_manifest(); t_cores(); t_url(); t_image(); t_sm();
     printf(fails ? "test_manifest: %d FAILED\n" : "test_manifest: all ok%.0d\n", fails);
     return fails != 0;
 }

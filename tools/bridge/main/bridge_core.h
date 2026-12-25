@@ -17,8 +17,9 @@ struct br_core {
     struct fp_jrec j;              /* last journal record */
     struct fp_plan plan;
     bool refused;                  /* loader and everything else verified, but the bootloader came back here BR_FIN_MAX times */
-    bool single_core;              /* the new firmware cannot run here: next is always REFUSE and every function that writes fails */
-    bool past;                     /* with single_core: the old firmware is gone already */
+    bool single_core;              /* only a release with a single-core build fits (br_core_plan). Before the point of no return
+                                      every function that writes fails until such a release was found */
+    bool solo_ok;                  /* with single_core: it was found */
 };
 
 #define BR_FIN_MAX 3
@@ -29,7 +30,7 @@ esp_err_t br_core_start(struct br_core *c);
    rolled back to the old firmware, if that one uses the rollback of IDF. Proves that the flash above the old table can be
    written; if not, lay becomes the layout of the size the old table has. */
 esp_err_t br_core_prechecked(struct br_core *c);
-/* Plan for this release; writes nothing. FP_OK or FP_E_* */
+/* Plan for this release; writes nothing. FP_OK or FP_E_*. FP_E_CORES: the release is for the other kind of chip */
 int br_core_plan(struct br_core *c, const struct br_release *r);
 /* The point of no return: selects the bridge in otadata for good (a power cut starts it again), then the marker in NVS
    (verified; without it nothing destructive may start) */

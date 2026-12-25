@@ -55,6 +55,9 @@ if(CONFIG_PARTITION_TABLE_CUSTOM_FILENAME STREQUAL "partitions_${xzg_flash}.csv"
     if(CONFIG_SPIRAM_MODE_OCT)
         string(APPEND XZG_VARIANT "-octal")   # S3 with octal PSRAM: own image in the release
     endif()
+    if(CONFIG_FREERTOS_UNICORE)
+        string(APPEND XZG_VARIANT "-solo")   # one CPU core (ESP32-SOLO-1)
+    endif()
 endif()
 
 littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
@@ -65,6 +68,8 @@ littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE VERSION="${PROJECT_VER}" XZG_IDF_REV="${XZG_IDF_REV}"
     XZG_COMMIT="${XZG_COMMIT}" XZG_COMMIT_TS=${XZG_COMMIT_TS}UL XZG_FS_REV="${XZG_FS_REV}" XZG_RELEASE_TAG="${XZG_RELEASE_TAG}"
     XZG_VARIANT="${XZG_VARIANT}")
+
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-u xzg_cores_desc")   # main.c, see xzg_cores.h
 
 # Release server for tests in the LAN: idf.py -D XZG_RELEASE_BASE=http://<host>:<port> (default in ldr_proto.h)
 if(XZG_RELEASE_BASE)

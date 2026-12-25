@@ -21,6 +21,7 @@ if(CONFIG_XZG_LDR_PROFILE_LOADER)
     if(DEFINED XZG_RELEASE_BASE)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE "XZG_RELEASE_BASE=\"${XZG_RELEASE_BASE}\"")
     endif()
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-u xzg_cores_desc")   # main/xzg_cores.h
     br_page(loader)
     return()
 endif()
@@ -36,6 +37,7 @@ if(DEFINED XZG_RELEASE_BASE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE "XZG_RELEASE_BASE=\"${XZG_RELEASE_BASE}\"")
 endif()
 
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-u xzg_cores_desc")   # main/xzg_cores.h
 br_page(bridge)
 
 # Embedded payload, zlib-compressed at build time (inflated with the ROM tinfl, see payload.c): saves ~20 KB of image.
@@ -43,7 +45,7 @@ idf_build_get_property(python PYTHON)
 set(zdir "${CMAKE_CURRENT_BINARY_DIR}/zpayload")
 set(zouts)
 set(P "${COMPONENT_DIR}/../payload")
-foreach(src "${P}/bootloader_4mb.bin" "${P}/bootloader_8mb.bin" "${P}/bootloader_16mb.bin"
+foreach(src "${P}/bootloader_4mb.bin" "${P}/bootloader_4mb_solo.bin" "${P}/bootloader_8mb.bin" "${P}/bootloader_16mb.bin"
             "${P}/partitions_4mb.bin" "${P}/partitions_8mb.bin" "${P}/partitions_16mb.bin"
             "${COMPONENT_DIR}/../../../websrc/boards/boards.json")
     get_filename_component(name "${src}" NAME)

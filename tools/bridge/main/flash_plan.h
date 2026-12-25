@@ -28,7 +28,7 @@ typedef struct {
 #define FP_SRC_N 8
 extern const fp_src_t FP_SRCS[FP_SRC_N];      /* [0] = layout A */
 
-enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_OVERLAP = -4 };
+enum fp_err { FP_OK = 0, FP_E_SLOT = -1, FP_E_SIZE = -2, FP_E_BRIDGE = -3, FP_E_OVERLAP = -4, FP_E_CORES = -5 };
 
 /* journal states, strictly increasing. They only say how far the point of no return is behind us; what still has to be
    written is always decided from the flash itself. */

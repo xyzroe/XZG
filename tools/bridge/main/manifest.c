@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "cJSON.h"
+#include "../../../main/xzg_cores.h"
 
 int br_hex32(const char *h, uint8_t out[32])
 {
@@ -43,19 +44,22 @@ static const char *entry(const cJSON *o, const char *k, uint32_t lo, uint32_t hi
     return NULL;
 }
 
-const char *br_release_parse(const char *body, const xzg_layout_t *lay, struct br_release *r)
+const char *br_release_parse(const char *body, const xzg_layout_t *lay, bool solo, struct br_release *r)
 {
-    char v[16];
+    char v[24];
     memset(r, 0, sizeof *r);
     cJSON *j = body ? cJSON_Parse(body) : NULL;
     if (!j) return "manifest: not JSON";
-    snprintf(v, sizeof v, "esp32-%umb", lay->flash_mb);
+    snprintf(v, sizeof v, "esp32-%umb%s", lay->flash_mb, xzg_cores_suffix(solo ? 1 : 2));
+    r->solo = solo;
     const cJSON *s = cJSON_GetObjectItem(j, "schema"), *var = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItem(j, "variants"), v);
-    const cJSON *ldrs = cJSON_GetObjectItem(j, "loaders"), *proto = cJSON_GetObjectItem(cJSON_GetObjectItem(ldrs, "esp32"), "proto");
+    const cJSON *ldrs = cJSON_GetObjectItem(j, "loaders"), *ldr = cJSON_GetObjectItem(ldrs, "esp32"), *proto = cJSON_GetObjectItem(ldr, "proto"),
+                *cores = cJSON_GetObjectItem(ldr, "cores");
     const char *e = NULL;
     if (!cJSON_IsNumber(s) || s->valueint != 2) e = "manifest: unknown schema";
     else if (!jstr(j, "version", r->version, sizeof r->version) || !jstr(j, "tag", r->tag, sizeof r->tag) || !safe_token(r->tag))
         e = "manifest: bad version data";
+    else if (solo && (!cJSON_IsObject(var) || !cJSON_IsNumber(cores) || cores->valueint != 1)) e = BR_E_NO_SOLO;
     else if (!cJSON_IsObject(var)) e = "manifest: no firmware for this flash size";
     else if (!cJSON_IsNumber(proto) || proto->valueint < LDR_PROTO) e = "manifest: loader too old";
     else if ((e = entry(ldrs, "esp32", BR_APP_MIN, XZG_LOADER_SIZE, &r->loader)) == NULL &&

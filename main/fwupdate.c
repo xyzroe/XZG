@@ -16,6 +16,7 @@
 #include "esp_ota_ops.h"
 #include "esp_random.h"
 #include "esp_system.h"
+#include "esp_chip_info.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -162,8 +163,10 @@ static const char *board_variant(char *out, size_t size)
 #else
     const bool octal = false;
 #endif
+    esp_chip_info_t ci;
+    esp_chip_info(&ci); // cores from the eFuse
     out[0] = '\0';
-    return a && l && f ? fwum_variant(out, size, CONFIG_IDF_TARGET, octal, a->size, l->address, f->address, f->size) : out;
+    return a && l && f ? fwum_variant(out, size, CONFIG_IDF_TARGET, octal, ci.cores, a->size, l->address, f->address, f->size) : out;
 }
 
 cJSON *fwu_json(void)

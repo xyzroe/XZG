@@ -39,6 +39,9 @@
 #include "netlog.h"
 #include "utils/fs.h"
 #include "utils/common.h"
+#include "xzg_cores.h"
+
+XZG_CORES_RECORD(CONFIG_FREERTOS_NUMBER_OF_CORES);
 
 static const char *TAG = "main";
 

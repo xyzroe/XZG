@@ -9,6 +9,7 @@
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_system.h"
+#include "esp_chip_info.h"
 #include "esp_attr.h"
 #include "esp_app_desc.h"
 #include "sdkconfig.h"
@@ -347,8 +348,13 @@ static enum ldr_do decide(void)
     return d;
 }
 
+XZG_CORES_RECORD(CONFIG_FREERTOS_NUMBER_OF_CORES);
+
 void app_main(void)
 {
+    esp_chip_info_t ci;
+    esp_chip_info(&ci);
+    g_ldr.cores = ci.cores;
     bool poweron = esp_reset_reason() == ESP_RST_POWERON;
     if (poweron || s_rtc_magic != RTC_MAGIC || s_crashes != ~s_crashes_inv) crash_count(0);
     if (reset_was_crash()) {
@@ -373,7 +379,7 @@ void app_main(void)
     const esp_partition_t *ap = ldr_app_part();
     esp_app_desc_t ad;
     const xzg_layout_t *lay = ap ? ldr_layout(ap->size) : NULL;
-    snprintf(g_ldr.variant, sizeof g_ldr.variant, "%s-%umb", CONFIG_IDF_TARGET, lay ? lay->flash_mb : 0);
+    snprintf(g_ldr.variant, sizeof g_ldr.variant, "%s-%umb%s", CONFIG_IDF_TARGET, lay ? lay->flash_mb : 0, xzg_cores_suffix(g_ldr.cores));
     g_ldr.app = ap && esp_ota_get_partition_description(ap, &ad) == ESP_OK;
     ldr_fs_ok();
 

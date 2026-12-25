@@ -5,6 +5,7 @@
 #include "bridge_core.h"
 #include "certs_fmt.h"
 #include "flash_writer.h"
+#include "../../../main/xzg_cores.h"
 #include <openssl/md5.h>
 #include <openssl/sha.h>
 #include <setjmp.h>
@@ -159,6 +160,14 @@ static void sibling(uint8_t *b, const uint8_t *from, uint32_t n, uint8_t flash_c
     b[3] = flash_code << 4; b[n - 33] ^= b[100] ^ date; b[100] = date;
     SHA256(b, n - 32, b + n - 32);
 }
+/* record "built for this many cores", 0 = image without one */
+static void cores_rec(uint8_t *b, uint32_t n, uint8_t cores)
+{
+    const xzg_cores_desc_t d = {.magic = cores ? XZG_CORES_MAGIC : 0, .cores = cores};
+    for (uint32_t i = 0; i < sizeof d; i++) { uint8_t v = ((const uint8_t *)&d)[i]; b[n - 33] ^= b[XZG_CORES_OFF + i] ^ v; b[XZG_CORES_OFF + i] = v; }
+    SHA256(b, n - 32, b + n - 32);
+}
+static void loader_cores(uint8_t cores) { cores_rec(loader, load_len, cores); SHA256(loader, load_len, rel.loader.sha); }
 static void table(uint8_t *t, const uint32_t (*e)[4], const char *const *names, int n)
 {
     memset(t, 0xFF, FP_TABLE_LEN);
@@ -218,7 +227,7 @@ static void images(uint32_t blen, uint32_t llen)
     memset(certs, 0xFF, sizeof certs);
     for (int i = 0; i < 2; i++) { memcpy(certs + i * CERTS_COPY, &h, sizeof h); memcpy(certs + i * CERTS_COPY + CERTS_HDR, pem, sizeof pem); }
     memset(&rel, 0, sizeof rel);
-    rel.loader.size = llen; SHA256(loader, llen, rel.loader.sha);
+    rel.loader.size = llen; loader_cores(1);
     rel.certs.size = sizeof certs; SHA256(certs, sizeof certs, rel.certs.sha);
     rel.app.size = 1700000; rel.fs.size = 0xB0000; memset(rel.app.sha, 1, 32); memset(rel.fs.sha, 2, 32);
 }
@@ -296,6 +305,7 @@ static void run_bridge(void)
     if (C.next == FP_DO_FRESH) {
         past_whole = S->idf && kv("storage", "migrated");
         legacy_whole();
+        if (C.single_core) CHECK(br_core_prechecked(&C) != ESP_OK && br_core_plan(&C, &rel) == FP_OK && ops == o);   /* the release first */
         CHECK(br_core_prechecked(&C) == ESP_OK && br_core_plan(&C, &rel) == FP_OK);
         legacy_whole();
         CHECK(br_core_commit(&C) == ESP_OK);
@@ -533,15 +543,18 @@ static void write_fails(void)
     printf("  failed writes: retried, old content restored, reported: ok\n");
 }
 
-/* ESP32-SOLO-1: refused before the first write, on a fresh start and wherever an earlier bridge without the check was interrupted */
+/* ESP32-SOLO-1, from a fresh start and wherever an earlier start was interrupted. Without a release for one core nothing is written
+   while the old firmware is there, and a dual-core loader never gets the board; with one the migration goes on to the end. */
 static void single_core(void)
 {
     static uint8_t snap[sizeof F]; struct kv ns[40];
     char err[100];
     int fresh = 0, past = 0;
-    for (int mb = 4; mb <= 16; mb *= 2) for (int s = 0; s < 2; s++) for (long at = 0; at < 1100; at += at < 12 ? 1 : 29) {
-        snprintf(desc, sizeof desc, "single core, %d MB, app%d, cut after %ld", mb, s, at);
+    for (int mb = 4; mb <= 16; mb *= 2) for (int s = 0; s < 2; s++) for (long at = 0; at < 1100; at += at < 12 ? 1 : 29) for (int old = 0; old < 2; old++) {
+        snprintf(desc, sizeof desc, "single core, %d MB, app%d, cut after %ld, %s loader", mb, s, at, old ? "old" : "solo");
         want_mb = mb; real_size = id_size = mb << 20;
+        loader_cores(old ? 0 : 1);           /* old: loader of a release without the record in its image */
+        sim_cores = 2; rel.solo = false;
         device(s ? S->app1 : FP_APP0);
         enum who w;
         for (long left = at; (w = boot()) == BRIDGE && left > 0;) {
@@ -554,24 +567,44 @@ static void single_core(void)
         memcpy(snap, F, sizeof F); memcpy(ns, N, sizeof N); memset(hns, 0, sizeof hns);
         int lpg = legacy_erased;
         sim_cores = 1; ops = 0; cut_at = -1; cur = NULL;
-        CHECK(br_core_start(&C) == ESP_OK && C.single_core && C.next == FP_DO_REFUSE);
-        if (C.past) past++; else { fresh++; past_whole = 0; legacy_whole(); }
-        CHECK(at || !C.past);
+        CHECK(br_core_start(&C) == ESP_OK && C.single_core && !C.solo_ok && C.next != FP_DO_REFUSE);
+        CHECK(!old || C.next != FP_DO_FINISH);
+        const bool fr = C.next == FP_DO_FRESH;
+        if (!fr) past++; else { fresh++; past_whole = 0; legacy_whole(); }
+        CHECK(at || fr);
         int i = mb == 4 ? 0 : mb == 8 ? 1 : 2;
-        br_core_plan(&C, &rel);
-        CHECK(br_core_prechecked(&C) != ESP_OK && br_core_commit(&C) != ESP_OK && br_core_selfcopy(&C) != ESP_OK && br_core_retry(&C) != ESP_OK);
+        CHECK(br_core_plan(&C, &rel) == FP_E_CORES && !C.solo_ok);      /* release for two cores */
+        if (fr) CHECK(br_core_prechecked(&C) != ESP_OK && br_core_commit(&C) != ESP_OK && br_core_selfcopy(&C) != ESP_OK && br_core_retry(&C) != ESP_OK);
         CHECK(br_core_stage(&C, &rel, URL_APP, URL_FS, get, NULL, err, sizeof err) != ESP_OK && strstr(err, "single-core"));
-        CHECK(br_core_finish(&C, tblT[i], newbl[i], sizeof newbl[i]) == FW_FIN_REFUSED);
-        const struct fp_jrec r = {.slot = C.slot, .flash_mb = mb};
-        CHECK(fw_finish(&XZG_LAYOUTS[i], &r, tblT[i], newbl[i], sizeof newbl[i]) == FW_FIN_REFUSED);
-        br_core_loader_blind();
+        if (fr || old) {
+            CHECK(br_core_finish(&C, tblT[i], newbl[i], sizeof newbl[i]) == FW_FIN_REFUSED);
+            const struct fp_jrec r = {.slot = C.slot, .flash_mb = mb};
+            if (old) CHECK(fw_finish(&XZG_LAYOUTS[i], &r, tblT[i], newbl[i], sizeof newbl[i]) == FW_FIN_REFUSED);
+        }
+        if (old) br_core_loader_blind();
         CHECK(!ops && !memcmp(snap, F, sizeof F) && !memcmp(ns, N, sizeof N) && lpg == legacy_erased);
-        sim_cores = 2;                       /* the same state on a dual-core chip goes on to the end */
-        CHECK(br_core_start(&C) == ESP_OK && !C.single_core && C.next != FP_DO_REFUSE);
+        /* a release for one core: goes on to the end. The old loader is replaced even where it was complete already */
+        loader_cores(1); rel.solo = true;
         CHECK(play(NULL, 0) >= 0);
+        /* the same release on a dual-core chip: refused */
+        memcpy(F, snap, sizeof F); memcpy(N, ns, sizeof N); legacy_erased = lpg;
+        sim_cores = 2; ops = 0; cur = NULL; CHECK(boot() == BRIDGE && br_core_start(&C) == ESP_OK);
+        CHECK(br_core_plan(&C, &rel) == FP_E_CORES && br_core_stage(&C, &rel, URL_APP, URL_FS, get, NULL, err, sizeof err) != ESP_OK && !ops);
+        rel.solo = false; if (old) loader_cores(0);
+        CHECK(play(NULL, 0) >= 0);           /* with its own release it goes on to the end */
     }
-    CHECK(fresh > 6 && past > 6);
-    printf("  single-core chip: refused without a write, %d times before and %d times after the point of no return: ok\n", fresh, past);
+    CHECK(fresh > 12 && past > 12);
+    /* a release that promises more than its loader is: staged, never started */
+    sim_cores = 1; rel.solo = true; want_mb = 4; real_size = id_size = 4 << 20;
+    for (int c = 0; c < 3; c += 2) {
+        loader_cores(c); device(FP_APP0); CHECK(boot() == BRIDGE); memset(hns, 0, sizeof hns); ops = 0; cut_at = -1;
+        CHECK(br_core_start(&C) == ESP_OK); cur = &C;
+        CHECK(br_core_plan(&C, &rel) == FP_OK && C.solo_ok && br_core_prechecked(&C) == ESP_OK && br_core_commit(&C) == ESP_OK);
+        CHECK(br_core_stage(&C, &rel, URL_APP, URL_FS, get, NULL, err, sizeof err) != ESP_OK && br_core_finish(&C, tblT[0], newbl[0], sizeof newbl[0]) == FW_FIN_REFUSED);
+        CHECK(boot() == BRIDGE);
+    }
+    sim_cores = 2; rel.solo = false; loader_cores(1);
+    printf("  single-core chip: %d starts before and %d after the point of no return; nothing written without a release for it, else to the end: ok\n", fresh, past);
 }
 
 static void refuse(void)
@@ -669,6 +702,9 @@ int main(void)
         snprintf(p, sizeof p, "../payload/bootloader_%dmb.bin", XZG_LAYOUTS[i].flash_mb);
         FILE *f = fopen(p, "rb"); CHECK(f); size_t n = fread(b, 1, sizeof b, f); fclose(f);
         CHECK(fw_bootloader_check(b, n, XZG_LAYOUTS[i].flash_mb) == ESP_OK);
+        if (i) continue;
+        CHECK((f = fopen("../payload/bootloader_4mb_solo.bin", "rb"))); n = fread(b, 1, sizeof b, f); fclose(f);
+        CHECK(fw_bootloader_check(b, n, 4) == ESP_OK);
     }
     /* real sizes: largest bridge, largest loader; range checks and random cuts */
     images(FP_BRIDGE_MAX, 707776);
