@@ -4,6 +4,7 @@
 #include "miniz.h"   /* esp_rom: tinfl_decompress lives in the ESP32 ROM (no flash cost) */
 
 extern const uint8_t z_bl4[] asm("_binary_bootloader_4mb_bin_z_start"), z_bl4_end[] asm("_binary_bootloader_4mb_bin_z_end");
+extern const uint8_t z_bl4s[] asm("_binary_bootloader_4mb_solo_bin_z_start"), z_bl4s_end[] asm("_binary_bootloader_4mb_solo_bin_z_end");
 extern const uint8_t z_tbl4[] asm("_binary_partitions_4mb_bin_z_start"), z_tbl4_end[] asm("_binary_partitions_4mb_bin_z_end");
 extern const uint8_t z_bl8[] asm("_binary_bootloader_8mb_bin_z_start"), z_bl8_end[] asm("_binary_bootloader_8mb_bin_z_end");
 extern const uint8_t z_tbl8[] asm("_binary_partitions_8mb_bin_z_start"), z_tbl8_end[] asm("_binary_partitions_8mb_bin_z_end");
@@ -37,8 +38,9 @@ static uint8_t *inflate_z(const uint8_t *z, const uint8_t *z_end, size_t *len, s
     return NULL;
 }
 
-uint8_t *payload_bootloader(int mb, size_t *len)
+uint8_t *payload_bootloader(int mb, bool solo, size_t *len)
 {
+    if (solo) return mb == 4 ? inflate_z(z_bl4s, z_bl4s_end, len, 0) : NULL;
     return mb == 16 ? inflate_z(z_bl16, z_bl16_end, len, 0) : mb == 8 ? inflate_z(z_bl8, z_bl8_end, len, 0) : inflate_z(z_bl4, z_bl4_end, len, 0);
 }
 uint8_t *payload_table(int mb, size_t *len)

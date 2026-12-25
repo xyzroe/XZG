@@ -70,6 +70,9 @@ for b in [a for a in sys.argv[1:] if not a.startswith("-")]:
         assert ("CONFIG_SPIRAM_MODE_QUAD=y" in cfg) == (not octal), name
         assert "CONFIG_ESPTOOLPY_OCT_FLASH=y" not in cfg, name + ": octal flash is not supported"
         assert "CONFIG_SPIRAM_IGNORE_NOTFOUND=y" in cfg, name
+    solo = name.endswith("-solo")
+    assert ("CONFIG_FREERTOS_UNICORE=y" in cfg) == solo, name + ": single-core setting does not match the variant name"
+    assert not solo or (mb == 4 and "esp32s3" not in name), "solo is esp32-4mb only"
     assert not octal or mb >= 8, "no octal variant below 8 MB"
     raw = open(os.path.join(b, "partition_table", "partition-table.bin"), "rb").read()
     assert raw == load(mb).to_binary(), b + ": table differs from the CSV"

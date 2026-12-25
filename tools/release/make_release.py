@@ -18,7 +18,8 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys
 VER_OFF = 0x20 + 0x10  # image header 0x18 + segment header 0x8 -> esp_app_desc_t, version at +16
 MANIFEST_MAX = 8000    # firmware reads at most 8192 (fwupdate.c MANIFEST_MAX, fetch.c)
 VARIANTS = ["esp32-4mb", "esp32-8mb", "esp32-16mb", "esp32s3-4mb", "esp32s3-8mb", "esp32s3-16mb",
-            "esp32s3-8mb-octal", "esp32s3-16mb-octal"]
+            "esp32s3-8mb-octal", "esp32s3-16mb-octal", "esp32-4mb-solo"]
+CORES_OFF, CORES_MAGIC = 288, b"CORS"  # record in the image: main/xzg_cores.h
 BOOT_OFF = {"esp32": 0x1000, "esp32s3": 0x0}
 TABLE_OFF = 0x8000
 LEGACY_SLOT = 0x140000  # legacy Arduino XZG app0/app1 size (tools/bridge/partitions_legacyA.csv)
@@ -74,6 +75,15 @@ def app_version(path, name):
     return head[VER_OFF:VER_OFF + 32].split(b"\0")[0].decode()
 
 
+def image_cores(path, name):
+    """CPU cores the image was built for. A release without the record would leave the loader unable to tell the builds apart."""
+    with open(path, "rb") as f:
+        rec = f.read(CORES_OFF + 8)[CORES_OFF:]
+    if rec[:4] != CORES_MAGIC or rec[4] not in (1, 2):
+        die(name + ": no record of the number of CPU cores (main/xzg_cores.h)")
+    return rec[4]
+
+
 def check_legacy_image(path):
     """The legacy updater (Arduino Update + esp_ota_set_boot_partition) accepts only a plain ESP32 app image."""
     d = open(path, "rb").read(24)
@@ -123,8 +133,11 @@ def variant(root, name, bdir, tag, out, allow_dirty, loaders, certs_file, no_loa
     cfg = sdkconfig(bdir, pd)
     chip = pd.get("target", cfg.get("CONFIG_IDF_TARGET", "esp32"))
     mb = int(re.fullmatch(r"(\d+)MB", cfg["CONFIG_ESPTOOLPY_FLASHSIZE"])[1])
-    if name != "%s-%dmb%s" % (chip, mb, "-octal" if cfg.get("CONFIG_SPIRAM_MODE_OCT") == "y" else ""):
-        die("%s: build is %s, %d MB, octal=%s" % (name, chip, mb, cfg.get("CONFIG_SPIRAM_MODE_OCT")))
+    solo = cfg.get("CONFIG_FREERTOS_UNICORE") == "y"
+    if name != "%s-%dmb%s%s" % (chip, mb, "-octal" if cfg.get("CONFIG_SPIRAM_MODE_OCT") == "y" else "", "-solo" if solo else ""):
+        die("%s: build is %s, %d MB, octal=%s, solo=%s" % (name, chip, mb, cfg.get("CONFIG_SPIRAM_MODE_OCT"), solo))
+    if image_cores(app_src, name) != (1 if solo else 2):
+        die("%s: the image is built for %d core(s)" % (name, image_cores(app_src, name)))
     ptable = cfg["CONFIG_PARTITION_TABLE_CUSTOM_FILENAME"]
     parts = partitions(root, ptable)
     for need in ("app0", "loader", "littlefs", "certs", "persist"):
@@ -176,7 +189,9 @@ def loader_entry(root, chip, bdir, tag, out):
     pd = json.load(open(os.path.join(bdir, "project_description.json")))
     proto = int(re.search(r"#define\s+LDR_PROTO\s+(\d+)", open(os.path.join(root, "main", "ldr_proto.h")).read())[1])
     e = asset(src, "xzg-loader-%s-%s.bin" % (chip, tag), out)
-    e.update({"version": app_version(src, "loader " + chip), "proto": proto, "bin": src})
+    e.update({"version": app_version(src, "loader " + chip), "proto": proto, "cores": image_cores(src, "loader " + chip), "bin": src})
+    if e["cores"] != 1:  # one loader for all boards of a chip: the bridge installs it on ESP32-SOLO-1 as well
+        die("loader %s: not a single-core build (CONFIG_FREERTOS_UNICORE)" % chip)
     return e
 
 
@@ -196,7 +211,7 @@ def main():
     ap.add_argument("--fsrev", default=os.path.join(root, "fs_data", "fsrev.txt"))
     ap.add_argument("--legacy-alias", choices=["auto", "on", "off"], default="auto",
                     help="XZG_<tag>.ota.bin = copy of the esp32 bridge for legacy devices (auto: on for YYYYMMDD tags, never for nightly)")
-    ap.add_argument("--partial", action="store_true", help="allow fewer than the 8 app variants (local tests)")
+    ap.add_argument("--partial", action="store_true", help="allow fewer than the 9 app variants (local tests)")
     a = ap.parse_args()
     if not a.builds:
         die("no variant builds given")
@@ -232,7 +247,7 @@ def main():
     man = {"schema": 2, "version": first["version"], "tag": tag, "commit": commit,
            "ts": int(git("show", "-s", "--format=%ct", "HEAD", root=root)), "notes": " ".join(a.notes.split())[:200]}
     man["variants"] = variants
-    man["loaders"] = {c: {k: e[k] for k in ("version", "proto", "file", "size", "sha256")} for c, e in loaders.items()}
+    man["loaders"] = {c: {k: e[k] for k in ("version", "proto", "cores", "file", "size", "sha256")} for c, e in loaders.items()}
     man["certs"] = {k: certs[k] for k in ("seq", "file", "size", "sha256")}
     bridges = {}
     for x in a.bridge:
@@ -240,6 +255,8 @@ def main():
         src = os.path.join(d, "xzg_bridge.bin")
         if not os.path.isfile(src):
             die("bridge: missing " + src)
+        if image_cores(src, "bridge") != 1:
+            die("bridge: not a single-core build")
         bridges[c] = asset(src, "xzg-bridge-%s-%s.bin" % (c, tag), a.out)
     alias = a.legacy_alias == "on" or (a.legacy_alias == "auto" and tag != "nightly")
     if alias and tag == "nightly":

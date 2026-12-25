@@ -83,7 +83,7 @@ ZHA), otherwise they stay orphaned on the old network key and PAN; note the chan
 After (every board): check `/partinfo` (persist 2 MB / 4 MB, `persistState` `ok`), enable permit join and pair the Zigbee devices again.
 
 ## Variants
-Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, `esp32s3-16mb` (compile definition `XZG_VARIANT`).
+Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`, `esp32s3-8mb`, `esp32s3-16mb`, plus `-octal` (S3 only) or `-solo` (`esp32-4mb-solo`) (compile definition `XZG_VARIANT`).
 - Config = `sdkconfig.defaults` + `sdkconfig.defaults.<chip>` + `sdkconfig.flash<4|8|16>`. Build: `tools/build_variant.sh <variant> [idf.py args]` into `build-<variant>/`. A build modifies no tracked file (`git describe --dirty` stays clean): the component manager works on `build-<variant>/dependencies.lock` (copied from the tracked pins on first build; to bump pins on purpose, copy it back), `tools/web/yarn.lock` is restored after npm, sdkconfig/fs_data are ignored.
 - PSRAM is detected at start in every variant. S3 images use quad PSRAM mode, the two `-octal` variants use octal mode (below).
 - IDF would flash the app into the factory slot; the top-level `CMakeLists.txt` moves it to app0 for `flash`, `app-flash`, `merge-bin` and `flasher_args.json`.
@@ -101,6 +101,29 @@ that does not recover until reset. (2) The ROM/bootloader stage is the plain qua
 so a wrong image cannot brick the board, a USB re-flash always works. (3) Timing tuning at 80 MHz is chip-revision dependent (S3 rev
 0.x vs 1.x): first boot may print MSPI tuning lines; if the board crashes at start, check the console. (4) The loader and the bridge are
 quad/no-PSRAM and work on octal boards. (5) Updates keep the variant (`XZG_VARIANT`), so a wrong choice can only be made once, when flashing by USB: pick `-octal` only for octal PSRAM modules.
+
+### Single-core variant (`esp32-4mb-solo`) - NOT TESTED on a real single-core chip
+For the ESP32-SOLO-1 and other modules with the ESP32-S0WD (one core, 160 MHz, 4 MB). A dual-core image aborts at the start on them.
+Build: `tools/build_variant.sh esp32-4mb-solo` = `esp32-4mb` + `sdkconfig.defaults.solo` (`FREERTOS_UNICORE`). Same table and web files.
+- **Choice:** app, loader and bridge read the number of cores from the eFuse (`esp_chip_info`) and append `-solo` to the variant name on one core.
+  No such entry in the manifest = no update. A dual-core board that runs the solo image (wrong file over USB) gets the normal image with its next update.
+- **Guard:** chip id and project name are the same for both builds, so every image carries the number of cores it was built for (`main/xzg_cores.h`,
+  8 bytes behind the app descriptor, offset 288). The loader compares it with the chip before the erase, for downloads and uploads. No record
+  (releases up to 20261225) counts as dual-core. Only USB can still put the wrong app on a board: solo on dual-core runs (on one core),
+  dual-core on solo ends on the loader page, *Install latest release* there takes the right one.
+- **Loader** (one binary for both kinds) and **bridge** are single-core builds. `make_release.py` refuses a release where record, sdkconfig and name
+  of an app differ, or where loader or bridge are not single-core builds, and writes `loaders.<chip>.cores`. The bridge migrates a single-core chip only if
+  `loaders.esp32.cores` is 1 and `esp32-4mb-solo` exists; before the last step it checks the record of the loader in the flash again.
+- **Loader updates** by the app: on one core a manifest loader without `cores` 1 is left alone.
+- **Bootloader:** the bridge embeds the one of the solo build for these chips. The solo bootloader starting a dual-core app was tested (update below).
+
+Tested on a dual-core ESP32 4 MB (Olizig, Ethernet), 2026-12-25:
+- The released image set over USB: starts as "Unicore app", online update replaces it with `esp32-4mb`; the loader refuses an upload of the solo app.
+- Test builds that report one core: migration from 20240914 to the solo app; refusal before a write when the release has no solo variant (bootloader, table and
+  old app unchanged, old firmware starts again); the loader refuses an upload of the dual-core app.
+- Same board, solo / dual image: free heap after the start 148 / 131 KB, with the Bluetooth proxy on 59 / 43 KB. Page files in three parallel loops: median 0.24 / 0.27 s,
+  CPU 98 / 70 %; with the proxy on the slowest request took 1.4 / 1.8 s.
+Not tested: a real single-core chip (eFuse detection, start of bootloader, loader and app on it), Wi-Fi, load from Zigbee, TLS and Bluetooth clients together, a run of days.
 
 ## Loader handoff (NVS namespace `ldr`, protocol 2)
 Keys and values: `main/ldr_proto.h`. The app or the bridge writes the command (`op` last) and starts the factory partition;

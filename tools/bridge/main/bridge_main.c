@@ -9,6 +9,7 @@
 #include "esp_flash.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
+#include "../../../main/xzg_cores.h"
 #include "esp_app_desc.h"
 #include "payload.h"
 #include "freertos/FreeRTOS.h"
@@ -25,6 +26,7 @@
 #include "loader_logic.h"
 #include "freertos/semphr.h"
 #include "esp_random.h"
+#include "esp_timer.h"
 #include "psa/crypto.h"
 #include "soc/gpio_reg.h"
 
@@ -44,12 +46,14 @@ static bool payload_load(const xzg_layout_t *lay, uint8_t **tbl, uint8_t **bl, s
     size_t tl = 0;
     const xzg_layout_t *l = NULL;
     *tbl = payload_table(lay->flash_mb, &tl);
-    *bl = payload_bootloader(lay->flash_mb, bl_len);
+    *bl = payload_bootloader(lay->flash_mb, !fw_dual_core(), bl_len);
     if (*tbl && *bl && tl == FP_TABLE_LEN && fw_table_check(*tbl, &l, NULL) == FP_TABLE_TARGET && l->flash_mb == lay->flash_mb &&
         fw_bootloader_check(*bl, *bl_len, lay->flash_mb) == ESP_OK) return true;
     free(*tbl); free(*bl); *tbl = *bl = NULL;
     return false;
 }
+
+XZG_CORES_RECORD(CONFIG_FREERTOS_NUMBER_OF_CORES);
 
 struct br_status g_br = {.countdown = -1, .legacy_ok = true, .facts = {.diff = -1, .nvs = -1}};
 static struct br_sm s_sm;
@@ -230,8 +234,10 @@ static bool do_import(void)
     if (login && !acc) msg("the web login of the old firmware cannot be carried over: set a new one afterwards");
     cJSON_Delete(acc);
     msg("imported %d of %d legacy keys%s", r.keys_found, r.keys_total, bad ? ", WRITE FAILED" : "");
-    s_net = r.network; s_hw = r.hw;     /* kept for the network bring-up */
-    r.network = r.hw = NULL;
+    if (!s_net && !s_hw) {              /* kept for the network bring-up; single core: it is up already */
+        s_net = r.network; s_hw = r.hw;
+        r.network = r.hw = NULL;
+    }
     legacy_import_free(&r);
     return !bad;
 }
@@ -373,27 +379,34 @@ static void step(enum br_ev ev)
     if (br_sm_terminal(s_sm.st)) terminal();
 }
 
-/* Loader and app need two cores. Release 20240914 is a build for the single-core ESP32-SOLO-1 and is offered the bridge like any other.
-   Nothing is written, not even the imported settings; the network comes up only to show the page. Does not return. */
+/* A dual-core build stops at the start on an ESP32-SOLO-1 (release 20240914 is a single-core build, so such boards get here). The old
+   firmware stays untouched, nothing is written, not even the imported settings, until a release with a single-core build was found.
+   Returns when it was; else the page says why and the old firmware starts again. */
 #define SOLO_WAIT_S 300
-static void refuse_single_core(void)
+static void solo_gate(void)
 {
     struct legacy_import_result r;
-    if (s_c.past) legacy_gone();
-    else {
-        deadline(DL_BEFORE_S, false);
-        if (br_core_legacy_settings() && read_legacy(&r)) {
-            s_net = r.network; s_hw = r.hw;
-            r.network = r.hw = NULL;
-            legacy_import_free(&r);
+    deadline(DL_BEFORE_S, false);
+    if (br_core_legacy_settings() && read_legacy(&r)) {
+        s_net = r.network; s_hw = r.hw;
+        r.network = r.hw = NULL;
+        legacy_import_free(&r);
+    }
+    msg("this ESP32 has only one CPU core (SOLO-1): looking for a release with firmware for it");
+    net_up();
+    int64_t end = esp_timer_get_time() + SOLO_WAIT_S * 1000000LL;
+    snprintf(s_err, sizeof s_err, "no network");
+    while (!g_br.cancel && esp_timer_get_time() < end) {
+        if (net_wait_ip(5000)) {
+            if (check_release()) return;
+            msg_err();
+            if (strstr(s_err, BR_E_NO_SOLO)) break;
         }
+        vTaskDelay(pdMS_TO_TICKS(5000));
     }
     g_br.solo = true;
-    msg("this ESP32 has only one CPU core (SOLO-1), the new firmware needs two: refused, %s",
-        s_c.past ? "the old firmware is gone, flash it over USB" : "nothing changed, the old firmware starts again");
+    msg("this ESP32 has only one CPU core (SOLO-1), no firmware for it was found (%.60s): refused, nothing changed, the old firmware starts again", s_err);
     g_br.err = true;
-    net_up();
-    if (s_c.past) step(BR_EV_FAIL);
     for (int s = 0; s < SOLO_WAIT_S && !g_br.cancel; s++) vTaskDelay(pdMS_TO_TICKS(1000));
     step(BR_EV_CANCEL);
 }
@@ -469,7 +482,7 @@ void app_main(void)
     }
     printf("bridge: table %d, slot 0x%lx, journal %lu, flash %lu KB, layout %u MB -> %d\n", s_c.table, (unsigned long)s_c.slot,
            (unsigned long)s_c.j.state, (unsigned long)(s_c.phys >> 10), s_c.lay ? s_c.lay->flash_mb : 0, s_c.next);
-    if (s_c.single_core) refuse_single_core();
+    if (err == ESP_OK && s_c.single_core && s_c.next == FP_DO_FRESH) solo_gate();
     if (s_c.refused) printf("bridge: the bootloader did not start the loader %d times\n", BR_FIN_MAX);
     bool past = err == ESP_OK && (s_c.next == FP_DO_SELFCOPY || s_c.next == FP_DO_STAGE || s_c.next == FP_DO_FINISH);
     if (past) {
@@ -490,7 +503,7 @@ void app_main(void)
 
     /* IMPORT */
     bool have = past || (s_c.src && s_c.src->idf);
-    if (have) load_storage();
+    if (have && !s_net && !s_hw) load_storage();
     step(have || do_import() ? BR_EV_OK : BR_EV_FAIL);
 
     /* NET (+ status page) */

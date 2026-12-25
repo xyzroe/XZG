@@ -143,7 +143,7 @@ At most 3 loader writes per build; a manual check does not reset the counter. A 
 No top-level `app`/`fs`: an older firmware reports "unknown schema" instead of fetching an image that does not fit its
 table. Schema 1 files with `variants` are still read.
 
-**Variants** (8 app images; name = chip + flash size of the **installed table**, not of the chip):
+**Variants** (9 app images; name = chip + flash size of the **installed table**, not of the chip):
 
 | Variant | Table | Bootloader at | Hardware status |
 |---|---|---|---|
@@ -154,6 +154,7 @@ table. Schema 1 files with `variants` are still read.
 | `esp32s3-8mb` | partitions_8mb.csv | 0x0 | tested (ESP32-S3 8 MB, W5500) |
 | `esp32s3-16mb` | partitions_16mb.csv | 0x0 | **UNTESTED** (build and table check only) |
 | `esp32s3-8mb-octal`, `esp32s3-16mb-octal` | as the plain S3 sizes | 0x0 | **UNTESTED** (no octal board) |
+| `esp32-4mb-solo` | partitions_4mb.csv | 0x1000 | runs on a dual-core ESP32 4 MB (one core used); **not tested on a real single-core chip** |
 
 Plus 2 loaders (`esp32`, `esp32s3`; one binary per chip for every flash size, it reads the installed table) and 1 bridge
 (`esp32`). Size report of CI run 51279715007 (commit d5b8b51):

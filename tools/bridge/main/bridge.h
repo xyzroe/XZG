@@ -16,7 +16,7 @@ struct br_status {
     volatile bool can_retry, retry;/* the bridge waits for POST /retry */
     volatile bool legacy_ok;
     bool dry;
-    bool solo;                     /* single-core chip: refused, the page says why and offers the way back */
+    bool solo;                     /* single-core chip and no release for it: refused, the page says why and offers the way back */
     char msg[200];                 /* last event / error */
     volatile bool err;             /* msg is an error, the step is repeated */
     char last_err[200];            /* stays when the repetition goes on */

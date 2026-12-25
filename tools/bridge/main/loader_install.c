@@ -82,6 +82,7 @@ esp_err_t ldr_install(bool fs, ldr_read_cb cb, void *ctx, uint32_t size, const u
     psa_hash_setup(&hs, PSA_ALG_SHA_256);
     if (fill(cb, ctx, h, head) != head) BAD(ESP_FAIL, "interrupted at 0");
     if (!fs && (w = br_image_check(h, head, BR_PROJECT_DEF))) BAD(ESP_ERR_INVALID_ARG, "%s", w);
+    if (!fs && (w = xzg_app_cores_check(h, head, g_ldr.cores))) BAD(ESP_ERR_INVALID_ARG, "%s", w);
     if (fs && !ldr_fs_magic(h, h + BLK)) BAD(ESP_ERR_INVALID_ARG, "not a LittleFS image");
     if (fs) g_ldr.fs = false; else g_ldr.app = false;
     if ((e = esp_partition_erase_range(p, 0, (size + BLK - 1) / BLK * BLK)) != ESP_OK) BAD(e, "erase 0x%x", e);

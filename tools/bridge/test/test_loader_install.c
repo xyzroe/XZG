@@ -76,6 +76,7 @@ static void layout(const xzg_layout_t *l, int swap)
     assert(!strcmp(ldr_fs_part()->label, "littlefs") && ldr_fs_part()->address == l->webfs_off);
     assert(ldr_layout(ldr_app_part()->size) == l);
     memset(&g_ldr, 0, sizeof g_ldr);
+    g_ldr.cores = 2;
     assert(!ldr_fs_ok());          /* the magic in persist does not count */
 
     /* web FS */
@@ -133,6 +134,23 @@ static void layout(const xzg_layout_t *l, int swap)
     s = (struct src){im, n, 0, 0}; img_bad = 1;
     assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) != ESP_OK); img_bad = 0;
     assert(!ldr_app_ok());
+    s = (struct src){im, n, 0, 0};
+    assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) == ESP_OK && ldr_app_is(n, sha));
+    /* built for another number of cores: refused before the erase, for a download as for an upload (no hash) */
+    static const struct { int chip, img; bool ok; } CO[] = {{1, 0, 0}, {1, 1, 1}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}, {2, 2, 1}};
+    for (int k = 0; k < 6; k++) {
+        const xzg_cores_desc_t d = {.magic = CO[k].img ? XZG_CORES_MAGIC : 0, .cores = CO[k].img};
+        uint8_t keep[sizeof d], h2[32];
+        memcpy(keep, im + XZG_CORES_OFF, sizeof d); memcpy(im + XZG_CORES_OFF, &d, sizeof d);
+        SHA256(im, n, h2);
+        g_ldr.cores = CO[k].chip;
+        s = (struct src){im, n, 0, 0};
+        esp_err_t e = ldr_install(false, rd, &s, n, k & 1 ? h2 : NULL, err, sizeof err);
+        assert(CO[k].ok ? e == ESP_OK && ldr_app_is(n, h2) : e == ESP_ERR_INVALID_ARG && ldr_app_is(n, sha) && strstr(err, "-solo"));
+        memcpy(im + XZG_CORES_OFF, keep, sizeof d);
+        g_ldr.cores = 2; s = (struct src){im, n, 0, 0};
+        assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) == ESP_OK);
+    }
     for (long c = 0; c < (long)(n / 4096); c += 61) {   /* power cut: the first block is written last */
         wr_left = c; s = (struct src){im, n, 0, 0};
         assert(ldr_install(false, rd, &s, n, sha, err, sizeof err) != ESP_OK && !ldr_app_ok());

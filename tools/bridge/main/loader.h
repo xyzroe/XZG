@@ -7,6 +7,7 @@
 #include "esp_partition.h"
 #include "../../../main/ldr_proto.h"
 #include "../../../main/xzg_parts.h"
+#include "../../../main/xzg_cores.h"
 
 /* page -> main task. AUTO: something was uploaded, start the app if it is complete */
 enum { LDR_REQ_NONE = 0, LDR_REQ_BOOT, LDR_REQ_RETRY, LDR_REQ_LAST, LDR_REQ_LATEST, LDR_REQ_RESTART, LDR_REQ_AUTO };
@@ -16,7 +17,8 @@ typedef int (*ldr_read_cb)(void *ctx, uint8_t *buf, int max);   /* >0 bytes, 0 E
 struct ldr_status {
     char msg[LDR_MSG_MAX];
     char tok[LDR_TOKEN_LEN + 2];   /* "" = POST needs no token */
-    char variant[24];              /* "esp32s3-8mb", chip + installed table */
+    char variant[24];              /* "esp32s3-8mb", chip + installed table, "-solo" on one core */
+    uint8_t cores;                 /* of the chip (eFuse) */
     volatile uint32_t done, total;
     bool busy;                     /* ldr_claim() / ldr_release() */
     volatile bool recovery, failed, app, fs, last;

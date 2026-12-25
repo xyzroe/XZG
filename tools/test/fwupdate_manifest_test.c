@@ -16,12 +16,13 @@
 static fwum_t m;
 static fwum_board_t b = {.chip = "esp32", .variant = "esp32-4mb", .appMax = 0x220000, .fsSize = 0xB0000, .loaderMax = 0xC0000, .certsSize = 0x4000};
 
-static const char *variant(int layout, const char *chip, bool octal)
+static const char *variant_c(int layout, const char *chip, bool octal, int cores)
 {
     static char v[FWUM_VARIANT_MAX];
     const xzg_layout_t *l = &XZG_LAYOUTS[layout];
-    return fwum_variant(v, sizeof(v), chip, octal, l->app_size, l->loader_off, l->webfs_off, l->webfs_size);
+    return fwum_variant(v, sizeof(v), chip, octal, cores, l->app_size, l->loader_off, l->webfs_off, l->webfs_size);
 }
+static const char *variant(int layout, const char *chip, bool octal) { return variant_c(layout, chip, octal, 2); }
 
 static int file_check(const char *path, const char *name)
 {
@@ -46,8 +47,25 @@ int main(int argc, char **argv)
     if (argc == 3) return file_check(argv[1], argv[2]);
     assert(!strcmp(variant(0, "esp32", false), "esp32-4mb") && !strcmp(variant(2, "esp32", false), "esp32-16mb"));
     assert(!strcmp(variant(1, "esp32s3", true), "esp32s3-8mb-octal") && !strcmp(variant(2, "esp32s3", true), "esp32s3-16mb-octal"));
+    // one core: its own image or none, never the dual-core one; the other way round as well
+    assert(!strcmp(variant_c(0, "esp32", false, 1), "esp32-4mb-solo") && !strcmp(variant_c(1, "esp32", false, 1), "esp32-8mb-solo"));
+#define VS "\"variants\":{\"esp32-4mb-solo\":{\"chip\":\"esp32\",\"flash\":4,\"app\":{\"file\":\"solo.bin\",\"size\":1700000,\"sha256\":\"" SHA "\"}," FS4 "}"
+    for (int cores = 1; cores <= 2; cores++)
+    {
+        fwum_board_t c = b;
+        c.variant = variant_c(0, "esp32", false, cores);
+        const char *file = cores == 1 ? "solo.bin" : "a.bin";
+        assert(!fwum_parse(HEAD("2") VS ",\"esp32-4mb\":{\"chip\":\"esp32\",\"flash\":4," APP "," FS4 "}}}", &c, &m) && !strcmp(m.app.file, file));
+        assert(!strcmp(fwum_parse(cores == 1 ? HEAD("2") V4 "}" : HEAD("2") VS "}}", &c, &m), "this release has no image for this board"));
+    }
+    fwum_board_t o = b;
+    o.variant = "esp32-4mb-solo"; // one core: a loader without "cores":1 is left alone
+    assert(!fwum_parse(HEAD("2") VS "}," LDR("2", "700000") "}", &o, &m) && m.app.size && !m.loader.size);
+    assert(!fwum_parse(HEAD("2") VS "}," LDR("2,\"cores\":2", "700000") "}", &o, &m) && !m.loader.size);
+    assert(!fwum_parse(HEAD("2") VS "}," LDR("2,\"cores\":1", "700000") "}", &o, &m) && m.loader.size == 700000);
+    assert(!fwum_parse(HEAD("2") V4 "," LDR("2,\"cores\":1", "700000") "}", &b, &m) && m.loader.size == 700000);
     char v[FWUM_VARIANT_MAX];
-    assert(!*fwum_variant(v, sizeof(v), "esp32", false, 0x180000, 0x230000, 0x330000, 0xB0000)); // foreign table
+    assert(!*fwum_variant(v, sizeof(v), "esp32", false, 1, 0x180000, 0x230000, 0x330000, 0xB0000)); // foreign table
 
     assert(!fwum_parse(HEAD("2") V4 "," LDR("2", "700000") "," CERTS("16384") "}", &b, &m));
     assert(m.ts == 1798000000 && !strcmp(m.tag, "nightly") && m.app.size == 1700000 && m.fs.size == 0xB0000 && !strcmp(m.fsRev, "abc1234"));

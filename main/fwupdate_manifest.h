@@ -7,6 +7,7 @@
 #include "cJSON.h"
 #include "fwupdate_logic.h"
 #include "xzg_parts.h"
+#include "xzg_cores.h"
 
 #define FWUM_MAX 8192      // largest manifest.json the firmware reads; checked by tools/release/make_release.py
 #define FWUM_VARIANT_MAX 24
@@ -40,8 +41,9 @@ typedef struct
 } fwum_board_t;
 
 // Release variant of this board = chip + flash size of the INSTALLED partition table (a 16 MB chip that carries the 8 MB
-// table needs the 8 MB files), plus "-octal" for an image built for octal PSRAM. "" = foreign table: no release fits.
-static inline const char *fwum_variant(char *out, size_t size, const char *chip, bool octal, uint32_t appSize, uint32_t loaderOff, uint32_t fsOff, uint32_t fsSize)
+// table needs the 8 MB files), plus "-octal" for an image built for octal PSRAM, plus "-solo"
+// for a chip with one core (cores = of the chip, not of the image: a wrong image is replaced by the next update). "" = foreign table: no release fits.
+static inline const char *fwum_variant(char *out, size_t size, const char *chip, bool octal, int cores, uint32_t appSize, uint32_t loaderOff, uint32_t fsOff, uint32_t fsSize)
 {
     out[0] = '\0';
     for (unsigned i = 0; i < sizeof(XZG_LAYOUTS) / sizeof(XZG_LAYOUTS[0]); i++)
@@ -49,7 +51,7 @@ static inline const char *fwum_variant(char *out, size_t size, const char *chip,
         const xzg_layout_t *l = &XZG_LAYOUTS[i];
         if (l->app_size == appSize && l->loader_off == loaderOff && l->webfs_off == fsOff && l->webfs_size == fsSize)
         {
-            snprintf(out, size, "%s-%umb%s", chip, l->flash_mb, octal ? "-octal" : "");
+            snprintf(out, size, "%s-%umb%s%s", chip, l->flash_mb, octal ? "-octal" : "", xzg_cores_suffix(cores));
         }
     }
     return out;
@@ -128,9 +130,12 @@ static inline const char *fwum_parse(const char *body, const fwum_board_t *b, fw
             m->url[0] = '\0';
         }
         fwum_str(j, "notes", m->notes, sizeof(m->notes)); // optional, may be cut
-        const cJSON *ldr = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "loaders"), b->chip), *proto = cJSON_GetObjectItem(ldr, "proto");
+        const cJSON *ldr = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "loaders"), b->chip), *proto = cJSON_GetObjectItem(ldr, "proto"),
+                    *cores = cJSON_GetObjectItem(ldr, "cores");
+        const char *solo = strstr(b->variant, "-solo"); // one core: only a loader that is a single-core build
         // never go back to a loader that does not know the commands of this firmware
-        if (cJSON_IsNumber(proto) && proto->valueint >= LDR_PROTO && proto->valueint < 256 && fwum_asset(ldr, FWUM_APP_MIN, b->loaderMax, &m->loader))
+        if (cJSON_IsNumber(proto) && proto->valueint >= LDR_PROTO && proto->valueint < 256 && (!solo || (cJSON_IsNumber(cores) && cores->valueint == 1)) &&
+            fwum_asset(ldr, FWUM_APP_MIN, b->loaderMax, &m->loader))
         {
             m->loaderProto = (uint8_t)proto->valueint;
         }

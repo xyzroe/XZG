@@ -7,7 +7,7 @@ import hashlib, http.server, json, os, re, shutil, subprocess, sys, tempfile, th
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 W = [sys.executable, os.path.join(root, "tools/release/webinstall.py")]
 commit = subprocess.check_output(["git", "rev-parse", "--short=7", "HEAD"], cwd=root, text=True).strip()
-VARS = ["esp32-4mb", "esp32-16mb", "esp32s3-8mb-octal"]
+VARS = ["esp32-4mb", "esp32-16mb", "esp32s3-8mb-octal", "esp32-4mb-solo"]
 
 
 def parts(csv):
@@ -19,15 +19,16 @@ def parts(csv):
     return r
 
 
-def image(path, ver, size, fill):
+def image(path, ver, size, fill, cores=2):
     b = bytearray(bytes([fill]) * size)
     b[0] = 0xE9
     b[0x30:0x30 + 32] = ver.encode().ljust(32, b"\0")
+    b[288:296] = b"CORS" + bytes([cores, 0, 0, 0])
     open(path, "wb").write(b)
 
 
 def make_dist(tmp, tag, fill):
-    """synthetic builds -> make_release.py -> dist (3 variants, both loaders, bridge)"""
+    """synthetic builds -> make_release.py -> dist (4 variants, both loaders, bridge)"""
     ver, w = "%s (%s)" % (tag, commit), os.path.join(tmp, "b-" + tag)
     args = []
     for n in VARS:
@@ -36,20 +37,20 @@ def make_dist(tmp, tag, fill):
         os.makedirs(b + "/bootloader"); os.makedirs(b + "/partition_table")
         csv = "partitions_%smb.csv" % mb
         open(b + "/sdkconfig", "w").write('CONFIG_ESPTOOLPY_FLASHSIZE="%sMB"\nCONFIG_PARTITION_TABLE_CUSTOM_FILENAME="%s"\n%s' % (
-            mb, csv, "CONFIG_SPIRAM_MODE_OCT=y\n" if n.endswith("octal") else ""))
+            mb, csv, "CONFIG_SPIRAM_MODE_OCT=y\n" if n.endswith("octal") else "CONFIG_FREERTOS_UNICORE=y\n" if n.endswith("solo") else ""))
         json.dump({"project_version": ver, "target": chip, "app_bin": "XZG_esp-idf.bin"}, open(b + "/project_description.json", "w"))
-        image(b + "/XZG_esp-idf.bin", ver, 300000 + fill, fill)
+        image(b + "/XZG_esp-idf.bin", ver, 300000 + fill, fill, 1 if n.endswith("solo") else 2)
         open(b + "/littlefs.bin", "wb").write(bytes([fill + 1]) * parts(csv)["littlefs"][1])
         open(b + "/bootloader/bootloader.bin", "wb").write(b"\x33" * 20000)
         open(b + "/partition_table/partition-table.bin", "wb").write(b"\x44" * 3072)
         args.append("%s=%s" % (n, b))
     for c in ("esp32", "esp32s3"):
         b = os.path.join(w, "ldr-" + c); os.makedirs(b)
-        image(b + "/xzg_loader.bin", "ldr1", 500000, 0x55)
+        image(b + "/xzg_loader.bin", "ldr1", 500000, 0x55, 1)
         json.dump({"project_version": "ldr1"}, open(b + "/project_description.json", "w"))
         args += ["--loader", "%s=%s" % (c, b)]
     br = os.path.join(w, "bridge"); os.makedirs(br)
-    bb = bytearray(b"\x66" * 1000); bb[0], bb[12], bb[13], bb[23] = 0xE9, 0, 0, 1  # plain ESP32 image: chip id 0 (WP1 legacy alias check)
+    bb = bytearray(b"\x66" * 1000); bb[0], bb[12], bb[13], bb[23] = 0xE9, 0, 0, 1; bb[288:296] = b"CORS\1\0\0\0"  # plain ESP32 image: chip id 0 (WP1 legacy alias check)
     open(br + "/xzg_bridge.bin", "wb").write(bb)
     fsrev = os.path.join(w, "fsrev.txt"); open(fsrev, "w").write("abc1234\n")
     out = os.path.join(tmp, "dist-" + tag)
@@ -132,7 +133,7 @@ def main():
             assert not [f for f in stored if f.endswith("-full.bin") or "bridge" in f or f.startswith("XZG_")], stored
             assert stored.count("xzg-loader-esp32-%s.bin" % tag) == 1 and stored.count("xzg-certs-%s.bin" % tag) == 1
             refs = [p["path"] for v in VARS for p in json.load(open(os.path.join(s1, tag, "manifest-%s.json" % v)))["builds"][0]["parts"]]
-            assert sum(r.endswith("/xzg-certs-%s.bin" % tag) for r in refs) == 3 and sum(r.endswith("loader-esp32-%s.bin" % tag) for r in refs) == 2
+            assert sum(r.endswith("/xzg-certs-%s.bin" % tag) for r in refs) == 4 and sum(r.endswith("loader-esp32-%s.bin" % tag) for r in refs) == 3
             assert all(r.startswith("https://raw.githubusercontent.com/xyzroe/XZG/installer/%s/" % tag) for r in refs)
         # rebuild with the previous snapshot as cache: same result, apps/fs/loaders/certs not downloaded again; a bad cache file is ignored
         open(os.path.join(s1, "20261228", "xzg-esp32-4mb-20261228.bin"), "ab").write(b"x")

@@ -22,9 +22,11 @@ esp_err_t fw_probe_high(const xzg_layout_t *lay);
 enum fp_table_kind fw_table_check(const uint8_t *tbl, const xzg_layout_t **lay, const fp_src_t **src);
 /* The installed table. Has to be called first: app1 and journal of the old table are kept here for the functions below. */
 enum fp_table_kind fw_table_read(const xzg_layout_t **lay);
-/* From the eFuse, so a single-core build of the bridge gets it right too. Loader and app are dual-core builds: on a chip with one core
-   (ESP32-SOLO-1, S0WD) they stop at the start, and there would be nothing left that runs. */
+/* From the eFuse, so a single-core build of the bridge gets it right too. On a chip with one core (ESP32-SOLO-1, S0WD) a dual-core
+   build stops at the start, and there would be nothing left that runs. */
 bool fw_dual_core(void);
+/* The loader at this place runs on this chip: on one core only a single-core build does (record in the image, main/xzg_cores.h) */
+bool fw_loader_fits(const xzg_layout_t *lay);
 const fp_src_t *fw_src(void);   /* old table that is installed; layout A if there is none */
 esp_err_t fw_running(uint32_t *slot, uint32_t *bridge_size);
 bool fw_blank(uint32_t addr, uint32_t len);

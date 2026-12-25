@@ -56,7 +56,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 ## Build
 - `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
   → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
-- Release variants: `tools/build_variant.sh <esp32|esp32s3>-<4mb|8mb|16mb>` builds into `build-<variant>/`. Tables, loader slot, `persist`: docs/PARTITIONS.md. Plain `idf.py build` = esp32-4mb.
+- Release variants: `tools/build_variant.sh <esp32|esp32s3>-<4mb|8mb|16mb>[-octal]` or `esp32-4mb-solo` builds into `build-<variant>/`. Tables, loader slot, `persist`: docs/PARTITIONS.md. Plain `idf.py build` = esp32-4mb.
 - Outputs: `build/XZG_esp-idf.bin` (app, built with `-Os`), `build/littlefs.bin`.
 - Config: `sdkconfig.defaults` is the source of truth (flash DIO 40 MHz, 4 MB unless `sdkconfig.flash8`/`sdkconfig.flash16` is added, ETH, IPv6,
   httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure` (a stale `sdkconfig` silently ignores changed defaults). Size choices: `-Os`, TLS client kept (https/mqtts/wss planned), cert bundle = common roots (CMN), Wi-Fi Enterprise off; asserts keep their text.

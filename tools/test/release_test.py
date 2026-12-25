@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_release.py on synthetic builds (no firmware build needed): 8 variants, 2 loaders, bridge, certs.
+"""make_release.py on synthetic builds (no firmware build needed): 9 variants, 2 loaders, bridge, certs.
 Checks assets, sha256, manifest schema 2 and its size limit, full.bin layout (persist/nvs stay 0xFF), flash.json, rejections."""
 import hashlib, json, os, re, subprocess, sys, tempfile
 
@@ -7,14 +7,15 @@ root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 mk = [sys.executable, os.path.join(root, "tools/release/make_release.py")]
 commit = subprocess.check_output(["git", "rev-parse", "--short=7", "HEAD"], cwd=root, text=True).strip()
 VER = "20261223 (%s)" % commit
-VARS = ["esp32-4mb", "esp32-8mb", "esp32-16mb", "esp32s3-4mb", "esp32s3-8mb", "esp32s3-16mb", "esp32s3-8mb-octal", "esp32s3-16mb-octal"]
+VARS = ["esp32-4mb", "esp32-8mb", "esp32-16mb", "esp32s3-4mb", "esp32s3-8mb", "esp32s3-16mb", "esp32s3-8mb-octal", "esp32s3-16mb-octal", "esp32-4mb-solo"]
 
 
-def image(path, ver, size, fill):
+def image(path, ver, size, fill, cores=2):
     b = bytearray(size)
     b[:] = bytes([fill]) * size
     b[0] = 0xE9
     b[0x30:0x30 + 32] = ver.encode().ljust(32, b"\0")
+    b[288:296] = b"CORS" + bytes([cores, 0, 0, 0])
     open(path, "wb").write(b)
 
 
@@ -37,11 +38,12 @@ with tempfile.TemporaryDirectory() as tmp:
         b = os.path.join(tmp, "build-" + n)
         os.makedirs(b + "/bootloader"); os.makedirs(b + "/partition_table")
         csv = "partitions_%dmb.csv" % mb
-        oct_ = "CONFIG_SPIRAM_MODE_OCT=y\n" if n.endswith("octal") else ""
+        solo = n.endswith("-solo")
+        oct_ = "CONFIG_SPIRAM_MODE_OCT=y\n" if n.endswith("octal") else "CONFIG_FREERTOS_UNICORE=y\n" if solo else ""
         open(b + "/sdkconfig", "w").write('CONFIG_ESPTOOLPY_FLASHSIZE="%dMB"\nCONFIG_PARTITION_TABLE_CUSTOM_FILENAME="%s"\n%s' % (mb, csv, oct_))
         json.dump({"project_version": VER, "target": chip, "app_bin": "XZG_esp-idf.bin"}, open(b + "/project_description.json", "w"))
         p = parts(csv)
-        image(b + "/XZG_esp-idf.bin", VER, 300000, 0x11)
+        image(b + "/XZG_esp-idf.bin", VER, 300000, 0x11, 1 if solo else 2)
         open(b + "/littlefs.bin", "wb").write(b"\x22" * p["littlefs"][1])
         open(b + "/bootloader/bootloader.bin", "wb").write(b"\x33" * 20000)
         open(b + "/partition_table/partition-table.bin", "wb").write(b"\x44" * 3072)
@@ -49,13 +51,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for c in ("esp32", "esp32s3"):
         b = os.path.join(tmp, "build-loader-" + c)
         os.makedirs(b)
-        image(b + "/xzg_loader.bin", "ldr1", 500000, 0x55)
+        image(b + "/xzg_loader.bin", "ldr1", 500000, 0x55, 1)
         json.dump({"project_version": "ldr1"}, open(b + "/project_description.json", "w"))
         args += ["--loader", "%s=%s" % (c, b)]
     br = os.path.join(tmp, "build-bridge"); os.makedirs(br)
     def bridge(path, size, chip=0, hashed=1):
         b = bytearray(b"\x66" * size)
         b[0], b[12], b[13], b[23] = 0xE9, chip & 0xFF, chip >> 8, hashed
+        b[288:296] = b"CORS\1\0\0\0"
         open(path, "wb").write(b)
     bridge(br + "/xzg_bridge.bin", 1000)
     base = mk + ["--out", out, "--fsrev", fsrev, "--certs", os.path.join(root, "tools/bridge/certs/loader_roots.pem"), "--bridge", "esp32=" + br]
@@ -91,7 +94,7 @@ with tempfile.TemporaryDirectory() as tmp:
             o, s = p[blank]
             assert full[o:o + s] == b"\xff" * s, (n, blank)
     for c, e in m["loaders"].items():
-        check(e); assert e["proto"] >= 2 and e["version"] == "ldr1"
+        check(e); assert e["proto"] >= 2 and e["cores"] == 1 and e["version"] == "ldr1"
     check(m["certs"]); check(m["bridge"]["esp32"])
     assert "legacy" not in m["bridge"]["esp32"] and not [f for f in os.listdir(out) if f.startswith("XZG_")], "nightly got a legacy alias"
     assert subprocess.run(base + ["--tag", "nightly", "--allow-dirty", "--legacy-alias", "on"] + args, capture_output=True).returncode != 0
@@ -106,6 +109,23 @@ with tempfile.TemporaryDirectory() as tmp:
     assert subprocess.run(base + ["--allow-dirty"] + args[1:], capture_output=True).returncode != 0, "missing variant"
     assert subprocess.run(base + ["--allow-dirty", "--partial", "esp32-zb4mb=" + args[0].split("=")[1]] + args[8:],
                           capture_output=True).returncode != 0, "old variant name"
+    # number of cores: image, sdkconfig and name must agree; no record, or a loader / bridge for two cores = no release
+    bd = {n: os.path.join(tmp, "build-" + n) for n in VARS}
+    def refused(why):
+        r = subprocess.run(base + ["--tag", "nightly", "--allow-dirty"] + args, capture_output=True, text=True)
+        assert r.returncode != 0 and why in r.stderr, (why, r.stderr[-300:])
+    for n, cores in (("esp32-4mb-solo", 2), ("esp32-4mb", 1), ("esp32s3-8mb", 1)):
+        good = open(bd[n] + "/XZG_esp-idf.bin", "rb").read()
+        image(bd[n] + "/XZG_esp-idf.bin", VER, 300000, 0x11, cores); refused("built for %d core" % cores)
+        open(bd[n] + "/XZG_esp-idf.bin", "wb").write(good[:288] + bytes(8) + good[296:]); refused("no record")
+        open(bd[n] + "/XZG_esp-idf.bin", "wb").write(good)
+    swapped = [a.replace("esp32-4mb=", "X=").replace("esp32-4mb-solo=", "esp32-4mb=").replace("X=", "esp32-4mb-solo=") for a in args]
+    r = subprocess.run(base + ["--tag", "nightly", "--allow-dirty"] + swapped, capture_output=True, text=True)
+    assert r.returncode != 0 and "solo=" in r.stderr, "build dirs swapped"
+    for f, size in ((os.path.join(tmp, "build-loader-esp32", "xzg_loader.bin"), 500000), (br + "/xzg_bridge.bin", 1000)):
+        good = open(f, "rb").read()
+        image(f, "ldr1", size, 0x55, 2); refused("not a single-core build")
+        open(f, "wb").write(good)
     # stable tag: legacy alias XZG_<tag>.ota.bin = byte copy of the bridge, refusals for unusable bridges and legacy FS images
     out2 = os.path.join(tmp, "dist2")
     b2 = [x if not x.startswith(out) else out2 for x in base]
