@@ -59,6 +59,7 @@ function irOnStatus(s) {
   const old = IR.st;
   IR.st = s;
   [["#irTxSt", s.tx], ["#irRxSt", s.rx]].forEach(([id, on]) => irText($(id), on ? "yes" : "no").toggleClass("text-success", !!on));
+  if (s.rx) irText($("#irRxSt"), s.listen ? "listen" : "rxoff").toggleClass("text-success", !!s.listen);
   $("#irNoPin").prop("hidden", !!(s.tx || s.rx));
   irText($("#irState"), "s." + s.state);
   $("#irCnt").text([s.sent, s.received, s.errors].join(" / "));

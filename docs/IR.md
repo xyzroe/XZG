@@ -19,7 +19,7 @@ Set the pins on **Settings → Hardware**, table *MISC*: *IR transmitter* and *I
 ## Web page
 **Integrations → IR**:
 
-- **Infrared:** transmitter and receiver, state, counters and the last received code with *Copy*, *Send again* and *Save as preset*.
+- **Infrared:** transmitter and receiver, state, counters and the last received or learned code with *Copy*, *Send again* and *Save as preset*.
 - **Presets:** send, edit, delete, create, export and import. *Capture* in the editor waits 30 s for a key of your remote. *Send* tries the code without saving it. *Export* gives one file with all presets. *Import* adds its presets as new ones; a name that already exists is skipped and reported.
 - **Settings:** see below. They work at once, without a restart.
 
@@ -41,7 +41,7 @@ The page works without MQTT, and presets can be edited without IR pins.
 |---|---|---|
 | `<topic>/ir/send` | in | a code |
 | `<topic>/ir/cmd/<name>` | in | a command, see below |
-| `<topic>/ir/received` | out | every received code |
+| `<topic>/ir/received` | out | every received code; only learned ones while *Listen continuously* is off |
 | `<topic>/ir/event` | out | result of each command |
 | `<topic>/ir/status` | out, retained | state, counters, selected preset, limits |
 | `<topic>/ir/presets` | out, retained | list of the presets without the timings |
@@ -75,20 +75,22 @@ The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send`
 | `irDuty` | 33 | carrier duty, 25-50 % |
 | `irIdle` | 10 | silence that ends a code, 5-32 ms |
 | `irJoin` | 100 | while learning, parts with a pause up to this are one code (air conditioners), 0-200 ms |
-| `irMute` | 50 | the receiver is off while sending and this long after, 0-1000 ms; 0 = never off, the gateway hears itself |
+| `irMute` | 50 | *Receiver pause after sending*: the receiver is off while sending and this long after, 0-1000 ms, also while learning; 0 = never off, the gateway hears itself |
 | `irRxHz` | 38000 | carrier written into received codes |
-| `irRxPub` | on | publish every received code; off = only while learning |
+| `irRxPub` | off | *Listen continuously*. On: the receiver always runs and every code is published. Off: the receiver is stopped and runs only while learning |
+
+**Listen continuously** is off by default: you only need it to react to remotes in HA, HOMEd or your scripts. Learning from the web page, MQTT, HA or HOMEd works in both cases: it starts the receiver and stops it after the code or after 30 s. Over MQTT: `<topic>/ir/cmd/settings` with `{"irRxPub":true}`. `listen` in `<topic>/ir/status` tells if the receiver runs now.
 
 ## Home Assistant
 Discovery is switched on with the existing switch on the MQTT page. All entities belong to the device of the gateway.
 
-- **IR transmitter / IR receiver** ([MQTT Infrared](https://www.home-assistant.io/integrations/infrared.mqtt/)): need HA **2026.8** or newer. HA integrations that speak an infrared protocol use them. An older HA ignores them, everything else works there too.
+- **IR transmitter / IR receiver** (the receiver only while *Listen continuously* is on; [MQTT Infrared](https://www.home-assistant.io/integrations/infrared.mqtt/)): need HA **2026.8** or newer. HA integrations that speak an infrared protocol use them. An older HA ignores them, everything else works there too.
 - **One button for each preset.** Renaming a preset keeps its entity id and history.
 - **IR preset**, **IR preset name**, **IR learn**, **IR save learned code**, **IR delete preset** (disabled by default) and **IR status**.
 
 Teach a preset from HA: select `New preset` or an existing one, press *IR learn*, press the key of the remote, type a name if you want, press *IR save learned code*.
 
-HA has no action to send a raw code through the infrared entity. Use a preset button or `mqtt.publish` to `<topic>/ir/send`. The receiver entity does not show codes that no integration knows; use an MQTT trigger on `<topic>/ir/received`.
+HA has no action to send a raw code through the infrared entity. Use a preset button or `mqtt.publish` to `<topic>/ir/send`. The receiver entity does not show codes that no integration knows; use an MQTT trigger on `<topic>/ir/received` (with *Listen continuously* on).
 
 ## HOMEd
 With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in the Custom service (2.2.0 or newer) with a retained message on `<homed>/custom/ir_<device id>`:

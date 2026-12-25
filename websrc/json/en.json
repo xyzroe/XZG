@@ -1106,6 +1106,8 @@
             },
             "yes": "Ready",
             "no": "No pin",
+            "listen": "Listening",
+            "rxoff": "Off, runs only while learning",
             "nopin": "No IR pin is set. Presets can be edited here, sending and receiving need a pin.",
             "hw": "Set the pins on the Hardware page",
             "off": "This firmware has no infrared support.",
@@ -1126,16 +1128,16 @@
                 "tt": "While learning, parts of a code with a pause up to this are stored as one code (air conditioners), 0-200 ms"
             },
             "mute": {
-                "n": "Mute after sending, ms",
-                "tt": "The receiver ignores its own transmitter for this time after sending"
+                "n": "Receiver pause after sending, ms",
+                "tt": "The receiver is off while the gateway sends and this long after it, 0-1000 ms. 0: it stays on and hears the own transmitter"
             },
             "hz": {
                 "n": "Carrier of received codes, Hz",
                 "tt": "A receiver module cannot measure the carrier. This value is stored with received codes: 38000 fits most remotes, change it for a 36, 40 or 56 kHz remote"
             },
             "pub": {
-                "n": "Publish every received code",
-                "tt": "Off: codes are published over MQTT only while learning"
+                "n": "Listen continuously",
+                "tt": "On: every received code is published over MQTT and Home Assistant gets a receiver entity. Off: the receiver is stopped and runs only while a code is learned"
             },
             "pr": {
                 "t": "Presets",

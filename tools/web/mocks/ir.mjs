@@ -3,11 +3,11 @@
 const NEC = [9000, -4500, 562, -1687, 562, -562, 562, -562, 562];
 export function createIrMock() {
   const presets = [{ id: 1, name: "TV power", timings: NEC, modulation: 38000, times: 1 }, { id: 2, name: "Fan speed 2", timings: NEC.slice(0, 7), modulation: 36000, times: 3 }];
-  const cfg = { irDuty: 33, irIdle: 10, irJoin: 100, irMute: 50, irRxHz: 38000, irRxPub: true };
+  const cfg = { irDuty: 33, irIdle: 10, irJoin: 100, irMute: 50, irRxHz: 38000, irRxPub: false };
   const st = { tx: true, rx: true, state: "idle", preset: "New preset", name: "", max: 24, bytes: 1024, maxBytes: 49152, storage: true, learned: false, last: 0, sent: 41, received: 12, errors: 0, err: "" };
   let next = 3, last = null, timer;
   const clients = new Set();
-  const status = () => ({ ...st, count: presets.length });
+  const status = () => ({ ...st, count: presets.length, listen: cfg.irRxPub || st.state === "learning" });
   const sse = (ev, o) => clients.forEach((c) => c.write(`event: ${ev}\ndata: ${JSON.stringify(o)}\n\n`));
   const push = () => sse("ir_status", status());
   const find = (b) => presets.find((p) => p.id === (typeof b === "number" ? b : b && b.id));
