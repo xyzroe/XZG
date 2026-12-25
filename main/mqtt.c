@@ -3,6 +3,7 @@
 #include "esp_netif.h"
 #include "esp_event.h"
 #include "zigbee_glue.h"
+#include "ir_glue.h"
 #include "config.h"
 #include "chip.h"
 #include "uarts.h"
@@ -207,6 +208,14 @@ static cJSON *device_block(void)
     return d;
 }
 
+char *mqtt_ha_device_json(void)
+{
+    cJSON *d = device_block();
+    char *s = cJSON_PrintUnformatted(d);
+    cJSON_Delete(d);
+    return s;
+}
+
 static void publish_discovery(esp_mqtt_client_handle_t c)
 {
     char topic[MAX_DEV_ID_LONG + 100], buf[80];
@@ -392,18 +401,31 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 #if CONFIG_XZG_ZIGBEE
         zigbee_mqtt_connected(); // T/zigbee/... (xzg_zigbee_coordinator)
 #endif
+#if CONFIG_XZG_IR
+        ir_glue_mqtt_connected(); // T/ir/... (xzg_ir_component)
+#endif
         break;
     case MQTT_EVENT_DISCONNECTED:
         vars.mqttConn = false;
         ESP_LOGI(TAG, "disconnected");
+#if CONFIG_XZG_IR
+        ir_glue_mqtt_disconnected();
+#endif
         break;
     case MQTT_EVENT_DATA:
         s_rx_count++;
+#if CONFIG_XZG_IR
+        if (ir_glue_mqtt_data(event)) // first: only IR messages may be longer than the client buffer
+            break;
+#endif
         if (topic_is(event, s_topic_hastatus))
         {
             if (event->data_len == 6 && strncmp(event->data, "online", 6) == 0 && mqttCfg.discovery)
             {
                 publish_discovery(client); // HA restarted: re-announce
+#if CONFIG_XZG_IR
+                ir_glue_ha_birth();
+#endif
             }
         }
 #if CONFIG_XZG_ZIGBEE

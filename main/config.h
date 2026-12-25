@@ -196,6 +196,10 @@ typedef struct
   gpio_num_t ledPwrPin;
   uint8_t ledPwrPlr;
   gpio_num_t oneWirePin;
+  gpio_num_t irTxPin; // IR LED driver, irTxPlr = level that switches the LED on
+  uint8_t irTxPlr;
+  gpio_num_t irRxPin; // IR receiver module, irRxPlr = level while a carrier is received (TSOP: 0)
+  uint8_t irRxPlr;
 } MistConfig;
 
 typedef struct

@@ -37,6 +37,8 @@ static const pin_t s_pins[] = {
     PIN(mist.ledModePin, ALWAYS, OUT, "misc", "ledMode", "mistLedMode", "mode LED"),
     PIN(mist.ledPwrPin, ALWAYS, OUT, "misc", "ledPwr", "mistLedPwr", "power LED"),
     PIN(mist.oneWirePin, ALWAYS, OUT, "misc", "oneWire", "oneWire", "1-Wire"),
+    PIN(mist.irTxPin, ALWAYS, OUT, "misc", "irTx", "irTx", "IR transmitter"),
+    PIN(mist.irRxPin, ALWAYS, IN, "misc", "irRx", "irRx", "IR receiver"),
 #define UART_PINS(n) \
     PIN(uart##n.txPin, ALWAYS, OUT, "uart" #n, "tx", #n "uartTx", "UART" #n " TX"), \
     PIN(uart##n.rxPin, ALWAYS, IN, "uart" #n, "rx", #n "uartRx", "UART" #n " RX"), \

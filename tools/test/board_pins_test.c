@@ -173,7 +173,7 @@ static void test_check(void)
     cJSON *j = pins_check_json(&c, NULL);
     char *s = cJSON_PrintUnformatted(j);
     assert(strstr(s, "\"used\":[[4,\"mistBtn\",\"button\"],[4,\"1uartTx\",\"UART1 TX\"]]"));
-    assert(strstr(s, "\"in\":[\"ethMiso\",\"ethInt\",\"mistBtn\",\"1uartRx\",\"1uartCts\",\"2uartRx\",\"2uartCts\"]"));
+    assert(strstr(s, "\"in\":[\"ethMiso\",\"ethInt\",\"mistBtn\",\"irRx\",\"1uartRx\",\"1uartCts\",\"2uartRx\",\"2uartCts\"]"));
     assert(strstr(s, "\"bad\":[{\"id\":\"1uartTx\",\"pin\":4,\"text\":\"UART1 TX: GPIO 4 is used by button\",\"new\":true}]"));
     free(s);
     cJSON_Delete(j);

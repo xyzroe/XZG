@@ -5,6 +5,7 @@
 #include "access.h"
 #include "bt_proxy_glue.h"
 #include "zigbee_glue.h"
+#include "ir_glue.h"
 #include "settings.h"
 
 extern ThisConfigStruct hwConfig;
@@ -26,6 +27,11 @@ static void vpn_to(const VpnConfigStruct *c, cJSON *o) { serializeVpnConfigToJso
 #else
 #define GROUP_ZIGBEE(X)
 #endif
+#if CONFIG_XZG_IR
+#define GROUP_IR(X) X(Ir, "irCfg", IrConfigStruct, irCfg, ir_cfg_from_json, ir_cfg_to_json, NULL)
+#else
+#define GROUP_IR(X)
+#endif
 #define GROUPS(X) \
     X(Hw, "hw-config", ThisConfigStruct, hwConfig, hw_from, board_cfg_to_json, NULL) \
     X(Network, "network-config", NetworkConfigStruct, networkCfg, deserializeNetworkConfigFromJson, serializeNetworkConfigToJson, NULL) \
@@ -35,7 +41,8 @@ static void vpn_to(const VpnConfigStruct *c, cJSON *o) { serializeVpnConfigToJso
     X(Log, "logCfg", LogConfigStruct, logCfg, deserializeLogConfigFromJson, serializeLogConfigToJson, NULL) \
     X(Access, "accessCfg", AccessConfigStruct, accessCfg, access_from, access_to_json, access_restore_check) \
     X(BtProxy, "bleCfg", BtProxyConfigStruct, btProxyCfg, deserializeBtProxyConfigFromJson, serializeBtProxyConfigToJson, NULL) \
-    GROUP_ZIGBEE(X)
+    GROUP_ZIGBEE(X) \
+    GROUP_IR(X)
 
 #define DEFINE(name, key, type, var, from, to, check) \
     _Static_assert(sizeof(key) <= 16, "NVS key: 15 characters at most"); \

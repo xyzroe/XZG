@@ -74,6 +74,7 @@ enum API_PAGE_t
     API_PAGE_MT,   // 11: XZG-MT tools in an iframe (/mt/ proxy), static page
     API_PAGE_BT,  // 12: BT proxy (bt_proxy_glue.c)
     API_PAGE_ZIGBEE, // 13: local Zigbee coordinator settings (zigbee_api.c)
+    API_PAGE_IR,     // 14: infrared settings (ir_glue.c)
 };
 
 enum API_ACTION_t

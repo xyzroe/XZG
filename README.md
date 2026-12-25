@@ -127,6 +127,7 @@ A device with the old Arduino XZG cannot take the new firmware as a normal OTA (
 | Loader | [docs/LOADER.md](docs/LOADER.md) |
 | Update from GitHub, release manifest | [docs/OTA_UPDATE.md](docs/OTA_UPDATE.md) |
 | MQTT, Home Assistant, HOMEd | [docs/MQTT.md](docs/MQTT.md) |
+| Infrared: wiring, presets, MQTT | [docs/IR.md](docs/IR.md) |
 | Migration from legacy XZG | [docs/MIGRATION_FROM_LEGACY_XZG.md](docs/MIGRATION_FROM_LEGACY_XZG.md) |
 | Releasing | [RELEASING.md](RELEASING.md) |
 

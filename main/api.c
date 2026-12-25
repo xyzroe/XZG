@@ -20,6 +20,7 @@
 #include "fsapi.h"
 #include "partmgr.h"
 #include "bt_proxy_glue.h"
+#include "ir_glue.h"
 #include "netlog.h"
 #include "fwupdate_logic.h"
 #if CONFIG_XZG_ZIGBEE
@@ -656,6 +657,8 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "mistLedPwrPlr", c->mist.ledPwrPlr);
     cJSON_AddNumberToObject(o, "mistLedModePlr", c->mist.ledModePlr);
     cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
+    cJSON_AddNumberToObject(o, "irTxPlr", c->mist.irTxPlr);
+    cJSON_AddNumberToObject(o, "irRxPlr", c->mist.irRxPlr);
     cJSON_AddNumberToObject(o, "tempOffset", (int8_t)c->tempOffset);
     ThisConfigStruct *pc = (ThisConfigStruct *)c; // only read here
     gpio_num_t *pin;
@@ -742,6 +745,8 @@ static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("mistLedPwrPlr", c->mist.ledPwrPlr);
     FORM_SET("mistLedModePlr", c->mist.ledModePlr);
     FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
+    FORM_SET("irTxPlr", c->mist.irTxPlr);
+    FORM_SET("irRxPlr", c->mist.irRxPlr);
     gpio_num_t *pin;
     const char *id;
     for (int i = 0; (id = pins_form_field(c, i, &pin)); i++)
@@ -832,6 +837,12 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         json = cJSON_CreateObject();
         serializeBtProxyConfigToJson(&btProxyCfg, json);
         break;
+#if CONFIG_XZG_IR
+    case API_PAGE_IR:
+        json = cJSON_CreateObject();
+        ir_glue_cfg_json(json);
+        break;
+#endif
     case API_PAGE_UARTS:
         json = cJSON_CreateObject();
         cJSON_AddNumberToObject(json, "uart1TcpPort", hwConfig.uart1.tcpPort);
@@ -1593,6 +1604,24 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         restart = true;
         break;
     }
+#if CONFIG_XZG_IR
+    case API_PAGE_IR: // applied at once
+    {
+        static const char *const ir_checks[] = {"irRxPub"};
+        cJSON *cfg = cJSON_CreateObject();
+        ir_glue_cfg_json(cfg);
+        default_unchecked(form, ir_checks, 1);
+        overlay_form(cfg, form);
+        const bool ok = ir_glue_cfg_save(cfg);
+        cJSON_Delete(cfg);
+        if (!ok)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "value out of range");
+        }
+        break;
+    }
+#endif
     case API_PAGE_UARTS:
     {
         const char *bad = save_uart_ports(form, &restart);
@@ -1680,6 +1709,9 @@ esp_err_t api_init(httpd_handle_t server)
 #if CONFIG_XZG_ZIGBEE
     CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
     CHECK(zbota_api_register(server));  // /api/zbota/* (Zigbee end-device OTA)
+#endif
+#if CONFIG_XZG_IR
+    CHECK(ir_glue_register(server)); // /api/ir/* (wildcard, too)
 #endif
     CHECK(ota_register(server));
     CHECK(mtproxy_register(server));

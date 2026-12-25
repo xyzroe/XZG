@@ -13,6 +13,9 @@ dependencies:
   xyzroe/xzg_zigbee_coordinator:
     git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
     version: v0.7.2
+  xyzroe/xzg_ir_component:
+    git: https://github.com/xyzroe/xzg_ir_component.git
+    version: v0.1.1
   espressif/mqtt: "^1.1.0"
   espressif/cjson: "^1.7.19"
   espressif/lan87xx: "^1.1.0"

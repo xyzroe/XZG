@@ -21,6 +21,8 @@
 
 Commands are ignored in flash mode; radio commands are refused when the sequence is missing for the UART role or busy (same checks as the web UI). Switch payloads also accept `true`/`false`/`1`/`0`. A switch command republishes `state` at once.
 
+Infrared (`<topic>/ir/...`: send, learn, presets) has its own page: [IR.md](IR.md).
+
 ## State JSON
 
 `temp` (°C, null until measured), `cpu` (%), `heap` (free kB), `uptime` (s), `clients` (bridge TCP clients), `ip`, `link` (`eth`/`wifi`), `rssi` (dBm, only when Wi-Fi is connected), `ver` (firmware), `radio` (e.g. `znp 20260101`, null if unknown), `night` (night mode enabled), `nightOn` (night window active now), `ledPwr`/`ledUsb` (LED disabled), `reconn` (MQTT reconnects since boot).
