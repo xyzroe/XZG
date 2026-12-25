@@ -48,6 +48,7 @@ When only `websrc/` changes (no C code), **never rebuild + flash the device per 
 New page routes: the devserver serves the loader for any `/[a-z]+` path; paths with `-` or `/` fall through to the device.
 Briefs for web subagents must say this explicitly (a free-model child cannot flash, but must use the devserver + screenshots, and must verify the i18n key nesting in en.json, e.g. `p.lg`, not `p.hw.lg`).
 - Host unit test for the pure logic: `cc -I main -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test`.
+- Host unit test for the pin clash check (`board_pins_check()` taken out of `main/board.c`, with ASan): `tools/test/board_pins_test.sh`.
 - Host unit test for the radio protocol helpers (ZNP / TI BSL / ASH): `cc -I main -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test`.
 - Radio identity: `curl -s 'http://<ip>/api?action=1&param=radioInfo'` (role per UART on the UARTs page; Raw = no firmware traffic).
   Control lines: `curl -s 'http://<ip>/api?action=1&param=pinState'`; sequences come from the role table in `main/zb_ctl.c`.

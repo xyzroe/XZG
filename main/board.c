@@ -778,9 +778,12 @@ const char *board_pins_check(const ThisConfigStruct *c)
         snprintf(err, sizeof(err), "GPIO %d is used by the PSRAM of this chip", ps);
         return err;
     }
-    struct { int pin; const char *name; } used[24];
+    // 27 pins at most today (Ethernet 10, misc 5, UARTs 12). A full table is an error, never an unchecked pin
+    struct { int pin; const char *name; } used[32];
     int n = 0;
-#define USE(p, s) do { if ((p) >= 0) { used[n].pin = (p); used[n++].name = (s); } } while (0)
+#define USE(p, s) do { if ((p) >= 0) { \
+        if (n >= (int)(sizeof(used) / sizeof(used[0]))) return "Pin check: too many pins"; \
+        used[n].pin = (p); used[n++].name = (s); } } while (0)
     const EthConfig *e = &c->eth;
     if (e->phyType == ETH_PHY_W5500)
     {
@@ -815,8 +818,7 @@ const char *board_pins_check(const ThisConfigStruct *c)
                     snprintf(err, sizeof(err), "UART%d %s: GPIO %d is used by %s", i + 1, pn[k], pp[k], used[j].name);
                     return err;
                 }
-            used[n].pin = pp[k];
-            used[n++].name = i ? "UART2" : "UART1";
+            USE(pp[k], i ? "UART2" : "UART1");
         }
     }
 #undef USE
