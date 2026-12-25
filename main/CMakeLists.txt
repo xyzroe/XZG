@@ -30,6 +30,7 @@ idf_component_register(
         wifi.c
         captive.c
         board.c
+        pins.c
         net_mdns.c
         temp1w.c
         ota.c

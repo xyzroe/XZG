@@ -1,19 +1,22 @@
 #!/bin/sh
-# Host unit test of board_pins_check(): the function (main/board.c) and the config types (main/config.h) are cut out of
-# the sources, so the shipped code is tested, not a copy.  Run: tools/test/board_pins_test.sh
+# Host test of the pin table and the pin check (main/pins.c), with every profile of websrc/boards/boards.json.
+# Run: tools/test/board_pins_test.sh [dir with cJSON.c]   (default: managed_components, filled by the first idf.py build)
+# pins.c is compiled as it is; the config types (main/config.h) and the board JSON code (main/board.c) are cut out of the sources.
 set -eu
+CJ=${1:-managed_components/espressif__cjson/cJSON}
+case $CJ in /*) ;; *) CJ=$(cd "$(dirname "$0")/../.." && pwd)/$CJ ;; esac
 cd "$(dirname "$0")/../.."
+[ -f "$CJ/cJSON.c" ] || { echo "no cJSON.c in $CJ"; exit 2; }
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 # all typedefs from the start of config.h up to ThisConfigStruct
 awk '/^typedef /{p=1} p&&/^} (updInfoType|LEDControl|LEDSettings|LED_t);/{p=0; b=""; next}
      p{b=b $0 "\n"} p&&/^}/{printf "%s", b; b=""; p=0} /^} ThisConfigStruct;/{exit}' main/config.h > "$T/types.inc"
-awk '/^const char \*board_pins_check\(/{p=1} p{print} p&&/^}/{exit}' main/board.c > "$T/check.inc"
-grep -q '} ThisConfigStruct;' "$T/types.inc" && grep -q 'return NULL;' "$T/check.inc"
-CF="-std=gnu11 -Wall -Wextra -g -fsanitize=address,undefined -fno-sanitize-recover=all -I $T"
-cc $CF -o "$T/t" tools/test/board_pins_test.c && "$T/t"
-# the same code with a table that is too small: must answer with an error, not write past it or skip a pin
-sed 's/used\[32\]/used[24]/' "$T/check.inc" > "$T/small.inc"
-if cmp -s "$T/check.inc" "$T/small.inc"; then echo "table size not found in board.c, update this script"; exit 1; fi
-mv "$T/small.inc" "$T/check.inc"
-cc $CF -DSMALL_TABLE -o "$T/s" tools/test/board_pins_test.c && "$T/s"
+awk '/^static const char \*phyNames/{p=1} /^cJSON \*boards_load/{exit} p{print}' main/board.c > "$T/board.inc"
+grep -q '} ThisConfigStruct;' "$T/types.inc" && grep -q '^void board_cfg_to_json' "$T/board.inc"
+mkdir "$T/soc"; : > "$T/soc/soc_caps.h"
+for chip in ESP32 ESP32S3; do
+    cc -std=gnu11 -Wall -Wextra -Wno-sign-compare -Wno-deprecated-declarations -g -fsanitize=address,undefined \
+       -fno-sanitize-recover=all -DTEST_$chip -I "$T" -I main -I "$CJ" -o "$T/t" tools/test/board_pins_test.c "$CJ/cJSON.c"
+    "$T/t" websrc/boards/boards.json
+done
