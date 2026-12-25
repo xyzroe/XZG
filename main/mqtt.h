@@ -23,6 +23,7 @@ bool mqtt_publish_log(const char *topic, const char *data, int len);
 const char *mqtt_base_topic(void);
 // MQTT page saved with only the discovery switches changed: announce now (no reboot); zigbee discovery polls mqttCfg itself
 void mqtt_discovery_apply(void);
+char *mqtt_ha_device_json(void); // the shared HA "dev" block as text, free() it
 int mqtt_zb_publish(const char *topic, const char *data, int len, int qos, int retain); // zigbee (zb_mqtt_io_t)
 int mqtt_zb_subscribe(const char *topic, int qos);
 

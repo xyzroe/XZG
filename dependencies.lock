@@ -185,6 +185,19 @@ dependencies:
     - esp32
     - esp32s3
     version: 7378d1fe83be893b390c3befeb7388611490ef6d
+  xyzroe/xzg_ir_component:
+    component_hash: 164c2cf8531acbdd70a5067de7a0c158055daf7bf1414fb7406f6183044163a5
+    dependencies:
+    - name: idf
+      version: '>=6.1.0'
+    source:
+      git: https://github.com/xyzroe/xzg_ir_component.git
+      path: .
+      type: git
+    targets:
+    - esp32
+    - esp32s3
+    version: a03c49ae9a5dd1591cd47f31d7c024ccf76ec3bf
   xyzroe/xzg_zigbee_coordinator:
     component_hash: 44adf6a63892fc5d6eb8bdf531be9f99f08624bcda238fc2210c4a3a0ab4feab
     dependencies:
@@ -217,7 +230,8 @@ direct_dependencies:
 - idf
 - joltwallet/littlefs
 - xyzroe/xzg_btproxy_esphome
+- xyzroe/xzg_ir_component
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: 706148e3aa9f18e6e66ed554e190cd737a63690b3f053b481229987d92335ca7
+manifest_hash: c892b01deff6c02a0e5f6cfc19960b2bd00d26b7c345a2b1e24f9d0fcbf53672
 target: esp32s3
 version: 3.0.0

@@ -31,6 +31,7 @@
 #include "heapdiag.h"
 #include "mtbridge.h"
 #include "temp1w.h"
+#include "ir_glue.h"
 #include "per.h"
 #include "chip.h"
 #include "uarts.h"
@@ -186,6 +187,10 @@ void app_main(void)
         mtbridge_start(); // XZG-MT bridge emulation API on :8765
     }
     heapdiag_step("mtbridge");
+#if CONFIG_XZG_IR
+    ir_glue_start(); // pins of the hardware profile, presets in /persist/ir
+    heapdiag_step("ir");
+#endif
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
     heapdiag_step("mqtt");
 #if CONFIG_XZG_ZIGBEE

@@ -1,0 +1,82 @@
+<div id="main">
+    <form class="saveParams" method="POST" action="saveParams">
+        <div class="row masonry">
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#broadcast-pin" /></svg><span data-i18n="p.ir.st.t"></span></div>
+                    <div class="card-body">
+                        <div class="alert alert-info" id="irNoPin" hidden><span data-i18n="p.ir.nopin"></span> <a href="/hardware" data-i18n="p.ir.hw"></a></div>
+                        <div class="alert alert-warning" id="irOff" hidden data-i18n="p.ir.off"></div>
+                        <table class="table">
+                            <tbody>
+                            <tr><td data-i18n="p.ir.st.tx"></td><td id="irTxSt">-</td></tr>
+                            <tr><td data-i18n="p.ir.st.rx"></td><td id="irRxSt">-</td></tr>
+                            <tr><td data-i18n="p.ir.st.state"></td><td id="irState">-</td></tr>
+                            <tr><td data-i18n="p.ir.st.cnt"></td><td id="irCnt">-</td></tr>
+                            <tr><td data-i18n="p.ir.st.pr"></td><td id="irPrCnt">-</td></tr>
+                            <tr id="irErrRow" hidden><td data-i18n="p.ir.st.err"></td><td id="irErr" class="text-danger"></td></tr>
+                            </tbody>
+                        </table>
+                        <div class="mb-1" data-i18n="p.ir.st.last"></div>
+                        <pre id="irLast" class="border rounded p-2 mb-2 small" style="white-space: pre-wrap; word-break: break-all; max-height: 9em; overflow-y: auto" data-i18n="p.ir.st.none"></pre>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ir-last" id="irCopy" disabled data-i18n="p.ir.copy"></button>
+                            <button type="button" class="btn btn-sm btn-outline-primary ir-last" id="irAgain" disabled data-i18n="p.ir.again"></button>
+                            <button type="button" class="btn btn-sm btn-outline-primary ir-last" id="irAsPreset" disabled data-i18n="p.ir.asp"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-stack" /></svg><span data-i18n="p.ir.pr.t"></span></div>
+                    <div class="card-body">
+                        <table class="table table-sm align-middle">
+                            <thead><tr><th data-i18n="p.ir.pr.name"></th><th data-i18n="p.ir.pr.n"></th><th data-i18n="p.ir.pr.hz"></th><th></th></tr></thead>
+                            <tbody id="irPresets"><tr><td colspan="4" data-i18n="p.ir.pr.none"></td></tr></tbody>
+                        </table>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="irNew" data-i18n="p.ir.pr.new"></button>
+                        <a class="btn btn-sm btn-outline-secondary" href="/api/ir/export" download="xzg-ir-presets.json" data-i18n="p.ir.pr.exp"></a>
+                        <label class="btn btn-sm btn-outline-secondary mb-0"><span data-i18n="p.ir.pr.imp"></span><input type="file" id="irImport" accept=".json,application/json" hidden></label>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sliders" /></svg><span data-i18n="p.ir.set"></span></div>
+                    <div class="card-body">
+                        <table class="table cfgTable">
+                            <tbody>
+                            <tr>
+                                <td><label for="irDuty" data-i18n="p.ir.duty.n"></label></td>
+                                <td><input class="form-control" id="irDuty" name="irDuty" type="number" min="25" max="50" required data-i18n="p.ir.duty.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="irIdle" data-i18n="p.ir.idle.n"></label></td>
+                                <td><input class="form-control" id="irIdle" name="irIdle" type="number" min="5" max="32" required data-i18n="p.ir.idle.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="irJoin" data-i18n="p.ir.join.n"></label></td>
+                                <td><input class="form-control" id="irJoin" name="irJoin" type="number" min="0" max="200" required data-i18n="p.ir.join.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="irMute" data-i18n="p.ir.mute.n"></label></td>
+                                <td><input class="form-control" id="irMute" name="irMute" type="number" min="0" max="1000" required data-i18n="p.ir.mute.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="irRxHz" data-i18n="p.ir.hz.n"></label></td>
+                                <td><input class="form-control" id="irRxHz" name="irRxHz" type="number" min="20000" max="60000" required data-i18n="p.ir.hz.tt[title]"></td>
+                            </tr>
+                            <tr>
+                                <td><label for="irRxPub" data-i18n="p.ir.pub.n;p.ir.pub.tt[title]"></label></td>
+                                <td><div class="form-check form-switch"><input id="irRxPub" class="form-check-input" type="checkbox" role="switch" name="irRxPub"></div></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
+        </div>
+    </form>
+</div>

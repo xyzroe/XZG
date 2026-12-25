@@ -36,6 +36,7 @@ idf_component_register(
         fwupdate.c
         heapdiag.c
         bt_proxy_glue.c
+        ir_glue.c
         zigbee_glue.c
         zigbee_api.c
         zbota_api.c

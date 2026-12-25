@@ -10,7 +10,8 @@
 // {"name","vendor","logo","css",
 //  "eth":{"phy","addr","pwr","mdc","mdio","clk"},
 //  "uart1":{"tx","rx","rst","bsl"}, "uart2":{...},
-//  "misc":{"btn","btnPlr","uartSel","uartSelPlr","ledMode","ledModePlr","ledPwr","ledPwrPlr","oneWire"}}
+//  "misc":{"btn","btnPlr","uartSel","uartSelPlr","ledMode","ledModePlr","ledPwr","ledPwrPlr","oneWire",
+//          "irTx","irTxPlr","irRx","irRxPlr"}}
 // NVS adds "status", "tempOffset" and uart settings.
 
 void board_cfg_defaults(ThisConfigStruct *cfg);

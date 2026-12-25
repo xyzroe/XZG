@@ -48,6 +48,7 @@ const pages = {
   API_PAGE_BT: { num: 12, str: "/bt", file: "bt.html.gz" },
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
   API_PAGE_ZIGBEE: { num: 13, str: "/zigbee", file: "zigbee.html.gz" }, // local coordinator, data via /api/zigbee/* (zigbee.js)
+  API_PAGE_IR: { num: 14, str: "/ir", file: "ir.html.gz" }, // infrared, data via /api/ir/* (ir.js)
 };
 
 const commands = {
@@ -107,7 +108,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/ir": "broadcast-pin", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -153,9 +154,9 @@ document.addEventListener("scroll", function () {
 });
 
 // ESP32 GPIO facts shown live in the pin lists
-const GPIO_INPUT_ONLY = [34, 35, 36, 39]; // no output driver
+const GPIO_INPUT_ONLY = [34, 35, 36, 37, 38, 39]; // no output driver
 const GPIO_NOTE = { 0: "strapping", 1: "console TX", 2: "strapping", 3: "console RX", 12: "strapping", 15: "strapping" };
-const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn|ethMiso|ethInt)$/; // everything else drives the pin
+const GPIO_IN_ROLES = /^(\duartRx|\duartCts|mistBtn|ethMiso|ethInt|irRx)$/; // everything else drives the pin
 
 function gpioRoleName(id) {
   const m = id.match(/^(\d)uart(\w+)$/);
@@ -219,7 +220,7 @@ function toggleUartVisibility() {
 }
 
 function makeGPIOs() {
-  const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]; // ESP32 usable GPIOs
+  const validPins = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]; // ESP32 usable GPIOs
   const ethernetClkModes = ["0_IN", "0_OUT", "16_OUT", "17_OUT"];
 
   fetch(apiParamUrl + "chip").then((r) => r.json()).catch(() => ({})).then((chip) => {
@@ -388,6 +389,7 @@ function mtReady() {
 function loadPage(url) {
   if (typeof dashStop === "function") dashStop();
   if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
+  if (typeof irStop === "function") irStop();
   delete updateValues.zbRole;
   holdPreloader = url === api.pages.API_PAGE_MT.str;
 
@@ -403,6 +405,7 @@ function loadPage(url) {
 
   const pageInit = {
     [api.pages.API_PAGE_BT.str]: btPoll,
+    [api.pages.API_PAGE_IR.str]: () => irInit(),
     [api.pages.API_PAGE_ZIGBEE.str]: () => {
       if (typeof zigbeeInit === "function") zigbeeInit(); // loads its own data from /api/zigbee/*
     },
@@ -444,6 +447,7 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_MQTT.str]: "l.mq",
   [api.pages.API_PAGE_VPN.str]: "l.vp",
   [api.pages.API_PAGE_BT.str]: "l.bl",
+  [api.pages.API_PAGE_IR.str]: "l.ir",
   [api.pages.API_PAGE_SECURITY.str]: "l.se",
   [api.pages.API_PAGE_TOOLS.str]: "p.to.sc",
   [api.pages.API_PAGE_DEBUG.str]: "p.to.dt",
@@ -1034,6 +1038,7 @@ const TOASTS = {
   },
   anyNetEnbl: { tt: "ts.esp.ane.tt", msg: "ts.esp.ane.msg", btns: [_aToastClose] },
   err: { tt: "c.err", btns: [_aToastClose], autoHide: 10000 },
+  irOk: { tt: "p.ir.pr.t", btns: [_aToastClose], autoHide: 5000 },
   noZbFw: { tt: "ts.zb.nzfa.tt", btns: [_aToastClose], autoHide: 10000 },
 };
 
@@ -1136,6 +1141,7 @@ function connectEvents() {
   });
 
   if (typeof zigbeeSse === "function") zigbeeSse(sourceEvents); // zb_* events of the /zigbee page
+  if (typeof irSse === "function") irSse(sourceEvents); // ir_* events of the /ir page
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {
@@ -1579,6 +1585,9 @@ function modalConstructor(type, params) {
           console.error(error);
         });
 
+      break;
+    case "irEdit":
+      irEditor(params); // ir.js
       break;
     case "factoryResetWarning":
       $(headerText).text(i18next.t("md.esp.fr.tt")).css("color", "red");
@@ -2928,6 +2937,10 @@ function boardToForm(b) {
     mistUartSel: v(m.uartSel),
     mistUartSelPlr: m.uartSelPlr ?? 1,
     oneWire: v(m.oneWire),
+    irTx: v(m.irTx),
+    irTxPlr: m.irTxPlr ?? 1,
+    irRx: v(m.irRx),
+    irRxPlr: m.irRxPlr ?? 0,
     "1uartRx": v(u1.rx),
     "1uartTx": v(u1.tx),
     "1uartRts": v(u1.rts),

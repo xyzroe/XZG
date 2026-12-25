@@ -112,6 +112,8 @@ static const fld_t misc_flds[] = {
     FLD(MistConfig, ledModePin, "ledMode", GPIO_NUM_NC), FLD(MistConfig, ledModePlr, "ledModePlr", 1),
     FLD(MistConfig, ledPwrPin, "ledPwr", GPIO_NUM_NC), FLD(MistConfig, ledPwrPlr, "ledPwrPlr", 1),
     FLD(MistConfig, oneWirePin, "oneWire", GPIO_NUM_NC),
+    FLD(MistConfig, irTxPin, "irTx", GPIO_NUM_NC), FLD(MistConfig, irTxPlr, "irTxPlr", 1),
+    FLD(MistConfig, irRxPin, "irRx", GPIO_NUM_NC), FLD(MistConfig, irRxPlr, "irRxPlr", 0),
 };
 
 static int fld_get(const void *base, const fld_t *f)
@@ -173,6 +175,9 @@ void board_cfg_defaults(ThisConfigStruct *cfg)
     uart_defaults(&cfg->uart2, 6639);
     cfg->uart2.uartLink = OFF;
     cfg->mist.btnPin = cfg->mist.uartSelPin = cfg->mist.ledModePin = cfg->mist.ledPwrPin = cfg->mist.oneWirePin = GPIO_NUM_NC;
+    cfg->mist.irTxPin = cfg->mist.irRxPin = GPIO_NUM_NC;
+    cfg->mist.irTxPlr = 1;
+    cfg->mist.irRxPlr = 0;
     cfg->mist.btnPlr = cfg->mist.uartSelPlr = cfg->mist.ledModePlr = cfg->mist.ledPwrPlr = 1;
 }
 
@@ -368,7 +373,7 @@ int board_psram_clash(const ThisConfigStruct *c)
                     : c->eth.clkMode == ETH_CLOCK_GPIO16_OUT ? 16 : c->eth.clkMode == ETH_CLOCK_GPIO17_OUT ? 17 : -1;
     const EthConfig *e = &c->eth;
     const MistConfig *m = &c->mist;
-    const int pins[] = {clk, e->pwrPin, e->mdcPin, e->mdiPin, m->btnPin, m->uartSelPin, m->ledModePin, m->ledPwrPin, m->oneWirePin,
+    const int pins[] = {clk, e->pwrPin, e->mdcPin, e->mdiPin, m->btnPin, m->uartSelPin, m->ledModePin, m->ledPwrPin, m->oneWirePin, m->irTxPin, m->irRxPin,
                         c->uart1.txPin, c->uart1.rxPin, c->uart1.rstPin, c->uart1.bslPin, c->uart1.rtsPin, c->uart1.ctsPin,
                         c->uart2.txPin, c->uart2.rxPin, c->uart2.rstPin, c->uart2.bslPin, c->uart2.rtsPin, c->uart2.ctsPin};
     for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++)
@@ -818,6 +823,22 @@ const char *board_pins_check(const ThisConfigStruct *c)
             used[n].pin = pp[k];
             used[n++].name = i ? "UART2" : "UART1";
         }
+    }
+    const struct { int pin; const char *name; } ir[2] = {{m->irTxPin, "IR transmitter"}, {m->irRxPin, "IR receiver"}};
+    for (int i = 0; i < 2; i++)
+    {
+        if (ir[i].pin < 0) continue;
+        if (i ? !GPIO_IS_VALID_GPIO(ir[i].pin) || ir[1].pin == ir[0].pin : !GPIO_IS_VALID_OUTPUT_GPIO(ir[i].pin))
+        {
+            snprintf(err, sizeof(err), "%s: GPIO %d cannot be used", ir[i].name, ir[i].pin);
+            return err;
+        }
+        for (int j = 0; j < n; j++)
+            if (used[j].pin == ir[i].pin)
+            {
+                snprintf(err, sizeof(err), "%s: GPIO %d is used by %s", ir[i].name, ir[i].pin, used[j].name);
+                return err;
+            }
     }
 #undef USE
     return NULL;

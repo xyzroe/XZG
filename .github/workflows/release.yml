@@ -119,6 +119,7 @@ jobs:
           CJ=/tmp/cJSON
           cc -std=c11 -Wall -Wextra -I main -o /tmp/ldr_logic_test tools/test/ldr_logic_test.c && /tmp/ldr_logic_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/fwupdate_logic_test tools/test/fwupdate_logic_test.c && /tmp/fwupdate_logic_test
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/mqtt_join_test tools/test/mqtt_join_test.c && /tmp/mqtt_join_test
           cc -std=c11 -Wall -Wextra -I main -I $CJ -o /tmp/fwum_test tools/test/fwupdate_manifest_test.c $CJ/cJSON.c && /tmp/fwum_test
       - name: Bridge and loader host tests (tools/bridge/test/run.sh)
         run: CJSON_DIR=/tmp/cJSON OPENSSL_DIR=/usr tools/bridge/test/run.sh
