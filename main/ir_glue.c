@@ -6,11 +6,11 @@
 #include "access.h"
 #include "config.h"
 #include "events.h"
-#include "fwupdate.h"
 #include "ir_http.h"
 #include "ir_mqtt.h"
 #include "mqtt.h"
 #include "mqtt_join.h"
+#include "ota.h"
 #include "uarts.h"
 #include "utils/fs.h"
 #include "utils/json.h"
@@ -134,7 +134,9 @@ esp_err_t ir_glue_register(httpd_handle_t server)
 }
 
 // ---- start ----
-static bool blocked(void) { return uarts_flash_mode() || fwu_busy(); }
+// Flash erase stops the RMT interrupt for longer than its memory lasts: the code on the air would be damaged.
+// A release check or a download into RAM does not, so neither may refuse a send.
+static bool blocked(void) { return uarts_flash_mode() || ota_writing(); }
 
 void ir_glue_start(void)
 {

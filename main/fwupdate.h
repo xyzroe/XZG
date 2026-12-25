@@ -42,7 +42,6 @@ cJSON *fwu_json(void);                     // GET /api?param=update, caller free
 const char *fwu_state_name(fwu_state_t s);
 // called from the updater task on every visible change (state/progress/availability); keep it short, no blocking
 void fwu_set_listener(void (*cb)(void));
-bool fwu_busy(void);                       // check/download in progress
 void fwu_mark_valid_if_pending(void);      // rollback: mark the running app valid (internal timer, safe to call twice)
 
 void fwu_add_root(cJSON *json);            // root JSON: updAvail, updLatest, updState, updProgress, fsStale

@@ -35,6 +35,7 @@ void ota_writer_abort(ota_writer_t *w);
 bool ota_trylock(void);
 void ota_unlock(void);
 bool ota_busy(void);
+bool ota_writing(void);       // web filesystem or loader is being erased / written now (not while a release is only checked)
 bool ota_fs_offline(void);    // filesystem unmounted for an update
 bool ota_fs_incomplete(void); // NVS flag: the last filesystem write did not finish
 
