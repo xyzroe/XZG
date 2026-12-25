@@ -1,0 +1,36 @@
+{
+ "name": "XZG 20261225 esp32-8mb",
+ "version": "20261225",
+ "builds": [
+  {
+   "chipFamily": "ESP32",
+   "improv": false,
+   "parts": [
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32-8mb-20261225-boot.bin",
+     "offset": 4096
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32-8mb-20261225-ptable.bin",
+     "offset": 32768
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32-8mb-20261225.bin",
+     "offset": 65536
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-loader-esp32-20261225.bin",
+     "offset": 4390912
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32-8mb-20261225-fs.bin",
+     "offset": 7274496
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-certs-20261225.bin",
+     "offset": 8372224
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,691 @@
+{
+ "schema": 1,
+ "repo": "xyzroe/XZG",
+ "updated": "2026-12-25T00:34:13Z",
+ "releases": [
+  {
+   "tag": "20261225",
+   "kind": "idf",
+   "date": "2026-12-25",
+   "manifests": {
+    "esp32-16mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32-16mb.json",
+     "chip": "esp32",
+     "flash": 16
+    },
+    "esp32-4mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32-4mb.json",
+     "chip": "esp32",
+     "flash": 4
+    },
+    "esp32-8mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32-8mb.json",
+     "chip": "esp32",
+     "flash": 8
+    },
+    "esp32s3-16mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32s3-16mb.json",
+     "chip": "esp32s3",
+     "flash": 16
+    },
+    "esp32s3-16mb-octal": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32s3-16mb-octal.json",
+     "chip": "esp32s3",
+     "flash": 16
+    },
+    "esp32s3-4mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32s3-4mb.json",
+     "chip": "esp32s3",
+     "flash": 4
+    },
+    "esp32s3-8mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32s3-8mb.json",
+     "chip": "esp32s3",
+     "flash": 8
+    },
+    "esp32s3-8mb-octal": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/manifest-esp32s3-8mb-octal.json",
+     "chip": "esp32s3",
+     "flash": 8
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20261225"
+  },
+  {
+   "tag": "20261224",
+   "kind": "idf",
+   "date": "2026-12-24",
+   "manifests": {
+    "esp32-16mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32-16mb.json",
+     "chip": "esp32",
+     "flash": 16
+    },
+    "esp32-4mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32-4mb.json",
+     "chip": "esp32",
+     "flash": 4
+    },
+    "esp32-8mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32-8mb.json",
+     "chip": "esp32",
+     "flash": 8
+    },
+    "esp32s3-16mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32s3-16mb.json",
+     "chip": "esp32s3",
+     "flash": 16
+    },
+    "esp32s3-16mb-octal": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32s3-16mb-octal.json",
+     "chip": "esp32s3",
+     "flash": 16
+    },
+    "esp32s3-4mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32s3-4mb.json",
+     "chip": "esp32s3",
+     "flash": 4
+    },
+    "esp32s3-8mb": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32s3-8mb.json",
+     "chip": "esp32s3",
+     "flash": 8
+    },
+    "esp32s3-8mb-octal": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/manifest-esp32s3-8mb-octal.json",
+     "chip": "esp32s3",
+     "flash": 8
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20261224"
+  },
+  {
+   "tag": "20261115",
+   "kind": "legacy",
+   "date": "2026-11-15",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20261115/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20261115"
+  },
+  {
+   "tag": "20241001",
+   "kind": "legacy",
+   "date": "2024-10-01",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20241001/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20241001"
+  },
+  {
+   "tag": "20240928.1",
+   "kind": "legacy",
+   "date": "2024-09-28",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240928.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240928.1"
+  },
+  {
+   "tag": "20240928",
+   "kind": "legacy",
+   "date": "2024-09-28",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240928/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240928"
+  },
+  {
+   "tag": "20240927.3",
+   "kind": "legacy",
+   "date": "2024-09-27",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240927.3/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240927.3"
+  },
+  {
+   "tag": "20240927.2",
+   "kind": "legacy",
+   "date": "2024-09-27",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240927.2/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240927.2"
+  },
+  {
+   "tag": "20240927.1",
+   "kind": "legacy",
+   "date": "2024-09-27",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240927.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240927.1"
+  },
+  {
+   "tag": "20240927",
+   "kind": "legacy",
+   "date": "2024-09-27",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240927/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240927"
+  },
+  {
+   "tag": "20240926.2",
+   "kind": "legacy",
+   "date": "2024-09-26",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240926.2/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240926.2"
+  },
+  {
+   "tag": "20240914",
+   "kind": "legacy",
+   "date": "2024-09-14",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240914/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240914"
+  },
+  {
+   "tag": "20240707",
+   "kind": "legacy",
+   "date": "2024-07-07",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240707/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240707"
+  },
+  {
+   "tag": "20240612",
+   "kind": "legacy",
+   "date": "2024-06-12",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240612/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240612"
+  },
+  {
+   "tag": "20240610",
+   "kind": "legacy",
+   "date": "2024-06-10",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240610/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240610"
+  },
+  {
+   "tag": "20240609.1",
+   "kind": "legacy",
+   "date": "2024-06-09",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240609.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240609.1"
+  },
+  {
+   "tag": "20240609",
+   "kind": "legacy",
+   "date": "2024-06-09",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240609/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240609"
+  },
+  {
+   "tag": "20240608",
+   "kind": "legacy",
+   "date": "2024-06-08",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240608/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240608"
+  },
+  {
+   "tag": "20240607.1",
+   "kind": "legacy",
+   "date": "2024-06-07",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240607.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240607.1"
+  },
+  {
+   "tag": "20240607",
+   "kind": "legacy",
+   "date": "2024-06-07",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240607/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240607"
+  },
+  {
+   "tag": "20240603.1",
+   "kind": "legacy",
+   "date": "2024-06-03",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240603.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240603.1"
+  },
+  {
+   "tag": "20240603",
+   "kind": "legacy",
+   "date": "2024-06-03",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240603/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240603"
+  },
+  {
+   "tag": "20240602",
+   "kind": "legacy",
+   "date": "2024-06-02",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240602/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240602"
+  },
+  {
+   "tag": "20240531",
+   "kind": "legacy",
+   "date": "2024-05-31",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240531/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240531"
+  },
+  {
+   "tag": "20240530",
+   "kind": "legacy",
+   "date": "2024-05-30",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240530/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240530"
+  },
+  {
+   "tag": "20240529.1",
+   "kind": "legacy",
+   "date": "2024-05-29",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240529.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240529.1"
+  },
+  {
+   "tag": "20240529",
+   "kind": "legacy",
+   "date": "2024-05-29",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240529/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240529"
+  },
+  {
+   "tag": "20240528.1",
+   "kind": "legacy",
+   "date": "2024-05-28",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240528.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240528.1"
+  },
+  {
+   "tag": "20240528",
+   "kind": "legacy",
+   "date": "2024-05-28",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240528/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240528"
+  },
+  {
+   "tag": "20240526.1",
+   "kind": "legacy",
+   "date": "2024-05-26",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240526.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240526.1"
+  },
+  {
+   "tag": "20240526",
+   "kind": "legacy",
+   "date": "2024-05-26",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240526/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240526"
+  },
+  {
+   "tag": "20240525.1.1",
+   "kind": "legacy",
+   "date": "2024-05-25",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240525.1.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240525.1.1"
+  },
+  {
+   "tag": "20240525.1",
+   "kind": "legacy",
+   "date": "2024-05-25",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240525.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240525.1"
+  },
+  {
+   "tag": "20240525",
+   "kind": "legacy",
+   "date": "2024-05-25",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240525/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240525"
+  },
+  {
+   "tag": "20240524",
+   "kind": "legacy",
+   "date": "2024-05-24",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240524/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240524"
+  },
+  {
+   "tag": "20240519",
+   "kind": "legacy",
+   "date": "2024-05-19",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240519/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240519"
+  },
+  {
+   "tag": "20240510",
+   "kind": "legacy",
+   "date": "2024-05-10",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240510/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240510"
+  },
+  {
+   "tag": "20240509",
+   "kind": "legacy",
+   "date": "2024-05-09",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240509/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240509"
+  },
+  {
+   "tag": "20240508.1",
+   "kind": "legacy",
+   "date": "2024-05-08",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240508.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240508.1"
+  },
+  {
+   "tag": "20240508",
+   "kind": "legacy",
+   "date": "2024-05-08",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240508/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240508"
+  },
+  {
+   "tag": "20240507.2",
+   "kind": "legacy",
+   "date": "2024-05-07",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240507.2/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240507.2"
+  },
+  {
+   "tag": "20240507.1",
+   "kind": "legacy",
+   "date": "2024-05-07",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240507.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240507.1"
+  },
+  {
+   "tag": "20240507",
+   "kind": "legacy",
+   "date": "2024-05-07",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240507/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240507"
+  },
+  {
+   "tag": "20240506",
+   "kind": "legacy",
+   "date": "2024-05-06",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240506/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240506"
+  },
+  {
+   "tag": "20240505",
+   "kind": "legacy",
+   "date": "2024-05-05",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240505/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240505"
+  },
+  {
+   "tag": "20240504",
+   "kind": "legacy",
+   "date": "2024-05-04",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240504/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240504"
+  },
+  {
+   "tag": "20240421",
+   "kind": "legacy",
+   "date": "2024-04-21",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240421/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240421"
+  },
+  {
+   "tag": "20240420",
+   "kind": "legacy",
+   "date": "2024-04-20",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240420/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240420"
+  },
+  {
+   "tag": "20240415",
+   "kind": "legacy",
+   "date": "2024-04-15",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240415/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240415"
+  },
+  {
+   "tag": "20240330.1",
+   "kind": "legacy",
+   "date": "2024-03-30",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240330.1/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240330.1"
+  },
+  {
+   "tag": "20240330",
+   "kind": "legacy",
+   "date": "2024-03-30",
+   "manifests": {
+    "esp32": {
+     "manifest": "https://raw.githubusercontent.com/xyzroe/XZG/releases/20240330/manifest.json",
+     "chip": "esp32"
+    }
+   },
+   "release": "https://github.com/xyzroe/XZG/releases/tag/20240330"
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "name": "XZG 20261224 esp32-4mb",
+ "version": "20261224",
+ "builds": [
+  {
+   "chipFamily": "ESP32",
+   "improv": false,
+   "parts": [
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/xzg-esp32-4mb-20261224-boot.bin",
+     "offset": 4096
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/xzg-esp32-4mb-20261224-ptable.bin",
+     "offset": 32768
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/xzg-esp32-4mb-20261224.bin",
+     "offset": 65536
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/xzg-loader-esp32-20261224.bin",
+     "offset": 2293760
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/xzg-esp32-4mb-20261224-fs.bin",
+     "offset": 3342336
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261224/xzg-certs-20261224.bin",
+     "offset": 4177920
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "name": "XZG 20261225 esp32s3-16mb",
+ "version": "20261225",
+ "builds": [
+  {
+   "chipFamily": "ESP32-S3",
+   "improv": false,
+   "parts": [
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32s3-16mb-20261225-boot.bin",
+     "offset": 0
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32s3-16mb-20261225-ptable.bin",
+     "offset": 32768
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32s3-16mb-20261225.bin",
+     "offset": 65536
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-loader-esp32s3-20261225.bin",
+     "offset": 10158080
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-esp32s3-16mb-20261225-fs.bin",
+     "offset": 15138816
+    },
+    {
+     "path": "https://raw.githubusercontent.com/xyzroe/XZG/installer/20261225/xzg-certs-20261225.bin",
+     "offset": 16760832
+    }
+   ]
+  }
+ ]
+}
