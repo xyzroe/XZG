@@ -86,7 +86,8 @@ static esp_err_t restore_post(httpd_req_t *req)
 
     // Only the known config keys are accepted (the file is user supplied). A key missing from the file was
     // at its defaults when the backup was made, so it is erased: the device ends up exactly as backed up.
-    const char *const known[] = {hwConfigKey, systemConfigKey, networkConfigKey, mqttConfigKey, vpnConfigKey, logConfigKey};
+    const char *const known[] = {hwConfigKey, systemConfigKey, networkConfigKey, mqttConfigKey, vpnConfigKey, logConfigKey,
+                                 "bleCfg" /* bt_proxy_glue.c */};
     nvs_handle_t h;
     nvs_open("storage", NVS_READWRITE, &h);
     for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
