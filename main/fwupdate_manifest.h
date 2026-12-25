@@ -10,7 +10,7 @@
 #include "xzg_cores.h"
 
 #define FWUM_MAX 8192      // largest manifest.json the firmware reads; checked by tools/release/make_release.py
-#define FWUM_VARIANT_MAX 24
+#define FWUM_VARIANT_MAX 32
 #define FWUM_APP_MIN (64 * 1024)
 
 typedef struct
