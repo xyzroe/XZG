@@ -1,0 +1,37 @@
+<symbol id="sw" viewBox="0 0 28 12" overflow="visible">
+  <g shape-rendering="crispEdges">
+    <!-- outline -->
+    <rect x="0" y="0" width="28" height="11" fill="#0a0f1a"/>
+    <rect x="2" y="10" width="4" height="2" fill="#0a0f1a"/>
+    <rect x="20" y="10" width="4" height="2" fill="#0a0f1a"/>
+    <!-- top face (lit) -->
+    <rect x="1" y="2" width="25" height="1" fill="#8a93a6"/>
+    <rect x="1" y="1" width="25" height="1" fill="#c9cfdb"/>
+    <!-- right side face -->
+    <rect x="26" y="3" width="1" height="7" fill="#2b3346"/>
+    <!-- front face -->
+    <rect x="1" y="3" width="25" height="7" fill="#47526e"/>
+    <rect x="1" y="3" width="1" height="7" fill="#5b6377"/>
+    <!-- rubber feet -->
+    <rect x="3" y="11" width="2" height="1" fill="#2b3346"/>
+    <rect x="21" y="11" width="2" height="1" fill="#2b3346"/>
+    <!-- ports -->
+    <g>
+      <rect x="2" y="6" width="3" height="3" fill="#0a0f1a"/>
+      <rect x="3" y="7" width="1" height="1" fill="#2b3346"/>
+      <rect x="6" y="6" width="3" height="3" fill="#0a0f1a"/>
+      <rect x="7" y="7" width="1" height="1" fill="#2b3346"/>
+      <rect x="10" y="6" width="3" height="3" fill="#0a0f1a"/>
+      <rect x="11" y="7" width="1" height="1" fill="#2b3346"/>
+      <rect x="14" y="6" width="3" height="3" fill="#0a0f1a"/>
+      <rect x="15" y="7" width="1" height="1" fill="#2b3346"/>
+      <rect x="18" y="6" width="3" height="3" fill="#0a0f1a"/>
+      <rect x="19" y="7" width="1" height="1" fill="#2b3346"/>
+    </g>
+    <!-- link LEDs -->
+    <rect x="2" y="4" width="2" height="1" fill="#7dff6a"/>
+    <rect x="10" y="4" width="2" height="1" fill="#ffb347"/>
+    <!-- power LED -->
+    <rect x="23" y="8" width="1" height="1" fill="#ff5a5a"/>
+  </g>
+</symbol>
