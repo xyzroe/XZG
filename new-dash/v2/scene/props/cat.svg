@@ -1,0 +1,37 @@
+<symbol id="cat" viewBox="0 0 24 16" overflow="visible">
+  <g shape-rendering="crispEdges" fill="#0a0f1a">
+    <polygon points="1,10 23,10 24,11 24,15 23,16 1,16 0,15 0,11"/>
+    <polygon points="11,2 18,2 20,3 21,5 21,12 5,12 4,11 4,5 5,3"/>
+    <polygon points="9,8 17,8 18,6 21,6 21,11 20,12 9,12 8,10"/>
+    <polygon points="4,4 11,4 12,5 12,11 11,12 4,12 3,11 3,5"/>
+    <polygon points="3,5 4,1 7,1 9,5"/>
+    <polygon points="7,5 8,1 12,1 13,5"/>
+  </g>
+  <g shape-rendering="crispEdges">
+    <rect x="1" y="11" width="22" height="1" fill="#d8413f"/>
+    <rect x="1" y="11" width="6" height="1" fill="#ff8a7a"/>
+    <polygon points="1,12 23,12 23,15 1,15" fill="#d8413f"/>
+    <rect x="22" y="12" width="1" height="3" fill="#8f2330"/>
+    <rect x="1" y="14" width="21" height="1" fill="#8f2330"/>
+    <rect x="1" y="12" width="1" height="1" fill="#ffd84a"/>
+    <rect x="21" y="12" width="1" height="1" fill="#ffd84a"/>
+    <polygon points="11,3 17,3 19,4 20,6 20,11 6,11 5,10 5,6 6,4" fill="#e3895a"/>
+    <polygon points="18,4 19,4 20,6 20,9 18,9" fill="#c05c34"/>
+    <rect x="13" y="3" width="5" height="1" fill="#eab06c"/>
+    <rect x="14" y="4" width="1" height="2" fill="#c05c34"/>
+    <rect x="17" y="4" width="1" height="2" fill="#c05c34"/>
+    <polygon points="10,9 17,9 18,7 20,7 20,10 19,11 10,11 9,10" fill="#e3895a"/>
+    <rect x="10" y="10" width="9" height="1" fill="#c05c34"/>
+    <polygon points="18,8 20,8 20,10 19,10 18,9" fill="#efe6cc"/>
+    <polygon points="4,5 5,2 7,2 8,5" fill="#e3895a"/>
+    <polygon points="8,5 9,2 11,2 12,5" fill="#e3895a"/>
+    <polygon points="5,4 6,3 7,4 7,5 5,5" fill="#ff8a7a"/>
+    <polygon points="9,4 9,3 10,3 11,4 11,5 9,5" fill="#ff8a7a"/>
+    <polygon points="5,5 10,5 11,6 11,10 10,11 5,11 4,10 4,6" fill="#e3895a"/>
+    <rect x="5" y="5" width="5" height="1" fill="#eab06c"/>
+    <rect x="10" y="6" width="1" height="4" fill="#c05c34"/>
+    <polygon points="4,8 8,8 9,9 9,10 8,11 5,11 4,10" fill="#efe6cc"/>
+    <rect x="4" y="8" width="1" height="1" fill="#ff8a7a"/>
+    <polygon points="6,6 7,6 7,7 8,7 8,6 9,6 9,7 8,8 7,8 6,7" fill="#0a0f1a"/>
+  </g>
+</symbol>

@@ -1,0 +1,54 @@
+<symbol id="dog" viewBox="0 0 30 34" overflow="visible">
+  <g shape-rendering="crispEdges">
+    <!-- body outline + fill -->
+    <polygon points="6,22 9,17 21,17 24,22 25,27 26,33 25,34 5,34 4,33 5,27" fill="#0a0f1a"/>
+    <polygon points="7,22 10,18 20,18 23,22 24,27 25,33 5,33 6,27" fill="#1a2030"/>
+    <polygon points="6,27 9,25 10,33 5,33" fill="#2b3346"/>
+    <polygon points="24,27 21,25 20,33 25,33" fill="#141926"/>
+    <!-- chest (forward, lit) -->
+    <polygon points="10,19 20,19 21,23 19,26 11,26 9,23" fill="#2b3346"/>
+    <rect x="12" y="21" width="1" height="2" fill="#47526e"/><rect x="15" y="22" width="1" height="2" fill="#47526e"/><rect x="18" y="21" width="1" height="1" fill="#47526e"/>
+    <!-- front legs: straight, one gap between -->
+    <rect x="10" y="24" width="10" height="10" fill="#0a0f1a"/>
+    <rect x="11" y="24" width="3" height="9" fill="#2b3346"/><rect x="16" y="24" width="3" height="9" fill="#1a2030"/>
+    <rect x="11" y="25" width="1" height="6" fill="#47526e"/>
+    <rect x="11" y="32" width="3" height="1" fill="#47526e"/><rect x="16" y="32" width="3" height="1" fill="#2b3346"/>
+    <!-- head, slight tilt -->
+    <g transform="rotate(-7 15 11)">
+      <!-- outline -->
+      <polygon points="6,3 10,1 20,1 24,3 26,6 26,14 23,18 19,21 11,21 7,18 4,14 4,6" fill="#0a0f1a"/>
+      <polygon points="7,4 10,2 20,2 23,4 25,7 25,14 23,17 7,17 5,14 5,7" fill="#1a2030"/>
+      <polygon points="8,3 13,2 12,5 7,7 6,6" fill="#2b3346"/>
+      <!-- small V ears folded forward (tips point down/out) -->
+      <polygon points="3,2 9,1 8,4 4,8 2,6" fill="#0a0f1a"/><polygon points="4,3 8,2 7,4 4,6" fill="#2b3346"/><rect x="5" y="3" width="2" height="1" fill="#47526e"/>
+      <polygon points="27,2 21,1 22,4 26,8 28,6" fill="#0a0f1a"/><polygon points="26,3 22,2 23,4 26,6" fill="#1a2030"/>
+      <!-- brow tufts -->
+      <rect x="7" y="6" width="5" height="1" fill="#47526e"/><rect x="18" y="6" width="5" height="1" fill="#2b3346"/>
+      <!-- big round eyes, wide set -->
+      <rect x="7" y="7" width="5" height="5" fill="#0a0f1a"/><rect x="6" y="8" width="7" height="3" fill="#0a0f1a"/>
+      <rect x="18" y="7" width="5" height="5" fill="#0a0f1a"/><rect x="17" y="8" width="7" height="3" fill="#0a0f1a"/>
+      <!-- LEFT eye: dark with subtle blue ring -->
+      <rect x="8" y="8" width="3" height="3" fill="#24344e"/><rect x="8" y="10" width="3" height="1" fill="#3f78b0"/><rect x="9" y="9" width="1" height="1" fill="#0a0f1a"/>
+      <rect x="10" y="8" width="1" height="1" fill="#cfe8ff"/>
+      <!-- RIGHT eye: brown-black -->
+      <rect x="19" y="8" width="3" height="3" fill="#2a1a12"/><rect x="19" y="10" width="3" height="1" fill="#4a2e1e"/><rect x="21" y="8" width="1" height="1" fill="#ffffff"/>
+      <!-- rounded muzzle -->
+      <polygon points="11,10 19,10 21,12 21,15 19,16 11,16 9,15 9,12" fill="#2b3346"/>
+      <rect x="10" y="12" width="2" height="1" fill="#47526e"/><rect x="18" y="12" width="2" height="1" fill="#47526e"/>
+      <!-- nose -->
+      <rect x="13" y="10" width="4" height="3" fill="#0a0f1a"/><rect x="14" y="10" width="1" height="1" fill="#5b6377"/>
+      <rect x="15" y="13" width="1" height="1" fill="#0a0f1a"/>
+      <!-- moustache + beard fringe (solid mass, jagged edge) -->
+      <polygon points="8,15 9,13 21,13 22,15 23,16 22,19 19,20 18,22 16,21 15,23 14,21 12,22 11,20 8,19 7,16" fill="#0a0f1a"/>
+      <polygon points="9,14 12,14 15,15 18,14 21,14 22,16 21,18 19,19 18,21 16,20 15,22 14,20 12,21 11,19 9,18 8,16" fill="#2b3346"/>
+      <rect x="13" y="14" width="4" height="1" fill="#0a0f1a"/>
+      <rect x="14" y="15" width="2" height="1" fill="#ff8fa3"/>
+      <rect x="10" y="16" width="1" height="2" fill="#47526e"/><rect x="12" y="17" width="1" height="2" fill="#47526e"/><rect x="17" y="17" width="1" height="2" fill="#47526e"/><rect x="19" y="16" width="1" height="1" fill="#47526e"/>
+      <rect x="14" y="18" width="2" height="1" fill="#1a2030"/>
+      <!-- warm rim light on lit (left) side -->
+      <rect x="5" y="8" width="1" height="5" fill="#ffcf7a" opacity=".22"/>
+    </g>
+    <rect x="5" y="27" width="1" height="5" fill="#ffcf7a" opacity=".2"/>
+    <rect x="7" y="21" width="1" height="4" fill="#ffcf7a" opacity=".18"/>
+  </g>
+</symbol>

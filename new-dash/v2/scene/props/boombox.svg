@@ -1,0 +1,34 @@
+<symbol id="boombox" viewBox="0 0 30 18" overflow="visible">
+<g shape-rendering="crispEdges">
+<rect x="10" y="0" width="10" height="5" fill="#0a0f1a"/>
+<rect x="11" y="1" width="8" height="3" fill="#b8743c"/>
+<rect x="11" y="1" width="8" height="1" fill="#eab06c"/>
+<rect x="13" y="2" width="4" height="2" fill="#0a0f1a"/>
+<rect x="0" y="4" width="30" height="14" fill="#0a0f1a"/>
+<rect x="1" y="5" width="28" height="2" fill="#efe6cc"/>
+<rect x="1" y="5" width="28" height="1" fill="#eef3ff"/>
+<rect x="1" y="7" width="27" height="9" fill="#cfc3a2"/>
+<rect x="1" y="7" width="1" height="9" fill="#efe6cc"/>
+<rect x="28" y="7" width="1" height="9" fill="#9d9174"/>
+<rect x="1" y="16" width="28" height="1" fill="#9d9174"/>
+<circle cx="6.5" cy="11.5" r="4" fill="#0a0f1a"/>
+<circle cx="6.5" cy="11.5" r="3" fill="#5b6377"/>
+<circle cx="6.5" cy="11.5" r="2" fill="#2b3346"/>
+<circle cx="6.5" cy="11.5" r="1" fill="#8a93a6"/>
+<circle cx="23.5" cy="11.5" r="4" fill="#0a0f1a"/>
+<circle cx="23.5" cy="11.5" r="3" fill="#5b6377"/>
+<circle cx="23.5" cy="11.5" r="2" fill="#2b3346"/>
+<circle cx="23.5" cy="11.5" r="1" fill="#8a93a6"/>
+<rect x="11" y="7" width="8" height="5" fill="#0a0f1a"/>
+<rect x="12" y="8" width="6" height="3" fill="#2b3346"/>
+<circle cx="13.5" cy="9.5" r="1" fill="#eef3ff"/>
+<circle cx="16.5" cy="9.5" r="1" fill="#eef3ff"/>
+<rect x="14" y="9" width="2" height="1" fill="#5b6377"/>
+<rect x="11" y="12" width="8" height="2" fill="#0a0f1a"/>
+<rect x="12" y="13" width="6" height="1" fill="#ffb347"/>
+<rect x="11" y="14" width="8" height="2" fill="#0a0f1a"/>
+<rect x="12" y="14" width="1" height="2" fill="#ff5a5a"/>
+<rect x="14" y="14" width="1" height="2" fill="#7dff6a"/>
+<rect x="16" y="14" width="1" height="2" fill="#5ab0ff"/>
+</g>
+</symbol>

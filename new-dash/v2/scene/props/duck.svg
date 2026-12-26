@@ -1,0 +1,44 @@
+<symbol id="duck" viewBox="0 0 12 12" overflow="visible">
+  <g shape-rendering="crispEdges" fill="#0a0f1a">
+    <rect x="5" y="2" width="4" height="1"/>
+    <rect x="4" y="3" width="1" height="2"/>
+    <rect x="9" y="3" width="1" height="2"/>
+    <rect x="3" y="5" width="2" height="1"/>
+    <rect x="8" y="5" width="4" height="1"/>
+    <rect x="0" y="6" width="3" height="1"/>
+    <rect x="8" y="6" width="1" height="2"/>
+    <rect x="11" y="6" width="1" height="2"/>
+    <rect x="0" y="7" width="1" height="3"/>
+    <rect x="8" y="8" width="3" height="1"/>
+    <rect x="8" y="9" width="1" height="2"/>
+    <rect x="1" y="10" width="1" height="1"/>
+    <rect x="2" y="11" width="7" height="1"/>
+  </g>
+  <g shape-rendering="crispEdges" fill="#ffd84a">
+    <rect x="8" y="4" width="1" height="1"/>
+    <rect x="6" y="5" width="2" height="2"/>
+    <rect x="3" y="7" width="5" height="1"/>
+    <rect x="2" y="8" width="6" height="1"/>
+    <rect x="1" y="9" width="7" height="1"/>
+  </g>
+  <g shape-rendering="crispEdges" fill="#efe6cc">
+    <rect x="5" y="3" width="4" height="1"/>
+    <rect x="5" y="4" width="1" height="2"/>
+    <rect x="6" y="4" width="1" height="1"/>
+    <rect x="3" y="6" width="2" height="1"/>
+    <rect x="1" y="7" width="2" height="1"/>
+    <rect x="1" y="8" width="1" height="1"/>
+  </g>
+  <g shape-rendering="crispEdges" fill="#eab06c">
+    <rect x="2" y="10" width="6" height="1"/>
+  </g>
+  <g shape-rendering="crispEdges" fill="#e3895a">
+    <rect x="9" y="6" width="2" height="1"/>
+  </g>
+  <g shape-rendering="crispEdges" fill="#c05c34">
+    <rect x="9" y="7" width="2" height="1"/>
+  </g>
+  <g shape-rendering="crispEdges" fill="#0a0f1a">
+    <rect x="7" y="4" width="1" height="1"/>
+  </g>
+</symbol>
