@@ -17,7 +17,7 @@
 | `<topic>/cmd/ledusb` | in | `ON`/`OFF`: USB LED disabled (saved) |
 | `<topic>/cmd/updcheck` | in | check GitHub for a new firmware (any payload) |
 | `<topic>/cmd/update` | in | payload `INSTALL` (case-insensitive) installs the available release; refused (warning in log) when none or busy |
-| `<topic>/update` | out | JSON for the HA update entity: `installed_version`, `latest_version` (= installed when no update), `title`, `release_summary`, `release_url`, `in_progress`, `update_percentage` (null outside a download); on connect, every state publish, after checks, on state change and during download (max 1/s, on % change) |
+| `<topic>/update` | out | JSON for the HA update entity: `installed_version`, `latest_version` (= installed when no update), `title`, `release_summary`, `release_url` (only when the release has one), `in_progress`, `update_percentage` (null outside a download); on connect, every state publish, after checks, on state change and during download (max 1/s, on % change) |
 
 Commands are ignored in flash mode; radio commands are refused when the sequence is missing for the UART role or busy (same checks as the web UI). Switch payloads also accept `true`/`false`/`1`/`0`. A switch command republishes `state` at once.
 

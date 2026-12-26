@@ -541,7 +541,10 @@ static void publish_update(bool force)
     cJSON_AddStringToObject(o, "latest_version", st.available && st.latest[0] ? st.latest : VERSION);
     cJSON_AddStringToObject(o, "title", "XZG firmware");
     cJSON_AddStringToObject(o, "release_summary", st.notes);
-    cJSON_AddStringToObject(o, "release_url", st.url);
+    if (st.url[0]) // HA drops the whole message when release_url is not a valid URL
+    {
+        cJSON_AddStringToObject(o, "release_url", st.url);
+    }
     cJSON_AddBoolToObject(o, "in_progress", dl || st.state == FWU_REBOOTING);
     if (dl)
     {
