@@ -293,7 +293,7 @@ function irInit() {
   $("#irNew").on("click", () => irEditor({}));
   $("#irImport").on("change", function () { irImport(this); });
   irGet("status").done(irOnStatus).fail((x) => $("#irOff").prop("hidden", ![200, 404].includes(x.status))) // the protocol names come first
-    .always(() => irGet("ac_models").done((m) => (IR.models = Array.isArray(m) ? m : [])).always(() => (irLoad(), irLoadLast())));
+    .always(() => irGet("ac_models").done((m) => (IR.models = Array.isArray(m) ? m : [])).always(() => (irLoad(), IR.st.last && irLoadLast()))); // nothing received yet: the request would count as an error
 }
 function irStop() {
   if (!IR.live) return;
@@ -303,7 +303,7 @@ function irStop() {
 }
 function irTab(name) {
   $("#irTabs .nav-link").removeClass("active").filter('[data-irtab="' + name + '"]').addClass("active");
-  $(".ir-pane").each((i, p) => (p.hidden = p.dataset.pane !== name));
+  $(".ir-pane").each((i, p) => void (p.hidden = p.dataset.pane !== name)); // void: false would end the loop
 }
 
 // ---- status and events ----
