@@ -1,36 +1,50 @@
 // Infrared without hardware: /api/ir/* and the SSE events ir_status, ir_event (contract: docs/IR_INTERFACES.md of xzg_ir_component).
-// "learn" answers with a code after 2 s.
-const NEC = [9000, -4500, 562, -1687, 562, -562, 562, -562, 562];
+// "learn" answers after 2 s, in turn: a known NEC key (matches the preset "TV power"), an unknown NEC key, a raw code.
+// XZG_IR_PROTOCOLS=0 = firmware built without protocols.
+const PROTOCOLS = process.env.XZG_IR_PROTOCOLS === "0" ? [] : ["NEC", "Samsung32", "Sony", "RC5", "DaikinAc"];
+const nec = (a, c) => [9000, -4500, ...[a, a ^ 255, c, c ^ 255].flatMap((b) => [...Array(8).keys()].flatMap((i) => [562, (b >> i) & 1 ? -1687 : -562])), 562];
+const RAW = [3400, -1700, 430, -1270, 430, -430, 430, -430, 430];
+const FORM = ["timings", "modulation", "protocol", "address", "command", "data"];
 export function createIrMock() {
-  const presets = [{ id: 1, name: "TV power", timings: NEC, modulation: 38000, times: 1 }, { id: 2, name: "Fan speed 2", timings: NEC.slice(0, 7), modulation: 36000, times: 3 }];
+  const presets = [{ id: 1, name: "TV power", ...(PROTOCOLS.length ? { protocol: "NEC", address: 4, command: 8 } : { timings: nec(4, 8), modulation: 38000 }), times: 1 }, { id: 2, name: "Fan speed 2", timings: RAW, modulation: 36000, times: 3 }];
   const cfg = { irDuty: 33, irIdle: 10, irJoin: 100, irMute: 50, irRxHz: 38000, irRxPub: false };
   const st = { tx: true, rx: true, state: "idle", preset: "New preset", name: "", max: 24, bytes: 1024, maxBytes: 49152, storage: true, learned: false, last: 0, sent: 41, received: 12, errors: 0, err: "" };
-  let next = 3, last = null, timer;
+  if (PROTOCOLS.length) presets.push({ id: 3, name: "Air conditioner", protocol: "DaikinAc", data: "11DA2700C50000D711DA27004200005411DA27000039280000A0000006600000C1000079", times: 1 });
+  let next = presets.length + 1, last = null, timer, turn = 0;
+  const badCode = (b) => (!b?.protocol ? (Array.isArray(b?.timings) && b.timings[0] > 0 ? "" : "badTimings") : !PROTOCOLS.length ? "noProtocols" : b.timings || !PROTOCOLS.includes(b.protocol) || (b.data === undefined && !(b.command >= 0)) ? "badCode" : "");
+  const received = () => {
+    const key = [8, 9, 0][turn++ % 3], timings = (key ? nec(4, key) : RAW).map((x) => x + 20);
+    const p = key ? presets.find((x) => x.protocol === "NEC" && x.address === 4 && x.command === key) : null;
+    return { timings, modulation: cfg.irRxHz, ...(key && PROTOCOLS.length ? { protocol: "NEC", address: 4, command: key } : {}), ...(p ? { preset: p.id, name: p.name } : {}) };
+  };
   const clients = new Set();
-  const status = () => ({ ...st, count: presets.length, listen: cfg.irRxPub || st.state === "learning" });
+  const status = () => ({ ...st, count: presets.length, listen: cfg.irRxPub || st.state === "learning", protocols: PROTOCOLS });
   const sse = (ev, o) => clients.forEach((c) => c.write(`event: ${ev}\ndata: ${JSON.stringify(o)}\n\n`));
   const push = () => sse("ir_status", status());
   const find = (b) => presets.find((p) => p.id === (typeof b === "number" ? b : b && b.id));
   const CODES = { notFound: 404, noLast: 404, unknownCmd: 404, nameUsed: 409 };
 
   function command(cmd, b) {
+    let bad;
     const fail = (reason) => { st.err = reason; st.errors++; st.state = "error"; return { event: "error", cmd, reason }; };
     const ok = (o) => { st.err = ""; if (st.state === "error") st.state = "idle"; return o; };
     const p = find(b);
     switch (cmd) {
-      case "send": if (!Array.isArray(b?.timings) || !(b.timings[0] > 0)) return fail("badTimings"); st.sent++; return ok({ event: "sending" });
+      case "send": if ((bad = badCode(b))) return fail(bad); st.sent++; return ok({ event: "sending" });
       case "run": if (!p) return fail("notFound"); st.sent++; return ok({ event: "sending", id: p.id });
       case "learn":
         clearTimeout(timer);
         if (b === false) { st.state = "idle"; return ok({ event: "learnStopped" }); }
         st.state = "learning"; st.learned = false;
-        timer = setTimeout(() => { last = { timings: NEC.map((x) => x + 20), modulation: cfg.irRxHz }; Object.assign(st, { state: "learned", learned: true, last: NEC.length }); st.received++; sse("ir_event", { event: "learned", n: NEC.length }); push(); }, 2000);
+        timer = setTimeout(() => { last = received(); Object.assign(st, { state: "learned", learned: true, last: last.timings.length }); st.received++; sse("ir_event", { event: "learned", n: last.timings.length }); push(); }, 2000);
         return ok({ event: "learning" });
       case "save": {
         if (b?.id && !p) return fail("notFound");
         if (b?.name && presets.some((x) => x.name === b.name && x !== p)) return fail("nameUsed");
-        if (!p && !Array.isArray(b?.timings)) return fail("noLast");
-        const t = p || { id: next++, times: 1, modulation: 38000 };
+        if (!p && !b?.timings && !b?.protocol) return fail("noLast");
+        if ((b.timings || b.protocol) && (bad = badCode(b))) return fail(bad);
+        const t = p || { id: next++, times: 1 };
+        if (b.timings || b.protocol) FORM.forEach((k) => delete t[k]); // the new code replaces the old one, of any type
         Object.assign(t, b, { name: b.name || t.name || "IR " + t.id });
         if (!p) presets.push(t);
         return ok({ event: "saved", id: t.id, name: t.name });
@@ -50,7 +64,7 @@ export function createIrMock() {
       if (req.method === "GET") {
         const p = presets.find((x) => x.id === +u.searchParams.get("id"));
         if (name === "preset") out(u.searchParams.has("last") ? (last ? { event: "last", ...last } : { event: "error", cmd: "get", reason: "noLast" }) : p ? { event: "preset", ...p } : { event: "error", cmd: "get", reason: "notFound" });
-        else out({ status: status(), settings: cfg, export: { presets }, presets: presets.map(({ timings, ...x }) => ({ ...x, n: timings.length })) }[name] || { event: "error", cmd: name, reason: "unknownCmd" });
+        else out({ status: status(), settings: cfg, export: { presets }, presets: presets.map(({ timings, data, ...x }) => ({ modulation: 38000, ...x, n: timings ? timings.length : 67 })) }[name] || { event: "error", cmd: name, reason: "unknownCmd" });
         return true;
       }
       let body = "";

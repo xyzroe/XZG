@@ -1,6 +1,6 @@
 # Infrared (IR)
 
-The gateway sends and receives raw infrared codes and keeps named presets. It does not know the protocols (NEC, RC5 ...): a code is a list of times. Home Assistant (HA), HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
+The gateway sends and receives infrared codes and keeps named presets. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 ... with address and command, or the bytes of an air conditioner). Home Assistant (HA), HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
 
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`), `<ha>` = Home Assistant discovery prefix, `<homed>` = HOMEd prefix.
 
@@ -19,13 +19,16 @@ Set the pins on **Settings → Hardware**, table *MISC*: *IR transmitter* and *I
 ## Web page
 **Integrations → IR**:
 
-- **Infrared:** transmitter and receiver, state, counters and the last received or learned code with *Copy*, *Send again* and *Save as preset*.
-- **Presets:** send, edit, delete, create, export and import. *Capture* in the editor waits 30 s for a key of your remote. *Send* tries the code without saving it. *Export* gives one file with all presets. *Import* adds its presets as new ones; a name that already exists is skipped and reported.
+- **Infrared:** transmitter and receiver, state, counters and the last received or learned code, with its protocol and the matching preset if they are known, and *Copy*, *Send again* and *Save as preset*.
+- **Presets:** send, edit, delete, create, export and import. *Capture* in the editor waits 30 s for a key of your remote. *Type* selects raw timings or a protocol; a recognised key is filled in as a protocol, switch to *Raw timings* to keep the times instead. *Send* tries the code without saving it. *Export* gives one file with all presets. *Import* adds its presets as new ones; a name that already exists is skipped and reported.
 - **Settings:** see below. They work at once, without a restart.
 
 The page works without MQTT, and presets can be edited without IR pins.
 
 ## Code format
+The same format is used for sending, presets, export and import, over MQTT and HTTP. A code with `protocol` is a protocol code, any other is raw; both `protocol` and `timings` in one request are refused (`badCode`).
+
+### Raw
 ```json
 {"timings":[9000,-4500,562,-1687,562],"modulation":38000,"times":1}
 ```
@@ -34,7 +37,27 @@ The page works without MQTT, and presets can be edited without IR pins.
 - `times`: complete sends, 1-10, default 1. One request may take at most 5 s of air time.
 - `repeat_count` (sent by HA) is ignored, because HA already puts the repeats into `timings`.
 
-**A receiver module removes the carrier, so it cannot be measured.** Received codes get the value of the setting `irRxHz`. For a 36, 40 or 56 kHz remote correct it in the preset, otherwise the range is short.
+### Protocol
+```json
+{"protocol":"NEC","address":4,"command":8,"times":1}
+{"protocol":"DaikinAc","data":"11DA2700C5...","times":1}
+```
+- `protocol`: a name from the list `protocols` in `<topic>/ir/status`.
+- `address`, `command`: whole numbers (JSON has no hex; the web page also takes `0x..`).
+- `data`: the bytes as hex, up to 64, for byte protocols (air conditioners) instead of `address` and `command`. The gateway does not know what the bytes mean (temperature, mode).
+- `times`: as above. Default 1, for Sony 3.
+- `modulation` is ignored, the protocol sets the carrier.
+
+### Received codes
+A received code always has `timings` and `modulation`, so Home Assistant can use it. If the protocol is recognised, its fields are added; if a preset fits, also its id and name:
+```json
+{"timings":[9000,-4500,...],"modulation":38000,"protocol":"NEC","address":4,"command":8,"preset":3,"name":"TV power"}
+```
+- `"repeat":true` marks the short frame that a held NEC key repeats.
+- To send such a message back, keep either `timings` or the protocol fields.
+- Raw codes are compared with the raw presets with a tolerance. Presets are compared only while *Listen continuously* is on.
+
+ removes the carrier, so it cannot be measured.** Received codes get the value of the setting `irRxHz`. For a 36, 40 or 56 kHz remote correct it in the preset, otherwise the range is short.
 
 ## MQTT
 | Topic | Dir | Content |
@@ -53,7 +76,7 @@ Messages may be up to 8 KB; a longer one is answered with the error `tooLong`. *
 | `run` | `3`, `{"id":3}` or `{"name":"TV power"}` | send a preset |
 | `learn` | any, `false` stops | wait up to 30 s for a code |
 | `save` | `{"name":"TV power","timings":[..],"modulation":38000}` | new preset |
-| `save` | `{"id":3, ...}` | change a preset; missing fields stay as they are; `"last":true` takes the last received code |
+| `save` | `{"id":3, ...}` | change a preset; missing fields stay as they are; `"last":true` takes the last received code: as a protocol code if it was recognised, with `"raw":true` as timings |
 | `save` | anything that is no JSON object | the **learned** code into the selected preset, with the drafted name |
 | `rename` | `{"id":3,"name":"TV on/off"}` | rename |
 | `delete` | `{"id":3}`; no object or number = selected preset | delete |
@@ -111,5 +134,8 @@ With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in 
 - A classic ESP32 can receive codes of up to 384 timings without a pause. Longer ones can be sent, but not learned.
 - Everyone with access to the MQTT broker can send codes and read the received ones.
 
+## Build without protocols
+`CONFIG_XZG_IR_PROTOCOLS` (default on) switches encoding and decoding of all protocols. To save flash, build with `CONFIG_XZG_IR_PROTOCOLS=n` in `sdkconfig.defaults`. Then `protocols` in the status is empty, the web page offers only raw timings, received codes have no protocol fields, and a protocol code is refused with `noProtocols`. Presets with a protocol stay in the list but cannot be sent. Raw codes work as before.
+
 ## Errors
-`badJson`, `badTimings`, `badName`, `badValue`, `nameUsed`, `notFound`, `noLast` (nothing learned or received), `busy`, `blocked` (web files or loader are being written, or a radio is being flashed; a check for updates does not block), `noTx`, `noRx` (no pin), `noSpace`, `noStorage`, `tooLong`, `timeout` (nothing received in 30 s), `noMem`, `unknownCmd`, `sendFailed`.
+`badJson`, `badTimings`, `badCode` (unknown protocol, or fields that do not fit it), `noProtocols` (firmware built without protocols), `badName`, `badValue`, `nameUsed`, `notFound`, `noLast` (nothing learned or received), `busy`, `blocked` (web files or loader are being written, or a radio is being flashed; a check for updates does not block), `noTx`, `noRx` (no pin), `noSpace`, `noStorage`, `tooLong`, `timeout` (nothing received in 30 s), `noMem`, `unknownCmd`, `sendFailed`.

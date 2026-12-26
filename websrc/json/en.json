@@ -1095,7 +1095,8 @@
                 "pr": "Presets",
                 "err": "Last error",
                 "last": "Last received code",
-                "none": "Nothing received yet"
+                "none": "Nothing received yet",
+                "rep": "repeat frame"
             },
             "s": {
                 "idle": "Idle",
@@ -1143,7 +1144,7 @@
                 "t": "Presets",
                 "name": "Name",
                 "n": "Timings",
-                "hz": "Carrier",
+                "hz": "Carrier or protocol",
                 "none": "No presets yet",
                 "send": "Send",
                 "edit": "Edit",
@@ -1159,9 +1160,16 @@
             "ed": {
                 "new": "New preset",
                 "edit": "Edit preset",
+                "type": "Type",
+                "raw": "Raw timings",
+                "proto": "Protocol",
+                "prot": "Protocol name",
+                "addr": "Address (decimal or 0x..)",
+                "cmd": "Command (decimal or 0x..)",
+                "data": "Data, hex (air conditioners; instead of address and command)",
                 "hz": "Carrier, Hz (0 = none)",
-                "times": "Send, times",
-                "code": "Code: timings in µs (JSON)",
+                "times": "Send, times (empty = default)",
+                "code": "Code: timings in µs, or a whole code (JSON)",
                 "cap": "Capture",
                 "capw": "Press the key on the remote now ({{s}} s)",
                 "capt": "No code received",
@@ -1170,6 +1178,8 @@
             "err": {
                 "badJson": "The code is not valid JSON",
                 "badTimings": "The timings are not valid: 1-1024 whole numbers, starting positive, alternating signs, each up to 500000",
+                "badCode": "The code does not fit the protocol",
+                "noProtocols": "This firmware is built without IR protocols, only raw timings work",
                 "badName": "The name must have 1-32 characters",
                 "nameUsed": "This name is already used",
                 "notFound": "Preset not found",
