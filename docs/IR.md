@@ -20,7 +20,7 @@ Set the pins on **Settings → Hardware**, table *MISC*: *IR transmitter* and *I
 **Integrations → IR**:
 
 - **Infrared:** transmitter and receiver, state, counters and the last received or learned code, with its protocol and the matching preset if they are known, and *Copy*, *Send again* and *Save as preset*.
-- **Presets:** send, edit, delete, create, export and import. *Capture* in the editor waits 30 s for a key of your remote. *Type* selects raw timings or a protocol; a recognised key is filled in as a protocol, switch to *Raw timings* to keep the times instead. *Send* tries the code without saving it. *Export* gives one file with all presets. *Import* adds its presets as new ones; a name that already exists is skipped and reported.
+- **Presets:** send, edit, delete, create, export and import. *Capture* in the editor waits 30 s for a key of your remote. A recognised key is filled in as a protocol; choose *Raw (timings)* in *Protocol* to keep the times instead. *Code* always shows the code as JSON: copy it, or paste any code there (a received message, a preset, a list of timings) and the fields are filled in. *Send* tries the code without saving it. *Export* gives one file with all presets. *Import* adds its presets as new ones; a name that already exists is skipped and reported.
 - **Settings:** see below. They work at once, without a restart.
 
 The page works without MQTT, and presets can be edited without IR pins.
@@ -42,9 +42,9 @@ The same format is used for sending, presets, export and import, over MQTT and H
 {"protocol":"NEC","address":4,"command":8,"times":1}
 {"protocol":"DaikinAc","data":"11DA2700C5...","times":1}
 ```
-- `protocol`: a name from the list `protocols` in `<topic>/ir/status`.
+- `protocol`: a name from the lists `protocols` (with `address` and `command`) or `dataProtocols` (with `data`) of `GET /api/ir/status`.
 - `address`, `command`: whole numbers (JSON has no hex; the web page also takes `0x..`).
-- `data`: the bytes as hex, up to 64, for byte protocols (air conditioners) instead of `address` and `command`. The gateway does not know what the bytes mean (temperature, mode).
+- `data`: the bytes as hex, up to 64 (air conditioners). The gateway does not know what the bytes mean (temperature, mode).
 - `times`: as above. Default 1, for Sony 3.
 - `modulation` is ignored, the protocol sets the carrier.
 
@@ -135,7 +135,7 @@ With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in 
 - Everyone with access to the MQTT broker can send codes and read the received ones.
 
 ## Build without protocols
-`CONFIG_XZG_IR_PROTOCOLS` (default on) switches encoding and decoding of all protocols. To save flash, build with `CONFIG_XZG_IR_PROTOCOLS=n` in `sdkconfig.defaults`. Then `protocols` in the status is empty, the web page offers only raw timings, received codes have no protocol fields, and a protocol code is refused with `noProtocols`. Presets with a protocol stay in the list but cannot be sent. Raw codes work as before.
+`CONFIG_XZG_IR_PROTOCOLS` (default on) switches encoding and decoding of all protocols. To save flash, build with `CONFIG_XZG_IR_PROTOCOLS=n` in `sdkconfig.defaults`. Then both protocol lists are empty, the web page offers only raw timings, received codes have no protocol fields, and a protocol code is refused with `noProtocols`. Presets with a protocol stay in the list but cannot be sent. Raw codes work as before.
 
 ## Errors
 `badJson`, `badTimings`, `badCode` (unknown protocol, or fields that do not fit it), `noProtocols` (firmware built without protocols), `badName`, `badValue`, `nameUsed`, `notFound`, `noLast` (nothing learned or received), `busy`, `blocked` (web files or loader are being written, or a radio is being flashed; a check for updates does not block), `noTx`, `noRx` (no pin), `noSpace`, `noStorage`, `tooLong`, `timeout` (nothing received in 30 s), `noMem`, `unknownCmd`, `sendFailed`.

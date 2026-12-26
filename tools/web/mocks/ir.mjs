@@ -1,7 +1,8 @@
 // Infrared without hardware: /api/ir/* and the SSE events ir_status, ir_event (contract: docs/IR_INTERFACES.md of xzg_ir_component).
 // "learn" answers after 2 s, in turn: a known NEC key (matches the preset "TV power"), an unknown NEC key, a raw code.
 // XZG_IR_PROTOCOLS=0 = firmware built without protocols.
-const PROTOCOLS = process.env.XZG_IR_PROTOCOLS === "0" ? [] : ["NEC", "Samsung32", "Sony", "RC5", "DaikinAc"];
+const PROTOCOLS = process.env.XZG_IR_PROTOCOLS === "0" ? [] : ["NEC", "Samsung32", "Sony", "RC5"];
+const DATA_PROTOCOLS = PROTOCOLS.length ? ["DaikinAc", "MitsubishiAc"] : [];
 const nec = (a, c) => [9000, -4500, ...[a, a ^ 255, c, c ^ 255].flatMap((b) => [...Array(8).keys()].flatMap((i) => [562, (b >> i) & 1 ? -1687 : -562])), 562];
 const RAW = [3400, -1700, 430, -1270, 430, -430, 430, -430, 430];
 const FORM = ["timings", "modulation", "protocol", "address", "command", "data"];
@@ -11,14 +12,14 @@ export function createIrMock() {
   const st = { tx: true, rx: true, state: "idle", preset: "New preset", name: "", max: 24, bytes: 1024, maxBytes: 49152, storage: true, learned: false, last: 0, sent: 41, received: 12, errors: 0, err: "" };
   if (PROTOCOLS.length) presets.push({ id: 3, name: "Air conditioner", protocol: "DaikinAc", data: "11DA2700C50000D711DA27004200005411DA27000039280000A0000006600000C1000079", times: 1 });
   let next = presets.length + 1, last = null, timer, turn = 0;
-  const badCode = (b) => (!b?.protocol ? (Array.isArray(b?.timings) && b.timings[0] > 0 ? "" : "badTimings") : !PROTOCOLS.length ? "noProtocols" : b.timings || !PROTOCOLS.includes(b.protocol) || (b.data === undefined && !(b.command >= 0)) ? "badCode" : "");
+  const badCode = (b) => (!b?.protocol ? (Array.isArray(b?.timings) && b.timings[0] > 0 ? "" : "badTimings") : !PROTOCOLS.length ? "noProtocols" : b.timings || !(DATA_PROTOCOLS.includes(b.protocol) ? b.data : PROTOCOLS.includes(b.protocol) && b.address >= 0 && b.command >= 0) ? "badCode" : "");
   const received = () => {
     const key = [8, 9, 0][turn++ % 3], timings = (key ? nec(4, key) : RAW).map((x) => x + 20);
     const p = key ? presets.find((x) => x.protocol === "NEC" && x.address === 4 && x.command === key) : null;
     return { timings, modulation: cfg.irRxHz, ...(key && PROTOCOLS.length ? { protocol: "NEC", address: 4, command: key } : {}), ...(p ? { preset: p.id, name: p.name } : {}) };
   };
   const clients = new Set();
-  const status = () => ({ ...st, count: presets.length, listen: cfg.irRxPub || st.state === "learning", protocols: PROTOCOLS });
+  const status = () => ({ ...st, count: presets.length, listen: cfg.irRxPub || st.state === "learning" });
   const sse = (ev, o) => clients.forEach((c) => c.write(`event: ${ev}\ndata: ${JSON.stringify(o)}\n\n`));
   const push = () => sse("ir_status", status());
   const find = (b) => presets.find((p) => p.id === (typeof b === "number" ? b : b && b.id));
@@ -64,7 +65,7 @@ export function createIrMock() {
       if (req.method === "GET") {
         const p = presets.find((x) => x.id === +u.searchParams.get("id"));
         if (name === "preset") out(u.searchParams.has("last") ? (last ? { event: "last", ...last } : { event: "error", cmd: "get", reason: "noLast" }) : p ? { event: "preset", ...p } : { event: "error", cmd: "get", reason: "notFound" });
-        else out({ status: status(), settings: cfg, export: { presets }, presets: presets.map(({ timings, data, ...x }) => ({ modulation: 38000, ...x, n: timings ? timings.length : 67 })) }[name] || { event: "error", cmd: name, reason: "unknownCmd" });
+        else out({ status: { ...status(), protocols: PROTOCOLS, dataProtocols: DATA_PROTOCOLS }, settings: cfg, export: { presets }, presets: presets.map(({ timings, data, ...x }) => ({ modulation: 38000, ...x, n: timings ? timings.length : 67 })) }[name] || { event: "error", cmd: name, reason: "unknownCmd" });
         return true;
       }
       let body = "";

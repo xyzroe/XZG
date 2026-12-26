@@ -16,9 +16,34 @@ function irCmd(cmd, body) {
   });
 }
 const irFail = (r) => errToast(irReason(r));
-// a code is {"timings",..} (raw) or {"protocol","address","command"|"data",..}, never both; a repeat frame has no code of its own, so it stays raw
-const irIsProto = (c) => !!(c && c.protocol && !c.repeat);
-const irCode = (c) => (irIsProto(c) ? { protocol: c.protocol, ...(c.data ? { data: c.data } : { address: c.address, command: c.command }) } : { timings: c.timings, modulation: c.modulation });
+// The code as the device takes it, without the extra fields of a received code or a preset: {"protocol","address","command"},
+// {"protocol","data"} or {"timings","modulation"}, each with "times" if set. A known protocol wins over timings. Returns the reason if invalid.
+function irCode(v) {
+  if (!v) return "badJson";
+  const { protocols = [], dataProtocols = [] } = IR.st; // both empty: firmware built without protocols
+  const { protocol, timings: t, modulation = 38000 } = v;
+  const times = v.times ? { times: +v.times } : {}; // not set: default of the protocol
+  if (v.times && !(Number.isInteger(times.times) && times.times >= 1 && times.times <= 10)) return "badValue";
+  if (dataProtocols.includes(protocol)) {
+    const data = String(v.data ?? "").replace(/\s/g, "").toUpperCase();
+    return /^([0-9A-F]{2}){1,64}$/.test(data) ? { protocol, data, ...times } : "badCode";
+  }
+  if (protocols.includes(protocol)) {
+    const [address, command] = [v.address, v.command].map((n) => (String(n ?? "").trim() ? Number(n) : NaN)); // decimal or 0x..
+    return [address, command].every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff) ? { protocol, address, command, ...times } : "badCode";
+  }
+  if (protocol && !t) return protocols.length + dataProtocols.length ? "badCode" : "noProtocols";
+  if (!Array.isArray(t) || !t.length || t.length > 1024 || !t.every((n, i) => Number.isInteger(n) && n * (i % 2 ? -1 : 1) > 0 && Math.abs(n) <= 500000)) return "badTimings";
+  return modulation === 0 || (modulation >= 20000 && modulation <= 60000) ? { timings: t, modulation, ...times } : "badValue";
+}
+// text -> object for irCode(): a JSON object, or a list of timings with or without brackets and commas
+function irParse(text) {
+  try {
+    const v = JSON.parse(text);
+    if (v && typeof v === "object") return Array.isArray(v) ? { timings: v } : v;
+  } catch (e) {}
+  return /^[-+\d\s,[\]]+$/.test(text) ? { timings: text.split(/[\s,[\]]+/).filter(Boolean).map(Number) } : null;
+}
 const irHex = (v) => "0x" + (+v || 0).toString(16).toUpperCase().padStart(2, "0");
 const irProtoText = (c) => c.protocol + (c.data ? " " + c.data : c.command === undefined ? "" : " " + irHex(c.address) + "/" + irHex(c.command));
 const irNameOk = (n) => [...n].length <= 32; // characters, not UTF-16 units
@@ -31,14 +56,13 @@ function irInit() {
   IR.live = true;
   IR.st = {};
   IR.last = null;
-  $("#irCopy").on("click", irCopy);
+  $("#irCopy").on("click", function () { irCopy(JSON.stringify(irCode(IR.last)), $(this)); });
   $("#irAgain").on("click", () => irCmd("send", irCode(IR.last)).catch(irFail));
   $("#irAsPreset").on("click", () => modalConstructor("irEdit", { code: { ...IR.last, name: "" } }));
   $("#irNew").on("click", () => modalConstructor("irEdit", {}));
   $("#irImport").on("change", function () { irImport(this); });
-  irGet("status").done(irOnStatus).fail((x) => $("#irOff").prop("hidden", ![200, 404].includes(x.status)));
+  irGet("status").done(irOnStatus).fail((x) => $("#irOff").prop("hidden", ![200, 404].includes(x.status))).always(irLoadLast); // the protocol names come first
   irLoadPresets();
-  irLoadLast();
 }
 
 function irStop() {
@@ -62,7 +86,7 @@ function irSse(es) {
 function irOnStatus(s) {
   if (!irOnPage()) return;
   const old = IR.st;
-  IR.st = s;
+  IR.st = s = { protocols: old.protocols, dataProtocols: old.dataProtocols, ...s }; // only the GET answer has the lists
   [["#irTxSt", s.tx], ["#irRxSt", s.rx]].forEach(([id, on]) => irText($(id), on ? "yes" : "no").toggleClass("text-success", !!on));
   if (s.rx) irText($("#irRxSt"), s.listen ? "listen" : "rxoff").toggleClass("text-success", !!s.listen);
   $("#irNoPin").prop("hidden", !!(s.tx || s.rx));
@@ -117,83 +141,73 @@ function irLoadPresets() {
   });
 }
 
-function irCopy() {
-  const txt = JSON.stringify(irCode(IR.last));
-  const done = () => $("#irCopy").text(i18next.t("c.ok")) && setTimeout(() => $("#irCopy").text(irT("copy")), 1500);
+function irCopy(txt, $b) {
+  const done = () => $b.text(i18next.t("c.ok")) && setTimeout(() => $b.text(irT("copy")), 1500);
   if (navigator.clipboard) return navigator.clipboard.writeText(txt).then(done, console.error);
-  const $a = $("<textarea>").val(txt).appendTo("body").trigger("select"); // plain http: no clipboard API
+  const $a = $("<textarea>").val(txt).insertAfter($b).trigger("select"); // plain http: no clipboard API; inside the modal because of its focus trap
   if (document.execCommand("copy")) done();
   $a.remove();
 }
 
 // ---- editor: modalConstructor("irEdit", {id, code}); without id = a new preset ----
 function irEditor(p) {
-  const c = p.code || {};
+  const $b = $("#modal .modal-body");
   $("#modal .modal-title").text(irT(p.id ? "ed.edit" : "ed.new"));
-  const protos = IR.st.protocols || []; // empty: firmware built without protocols, only raw codes
-  const field = (id, key, $in, cls) => $("<div>", { class: "mb-2 px-1 " + (cls || "") }).append($("<label>", { for: id, class: "form-label mb-1", text: irT(key) }), $in.attr("id", id).addClass($in.is("select") ? "form-select" : "form-control")).appendTo("#modal .modal-body");
+  // kind: shown only for raw codes / address and command / data
+  const field = (key, $in, half, kind) => {
+    const id = "irEd" + key;
+    $("<div>", { class: "mb-2 px-1" + (half ? " d-inline-block align-bottom w-50" : ""), "data-kind": kind }).append($("<label>", { for: id, class: "form-label mb-1", text: irT(key === "name" ? "pr.name" : "ed." + key) }), $in.attr("id", id).addClass($in.is("select") ? "form-select" : "form-control")).appendTo($b);
+    return $in;
+  };
   const text = (o) => $("<input>", { type: "text", autocomplete: "off", spellcheck: false, ...o });
-  const half = "d-inline-block align-bottom w-50";
-  field("irEdName", "pr.name", text({ maxlength: 64 }), protos.length ? half : "");
-  field("irEdType", "ed.type", $("<select>").append(["raw", "proto"].map((v) => $("<option>", { value: v, text: irT("ed." + v) }))), protos.length ? half : "d-none");
-  field("irEdProto", "ed.prot", $("<select>").append(protos.map((v) => $("<option>", { value: v, text: v }))), "ir-proto");
-  field("irEdAddr", "ed.addr", text({ placeholder: "0x04" }), "ir-proto " + half);
-  field("irEdCmd", "ed.cmd", text({ placeholder: "0x08" }), "ir-proto " + half);
-  field("irEdData", "ed.data", text({ class: "font-monospace", placeholder: "11DA2700C5" }), "ir-proto");
-  field("irEdCode", "ed.code", $("<textarea>", { rows: 6, class: "font-monospace small", spellcheck: false, placeholder: "[9000,-4500,562,-562]" }), "ir-raw");
-  field("irEdHz", "ed.hz", $("<input>", { type: "number", min: 0, max: 60000 }), "ir-raw " + half);
-  field("irEdTimes", "ed.times", $("<input>", { type: "number", min: 1, max: 10 }), half);
-  const isProto = () => $("#irEdType").val() === "proto";
-  const showType = () => {
-    $("#modal .ir-proto").toggleClass("d-none", !isProto());
-    $("#modal .ir-raw").toggleClass("d-none", isProto());
-  };
-  $("#irEdType").on("change", showType);
-  // a received code has both forms: the protocol is selected, the timings are one click away
-  const fill = (v) => {
-    if (v.timings) $("#irEdCode").val(JSON.stringify(v.timings));
-    if (v.modulation !== undefined) $("#irEdHz").val(v.modulation);
-    if (v.times) $("#irEdTimes").val(v.times);
-    const known = irIsProto(v) && protos.includes(v.protocol);
-    if (known) {
-      $("#irEdProto").val(v.protocol);
-      $("#irEdAddr").val(v.data ? "" : irHex(v.address));
-      $("#irEdCmd").val(v.data ? "" : irHex(v.command));
-      $("#irEdData").val(v.data || "");
-    }
-    $("#irEdType").val(known ? "proto" : "raw");
-    showType();
-  };
-  $("#irEdName").val(c.name || "");
-  fill({ modulation: 38000, ...c });
-  const $msg = $("<div>", { class: "small" }).appendTo("#modal .modal-body");
+  const number = (min, max) => $("<input>", { type: "number", min, max });
+  const area = (rows) => $("<textarea>", { rows, class: "font-monospace small", spellcheck: false });
+  const { protocols = [], dataProtocols = [] } = IR.st;
+  const $name = field("name", text({ maxlength: 64 }), true).val((p.code || {}).name || "");
+  const $prot = field("prot", $("<select>").append($("<option>", { value: "", text: irT("ed.raw") }), [...protocols, ...dataProtocols].map((v) => $("<option>", { value: v, text: v }))), true);
+  const $tim = field("tim", area(3).attr("placeholder", "9000,-4500,562,-562,562"), false, "raw");
+  const $addr = field("addr", text({ placeholder: "0x04" }), true, "addr");
+  const $cmd = field("cmd", text({ placeholder: "0x08" }), true, "addr");
+  const $data = field("data", text({ class: "font-monospace" }), false, "data");
+  const $hz = field("hz", number(0, 60000), true, "raw").val(38000);
+  const $times = field("times", number(1, 10), true);
+  const $code = field("code", area(3));
+  $("<button>", { type: "button", class: "btn btn-sm btn-outline-secondary py-0 ms-2", text: irT("copy"), click() { ready() && irCopy(JSON.stringify(code), $(this)); } }).insertBefore($code);
+  const $msg = $("<div>", { class: "small px-1" }).appendTo($b);
   const say = (text, bad) => $msg.text(text).toggleClass("text-danger", !!bad);
   const bad = (r) => void say(irReason(r), true);
 
-  // a whole code object, raw or protocol, may be pasted into the timings: it fills the other fields
-  const read = () => {
-    const times = () => (+$("#irEdTimes").val() ? { times: +$("#irEdTimes").val() } : {}); // empty: default of the protocol
-    if (!isProto()) {
-      let v;
-      try {
-        v = JSON.parse($("#irEdCode").val());
-      } catch (e) {
-        return bad("badJson");
-      }
-      if (Array.isArray(v)) return { timings: v, modulation: +$("#irEdHz").val(), ...times() };
-      if (!v || (!v.protocol && !Array.isArray(v.timings))) return bad("badTimings");
-      if (irIsProto(v) && !protos.includes(v.protocol)) return bad(protos.length ? "badCode" : "noProtocols");
-      if (v.protocol) $("#irEdCode").val("");
-      fill(v);
-      return isProto() || v.timings ? read() : bad("badCode");
-    }
-    const protocol = $("#irEdProto").val();
-    const data = $("#irEdData").val().replace(/\s/g, "");
-    if (data) return /^([0-9a-f]{2})+$/i.test(data) ? { protocol, data: data.toUpperCase(), ...times() } : bad("badCode");
-    const [address, command] = ["#irEdAddr", "#irEdCmd"].map((id) => Number($(id).val().trim())); // decimal or 0x..
-    if (!$("#irEdCmd").val().trim() || ![address, command].every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff)) return bad("badCode");
-    return { protocol, address, command, ...times() };
+  let code; // what is sent, saved and copied; a string = why it is not valid
+  const ready = () => (typeof code === "string" ? bad(code) : { ...code });
+  const show = () => {
+    const kind = !$prot.val() ? "raw" : dataProtocols.includes($prot.val()) ? "data" : "addr";
+    $b.children("[data-kind]").each((i, e) => $(e).toggleClass("d-none", e.dataset.kind !== kind));
   };
+  const print = () => $code.val(typeof code === "string" ? "" : JSON.stringify(code));
+  const fromFields = () => {
+    const v = { protocol: $prot.val(), address: $addr.val(), command: $cmd.val(), data: $data.val(), modulation: +$hz.val(), times: $times.val() };
+    code = irCode(v.protocol ? v : { ...v, ...irParse($tim.val()) });
+    show();
+    print();
+    say("");
+  };
+  const fromCode = (v) => {
+    code = irCode(v);
+    if (typeof code === "string") return bad(code);
+    $prot.val(code.protocol || "");
+    $tim.val((v.timings || []).join(",")); // a received code has both: choose raw to keep the timings
+    $hz.val(code.modulation ?? v.modulation ?? 38000);
+    $addr.val(code.data || !code.protocol ? "" : irHex(code.address));
+    $cmd.val(code.data || !code.protocol ? "" : irHex(code.command));
+    $data.val(code.data || "");
+    $times.val(code.times || "");
+    show();
+    say("");
+  };
+  $prot.add($tim).add($addr).add($cmd).add($data).add($hz).add($times).on("input", fromFields);
+  $code.on("input", () => fromCode(irParse($code.val()))).on("change", () => typeof code === "string" || print());
+  fromFields();
+  if (p.code) fromCode(p.code), print();
 
   let timer = null;
   const stop = () => {
@@ -220,7 +234,8 @@ function irEditor(p) {
         if (!s.learned) return;
         stop();
         irGet("preset?last=1").done((l) => {
-          fill(l);
+          fromCode({ ...l, times: $times.val() });
+          print();
           say(irT("s.learned"));
         });
       };
@@ -229,14 +244,14 @@ function irEditor(p) {
 
   _bModalBtn("btn-outline-secondary", irT("ed.cap"), capture).prop("disabled", !IR.st.rx);
   _bModalBtn("btn-outline-primary", irT("pr.send"), () => {
-    const v = read();
+    const v = ready();
     if (v) irCmd("send", v).then(() => say(irT("ed.sent")), bad);
   }).prop("disabled", !IR.st.tx);
   modalAddCancel();
   _bModalBtn("btn-primary", i18next.t("c.save"), () => {
-    const v = read();
+    const v = ready();
     if (!v) return;
-    v.name = $("#irEdName").val().trim();
+    v.name = $name.val().trim();
     if (!irNameOk(v.name)) return bad("badName");
     if (!v.name) delete v.name; // the firmware takes "IR <id>", or keeps the old name
     if (p.id) v.id = p.id;
