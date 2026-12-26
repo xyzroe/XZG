@@ -446,7 +446,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     }
 }
 
-// {"temp","cpu","heap"(free kB),"uptime"(s),"clients","ip","link","rssi"(wifi only),"ver","radio","night","ledPwr","ledUsb","reconn"}
+// {"temp","cpu","heap"(free kB),"uptime"(s),"clients","ip","link","rssi"(null without wifi),"ver","radio","night","ledPwr","ledUsb","reconn"}
 static void publish_state(void)
 {
     float chip_c;
@@ -469,10 +469,8 @@ static void publish_state(void)
     cJSON_AddNumberToObject(o, "clients", uarts_clients());
     cJSON_AddStringToObject(o, "ip", ip_now());
     cJSON_AddStringToObject(o, "link", vars.connectedEther ? "eth" : "wifi");
-    if (vars.connectedWifi)
-    {
-        cJSON_AddNumberToObject(o, "rssi", wifi_get_rssi());
-    }
+    int rssi = wifi_get_rssi(); // 0 = no Wi-Fi; the key must always be there: HA warns about a missing one and keeps the old value
+    cJSON_AddItemToObject(o, "rssi", rssi ? cJSON_CreateNumber(rssi) : cJSON_CreateNull());
     cJSON_AddStringToObject(o, "ver", VERSION);
     cJSON *r = radio_info_json(0, RADIO_OP_CACHED);
     const cJSON *rv = r ? cJSON_GetObjectItem(r, "valid") : NULL;
