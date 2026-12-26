@@ -1,6 +1,6 @@
 # Infrared (IR)
 
-The gateway sends and receives infrared codes and keeps named presets. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 ... with address and command, or the bytes of an air conditioner). Home Assistant (HA), HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
+The gateway sends and receives infrared codes, keeps them by name and makes devices of them: a remote, an air conditioner or a fan. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 ... with address and command, or the bytes of an air conditioner). Home Assistant (HA), HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
 
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`), `<ha>` = Home Assistant discovery prefix, `<homed>` = HOMEd prefix.
 
@@ -17,13 +17,38 @@ Set the pins on **Settings → Hardware**, table *MISC*: *IR transmitter* and *I
 - The pins can be changed only on the web page, not over MQTT.
 
 ## Web page
-**Integrations → IR**:
+**IR** in the menu, below Zigbee. The icon in the status bar shows whether the gateway is learning, sending or had an error.
 
-- **Infrared:** transmitter and receiver, state, counters and the last received or learned code, with its protocol and the matching preset if they are known, and *Copy*, *Send again* and *Save as preset*.
-- **Presets:** send, edit, delete, create, export and import. *Capture* in the editor waits 30 s for a key of your remote. A recognised key is filled in as a protocol; choose *Raw (timings)* in *Protocol* to keep the times instead. *Code* always shows the code as JSON: copy it, or paste any code there (a received message, a preset, a list of timings) and the fields are filled in. *Send* tries the code without saving it. *Export* gives one file with all presets. *Import* adds its presets as new ones; a name that already exists is skipped and reported.
+- **Devices:** a card for each device with its main controls. A click on the card opens the device: *Control* has all keys or the whole air conditioner, *Settings* changes it.
+- **Codes:** the stored codes (presets) and the devices that use them. Send, edit, delete, create, export and import. *Export* gives one file with all codes, **not** the devices. *Import* adds its codes as new ones; a name that already exists is skipped and reported.
+- **Receiver:** transmitter, receiver, counters, free space, and the last received code with *Copy*, *Send again*, *Save the code* and *Create a device*.
 - **Settings:** see below. They work at once, without a restart.
 
-The page works without MQTT, and presets can be edited without IR pins.
+The page works without MQTT, and devices and codes can be edited without IR pins.
+
+### Add a device
+*Add device* waits 30 s for a key of the real remote: press its **power** key. The code decides what is offered, and you can choose something else:
+
+| Received | Offered |
+|---|---|
+| code of an air conditioner whose model is known | **Air conditioner**, ready to use: the gateway makes the commands itself |
+| other air conditioner, or a long unknown code | **Air conditioner** without a model: learn each state you need |
+| anything else | **Remote**, the code is on its power key |
+
+Without a receiver choose the kind yourself and enter the codes.
+
+- **Remote:** choose a *Layout* (universal, TV, set-top box, audio, projector, LED strip, own keys only). Dashed keys have no code yet. Choose a key, then *Learn*, or use *Learn the missing keys one by one*. *+ Key* adds an own key with a name and an icon. *Control* shows only the keys with a code.
+- **Air conditioner with a model:** nothing to learn. Another model can be chosen from the list; *beta* models were never checked against a real unit. *Scanned code* gives the details that the model does not know.
+- **Air conditioner without a model:** each state (mode, temperature, fan, swing) is one code. Set the remote so that its display shows the state, then learn it. *+ State* proposes the next temperature. Only learned states can be sent.
+- **Fan:** power (or off), speeds without gaps, oscillation, and own keys.
+- *Room temperature in Home Assistant* (air conditioner): any MQTT topic, only shown by HA.
+
+### Code of a key
+*Type* is one list: *Raw (timings)*, all protocols, and the stored codes. *Code* below always shows the same code as JSON: copy it, or paste any code there (a received message, a preset, a list of timings) and the fields are filled in. *Send* tries the code without saving it. A recognised key is filled in as a protocol; choose *Raw (timings)* to keep the times instead.
+
+Protocol codes are stored in the device. Raw codes are stored in *Codes* as `<device> <key>` when the device is saved.
+
+**The state of an air conditioner or a fan is assumed:** it is what was sent last. With *Listen continuously* on, an air conditioner with a model also follows its real remote.
 
 ## Code format
 The same format is used for sending, presets, export and import, over MQTT and HTTP. A code with `protocol` is a protocol code, any other is raw; a preset with both `protocol` and `timings` is refused (`badCode`).
@@ -69,6 +94,11 @@ A received code always has `timings` and `modulation`, so Home Assistant can use
 | `<topic>/ir/event` | out | result of each command |
 | `<topic>/ir/status` | out, retained | state, counters, selected preset, limits |
 | `<topic>/ir/presets` | out, retained | list of the presets without the timings |
+| `<topic>/ir/devices` | out, retained | list of the devices: `id`, `kind`, `name`, and the ids of the keys |
+| `<topic>/ir/dev/<id>/press` | in | id of a key: `vol_up` |
+| `<topic>/ir/dev/<id>/set` | in | air conditioner `{"mode":"cool","temp":23,"fan":"auto","swing":"off"}`, fan `{"on":true,"speed":2,"osc":true}`; only the fields to change |
+| `<topic>/ir/dev/<id>/set/<field>` | in | one field as plain text: `cool`, `23.5`, `true` |
+| `<topic>/ir/dev/<id>/state` | out, retained | state of an air conditioner or a fan |
 
 Messages may be up to 8 KB; a longer one is answered with the error `tooLong`. **Retained commands are ignored**, otherwise a code would be sent again after every reconnect.
 
@@ -76,22 +106,19 @@ Messages may be up to 8 KB; a longer one is answered with the error `tooLong`. *
 |---|---|---|
 | `run` | `3`, `{"id":3}` or `{"name":"TV power"}` | send a preset |
 | `learn` | any, `false` stops | wait up to 30 s for a code |
-| `save` | `{"name":"TV power","timings":[..],"modulation":38000}` | new preset |
-| `save` | `{"id":3, ...}` | change a preset; missing fields stay as they are; `"last":true` takes the last received code: as a protocol code if it was recognised, with `"raw":true` as timings |
-| `save` | anything that is no JSON object | the **learned** code into the selected preset, with the drafted name |
-| `rename` | `{"id":3,"name":"TV on/off"}` | rename |
-| `delete` | `{"id":3}`; no object or number = selected preset | delete |
 | `get` | `{"id":3}` or `{"last":true}` | the full code on `<topic>/ir/event` |
-| `select` | a preset name or `New preset` | target of save and delete |
-| `name` | text | drafted name |
+| `press` | `{"dev":31,"k":"power"}` | send a key of a remote or a fan |
+| `set` | `{"dev":32,"mode":"cool"}` | change an air conditioner or a fan |
 | `settings` | JSON with the keys below | change settings |
 
+Codes and devices are **changed only on the web page** (or over HTTP); such commands over MQTT are answered with `webOnly`.
+
 ```text
-<topic>/ir/event   {"event":"saved","id":3,"name":"TV power"}
-<topic>/ir/event   {"event":"error","cmd":"save","reason":"noSpace"}
+<topic>/ir/event   {"event":"sending","dev":31,"k":"power"}
+<topic>/ir/event   {"event":"error","cmd":"run","reason":"notFound"}
 ```
 
-The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send` with the same payload, `GET /api/ir/status`, `/presets`, `/preset?id=3`, `/preset?last=1`, `/settings`, `/export`. They need the web login if it is on.
+The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send` with the same payload, also `save`, `rename`, `delete`, `dev_save`, `dev_delete` and `ac_identify`. `GET /api/ir/status`, `/presets`, `/preset?id=3`, `/preset?last=1`, `/devices`, `/device?id=31`, `/ac_models`, `/settings`, `/export`. All formats: [IR_INTERFACES.md](https://github.com/xyzroe/xzg_ir_component/blob/main/docs/IR_INTERFACES.md). They need the web login if it is on.
 
 ### Settings
 | Key | Default | Meaning |
@@ -106,21 +133,24 @@ The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send`
 **Listen continuously** is off by default: you only need it to react to remotes in HA, HOMEd or your scripts. Learning from the web page, MQTT, HA or HOMEd works in both cases: it starts the receiver and stops it after the code or after 30 s. Over MQTT: `<topic>/ir/cmd/settings` with `{"irRxPub":true}`. `listen` in `<topic>/ir/status` tells if the receiver runs now.
 
 ## Home Assistant
-Discovery is switched on with the existing switch on the MQTT page. All entities belong to the device of the gateway.
+Discovery is switched on with the existing switch on the MQTT page.
+
+The device of the gateway has:
 
 - **IR transmitter / IR receiver** (the receiver only while *Listen continuously* is on; [MQTT Infrared](https://www.home-assistant.io/integrations/infrared.mqtt/)): need HA **2026.8** or newer. HA integrations that speak an infrared protocol use them. An older HA ignores them, everything else works there too.
-- **One button for each preset.** Renaming a preset keeps its entity id and history.
-- **IR preset**, **IR preset name**, **IR learn**, **IR save learned code**, **IR delete preset** (disabled by default) and **IR status**.
+- **IR status**.
 
-Teach a preset from HA: select `New preset` or an existing one, press *IR learn*, press the key of the remote, type a name if you want, press *IR save learned code*.
+Each IR device is a device of its own, only with a transmitter pin: a **remote** has a button for each key, an **air conditioner** a climate entity with the controls it really has, a **fan** a fan entity and buttons for its own keys. Renaming keeps the entity ids and the history.
 
-HA has no action to send a raw code through the infrared entity. Use a preset button or `mqtt.publish` to `<topic>/ir/send`. The receiver entity does not show codes that no integration knows; use an MQTT trigger on `<topic>/ir/received` (with *Listen continuously* on).
+The preset entities of the version before (buttons, select, name, learn, save, delete) are removed after the update. Make a remote with the codes you need: choose them in *Type*.
+
+HA has no action to send a raw code through the infrared entity. Use a key of a remote or `mqtt.publish` to `<topic>/ir/send`. The receiver entity does not show codes that no integration knows; use an MQTT trigger on `<topic>/ir/received` (with *Listen continuously* on).
 
 ## HOMEd
 With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in the Custom service (2.2.0 or newer) with a retained message on `<homed>/custom/ir_<device id>`:
 
-- **IR code** with *Learn* and *Send*, a button for each preset, the preset list, *Save learned code*, *Delete preset* and the status.
-- A preset name cannot be typed in HOMEd. Set it on the web page or over MQTT.
+- **IR code** with *Learn* and *Send*, and the status.
+- Each IR device is a device of its own: a remote with buttons, an air conditioner as thermostat, a fan with switch and speed.
 - Codes learned by a Tuya remote (TS1201) have another format and do not fit.
 
 ## Limits
@@ -130,13 +160,16 @@ With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in 
 | 8 MB | 64 (48 without PSRAM) | 256 KB |
 | 16 MB | 128 (48 without PSRAM) | 512 KB |
 
-- Presets are stored in `/persist/ir`. They survive updates and a factory reset, but not a clean install with the `-full.bin` file.
-- The backup on the Tools page contains the IR settings and pins, **not** the presets. Use *Export* for them.
+- At most 16 devices with 64 keys each. A device is one file and shares the space above with the presets.
+- Presets and devices are stored in `/persist/ir`. They survive updates and a factory reset, but not a clean install with the `-full.bin` file.
+- The backup on the Tools page contains the IR settings and pins, **not** the presets and devices. Use *Export* for the presets; devices cannot be exported.
 - A classic ESP32 can receive codes of up to 384 timings without a pause. Longer ones can be sent, but not learned.
 - Everyone with access to the MQTT broker can send codes and read the received ones.
 
 ## Build without protocols
 `CONFIG_XZG_IR_PROTOCOLS` (default on) switches encoding and decoding of all protocols. To save flash, build with `CONFIG_XZG_IR_PROTOCOLS=n` in `sdkconfig.defaults`. Then both protocol lists are empty, the web page offers only raw timings, received codes have no protocol fields, and a protocol code is refused with `noProtocols`. Presets with a protocol stay in the list but cannot be sent. Raw codes work as before.
+
+`CONFIG_XZG_IR_CLIMATE` (default on, needs the protocols) switches only the models of air conditioners. Without it air conditioners work with learned states; a device with a model stays in the list and answers `noModel`.
 
 Measured with the variants `esp32-4mb` and `esp32-16mb` (same code in both):
 
@@ -148,4 +181,4 @@ Measured with the variants `esp32-4mb` and `esp32-16mb` (same code in both):
 | IR component, static RAM | 827 B | 823 B | 4 B |
 
 ## Errors
-`badJson`, `badTimings`, `badCode` (unknown protocol, or fields that do not fit it), `noProtocols` (firmware built without protocols), `badName`, `badValue`, `nameUsed`, `notFound`, `noLast` (nothing learned or received), `busy`, `blocked` (web files or loader are being written, or a radio is being flashed; a check for updates does not block), `noTx`, `noRx` (no pin), `noSpace`, `noStorage`, `tooLong`, `timeout` (nothing received in 30 s), `noMem`, `unknownCmd`, `sendFailed`.
+`badJson`, `badTimings`, `badCode` (unknown protocol, or fields that do not fit it), `noProtocols` (firmware built without protocols), `badName`, `badValue`, `nameUsed`, `notFound`, `noLast` (nothing learned or received), `busy`, `blocked` (web files or loader are being written, or a radio is being flashed; a check for updates does not block), `noTx`, `noRx` (no pin), `noSpace`, `noStorage`, `tooLong`, `timeout` (nothing received in 30 s), `noMem`, `unknownCmd`, `sendFailed`, `webOnly` (changes only over the web page), `notLearned` (no code for this state or speed), `noModel` (the model is not in this firmware).
