@@ -26,7 +26,7 @@ Set the pins on **Settings → Hardware**, table *MISC*: *IR transmitter* and *I
 The page works without MQTT, and presets can be edited without IR pins.
 
 ## Code format
-The same format is used for sending, presets, export and import, over MQTT and HTTP. A code with `protocol` is a protocol code, any other is raw; both `protocol` and `timings` in one request are refused (`badCode`).
+The same format is used for sending, presets, export and import, over MQTT and HTTP. A code with `protocol` is a protocol code, any other is raw; a preset with both `protocol` and `timings` is refused (`badCode`).
 
 ### Raw
 ```json
@@ -45,7 +45,7 @@ The same format is used for sending, presets, export and import, over MQTT and H
 - `protocol`: a name from the lists `protocols` (with `address` and `command`) or `dataProtocols` (with `data`) of `GET /api/ir/status`.
 - `address`, `command`: whole numbers (JSON has no hex; the web page also takes `0x..`).
 - `data`: the bytes as hex, up to 64 (air conditioners). The gateway does not know what the bytes mean (temperature, mode).
-- `times`: as above. Default 1, for Sony 3.
+- `times`: as above. Default 1, for `Sony`, `Sony15` and `Sony20` 3.
 - `modulation` is ignored, the protocol sets the carrier.
 
 ### Received codes
@@ -54,10 +54,11 @@ A received code always has `timings` and `modulation`, so Home Assistant can use
 {"timings":[9000,-4500,...],"modulation":38000,"protocol":"NEC","address":4,"command":8,"preset":3,"name":"TV power"}
 ```
 - `"repeat":true` marks the short frame that a held NEC key repeats.
-- To send such a message back, keep either `timings` or the protocol fields.
+- `ir/send` accepts such a message as it is and sends its `timings`. To save it as a preset, keep either `timings` or the protocol fields.
+- Air conditioners often send several parts with pauses. With the default *End of a code* (`irIdle`, 10 ms) the parts arrive one by one and a part can look like another protocol: set it to 32 ms, or use *Capture*, which joins the parts.
 - Raw codes are compared with the raw presets with a tolerance. Presets are compared only while *Listen continuously* is on.
 
- removes the carrier, so it cannot be measured.** Received codes get the value of the setting `irRxHz`. For a 36, 40 or 56 kHz remote correct it in the preset, otherwise the range is short.
+**A receiver module removes the carrier, so it cannot be measured.** Received codes get the value of the setting `irRxHz`. For a 36, 40 or 56 kHz remote correct it in the preset, otherwise the range is short.
 
 ## MQTT
 | Topic | Dir | Content |
@@ -136,6 +137,15 @@ With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in 
 
 ## Build without protocols
 `CONFIG_XZG_IR_PROTOCOLS` (default on) switches encoding and decoding of all protocols. To save flash, build with `CONFIG_XZG_IR_PROTOCOLS=n` in `sdkconfig.defaults`. Then both protocol lists are empty, the web page offers only raw timings, received codes have no protocol fields, and a protocol code is refused with `noProtocols`. Presets with a protocol stay in the list but cannot be sent. Raw codes work as before.
+
+Measured with the variants `esp32-4mb` and `esp32-16mb` (same code in both):
+
+| | `y` | `n` | Difference |
+|---|---|---|---|
+| Firmware file | 1794160 B | 1782752 B | 11408 B |
+| Free in the app partition, 4 MB | 434064 B | 445472 B | 11408 B |
+| IR component, flash | 32461 B | 22361 B | 10100 B |
+| IR component, static RAM | 827 B | 823 B | 4 B |
 
 ## Errors
 `badJson`, `badTimings`, `badCode` (unknown protocol, or fields that do not fit it), `noProtocols` (firmware built without protocols), `badName`, `badValue`, `nameUsed`, `notFound`, `noLast` (nothing learned or received), `busy`, `blocked` (web files or loader are being written, or a radio is being flashed; a check for updates does not block), `noTx`, `noRx` (no pin), `noSpace`, `noStorage`, `tooLong`, `timeout` (nothing received in 30 s), `noMem`, `unknownCmd`, `sendFailed`.
