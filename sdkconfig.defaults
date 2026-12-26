@@ -122,6 +122,8 @@ CONFIG_XZG_ZIGBEE=y
 
 # IR protocols (xzg_ir_component: NEC, Sony, air conditioners ...). n = raw timings only, saves flash: docs/IR.md "Build without protocols"
 CONFIG_XZG_IR_PROTOCOLS=y
+# IR: models of air conditioners (state <-> code), needs the protocols; n = only learned states
+CONFIG_XZG_IR_CLIMATE=y
 
 # WireGuard: one tunnel, one peer (912 B per slot, library default 16)
 CONFIG_WIREGUARD_MAX_PEERS=1

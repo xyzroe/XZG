@@ -31,14 +31,14 @@ The page works without MQTT, and devices and codes can be edited without IR pins
 
 | Received | Offered |
 |---|---|
-| code of an air conditioner whose model is known | **Air conditioner**, ready to use: the gateway makes the commands itself |
+| code of an air conditioner whose model is known (33 models: [list](https://github.com/xyzroe/xzg_ir_component/blob/main/docs/IR_AC.md)) | **Air conditioner**, ready to use: the gateway makes the commands itself |
 | other air conditioner, or a long unknown code | **Air conditioner** without a model: learn each state you need |
 | anything else | **Remote**, the code is on its power key |
 
 Without a receiver choose the kind yourself and enter the codes.
 
 - **Remote:** choose a *Layout* (universal, TV, set-top box, audio, projector, LED strip, own keys only). Dashed keys have no code yet. Choose a key, then *Learn*, or use *Learn the missing keys one by one*. *+ Key* adds an own key with a name and an icon. *Control* shows only the keys with a code.
-- **Air conditioner with a model:** nothing to learn. Another model can be chosen from the list; *beta* models were never checked against a real unit. *Scanned code* gives the details that the model does not know.
+- **Air conditioner with a model:** nothing to learn. Another model can be chosen from the list; *beta* models were never checked against a real unit. *Scanned code* gives the details that the model does not know, so scan with timer, sleep and turbo **off**. The codes of Panasonic and Hitachi are too long for the receiver of a classic ESP32 (*too long*): choose the model from the list.
 - **Air conditioner without a model:** each state (mode, temperature, fan, swing) is one code. Set the remote so that its display shows the state, then learn it. *+ State* proposes the next temperature. Only learned states can be sent.
 - **Fan:** power (or off), speeds without gaps, oscillation, and own keys.
 - *Room temperature in Home Assistant* (air conditioner): any MQTT topic, only shown by HA.
@@ -48,7 +48,7 @@ Without a receiver choose the kind yourself and enter the codes.
 
 Protocol codes are stored in the device. Raw codes are stored in *Codes* as `<device> <key>` when the device is saved.
 
-**The state of an air conditioner or a fan is assumed:** it is what was sent last. With *Listen continuously* on, an air conditioner with a model also follows its real remote.
+**The state of an air conditioner or a fan is assumed:** it is what was sent last. With *Listen continuously* on, an air conditioner with a model also follows its real remote, if its code arrives in one piece (see `irIdle` below; not Daikin, Panasonic, Hitachi).
 
 ## Code format
 The same format is used for sending, presets, export and import, over MQTT and HTTP. A code with `protocol` is a protocol code, any other is raw; a preset with both `protocol` and `timings` is refused (`badCode`).
@@ -69,7 +69,7 @@ The same format is used for sending, presets, export and import, over MQTT and H
 ```
 - `protocol`: a name from the lists `protocols` (with `address` and `command`) or `dataProtocols` (with `data`) of `GET /api/ir/status`.
 - `address`, `command`: whole numbers (JSON has no hex; the web page also takes `0x..`).
-- `data`: the bytes as hex, up to 64 (air conditioners). The gateway does not know what the bytes mean (temperature, mode).
+- `data`: the bytes as hex, up to 64 (air conditioners). What the bytes mean is only known for the air conditioner models.
 - `times`: as above. Default 1, for `Sony`, `Sony15` and `Sony20` 3.
 - `modulation` is ignored, the protocol sets the carrier.
 
@@ -80,7 +80,7 @@ A received code always has `timings` and `modulation`, so Home Assistant can use
 ```
 - `"repeat":true` marks the short frame that a held NEC key repeats.
 - `ir/send` accepts such a message as it is and sends its `timings`. To save it as a preset, keep either `timings` or the protocol fields.
-- Air conditioners often send several parts with pauses. With the default *End of a code* (`irIdle`, 10 ms) the parts arrive one by one and a part can look like another protocol: set it to 32 ms, or use *Capture*, which joins the parts.
+- Air conditioners often send several parts with pauses. With the default *End of a code* (`irIdle`, 10 ms) they arrive one by one while listening, and a part can look like another protocol. Learning joins the parts. For Gree set `irIdle` to 25. It is not the default because Mitsubishi codes then get too long for a classic ESP32 and are lost.
 - Raw codes are compared with the raw presets with a tolerance. Presets are compared only while *Listen continuously* is on.
 
 **A receiver module removes the carrier, so it cannot be measured.** Received codes get the value of the setting `irRxHz`. For a 36, 40 or 56 kHz remote correct it in the preset, otherwise the range is short.
@@ -92,7 +92,7 @@ A received code always has `timings` and `modulation`, so Home Assistant can use
 | `<topic>/ir/cmd/<name>` | in | a command, see below |
 | `<topic>/ir/received` | out | every received code; only learned ones while *Listen continuously* is off |
 | `<topic>/ir/event` | out | result of each command |
-| `<topic>/ir/status` | out, retained | state, counters, selected preset, limits |
+| `<topic>/ir/status` | out, retained | state, counters, limits |
 | `<topic>/ir/presets` | out, retained | list of the presets without the timings |
 | `<topic>/ir/devices` | out, retained | list of the devices: `id`, `kind`, `name`, and the ids of the keys |
 | `<topic>/ir/dev/<id>/press` | in | id of a key: `vol_up` |
@@ -140,7 +140,7 @@ The device of the gateway has:
 - **IR transmitter / IR receiver** (the receiver only while *Listen continuously* is on; [MQTT Infrared](https://www.home-assistant.io/integrations/infrared.mqtt/)): need HA **2026.8** or newer. HA integrations that speak an infrared protocol use them. An older HA ignores them, everything else works there too.
 - **IR status**.
 
-Each IR device is a device of its own, only with a transmitter pin: a **remote** has a button for each key, an **air conditioner** a climate entity with the controls it really has, a **fan** a fan entity and buttons for its own keys. Renaming keeps the entity ids and the history.
+Each IR device is a device of its own, only with a transmitter pin: a **remote** has a button for each key, an **air conditioner** a climate entity with the controls it really has (`climate.turn_on` brings the last mode back), a **fan** a fan entity and buttons for its own keys. Renaming keeps the entity ids and the history.
 
 The preset entities of the version before (buttons, select, name, learn, save, delete) are removed after the update. Make a remote with the codes you need: choose them in *Type*.
 
@@ -150,7 +150,8 @@ HA has no action to send a raw code through the infrared entity. Use a key of a 
 With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in the Custom service (2.2.0 or newer) with a retained message on `<homed>/custom/ir_<device id>`:
 
 - **IR code** with *Learn* and *Send*, and the status.
-- Each IR device is a device of its own: a remote with buttons, an air conditioner as thermostat, a fan with switch and speed.
+- Each IR device is a device of its own, named `TV (<name> d31)`: a remote with buttons, an air conditioner as thermostat, a fan with switch and speed. HOMEd keeps the first name: a later rename does not reach it.
+- The status does not show *learning*: otherwise the page of HOMEd would show the code before the learned one.
 - Codes learned by a Tuya remote (TS1201) have another format and do not fit.
 
 ## Limits
@@ -171,14 +172,15 @@ With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in 
 
 `CONFIG_XZG_IR_CLIMATE` (default on, needs the protocols) switches only the models of air conditioners. Without it air conditioners work with learned states; a device with a model stays in the list and answers `noModel`.
 
-Measured with the variants `esp32-4mb` and `esp32-16mb` (same code in both):
+Measured with the variant `esp32-4mb` (app partition 2228224 B), component v0.3.0:
 
-| | `y` | `n` | Difference |
+| | everything (default) | `XZG_IR_CLIMATE=n` | `XZG_IR_PROTOCOLS=n` |
 |---|---|---|---|
-| Firmware file | 1794160 B | 1782752 B | 11408 B |
-| Free in the app partition, 4 MB | 434064 B | 445472 B | 11408 B |
-| IR component, flash | 32461 B | 22361 B | 10100 B |
-| IR component, static RAM | 827 B | 823 B | 4 B |
+| Firmware file | 1815712 B | 1807552 B | 1795872 B |
+| Free in the app partition | 412512 B | 420672 B | 432352 B |
+| IR component, flash | 51698 B | 44113 B | 34047 B |
+| IR component, static RAM | 814 B | 814 B | 810 B |
+
 
 ## Errors
 `badJson`, `badTimings`, `badCode` (unknown protocol, or fields that do not fit it), `noProtocols` (firmware built without protocols), `badName`, `badValue`, `nameUsed`, `notFound`, `noLast` (nothing learned or received), `busy`, `blocked` (web files or loader are being written, or a radio is being flashed; a check for updates does not block), `noTx`, `noRx` (no pin), `noSpace`, `noStorage`, `tooLong`, `timeout` (nothing received in 30 s), `noMem`, `unknownCmd`, `sendFailed`, `webOnly` (changes only over the web page), `notLearned` (no code for this state or speed), `noModel` (the model is not in this firmware).

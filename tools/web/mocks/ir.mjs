@@ -16,7 +16,7 @@ const FORM = ["timings", "modulation", "protocol", "address", "command", "data"]
 export function createIrMock() {
   const presets = [{ id: 1, name: "TV power", ...(PROTOCOLS.length ? { protocol: "NEC", address: 4, command: 8 } : { timings: nec(4, 8), modulation: 38000 }), times: 1 }, { id: 2, name: "Fan speed 2", timings: RAW, modulation: 36000, times: 3 }];
   const cfg = { irDuty: 33, irIdle: 10, irJoin: 100, irMute: 50, irRxHz: 38000, irRxPub: false };
-  const st = { tx: true, rx: true, state: "idle", preset: "New preset", name: "", max: 24, bytes: 1024, maxBytes: 49152, storage: true, learned: false, last: 0, sent: 41, received: 12, errors: 0, err: "" };
+  const st = { tx: true, rx: true, state: "idle", max: 24, bytes: 1024, maxBytes: 49152, storage: true, learned: false, last: 0, sent: 41, received: 12, errors: 0, err: "" };
   if (PROTOCOLS.length) presets.push({ id: 3, name: "Air conditioner", protocol: "DaikinAc", data: "11DA2700C50000D711DA27004200005411DA27000039280000A0000006600000C1000079", times: 1 });
   const key = (k, command, o) => ({ k, ...o, ...(PROTOCOLS.length ? { code: { protocol: "NEC", address: 4, command } } : { preset: 2 }) });
   const devices = process.env.XZG_IR_EMPTY ? [] : [
