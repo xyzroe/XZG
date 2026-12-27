@@ -4,12 +4,12 @@
             <div class="alert alert-warning mb-0" id="zbNoticeText"></div>
         </div>
         <div class="col-12 mb-4">
-            <div class="card zb">
+            <div class="card dev-ui">
                 <div class="card-header d-flex flex-wrap align-items-center gap-2">
                     <span class="fw-bold me-2"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#zigbee" /></svg><span data-i18n="p.zb.t"></span></span>
                     <span class="badge text-bg-secondary" id="zbState">-</span>
-                    <small class="zc-dim" id="zbSummary"></small>
-                    <button type="button" class="zc-b" id="zbCoordBtn" data-i18n="p.zb.ui.coordBtn[title]"><svg class="zc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+                    <small class="dev-dim" id="zbSummary"></small>
+                    <button type="button" class="dev-b" id="zbCoordBtn" data-i18n="p.zb.ui.coordBtn[title]"><svg class="dev-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
                     <div class="ms-auto d-flex align-items-center gap-2">
                         <small class="text-body-secondary" id="zbPermitLeft" data-i18n="p.zb.pj.closed"></small>
                         <select class="form-select form-select-sm w-auto" id="zbPermitTime">
@@ -29,8 +29,8 @@
                         <li class="nav-item"><button class="nav-link" data-zbtab="settings" data-i18n="p.zb.tab.settings"></button></li>
                     </ul>
                     <div class="zb-pane" id="zbPaneDevices">
-                        <div class="zc-tools" hidden>
-                            <div class="zc-chips" id="zbChips"></div>
+                        <div class="dev-tools" hidden>
+                            <div class="dev-chips" id="zbChips"></div>
                             <input class="form-control form-control-sm" id="zbSearch" type="search">
                             <select class="form-select form-select-sm" id="zbSort" data-i18n="p.zb.ui.sort.t[title]">
                                 <option value="name" data-i18n="p.zb.ui.sort.name"></option>
@@ -39,8 +39,8 @@
                                 <option value="lqi" data-i18n="p.zb.ui.sort.lqi"></option>
                             </select>
                         </div>
-                        <div class="zc-grid" id="zbGrid"></div>
-                        <div class="zc-empty" id="zbEmpty" hidden></div>
+                        <div class="dev-grid" id="zbGrid"></div>
+                        <div class="dev-empty" id="zbEmpty" hidden></div>
                     </div>
                     <div class="zb-pane" id="zbPaneGroups" hidden>
                         <div class="d-flex flex-wrap gap-2 mb-2">
@@ -120,5 +120,5 @@
             </div>
         </div>
     </div>
-    <dialog id="zbDlg" class="zb zd"><div id="zbDlgHead" tabindex="-1" autofocus></div><div id="zbDetailBody"></div></dialog>
+    <dialog id="zbDlg" class="dev-ui devd"><div id="zbDlgHead" tabindex="-1" autofocus></div><div id="zbDetailBody"></div></dialog>
 </div>
