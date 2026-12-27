@@ -9,20 +9,6 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.7.19~2
-  espressif/dp83848:
-    component_hash: 9a2ee6548ade0954e86c0e8230eac39564fcd8804b0e0756d162eea57637fdde
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=6.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    targets:
-    - esp32
-    - esp32p4
-    - esp32s31
-    version: 1.1.0
   espressif/ds18b20:
     component_hash: 38022d0c39c08b1df3e77f95a3f9544251549a1fd9b6263357bf714026f4bb6b
     dependencies:
@@ -40,48 +26,6 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 0.4.0
-  espressif/ip101:
-    component_hash: ca74de570dda7c2e79ce501b935638b2957fd9ac42424ed30d854f1962970471
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=6.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    targets:
-    - esp32
-    - esp32p4
-    - esp32s31
-    version: 1.1.0
-  espressif/ksz80xx:
-    component_hash: 9cb3e17bc816419965aa6345108242ef6a412cba148620e645d6401aedd2336f
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=6.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    targets:
-    - esp32
-    - esp32p4
-    - esp32s31
-    version: 1.1.0
-  espressif/lan87xx:
-    component_hash: 085305ca93c456f6731f38459f56b585c41c8c752a09a11f3cb55ea1a27c71e9
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=6.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    targets:
-    - esp32
-    - esp32p4
-    - esp32s31
-    version: 1.1.0
   espressif/mdns:
     component_hash: 29c9a54a0ac5bc47ef6bc6fad0e25562e93e4daba858a9742b7a8e3c3077503f
     dependencies:
@@ -112,20 +56,6 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.1.2
-  espressif/rtl8201:
-    component_hash: 5722159625a63f3fa005cc8796a9db8844586a3764f3bfb74ffc976e1277eb75
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=6.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    targets:
-    - esp32
-    - esp32p4
-    - esp32s31
-    version: 1.1.0
   espressif/w5500:
     component_hash: e6e47022a1f509d1d1197652a554aea84a8cd4d99161061e187ecf4b78a7f6ca
     dependencies:
@@ -199,7 +129,7 @@ dependencies:
     - esp32s3
     version: 803c71831403728415a20946d88a6c2db3473c8b
   xyzroe/xzg_zigbee_coordinator:
-    component_hash: 44adf6a63892fc5d6eb8bdf531be9f99f08624bcda238fc2210c4a3a0ab4feab
+    component_hash: a30115649956ce948bc209bb762972a89c2ebde433f2ab147df7c5be8456f71c
     dependencies:
     - name: idf
       version: '>=6.1.0'
@@ -212,18 +142,13 @@ dependencies:
     targets:
     - esp32
     - esp32s3
-    version: aa038f07278e6420bd8fcce25a2cc080b8823540
+    version: b71429059dba350ba96342363faeabf0e8d12975
 direct_dependencies:
 - espressif/cjson
-- espressif/dp83848
 - espressif/ds18b20
-- espressif/ip101
-- espressif/ksz80xx
-- espressif/lan87xx
 - espressif/mdns
 - espressif/mqtt
 - espressif/onewire_bus
-- espressif/rtl8201
 - espressif/w5500
 - espressif/zlib
 - fugo101/wireguard_lwip
@@ -232,6 +157,6 @@ direct_dependencies:
 - xyzroe/xzg_btproxy_esphome
 - xyzroe/xzg_ir_component
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: 2169744e72e0d940f142a062948ae9323ea4b71d7c5c075110b17884261308d8
+manifest_hash: acd08cd822bcd7b6ef81396cceedc8d2d28797fd886ddb7741391c5afe19b17f
 target: esp32s3
 version: 3.0.0
