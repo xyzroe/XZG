@@ -772,8 +772,8 @@ body.dash-full #credits { display: none; }
 /* ===== Zigbee page (js/zigbee.js): device cards and the detail dialog ===== */
 .zb { --zc-bg: #fff; --zc-fg: #1d1f24; --zc-dim: #6b7280; --zc-line: #dcdfe5; --zc-soft: #eef0f3; --zc-ac: #047cc3; --zc-bad: #c62828; --zc-ok: #16a34a; --zc-tile: #f4f5f7; }
 .dark-theme .zb { --zc-bg: #292929; --zc-fg: #e6e7ea; --zc-dim: #a0a5ae; --zc-line: #3d3d3d; --zc-soft: #3a3a3a; --zc-ac: #ff9200; --zc-bad: #ff8a80; --zc-ok: #4ade80; --zc-tile: #d9dbdf; }
-#zbTabs { display: flex !important; flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-#zbTabs .nav-item { width: auto !important; display: block; flex: none; }
+#zbTabs, #irTabs { display: flex !important; flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#zbTabs .nav-item, #irTabs .nav-item { width: auto !important; display: block; flex: none; }
 .zc-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .zc-tools[hidden] { display: none; }
 .zc-chips { display: flex; gap: 6px; flex: 1 1 420px; flex-wrap: wrap; }
@@ -898,6 +898,82 @@ body.dash-full #credits { display: none; }
 /*zb_ota card ring*/
 .zc-ota{flex:none;width:18px;height:18px;margin-left:auto;font-size:15px;line-height:18px;text-align:center;color:var(--bs-success)}.zc-ota.bad{color:var(--bs-danger)}
 .zc-ota svg{display:block;width:100%;height:100%}.zc-ota circle{transform:rotate(-90deg);transform-origin:50% 50%;fill:none;stroke:var(--bs-border-color);stroke-width:4}.zc-ota circle+circle{stroke:var(--bs-primary)}
+
+/* infrared page (ir.js): rendered remotes, air conditioner, editor; the rest are the zc-/zd- classes of the Zigbee page */
+.zb .ir-pane .table { --bs-table-bg: transparent; }
+#irDlgBody { flex: 1; overflow: auto; padding: 16px 20px 24px; overscroll-behavior: contain; }
+#irDlgFoot { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--zc-line); }
+#irDlgFoot[hidden] { display: none; }
+.ir-code { max-height: 9em; padding: 10px 12px; border: 1px solid var(--zc-line); border-radius: 10px; color: inherit; white-space: pre-wrap; word-break: break-all; overflow-y: auto; }
+.ir-msg { min-height: 1.4em; margin: 0; font-size: 13px; color: var(--zc-ac); }
+.ir-msg.bad { color: var(--zc-bad); }
+.ir-rc { display: grid; gap: 14px; width: min(100%, 280px); margin: 0 auto; padding: 24px 20px; border: 1px solid var(--zc-line); border-radius: 34px; background: var(--zc-soft); }
+.ir-r { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 10px; justify-items: center; align-items: center; }
+.ir-k { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 52px; height: 52px; padding: 0; border: 1px solid var(--zc-line); border-radius: 50%; background: var(--zc-bg); color: var(--zc-fg); font-size: 15px; font-weight: 600; line-height: 1.05; transition: transform .1s, border-color .15s; }
+.ir-k > span { overflow: hidden; text-overflow: ellipsis; }
+.ir-k:hover, .ir-k:focus-visible { border-color: var(--zc-ac); color: var(--zc-ac); outline: none; }
+.ir-k:active { transform: scale(.93); }
+.ir-pw { color: #e5484d; }
+.ir-r[style*="4"] .ir-k { width: 46px; height: 46px; font-size: 11px; font-weight: 500; }
+.ir-co { background: var(--c) !important; }
+.ir-no { border-style: dashed !important; border-color: var(--zc-dim) !important; background: transparent !important; color: var(--zc-dim) !important; }
+.ir-co.ir-no { border-color: var(--c) !important; }
+.ir-none { visibility: hidden; }
+.ir-sel { box-shadow: 0 0 0 3px var(--zc-ac); }
+.ir-hit { animation: ir-hit .45s ease-out; }
+@keyframes ir-hit { from { box-shadow: 0 0 0 0 var(--zc-ac); } to { box-shadow: 0 0 0 14px transparent; } }
+.ir-live.ir-sel { animation: zc-p .7s ease-in-out infinite alternate; }
+.ir-rock { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--zc-line); border-radius: 26px; background: var(--zc-bg); }
+.ir-rock > span { height: 26px; display: grid; place-items: center; color: var(--zc-dim); }
+.ir-rock .ir-k { border-color: transparent; background: none; height: 46px; }
+.ir-pad { display: grid; grid-template: repeat(3, 58px) / repeat(3, 58px); justify-self: center; border: 1px solid var(--zc-line); border-radius: 50%; background: var(--zc-bg); }
+.ir-pad .ir-k { width: 100%; height: 100%; border-color: transparent; background: none; }
+.ir-pad .ir-p-up { grid-area: 1 / 2; } .ir-pad .ir-p-left { grid-area: 2 / 1; } .ir-pad .ir-p-ok { grid-area: 2 / 2; border-color: var(--zc-line); background: var(--zc-soft); } .ir-pad .ir-p-right { grid-area: 2 / 3; } .ir-pad .ir-p-down { grid-area: 3 / 2; }
+.ir-x { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.ir-own { width: auto; max-width: 100%; height: 38px; padding: 0 14px; border-radius: 19px; font-size: 13px; font-weight: 500; }
+.ir-own .zc-i { width: 16px; height: 16px; }
+.ir-q { gap: 0; grid-auto-flow: column; justify-content: center; font-size: 13px; overflow: hidden; }
+.ir-ac { max-width: 420px; margin: 0 auto; }
+.ir-dial { position: relative; width: 230px; margin: 0 auto 10px; }
+.ir-dial > svg { display: block; width: 100%; fill: none; stroke: var(--zc-line); stroke-width: 12; stroke-linecap: round; }
+.ir-dial .v { stroke: var(--c); transition: stroke-dasharray .25s, stroke .25s; }
+.ir-dial > div:not(.ir-pm) { position: absolute; inset: 46px 0 auto; display: grid; justify-items: center; gap: 2px; color: var(--zc-dim); }
+.ir-dial > div > .zc-i { color: var(--c); }
+.ir-dial b { font-size: 44px; font-weight: 500; line-height: 1.05; color: var(--zc-fg); font-variant-numeric: tabular-nums; }
+.ir-pm { position: absolute; left: 0; right: 0; bottom: -4px; display: flex; justify-content: center; gap: 12px; }
+.ir-pm .zc-b:disabled { opacity: .4; }
+.ir-modes, .ir-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; margin: 18px 0; }
+.ir-kinds { grid-template-columns: repeat(3, 1fr); margin: 0 0 16px; }
+.ir-mode { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--zc-line); border-radius: 12px; background: var(--zc-bg); color: var(--zc-fg); font-size: 12px; }
+.ir-mode:hover { border-color: var(--zc-ac); }
+.ir-mode.on { border-color: var(--c, var(--zc-ac)); color: var(--c, var(--zc-ac)); box-shadow: inset 0 0 0 1px var(--c, var(--zc-ac)); }
+.ir-seg { flex: 1; display: flex; border: 1px solid var(--zc-line); border-radius: 10px; overflow: hidden; }
+.ir-seg button { flex: 1; padding: 6px 0; border: 0; background: none; color: inherit; }
+.ir-seg button + button { border-left: 1px solid var(--zc-line); }
+.ir-seg .on { background: var(--zc-ac); color: #fff; }
+.dark-theme .ir-seg .on { color: #1b1b1b; }
+.ir-scan { display: grid; justify-items: center; gap: 8px; padding: 16px 0 8px; text-align: center; }
+.ir-scan > .zc-i { width: 64px; height: 64px; stroke-width: 1.1; color: var(--zc-ac); }
+.ir-scan h6 { margin: 0; font-size: 17px; }
+.ir-or { margin: 18px 0 12px; color: var(--zc-dim); text-align: center; }
+.ir-f { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.ir-f label { flex: 0 0 110px; color: var(--zc-dim); }
+.ir-f .form-control, .ir-f .form-select { flex: 1; min-width: 0; }
+.ir-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
+#irKey { position: sticky; top: 0; }
+#irDlg .zd-h .zc-pic { width: 60px; height: 60px; }
+#irDlg .zd-h .zc-pic .zc-i { width: 32px; height: 32px; }
+.ir-form { display: flex; flex-wrap: wrap; gap: 10px; }
+.ir-form > div { flex: 1 1 100%; min-width: 0; }
+.ir-form > .ir-half { flex: 1 1 calc(50% - 5px); }
+.zb .btn-outline-primary.ir-live { background: var(--zc-ac); color: #fff; }
+.ir-states { display: flex; flex-wrap: wrap; gap: 8px; }
+.ir-states .on.ir-no { background: transparent !important; color: var(--zc-ac) !important; }
+.ir-icons { display: flex; flex-wrap: wrap; gap: 4px; }
+.ir-icons .zc-b { min-width: 34px; height: 34px; }
+.ir-icons .on { color: var(--zc-ac); box-shadow: inset 0 0 0 1px var(--zc-ac); }
+@media (max-width: 699.98px) { .ir-two { grid-template-columns: minmax(0, 1fr); } #irKey { position: static; scroll-margin: 12px; } }
+@media (prefers-reduced-motion: reduce) { .ir-hit, .ir-live.ir-sel { animation: none; } }
 
 /* shared utilities for page packages */
 .zb-prog { height: 0.5rem; }
