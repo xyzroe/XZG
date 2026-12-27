@@ -40,7 +40,11 @@ static int httpd_req_recv(httpd_req_t *r, char *buf, size_t len)   // in small p
     return n;
 }
 esp_err_t access_register(httpd_handle_t s, const httpd_uri_t *u) { (void)s; (void)u; return ESP_OK; }
-uint32_t access_req_ip(httpd_req_t *req) { return req->ip; }
+bool access_req_ip(httpd_req_t *req, ipu_addr_t *ip)
+{
+    ipu_from_v4(ip, req->ip);
+    return req->ip != 0;
+}
 static void schedule_restart(void) { restarts++; }
 
 // NVS: namespace "storage", JSON blobs only
@@ -85,12 +89,12 @@ static size_t strlcpy(char *d, const char *s, size_t n) { return snprintf(d, n, 
 #include "access.inc"
 
 // The groups of main/settings.c: key + restore check, taken from its table by restore_test.sh
-static const struct { const char *key; const char *(*check)(cJSON *, uint32_t); } groups[] = {
+static const struct { const char *key; const char *(*check)(cJSON *, const ipu_addr_t *); } groups[] = {
 #include "groups.inc"
 };
 #define N ((int)(sizeof(groups) / sizeof(groups[0])))
 const char *settings_key(int i) { return i < N ? groups[i].key : NULL; }
-const char *settings_restore_check(int i, cJSON *o, uint32_t ip) { return groups[i].check ? groups[i].check(o, ip) : NULL; }
+const char *settings_restore_check(int i, cJSON *o, const ipu_addr_t *ip) { return groups[i].check ? groups[i].check(o, ip) : NULL; }
 
 // Devices of the Bluetooth parser: the component checks and stores them, faked here
 #define ESP_ERR_INVALID_ARG 0x102
@@ -249,8 +253,7 @@ static void test_lock_out(void)
     assert(!list_on("\"allow\":\"\",\"deny\":\"192.168.1.5\"", me));
     assert(list_on("\"allow\":\"\",\"deny\":\"192.168.1.6\"", me));
     assert(list_on("\"allow\":\"garbage\",\"deny\":\"\"", me));           // a bad list counts as empty
-    assert(!list_on("\"allow\":\"192.168.1.0/24\",\"deny\":\"\"", NULL)); // browser on IPv6: an allow list blocks it
-    assert(list_on("\"allow\":\"\",\"deny\":\"10.0.0.1\"", NULL));
+    assert(list_on("\"allow\":\"192.168.1.0/24\",\"deny\":\"\"", NULL)); // address unknown: nothing to check, kept
 }
 
 int main(void)

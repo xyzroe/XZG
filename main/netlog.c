@@ -9,6 +9,7 @@
 //  - lines a sink task logs itself never go back into that sink (no feedback loops).
 
 #include "access.h"
+#include "net6.h"
 #include <string.h>
 #include <stdatomic.h>
 #include <fcntl.h>
@@ -176,7 +177,7 @@ static int netlog_vprintf(const char *fmt, va_list ap)
 
 // ---------- helpers for the sink tasks ----------
 
-static bool net_up(void) { return vars.connectedEther || vars.connectedWifi; }
+static bool net_up(void) { return net6_any_usable(); } // IPv4 or ULA/global IPv6
 
 static void set_err(sink_t *s, const char *e)
 {
@@ -243,30 +244,27 @@ static void copy_params(sink_t *s, char *dest, size_t dsize, uint16_t *port)
     xSemaphoreGive(s_lock);
 }
 
-static bool resolve(const char *host, struct in_addr *out)
+// IPv4/IPv6 literal, DNS name (A/AAAA) or "<name>.local" via mDNS (A, then AAAA)
+static bool resolve(const char *host, uint16_t port, struct sockaddr_storage *out, socklen_t *olen)
 {
     if (!host[0])
         return false;
-    if (inet_aton(host, out))
+    if (net6_resolve(host, port, 0, out, olen) == 0)
         return true;
-    struct addrinfo hints = {.ai_family = AF_INET}, *res = NULL;
-    if (getaddrinfo(host, NULL, &hints, &res) == 0 && res)
-    {
-        *out = ((struct sockaddr_in *)res->ai_addr)->sin_addr;
-        freeaddrinfo(res);
-        return true;
-    }
     size_t n = strlen(host);
     if (n > 6 && n < 70 && strcasecmp(host + n - 6, ".local") == 0)
     {
-        char h[64];
+        char h[64], t[48];
         esp_ip4_addr_t a;
+        esp_ip6_addr_t a6;
         strlcpy(h, host, MIN(sizeof(h), n - 5));
         if (mdns_query_a(h, 2000, &a) == ESP_OK)
-        {
-            out->s_addr = a.addr;
-            return true;
-        }
+            snprintf(t, sizeof(t), IPSTR, IP2STR(&a));
+        else if (mdns_query_aaaa(h, 2000, &a6) == ESP_OK)
+            snprintf(t, sizeof(t), IPV6STR, IPV62STR(a6));
+        else
+            return false;
+        return net6_resolve(t, port, 0, out, olen) == 0;
     }
     return false;
 }
@@ -310,7 +308,8 @@ static void udp_task(void *a)
     char host[64];
     uint16_t port = 0;
     int sock = -1;
-    struct sockaddr_in to = {.sin_family = AF_INET};
+    struct sockaddr_storage to;
+    socklen_t tolen = 0;
     for (;;)
     {
         if (s->stop)
@@ -332,14 +331,13 @@ static void udp_task(void *a)
                 nap(s, 1000);
                 continue;
             }
-            if (!resolve(host, &to.sin_addr))
+            if (!resolve(host, port, &to, &tolen))
             {
                 set_err(s, "cannot resolve host");
                 nap(s, 10000);
                 continue;
             }
-            to.sin_port = htons(port);
-            sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+            sock = socket(to.ss_family, SOCK_DGRAM, IPPROTO_UDP);
             int on = 1;
             setsockopt(sock, SOL_SOCKET, SO_BROADCAST, &on, sizeof(on));
             s->conn = sock >= 0;
@@ -357,7 +355,7 @@ static void udp_task(void *a)
         l[len++] = '\n';
         // a burst right after link-up hits the ARP queue / pbuf pool: back off and retry a few times
         int tries = 0;
-        while (sendto(sock, l, len, 0, (struct sockaddr *)&to, sizeof(to)) != (int)len && ++tries < 5)
+        while (sendto(sock, l, len, 0, (struct sockaddr *)&to, tolen) != (int)len && ++tries < 5)
             vTaskDelay(pdMS_TO_TICKS(20 * tries));
         if (tries < 5)
             s->sent++;
@@ -367,15 +365,14 @@ static void udp_task(void *a)
     }
 }
 
-static int tcp_connect(struct in_addr ip, uint16_t port)
+static int tcp_connect(const struct sockaddr_storage *sa, socklen_t salen)
 {
-    int sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    int sock = socket(sa->ss_family, SOCK_STREAM, IPPROTO_TCP);
     if (sock < 0)
         return -1;
-    struct sockaddr_in sa = {.sin_family = AF_INET, .sin_port = htons(port), .sin_addr = ip};
     int fl = fcntl(sock, F_GETFL, 0);
     fcntl(sock, F_SETFL, fl | O_NONBLOCK);
-    int r = connect(sock, (struct sockaddr *)&sa, sizeof(sa));
+    int r = connect(sock, (const struct sockaddr *)sa, salen);
     if (r != 0 && errno == EINPROGRESS)
     {
         fd_set w;
@@ -428,10 +425,11 @@ static void tcp_task(void *a)
                 nap(s, 1000);
                 continue;
             }
-            struct in_addr ip;
-            if (!resolve(host, &ip))
+            struct sockaddr_storage sa;
+            socklen_t salen = 0;
+            if (!resolve(host, port, &sa, &salen))
                 set_err(s, "cannot resolve host");
-            else if ((sock = tcp_connect(ip, port)) < 0)
+            else if ((sock = tcp_connect(&sa, salen)) < 0)
                 set_err(s, "connect failed");
             if (sock < 0)
             {

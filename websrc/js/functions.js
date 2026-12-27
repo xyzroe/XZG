@@ -487,6 +487,7 @@ function apiGetPage(page, doneCall, loader = true) {
             }
           }
 
+          if (this.id === "netCfg" && !net6FormOk(this)) return;
           const newNet = this.id === "zbCfgForm" ? zbNetAsk() : 0; // 1 = overwrite the Zigbee network of the radio
           if (newNet < 0) return;
           const btn = $("form.saveParams button[type='submit']");
@@ -789,6 +790,7 @@ function compressIPv6(addr) {
 }
 
 function dataReplace(values, navOnly = false) {
+  if (values && values.ip6 && typeof values.ip6 === "object") net6Render(values.ip6);
   if (typeof dashFeed === "function") dashFeed(values); // main page dashboard (dash.js)
   var clockButton = document.getElementById("clock");
   if (clockButton) {
@@ -959,7 +961,7 @@ function dataReplace(values, navOnly = false) {
             // RFC 5952 compressed form; link like IPv4 only when globally routable
             const compressed = compressIPv6(valueToSet);
             $(this).attr("title", compressed);
-            if (/^[23]/.test(compressed)) {
+            if (compressed !== "::" && !/^fe[89ab]/i.test(compressed)) { // global or ULA: clickable
               valueToSet = '<a href="http://[' + compressed + ']">' + compressed + "</a>";
               asHtml = true;
             } else {
@@ -1911,6 +1913,12 @@ function applyDeps() {
         const neg = t[0] === "!";
         // the Network page has status cells with the same id as the checkbox (loaded by [id=...]): only checkboxes count
         const id = (neg ? t.slice(1) : t).replace(/^#/, ""); // [id=..] matches every duplicate (a plain #id returns only the first)
+        const eq = id.indexOf("="); // "#sel=1": a select must have this value (and be enabled itself)
+        if (eq > 0) {
+          const sel = $("[id='" + id.slice(0, eq) + "']").filter("select");
+          const on = sel.length && sel.val() === id.slice(eq + 1) && !sel.prop(disbl);
+          return neg ? !on : on;
+        }
         const c = $("[id='" + id + "']").filter(":checkbox");
         return c.length && (neg ? !c.prop(chck) : c.prop(chck) && !c.prop(disbl));
       });
@@ -1918,7 +1926,62 @@ function applyDeps() {
     });
   }
 }
-$(document).on("change", "input[type=checkbox]", applyDeps);
+$(document).on("change", "input[type=checkbox], select", applyDeps);
+
+// ---------- IPv6 (Network page) ----------
+// Loose IPv6 literal check (the device validates again): hex groups, one "::", optional dotted IPv4 tail and %zone
+function isIPv6(s) {
+  s = String(s || "").replace(/%[\w.-]+$/, "");
+  if (!/^[0-9a-fA-F:.]+$/.test(s) || s.indexOf(":") < 0 || (s.match(/::/g) || []).length > 1) return false;
+  let parts = s.split(":");
+  const tail = parts[parts.length - 1];
+  let groups = parts.length;
+  if (tail.indexOf(".") >= 0) {
+    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(tail)) return false;
+    groups++;
+  }
+  if (s.indexOf("::") < 0 && groups !== 8) return false;
+  if (groups > 8) return false;
+  return parts.every((p, i) => p === "" ? (s.indexOf("::") >= 0) : i === parts.length - 1 && p.indexOf(".") >= 0 ? true : /^[0-9a-fA-F]{1,4}$/.test(p));
+}
+function net6FormOk(form) {
+  let ok = true;
+  $(form).find("[data-v6]:enabled").each(function () {
+    const v = String(this.value || "").trim();
+    let good = !v && this.dataset.v6 === "ip";
+    if (v) {
+      if (this.dataset.v6 === "addr") {
+        const m = v.match(/^([^/]+)(?:\/(\d{1,3}))?$/);
+        good = !!m && isIPv6(m[1]) && !/^fe[89ab]/i.test(m[1]) && (!m[2] || (+m[2] >= 1 && +m[2] <= 128));
+      } else good = isIPv6(v);
+    }
+    this.classList.toggle("is-invalid", !good);
+    this.title = good ? "" : i18next.t("p.ne.v6.bad");
+    ok = ok && good;
+  });
+  return ok;
+}
+function net6Render(d) {
+  const tb = document.querySelector("#ip6Status tbody");
+  if (!tb) return;
+  const t = (k) => i18next.t(k);
+  const rows = [];
+  [["eth", "p.ne.descEth"], ["wifi", "p.ne.descWifi"], ["ap", "p.ne.ap"]].forEach(([k, n]) => {
+    const i = d[k];
+    if (!i) return;
+    const ok = (i.addr || []).filter((a) => a.st !== "dup");
+    const list = ok.length
+      ? ok.map((a) => {
+          const txt = a.a + (a.len ? "/" + a.len : "") + (a.st === "ok" ? "" : " (" + a.st + ")");
+          return a.t === "ll" ? uiEsc(txt) : '<a href="http://[' + uiEsc(a.a) + ']/">' + uiEsc(txt) + "</a>";
+        }).join("<br>")
+      : uiEsc(t("p.ne.v6.none"));
+    rows.push("<tr><td>" + uiEsc(t(n)) + "</td><td>" + list + "</td></tr>");
+    if ((i.gw || []).length) rows.push("<tr><td>" + uiEsc(t("p.ne.v6.gwl")) + "</td><td>" + i.gw.map(uiEsc).join("<br>") + "</td></tr>");
+  });
+  if ((d.dns || []).length) rows.push("<tr><td>" + uiEsc(t("p.ne.dns")) + "</td><td>" + d.dns.map(uiEsc).join("<br>") + "</td></tr>");
+  uiSetHtml(tb, rows.join(""));
+}
 
 
 

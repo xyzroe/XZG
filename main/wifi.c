@@ -5,6 +5,8 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "captive.h"
+#include "net6.h"
+#include "eth.h"
 
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
@@ -39,7 +41,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
         }
         break;
     case WIFI_EVENT_STA_CONNECTED:
-        esp_netif_create_ip6_linklocal(sta_netif);
+        net6_link_up(sta_netif, &networkCfg.wifi6);
         break;
     case WIFI_EVENT_STA_DISCONNECTED:
         vars.connectedWifi = false;
@@ -56,6 +58,10 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
             esp_wifi_connect();
         }
         wifi_schedule_off();
+        break;
+    case WIFI_EVENT_AP_START:
+        if (!ap_bridged)
+            net6_link_up(ap_netif, NULL); // own AP network: link-local only (reachable as fe80::...%if)
         break;
     case WIFI_EVENT_AP_STACONNECTED:
         ESP_LOGI(__func__, "AP client connected");
@@ -328,9 +334,8 @@ static bool link_ok(void) { return vars.connectedEther || vars.connectedWifi; }
 // A link alone (switch without DHCP) must not take the AP away
 static bool ip_ok(void)
 {
-    esp_netif_ip_info_t ip = {0};
-    esp_netif_t *eth = vars.connectedEther ? esp_netif_get_handle_from_ifkey("ETH_DEF") : NULL;
-    return vars.connectedWifi || (eth && esp_netif_get_ip_info(eth, &ip) == ESP_OK && ip.ip.addr);
+    // IPv4 lease or a ULA/global IPv6 address (IPv6-only LAN); eth_get_netif() is the bridge netif in bridge mode
+    return vars.connectedWifi || (vars.connectedEther && net6_netif_usable(eth_get_netif()));
 }
 
 // Stops the fallback AP once the network is back and nobody uses it, then unloads a driver nothing needs
@@ -559,19 +564,12 @@ const char *getWifiDns2()
 }
 
 // Функция для получения IPv6-адреса Wi-Fi
+// Best IPv6 address (global, else ULA, else link-local); "::" when none
 const char *getWifiIPv6Address()
 {
-    static char ipv6_str[40];
-    esp_ip6_addr_t ipv6;
-    esp_netif_t *wifi_netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-    if (wifi_netif && esp_netif_get_ip6_linklocal(wifi_netif, &ipv6) == ESP_OK)
-    {
-        snprintf(ipv6_str, sizeof(ipv6_str), IPV6STR, IPV62STR(ipv6));
-    }
-    else
-    {
+    static char ipv6_str[48];
+    if (!net6_netif_best_addr(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"), ipv6_str, sizeof(ipv6_str)))
         strcpy(ipv6_str, "::");
-    }
     return ipv6_str;
 }
 bool wifi_ap_status(char *ssid, size_t ssid_len, uint8_t *channel, int *clients, bool *secured, bool *bridged)

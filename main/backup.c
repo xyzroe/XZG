@@ -106,12 +106,14 @@ static esp_err_t restore_post(httpd_req_t *req)
     // at its defaults when the backup was made, so it is erased: the device ends up exactly as backed up.
     nvs_handle_t h;
     nvs_open("storage", NVS_READWRITE, &h);
+    ipu_addr_t reqIp;
+    const bool have_ip = access_req_ip(req, &reqIp);
     for (int i = 0; (key = settings_key(i)); i++)
     {
         cJSON *item = cJSON_GetObjectItem(cfg, key);
         if (cJSON_IsObject(item))
         {
-            const char *t = settings_restore_check(i, item, access_req_ip(req));
+            const char *t = settings_restore_check(i, item, have_ip ? &reqIp : NULL);
             note = t ? t : note;
             saveJsonToNvs(key, item);
         }

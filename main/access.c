@@ -7,6 +7,7 @@
 #include "freertos/semphr.h"
 #include "psa/crypto.h"
 #include "lwip/sockets.h"
+#include "net6.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,10 +18,7 @@
 
 AccessConfigStruct accessCfg;
 
-typedef struct
-{
-    uint32_t net, mask; // host order
-} rule_t;
+typedef ipu_rule_t rule_t; // IPv4 rules are stored IPv4-mapped (utils/ip6util.h)
 
 static rule_t s_allow[MAX_RULES], s_deny[MAX_RULES];
 static int s_nallow, s_ndeny;
@@ -81,32 +79,13 @@ void access_to_json(const AccessConfigStruct *c, cJSON *o)
 
 /* ---------- IP lists ---------- */
 
-static bool parse_rule(const char *t, rule_t *r)
-{
-    char buf[40];
-    strlcpy(buf, t, sizeof(buf));
-    int bits = 32;
-    char *sl = strchr(buf, '/');
-    if (sl)
-    {
-        *sl = 0;
-        bits = atoi(sl + 1);
-        if (bits < 0 || bits > 32)
-            return false;
-    }
-    struct in_addr a;
-    if (inet_aton(buf, &a) == 0)
-        return false;
-    r->mask = bits ? 0xFFFFFFFFu << (32 - bits) : 0;
-    r->net = ntohl(a.s_addr) & r->mask;
-    return true;
-}
+static bool parse_rule(const char *t, rule_t *r) { return ipu_parse_rule(t, r); }
 
-// Parses "a.b.c.d[/n]" separated by space , ; newline. Returns count, or -1 (bad entry copied to *bad).
+// Parses "a.b.c.d[/n]" / "2001:db8::/32" entries separated by space , ; newline. Returns count, or -1 (bad entry copied to *bad).
 static int parse_list(const char *s, rule_t *out, char *bad, size_t bsz)
 {
     int n = 0;
-    char tok[40];
+    char tok[56];
     while (*s)
     {
         while (*s == ' ' || *s == ',' || *s == ';' || *s == '\n' || *s == '\r' || *s == '\t')
@@ -140,16 +119,16 @@ void access_apply(void)
     memset(s_sess, 0, sizeof(s_sess)); // settings changed: sign everybody out
 }
 
-static bool hit(const rule_t *r, int n, uint32_t ip)
+static bool hit(const rule_t *r, int n, const ipu_addr_t *ip)
 {
     for (int i = 0; i < n; i++)
-        if ((ip & r[i].mask) == r[i].net)
+        if (ipu_rule_hit(&r[i], ip))
             return true;
     return false;
 }
 
-static bool allowed_with(const AccessConfigStruct *c, const rule_t *al, int nal, const rule_t *de, int nde, uint32_t ip,
-                         unsigned svc)
+static bool allowed_with(const AccessConfigStruct *c, const rule_t *al, int nal, const rule_t *de, int nde,
+                         const ipu_addr_t *ip, unsigned svc)
 {
     if (!c->listEn || !(c->svc & svc))
         return true;
@@ -160,58 +139,41 @@ static bool allowed_with(const AccessConfigStruct *c, const rule_t *al, int nal,
     return true;
 }
 
-// ip_be == 0 means "not IPv4" (native IPv6): only blocked by a non-empty allow list
-bool access_ip_allowed(uint32_t ip_be, unsigned svc)
+// Native IPv6 peers go through the same lists as IPv4 (an IPv4-only allow list therefore blocks them), and - for every
+// service, lists on or off - through the IPv6 LAN guard (networkCfg.ip6LanOnly, see net6.h).
+bool access_ip_allowed(const ipu_addr_t *ip, unsigned svc)
 {
+    if (!ip)
+        return true; // no peer address (cannot happen for TCP)
+    if (networkCfg.ip6LanOnly && !net6_peer_is_local(ip))
+        return false;
     if (!accessCfg.listEn || !(accessCfg.svc & svc))
         return true;
-    if (ip_be == 0)
-        return s_nallow == 0;
-    return allowed_with(&accessCfg, s_allow, s_nallow, s_deny, s_ndeny, ntohl(ip_be), svc);
+    return allowed_with(&accessCfg, s_allow, s_nallow, s_deny, s_ndeny, ip, svc);
+}
+
+static bool fd_peer(int fd, ipu_addr_t *ip)
+{
+    struct sockaddr_storage ss;
+    socklen_t l = sizeof(ss);
+    return getpeername(fd, (struct sockaddr *)&ss, &l) == 0 && ipu_from_sockaddr(ip, (struct sockaddr *)&ss);
 }
 
 bool access_fd_allowed(int fd, unsigned svc)
 {
-    struct sockaddr_storage ss;
-    socklen_t l = sizeof(ss);
-    uint32_t ip = 0;
-    if (getpeername(fd, (struct sockaddr *)&ss, &l) == 0)
-    {
-        if (ss.ss_family == AF_INET)
-            ip = ((struct sockaddr_in *)&ss)->sin_addr.s_addr;
-        else if (ss.ss_family == AF_INET6)
-        {
-            const uint8_t *a = ((struct sockaddr_in6 *)&ss)->sin6_addr.s6_addr; // ::ffff:a.b.c.d
-            static const uint8_t pre[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF};
-            if (memcmp(a, pre, 12) == 0)
-                memcpy(&ip, a + 12, 4);
-        }
-    }
-    bool ok = access_ip_allowed(ip, svc);
+    ipu_addr_t ip;
+    bool ok = access_ip_allowed(fd_peer(fd, &ip) ? &ip : NULL, svc);
     if (!ok)
-        ESP_LOGW(TAG, "blocked connection (service %u)", svc);
+    {
+        char b[48];
+        ESP_LOGW(TAG, "blocked %s (service %u)", ipu_ntop(&ip, b, sizeof(b)), svc);
+    }
     return ok;
 }
 
-uint32_t access_req_ip(httpd_req_t *req)
+bool access_req_ip(httpd_req_t *req, ipu_addr_t *ip)
 {
-    int fd = httpd_req_to_sockfd(req);
-    struct sockaddr_storage ss;
-    socklen_t l = sizeof(ss);
-    if (getpeername(fd, (struct sockaddr *)&ss, &l) != 0)
-        return 0;
-    if (ss.ss_family == AF_INET)
-        return ((struct sockaddr_in *)&ss)->sin_addr.s_addr;
-    if (ss.ss_family == AF_INET6)
-    {
-        const uint8_t *a = ((struct sockaddr_in6 *)&ss)->sin6_addr.s6_addr;
-        static const uint8_t pre[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF};
-        uint32_t ip = 0;
-        if (memcmp(a, pre, 12) == 0)
-            memcpy(&ip, a + 12, 4);
-        return ip;
-    }
-    return 0;
+    return fd_peer(httpd_req_to_sockfd(req), ip);
 }
 
 /* ---------- password ---------- */
@@ -272,7 +234,7 @@ static bool fchk(const cJSON *f, const char *k)
     return v && (!strcmp(v, "on") || !strcmp(v, "1") || !strcmp(v, "true"));
 }
 
-const char *access_update_from_form(const cJSON *form, uint32_t reqIp)
+const char *access_update_from_form(const cJSON *form, const ipu_addr_t *reqIp)
 {
     static char err[96];
     AccessConfigStruct n = accessCfg;
@@ -303,7 +265,7 @@ const char *access_update_from_form(const cJSON *form, uint32_t reqIp)
     }
 
     rule_t al[MAX_RULES], de[MAX_RULES];
-    char bad[40] = "";
+    char bad[56] = "";
     int nal = parse_list(n.allow, al, bad, sizeof(bad));
     if (nal < 0)
     {
@@ -316,7 +278,7 @@ const char *access_update_from_form(const cJSON *form, uint32_t reqIp)
         snprintf(err, sizeof(err), "Bad blacklist entry: %s", bad);
         return err;
     }
-    if (reqIp && !allowed_with(&n, al, nal, de, nde, ntohl(reqIp), ACC_SVC_WEB))
+    if (reqIp && !allowed_with(&n, al, nal, de, nde, reqIp, ACC_SVC_WEB))
         return "These lists would block your own address for the web interface";
     accessCfg = n;
     saveAccessConfig(&accessCfg);
@@ -326,7 +288,7 @@ const char *access_update_from_form(const cJSON *form, uint32_t reqIp)
 
 // A backup may come from another network: its IP lists must not lock out the browser that restores it. The lists are
 // kept, only their switch goes off. (A login without a password is ignored by authed(), a bad list by access_apply().)
-const char *access_restore_check(cJSON *o, uint32_t reqIp)
+const char *access_restore_check(cJSON *o, const ipu_addr_t *reqIp)
 {
     AccessConfigStruct *n = malloc(sizeof(*n));
     rule_t al[MAX_RULES], de[MAX_RULES];
@@ -338,9 +300,7 @@ const char *access_restore_check(cJSON *o, uint32_t reqIp)
         nal = nal < 0 ? 0 : nal; // as access_apply()
         nde = nde < 0 ? 0 : nde;
         if (reqIp)
-            ok = allowed_with(n, al, nal, de, nde, ntohl(reqIp), ACC_SVC_WEB);
-        else // IPv6, as access_ip_allowed()
-            ok = !n->listEn || !(n->svc & ACC_SVC_WEB) || nal == 0;
+            ok = allowed_with(n, al, nal, de, nde, reqIp, ACC_SVC_WEB);
     }
     const bool keep = n && ok;
     free(n);
@@ -428,7 +388,8 @@ static esp_err_t gate(httpd_req_t *req)
     bool is_frame = w->ws && req->method != HTTP_GET;
     if (!is_frame)
     {
-        if (!access_ip_allowed(access_req_ip(req), w->svc))
+        ipu_addr_t ip;
+        if (!access_ip_allowed(access_req_ip(req, &ip) ? &ip : NULL, w->svc))
         {
             httpd_resp_set_status(req, "403 Forbidden");
             httpd_resp_set_type(req, "text/plain");

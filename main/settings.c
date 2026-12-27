@@ -67,7 +67,7 @@ static const struct
 {
     const char *key;
     void (*load)(void);
-    const char *(*check)(cJSON *blob, uint32_t reqIp);
+    const char *(*check)(cJSON *blob, const ipu_addr_t *reqIp);
 } s_groups[] = {
 #define ROW(name, key, type, var, from, to, check) {key, boot_##name, check},
     GROUPS(ROW)
@@ -82,7 +82,7 @@ void settings_load_all(void)
 
 const char *settings_key(int i) { return i >= 0 && i < N_GROUPS ? s_groups[i].key : NULL; }
 
-const char *settings_restore_check(int i, cJSON *blob, uint32_t reqIp)
+const char *settings_restore_check(int i, cJSON *blob, const ipu_addr_t *reqIp)
 {
     return s_groups[i].check ? s_groups[i].check(blob, reqIp) : NULL;
 }

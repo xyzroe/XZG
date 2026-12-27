@@ -57,6 +57,27 @@
                             <label for="ethDns2"><span data-i18n="p.ne.dns"></span> 2</label>
                             <input class="form-control" id="ethDns2" data-dep="#ethEnbl,!#ethDhcp" name="ethDns2" placeholder="X.X.X.X">
                         </div>
+                        <div class="mb-2 mt-3 fw-bold" data-i18n="p.ne.ipv6"></div>
+                        <div class="mb-2">
+                            <label for="ethV6Mode" data-i18n="p.ne.v6.mode"></label>
+                            <select class="form-select" id="ethV6Mode" name="ethV6Mode" data-dep="#ethEnbl,#ip6En">
+                                <option value="0" data-i18n="p.ne.v6.auto"></option>
+                                <option value="1" data-i18n="p.ne.v6.static"></option>
+                                <option value="2" data-i18n="p.ne.v6.ll"></option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethIp6" data-i18n="p.ne.v6.addr"></label>
+                            <input class="form-control" id="ethIp6" data-dep="#ethEnbl,#ip6En,#ethV6Mode=1" name="ethIp6" maxlength="51" placeholder="2001:db8::10/64" data-v6="addr">
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethGw6" data-i18n="p.ne.gw"></label>
+                            <input class="form-control" id="ethGw6" data-dep="#ethEnbl,#ip6En,#ethV6Mode=1" name="ethGw6" maxlength="47" placeholder="fe80::1" data-v6="ip">
+                        </div>
+                        <div class="mb-2">
+                            <label for="ethDns6" data-i18n="p.ne.dns"></label>
+                            <input class="form-control" id="ethDns6" data-dep="#ethEnbl,#ip6En,#ethV6Mode=1" name="ethDns6" maxlength="47" placeholder="2001:4860:4860::8888" data-v6="ip">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -67,14 +88,14 @@
                         <div class="mb-2"><label for="ntpServ1">
                                 <span data-i18n="p.ge.ntp.server.n"></span> 1</label>
                             <input class="form-control" id="ntpServ1" name="ntpServ1"
-                                pattern="^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$"
+                                pattern="^((([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])|[0-9a-fA-F:.]*:[0-9a-fA-F:.]*)$"
                                 data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="49"
                                 required>
                         </div>
                         <div class="mb-2"><label for="ntpServ2">
                                 <span data-i18n="p.ge.ntp.server.n"></span> 2</label>
                             <input class="form-control" id="ntpServ2" name="ntpServ2"
-                                pattern="^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$"
+                                pattern="^((([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])|[0-9a-fA-F:.]*:[0-9a-fA-F:.]*)$"
                                 data-i18n="p.ge.ntp.server.ph[placeholder];p.ge.ntp.server.tt[title]" maxlength="49"
                                 required>
                         </div>
@@ -157,6 +178,27 @@
                                     <label for="wifiDns2"><span data-i18n="p.ne.dns"></span> 2</label>
                                     <input class="form-control" id="wifiDns2" data-dep="#wifiEnbl,!#wifiDhcp" name="wifiDns2" placeholder="X.X.X.X">
                                 </div>
+                                    <div class="mb-2 mt-3 fw-bold" data-i18n="p.ne.ipv6"></div>
+                                    <div class="mb-2">
+                                        <label for="wifiV6Mode" data-i18n="p.ne.v6.mode"></label>
+                                        <select class="form-select" id="wifiV6Mode" name="wifiV6Mode" data-dep="#wifiEnbl,#ip6En">
+                                            <option value="0" data-i18n="p.ne.v6.auto"></option>
+                                            <option value="1" data-i18n="p.ne.v6.static"></option>
+                                            <option value="2" data-i18n="p.ne.v6.ll"></option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="wifiIp6" data-i18n="p.ne.v6.addr"></label>
+                                        <input class="form-control" id="wifiIp6" data-dep="#wifiEnbl,#ip6En,#wifiV6Mode=1" name="wifiIp6" maxlength="51" placeholder="2001:db8::10/64" data-v6="addr">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="wifiGw6" data-i18n="p.ne.gw"></label>
+                                        <input class="form-control" id="wifiGw6" data-dep="#wifiEnbl,#ip6En,#wifiV6Mode=1" name="wifiGw6" maxlength="47" placeholder="fe80::1" data-v6="ip">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="wifiDns6" data-i18n="p.ne.dns"></label>
+                                        <input class="form-control" id="wifiDns6" data-dep="#wifiEnbl,#ip6En,#wifiV6Mode=1" name="wifiDns6" maxlength="47" placeholder="2001:4860:4860::8888" data-v6="ip">
+                                    </div>
                             </div><br>
                             <div class="mb-2 col-sm-12 col-md-6">
                                 <table class="table table-hover">
@@ -235,6 +277,25 @@
                                 <tr><td data-i18n="p.ne.ip"></td><td id="apAddr"></td></tr>
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ethernet" /></svg><span data-i18n="p.ne.ipv6"></span></div>
+                    <div class="card-body">
+                        <div class="mb-2 switches-container">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" id="ip6En" type="checkbox" role="switch" name="ip6En">
+                                <label class="form-check-label" for="ip6En" data-i18n="p.ne.v6.en"></label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" id="ip6Lan" data-dep="#ip6En" type="checkbox" role="switch" name="ip6Lan">
+                                <label class="form-check-label" for="ip6Lan" data-i18n="p.ne.v6.lan"></label>
+                            </div>
+                        </div>
+                        <div class="form-text mb-2" data-i18n="p.ne.v6.note"></div>
+                        <table class="table table-sm" id="ip6Status"><tbody></tbody></table>
                     </div>
                 </div>
             </div>

@@ -33,6 +33,7 @@ idf_component_register(
         board.c
         pins.c
         net_mdns.c
+        net6.c
         temp1w.c
         ota.c
         fwupdate.c

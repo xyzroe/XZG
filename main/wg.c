@@ -92,6 +92,8 @@ static bool b64_key(const char *in, uint8_t *out)
 static void wg_task(void *arg)
 {
     // Bring-up needs wall-clock time (handshake timestamps) and an IP on the netif that carries the endpoint.
+    // The WireGuard component (fugo101/wireguard_lwip 2.0.x) only has an IPv4 underlay and IPv4 tunnel addresses, so
+    // this stays IPv4: on an IPv6-only network the tunnel waits here (docs/IPV6.md).
     esp_netif_t *def;
     esp_netif_ip_info_t ip = {0};
     while (!timesync_valid() || !(def = esp_netif_get_default_netif()) ||

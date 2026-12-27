@@ -659,7 +659,20 @@
                 "nnf": "WiFi networks not found",
                 "mode": "Mode"
             },
-            "ipv6": "IPv6"
+            "ipv6": "IPv6",
+            "v6": {
+                "en": "Enable IPv6",
+                "lan": "Only local IPv6 clients (block global addresses from other networks)",
+                "note": "Auto = SLAAC from the router's advertisements, DNS from RDNSS/DHCPv6. Link-local (fe80::) always works on the same LAN. Saving restarts the device.",
+                "mode": "IPv6 mode",
+                "auto": "Automatic (SLAAC + DHCPv6)",
+                "static": "Static",
+                "ll": "Link-local only",
+                "addr": "Address/prefix",
+                "none": "No IPv6 address",
+                "gwl": "Router",
+                "bad": "Invalid IPv6 address"
+            }
         },
         "zi": {
             "cfg": {

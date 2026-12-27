@@ -1,6 +1,7 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
+#include "utils/ip6util.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include "cJSON.h"
@@ -12,7 +13,7 @@
 void settings_load_all(void);       // boot: every group from NVS, defaults where nothing is stored
 const char *settings_key(int i);    // NVS key of group i = 0.., NULL = end
 // Before a restored blob of group i is written: may defuse it. NULL = as it is, else a note for the user
-const char *settings_restore_check(int i, cJSON *blob, uint32_t reqIp);
+const char *settings_restore_check(int i, cJSON *blob, const ipu_addr_t *reqIp);
 
 // The NVS blobs. Settings go through the table; direct use is only for state that is no setting (hw-cand)
 void saveJsonToNvs(const char *key, const cJSON *json);

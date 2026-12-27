@@ -70,6 +70,34 @@ static const char *formatKey(const char *key, const char *suffix, char *buffer, 
     return buffer;
 }
 
+// IPv6 per interface: <p>V6Mode (number), <p>Ip6, <p>Gw6, <p>Dns6 (strings)
+static void net6_cfg_to_json(cJSON *obj, const char *p, const Net6IfCfg *c)
+{
+    char k[16];
+    snprintf(k, sizeof(k), "%sV6Mode", p);
+    cJSON_AddNumberToObject(obj, k, c->mode);
+    snprintf(k, sizeof(k), "%sIp6", p);
+    cJSON_AddStringToObject(obj, k, c->addr);
+    snprintf(k, sizeof(k), "%sGw6", p);
+    cJSON_AddStringToObject(obj, k, c->gw);
+    snprintf(k, sizeof(k), "%sDns6", p);
+    cJSON_AddStringToObject(obj, k, c->dns);
+}
+
+static void net6_cfg_from_json(const cJSON *obj, const char *p, Net6IfCfg *c)
+{
+    char k[16];
+    snprintf(k, sizeof(k), "%sV6Mode", p);
+    const cJSON *m = cJSON_GetObjectItem(obj, k);
+    c->mode = (cJSON_IsNumber(m) && m->valueint >= NET6_AUTO && m->valueint <= NET6_LLONLY) ? m->valueint : NET6_AUTO;
+    snprintf(k, sizeof(k), "%sIp6", p);
+    strlcpy(c->addr, getStringFromJson(obj, k, ""), sizeof(c->addr));
+    snprintf(k, sizeof(k), "%sGw6", p);
+    strlcpy(c->gw, getStringFromJson(obj, k, ""), sizeof(c->gw));
+    snprintf(k, sizeof(k), "%sDns6", p);
+    strlcpy(c->dns, getStringFromJson(obj, k, ""), sizeof(c->dns));
+}
+
 void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
 {
     cJSON_AddBoolToObject(obj, wifiEnblKey, config->wifiEnable);
@@ -102,6 +130,10 @@ void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
     cJSON_AddStringToObject(obj, webUserKey, config->webUser);
     cJSON_AddStringToObject(obj, webPassKey, config->webPass);
     cJSON_AddBoolToObject(obj, fwEnabledKey, config->fwEnabled);
+    cJSON_AddBoolToObject(obj, "ip6En", config->ip6En);
+    cJSON_AddBoolToObject(obj, "ip6Lan", config->ip6LanOnly);
+    net6_cfg_to_json(obj, "eth", &config->eth6);
+    net6_cfg_to_json(obj, "wifi", &config->wifi6);
     cJSON_AddStringToObject(obj, fwIpKey, ip4addr_ntoa(&config->fwIp));
     cJSON_AddStringToObject(obj, fwMaskKey, ip4addr_ntoa(&config->fwMask));
 }
@@ -207,6 +239,10 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
     config->fwEnabled = getBoolFromJson(obj, fwEnabledKey, false);
     getIpFromJson(obj, fwIpKey, &config->fwIp, NETWORK_ZERO);
     getIpFromJson(obj, fwMaskKey, &config->fwMask, NETWORK_MASK);
+    config->ip6En = getBoolFromJson(obj, "ip6En", true);
+    config->ip6LanOnly = getBoolFromJson(obj, "ip6Lan", true);
+    net6_cfg_from_json(obj, "eth", &config->eth6);
+    net6_cfg_from_json(obj, "wifi", &config->wifi6);
 }
 
 void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *obj)
