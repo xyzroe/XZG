@@ -67,6 +67,7 @@ More screenshots of every page of the web interface are in the [wiki](https://xz
 2. **Manual:** download the files for your variant from the **[latest release](https://github.com/xyzroe/XZG/releases/latest)**:
    - `xzg-<variant>-<tag>-full.bin` at `0x0` for a clean install (**erases settings and Zigbee data**), or
    - the single files at the offsets listed in `flash.json` (keeps settings).
+   - **Nightly** (last merge into `main`, not a stable release, never offered by the update check): the same files with `nightly` instead of the tag in the branch **[nightly](https://github.com/xyzroe/XZG/tree/nightly)**, permanent links `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`.
 3. **Already on legacy XZG?** No USB needed, see [migration](#-migration-from-legacy-xzg).
 
 After installation the gateway updates itself from GitHub releases (web UI, MQTT / Home Assistant update entity).
