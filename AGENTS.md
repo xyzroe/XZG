@@ -105,5 +105,11 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - Add a board: append to `websrc/boards/boards.json` (pins -1/absent = unused, `logo`/`css` = LittleFS path or URL). `uart1.baud` = speed/9600 (probed first), `uart1.rstPlr`/`bslPlr` = active level of the RST/BSL line (default 0; Sonoff Dongle-M has `bslPlr` 1: HIGH enters the Gecko bootloader). Autodetect (`zb_autodetect.c`) scans ZNP/EZSP bauds, recognises the Gecko bootloader menu and finds an inverted BSL by itself; the NCP answers an ASH RST only ~1.2 s after its restart (long probe window).
 
 ## Conventions
+- Web UI naming (#274): anything used by more than one protocol page, or protocol-neutral by nature (device cards, tiles,
+  controls, climate, dialogs, chips, snackbar, icons, escaping, DOM patching), lives in `websrc/js/ui.js` with neutral names:
+  `ui*` = generic helpers (`uiEsc`, `uiIcon`, `UI_ICONS`, `uiSetHtml`, `uiSnack`), `dev*` = device UI (`devSwitch`, `devSelect`,
+  `devSeg`, `devTile`, `devChip`, `devTab`, `devClimateCard`, `devClimatePanel`); CSS `dev-*` (cards, controls), `devd-*`
+  (device dialog), `.dev-ui` scope and `--ui-*` theme variables. `zb*`/`ir*` (and `zb-*`/`ir-*` classes, `#zb*`/`#ir*` ids)
+  only for Zigbee-only / IR-only code and API paths. A new protocol page maps its devices into the `dev*` data, never copies them.
 - C, ESP-IDF APIs only (no Arduino). Log with `ESP_LOGx`; `LOG_TAG()` macro gives `task | func`.
 - Commit with Conventional-style messages (`feat:`, `fix:`, `docs:`, `perf:`); push to `origin/master` when asked/needed.
