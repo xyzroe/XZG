@@ -42,7 +42,7 @@ and a Home Assistant device, with a web UI, safe updates and an easy way back fr
 | 🌐 | **Ethernet and Wi-Fi** | RJ45 (LAN8720, IP101, RTL8201, DP83848, KSZ80xx; W5500 over SPI on ESP32-S3) and Wi-Fi together, fallback access point with captive portal, static IP, NTP, mDNS. |
 | 🔒 | **WireGuard VPN** | Built-in WireGuard client. |
 | 🏠 | **MQTT and Home Assistant** | MQTT state and commands, Home Assistant discovery (incl. a firmware update entity) and HOMEd discovery. |
-| 📶 | **Bluetooth proxy** | ESPHome-compatible Bluetooth LE proxy for Home Assistant. **Experimental**, off by default. |
+| 📶 | **Bluetooth** | Reads sensors, buttons, scales and beacons (BTHome, Xiaomi, ATC / pvvx ...) and sends them over MQTT to Home Assistant and HOMEd, or works as an ESPHome-compatible Bluetooth LE proxy. **Experimental**, off by default. |
 | 🖥️ | **Web UI** | Dashboard and settings with live updates, light / dark theme, 14 languages, web login and IP access lists. |
 | ♻️ | **Safe updates** | Update from GitHub or upload a file. A permanent **loader** installs updates and returns to the last good release when a new build keeps crashing. |
 | 🧰 | **Maintenance** | Settings backup / restore, crash dumps, partition info, file manager, network logging (UDP, TCP, HTTP, MQTT, browser), 1-Wire DS18B20 temperature. |
@@ -127,6 +127,7 @@ A device with the old Arduino XZG cannot take the new firmware as a normal OTA (
 | Loader | [docs/LOADER.md](docs/LOADER.md) |
 | Update from GitHub, release manifest | [docs/OTA_UPDATE.md](docs/OTA_UPDATE.md) |
 | MQTT, Home Assistant, HOMEd | [docs/MQTT.md](docs/MQTT.md) |
+| Bluetooth: sensors, proxy, MQTT | [docs/BLE.md](docs/BLE.md) |
 | Infrared: wiring, presets, MQTT | [docs/IR.md](docs/IR.md) |
 | Migration from legacy XZG | [docs/MIGRATION_FROM_LEGACY_XZG.md](docs/MIGRATION_FROM_LEGACY_XZG.md) |
 | Releasing | [RELEASING.md](RELEASING.md) |
@@ -179,7 +180,7 @@ Built on:
 - [joltwallet / esp_littlefs](https://github.com/joltwallet/esp_littlefs)
 - [fugo101 / wireguard_lwip](https://components.espressif.com/components/fugo101/wireguard_lwip)
 - [xyzroe / xzg_zigbee_coordinator](https://github.com/xyzroe/xzg_zigbee_coordinator)
-- [xyzroe / xzg_btproxy_esphome](https://github.com/xyzroe/xzg_btproxy_esphome)
+- [xyzroe / xzg_ble_component](https://github.com/xyzroe/xzg_ble_component)
 
 The legacy firmware and its libraries are credited in the [`legacy` branch](https://github.com/xyzroe/XZG/tree/legacy#-credits).
 

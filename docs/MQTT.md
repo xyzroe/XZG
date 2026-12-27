@@ -21,7 +21,7 @@
 
 Commands are ignored in flash mode; radio commands are refused when the sequence is missing for the UART role or busy (same checks as the web UI). Switch payloads also accept `true`/`false`/`1`/`0`. A switch command republishes `state` at once.
 
-Infrared (`<topic>/ir/...`: send, learn, presets) has its own page: [IR.md](IR.md).
+Infrared (`<topic>/ir/...`: send, learn, presets) has its own page: [IR.md](IR.md). So have Bluetooth sensors (`<topic>/ble/...`): [BLE.md](BLE.md).
 
 ## State JSON
 

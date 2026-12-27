@@ -3,7 +3,6 @@
 ## Issues
 - [#266](https://github.com/xyzroe/XZG/issues/266) automations: user scripts / block rules
 - [#253](https://github.com/xyzroe/XZG/issues/253) ESP32-SOLO-1 support, needs testing
-- [#252](https://github.com/xyzroe/XZG/issues/252) on-device BLE to MQTT parser
 - [#249](https://github.com/xyzroe/XZG/issues/249) infrared / RF proxy
 - [#226](https://github.com/xyzroe/XZG/issues/226) vendor logos and web UI style
 - [#102](https://github.com/xyzroe/XZG/issues/102) IPv6
