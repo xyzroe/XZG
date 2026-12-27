@@ -7,11 +7,13 @@
 #include "lwip/netif.h"
 #include "netif/bridgeif.h"
 #include "utils/network.h"
+#if SOC_EMAC_SUPPORTED // the PHY components exist only for chips with internal EMAC (main/idf_component.yml)
 #include "esp_eth_phy_lan87xx.h"
 #include "esp_eth_phy_ip101.h"
 #include "esp_eth_phy_rtl8201.h"
 #include "esp_eth_phy_dp83848.h"
 #include "esp_eth_phy_ksz80xx.h"
+#endif
 // SPI Ethernet (W5500) only where the espressif/w5500 component is pulled in (ESP32-S3, see
 // main/idf_component.yml); keeps the SPI master driver out of the ESP32 (EMAC) image.
 #if __has_include("esp_eth_mac_w5500.h")

@@ -12,17 +12,32 @@ dependencies:
     version: v0.1.1
   xyzroe/xzg_zigbee_coordinator:
     git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
-    version: v0.7.2
+    version: v0.7.3
   xyzroe/xzg_ir_component:
     git: https://github.com/xyzroe/xzg_ir_component.git
     version: v0.3.0
   espressif/mqtt: "^1.1.0"
   espressif/cjson: "^1.7.19"
-  espressif/lan87xx: "^1.1.0"
-  espressif/ip101: "^1.0.0"
-  espressif/rtl8201: "^1.0.0"
-  espressif/dp83848: "^1.0.0"
-  espressif/ksz80xx: "^1.0.0"
+  espressif/lan87xx:
+    version: "^1.1.0"
+    rules: # PHY drivers exist only for chips with internal EMAC
+      - if: "target in [esp32]"
+  espressif/ip101:
+    version: "^1.0.0"
+    rules: # PHY drivers exist only for chips with internal EMAC
+      - if: "target in [esp32]"
+  espressif/rtl8201:
+    version: "^1.0.0"
+    rules: # PHY drivers exist only for chips with internal EMAC
+      - if: "target in [esp32]"
+  espressif/dp83848:
+    version: "^1.0.0"
+    rules: # PHY drivers exist only for chips with internal EMAC
+      - if: "target in [esp32]"
+  espressif/ksz80xx:
+    version: "^1.0.0"
+    rules: # PHY drivers exist only for chips with internal EMAC
+      - if: "target in [esp32]"
   espressif/w5500:
     version: "^1.0.0"
     rules: # SPI Ethernet only on chips without internal EMAC (ESP32-S3)
