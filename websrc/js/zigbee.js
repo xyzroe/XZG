@@ -386,7 +386,7 @@ function zbSelect(d, c, k, en) {
 }
 function zbTile(d, s) {
   const r = zbRead(d, s.k, (d.state || {})[s.k], s.o);
-  return '<div class="zc-t' + (r.a ? " bad" : "") + '" title="' + zbEsc(zbKey(s.k)) + '">' + zbI(ZB_KI[zbBase(s.k)] || "sensor", "dim") + "<span><b>" + zbEsc(r.t) + (r.u ? " <small>" + zbEsc(r.u) + "</small>" : "") + "</b><em>" + zbEsc(zbKey(s.k)) + "</em></span></div>";
+  return uiTile(ZB_KI[zbBase(s.k)] || "sensor", r.t, zbKey(s.k), r.a, r.u);
 }
 
 // ---- cards ----
@@ -400,9 +400,10 @@ function zbBat(d) {
   return '<span class="zc-bat' + (low ? " bad" : "") + '" title="' + zbEsc(n != null ? zbT("dev.pwrBattery", { n }) : zbT("dev.battery")) + '"><svg viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="3"/><path d="M24.5 5v4"/>' +
     (n != null || low ? '<rect class="f" x="3.5" y="3.5" height="7" rx="1" width="' + (16 * Math.max(6, Math.min(100, n ?? 8)) / 100).toFixed(1) + '"/>' : "") + "</svg>" + (n != null ? n + "%" : "") + "</span>";
 }
+const zbBars = (n, text, title) => '<span class="zc-sig s' + n + '" title="' + zbEsc(title) + '"><i></i><i></i><i></i><i></i> ' + zbEsc(text) + "</span>"; // n = 0-4 bars
 function zbSig(d) {
-  const q = d.lqi || 0, n = q >= 150 ? 4 : q >= 100 ? 3 : q >= 50 ? 2 : q > 0 ? 1 : 0;
-  return '<span class="zc-sig s' + n + '" title="LQI ' + q + ' / 255"><i></i><i></i><i></i><i></i> ' + (q || "—") + "</span>";
+  const q = d.lqi || 0;
+  return zbBars(q >= 150 ? 4 : q >= 100 ? 3 : q >= 50 ? 2 : q > 0 ? 1 : 0, q || "—", "LQI " + q + " / 255");
 }
 const zbName = (d) => d.name || d.model || d.ieee;
 const zbSub = (d) => (d.desc && d.desc.text) || [/^_T/.test(d.manuf || "") ? "Tuya" : d.manuf, d.model].filter(Boolean).join(" ") || zbUi("unknown");
@@ -581,13 +582,7 @@ function zbTake(d, full) {
   for (const k in d.pend || {}) if (d.pend[k].want !== undefined) d.state[k] = d.pend[k].want;
 }
 
-function zbMsg(text, bad) {
-  const dl = document.getElementById("zbDlg"), old = document.getElementById("zbSnack");
-  if (old) old.remove();
-  $('<div id="zbSnack" role="status" class="zc-snack' + (bad ? " bad" : "") + '"></div>').text(text).appendTo(dl && dl.open ? dl : "#main");
-  clearTimeout(ZB.snT);
-  ZB.snT = setTimeout(() => $("#zbSnack").remove(), bad ? 7000 : 4000);
-}
+const zbMsg = (text, bad) => uiSnack(text, bad, "zbDlg");
 
 // ---- commands: shown at once, confirmed by zb_state; without a report the state of the gateway is read back ----
 // the endpoint of a command: a key without "_<ep>" goes to the endpoint that has its cluster (the API needs an endpoint, and an

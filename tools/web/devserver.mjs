@@ -8,10 +8,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createZigbeeMock } from "./mocks/zigbee.mjs";
 import { createIrMock } from "./mocks/ir.mjs";
+import { createBleMock } from "./mocks/ble.mjs";
 
 // Zigbee coordinator without hardware: /api/zigbee/* + zb_* events from mocks/zigbee.mjs (mock name "zigbee")
 const zigbeeMock = createZigbeeMock();
 const irMock = createIrMock(); // /api/ir/* + ir_* events (every mock)
+const bleMock = createBleMock(); // the /ble page: /api/ble/*, ble_* events, settings (every mock)
 
 const [device, portArg = "3000"] = process.argv.slice(2);
 if (!device) { console.error("usage: node tools/web/devserver.mjs <device-ip> [port]"); process.exit(1); }
@@ -42,8 +44,9 @@ function mockSse(res, name) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
   res.write("retry: 2000\n: connected\n\n");
   irMock.attachSse(res);
+  bleMock.attachSse(res);
   if (name.startsWith("zigbee")) zigbeeMock.attachSse(res); // + zb_status/zb_device/zb_state/zb_event/zb_permit
-  const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ ...(fixtures()[name]?.root || {}), uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
+  const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ ...(fixtures()[name]?.root || {}), ...bleMock.root(), uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
   const t0 = Date.now(); res.on("close", () => clearInterval(t));
 }
 const devSnippet = `<script>fetch("/__devices").then(r=>r.json()).then(d=>{const c=/(?:^|; )dxdev=([^;]+)/.exec(document.cookie),s=document.createElement("select");s.style.cssText="position:fixed;left:6px;bottom:6px;z-index:99999;opacity:.75;font-size:11px";s.innerHTML=d.map(x=>'<option value="'+x.id+'">'+x.id+' '+x.name+'</option>').join("");s.value=c?decodeURIComponent(c[1]):"";s.onchange=()=>{location.href="/?dev="+s.value};document.body.appendChild(s)})</script>`;
@@ -87,32 +90,20 @@ http.createServer((req, res) => {
   }
   const sel = pick(req);
   if (sel.mock && irMock.handle(req, res, u)) return;
+  if (sel.mock && bleMock.handle(req, res, u)) return;
   if (sel.mock && zigbeeMock.handle(req, res, u)) return; // /api/zigbee/* is served by the mock, GET and POST
   if (sel.mock && req.method === "GET" && !local(req.url)) {
     const fx = fixtures()[sel.mock] || (fixtures()["full"] && sel.mock.startsWith("zigbee") ? fixtures()["full"] : undefined), q = u.searchParams; // zigbee: only /api/zigbee/* is its own, the rest = mock-full
     if (u.pathname === "/events") return mockSse(res, sel.mock);
     let body = u.pathname === "/api" && q.get("action") === "0" && q.get("page") === "14" ? irMock.cfg
-      : u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx.root
-      : u.pathname === "/api" && q.get("action") === "1" && ["radioInfo", "chip", "bt"].includes(q.get("param")) ? fx[q.get("param")] === undefined ? undefined : fx[q.get("param") === "radioInfo" ? "radioInfo" : q.get("param")] : undefined;
+      : u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx?.root && { ...fx.root, ...bleMock.root() }
+      : u.pathname === "/api" && q.get("action") === "1" && ["radioInfo", "chip"].includes(q.get("param")) ? fx[q.get("param")] === undefined ? undefined : fx[q.get("param") === "radioInfo" ? "radioInfo" : q.get("param")] : undefined;
     if (body === undefined && sel.mock.startsWith("zigbee") && u.pathname === "/api" && q.get("action") === "1" && q.get("param") === "hwState") body = { status: 0, attention: false, board: "", vendor: "", logo: "", css: "" }; // no device behind this mock
     if (body !== undefined) { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(body)); }
   }
   // optional mock responses: XZG_MOCK=<dir> serves <dir>/<path>.json for GET (e.g. /partinfo -> <dir>/partinfo.json)
   const mock = process.env.XZG_MOCK && req.method === "GET" && path.join(process.env.XZG_MOCK, req.url.split("?")[0] + ".json");
   if (mock && fs.existsSync(mock)) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(fs.readFileSync(mock)); }
-  // BLE proxy page: if the device firmware does not know it yet (non-200 / not JSON), answer with fake data
-  if (req.method === "GET" && /^\/api\?action=(0&page=12|1&param=bt)$/.test(req.url)) {
-    const fake = req.url.includes("param=bt")
-      ? { advRate: 42 + Math.floor(Math.random() * 10), advDropped: 3, clients: 1, connUsed: 1, connMax: 3, heapMin: 61440,
-          devices: [{ mac: "A4:C1:38:12:34:56", name: "LYWSD03MMC", rssi: -61, age: 1 }, { mac: "58:2D:34:AB:CD:EF", name: "", rssi: -78, age: 4 }, { mac: "E7:2E:00:11:22:33", name: "Mi Band", rssi: -90, age: 9 }] }
-      : { bleEnbl: true, bleKey: "", bleMode: 0, bleScanInt: 320, bleScanWin: 48, bleMaxConn: 3, bleMaxCli: 2, bleRssiMin: -95, bleDedupMs: 1000, bleRateMax: 50, bleAllow: "", bleDeny: "", bleBatchMs: 100 };
-    http.get({ host: device, port: 80, path: req.url, timeout: 3000 }, (r) => {
-      const ch = []; r.on("data", (c) => ch.push(c));
-      r.on("end", () => { const b = Buffer.concat(ch); let ok = r.statusCode === 200; try { JSON.parse(b); } catch { ok = false; }
-        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(ok ? b : JSON.stringify(fake)); });
-    }).on("error", () => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(fake)); });
-    return;
-  }
   try {
     const hit = req.method === "GET" ? local(req.url) : null;
     if (hit) { res.writeHead(200, { "Content-Type": types[hit[1]] || "application/octet-stream", "Cache-Control": "no-store" }); return res.end(hit[0]); }

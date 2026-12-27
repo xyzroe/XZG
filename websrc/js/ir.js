@@ -10,21 +10,9 @@ const irOnPage = () => IR.live && !!document.getElementById("irGrid");
 const irEl = (id) => document.getElementById(id);
 
 // Same commands as on MQTT (<topic>/ir/send, <topic>/ir/cmd/<name>). Rejects with the reason of the firmware.
-function irCmd(cmd, body) {
-  return new Promise((ok, fail) => {
-    $.ajax({ type: "POST", url: "/api/ir/" + cmd, data: typeof body === "string" ? body : JSON.stringify(body), contentType: "application/json", dataType: "json" })
-      .done((r) => (r && r.event === "error" ? fail(r.reason) : ok(r)))
-      .fail((x) => fail((x.responseJSON && x.responseJSON.reason) || x.responseText || x.statusText));
-  });
-}
+const irCmd = (cmd, body) => uiPost("/api/ir/" + cmd, body);
 const irFail = (r) => irMsg(irReason(r), true);
-function irMsg(text, bad) {
-  const dl = irEl("irDlg");
-  $("#irSnack").remove();
-  $("<div>", { id: "irSnack", role: "status", class: "zc-snack" + (bad ? " bad" : ""), text }).appendTo(dl && dl.open ? dl : "#main");
-  clearTimeout(IR.snT);
-  IR.snT = setTimeout(() => $("#irSnack").remove(), bad ? 7000 : 3000);
-}
+const irMsg = (text, bad) => uiSnack(text, bad, "irDlg");
 // The code as the device takes it, without the extra fields of a received code or a preset: {"protocol","address","command"},
 // {"protocol","data"} or {"timings","modulation"}, each with "times" if set. A known protocol wins over timings. Returns the reason if invalid.
 function irCode(v) {
@@ -276,7 +264,7 @@ function irInit() {
     return i18next.on("loaded", later);
   }
   Object.assign(IR, { live: true, ready: false, last: null, open: null, ed: null, cat: "", devs: new Map() });
-  $("#irTabs").on("click", "[data-irtab]", (e) => irTab(e.currentTarget.dataset.irtab));
+  $("#irTabs").on("click", "[data-tab]", (e) => uiTab("#irTabs", e.currentTarget.dataset.tab));
   $("#irChips").on("click", "[data-cat]", (e) => ((IR.cat = e.currentTarget.dataset.cat), irRender()));
   $("#irAdd, #irEmptyAdd").on("click", () => irNewDev());
   $("#irGrid").on("click", (e) => {
@@ -301,10 +289,6 @@ function irStop() {
   irClose(true);
   IR.live = false;
 }
-function irTab(name) {
-  $("#irTabs .nav-link").removeClass("active").filter('[data-irtab="' + name + '"]').addClass("active");
-  $(".ir-pane").each((i, p) => void (p.hidden = p.dataset.pane !== name)); // void: false would end the loop
-}
 
 // ---- status and events ----
 function irSse(es) {
@@ -326,7 +310,7 @@ function irOnStatus(s) {
   IR.st = s = { protocols: old.protocols, dataProtocols: old.dataProtocols, ...s }; // only the GET answer has the lists
   $("#irNoPin").prop("hidden", !!(s.tx || s.rx));
   irText($("#irState"), "s." + s.state).attr("class", "badge text-bg-" + ({ learning: "primary", sending: "primary", error: "danger" }[s.state] || "secondary"));
-  const tile = (i, t, k, bad) => '<div class="zc-t' + (bad ? " bad" : "") + '">' + zbI(i, "dim") + "<span><b>" + zbEsc(t) + "</b><em>" + irT(k) + "</em></span></div>";
+  const tile = (i, t, k, bad) => uiTile(i, t, irT(k), bad);
   zbSetHtml(irEl("irTiles"), tile("remote", irT(s.tx ? "yes" : "no"), "st.tx", !s.tx) + tile("sensor", irT(!s.rx ? "no" : s.listen ? "listen" : "rxoff"), "st.rx", !s.rx) + tile("osc", [s.sent, s.received, s.errors].join(" / "), "st.cnt") +
     tile("guide", s.storage ? fbSize(s.bytes) + " / " + fbSize(s.maxBytes) : irReason("noStorage"), "st.pr", !s.storage || s.maxBytes - s.bytes < 8192) + (s.err ? tile("info", irReason(s.err), "st.err", true) : ""));
   $("#irLearnBtn").prop("disabled", !s.rx);

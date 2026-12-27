@@ -10,7 +10,7 @@
         "ab": "Über",
         "lo": "Ausloggen",
         "ua": "UARTs",
-        "bl": "BT-Proxy",
+        "bl": "Bluetooth",
         "in": "Integrationen",
         "sy": "Einstellungen"
     },
@@ -812,21 +812,20 @@
                 "svid": "Zum Erkennen speichern"
             }
         },
-        "bl": {
+        "ble": {
             "desc": "Einstellungen",
-            "enb": "BT-Advertisement-Proxy aktivieren",
             "mode": {
                 "n": "Scan-Modus",
                 "p": "Passiv",
                 "a": "Aktiv"
             },
             "si": {
-                "n": "Scan-Intervall",
-                "tt": "Intervall, Einheit 0,625 ms"
+                "n": "Scan-Intervall, ms",
+                "tt": "Abstand zwischen zwei Scans, ms"
             },
             "sw": {
-                "n": "Scan-Fenster",
-                "tt": "Fenster, Einheit 0,625 ms"
+                "n": "Scan-Fenster, ms",
+                "tt": "Dauer eines Scans, ms. Höchstens so lang wie das Intervall"
             },
             "mc": {
                 "n": "Max. Verbindungen",
@@ -837,8 +836,8 @@
                 "tt": "API-Clients 1..4"
             },
             "rssi": {
-                "n": "Min. RSSI",
-                "tt": "Schwächere verwerfen, dBm"
+                "n": "Min. RSSI, dBm",
+                "tt": "Geräte mit schwächerem Signal ignorieren, dBm"
             },
             "dd": {
                 "n": "Dedup, ms",
@@ -867,16 +866,189 @@
             },
             "st": {
                 "t": "Status",
-                "advRate": "Advert-Rate",
+                "advRate": "Pakete pro Sekunde",
                 "advDropped": "Verworfene Adverts",
                 "clients": "API-Clients",
                 "connUsed": "Genutzte Verbindungen",
-                "heapMin": "Min. freier Heap, Byte"
+                "heapMin": "Min. freier Speicher"
             },
             "dev": {
                 "mac": "MAC",
                 "name": "Name",
-                "age": "Alter"
+                "age": "Alter",
+                "none": "Keine Geräte"
+            },
+            "online": "Geräte online",
+            "role": {
+                "n": "Modus",
+                "0": "Aus",
+                "1": "Proxy",
+                "2": "Sensoren lesen"
+            },
+            "roleH": {
+                "0": "Bluetooth ist aus, sein Speicher ist frei.",
+                "1": "Home Assistant erhält alles, was das Gateway hört (ESPHome-Bluetooth-Proxy), und wertet es selbst aus.",
+                "2": "Das Gateway wertet Sensoren, Taster, Waagen und Beacons selbst aus und sendet die Werte über MQTT, auch an Home Assistant und HOMEd."
+            },
+            "avail": {
+                "n": "Offline nach, min",
+                "tt": "Ein Gerät, das so lange nichts sendet, gilt als offline, 1-1440 min"
+            },
+            "pub": {
+                "n": "Werte höchstens senden alle, s",
+                "tt": "Kürzeste Zeit zwischen zwei MQTT-Nachrichten eines Geräts, 0-3600 s. Taster, Türen und Bewegung werden immer sofort gesendet"
+            },
+            "tab": {
+                "devices": "Geräte",
+                "nearby": "In der Nähe"
+            },
+            "s": {
+                "scan": "Empfängt",
+                "search": "Sucht",
+                "stop": "Läuft nicht"
+            },
+            "sum": "Geräte: {{n}} · online: {{o}} · Pakete pro Sekunde: {{r}}",
+            "restart": "Der Modus ist gespeichert. Die Sensoren werden nach dem Neustart des Gateways gelesen.",
+            "empty": "Noch keine Geräte. Sensoren in der Nähe suchen und hinzufügen.",
+            "find": "In der Nähe suchen",
+            "nearH": "Sucht, solange dieser Tab offen ist. Viele Sensoren senden selten: Taste der Fernbedienung drücken oder Tür öffnen, damit sie senden.",
+            "searching": "Suche läuft…",
+            "noSearch": "Die Suche läuft nicht",
+            "byMac": "Über Adresse hinzufügen",
+            "add": "Hinzufügen",
+            "addT": "Neues Gerät",
+            "addH": "Für ein Gerät, das gerade nicht in der Liste steht",
+            "fmt": "Format",
+            "model": "Modell",
+            "fmts": {
+                "generic": "Nur Anwesenheit",
+                "std": "Standardsensor"
+            },
+            "nameH": "Leer = Name des Geräts",
+            "bkey": "Schlüssel",
+            "keyH": "32 oder 24 Hex-Ziffern (Bindkey)",
+            "keySet": "Schlüssel gespeichert. Leer = behalten",
+            "keyDel": "Schlüssel löschen",
+            "keyDelQ": "Schlüssel löschen? Ein verschlüsseltes Gerät liefert dann keine Werte mehr.",
+            "enc": {
+                "need": "Verschlüsselt. Schlüssel des Geräts eingeben.",
+                "bad": "Der Schlüssel passt nicht.",
+                "yes": "Verschlüsselt, Schlüssel nötig"
+            },
+            "body": {
+                "h": "Für den Körperfettanteil einer Person. Ohne diese Angaben gibt es nur das Gewicht.",
+                "height": "Größe, cm",
+                "born": "Geburtsjahr",
+                "sex": "Geschlecht",
+                "m": "Männlich",
+                "f": "Weiblich"
+            },
+            "del": "Löschen",
+            "delQ": "Gerät „{{n}}“ löschen? Es verschwindet auch aus Home Assistant und HOMEd.",
+            "saved": "Gespeichert",
+            "deleted": "Gelöscht",
+            "w": {
+                "unlocked": "Entriegelt",
+                "locked": "Verriegelt",
+                "here": "Anwesend",
+                "away": "Abwesend"
+            },
+            "err": {
+                "noMem": "Zu wenig freier Speicher für Bluetooth. Geräte lassen sich trotzdem bearbeiten.",
+                "scan": "Der Bluetooth-Scan ließ sich nicht starten",
+                "noStorage": "Der Gerätespeicher ist nicht verfügbar",
+                "notFound": "Dieses Gerät gibt es nicht mehr",
+                "unknownCmd": "Unbekannter Befehl",
+                "exists": "Dieses Gerät ist schon hinzugefügt",
+                "full": "Kein Platz für weitere Geräte",
+                "notRunning": "Funktioniert nach dem Neustart des Gateways",
+                "tooLong": "Zu viele Daten",
+                "badJson": "Das Gateway hat die Anfrage nicht verstanden",
+                "badMac": "Die Adresse muss so aussehen: A4:C1:38:01:02:03",
+                "badName": "Der Name ist leer oder zu lang",
+                "badKey": "Der Schlüssel braucht 32 oder 24 Hex-Ziffern",
+                "badBody": "Alle drei ausfüllen: Größe 100-220 cm, Geburtsjahr, Geschlecht. Oder alle leer lassen."
+            },
+            "e": {
+                "press": "Gedrückt",
+                "double_press": "Doppelt gedrückt",
+                "triple_press": "Dreifach gedrückt",
+                "long_press": "Lang gedrückt",
+                "long_double_press": "Lang doppelt gedrückt",
+                "long_triple_press": "Lang dreifach gedrückt",
+                "hold_press": "Gehalten",
+                "hold_release": "Losgelassen",
+                "rotate_left": "Nach links gedreht",
+                "rotate_right": "Nach rechts gedreht",
+                "off": "Aus",
+                "on": "Ein",
+                "toggle": "Umschalten",
+                "step_up": "Schritt hoch",
+                "step_down": "Schritt runter",
+                "other": "Andere"
+            },
+            "v": {
+                "conductivity": "Leitfähigkeit",
+                "weight": "Gewicht",
+                "impedance": "Impedanz",
+                "body_fat": "Körperfett",
+                "dew_point": "Taupunkt",
+                "count": "Anzahl",
+                "tvoc": "TVOC",
+                "rotation": "Drehung",
+                "distance": "Entfernung",
+                "duration": "Dauer",
+                "speed": "Geschwindigkeit",
+                "acceleration": "Beschleunigung",
+                "gyroscope": "Gyroskop",
+                "uv_index": "UV-Index",
+                "volume": "Volumen",
+                "volume_storage": "Speichervolumen",
+                "volume_flow_rate": "Durchfluss",
+                "water": "Wasser",
+                "direction": "Richtung",
+                "precipitation": "Niederschlag",
+                "rotational_speed": "Drehzahl",
+                "light_level": "Lichtstufe",
+                "frequency": "Frequenz",
+                "progress": "Fortschritt",
+                "consumable": "Verbrauchsmaterial",
+                "channel": "Kanal",
+                "settings_revision": "Einstellungsversion",
+                "device_type_id": "Gerätetyp",
+                "tx_power": "Sendeleistung",
+                "uptime": "Laufzeit",
+                "adv_count": "Gesendete Pakete",
+                "generic": "Zustand",
+                "power_on": "Strom",
+                "opening": "Öffnung",
+                "battery_charging": "Lädt",
+                "cold": "Kälte",
+                "connectivity": "Verbunden",
+                "door": "Tür",
+                "garage_door": "Garagentor",
+                "gas_detected": "Gas",
+                "heat": "Hitze",
+                "light": "Licht",
+                "unlocked": "Schloss",
+                "moving": "In Bewegung",
+                "occupancy": "Belegung",
+                "plug": "Eingesteckt",
+                "presence": "Anwesenheit",
+                "problem": "Problem",
+                "running": "In Betrieb",
+                "safety": "Gefahr",
+                "sound": "Geräusch",
+                "window": "Fenster",
+                "button": "Taste",
+                "dimmer": "Dimmer",
+                "command": "Befehl",
+                "text": "Text",
+                "raw": "Rohdaten",
+                "url": "URL",
+                "uuid": "UUID",
+                "timestamp": "Zeit",
+                "firmware": "Firmware"
             }
         }
     },
@@ -994,5 +1166,9 @@
                 "msg": "Es wurde eine neuere Firmware-Version für das RCP-Modul gefunden"
             }
         }
+    },
+    "sb": {
+        "ble": "Bluetooth",
+        "on": "Geräte online: {{n}}"
     }
 }

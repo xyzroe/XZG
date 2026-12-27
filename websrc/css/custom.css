@@ -772,8 +772,8 @@ body.dash-full #credits { display: none; }
 /* ===== Zigbee page (js/zigbee.js): device cards and the detail dialog ===== */
 .zb { --zc-bg: #fff; --zc-fg: #1d1f24; --zc-dim: #6b7280; --zc-line: #dcdfe5; --zc-soft: #eef0f3; --zc-ac: #047cc3; --zc-bad: #c62828; --zc-ok: #16a34a; --zc-tile: #f4f5f7; }
 .dark-theme .zb { --zc-bg: #292929; --zc-fg: #e6e7ea; --zc-dim: #a0a5ae; --zc-line: #3d3d3d; --zc-soft: #3a3a3a; --zc-ac: #ff9200; --zc-bad: #ff8a80; --zc-ok: #4ade80; --zc-tile: #d9dbdf; }
-#zbTabs, #irTabs { display: flex !important; flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-#zbTabs .nav-item, #irTabs .nav-item { width: auto !important; display: block; flex: none; }
+.zb .nav-tabs:not([hidden]) { display: flex !important; flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.zb .nav-tabs .nav-item:not([hidden]) { width: auto !important; display: block; flex: none; }
 .zc-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .zc-tools[hidden] { display: none; }
 .zc-chips { display: flex; gap: 6px; flex: 1 1 420px; flex-wrap: wrap; }
@@ -877,7 +877,7 @@ body.dash-full #credits { display: none; }
 .zd-sub { gap: 6px; padding: 10px 20px; border: 0; flex-wrap: wrap; }
 .zd-tab { flex: none; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--zc-dim); }
 .zd-tab.on { color: var(--zc-ac); border-color: var(--zc-ac); }
-#zbDetailBody { flex: 1; overflow: auto; padding: 16px 20px 24px; overscroll-behavior: contain; }
+#zbDetailBody, #irDlgBody, #bleDlgBody { flex: 1; overflow: auto; padding: 16px 20px 24px; overscroll-behavior: contain; }
 .zd .table { --bs-table-bg: transparent; --bs-table-color: var(--zc-fg); color: var(--zc-fg) !important; --bs-table-border-color: var(--zc-line); }
 .zd .text-body-secondary { color: var(--zc-dim) !important; }
 .zd pre { color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -900,8 +900,7 @@ body.dash-full #credits { display: none; }
 .zc-ota svg{display:block;width:100%;height:100%}.zc-ota circle{transform:rotate(-90deg);transform-origin:50% 50%;fill:none;stroke:var(--bs-border-color);stroke-width:4}.zc-ota circle+circle{stroke:var(--bs-primary)}
 
 /* infrared page (ir.js): rendered remotes, air conditioner, editor; the rest are the zc-/zd- classes of the Zigbee page */
-.zb .ir-pane .table { --bs-table-bg: transparent; }
-#irDlgBody { flex: 1; overflow: auto; padding: 16px 20px 24px; overscroll-behavior: contain; }
+.zb .ui-pane .table { --bs-table-bg: transparent; }
 #irDlgFoot { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--zc-line); }
 #irDlgFoot[hidden] { display: none; }
 .ir-code { max-height: 9em; padding: 10px 12px; border: 1px solid var(--zc-line); border-radius: 10px; color: inherit; white-space: pre-wrap; word-break: break-all; overflow-y: auto; }
@@ -961,8 +960,8 @@ body.dash-full #credits { display: none; }
 .ir-f .form-control, .ir-f .form-select { flex: 1; min-width: 0; }
 .ir-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
 #irKey { position: sticky; top: 0; }
-#irDlg .zd-h .zc-pic { width: 60px; height: 60px; }
-#irDlg .zd-h .zc-pic .zc-i { width: 32px; height: 32px; }
+#irDlg .zd-h .zc-pic, #bleDlg .zd-h .zc-pic { width: 60px; height: 60px; }
+#irDlg .zd-h .zc-pic .zc-i, #bleDlg .zd-h .zc-pic .zc-i { width: 32px; height: 32px; }
 .ir-form { display: flex; flex-wrap: wrap; gap: 10px; }
 .ir-form > div { flex: 1 1 100%; min-width: 0; }
 .ir-form > .ir-half { flex: 1 1 calc(50% - 5px); }

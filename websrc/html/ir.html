@@ -12,12 +12,12 @@
                 </div>
                 <div class="card-body">
                     <ul class="nav nav-tabs mb-3 flex-row" id="irTabs">
-                        <li class="nav-item"><button class="nav-link active" data-irtab="devices" data-i18n="p.ir.tab.devices"></button></li>
-                        <li class="nav-item"><button class="nav-link" data-irtab="codes" data-i18n="p.ir.tab.codes"></button></li>
-                        <li class="nav-item"><button class="nav-link" data-irtab="receiver" data-i18n="p.ir.tab.receiver"></button></li>
-                        <li class="nav-item"><button class="nav-link" data-irtab="settings" data-i18n="p.ir.set"></button></li>
+                        <li class="nav-item"><button class="nav-link active" data-tab="devices" data-i18n="p.ir.tab.devices"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-tab="codes" data-i18n="p.ir.tab.codes"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-tab="receiver" data-i18n="p.ir.tab.receiver"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-tab="settings" data-i18n="p.ir.set"></button></li>
                     </ul>
-                    <div class="ir-pane" data-pane="devices">
+                    <div class="ui-pane" data-pane="devices">
                         <div class="zc-chips mb-3" id="irChips" hidden></div>
                         <div class="zc-grid" id="irGrid"></div>
                         <div class="zc-empty" id="irEmpty" hidden>
@@ -26,7 +26,7 @@
                             <button type="button" class="btn btn-outline-primary" id="irEmptyAdd" data-i18n="p.ir.add"></button>
                         </div>
                     </div>
-                    <div class="ir-pane" data-pane="codes" hidden>
+                    <div class="ui-pane" data-pane="codes" hidden>
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             <button type="button" class="btn btn-sm btn-outline-primary" id="irNew" data-i18n="p.ir.pr.new"></button>
                             <a class="btn btn-sm btn-outline-secondary" href="/api/ir/export" download="xzg-ir-presets.json" data-i18n="p.ir.pr.exp"></a>
@@ -39,7 +39,7 @@
                             </table>
                         </div>
                     </div>
-                    <div class="ir-pane" data-pane="receiver" hidden>
+                    <div class="ui-pane" data-pane="receiver" hidden>
                         <div class="zc-ts zd-ts" id="irTiles"></div>
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                             <button type="button" class="btn btn-sm btn-outline-primary ir-learn" id="irLearnBtn" disabled data-i18n="p.ir.ed.cap"></button>
@@ -55,7 +55,7 @@
                             <button type="button" class="btn btn-sm btn-outline-primary ir-last" id="irAsDev" disabled data-i18n="p.ir.asd"></button>
                         </div>
                     </div>
-                    <div class="ir-pane" data-pane="settings" hidden>
+                    <div class="ui-pane" data-pane="settings" hidden>
                         <form class="saveParams" method="POST" action="saveParams">
                             <table class="table cfgTable">
                                 <tbody>

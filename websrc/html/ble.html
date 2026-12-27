@@ -1,0 +1,117 @@
+<div id="main">
+    <div class="row">
+        <div class="col-12 mb-3" id="bleHint" hidden><div class="alert alert-warning mb-0"></div></div>
+        <div class="col-12 mb-4">
+            <div class="card zb">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <span class="fw-bold me-2"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#bluetooth" /></svg><span data-i18n="l.bl"></span></span>
+                    <span class="badge text-bg-secondary" id="bleState">-</span>
+                    <small class="zc-dim" id="bleSummary"></small>
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs mb-3 flex-row" id="bleTabs" hidden>
+                        <li class="nav-item" data-role="2"><button class="nav-link" data-tab="devices" data-i18n="p.ble.tab.devices"></button></li>
+                        <li class="nav-item" data-role="2"><button class="nav-link" data-tab="nearby" data-i18n="p.ble.tab.nearby"></button></li>
+                        <li class="nav-item" data-role="1"><button class="nav-link" data-tab="status" data-i18n="p.ble.st.t"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-tab="settings" data-i18n="p.ble.desc"></button></li>
+                    </ul>
+                    <div class="ui-pane" data-pane="devices" hidden>
+                        <div class="zc-grid" id="bleGrid"></div>
+                        <div class="zc-empty" id="bleEmpty" hidden>
+                            <svg class="zc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9"/></svg>
+                            <p data-i18n="p.ble.empty"></p>
+                            <button type="button" class="btn btn-outline-primary" id="bleFind" data-i18n="p.ble.find"></button>
+                        </div>
+                    </div>
+                    <div class="ui-pane" data-pane="nearby" hidden>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <span class="zc-note flex-grow-1" data-i18n="p.ble.nearH"></span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="bleByMac" data-i18n="p.ble.byMac"></button>
+                        </div>
+                        <div class="zc-grid" id="bleNear"></div>
+                    </div>
+                    <div class="ui-pane" data-pane="status" hidden>
+                        <div class="zc-ts zd-ts" id="bleTiles"></div>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead><tr><th data-i18n="p.ble.dev.mac"></th><th data-i18n="p.ble.dev.name"></th><th>RSSI</th><th data-i18n="p.ble.dev.age"></th></tr></thead>
+                                <tbody id="bleSeen"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ui-pane" data-pane="settings" hidden>
+                        <form class="saveParams" method="POST" action="saveParams" id="bleCfg">
+                            <table class="table cfgTable">
+                                <tbody>
+                                <tr>
+                                    <td><label for="bleRole" data-i18n="p.ble.role.n"></label></td>
+                                    <td><select class="form-select" id="bleRole" name="bleRole" aria-describedby="bleRoleH"><option value="0" data-i18n="p.ble.role.0"></option><option value="1" data-i18n="p.ble.role.1"></option><option value="2" data-i18n="p.ble.role.2"></option></select></td>
+                                </tr>
+                                <tr><td colspan="2"><span class="zc-note text-wrap" id="bleRoleH"></span></td></tr>
+                                <tr data-role="2">
+                                    <td><label for="bleAvail" data-i18n="p.ble.avail.n"></label></td>
+                                    <td><input class="form-control" id="bleAvail" name="bleAvail" type="number" min="1" max="1440" required data-i18n="p.ble.avail.tt[title]"></td>
+                                </tr>
+                                <tr data-role="2">
+                                    <td><label for="blePubInt" data-i18n="p.ble.pub.n"></label></td>
+                                    <td><input class="form-control" id="blePubInt" name="blePubInt" type="number" min="0" max="3600" required data-i18n="p.ble.pub.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleKey" data-i18n="p.ble.key.n"></label></td>
+                                    <td><div class="input-group"><input type="password" id="bleKey" name="bleKey" class="form-control" maxlength="64" autocomplete="off" data-i18n="p.ble.key.ph[placeholder];p.ble.key.tt[title]"><button class="btn btn-outline-secondary" type="button" onclick="tglPassView(this)"><svg viewBox="0 0 16 16" class="inline_icon"><use xlink:href="/img/icons.svg#eye-fill"></use></svg></button></div></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleMode" data-i18n="p.ble.mode.n"></label></td>
+                                    <td><select class="form-select" id="bleMode" name="bleMode"><option value="0" data-i18n="p.ble.mode.p"></option><option value="1" data-i18n="p.ble.mode.a"></option></select></td>
+                                </tr>
+                                <tr data-role="1 2">
+                                    <td><label for="bleScanInt" data-i18n="p.ble.si.n"></label></td>
+                                    <td><input class="form-control" id="bleScanInt" name="bleScanInt" type="number" min="3" max="10240" required data-i18n="p.ble.si.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1 2">
+                                    <td><label for="bleScanWin" data-i18n="p.ble.sw.n"></label></td>
+                                    <td><input class="form-control" id="bleScanWin" name="bleScanWin" type="number" min="3" max="10240" required data-i18n="p.ble.sw.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1 2">
+                                    <td><label for="bleRssiMin" data-i18n="p.ble.rssi.n"></label></td>
+                                    <td><input class="form-control" id="bleRssiMin" name="bleRssiMin" type="number" min="-127" max="0" required data-i18n="p.ble.rssi.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleMaxConn" data-i18n="p.ble.mc.n"></label></td>
+                                    <td><input class="form-control" id="bleMaxConn" name="bleMaxConn" type="number" min="1" max="4" required data-i18n="p.ble.mc.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleMaxCli" data-i18n="p.ble.mcl.n"></label></td>
+                                    <td><input class="form-control" id="bleMaxCli" name="bleMaxCli" type="number" min="1" max="4" required data-i18n="p.ble.mcl.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleDedupMs" data-i18n="p.ble.dd.n"></label></td>
+                                    <td><input class="form-control" id="bleDedupMs" name="bleDedupMs" type="number" min="0" max="60000" required data-i18n="p.ble.dd.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleRateMax" data-i18n="p.ble.rate.n"></label></td>
+                                    <td><input class="form-control" id="bleRateMax" name="bleRateMax" type="number" min="1" max="1000" required data-i18n="p.ble.rate.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleBatchMs" data-i18n="p.ble.bm.n"></label></td>
+                                    <td><input class="form-control" id="bleBatchMs" name="bleBatchMs" type="number" min="0" max="5000" required data-i18n="p.ble.bm.tt[title]"></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleAllow" data-i18n="p.ble.allow.n"></label></td>
+                                    <td><textarea class="form-control" id="bleAllow" name="bleAllow" rows="2" maxlength="200" placeholder="AA:BB:CC:DD:EE:FF,..." data-i18n="p.ble.allow.tt[title]"></textarea></td>
+                                </tr>
+                                <tr data-role="1">
+                                    <td><label for="bleDeny" data-i18n="p.ble.deny.n"></label></td>
+                                    <td><textarea class="form-control" id="bleDeny" name="bleDeny" rows="2" maxlength="200" placeholder="AA:BB:CC:DD:EE:FF,..." data-i18n="p.ble.deny.tt[title]"></textarea></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <button type="submit" class="btn btn-outline-primary w-100" name="save" data-i18n="c.save"></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <dialog id="bleDlg" class="zb zd"><div id="bleDlgHead" tabindex="-1" autofocus></div><div id="bleDlgBody"></div></dialog>
+</div>

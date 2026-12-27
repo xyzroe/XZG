@@ -45,7 +45,7 @@ const pages = {
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
   API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
-  API_PAGE_BT: { num: 12, str: "/bt", file: "bt.html.gz" },
+  API_PAGE_BLE: { num: 12, str: "/ble", file: "ble.html.gz" }, // Bluetooth, parser data via /api/ble/* (ble.js)
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
   API_PAGE_ZIGBEE: { num: 13, str: "/zigbee", file: "zigbee.html.gz" }, // local coordinator, data via /api/zigbee/* (zigbee.js)
   API_PAGE_IR: { num: 14, str: "/ir", file: "ir.html.gz" }, // infrared, data via /api/ir/* (ir.js)
@@ -108,7 +108,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -378,6 +378,7 @@ function loadPage(url) {
   if (typeof dashStop === "function") dashStop();
   if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   if (typeof irStop === "function") irStop();
+  if (typeof bleStop === "function") bleStop();
   delete updateValues.zbRole;
   holdPreloader = url === api.pages.API_PAGE_MT.str;
 
@@ -392,7 +393,7 @@ function loadPage(url) {
   document.body.classList.toggle("dash-full", url === api.pages.API_PAGE_ROOT.str); // dashboard: edge-to-edge
 
   const pageInit = {
-    [api.pages.API_PAGE_BT.str]: btPoll,
+    [api.pages.API_PAGE_BLE.str]: () => bleInit(),
     [api.pages.API_PAGE_IR.str]: () => irInit(),
     [api.pages.API_PAGE_ZIGBEE.str]: () => {
       if (typeof zigbeeInit === "function") zigbeeInit(); // loads its own data from /api/zigbee/*
@@ -434,7 +435,7 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_UARTS.str]: "l.ua",
   [api.pages.API_PAGE_MQTT.str]: "l.mq",
   [api.pages.API_PAGE_VPN.str]: "l.vp",
-  [api.pages.API_PAGE_BT.str]: "l.bl",
+  [api.pages.API_PAGE_BLE.str]: "l.bl",
   [api.pages.API_PAGE_IR.str]: "l.ir",
   [api.pages.API_PAGE_SECURITY.str]: "l.se",
   [api.pages.API_PAGE_TOOLS.str]: "p.to.sc",
@@ -511,7 +512,7 @@ function apiGetPage(page, doneCall, loader = true) {
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
-          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BT.num];
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
@@ -586,6 +587,7 @@ function apiGetPage(page, doneCall, loader = true) {
               }
             });
             dataReplace(values);
+            if (page.num === api.pages.API_PAGE_BLE.num) blePage(values); // the mode decides what the page shows
             if (page.num !== api.pages.API_PAGE_ROOT.num) dataReplace(updateValues, true); // live stat cards (UARTs, MQTT)
             setTimeout(dirtyInit, 0); // unsaved-changes baseline after the fill
           })
@@ -649,8 +651,8 @@ function setTitleAndActivateTooltip(element, newTitle) {
 function showCardDrawIcon(property, values) {
   const card = { ethConn: "ttEt", apState: "ttAp", wifiMode: "ttWi" }[property];
   if (card) showDivById(card);
-  // feature stat cards (MQTT, VPN, BT proxy): visible only while the feature is on
-  const feat = { mqBroker: ["ttMq", (v) => !!v && v !== "-"], wgEn: ["ttVp", (v) => !!v], bleOn: ["ttBt", (v) => !!v] }[property];
+  // feature stat cards (MQTT, VPN): visible only while the feature is on
+  const feat = { mqBroker: ["ttMq", (v) => !!v && v !== "-"], wgEn: ["ttVp", (v) => !!v] }[property];
   if (feat) {
     const el = document.getElementById(feat[0]);
     if (el && el.hidden === feat[1](values[property])) {
@@ -676,8 +678,8 @@ const SB_ITEMS = [
     tip: (v) => [sbT("sb.mqtt"), v.mqConnect ? sbT("c.conn") : sbT("sb.wait"), v.mqBroker, v.mqConnect && "\u2191" + v.mqPublished + " \u2193" + v.mqReceived] },
   { id: "vpn", icon: "vpn", href: "/vpn", on: (v) => v.wgEn, st: (v) => (v.wgInit && v.wgConnect ? "ok" : "warn"),
     tip: (v) => [sbT("sb.vpn"), v.wgInit && v.wgConnect ? sbT("c.conn") : sbT("sb.wait"), v.wgRemoteAddr, v.wgDeviceAddr] },
-  { id: "ble", icon: "bluetooth", href: "/bt", on: (v) => v.bleOn, st: (v) => (v.bleCln > 0 ? "ok" : "idle"),
-    tip: (v) => [sbT("sb.ble"), sbT("sb.cl", { n: v.bleCln || 0 })] },
+  { id: "ble", icon: "bluetooth", href: "/ble", on: (v) => v.bleOn, st: (v) => ((v.bleRole === 2 ? v.bleDev : v.bleCln) > 0 ? "ok" : "idle"), // role 1 proxy, 2 parser
+    tip: (v) => [sbT("sb.ble"), v.bleRole === 2 ? sbT("sb.on", { n: v.bleDev || 0 }) : sbT("sb.cl", { n: v.bleCln || 0 })] },
   { id: "zb", icon: "zigbee", href: "/zigbee", on: (v) => v.zbOn == 1, st: (v) => ({ up: "ok", starting: "busy", down: "warn" })[v.zbState] || "err",
     tip: (v) => [sbT("l.zb") + " \u00b7 " + sbT("p.zb.st.s." + (v.zbState || "error")), [{ zstack: "Z-Stack", ezsp: "EZSP" }[v.zbAdapter] || v.zbAdapter, v.zbLine === "tcp" ? v.zbHost : (v.zbLine || "").toUpperCase()].filter(Boolean).join(" \u00b7 "),
       v.zbCh && sbT("p.zb.st.ch", { c: v.zbCh, p: v.zbPan || "-" }), v.zbDev !== undefined && sbT("p.zb.st.devs") + ": " + v.zbDev, v.zbJoin > 0 && sbT("p.zb.pj.left", { n: v.zbJoin })] },
@@ -1132,6 +1134,7 @@ function connectEvents() {
 
   if (typeof zigbeeSse === "function") zigbeeSse(sourceEvents); // zb_* events of the /zigbee page
   if (typeof irSse === "function") irSse(sourceEvents); // ir_* events of the /ir page
+  if (typeof bleSse === "function") bleSse(sourceEvents); // ble_* events of the /ble page
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {
@@ -3007,27 +3010,30 @@ function applyHwState() {
 
 $(document).ready(applyHwState);
 
-// BLE proxy live status: /api?action=1&param=ble, polled every 2 s while the page is open
-function btPoll() {
-  if (!document.getElementById("bleAdvRate")) return; // left the page
-  if (document.getElementById("ttBt").hidden) return setTimeout(btPoll, 2000); // BT proxy off: nothing to poll
-  fetch(apiParamUrl + "bt")
-    .then((r) => r.json())
-    .then((d) => {
-      $("#bleAdvRate").text(d.advRate + " /s");
-      $("#bleAdvDropped").text(d.advDropped);
-      $("#bleClients").text(d.clients);
-      $("#bleConnUsed").text(d.connUsed + " / " + d.connMax);
-      $("#bleHeapMin").text(d.heapMin);
-      const tb = $("#bleDevices").empty();
-      (d.devices || []).forEach((v) => {
-        const tr = $("<tr>");
-        tr.append($("<td>").text(v.mac), $("<td>").text(v.name || ""), $("<td>").text(v.rssi), $("<td>").text(v.age + " s"));
-        tb.append(tr);
-      });
-    })
-    .catch(() => {})
-    .finally(() => setTimeout(btPoll, 2000));
+// ---------- shared by the pages of zigbee.js, ir.js and ble.js ----------
+let snackT;
+// short message at the bottom, inside the dialog dlg while that is open
+function uiSnack(text, bad, dlg) {
+  const dl = document.getElementById(dlg);
+  $("#uiSnack").remove();
+  $("<div>", { id: "uiSnack", role: "status", class: "zc-snack" + (bad ? " bad" : ""), text }).appendTo(dl && dl.open ? dl : "#main");
+  clearTimeout(snackT);
+  snackT = setTimeout(() => $("#uiSnack").remove(), bad ? 7000 : 4000);
+}
+// value with an icon, a unit and a label (all but the icon are text)
+const uiTile = (icon, text, label, bad, unit) => '<div class="zc-t' + (bad ? " bad" : "") + '" title="' + zbEsc(label) + '">' + zbI(icon, "dim") + "<span><b>" + zbEsc(text) + (unit ? " <small>" + zbEsc(unit) + "</small>" : "") + "</b><em>" + zbEsc(label) + "</em></span></div>";
+// tabs of a card: buttons [data-tab] in bar, panes .ui-pane[data-pane]
+function uiTab(bar, name) {
+  $(bar).find(".nav-link").removeClass("active").filter('[data-tab="' + name + '"]').addClass("active");
+  $(".ui-pane").each((i, p) => void (p.hidden = p.dataset.pane !== name)); // void: false would end the loop
+}
+// POST with a JSON body (/api/ir/, /api/ble/). Rejects with the reason of the firmware
+function uiPost(url, body) {
+  return new Promise((ok, fail) => {
+    $.ajax({ type: "POST", url, data: typeof body === "string" ? body : JSON.stringify(body), contentType: "application/json", dataType: "json" })
+      .done((r) => (r && r.event === "error" ? fail(r.reason) : ok(r)))
+      .fail((x) => fail((x.responseJSON && x.responseJSON.reason) || x.responseText || x.statusText));
+  });
 }
 
 // Login (access.c): a 401 from any request sends the browser to the login form
