@@ -1,15 +1,20 @@
 # Firmware builds: 9 app variants (esp32 and esp32s3 x 4/8/16 MB, esp32s3 8/16 MB with octal PSRAM, esp32 4 MB single-core), 2 loaders (esp32, esp32s3),
 # the migration bridge (esp32) -> assets + manifest.json (schema 2, docs/PARTITIONS.md).
-#  - workflow_dispatch publish=nightly -> prerelease "nightly" (tag "nightly" moved to the commit, assets replaced)
+#  - push to main (every merged PR; docs-only changes skipped) -> nightly: orphan branch `nightly` = ONE force-pushed commit with the
+#    release files of tag "nightly" (tools/release/nightly_branch.sh). NO GitHub release and NO tag: a release above the stable one would
+#    hide the stable one from old devices 20240421-20240914 (they take the first release of the list) and block legacy_offer.
+#    Permanent links: https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>
 #  - push of tag YYYYMMDD -> release YYYYMMDD (second release that day: YYYYMMDD.1, .2, ...); version "YYYYMMDD (hash)"
-#  - workflow_dispatch    -> build only (artifacts), nothing published; publish=nightly to refresh the nightly by hand
+#  - workflow_dispatch    -> build only (artifacts), nothing published; publish=nightly on main refreshes the nightly branch by hand
 name: release
 on:
-  # NO push-to-main trigger on purpose: a full run (9 apps + 2 loaders + bridge + host tests) takes ~100 min. Pull requests get
-  # the quick test_build.yml check; run the rest LOCALLY (tools/build_variant.sh, tools/test, tools/bridge/test/run.sh).
-  # Publish: push a YYYYMMDD tag, or dispatch with publish=nightly.
+  # push to main = nightly (full run, ~100 min; public repo: Actions minutes are free). A newer merge cancels the running nightly
+  # (concurrency below). paths-ignore: changes that do not touch the firmware; path filters are not evaluated for tag pushes.
   push:
     tags: ["2[0-9][0-9][0-9][0-9][0-9][0-9][0-9]", "2[0-9][0-9][0-9][0-9][0-9][0-9][0-9].[0-9]*"]
+    branches: [main]
+    paths-ignore: ["docs/**", "screens/**", "new-dash/**", "**/*.md", ".github/release-notes/**", ".github/announcements/**",
+                   ".github/ISSUE_TEMPLATE/**", ".github/dependabot.yml"]
   workflow_dispatch:
     inputs:
       publish:
@@ -36,7 +41,7 @@ jobs:
     steps:
       - id: p
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ] || [ "${{ inputs.scope }}" = "full" ] || [ "${{ inputs.publish }}" = "nightly" ]; then
+          if [ "${{ github.ref_type }}" = "tag" ] || [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.scope }}" = "full" ] || [ "${{ inputs.publish }}" = "nightly" ]; then
             echo "full=true" >> "$GITHUB_OUTPUT"
             echo 'variants=["esp32-4mb","esp32-8mb","esp32-16mb","esp32s3-4mb","esp32s3-8mb","esp32s3-16mb","esp32s3-8mb-octal","esp32s3-16mb-octal","esp32-4mb-solo"]' >> "$GITHUB_OUTPUT"
           else
@@ -222,7 +227,7 @@ jobs:
           path: out/
           retention-days: 14
 
-  release:  # always assembles dist/ (checked on every run); publishes only from tags or main
+  release:  # always assembles dist/ (checked on every run); publishes only from tags (release) or main (branch nightly)
     needs: [plan, build, loader, bridge, host-tests]
     if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && needs.build.result == 'success' && needs.bridge.result == 'success' && needs.loader.result == 'success' && needs.host-tests.result == 'success' }}
     runs-on: ubuntu-latest
@@ -300,24 +305,20 @@ jobs:
           [ "$(sha256sum < alias.bin | cut -c1-64)" = "$(sha256sum < "dist/xzg-bridge-esp32-$TAG.bin" | cut -c1-64)" ] \
             || { echo "::error::XZG_$TAG.ota.bin differs from the bridge"; exit 1; }
           if curl -sfIL -o /dev/null "$U/download/$TAG/XZG_$TAG.fs.bin"; then echo "::error::XZG_$TAG.fs.bin must not exist"; exit 1; fi
-          # 20240914 and older: first release of the list, second asset. Another release on top (nightly) hides the update from them
+          # 20240914 and older: first release of the list, second asset. Another release on top (e.g. a prerelease) hides the update from them
           python3 tools/release/legacy_sim.py --api-list "https://api.github.com/repos/$R/releases" --device-version 20240914 | tee offer.txt || true
           grep -q "/download/$TAG/01_XZG_$TAG.ota.bin" offer.txt || echo "::warning::$TAG is not offered to old devices up to 20240914: $(cat offer.txt)"
           echo "release $TAG ok: Latest, manifest, legacy alias = bridge, no legacy FS image" >> "$GITHUB_STEP_SUMMARY"
-      - name: Publish nightly
-        # nightly: prerelease, no legacy alias (make_release.py refuses it), never touches releases:latest/xzg.json
+      - name: Publish nightly (branch `nightly`, no release, no tag)
+        # same files as a release with tag "nightly" (no legacy copies: make_release.py refuses them); never touches releases,
+        # releases:latest/xzg.json or tags. A GITHUB_TOKEN push starts no workflow.
         if: github.ref_type == 'branch' && github.ref_name == 'main' && (github.event_name == 'push' || inputs.publish == 'nightly')
+        env:
+          AUTHOR_NAME: ${{ vars.RELEASE_AUTHOR_NAME || 'xyzroe' }}
+          AUTHOR_EMAIL: ${{ vars.RELEASE_AUTHOR_EMAIL || 'i@xyzroe.cc' }}
         run: |
-          git tag -f nightly "$GITHUB_SHA" && git push -f origin refs/tags/nightly
-          echo "::warning::while nightly is the newest release, old devices up to 20240914 do not see the stable one: delete it after use"
-          V=$(python3 -c 'import json;print(json.load(open("dist/manifest.json"))["version"])')
-          N="Automatic build of every merge into main. Not a stable release. Current: $V"
-          if gh release view nightly >/dev/null 2>&1; then gh release edit nightly --prerelease --title "nightly $V" --notes "$N"
-          else gh release create nightly --prerelease --title "nightly $V" --notes "$N"; fi
-          gh release upload nightly dist/* --clobber
-          for a in $(gh release view nightly --json assets -q '.assets[].name'); do
-            [ -e "dist/$a" ] || gh release delete-asset nightly "$a" -y
-          done
+          tools/release/nightly_branch.sh dist "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          echo "nightly: https://github.com/$GITHUB_REPOSITORY/tree/nightly" >> "$GITHUB_STEP_SUMMARY"
 
   webinstall:  # tags only, public repo, not for prereleases: web installer snapshot for xzg.xyzroe.cc/install/ (installer.yml)
     needs: release

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """make_release.py on synthetic builds (no firmware build needed): 9 variants, 2 loaders, bridge, certs.
 Checks assets, sha256, manifest schema 2 and its size limit, full.bin layout (persist/nvs stay 0xFF), flash.json, rejections."""
-import hashlib, json, os, re, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 mk = [sys.executable, os.path.join(root, "tools/release/make_release.py")]
@@ -103,6 +103,9 @@ with tempfile.TemporaryDirectory() as tmp:
         offs = [x["offset"] for x in fl["variants"][n]]
         assert offs == sorted(offs) and len(offs) == 6, n
         assert all(os.path.isfile(os.path.join(out, x["file"])) for x in fl["variants"][n]), n
+    keep = os.environ.get("RELEASE_TEST_KEEP")  # tools/test/nightly_branch_test.py publishes these files
+    if keep:
+        shutil.copytree(out, os.path.join(keep, "nightly"))
     # rejected: bad tag, old repo flag, a missing variant, unknown variant name
     for extra in (["--tag", "v20261215-abcdef0"], ["--tag", "2026121"], ["--repo", "o/r"]):
         assert subprocess.run(base + ["--allow-dirty"] + extra + args, capture_output=True).returncode != 0, extra
@@ -132,6 +135,8 @@ with tempfile.TemporaryDirectory() as tmp:
     r = subprocess.run(b2 + ["--tag", "20261223", "--allow-dirty"] + args, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-600:]
     m2 = json.load(open(os.path.join(out2, "manifest.json")))
+    if keep:
+        shutil.copytree(out2, os.path.join(keep, "20261223"))
     al = os.path.join(out2, "XZG_20261223.ota.bin")
     assert m2["bridge"]["esp32"]["legacy"] == "XZG_20261223.ota.bin"
     assert hashlib.sha256(open(al, "rb").read()).hexdigest() == m2["bridge"]["esp32"]["sha256"]

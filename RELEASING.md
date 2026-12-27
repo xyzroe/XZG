@@ -11,11 +11,12 @@ monthly budget: build and test locally (`tools/build_variant.sh`, `tools/test/*`
 | Web installer: orphan branch `installer` = snapshot of ALL stable releases (multi-part manifests from flash.json, `index.json` incl. legacy), rebuilt as one commit per release, fails above `vars.INSTALLER_LIMIT_MB` (800) packed | `tools/release/webinstall.py`, `release.yml` job `webinstall` |
 | Legacy go-live: `releases:latest/xzg.json` (no `fs_sha`) and `20240914/manifest.json` -> tag / restore. Old versions up to 20240914 need no switch, they see a stable release at once ([OTA_UPDATE.md](docs/OTA_UPDATE.md), "Legacy channel") | `legacy_offer.yml`, `tools/release/legacy_offer.py`, `legacy_sim.py` |
 | Announcement (Telegram, Discord), default = Latest, never nightly | `notify_release.yml`, `tools/release/notify_tag.sh` |
+| Nightly: every push to `main` -> orphan branch `nightly` (one force-pushed commit, release files of tag `nightly`), no release, no tag | `release.yml` step *Publish nightly*, `tools/release/nightly_branch.sh` |
 
 Rules: tags are `YYYYMMDD[.n]` and newer than `20261115` for the legacy `compareVersions` (`20261115.1` is NOT newer than
-`20261115`: prefer a new date over `.n`). `nightly` is a prerelease, never Latest, never gets the alias or the legacy switch.
-No release may contain `XZG_*.fs.bin` (legacy devices write it to LittleFS at boot). Commits made by workflows on `releases` and
-`installer` are authored `vars.RELEASE_AUTHOR_NAME/EMAIL`, default `xyzroe <i@xyzroe.cc>`.
+`20261115`: prefer a new date over `.n`). `nightly` is never a GitHub release or tag (branch `nightly` only, section below), never gets the alias or the legacy switch.
+No release may contain `XZG_*.fs.bin` (legacy devices write it to LittleFS at boot). Commits made by workflows on `releases`,
+`installer` and `nightly` are authored `vars.RELEASE_AUTHOR_NAME/EMAIL`, default `xyzroe <i@xyzroe.cc>`.
 
 ## First release runbook
 0. Before merging #206: refresh it from this repo's `master` (contains the release PRs) and drop the obsolete
@@ -78,3 +79,26 @@ existing asset, `manifest.json` or `flash.json` changes, so updater, bridge and 
 Before step 2 decide about single-core boards (ESP32-SOLO-1): 20240914 and older are the versions that run on them. The bridge of 20261225 refuses
 such a chip and starts the old firmware again. With automatic installation on (off by default) the old firmware installs the bridge again
 at the next boot, about every 5 minutes, and the gateway is offline most of the time. A release with `esp32-4mb-solo` does not refuse.
+
+## Nightly builds (branch `nightly`)
+
+Every merge into `main` (push; changes to docs, screenshots and Markdown only are skipped) runs the full `release` build and
+`tools/release/nightly_branch.sh` replaces the orphan branch `nightly` with ONE commit: the files of `make_release.py --tag nightly`
+and a `README.md` with the links. A newer merge cancels the running build. Manual refresh: dispatch `release` on `main` with `publish=nightly`.
+
+- Permanent links, no login: `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`, list: <https://github.com/xyzroe/XZG/tree/nightly>.
+- Files and names as in a release with `nightly` in place of the date: `xzg-<variant>-nightly.bin`, `-fs.bin`, `-full.bin`, `-boot.bin`,
+  `-ptable.bin` (9 variants), `xzg-loader-<chip>-nightly.bin`, `xzg-certs-nightly.bin`, `xzg-bridge-esp32-nightly.bin`, `manifest.json`, `flash.json`.
+  `manifest.json` and `flash.json` name the files without a path, they lie next to them. Not made for nightly: `XZG_<tag>.ota.bin`,
+  `00_XZG_<tag>.ota.bin`, `01_XZG_<tag>.ota.bin` (copies of the bridge that only the legacy updater picks up; `make_release.py` refuses them
+  for nightly because the legacy `compareVersions` cannot order "nightly"). An old Arduino XZG takes `xzg-bridge-esp32-nightly.bin` by upload.
+- Why no release: old firmware 20240421 - 20240914 takes the first release of the GitHub list whatever it is, 20240504 - 20240603.1 would even
+  report "nightly" as newer, and `legacy_offer` refuses while another release is on top. Branches are read by no firmware except `releases`
+  and `zb_fws` (sources of all tags). `nightly_branch.sh` refuses when a tag `nightly` exists on the remote.
+- Limits: GitHub refuses files of 100 MiB and more (the largest, a 16 MB `-full.bin`, is 16 MiB; the script checks). About 110 MB per
+  commit; replaced commits become unreachable. `git clone --single-branch -b main` skips the branch.
+- A device on a nightly: the update check compares commit times with the stable release (`/releases/latest`), so it reports "up to date"
+  until a stable release from a newer commit exists, then offers it (and installs it with automatic installation). Its own release
+  (`releases/download/nightly/`) does not exist: the loader/certs refresh is skipped silently, and a web filesystem left stale (app uploaded
+  without its `-fs.bin`) cannot be fetched (error "FS: HTTP 404"): upload `xzg-<variant>-nightly-fs.bin` too, or flash with `flash.json`.
+- Local check: `python3 tools/test/nightly_branch_test.py` (synthetic builds, local bare repository).
