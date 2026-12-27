@@ -10,13 +10,7 @@ const irOnPage = () => IR.live && !!document.getElementById("irGrid");
 const irEl = (id) => document.getElementById(id);
 
 // Same commands as on MQTT (<topic>/ir/send, <topic>/ir/cmd/<name>). Rejects with the reason of the firmware.
-function irCmd(cmd, body) {
-  return new Promise((ok, fail) => {
-    $.ajax({ type: "POST", url: "/api/ir/" + cmd, data: typeof body === "string" ? body : JSON.stringify(body), contentType: "application/json", dataType: "json" })
-      .done((r) => (r && r.event === "error" ? fail(r.reason) : ok(r)))
-      .fail((x) => fail((x.responseJSON && x.responseJSON.reason) || x.responseText || x.statusText));
-  });
-}
+const irCmd = (cmd, body) => uiPost("/api/ir/" + cmd, body);
 const irFail = (r) => irMsg(irReason(r), true);
 const irMsg = (text, bad) => uiSnack("irSnack", "irDlg", text, bad, 3000);
 // The code as the device takes it, without the extra fields of a received code or a preset: {"protocol","address","command"},
@@ -258,7 +252,7 @@ function irInit() {
     return i18next.on("loaded", later);
   }
   Object.assign(IR, { live: true, ready: false, last: null, open: null, ed: null, cat: "", devs: new Map() });
-  $("#irTabs").on("click", "[data-irtab]", (e) => irTab(e.currentTarget.dataset.irtab));
+  $("#irTabs").on("click", "[data-tab]", (e) => uiTab("#irTabs", e.currentTarget.dataset.tab));
   $("#irChips").on("click", "[data-cat]", (e) => ((IR.cat = e.currentTarget.dataset.cat), irRender()));
   $("#irAdd, #irEmptyAdd").on("click", () => irNewDev());
   $("#irGrid").on("click", (e) => {
@@ -282,10 +276,6 @@ function irStop() {
   irLearnStop();
   irClose(true);
   IR.live = false;
-}
-function irTab(name) {
-  $("#irTabs .nav-link").removeClass("active").filter('[data-irtab="' + name + '"]').addClass("active");
-  $(".ir-pane").each((i, p) => void (p.hidden = p.dataset.pane !== name)); // void: false would end the loop
 }
 
 // ---- status and events ----

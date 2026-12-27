@@ -148,13 +148,6 @@ async function zbLoadClusterNames() {
 const zbCl = (c) => (ZB_CL[c] ? ZB_CL[c] + " " : "") + "(" + zbHex(c) + ")";
 const zbVal = (v) => (typeof v === "number" ? String(Math.round(v * 100) / 100) : v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
-function zbAgo(ts) {
-  if (!ts) return zbT("dev.never");
-  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
-  if (s < 5) return zbT("dev.now");
-  const [u, n] = s < 60 ? ["s", 1] : s < 3600 ? ["min", 60] : s < 86400 ? ["h", 3600] : ["d", 86400], t = Math.floor(s / n) + " " + zbT("ui.u." + u);
-  return zbT("dev.ago", { t });
-}
 
 function zbCoordRow() {
   const s = ZB.status || {};
@@ -176,8 +169,7 @@ const zbSuf = (k) => (/_(\d+)$/.exec(k) || [])[1] || "";
 const zbOn = (v) => v === "on" || v === true || v === 1;
 const zbHas = (o, k) => o[k] !== undefined && o[k] !== null;
 const zbUi = (k, o) => zbT("ui." + k, o);
-const zbHuman = (k) => (k = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase()).charAt(0).toUpperCase() + k.slice(1);
-const zbKey = (k) => zbT("k." + zbBase(k), { defaultValue: zbHuman(zbBase(k)) }) + (zbSuf(k) ? " " + zbSuf(k) : "");
+const zbKey = (k) => zbT("k." + zbBase(k), { defaultValue: uiHuman(zbBase(k)) }) + (zbSuf(k) ? " " + zbSuf(k) : "");
 
 function zbOpt(d, k) {
   const o = d.descOptions || {}, v = o[k] ?? o[zbBase(k)];
@@ -248,17 +240,13 @@ function zbRead(d, k, v, o = {}) {
     return { t: zbUi("v." + w[y ? 0 : 1]), u: "", a: y && !!w[2] };
   }
   if (typeof v === "number") {
-    const u = o.unit || ZB_UNITS[b] || "", dg = { "%": 0, lx: 0, ppm: 0, ppb: 0, "°C": 1, W: 1 }[u] ?? (u === "V" && v >= 50 ? 0 : 2);
-    let t = v.toFixed(dg).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
-    try { t = v.toLocaleString(i18next.language, { maximumFractionDigits: dg }); } catch { /* keep t */ }
-    return { t, u };
+    const u = o.unit || ZB_UNITS[b] || "";
+    return { t: uiNum(v, u), u };
   }
   if (typeof v === "object") return { t: JSON.stringify(v), u: "" };
-  return { t: /^\w+$/.test(v) ? zbUi("v." + v, { defaultValue: zbHuman(v) }) : String(v), u: "" };
+  return { t: /^\w+$/.test(v) ? zbUi("v." + v, { defaultValue: uiHuman(v) }) : String(v), u: "" };
 }
 
-const ZB_KI = { battery: "bat", batteryLow: "bat", temperature: "climate", floorTemperature: "climate", humidity: "leak", moisture: "leak", waterLeak: "leak", illuminance: "sun", occupancy: "motion", motion: "motion", contact: "door", windowOpen: "door",
-  smoke: "smoke", gas: "smoke", power: "power", energy: "power", current: "power", voltage: "power", action: "remote", co2: "air", voc: "air", pm25: "air", pm10: "air", pressure: "air" };
 
 // ---- pictures: zigbee2mqtt.io, loaded by the browser (never through the gateway); js/zbimg.js maps library models to their names ----
 const ZB_PIC = "https://www.zigbee2mqtt.io/images/devices/";
@@ -366,7 +354,7 @@ function zbClim(d, c) {
 }
 function zbTile(d, s) {
   const r = zbRead(d, s.k, (d.state || {})[s.k], s.o);
-  return devTile({ i: ZB_KI[zbBase(s.k)] || "sensor", t: r.t, u: r.u, label: uiEsc(zbKey(s.k)), title: zbKey(s.k), bad: r.a });
+  return devTile({ i: DEV_KI[zbBase(s.k)] || "sensor", t: r.t, u: r.u, label: uiEsc(zbKey(s.k)), title: zbKey(s.k), bad: r.a });
 }
 
 // ---- cards ----
@@ -377,12 +365,11 @@ function zbBat(d) {
   const bat = d.power === "battery" || d.batteryBackup === true || ((!d.power || d.power === "unknown") && (zbHas(st, "battery") || zbHas(st, "batteryLow")));
   if (!bat && !low) return "";
   const n = typeof b === "number" ? Math.round(b) : null;
-  return '<span class="dev-bat' + (low ? " bad" : "") + '" title="' + uiEsc(n != null ? zbT("dev.pwrBattery", { n }) : zbT("dev.battery")) + '"><svg viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="3"/><path d="M24.5 5v4"/>' +
-    (n != null || low ? '<rect class="f" x="3.5" y="3.5" height="7" rx="1" width="' + (16 * Math.max(6, Math.min(100, n ?? 8)) / 100).toFixed(1) + '"/>' : "") + "</svg>" + (n != null ? n + "%" : "") + "</span>";
+  return devBat(n, low, n != null ? zbT("dev.pwrBattery", { n }) : zbT("dev.battery"));
 }
 function zbSig(d) {
-  const q = d.lqi || 0, n = q >= 150 ? 4 : q >= 100 ? 3 : q >= 50 ? 2 : q > 0 ? 1 : 0;
-  return '<span class="dev-sig s' + n + '" title="LQI ' + q + ' / 255"><i></i><i></i><i></i><i></i> ' + (q || "—") + "</span>";
+  const q = d.lqi || 0;
+  return devBars(q >= 150 ? 4 : q >= 100 ? 3 : q >= 50 ? 2 : q > 0 ? 1 : 0, q || "—", "LQI " + q + " / 255");
 }
 const zbName = (d) => d.name || d.model || d.ieee;
 const zbSub = (d) => (d.desc && d.desc.text) || [/^_T/.test(d.manuf || "") ? "Tuya" : d.manuf, d.model].filter(Boolean).join(" ") || zbUi("unknown");
@@ -425,7 +412,7 @@ function zbCardHtml(d) {
   }
   return '<div class="dev' + (off ? " off" : "") + (isOn ? " on" : "") + '" data-ieee="' + uiEsc(d.ieee) + '"><div class="dev-h">' + zbPicHtml(d, m.kind) + '<div class="dev-n"><button type="button" class="dev-name zb-open">' + uiEsc(zbName(d)) +
     '</button><div class="dev-sub">' + uiEsc(zbSub(d)) + "</div></div>" + zbRingHtml(d.ieee) + (off ? '<span class="badge rounded-pill text-bg-danger">' + zbT("av.offline") + "</span>" : "") + (q && !iv && d.state ? zbSwitch(d, q, q.on, zbName(d)) : "") + '</div><div class="dev-body">' + b +
-    '</div><div class="dev-f"><span class="dev-seen" data-ts="' + (d.lastSeen || 0) + '">' + zbAgo(d.lastSeen) + "</span>" + zbBat(d) + zbSig(d) + "</div></div>";
+    '</div><div class="dev-f"><span class="dev-seen" data-ts="' + (d.lastSeen || 0) + '">' + uiAgo(d.lastSeen) + "</span>" + zbBat(d) + zbSig(d) + "</div></div>";
 }
 
 // new HTML into the existing nodes: keeps focus, running animations, pictures and the slider under the finger
@@ -650,7 +637,7 @@ function zbDlgHead() {
   const adv = ZB_ADV.includes(ZB.tab), b = (t, on, x) => devTab(t, zbT("d.tab." + t, { defaultValue: "" }), on, x);
   const u = (t, on) => devTab(t, zbUi("tab." + t), on);
   zbSetHtml(document.getElementById("zbDlgHead"), '<div class="devd-h">' + zbPicHtml(d, c ? "net" : (d.m || zbModel(d)).kind) + '<div class="dev-n"><h5>' + uiEsc(zbName(d)) + '</h5><div class="dev-sub">' + uiEsc(zbSub(d)) + "</div>" +
-    (c ? "" : '<div class="dev-f"><span class="dev-seen" data-ts="' + (d.lastSeen || 0) + '">' + zbAgo(d.lastSeen) + "</span>" + (d.online === false ? '<span class="badge rounded-pill text-bg-danger">' + zbT("av.offline") + "</span>" : "") + zbBat(d) + zbSig(d) + "</div>") +
+    (c ? "" : '<div class="dev-f"><span class="dev-seen" data-ts="' + (d.lastSeen || 0) + '">' + uiAgo(d.lastSeen) + "</span>" + (d.online === false ? '<span class="badge rounded-pill text-bg-danger">' + zbT("av.offline") + "</span>" : "") + zbBat(d) + zbSig(d) + "</div>") +
     '</div><button type="button" class="dev-b devd-x" aria-label="' + zbUi("close") + '">' + uiIcon("x") + '</button></div><div class="devd-tabs" role="tablist">' + (c ? u("coord", ZB.tab === "coord") + u("raw", ZB.tab === "raw") :
       u("state", ZB.tab === "state") + ((d.m || {}).cfg || []).slice(0, 1).map(() => u("config", ZB.tab === "config")).join("") + u("device", ZB.tab === "device") + u("adv", adv)) + "</div>" +
     (adv ? '<div class="devd-tabs devd-sub" role="tablist">' + ZB_ADV.map((t) => b(t, t === ZB.tab, "dev-chip")).join("") + "</div>" : ""));
@@ -685,7 +672,7 @@ function zbConfigHtml(d) {
 }
 function zbDeviceHtml(d) {
   return '<label class="form-label small mb-1" for="zbRename">' + zbT("dev.name") + '</label><div class="d-flex gap-2 mb-3"><input class="form-control" id="zbRename" maxlength="47" value="' + uiEsc(d.name) + '"><button type="button" class="btn btn-outline-primary zb-act" data-act="rename">' + zbT("dev.rename") + "</button></div>" +
-    zbKv([[zbT("d.lib"), uiEsc(zbT("dev.lib." + (d.lib || "none"))) + (d.desc ? "<br>" + uiEsc(d.desc.text) + " <code>" + uiEsc(d.desc.hash) + "</code>" : "")], [zbUi("maker"), uiEsc(d.manuf || "—")], [zbT("dev.model"), uiEsc(d.model || "—")],
+    uiKv([[zbT("d.lib"), uiEsc(zbT("dev.lib." + (d.lib || "none"))) + (d.desc ? "<br>" + uiEsc(d.desc.text) + " <code>" + uiEsc(d.desc.hash) + "</code>" : "")], [zbUi("maker"), uiEsc(d.manuf || "—")], [zbT("dev.model"), uiEsc(d.model || "—")],
       ["IEEE", "<code>" + uiEsc(d.ieee) + "</code>"], ["NWK", "<code>" + uiEsc(d.nwk) + "</code>"], [zbT("dev.type"), uiEsc(zbT("dev." + (d.type === "router" ? "router" : "end")))], [zbT("d.power"), uiEsc(zbT("dev." + d.power, { defaultValue: d.power || "—" }))],
       ["FW", uiEsc(d.fw || "—")], [zbT("d.interview"), uiEsc(zbT("dev.iv." + d.interview, { defaultValue: d.interview }))], ...(d.warnings || []).map((w) => ["⚠", uiEsc(w)])]) +
     '<div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm btn-outline-secondary zb-act" data-act="reinterview">' + zbT("dev.reinterview") + '</button><button type="button" class="btn btn-sm btn-outline-danger zb-act" data-act="remove">' + zbT("dev.remove") +
@@ -741,7 +728,7 @@ function zbOtaTune(o) {
 function zbOtaHtml(o) {
   const dv = o.dev || {}, f = o.file || {}, st = o.state || "idle", run = ZB_OTA_RUN.includes(st), up = o.up;
   const bar = (p) => '<div class="progress zb-prog mb-2"><div class="progress-bar" role="progressbar" style="width:' + (p || 0) + '%" aria-valuenow="' + (p || 0) + '" aria-valuemin="0" aria-valuemax="100">' + (p || 0) + "%</div></div>";
-  let h = "<h6>" + zbOtaT("h") + "</h6>" + zbKv([[zbOtaT("cur"), dv.known ? "<code>" + uiEsc(zbOtaVer(dv.ver)) + "</code>" : '<span class="text-body-secondary">' + zbOtaT(st === "querying" ? "state.querying" : "unknown") + "</span>"],
+  let h = "<h6>" + zbOtaT("h") + "</h6>" + uiKv([[zbOtaT("cur"), dv.known ? "<code>" + uiEsc(zbOtaVer(dv.ver)) + "</code>" : '<span class="text-body-secondary">' + zbOtaT(st === "querying" ? "state.querying" : "unknown") + "</span>"],
     ...(dv.known ? [[zbOtaT("manuf"), "<code>" + zbOtaHex(dv.manuf) + "</code>"], [zbOtaT("type"), "<code>" + zbOtaHex(dv.type) + "</code>"]] : [])]);
   if (up != null) h += "<div class='small mb-1'>" + zbOtaT("uploading") + "</div>" + bar(up);
   else if (run) h += "<div class='small mb-1'>" + zbOtaT("state." + st) + "</div>" + bar(o.pct) + (o.state === "transfer" && o.bytes_per_s != null ? "<div class='small mb-1'>" + zbOtaT("speed", { bps: o.bytes_per_s, eta: o.eta_s > 0 ? (o.eta_s >= 60 ? Math.floor(o.eta_s / 60) + " min " : "") + (o.eta_s % 60) + " s" : "—" }) + "</div>" : "") + zbOtaTune(o) + '<button type="button" class="btn btn-sm btn-outline-danger zb-ota" data-ota="cancel">' + zbOtaT("cancel") + "</button>";
@@ -752,7 +739,7 @@ function zbOtaHtml(o) {
   } else {
     if (st === "failed" || st === "cancelled") h += '<div class="alert alert-danger py-2 small">' + uiEsc(st === "failed" ? zbOtaT("failed", { zcl: o.zcl ? zbOtaT("zcl.x" + o.zcl.toString(16), { defaultValue: "0x" + o.zcl.toString(16) }) : "?" }) : zbOtaT("state.cancelled")) + "</div>";
     if (f.present) {
-      h += zbKv([[zbOtaT("manuf"), "<code>" + zbOtaHex(f.manuf) + "</code>"], [zbOtaT("type"), "<code>" + zbOtaHex(f.type) + "</code>"], [zbOtaT("fver"), "<code>" + uiEsc(zbOtaVer(f.ver)) + "</code>"],
+      h += uiKv([[zbOtaT("manuf"), "<code>" + zbOtaHex(f.manuf) + "</code>"], [zbOtaT("type"), "<code>" + zbOtaHex(f.type) + "</code>"], [zbOtaT("fver"), "<code>" + uiEsc(zbOtaVer(f.ver)) + "</code>"],
         [zbOtaT("size"), f.size + " B"], [zbOtaT("stack"), f.stack], [zbOtaT("str"), uiEsc(f.str || "—")]]);
       h += f.match ? '<div class="alert alert-success py-2 small">' + zbOtaT("match") + (f.why === "same_ver" ? " (" + zbOtaT("why.same_ver") + ")" : "") + "</div>"
         : '<div class="alert alert-danger py-2 small">' + uiEsc(zbOtaT("mismatch", { why: zbOtaT("why." + f.why, { defaultValue: f.why || "?" }) })) + '<div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="zbOtaForce"' + (o.force ? " checked" : "") + '><label class="form-check-label" for="zbOtaForce">' + zbOtaT("understand") + "</label></div></div>";
@@ -866,15 +853,12 @@ async function zbOtaClick(t) {
   zbOtaDraw();
 }
 
-function zbKv(rows) {
-  return '<table class="table table-sm mb-2 w-auto"><tbody>' + rows.map(([k, v]) => "<tr><td class='text-body-secondary pe-3'>" + uiEsc(k) + "</td><td>" + v + "</td></tr>").join("") + "</tbody></table>";
-}
 
 function zbCoordHtml() {
   const s = ZB.status || {};
   const tr = s.transport || {};
   const kb = (n) => (typeof n === "number" ? (n / 1024).toFixed(1) : "—");
-  return zbKv([[zbT("st.state"), uiEsc(s.state)], [zbT("st.adapter"), uiEsc((s.adapter || "") + " " + (s.fw || ""))], ["IEEE", uiEsc(s.ieee)],
+  return uiKv([[zbT("st.state"), uiEsc(s.state)], [zbT("st.adapter"), uiEsc((s.adapter || "") + " " + (s.fw || ""))], ["IEEE", uiEsc(s.ieee)],
     [zbT("st.net"), uiEsc(s.channel + " / " + s.panId)], [zbT("st.extPan"), uiEsc(s.extPanId)], [zbT("st.lib"), uiEsc(JSON.stringify(s.lib || {}))],
     [zbT("st.tr"), uiEsc(tr.type || "—")], [zbT("st.trb"), "↓ " + kb(tr.rx) + " kB · ↑ " + kb(tr.tx) + " kB"],
     [zbT("st.trc"), zbT("st.trcn", { n: tr.connects ?? "—" }) + " · " + zbT("st.tren", { n: tr.errors ?? "—" })]]);
@@ -885,7 +869,7 @@ function zbEpHtml(d) {
   return '<table class="table table-sm mb-0"><thead><tr><th>EP</th><th>Profile</th><th>Device</th><th>' + zbT("d.in") + "</th><th>" + zbT("d.out") +
     "</th></tr></thead><tbody>" + eps.map((e) => "<tr><td>" + e.ep + "</td><td>" + zbHex(e.p) + "</td><td>" + zbHex(e.d) + "</td><td class='small'>" +
     (e.in || []).map(zbCl).join("<br>") + "</td><td class='small'>" + (e.out || []).map(zbCl).join("<br>") + "</td></tr>").join("") + "</tbody></table>" +
-    zbKv([["IEEE", uiEsc(d.ieee)], ["NWK", uiEsc(d.nwk)], [zbT("d.manufCode"), uiEsc(zbHex(d.manufCode || 0))], [zbT("dev.type"), uiEsc(d.type)]]);
+    uiKv([["IEEE", uiEsc(d.ieee)], ["NWK", uiEsc(d.nwk)], [zbT("d.manufCode"), uiEsc(zbHex(d.manufCode || 0))], [zbT("dev.type"), uiEsc(d.type)]]);
 }
 
 function zbTs(t) {
@@ -1505,7 +1489,7 @@ function zigbeeInit() {
   ZB.tick = setInterval(() => {
     zbPermitPaint();
     document.querySelectorAll("#zbGrid .dev-seen, #zbDlg .dev-seen").forEach((x) => {
-      const t = zbAgo(+x.dataset.ts);
+      const t = uiAgo(+x.dataset.ts);
       if (x.textContent !== t) x.textContent = t;
     });
   }, 1000);

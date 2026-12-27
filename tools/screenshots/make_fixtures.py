@@ -42,7 +42,7 @@ root = {
     "wgEn": 1, "wgInit": 1, "wgConnect": 0, "wgDeviceAddr": "10.100.0.2", "wgRemoteAddr": "vpn.example.com",
     "zbOn": 1, "zbState": "up", "zbLine": "uart1", "zbAdapter": "ZBOSS", "zbCh": 11, "zbPan": "6a1e",
     "zbDev": 14, "zbJoin": 0, "zbRx": 48213, "zbTx": 30177,
-    "bleOn": 1, "bleCln": 1, "logOn": 1, "logBad": 0, "hwStatus": 1,
+    "bleOn": 1, "bleRole": 1, "bleCln": 1, "logOn": 1, "logBad": 0, "hwStatus": 1,
 }
 
 pages = {
@@ -81,7 +81,7 @@ pages = {
     "10": {"logStdout": True, "logLevel": 3, "logUdpEn": False, "logUdpHost": "255.255.255.255", "logUdpPort": 6789,
            "logTcpEn": False, "logTcpHost": "", "logTcpPort": 8080, "logHttpEn": False,
            "logHttpUrl": "http://host:8000", "logMqttEn": False, "logMqttTopic": "", "logSseEn": True},
-    "12": {"bleEnbl": True, "bleKey": "", "bleMode": 0, "bleScanInt": 100, "bleScanWin": 50, "bleMaxConn": 2,
+    "12": {"bleRole": 1, "bleParse": True, "bleAvail": 30, "blePubInt": 10, "bleKey": "", "bleMode": 0, "bleScanInt": 100, "bleScanWin": 50, "bleMaxConn": 2,
            "bleMaxCli": 2, "bleRssiMin": -95, "bleDedupMs": 1000, "bleRateMax": 50, "bleBatchMs": 100,
            "bleAllow": "", "bleDeny": ""},
 }
@@ -104,7 +104,7 @@ params = {
          "rtt": 3, "updated": 2600, "age": 2600, "fromBoot": True},
         {"uart": 2, "role": "raw", "roleId": 0, "ok": False, "reason": "raw", "busy": False, "canBsl": False,
          "canReset": False, "uptime": 273_840_000}],
-    "bt": {"advRate": 13, "advDropped": 1874, "clients": 1, "connUsed": 0, "connMax": 2, "heapMin": 2_061_312,
+    "ble": {"advRate": 13, "advDropped": 1874, "clients": 1, "connUsed": 0, "connMax": 2, "heapMin": 2_061_312,
            "heapFree": 2_172_416, "heapLargest": 2_031_616,
            "devices": [{"mac": "AA:BB:CC:00:00:%02X" % (0x10 + i), "name": ["", "LYWSD03MMC", "", "Flower care", ""][i % 5],
                         "rssi": r, "age": i % 4} for i, r in enumerate(ble_rssi)]},
@@ -144,7 +144,7 @@ fs = {
     "/fs_data": [("css", 1, 0), ("html", 1, 0), ("img", 1, 0), ("json", 1, 0), ("js", 1, 0), ("x", 1, 0),
                  (".web_stamp", 0, 0), ("boards.json", 0, 5865), ("fsrev.txt", 0, 7)],
     "/fs_data/css": [("style.css.gz", 0, 31_244)],
-    "/fs_data/html": [(n + ".html.gz", 0, s) for n, s in [("about", 1980), ("bt", 2410), ("debug", 2260),
+    "/fs_data/html": [(n + ".html.gz", 0, s) for n, s in [("about", 1980), ("ble", 2410), ("debug", 2260),
                       ("general", 4120), ("hardware", 4390), ("loader", 2870), ("login", 1320), ("logs", 3540),
                       ("mqtt", 1890), ("mt", 610), ("network", 4980), ("root", 2140), ("tools", 3720),
                       ("uarts", 3060), ("vpn", 2650), ("zigbee", 5310)]],

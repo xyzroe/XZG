@@ -14,7 +14,7 @@
         "hw": "Hardware",
         "lg": "Logs",
         "mt": "MT",
-        "bl": "BT proxy",
+        "bl": "Bluetooth",
         "in": "Integrations",
         "sy": "Settings",
         "ir": "IR"
@@ -1017,21 +1017,20 @@
             "irtx": "IR transmitter",
             "irrx": "IR receiver"
         },
-        "bl": {
+        "ble": {
             "desc": "Settings",
-            "enb": "Enable the Bluetooth LE advertisement proxy",
             "mode": {
                 "n": "Scan mode",
                 "p": "Passive",
                 "a": "Active"
             },
             "si": {
-                "n": "Scan interval",
-                "tt": "Scan interval, 0.625 ms units"
+                "n": "Scan interval, ms",
+                "tt": "How often a scan starts, ms"
             },
             "sw": {
-                "n": "Scan window",
-                "tt": "Scan window, 0.625 ms units"
+                "n": "Scan window, ms",
+                "tt": "How long each scan listens, ms. Not longer than the interval"
             },
             "mc": {
                 "n": "Max connections",
@@ -1042,8 +1041,8 @@
                 "tt": "API clients 1..4"
             },
             "rssi": {
-                "n": "Min RSSI",
-                "tt": "Drop adverts weaker than this, dBm"
+                "n": "Min RSSI, dBm",
+                "tt": "Ignore devices with a weaker signal, dBm"
             },
             "dd": {
                 "n": "Dedup, ms",
@@ -1072,17 +1071,189 @@
             },
             "st": {
                 "t": "Status",
-                "advRate": "Advert rate",
+                "advRate": "Adverts per second",
                 "advDropped": "Dropped adverts",
                 "clients": "API clients",
                 "connUsed": "Connections used",
-                "heapMin": "Min free heap, bytes"
+                "heapMin": "Min free heap"
             },
             "dev": {
                 "mac": "MAC",
                 "name": "Name",
                 "age": "Age",
                 "none": "No devices"
+            },
+            "online": "Devices online",
+            "role": {
+                "n": "Mode",
+                "0": "Off",
+                "1": "Proxy",
+                "2": "Read sensors"
+            },
+            "roleH": {
+                "0": "Bluetooth is off and its memory is free.",
+                "1": "Home Assistant receives everything the gateway hears (ESPHome Bluetooth proxy) and decodes it itself.",
+                "2": "The gateway decodes sensors, buttons, scales and beacons itself and sends their values over MQTT, also to Home Assistant and HOMEd."
+            },
+            "avail": {
+                "n": "Offline after, min",
+                "tt": "A device that sends nothing for this long is offline, 1-1440 min"
+            },
+            "pub": {
+                "n": "Send values at most every, s",
+                "tt": "Shortest time between two MQTT messages of a device, 0-3600 s. Buttons, doors and motion are always sent at once"
+            },
+            "tab": {
+                "devices": "Devices",
+                "nearby": "Nearby"
+            },
+            "s": {
+                "scan": "Listening",
+                "search": "Searching",
+                "stop": "Not running"
+            },
+            "sum": "Devices: {{n}} · online: {{o}} · adverts per second: {{r}}",
+            "restart": "The mode is saved. The sensors are read after the restart of the gateway.",
+            "empty": "No devices yet. Find the sensors nearby and add them.",
+            "find": "Search nearby",
+            "nearH": "Searches while this tab is open. Many sensors send only once in a while; press the button of a remote or open the door to make it send.",
+            "searching": "Searching…",
+            "noSearch": "The search is not running",
+            "byMac": "Add by address",
+            "add": "Add",
+            "addT": "New device",
+            "addH": "For a device that is not in the list right now",
+            "fmt": "Format",
+            "model": "Model",
+            "fmts": {
+                "generic": "Presence only",
+                "std": "Standard sensor"
+            },
+            "nameH": "Empty = name of the device",
+            "bkey": "Encryption key",
+            "keyH": "32 or 24 hex digits (bindkey)",
+            "keySet": "Key is stored. Empty = keep it",
+            "keyDel": "Remove key",
+            "keyDelQ": "Remove the key? An encrypted device sends no more values.",
+            "enc": {
+                "need": "Encrypted. Enter the key of the device.",
+                "bad": "The key does not fit.",
+                "yes": "Encrypted, needs a key"
+            },
+            "body": {
+                "h": "For the body fat of one person. Without these the scale gives the weight only.",
+                "height": "Height, cm",
+                "born": "Year of birth",
+                "sex": "Sex",
+                "m": "Male",
+                "f": "Female"
+            },
+            "del": "Delete",
+            "delQ": "Delete the device \"{{n}}\"? It also disappears from Home Assistant and HOMEd.",
+            "saved": "Saved",
+            "deleted": "Deleted",
+            "w": {
+                "unlocked": "Unlocked",
+                "locked": "Locked",
+                "here": "Here",
+                "away": "Away"
+            },
+            "err": {
+                "noMem": "Not enough free memory for Bluetooth. The devices can still be edited.",
+                "scan": "The Bluetooth scan could not be started",
+                "noStorage": "The storage for the devices is not available",
+                "notFound": "This device does not exist any more",
+                "unknownCmd": "Unknown command",
+                "exists": "This device is already added",
+                "full": "No room for more devices",
+                "notRunning": "Works after the restart of the gateway",
+                "tooLong": "Too much data",
+                "badJson": "The gateway did not understand the request",
+                "badMac": "The address must look like A4:C1:38:01:02:03",
+                "badName": "The name is empty or too long",
+                "badKey": "The key must have 32 or 24 hex digits",
+                "badBody": "Fill in all three: height 100-220 cm, year of birth, sex. Or leave all empty."
+            },
+            "e": {
+                "press": "Press",
+                "double_press": "Double press",
+                "triple_press": "Triple press",
+                "long_press": "Long press",
+                "long_double_press": "Long double press",
+                "long_triple_press": "Long triple press",
+                "hold_press": "Hold",
+                "hold_release": "Released",
+                "rotate_left": "Turned left",
+                "rotate_right": "Turned right",
+                "off": "Off",
+                "on": "On",
+                "toggle": "Toggle",
+                "step_up": "Step up",
+                "step_down": "Step down",
+                "other": "Other"
+            },
+            "v": {
+                "conductivity": "Conductivity",
+                "weight": "Weight",
+                "impedance": "Impedance",
+                "body_fat": "Body fat",
+                "dew_point": "Dew point",
+                "count": "Count",
+                "tvoc": "TVOC",
+                "rotation": "Rotation",
+                "distance": "Distance",
+                "duration": "Duration",
+                "speed": "Speed",
+                "acceleration": "Acceleration",
+                "gyroscope": "Gyroscope",
+                "uv_index": "UV index",
+                "volume": "Volume",
+                "volume_storage": "Stored volume",
+                "volume_flow_rate": "Flow",
+                "water": "Water",
+                "direction": "Direction",
+                "precipitation": "Precipitation",
+                "rotational_speed": "Rotational speed",
+                "light_level": "Light level",
+                "frequency": "Frequency",
+                "progress": "Progress",
+                "consumable": "Consumable left",
+                "channel": "Channel",
+                "settings_revision": "Settings revision",
+                "device_type_id": "Device type",
+                "tx_power": "TX power",
+                "uptime": "Uptime",
+                "adv_count": "Adverts sent",
+                "generic": "State",
+                "power_on": "Power",
+                "opening": "Opening",
+                "battery_charging": "Charging",
+                "cold": "Cold",
+                "connectivity": "Connected",
+                "door": "Door",
+                "garage_door": "Garage door",
+                "gas_detected": "Gas",
+                "heat": "Heat",
+                "light": "Light",
+                "unlocked": "Lock",
+                "moving": "Moving",
+                "occupancy": "Occupancy",
+                "plug": "Plugged in",
+                "presence": "Presence",
+                "problem": "Problem",
+                "running": "Running",
+                "safety": "Danger",
+                "sound": "Sound",
+                "window": "Window",
+                "button": "Button",
+                "dimmer": "Dimmer",
+                "command": "Command",
+                "text": "Text",
+                "raw": "Raw data",
+                "url": "URL",
+                "uuid": "UUID",
+                "timestamp": "Time",
+                "firmware": "Firmware"
             }
         },
         "ir": {
@@ -1496,7 +1667,7 @@
         "ap": "Access point",
         "mqtt": "MQTT",
         "vpn": "VPN (WireGuard)",
-        "ble": "BT proxy",
+        "ble": "Bluetooth",
         "u": "UART{{n}} bridge",
         "log": "Remote logs",
         "upd": "Update available",
@@ -1507,6 +1678,7 @@
         "wait": "connecting…",
         "flash": "firmware flashing",
         "cl": "Clients: {{n}}",
-        "sinks": "{{on}} active, {{bad}} with errors"
+        "sinks": "{{on}} active, {{bad}} with errors",
+        "on": "Devices online: {{n}}"
     }
 }
