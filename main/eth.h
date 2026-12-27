@@ -39,4 +39,7 @@ const char *getEthDns1();
 const char *getEthDns2();
 const char *getEthIPv6Address();
 
+// The netif that carries the LAN address (the bridge netif in bridge mode); NULL before eth_start()
+esp_netif_t *eth_get_netif(void);
+
 #endif // ETH_H

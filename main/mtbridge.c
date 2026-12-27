@@ -7,6 +7,8 @@
 //   /gpio  - raw pin set for /gl-exported paths
 //   /gl    - exported control pin list for MT BSL/RST templates
 // Plain http only, no TLS anywhere (per project decision).
+#include "net6.h"
+#include "eth.h"
 #include "access.h"
 #include "mtbridge.h"
 
@@ -44,24 +46,24 @@ static void cors(httpd_req_t *req)
     httpd_resp_set_hdr(req, "Access-Control-Allow-Private-Network", "true");
 }
 
+// Address clients should use: IPv4 of Wi-Fi STA / LAN (bridge netif in bridge mode), else the best IPv6 one.
+// NOTE: an IPv6 address is returned bare (no brackets); clients put it in [] for URLs.
 static void ip_str(char *out, size_t n)
 {
     out[0] = 0;
-    const char *ifkeys[] = {"WIFI_STA_DEF", "ETH_DEF"};
-    for (size_t i = 0; i < sizeof(ifkeys) / sizeof(ifkeys[0]); i++)
+    esp_netif_t *nifs[] = {esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"), eth_get_netif()};
+    for (size_t i = 0; i < sizeof(nifs) / sizeof(nifs[0]); i++)
     {
-        esp_netif_t *netif = esp_netif_get_handle_from_ifkey(ifkeys[i]);
-        if (!netif)
-        {
-            continue;
-        }
         esp_netif_ip_info_t info;
-        if (esp_netif_get_ip_info(netif, &info) == ESP_OK && info.ip.addr)
+        if (nifs[i] && esp_netif_get_ip_info(nifs[i], &info) == ESP_OK && info.ip.addr)
         {
             snprintf(out, n, IPSTR, IP2STR(&info.ip));
             return;
         }
     }
+    for (size_t i = 0; i < sizeof(nifs) / sizeof(nifs[0]); i++)
+        if (net6_netif_best_addr(nifs[i], out, n))
+            return;
 }
 
 static cJSON *add_uart_device(cJSON *devs, const char *name, const char *ip, int port)
@@ -84,7 +86,7 @@ static cJSON *add_uart_device(cJSON *devs, const char *name, const char *ip, int
 
 char *mtbridge_mdns_json(void)
 {
-    char ip[16];
+    char ip[48];
     ip_str(ip, sizeof(ip));
     cJSON *root = cJSON_CreateObject();
     cJSON *devs = cJSON_AddArrayToObject(root, "devices");

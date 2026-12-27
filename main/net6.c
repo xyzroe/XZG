@@ -16,6 +16,7 @@
 #include "lwip_default_hooks.h"
 #include "wifi.h"
 
+extern SysVarsStruct vars;
 static const char *TAG = "net6";
 
 enum
@@ -434,6 +435,55 @@ void net6_status_json(cJSON *obj)
         if (!ip_addr_isany_val(s->dns[i]))
             cJSON_AddItemToArray(dns, cJSON_CreateString(ipaddr_ntoa_r(&s->dns[i], b, sizeof(b))));
     free(s);
+}
+
+/* ---------- resolve ---------- */
+
+static void fill_sa(const ipu_addr_t *u, uint16_t port, struct sockaddr_storage *out, socklen_t *len)
+{
+    memset(out, 0, sizeof(*out));
+    if (ipu_is_v4(u))
+    {
+        struct sockaddr_in *a = (struct sockaddr_in *)out;
+        a->sin_family = AF_INET;
+        a->sin_port = htons(port);
+        a->sin_addr.s_addr = ipu_v4_be(u);
+        *len = sizeof(*a);
+        return;
+    }
+    struct sockaddr_in6 *a = (struct sockaddr_in6 *)out;
+    a->sin6_family = AF_INET6;
+    a->sin6_port = htons(port);
+    memcpy(&a->sin6_addr, u->a, 16);
+    if (ipu_is_linklocal(u))
+    {
+        esp_netif_t *d = esp_netif_get_default_netif();
+        a->sin6_scope_id = d ? (u32_t)esp_netif_get_netif_impl_index(d) : 0;
+    }
+    *len = sizeof(*a);
+}
+
+int net6_resolve(const char *host, uint16_t port, int socktype, struct sockaddr_storage *out, socklen_t *len)
+{
+    ipu_addr_t u;
+    if (!host || !host[0])
+        return -1;
+    if (ipu_parse(host, &u))
+    {
+        fill_sa(&u, port, out, len);
+        return 0;
+    }
+    struct addrinfo hints = {.ai_family = AF_UNSPEC, .ai_socktype = socktype}, *res = NULL;
+    if (getaddrinfo(host, NULL, &hints, &res) != 0 || !res)
+        return -1;
+    int r = -1;
+    if (ipu_from_sockaddr(&u, res->ai_addr))
+    {
+        fill_sa(&u, port, out, len);
+        r = 0;
+    }
+    freeaddrinfo(res);
+    return r;
 }
 
 /* ---------- multicast, routes ---------- */

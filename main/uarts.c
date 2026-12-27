@@ -1,3 +1,4 @@
+#include "utils/ip6util.h"
 #include "netlog.h"
 #include "access.h"
 #include "uarts.h"
@@ -283,7 +284,8 @@ static void usb_rx_task(void *arg)
 static void tcp_task(void *arg)
 {
     bridge_t *b = arg;
-    int ls = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+    // one dual-stack socket: IPv6 clients and IPv4 clients (as ::ffff:a.b.c.d) on the same port
+    int ls = socket(AF_INET6, SOCK_STREAM, IPPROTO_IP);
     if (ls < 0)
     {
         ESP_LOGE("bridge", "socket err %d", errno);
@@ -292,7 +294,9 @@ static void tcp_task(void *arg)
     }
     int one = 1;
     setsockopt(ls, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
-    struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(b->port), .sin_addr.s_addr = htonl(INADDR_ANY)};
+    int v6only = 0;
+    setsockopt(ls, IPPROTO_IPV6, IPV6_V6ONLY, &v6only, sizeof(v6only));
+    struct sockaddr_in6 a = {.sin6_family = AF_INET6, .sin6_port = htons(b->port), .sin6_addr = IN6ADDR_ANY_INIT};
     if (bind(ls, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(ls, MAX_CONN) != 0)
     {
         ESP_LOGE("bridge", "listen %d err %d", b->port, errno);
@@ -337,7 +341,7 @@ static void tcp_task(void *arg)
 
         if (FD_ISSET(ls, &rs))
         {
-            struct sockaddr_in ca;
+            struct sockaddr_storage ca;
             socklen_t cl = sizeof(ca);
             int s = accept(ls, (struct sockaddr *)&ca, &cl);
             if (s >= 0 && !access_fd_allowed(s, ACC_SVC_BRIDGE))
@@ -347,8 +351,12 @@ static void tcp_task(void *arg)
             }
             if (s >= 0)
             {
-                char ip[16];
-                inet_ntoa_r(ca.sin_addr, ip, sizeof(ip));
+                char ip[48];
+                ipu_addr_t pa;
+                if (ipu_from_sockaddr(&pa, (struct sockaddr *)&ca))
+                    ipu_ntop(&pa, ip, sizeof(ip)); // IPv4 clients show as a.b.c.d, not ::ffff:a.b.c.d
+                else
+                    strcpy(ip, "?");
                 int slot = -1;
                 xSemaphoreTake(b->lock, portMAX_DELAY);
                 if (s_exclusive && uarts_clients() > 0)

@@ -25,6 +25,8 @@
 
 #define NET6_MAX_ROUTES 4
 
+extern NetworkConfigStruct networkCfg;
+
 // Called once before any interface starts (registers the GOT_IP6 handler).
 void net6_init(void);
 // Link of `n` came up (ETH link, STA associated, AP started): link-local + mode of `cfg` (cfg NULL = link-local only,
@@ -46,6 +48,10 @@ bool net6_peer_is_local(const ipu_addr_t *peer);
 bool net6_netif_best_addr(esp_netif_t *n, char *out, size_t len);
 // Status for the API: {"en":true,"eth":{...},"wifi":{...},"dns":[...]} into `obj` under "ip6".
 void net6_status_json(cJSON *obj);
+
+// Resolves an IPv4/IPv6 literal (optional [] and %zone) or a host name (A or AAAA, AAAA first on IPv6-only networks)
+// into `out` with `port`. A link-local IPv6 without zone gets the default interface as scope. 0 on success.
+int net6_resolve(const char *host, uint16_t port, int socktype, struct sockaddr_storage *out, socklen_t *len);
 
 // Multicast (Matter needs ff02::fb, ff05::/16 groups etc.)
 esp_err_t net6_join_group(esp_netif_t *n, const char *group);

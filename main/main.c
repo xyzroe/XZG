@@ -15,6 +15,7 @@
 #endif
 
 #include "config.h"
+#include "net6.h"
 #include "board.h"
 #include "eth.h"
 #include "wifi.h"
@@ -126,6 +127,7 @@ void app_main(void)
     ldr_crash_guard(); // an app that keeps crashing goes to the loader
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
+    net6_init();
     ESP_ERROR_CHECK(mount_storage("/fs_data"));
     mount_persist(); // never fatal and never formats a used partition: state in /api root (persistState)
     heapdiag_step("fs");

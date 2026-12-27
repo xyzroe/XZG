@@ -84,6 +84,9 @@ static void xzg_sntp_restart(void)
 
 static void ip_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
+    if (id == IP_EVENT_GOT_IP6 &&
+        esp_netif_ip6_get_addr_type(&((ip_event_got_ip6_t *)data)->ip6_info.ip) == ESP_IP6_ADDR_IS_LINK_LOCAL)
+        return; // NTP needs a routable IPv6 address
     // the DHCP-provided address lives in lwIP slot 0 and survives deinit/init (init only sets names): restart is safe
     xzg_sntp_restart(); // a new address -> ask again right away
     if (networkCfg.ntpDhcp)
@@ -145,5 +148,6 @@ void timesync_start(void)
     xzg_sntp_restart();
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, ip_event, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, ip_event, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_GOT_IP6, ip_event, NULL)); // IPv6-only: SLAAC/static
     xTaskCreate(tick_task, "timesync", 3072, NULL, 3, NULL);
 }
