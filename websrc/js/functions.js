@@ -108,7 +108,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/ir": "ir-remote", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/bt": "bluetooth", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -681,6 +681,8 @@ const SB_ITEMS = [
   { id: "zb", icon: "zigbee", href: "/zigbee", on: (v) => v.zbOn == 1, st: (v) => ({ up: "ok", starting: "busy", down: "warn" })[v.zbState] || "err",
     tip: (v) => [sbT("l.zb") + " \u00b7 " + sbT("p.zb.st.s." + (v.zbState || "error")), [{ zstack: "Z-Stack", ezsp: "EZSP" }[v.zbAdapter] || v.zbAdapter, v.zbLine === "tcp" ? v.zbHost : (v.zbLine || "").toUpperCase()].filter(Boolean).join(" \u00b7 "),
       v.zbCh && sbT("p.zb.st.ch", { c: v.zbCh, p: v.zbPan || "-" }), v.zbDev !== undefined && sbT("p.zb.st.devs") + ": " + v.zbDev, v.zbJoin > 0 && sbT("p.zb.pj.left", { n: v.zbJoin })] },
+  { id: "ir", icon: "ir-remote", href: "/ir", on: (v) => v.ir && (v.ir.tx || v.ir.rx), st: (v) => ({ learning: "busy", sending: "busy", error: "warn" })[v.ir.state] || "ok", // v.ir: SSE ir_status (ir.js)
+    tip: (v) => [sbT("p.ir.st.t"), sbT("p.ir.s." + v.ir.state), v.ir.state === "error" && sbT("p.ir.err." + v.ir.err)] },
   { id: "u1", icon: "activity", sub: "1", href: "/uarts", on: (v) => v.u1cln !== undefined && !(v.zbOn && v.zbLine === "uart1"), st: (v) => (v.flashMode ? "busy" : v.u1cln > 0 ? "ok" : "idle"),
     tip: (v) => [sbT("sb.u", { n: 1 }), v.flashMode ? sbT("sb.flash") : sbT("sb.cl", { n: v.u1cln }), "\u2191" + v.u1tx + " kB \u2193" + v.u1rx + " kB"] },
   { id: "u2", icon: "activity", sub: "2", href: "/uarts", on: (v) => v.u2cln !== undefined && !(v.zbOn && v.zbLine === "uart2"), st: (v) => (v.flashMode ? "busy" : v.u2cln > 0 ? "ok" : "idle"),
@@ -1573,9 +1575,6 @@ function modalConstructor(type, params) {
           console.error(error);
         });
 
-      break;
-    case "irEdit":
-      irEditor(params); // ir.js
       break;
     case "factoryResetWarning":
       $(headerText).text(i18next.t("md.esp.fr.tt")).css("color", "red");
