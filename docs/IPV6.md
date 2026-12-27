@@ -76,6 +76,18 @@ multicast join/leave (`net6_join_group`), a small route table (`net6_route_add(p
 into the route hooks (for Thread mesh prefixes behind a BR), and the inbound LAN guard. Matter/OpenThread are not built
 in. When OpenThread is added, its BR also implements `lwip_hook_dns_external_resolve`; merge it into net6.c.
 
+## Components
+
+| Component | Network use | IPv6 |
+|---|---|---|
+| xzg_zigbee_coordinator | `zb_tcp.c` TCP transport, `libclient.c` library fetch, `tools/logrecv.py` | fixed in its PR (AF_UNSPEC resolve, `[v6]:port`, dual-stack receiver) |
+| xzg_btproxy_esphome | ESPHome API listen port 6053 | fixed in its PR (dual-stack listen) |
+| xzg_ir_component | none of its own (uses the firmware's httpd/MQTT) | not applicable |
+| espressif/mdns | A + AAAA records | works (AAAA for link-local and static/SLAAC addresses) |
+| espressif/mqtt, esp_http_client | resolve via getaddrinfo | work with v6 literals `[addr]` and AAAA names |
+| fugo101/wireguard_lwip 2.0.x | IPv4 underlay and tunnel | not possible without changes upstream |
+| tools/bridge (migration loader) | HTTPS download once | not applicable: built with `CONFIG_LWIP_IPV6=n` for its size gate; runs on the IPv4 the old firmware had |
+
 ## Tests
 
 - Host: `cc -I main -o /tmp/net6_test tools/test/net6_test.c && /tmp/net6_test` (parsing, CIDR, `[v6]:port`).
