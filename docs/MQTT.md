@@ -25,7 +25,7 @@ Infrared (`<topic>/ir/...`: send, learn, presets) has its own page: [IR.md](IR.m
 
 ## State JSON
 
-`temp` (°C, null until measured), `cpu` (%), `heap` (free kB), `uptime` (s), `clients` (bridge TCP clients), `ip`, `link` (`eth`/`wifi`), `rssi` (dBm, only when Wi-Fi is connected), `ver` (firmware), `radio` (e.g. `znp 20260101`, null if unknown), `night` (night mode enabled), `nightOn` (night window active now), `ledPwr`/`ledUsb` (LED disabled), `reconn` (MQTT reconnects since boot).
+`temp` (°C, null until measured), `cpu` (%), `heap` (free kB), `uptime` (s), `clients` (bridge TCP clients), `ip`, `link` (`eth`/`wifi`), `rssi` (dBm, null without Wi-Fi), `ver` (firmware), `radio` (e.g. `znp 20260101`, null if unknown), `night` (night mode enabled), `nightOn` (night window active now), `ledPwr`/`ledUsb` (LED disabled), `reconn` (MQTT reconnects since boot).
 
 ## Home Assistant discovery
 
