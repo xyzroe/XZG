@@ -135,7 +135,19 @@ DYNAMIC = {
     "p.to.pst_": None,        # backup persistence state, defaultValue = state
     "p.zb.err.": None,        # /saveParams error text (functions.js) and API error codes (zigbee.js), defaultValue = text
     "p.ir.": None,            # irT(k)
-    "p.ir.err.": ("badJson", "badTimings", "badName", "nameUsed", "notFound", "noLast", "busy", "blocked", "noTx", "noRx", "noSpace", "noStorage", "tooLong", "badValue", "timeout", "noMem", "unknownCmd", "sendFailed"),  # ir.js, reasons of xzg_ir_component
+    "p.ir.err.": ("badJson", "badTimings", "badCode", "noProtocols", "badName", "nameUsed", "notFound", "noLast", "busy", "blocked", "noTx", "noRx", "noSpace", "noStorage", "tooLong", "badValue", "timeout", "noMem", "unknownCmd", "sendFailed", "webOnly", "notLearned", "noModel"),  # ir.js, reasons of xzg_ir_component
+    "p.ir.tab.": ("devices", "codes", "receiver", "use", "edit"),  # ir.js from here on: tabs, kinds, layouts, words of the component, keys (defaultValue = id)
+    "p.ir.cat.": ("all", "remote", "ac", "fan"),
+    "p.ir.kind.": ("remote", "ac", "fan"),
+    "p.ir.tpl.": ("uni", "tv", "box", "audio", "proj", "rgb", "own"),
+    "p.ir.mode.": ("off", "auto", "cool", "heat", "dry", "fan_only"),
+    "p.ir.fan.": ("auto", "quiet", "low", "medium_low", "medium", "medium_high", "high", "turbo"),
+    "p.ir.swing.": ("off", "vertical", "horizontal", "both"),
+    "p.ir.ac.": ("mode", "temp", "fan", "swing"),
+    "p.ir.fanc.": ("on", "osc"),
+    "p.ir.ed.": None,         # labels of the fields
+    "p.ir.pr.": None,
+    "p.ir.k.": None,
     "p.ir.s.": ("idle", "learning", "learned", "sending", "error"),  # ir.js, state
     "p.zb.st.s.": ("up", "starting", "down", "error"),     # Zigbee stack state badge (zbState)
     # zigbee.js
