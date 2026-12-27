@@ -1,5 +1,5 @@
 // Infrared page (/ir): virtual devices (remote, air conditioner, fan), the library of codes, the receiver and the settings.
-// Data: /api/ir/* and the SSE events ir_status, ir_event. Look and helpers (zbEsc, zbI, zbSetHtml, zc-* classes) are those of zigbee.js.
+// Data: /api/ir/* and the SSE events ir_status, ir_event. Look and helpers (uiEsc, uiIcon, uiSetHtml, dev-* classes) are those of zigbee.js.
 // The settings are a plain form.saveParams (page 14).
 const IR = { live: false, st: {}, presets: [], devs: new Map(), models: [], last: null, learn: null, cat: "", open: null, tab: "use", ed: null };
 const irT = (k, o) => i18next.t("p.ir." + k, o);
@@ -18,13 +18,7 @@ function irCmd(cmd, body) {
   });
 }
 const irFail = (r) => irMsg(irReason(r), true);
-function irMsg(text, bad) {
-  const dl = irEl("irDlg");
-  $("#irSnack").remove();
-  $("<div>", { id: "irSnack", role: "status", class: "zc-snack" + (bad ? " bad" : ""), text }).appendTo(dl && dl.open ? dl : "#main");
-  clearTimeout(IR.snT);
-  IR.snT = setTimeout(() => $("#irSnack").remove(), bad ? 7000 : 3000);
-}
+const irMsg = (text, bad) => uiSnack("irSnack", "irDlg", text, bad, 3000);
 // The code as the device takes it, without the extra fields of a received code or a preset: {"protocol","address","command"},
 // {"protocol","data"} or {"timings","modulation"}, each with "times" if set. A known protocol wins over timings. Returns the reason if invalid.
 function irCode(v) {
@@ -58,7 +52,7 @@ const irProtoText = (c) => c.protocol + (c.data ? " " + c.data : c.command === u
 const irNameOk = (n) => [...n].length <= 32; // characters, not UTF-16 units
 
 // ---- keys and layouts of the remotes ----
-Object.assign(ZB_I, {
+Object.assign(UI_ICONS, {
   pwr: '<path d="M12 3v8M6.8 6.5a7.5 7.5 0 1 0 10.4 0"/>', src: '<path d="M14 4h5v16h-5M4 12h10M10 8l4 4-4 4"/>', mute: '<path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>',
   vol: '<path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', ch: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="m8 3 4 4 4-4"/>', zoom: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.5 11h5M11 8.5v5"/>',
   bass: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>', left: '<path d="m14 6-6 6 6 6"/>', right: '<path d="m10 6 6 6-6 6"/>', back: '<path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/>', home: '<path d="m4 11 8-7 8 7M6 9.5V20h12V9.5"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -114,17 +108,17 @@ function irRemote(d, edit) {
   const key = (k, cls = "") => {
     const o = has.get(k), on = o && irFilled(o), ic = (o && o.ic) || IR_KI[k], name = irKeyName(d, k), co = IR_COLOR[k];
     if (!on && !edit) return '<span class="ir-k ' + cls + ' ir-none"></span>';
-    return '<button type="button" class="ir-k ' + cls + (co ? " ir-co" : "") + (on ? "" : " ir-no") + (k === sel ? " ir-sel" + (IR.learn ? " ir-live" : "") : "") + (k === "power" ? " ir-pw" : "") + '"' + (co ? ' style="--c:' + co + '"' : "") + (edit ? " data-slot=" : " data-press=") + '"' + zbEsc(k) + '" title="' + zbEsc(name) + '" aria-label="' + zbEsc(name) + '">' +
-      (co ? "" : ic ? zbI(ic) : "<span>" + zbEsc(name) + "</span>") + (/ir-own/.test(cls) && ic ? "<span>" + zbEsc(name) + "</span>" : "") + "</button>";
+    return '<button type="button" class="ir-k ' + cls + (co ? " ir-co" : "") + (on ? "" : " ir-no") + (k === sel ? " ir-sel" + (IR.learn ? " ir-live" : "") : "") + (k === "power" ? " ir-pw" : "") + '"' + (co ? ' style="--c:' + co + '"' : "") + (edit ? " data-slot=" : " data-press=") + '"' + uiEsc(k) + '" title="' + uiEsc(name) + '" aria-label="' + uiEsc(name) + '">' +
+      (co ? "" : ic ? uiIcon(ic) : "<span>" + uiEsc(name) + "</span>") + (/ir-own/.test(cls) && ic ? "<span>" + uiEsc(name) + "</span>" : "") + "</button>";
   };
   const show = (k) => edit || (has.has(k) && irFilled(has.get(k)));
-  const rock = (r) => (show(r + "_up") || show(r + "_down") ? '<div class="ir-rock">' + key(r + "_up") + '<span title="' + zbEsc(irT("k." + r)) + '">' + zbI(IR_ROCK[r]) + "</span>" + key(r + "_down") + "</div>" : "<span></span>");
+  const rock = (r) => (show(r + "_up") || show(r + "_down") ? '<div class="ir-rock">' + key(r + "_up") + '<span title="' + uiEsc(irT("k." + r)) + '">' + uiIcon(IR_ROCK[r]) + "</span>" + key(r + "_down") + "</div>" : "<span></span>");
   const h = rows.filter((r) => irRowKeys(r).some(show)).map((r) => {
     if (r === "@") return '<div class="ir-pad">' + ["up", "left", "ok", "right", "down"].map((k) => key(k, "ir-p-" + k)).join("") + "</div>";
     const t = r.split(" ");
     return '<div class="ir-r" style="--n:' + t.length + '">' + t.map((x) => (x === "." ? "<span></span>" : x[0] === "^" ? rock(x.slice(1)) : key(x))).join("") + "</div>";
   }).join("");
-  const own = [...has.keys()].filter((k) => !used.has(k)).map((k) => key(k, "ir-own")).join("") + (edit && has.size < 64 ? '<button type="button" class="ir-k ir-own ir-no" data-add="1">' + zbI("plus") + "<span>" + irT("ed.addKey") + "</span></button>" : "");
+  const own = [...has.keys()].filter((k) => !used.has(k)).map((k) => key(k, "ir-own")).join("") + (edit && has.size < 64 ? '<button type="button" class="ir-k ir-own ir-no" data-add="1">' + uiIcon("plus") + "<span>" + irT("ed.addKey") + "</span></button>" : "");
   return '<div class="ir-rc">' + h + (own ? '<div class="ir-x">' + own + "</div>" : "") + "</div>";
 }
 
@@ -135,25 +129,25 @@ function irCaps(d) {
   const set = (l, i) => [...new Set(l.map((x) => x[i]).filter((x) => x && x !== "-"))];
   return { modes: set(k, 0), temps: set(here, 1).map(Number).sort((a, b) => a - b), fans: set(here, 2), swings: set(here, 3) }; // of the current mode: only these have a code
 }
-const irTemps = (c) => W.temps({ temps: c.temps, min: c.tmin, max: c.tmax, step: c.step });
+const irTemps = (c) => devTemps({ temps: c.temps, min: c.tmin, max: c.tmax, step: c.step });
 // IR air conditioner -> data of the shared climate widget (no sensor: the card shows the target)
 function irClim(d, c) {
-  const s = d.state || {}, at = { step: (x) => ({ a: ' data-temp="' + x + '"' }), mode: (m) => ({ a: ' data-mode="' + zbEsc(m) + '"' }) };
+  const s = d.state || {}, at = { step: (x) => ({ a: ' data-temp="' + x + '"' }), mode: (m) => ({ a: ' data-mode="' + uiEsc(m) + '"' }) };
   return { set: s.temp, temps: irTemps(c), can: !!IR.st.tx, modes: c.modes, mode: s.mode, fans: c.fans, fan: s.fan, swings: c.swings, swing: s.swing, word: irWord, label: (k) => irT("ac." + k),
     note: irT(d.model ? "ac.assumed" : "ac.learned"), on: (r, v) => (r.startsWith("sel:") ? { a: ' data-set="' + r.slice(4) + '"' } : at[r] ? at[r](v) : {}) };
 }
 function irAcCard(d) {
   const c = irCaps(d);
-  return c ? W.climateCard({ ...irClim(d, c), note: "" }) : '<div class="zc-note bad">' + irReason("noModel") + "</div>";
+  return c ? devClimateCard({ ...irClim(d, c), note: "" }) : '<div class="dev-note bad">' + irReason("noModel") + "</div>";
 }
 function irAcPanel(d) {
   const c = irCaps(d);
-  return c ? W.climatePanel(irClim(d, c)) : '<div class="zc-note bad">' + irReason("noModel") + "</div>";
+  return c ? devClimatePanel(irClim(d, c)) : '<div class="dev-note bad">' + irReason("noModel") + "</div>";
 }
 function irFanRows(d) {
   const s = d.state || {}, n = irSpeeds(d), k = (d.keys || []).map((x) => x.k);
-  return (n > 1 ? '<div class="zc-row">' + zbI("fan", "dim") + W.seg({ items: Array.from({ length: n }, (x, i) => ({ v: i + 1, t: i + 1, label: irT("speedN", { n: i + 1 }), on: s.on && s.speed === i + 1 })), on: (r, v) => ({ a: ' data-speed="' + v + '"' }) }) + "</div>" : "") +
-    (k.includes("osc") ? '<div class="zc-row">' + zbI("osc", "dim") + '<span class="zc-l">' + irT("fanc.osc") + "</span>" + W.sw({ on: s.osc, label: irT("fanc.osc"), a: ' data-set="osc"' }) + "</div>" : "");
+  return (n > 1 ? '<div class="dev-row">' + uiIcon("fan", "dim") + devSeg({ items: Array.from({ length: n }, (x, i) => ({ v: i + 1, t: i + 1, label: irT("speedN", { n: i + 1 }), on: s.on && s.speed === i + 1 })), on: (r, v) => ({ a: ' data-speed="' + v + '"' }) }) + "</div>" : "") +
+    (k.includes("osc") ? '<div class="dev-row">' + uiIcon("osc", "dim") + '<span class="dev-l">' + irT("fanc.osc") + "</span>" + devSwitch({ on: s.osc, label: irT("fanc.osc"), a: ' data-set="osc"' }) + "</div>" : "");
 }
 const irFanOwn = (d) => ({ ...d, kind: "remote", tpl: "own", keys: (d.keys || []).filter((x) => !/^(s\d+|power|off|osc)$/.test(x.k)) });
 
@@ -212,21 +206,21 @@ function irCard(d) {
   else if (d.kind === "fan") b = irFanRows(d);
   else {
     const k = (d.keys || []).map((x) => x.k), q = ["power", "on", "off", "vol_down", "vol_up", "mute", "play_pause", "ch_down", "ch_up", ...k].filter((x, i, a) => k.includes(x) && a.indexOf(x) === i).slice(0, 4);
-    b = q.length ? '<div class="zc-row zc-bs">' + q.map((x) => {
+    b = q.length ? '<div class="dev-row dev-bs">' + q.map((x) => {
       const o = d.keys.find((y) => y.k === x), n = irKeyName(d, x), r = /^(vol|ch)_/.test(x);
-      return '<button type="button" class="zc-b ir-q" data-press="' + zbEsc(x) + '" title="' + zbEsc(n) + '" aria-label="' + zbEsc(n) + '">' + (o.ic || IR_KI[x] ? (r ? zbI(IR_ROCK[x.split("_")[0]], "dim") : "") + zbI(o.ic || IR_KI[x]) : "<span>" + zbEsc(n) + "</span>") + "</button>";
-    }).join("") + "</div>" : '<div class="zc-note">' + irT("noKeys") + "</div>";
+      return '<button type="button" class="dev-b ir-q" data-press="' + uiEsc(x) + '" title="' + uiEsc(n) + '" aria-label="' + uiEsc(n) + '">' + (o.ic || IR_KI[x] ? (r ? uiIcon(IR_ROCK[x.split("_")[0]], "dim") : "") + uiIcon(o.ic || IR_KI[x]) : "<span>" + uiEsc(n) + "</span>") + "</button>";
+    }).join("") + "</div>" : '<div class="dev-note">' + irT("noKeys") + "</div>";
   }
-  return '<div class="zc' + (on ? " on" : "") + '" data-id="' + d.id + '"><div class="zc-h"><span class="zc-pic">' + zbI(IR_KIND[d.kind]) + '</span><div class="zc-n"><button type="button" class="zc-name">' + zbEsc(d.name) + '</button><div class="zc-sub">' + zbEsc(irDevSub(d)) + "</div></div>" +
-    (d.kind === "fan" ? '<span class="form-check form-switch zc-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + zbEsc(d.name) + '"' + (s.on ? " checked" : "") + "></span>" : "") + '</div><div class="zc-body">' + b + "</div></div>";
+  return '<div class="dev' + (on ? " on" : "") + '" data-id="' + d.id + '"><div class="dev-h"><span class="dev-pic">' + uiIcon(IR_KIND[d.kind]) + '</span><div class="dev-n"><button type="button" class="dev-name">' + uiEsc(d.name) + '</button><div class="dev-sub">' + uiEsc(irDevSub(d)) + "</div></div>" +
+    (d.kind === "fan" ? '<span class="form-check form-switch dev-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + uiEsc(d.name) + '"' + (s.on ? " checked" : "") + "></span>" : "") + '</div><div class="dev-body">' + b + "</div></div>";
 }
 function irRender() {
   if (!irOnPage()) return;
   const all = [...IR.devs.values()], n = (k) => all.filter((d) => d.kind === k).length, kinds = Object.keys(IR_KIND).filter(n);
   if (IR.cat && !n(IR.cat)) IR.cat = "";
   $("#irChips").prop("hidden", kinds.length < 2);
-  zbSetHtml(irEl("irChips"), ["", ...kinds].map((k) => '<button type="button" class="zc-chip' + (k === IR.cat ? " on" : "") + '" data-cat="' + k + '" aria-pressed="' + (k === IR.cat) + '">' + irT("cat." + (k || "all")) + " <b>" + (k ? n(k) : all.length) + "</b></button>").join(""));
-  zbSetHtml(irEl("irGrid"), all.filter((d) => !IR.cat || d.kind === IR.cat).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map((d) => '<div class="zc-w">' + irCard(d) + "</div>").join(""));
+  uiSetHtml(irEl("irChips"), ["", ...kinds].map((k) => devChip(k, irT("cat." + (k || "all")), k ? n(k) : all.length, k === IR.cat)).join(""));
+  uiSetHtml(irEl("irGrid"), all.filter((d) => !IR.cat || d.kind === IR.cat).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map((d) => '<div class="dev-w">' + irCard(d) + "</div>").join(""));
   $("#irEmpty").prop("hidden", !IR.ready || all.length > 0);
   $("#irSummary").text(irT("sum", { d: all.length, c: IR.presets.length }));
 }
@@ -268,7 +262,7 @@ function irInit() {
   $("#irChips").on("click", "[data-cat]", (e) => ((IR.cat = e.currentTarget.dataset.cat), irRender()));
   $("#irAdd, #irEmptyAdd").on("click", () => irNewDev());
   $("#irGrid").on("click", (e) => {
-    if (irClick(e) || e.target.closest("input,select,label,.zc-row")) return;
+    if (irClick(e) || e.target.closest("input,select,label,.dev-row")) return;
     const d = irDevOf(e.target);
     if (d) irOpen(d);
   }).on("change", irChange);
@@ -314,8 +308,8 @@ function irOnStatus(s) {
   IR.st = s = { protocols: old.protocols, dataProtocols: old.dataProtocols, ...s }; // only the GET answer has the lists
   $("#irNoPin").prop("hidden", !!(s.tx || s.rx));
   irText($("#irState"), "s." + s.state).attr("class", "badge text-bg-" + ({ learning: "primary", sending: "primary", error: "danger" }[s.state] || "secondary"));
-  const tile = (i, t, k, bad) => '<div class="zc-t' + (bad ? " bad" : "") + '">' + zbI(i, "dim") + "<span><b>" + zbEsc(t) + "</b><em>" + irT(k) + "</em></span></div>";
-  zbSetHtml(irEl("irTiles"), tile("remote", irT(s.tx ? "yes" : "no"), "st.tx", !s.tx) + tile("sensor", irT(!s.rx ? "no" : s.listen ? "listen" : "rxoff"), "st.rx", !s.rx) + tile("osc", [s.sent, s.received, s.errors].join(" / "), "st.cnt") +
+  const tile = (i, t, k, bad) => devTile({ i, t, label: irT(k), bad });
+  uiSetHtml(irEl("irTiles"), tile("remote", irT(s.tx ? "yes" : "no"), "st.tx", !s.tx) + tile("sensor", irT(!s.rx ? "no" : s.listen ? "listen" : "rxoff"), "st.rx", !s.rx) + tile("osc", [s.sent, s.received, s.errors].join(" / "), "st.cnt") +
     tile("guide", s.storage ? fbSize(s.bytes) + " / " + fbSize(s.maxBytes) : irReason("noStorage"), "st.pr", !s.storage || s.maxBytes - s.bytes < 8192) + (s.err ? tile("info", irReason(s.err), "st.err", true) : ""));
   $("#irLearnBtn").prop("disabled", !s.rx);
   $("#irAgain").prop("disabled", !IR.last || !s.tx);
@@ -380,14 +374,14 @@ const irUsers = (id) => [...IR.devs.values()].filter((d) => (d.keys || []).some(
 function irLibrary() {
   if (!irOnPage()) return;
   const $t = $("#irPresets").empty();
-  if (!IR.presets.length) $("<tr>").append(irText($("<td>", { colspan: 4, class: "zc-dim" }), "pr.none")).appendTo($t);
+  if (!IR.presets.length) $("<tr>").append(irText($("<td>", { colspan: 4, class: "dev-dim" }), "pr.none")).appendTo($t);
   IR.presets.forEach((p) => {
     const btn = (cls, key, click) => irText($("<button>", { type: "button", class: "btn btn-sm ms-1 btn-outline-" + cls, click }), "pr." + key);
     const used = irUsers(p.id).map((d) => d.name).join(", ");
     $("<tr>").append(
       $("<td>", { text: p.name, class: "text-break" }),
       $("<td>", { class: "text-break", text: p.protocol ? irProtoText(p) : [irT("pr.raw", { n: p.n || 0 }), p.modulation && p.modulation / 1000 + " kHz"].filter(Boolean).join(" · ") }),
-      $("<td>", { class: "text-break zc-dim", text: used || "—" }),
+      $("<td>", { class: "text-break dev-dim", text: used || "—" }),
       $("<td>", { class: "text-end" }).append(
         btn("primary", "send", () => irCmd("run", { id: p.id }).catch(irFail)).prop("disabled", !IR.st.tx),
         btn("secondary", "edit", () => irGet("preset?id=" + p.id).done((c) => irEditor({ id: p.id, code: c })).fail((x) => irFail(x.responseJSON && x.responseJSON.reason))),
@@ -540,9 +534,9 @@ function irClose(force) {
 const irLeave = () => !(IR.ed && IR.ed.dirty) || confirm(irT("ed.leave"));
 function irDlgHead() {
   const d = IR.ed ? IR.ed.dev : IR.devs.get(IR.open);
-  const tab = (t) => '<button type="button" role="tab" class="zd-tab' + (IR.tab === t ? " on" : "") + '" data-dtab="' + t + '" aria-selected="' + (IR.tab === t) + '">' + irT("tab." + t) + "</button>";
-  zbSetHtml(irEl("irDlgHead"), '<div class="zd-h"><span class="zc-pic">' + zbI(d ? IR_KIND[d.kind] : IR.ed ? "remote" : "sensor") + '</span><div class="zc-n"><h5>' + zbEsc((d && d.name) || (IR.ed && IR.ed.title) || irT("new.t")) + '</h5><div class="zc-sub">' + zbEsc(d ? irDevSub(d) : IR.ed ? IR.ed.sub : irT("new.sub")) + '</div></div><button type="button" class="zc-b zd-x" data-x="1" aria-label="' + i18next.t("c.cl") + '">' + zbI("x") + "</button></div>" +
-    (IR.open ? '<div class="zd-tabs" role="tablist">' + tab("use") + tab("edit") + "</div>" : ""));
+  const tab = (t) => devTab(t, irT("tab." + t), IR.tab === t);
+  uiSetHtml(irEl("irDlgHead"), '<div class="devd-h"><span class="dev-pic">' + uiIcon(d ? IR_KIND[d.kind] : IR.ed ? "remote" : "sensor") + '</span><div class="dev-n"><h5>' + uiEsc((d && d.name) || (IR.ed && IR.ed.title) || irT("new.t")) + '</h5><div class="dev-sub">' + uiEsc(d ? irDevSub(d) : IR.ed ? IR.ed.sub : irT("new.sub")) + '</div></div><button type="button" class="dev-b devd-x" data-x="1" aria-label="' + i18next.t("c.cl") + '">' + uiIcon("x") + "</button></div>" +
+    (IR.open ? '<div class="devd-tabs" role="tablist">' + tab("use") + tab("edit") + "</div>" : ""));
 }
 function irDlgDraw() {
   const d = IR.devs.get(IR.open), $b = $("#irDlgBody");
@@ -557,8 +551,8 @@ function irDlgDraw() {
 }
 function irDlgUse(d) {
   irDlgHead();
-  zbSetHtml(irEl("irDlgBody"), d.kind === "ac" ? irAcPanel(d) : d.kind === "fan" ? '<div class="zd-ctl">' + '<div class="zc-row"><span class="zc-l">' + irT("fanc.on") + '</span><span class="form-check form-switch zc-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + irT("fanc.on") + '"' + ((d.state || {}).on ? " checked" : "") + "></span></div>" + irFanRows(d) + "</div>" + (irFanOwn(d).keys.length ? irRemote(irFanOwn(d)) : "") + '<p class="zc-note">' + irT("ac.assumed") + "</p>"
-    : (d.keys || []).length ? irRemote(d) : '<p class="zc-note">' + irT("noKeys") + "</p>");
+  uiSetHtml(irEl("irDlgBody"), d.kind === "ac" ? irAcPanel(d) : d.kind === "fan" ? '<div class="devd-ctl">' + '<div class="dev-row"><span class="dev-l">' + irT("fanc.on") + '</span><span class="form-check form-switch dev-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + irT("fanc.on") + '"' + ((d.state || {}).on ? " checked" : "") + "></span></div>" + irFanRows(d) + "</div>" + (irFanOwn(d).keys.length ? irRemote(irFanOwn(d)) : "") + '<p class="dev-note">' + irT("ac.assumed") + "</p>"
+    : (d.keys || []).length ? irRemote(d) : '<p class="dev-note">' + irT("noKeys") + "</p>");
 }
 function irDlgClick(e) {
   const t = e.target.closest("button");
@@ -583,12 +577,12 @@ function irNewDev(code) {
   if (code) return irScanned(code);
   irDlgShow();
 }
-const irKinds = (on) => '<div class="ir-kinds">' + Object.keys(IR_KIND).map((k) => '<button type="button" class="zc-mode' + (k === on ? " on" : "") + '" data-kind="' + k + '" aria-pressed="' + (k === on) + '">' + zbI(IR_KIND[k]) + "<span>" + irT("kind." + k) + "</span></button>").join("") + "</div>";
+const irKinds = (on) => '<div class="ir-kinds">' + Object.keys(IR_KIND).map((k) => '<button type="button" class="dev-mode' + (k === on ? " on" : "") + '" data-kind="' + k + '" aria-pressed="' + (k === on) + '">' + uiIcon(IR_KIND[k]) + "<span>" + irT("kind." + k) + "</span></button>").join("") + "</div>";
 function irScanDraw($b) {
   const $msg = $("<p>", { class: "ir-msg", role: "status" });
   const start = () => (IR.learn ? irLearnStop() : irLearn((t, bad) => $msg.text(t).toggleClass("bad", !!bad), (c) => IR.open === 0 && !IR.ed && irScanned(c)));
   if (IR.st.rx) {
-    $("<div>", { class: "ir-scan" }).append(zbI("remote"), $("<h6>", { text: irT("new.scan") }), $("<p>", { class: "zc-note", text: irT("new.scanH") }), $msg, $("<button>", { type: "button", class: "btn btn-sm btn-outline-primary ir-learn", text: irT("ed.cap"), click: start })).appendTo($b);
+    $("<div>", { class: "ir-scan" }).append(uiIcon("remote"), $("<h6>", { text: irT("new.scan") }), $("<p>", { class: "dev-note", text: irT("new.scanH") }), $msg, $("<button>", { type: "button", class: "btn btn-sm btn-outline-primary ir-learn", text: irT("ed.cap"), click: start })).appendTo($b);
     start();
   }
   $("<div>", { class: "ir-or", text: irT(IR.st.rx ? "new.or" : "new.noRx") }).appendTo($b);
@@ -635,7 +629,7 @@ function irEdDraw() {
   const ed = IR.ed, d = ed.dev, $b = $("#irDlgBody").empty();
   const row = (id, label, $in) => irField($b, id, label, $in);
   if (ed.isNew) $b.append(irKinds(d.kind));
-  if (ed.isNew && ed.scan) $("<p>", { class: "zc-note", text: irT(d.model ? "new.model" : ed.scan.protocol ? "new.proto" : "new.raw", { p: ed.scan.protocol, m: d.model, interpolation: { escapeValue: false } }) }).appendTo($b);
+  if (ed.isNew && ed.scan) $("<p>", { class: "dev-note", text: irT(d.model ? "new.model" : ed.scan.protocol ? "new.proto" : "new.raw", { p: ed.scan.protocol, m: d.model, interpolation: { escapeValue: false } }) }).appendTo($b);
   row("irDevName", irT("pr.name"), $("<input>", { type: "text", class: "form-control", maxlength: 64, autocomplete: "off", value: d.name }).on("input", function () { d.name = this.value; irTouch(); irDlgHead(); }));
   if (d.kind === "remote") row("irDevTpl", irT("ed.tpl"), $("<select>", { class: "form-select" }).append(Object.keys(IR_TPL).map((t) => $("<option>", { value: t, text: irT("tpl." + t), selected: t === (d.tpl || "own") }))).on("change", function () { d.tpl = this.value; irTouch(); irSlots(); }));
   if (d.kind === "ac") {
@@ -654,7 +648,7 @@ function irEdDraw() {
     irKeyDraw();
   }
   if (d.kind === "ac") {
-    const $d = $("<details>", { class: "mt-3", open: !!d.roomTopic }).append($("<summary>", { text: irT("ed.room") }), $("<p>", { class: "zc-note mb-2", text: irT("ed.roomH") })).appendTo($b);
+    const $d = $("<details>", { class: "mt-3", open: !!d.roomTopic }).append($("<summary>", { text: irT("ed.room") }), $("<p>", { class: "dev-note mb-2", text: irT("ed.roomH") })).appendTo($b);
     [["roomTopic", "zigbee2mqtt/bedroom"], ["roomTpl", "{{ value_json.temperature }}"]].forEach(([k, placeholder]) => row("irDev" + k, irT("ed." + k), $("<input>", { type: "text", class: "form-control font-monospace", maxlength: 128, placeholder, autocomplete: "off", spellcheck: false, value: d[k] || "" }).on("input", function () { d[k] = this.value.trim(); irTouch(); })).appendTo($d));
   }
   irDlgHead();
@@ -663,8 +657,8 @@ function irEdDraw() {
 // air conditioner with a model: the scanned code is optional, it chooses the model
 function irBase($b) {
   const ed = IR.ed, d = ed.dev, m = IR.models.find((x) => x.model === d.model);
-  if (m) $("<p>", { class: "zc-note", text: [m.caps.modes.filter((x) => x !== "off").map((x) => irWord("mode", x)).join(", "), m.caps.tmax && m.caps.tmin + "–" + m.caps.tmax + " °C", m.beta && irT("ac.beta")].filter(Boolean).join(" · ") }).appendTo($b);
-  const $d = $("<details>", { class: "mt-3", open: !!ed.baseOpen }).append($("<summary>", { text: irT("ed.base") }), $("<p>", { class: "zc-note mb-2", text: irT("ed.baseH") })).appendTo($b).on("toggle", function () { ed.baseOpen = this.open; });
+  if (m) $("<p>", { class: "dev-note", text: [m.caps.modes.filter((x) => x !== "off").map((x) => irWord("mode", x)).join(", "), m.caps.tmax && m.caps.tmin + "–" + m.caps.tmax + " °C", m.beta && irT("ac.beta")].filter(Boolean).join(" · ") }).appendTo($b);
+  const $d = $("<details>", { class: "mt-3", open: !!ed.baseOpen }).append($("<summary>", { text: irT("ed.base") }), $("<p>", { class: "dev-note mb-2", text: irT("ed.baseH") })).appendTo($b).on("toggle", function () { ed.baseOpen = this.open; });
   const f = irCodeForm($d, { v: d.base, change: (c) => {
     irTouch();
     d.base = typeof c === "string" || !c.protocol ? undefined : c;
@@ -684,11 +678,11 @@ function irSlots() {
   if (!el) return;
   if (d.kind !== "ac") {
     const miss = irMissing();
-    return zbSetHtml(el, irRemote(d, true) + (IR.st.rx && miss.length && d.tpl !== "own" ? '<button type="button" class="btn btn-sm btn-outline-primary d-block mx-auto mt-3" id="irWalk">' + irT(IR.ed.walk ? "ed.walkStop" : "ed.walk", { n: miss.length }) + "</button>" : "") + '<p class="zc-note mt-2 text-center">' + irT("ed.slotH") + "</p>");
+    return uiSetHtml(el, irRemote(d, true) + (IR.st.rx && miss.length && d.tpl !== "own" ? '<button type="button" class="btn btn-sm btn-outline-primary d-block mx-auto mt-3" id="irWalk">' + irT(IR.ed.walk ? "ed.walkStop" : "ed.walk", { n: miss.length }) + "</button>" : "") + '<p class="dev-note mt-2 text-center">' + irT("ed.slotH") + "</p>");
   }
-  const chip = (k) => '<button type="button" class="zc-chip' + (k === IR.ed.sel ? " on ir-sel" : "") + (irKeyOf(k) && irFilled(irKeyOf(k)) ? "" : " ir-no") + '" data-slot="' + zbEsc(k) + '">' + zbEsc(irStateName(k)) + "</button>";
+  const chip = (k) => '<button type="button" class="dev-chip' + (k === IR.ed.sel ? " on ir-sel" : "") + (irKeyOf(k) && irFilled(irKeyOf(k)) ? "" : " ir-no") + '" data-slot="' + uiEsc(k) + '">' + uiEsc(irStateName(k)) + "</button>";
   const l = d.keys.map((x) => x.k);
-  zbSetHtml(el, '<div class="ir-states">' + (l.includes("off") ? "" : chip("off")) + l.map(chip).join("") + (l.length < 64 ? '<button type="button" class="zc-chip ir-no" data-add="1">+ ' + irT("ed.addState") + "</button>" : "") + '</div><p class="zc-note mt-2">' + irT("ed.stateH") + "</p>");
+  uiSetHtml(el, '<div class="ir-states">' + (l.includes("off") ? "" : chip("off")) + l.map(chip).join("") + (l.length < 64 ? '<button type="button" class="dev-chip ir-no" data-add="1">+ ' + irT("ed.addState") + "</button>" : "") + '</div><p class="dev-note mt-2">' + irT("ed.stateH") + "</p>");
 }
 const irMissing = () => irRows(IR.ed.dev, true).flatMap(irRowKeys).filter((k) => !(irKeyOf(k) && irFilled(irKeyOf(k))));
 function irSlot(k) {
@@ -717,7 +711,7 @@ function irAddKey() {
 // the panel of the chosen key: its state (learned air conditioner) or name and icon (own key), and the code
 function irKeyDraw() {
   const ed = IR.ed, d = ed.dev, k = ed.sel, $p = $("#irKey").empty();
-  if (!k) return void $("<p>", { class: "zc-note", text: irT("ed.pick") }).appendTo($p);
+  if (!k) return void $("<p>", { class: "dev-note", text: irT("ed.pick") }).appendTo($p);
   const key = () => irKeyOf(ed.sel) || (d.keys.push({ k: ed.sel, v: null }), irKeyOf(ed.sel)), own = d.kind !== "ac" && /^c\d+$/.test(k);
   $("<h6>", { text: irKeyName(d, k), id: "irKeyT" }).appendTo($p);
   if (d.kind === "ac" && k !== "off") {
@@ -746,7 +740,7 @@ function irKeyDraw() {
     const o = key();
     $("<input>", { type: "text", class: "form-control mb-2", id: "irKeyName", maxlength: 64, "aria-label": irT("pr.name"), value: o.name || "" }).on("input", function () { o.name = this.value; irTouch(); $("#irKeyT").text(o.name); irSlots(); }).appendTo($p);
     const $i = $("<div>", { class: "ir-icons mb-2" }).appendTo($p);
-    ["", ...IR_ICONS].forEach((n) => $("<button>", { type: "button", class: "zc-b" + ((o.ic || "") === n ? " on" : ""), html: n ? zbI(n) : "<small>Aa</small>", "aria-label": n || irT("ed.noIcon"), click() { o.ic = n || undefined; irTouch(); $i.children().removeClass("on"); $(this).addClass("on"); irSlots(); } }).appendTo($i));
+    ["", ...IR_ICONS].forEach((n) => $("<button>", { type: "button", class: "dev-b" + ((o.ic || "") === n ? " on" : ""), html: n ? uiIcon(n) : "<small>Aa</small>", "aria-label": n || irT("ed.noIcon"), click() { o.ic = n || undefined; irTouch(); $i.children().removeClass("on"); $(this).addClass("on"); irSlots(); } }).appendTo($i));
   }
   const cur = irKeyOf(k);
   const f = (ed.form = irCodeForm($p, { v: cur && cur.v, lib: true, change: (c) => {
