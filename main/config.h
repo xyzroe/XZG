@@ -281,6 +281,18 @@ typedef struct
 #define AP_MODE_ALWAYS 1
 #define AP_MODE_BRIDGE 2
 
+// IPv6 per interface (net6.c). Strings so that the JSON blob stays readable and migration-safe (missing keys = auto).
+#define NET6_AUTO 0   // SLAAC from router advertisements + RDNSS + stateless DHCPv6
+#define NET6_STATIC 1 // fixed address/prefix, gateway, DNS (+ link-local)
+#define NET6_LLONLY 2 // link-local only
+typedef struct
+{
+  uint8_t mode;  // NET6_*
+  char addr[52]; // "2001:db8::10/64" (prefix optional, default /64)
+  char gw[48];   // usually the router's link-local address, e.g. "fe80::1"
+  char dns[48];
+} Net6IfCfg;
+
 typedef struct
 {
   // Wi-Fi
@@ -324,6 +336,11 @@ typedef struct
   ip4_addr_t fwIp;   // allowed IP base
   ip4_addr_t fwMask; // allowed mask
 
+  // IPv6 (net6.c)
+  bool ip6En;      // default true; false = no IPv6 at all (not even link-local)
+  bool ip6LanOnly; // default true; refuse peers with a global IPv6 address outside the device's own prefixes
+  Net6IfCfg eth6;
+  Net6IfCfg wifi6;
 } NetworkConfigStruct;
 
 // VPN configuration structure
