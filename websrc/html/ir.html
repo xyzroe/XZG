@@ -1,82 +1,96 @@
 <div id="main">
-    <form class="saveParams" method="POST" action="saveParams">
-        <div class="row masonry">
-            <div class="col-12 mb-4">
-                <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ir-remote" /></svg><span data-i18n="p.ir.st.t"></span></div>
-                    <div class="card-body">
-                        <div class="alert alert-info" id="irNoPin" hidden><span data-i18n="p.ir.nopin"></span> <a href="/hardware" data-i18n="p.ir.hw"></a></div>
-                        <div class="alert alert-warning" id="irOff" hidden data-i18n="p.ir.off"></div>
-                        <table class="table">
-                            <tbody>
-                            <tr><td data-i18n="p.ir.st.tx"></td><td id="irTxSt">-</td></tr>
-                            <tr><td data-i18n="p.ir.st.rx"></td><td id="irRxSt">-</td></tr>
-                            <tr><td data-i18n="p.ir.st.state"></td><td id="irState">-</td></tr>
-                            <tr><td data-i18n="p.ir.st.cnt"></td><td id="irCnt">-</td></tr>
-                            <tr><td data-i18n="p.ir.st.pr"></td><td id="irPrCnt">-</td></tr>
-                            <tr id="irErrRow" hidden><td data-i18n="p.ir.st.err"></td><td id="irErr" class="text-danger"></td></tr>
-                            </tbody>
-                        </table>
+    <div class="row">
+        <div class="col-12 mb-3" id="irNoPin" hidden><div class="alert alert-info mb-0"><span data-i18n="p.ir.nopin"></span> <a href="/hardware" data-i18n="p.ir.hw"></a></div></div>
+        <div class="col-12 mb-3" id="irOff" hidden><div class="alert alert-warning mb-0" data-i18n="p.ir.off"></div></div>
+        <div class="col-12 mb-4">
+            <div class="card zb">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <span class="fw-bold me-2"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#ir-remote" /></svg><span data-i18n="p.ir.st.t"></span></span>
+                    <span class="badge text-bg-secondary" id="irState">-</span>
+                    <small class="zc-dim" id="irSummary"></small>
+                    <button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="irAdd" data-i18n="p.ir.add"></button>
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs mb-3 flex-row" id="irTabs">
+                        <li class="nav-item"><button class="nav-link active" data-irtab="devices" data-i18n="p.ir.tab.devices"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-irtab="codes" data-i18n="p.ir.tab.codes"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-irtab="receiver" data-i18n="p.ir.tab.receiver"></button></li>
+                        <li class="nav-item"><button class="nav-link" data-irtab="settings" data-i18n="p.ir.set"></button></li>
+                    </ul>
+                    <div class="ir-pane" data-pane="devices">
+                        <div class="zc-chips mb-3" id="irChips" hidden></div>
+                        <div class="zc-grid" id="irGrid"></div>
+                        <div class="zc-empty" id="irEmpty" hidden>
+                            <svg class="zc-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M11 14h2M11 17h2"/></svg>
+                            <p data-i18n="p.ir.empty"></p>
+                            <button type="button" class="btn btn-outline-primary" id="irEmptyAdd" data-i18n="p.ir.add"></button>
+                        </div>
+                    </div>
+                    <div class="ir-pane" data-pane="codes" hidden>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="irNew" data-i18n="p.ir.pr.new"></button>
+                            <a class="btn btn-sm btn-outline-secondary" href="/api/ir/export" download="xzg-ir-presets.json" data-i18n="p.ir.pr.exp"></a>
+                            <label class="btn btn-sm btn-outline-secondary mb-0"><span data-i18n="p.ir.pr.imp"></span><input type="file" id="irImport" accept=".json,application/json" hidden></label>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead><tr><th data-i18n="p.ir.pr.name"></th><th data-i18n="p.ir.ed.code"></th><th data-i18n="p.ir.pr.used"></th><th></th></tr></thead>
+                                <tbody id="irPresets"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ir-pane" data-pane="receiver" hidden>
+                        <div class="zc-ts zd-ts" id="irTiles"></div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-primary ir-learn" id="irLearnBtn" disabled data-i18n="p.ir.ed.cap"></button>
+                            <span class="ir-msg" id="irLearnMsg" role="status"></span>
+                        </div>
                         <div class="mb-1" data-i18n="p.ir.st.last"></div>
-                        <pre id="irLast" class="border rounded p-2 mb-2 small" style="white-space: pre-wrap; word-break: break-all; max-height: 9em; overflow-y: auto" data-i18n="p.ir.st.none"></pre>
-                        <div>
+                        <div id="irDec" class="fw-bold text-break mb-1" hidden></div>
+                        <pre id="irLast" class="ir-code small" data-i18n="p.ir.st.none"></pre>
+                        <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-sm btn-outline-secondary ir-last" id="irCopy" disabled data-i18n="p.ir.copy"></button>
                             <button type="button" class="btn btn-sm btn-outline-primary ir-last" id="irAgain" disabled data-i18n="p.ir.again"></button>
                             <button type="button" class="btn btn-sm btn-outline-primary ir-last" id="irAsPreset" disabled data-i18n="p.ir.asp"></button>
+                            <button type="button" class="btn btn-sm btn-outline-primary ir-last" id="irAsDev" disabled data-i18n="p.ir.asd"></button>
                         </div>
                     </div>
-                </div>
-            </div>
-            <div class="col-12 mb-4">
-                <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#hdd-stack" /></svg><span data-i18n="p.ir.pr.t"></span></div>
-                    <div class="card-body">
-                        <table class="table table-sm align-middle">
-                            <thead><tr><th data-i18n="p.ir.pr.name"></th><th data-i18n="p.ir.pr.n"></th><th data-i18n="p.ir.pr.hz"></th><th></th></tr></thead>
-                            <tbody id="irPresets"><tr><td colspan="4" data-i18n="p.ir.pr.none"></td></tr></tbody>
-                        </table>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="irNew" data-i18n="p.ir.pr.new"></button>
-                        <a class="btn btn-sm btn-outline-secondary" href="/api/ir/export" download="xzg-ir-presets.json" data-i18n="p.ir.pr.exp"></a>
-                        <label class="btn btn-sm btn-outline-secondary mb-0"><span data-i18n="p.ir.pr.imp"></span><input type="file" id="irImport" accept=".json,application/json" hidden></label>
+                    <div class="ir-pane" data-pane="settings" hidden>
+                        <form class="saveParams" method="POST" action="saveParams">
+                            <table class="table cfgTable">
+                                <tbody>
+                                <tr>
+                                    <td><label for="irDuty" data-i18n="p.ir.duty.n"></label></td>
+                                    <td><input class="form-control" id="irDuty" name="irDuty" type="number" min="25" max="50" required data-i18n="p.ir.duty.tt[title]"></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="irIdle" data-i18n="p.ir.idle.n"></label></td>
+                                    <td><input class="form-control" id="irIdle" name="irIdle" type="number" min="5" max="32" required data-i18n="p.ir.idle.tt[title]"></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="irJoin" data-i18n="p.ir.join.n"></label></td>
+                                    <td><input class="form-control" id="irJoin" name="irJoin" type="number" min="0" max="200" required data-i18n="p.ir.join.tt[title]"></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="irMute" data-i18n="p.ir.mute.n"></label></td>
+                                    <td><input class="form-control" id="irMute" name="irMute" type="number" min="0" max="1000" required data-i18n="p.ir.mute.tt[title]"></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="irRxHz" data-i18n="p.ir.hz.n"></label></td>
+                                    <td><input class="form-control" id="irRxHz" name="irRxHz" type="number" min="20000" max="60000" required data-i18n="p.ir.hz.tt[title]"></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="irRxPub" data-i18n="p.ir.pub.n;p.ir.pub.tt[title]"></label></td>
+                                    <td><div class="form-check form-switch"><input id="irRxPub" class="form-check-input" type="checkbox" role="switch" name="irRxPub"></div></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <button type="submit" class="btn btn-outline-primary w-100" name="save" data-i18n="c.save"></button>
+                        </form>
                     </div>
                 </div>
             </div>
-            <div class="col-12 mb-4">
-                <div class="card">
-                    <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sliders" /></svg><span data-i18n="p.ir.set"></span></div>
-                    <div class="card-body">
-                        <table class="table cfgTable">
-                            <tbody>
-                            <tr>
-                                <td><label for="irDuty" data-i18n="p.ir.duty.n"></label></td>
-                                <td><input class="form-control" id="irDuty" name="irDuty" type="number" min="25" max="50" required data-i18n="p.ir.duty.tt[title]"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="irIdle" data-i18n="p.ir.idle.n"></label></td>
-                                <td><input class="form-control" id="irIdle" name="irIdle" type="number" min="5" max="32" required data-i18n="p.ir.idle.tt[title]"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="irJoin" data-i18n="p.ir.join.n"></label></td>
-                                <td><input class="form-control" id="irJoin" name="irJoin" type="number" min="0" max="200" required data-i18n="p.ir.join.tt[title]"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="irMute" data-i18n="p.ir.mute.n"></label></td>
-                                <td><input class="form-control" id="irMute" name="irMute" type="number" min="0" max="1000" required data-i18n="p.ir.mute.tt[title]"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="irRxHz" data-i18n="p.ir.hz.n"></label></td>
-                                <td><input class="form-control" id="irRxHz" name="irRxHz" type="number" min="20000" max="60000" required data-i18n="p.ir.hz.tt[title]"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="irRxPub" data-i18n="p.ir.pub.n;p.ir.pub.tt[title]"></label></td>
-                                <td><div class="form-check form-switch"><input id="irRxPub" class="form-check-input" type="checkbox" role="switch" name="irRxPub"></div></td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 d-flex justify-content-center mb-4"><button type="submit" class="btn btn-outline-primary col-6" name="save" data-i18n="c.save"></button></div>
         </div>
-    </form>
+    </div>
+    <dialog id="irDlg" class="zb zd"><div id="irDlgHead" tabindex="-1" autofocus></div><div id="irDlgBody"></div><div id="irDlgFoot" hidden></div></dialog>
 </div>
