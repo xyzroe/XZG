@@ -2,7 +2,7 @@
 // Data: dataReplace() in functions.js feeds root values (dashFeed); radioInfo/ble are polled here. Styles: custom.css (.dz*).
 (function(){"use strict";
 const MAP={wsta:"sb.wifi",wap:"sb.ap",chan:"p.ne.apCh",auth:"p.ne.wifi.sc",ip:"p.ne.ip",mask:"p.ne.mask",gw:"p.ne.gw",dns:"p.ne.dns",mac:"c.mac",speed:"c.csp",ipv6:"p.ne.ipv6",ssid:"p.ne.wifi.ssid",signal:"p.ne.wifi.rssi",apcl:"p.ne.apCli",
- broker:"p.mq.desc",since:"p.st.mq.since",traffic:"p.st.mq.traffic",laddr:"p.st.wgc.lip",raddr:"p.st.wgc.ed",adv:"p.bl.st.advRate",clients:"p.bl.st.clients",conns:"p.bl.st.connUsed",socket:"p.st.zbc.scc",
+ broker:"p.mq.desc",since:"p.st.mq.since",traffic:"p.st.mq.traffic",laddr:"p.st.wgc.lip",raddr:"p.st.wgc.ed",adv:"p.ble.st.advRate",clients:"p.ble.st.clients",bledev:"p.ble.online",conns:"p.ble.st.connUsed",socket:"p.st.zbc.scc",
  role:"p.uart.rc.role",radio:"p.uart.rc.model",fw:"p.uart.rc.fw",ieee:"p.uart.rc.ieee",up:"p.st.dic.du",cpu:"p.st.dic.cpu",heap:"p.st.dic.ehs",fs:"p.st.dic.efss",temp:"p.st.dic.et",ver:"p.st.c.fv",ldr:"p.st.c.lv",idf:"p.st.dic.idf",
  chip:"p.st.c.hv",time:"p.st.dic.lt",hw:"p.hw.brd",host:"c.host",nvs:"p.st.dic.ens",psram:"p.st.dic.psr",psheap:"p.st.dic.phs",temp1w:"p.st.dic.et1",gcc:"p.st.dic.gcc",dhcp:"p.ne.dhcp",disc:"c.disconn",linkdown:"c.nc",err:"p.uart.rc.nd",raw:"p.uart.rc.raw"},LIT={usb:"USB",tx:"TX",rx:"RX",rtt:"RTT",flash:"Flash"};
 const t=k=>MAP[k]?i18next.t(MAP[k]):(LIT[k]||k);
@@ -47,7 +47,8 @@ function model(){
     sum2:ri.ok&&!raw?`${ri.rtt!==undefined?ri.rtt+" ms · ":""}↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:(raw&&cl?`↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:""),
     rows:[row("usb",usb?"✓":null),row("role",roleN[role]||role),row("radio",ri.model),row("fw",ri.fw&&(ri.fw+(ri.proto?" / "+ri.proto:""))),row("ieee",ri.ieee,1),row("rtt",ri.rtt!==undefined&&ri.ok?ri.rtt+" ms":null),row("socket",cl),row("since",r["u"+n+"time"]?dur(U-r["u"+n+"time"]):null),row("tx",r["u"+n+"tx"]!==undefined?r["u"+n+"tx"]+" KB":null),row("rx",r["u"+n+"rx"]!==undefined?r["u"+n+"rx"]+" KB":null)]})});
   if(r.zbOn&&r.zbLine==="tcp")c.push(zbCard(r,{id:"zb",name:"Zigbee · TCP"}));
-  if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BT",col:"--c-ble",s:"ok",
+  if(r.bleOn&&r.bleRole===2)c.push({id:"ble",name:"BT",col:"--c-ble",s:r.bleDev?"ok":"idle",sum:i18next.t("sb.on",{n:r.bleDev||0}),sum2:"",rows:[row("bledev",r.bleDev||0)]});
+  else if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BT",col:"--c-ble",s:"ok",
    sum:i18next.t("p.st.zbc.sccy",{count:r.bleCln||0}),sum2:b?`${b.connUsed}/${b.connMax} · ${b.advRate}/s`:"",
    rows:[row("clients",r.bleCln||0),b?row("conns",`${b.connUsed}/${b.connMax}`):null,b?row("adv",b.advRate+"/s"):null]})}
   c.forEach(x=>x.rows=x.rows.filter(Boolean));
@@ -131,7 +132,7 @@ let timers=[];
 const onRes=()=>paint(),onLang=()=>paint();
 function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=j;paint()}).catch(()=>{});
-  if(st.root.bleOn)fetch(apiParamUrl+"bt").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
+  if(st.root.bleOn&&st.root.bleRole!==2)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
 window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;const mg=$("#dzMsg");if(mg){mg.setAttribute("data-i18n","p.st.dash.nodata");mg.textContent=i18next.t("p.st.dash.nodata");mg.hidden=Object.keys(st.root).length>0}
   stg.onclick=e=>{if(e.target===stg||e.target.id==="dzScene"||e.target.id==="dzCards"){open.clear();render()}};

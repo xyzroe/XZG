@@ -149,6 +149,18 @@ DYNAMIC = {
     "p.ir.pr.": None,
     "p.ir.k.": None,
     "p.ir.s.": ("idle", "learning", "learned", "sending", "error"),  # ir.js, state
+    "p.ble.": None,           # bleT(k)
+    "p.ble.v.": None,         # ble.js: name of a value (ble_props.h of xzg_ble_component), then p.zb.k., then the humanised name
+    "p.ble.e.": ("press", "double_press", "triple_press", "long_press", "long_double_press", "long_triple_press", "hold_press", "hold_release", "rotate_left", "rotate_right", "off", "on", "toggle", "step_up", "step_down", "other"),
+    "p.ble.w.": ("unlocked", "locked", "here", "away"),
+    "p.ble.role.": ("0", "1", "2"),
+    "p.ble.roleH.": ("0", "1", "2"),
+    "p.ble.s.": ("scan", "search", "stop"),
+    "p.ble.st.": ("advRate", "advDropped", "clients", "connUsed", "heapMin"),
+    "p.ble.enc.": ("need", "bad", "yes"),
+    "p.ble.body.": ("m", "f"),
+    "p.ble.fmts.": ("generic", "std"),
+    "p.ble.err.": ("noMem", "scan", "noStorage", "notFound", "unknownCmd", "exists", "full", "notRunning", "tooLong", "badJson", "badMac", "badName", "badKey", "badBody"),
     "p.zb.st.s.": ("up", "starting", "down", "error"),     # Zigbee stack state badge (zbState)
     # zigbee.js
     "p.zb.d.ast.": tuple(x + h for x in ("ok", "unsupported", "error", "timeout", "pending", "notRead") for h in ("", "H")),  # ZB_AST

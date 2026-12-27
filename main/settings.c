@@ -3,7 +3,7 @@
 #include "config.h"
 #include "board.h"
 #include "access.h"
-#include "bt_proxy_glue.h"
+#include "ble_glue.h"
 #include "zigbee_glue.h"
 #include "ir_glue.h"
 #include "settings.h"
@@ -40,7 +40,7 @@ static void vpn_to(const VpnConfigStruct *c, cJSON *o) { serializeVpnConfigToJso
     X(Vpn, "vpn-config", VpnConfigStruct, vpnCfg, deserializeVpnConfigFromJson, vpn_to, NULL) \
     X(Log, "logCfg", LogConfigStruct, logCfg, deserializeLogConfigFromJson, serializeLogConfigToJson, NULL) \
     X(Access, "accessCfg", AccessConfigStruct, accessCfg, access_from, access_to_json, access_restore_check) \
-    X(BtProxy, "bleCfg", BtProxyConfigStruct, btProxyCfg, deserializeBtProxyConfigFromJson, serializeBtProxyConfigToJson, NULL) \
+    X(Ble, "bleCfg", BleConfigStruct, bleCfg, ble_cfg_from_json, ble_cfg_to_json, NULL) \
     GROUP_ZIGBEE(X) \
     GROUP_IR(X)
 

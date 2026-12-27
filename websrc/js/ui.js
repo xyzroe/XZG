@@ -60,6 +60,44 @@ function uiSnack(id, dlgId, text, bad, ms) {
   clearTimeout(uiSnackT[id]);
   uiSnackT[id] = setTimeout(() => $("#" + id).remove(), bad ? 7000 : ms);
 }
+// "colorTemperature", "dew_point" -> "Color temperature", "Dew point": name without a translation
+const uiHuman = (k) => (k = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase()).charAt(0).toUpperCase() + k.slice(1);
+// number in the language of the page, with as many decimals as the unit needs
+function uiNum(v, u) {
+  const dg = { "%": 0, lx: 0, ppm: 0, ppb: 0, "°C": 1, W: 1 }[u] ?? (u === "V" && v >= 50 ? 0 : 2);
+  try { return v.toLocaleString(i18next.language, { maximumFractionDigits: dg }); } catch { return String(+v.toFixed(dg)); }
+}
+// seconds since 1970 -> "5 min ago"
+function uiAgo(ts) {
+  const T = (k, o) => i18next.t("p.zb." + k, o);
+  if (!ts) return T("dev.never");
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (s < 5) return T("dev.now");
+  const [u, n] = s < 60 ? ["s", 1] : s < 3600 ? ["min", 60] : s < 86400 ? ["h", 3600] : ["d", 86400], t = Math.floor(s / n) + " " + T("ui.u." + u);
+  return T("dev.ago", { t });
+}
+const uiKv = (rows) => '<table class="table table-sm mb-2 w-auto"><tbody>' + rows.map(([k, v]) => "<tr><td class='text-body-secondary pe-3'>" + uiEsc(k) + "</td><td>" + v + "</td></tr>").join("") + "</tbody></table>";
+// tabs of a card: buttons [data-tab] in bar, panes .ui-pane[data-pane]
+function uiTab(bar, name) {
+  $(bar).find(".nav-link").removeClass("active").filter('[data-tab="' + name + '"]').addClass("active");
+  $(".ui-pane").each((i, p) => void (p.hidden = p.dataset.pane !== name)); // void: false would end the loop
+}
+// POST with a JSON body (/api/ir/, /api/ble/). Rejects with the reason of the firmware
+function uiPost(url, body) {
+  return new Promise((ok, fail) => {
+    $.ajax({ type: "POST", url, data: typeof body === "string" ? body : JSON.stringify(body), contentType: "application/json", dataType: "json" })
+      .done((r) => (r && r.event === "error" ? fail(r.reason) : ok(r)))
+      .fail((x) => fail((x.responseJSON && x.responseJSON.reason) || x.responseText || x.statusText));
+  });
+}
+// icon of a value, by its name in camel case
+const DEV_KI = { battery: "bat", batteryLow: "bat", temperature: "climate", floorTemperature: "climate", humidity: "leak", moisture: "leak", waterLeak: "leak", illuminance: "sun", occupancy: "motion", motion: "motion", contact: "door", windowOpen: "door",
+  smoke: "smoke", gas: "smoke", power: "power", energy: "power", current: "power", voltage: "power", action: "remote", co2: "air", voc: "air", pm25: "air", pm10: "air", pressure: "air" };
+// signal: n = 0-4 bars
+const devBars = (n, text, title) => '<span class="dev-sig s' + n + '" title="' + uiEsc(title) + '"><i></i><i></i><i></i><i></i> ' + uiEsc(text) + "</span>";
+// battery: n = percent or null
+const devBat = (n, low, title) => '<span class="dev-bat' + (low ? " bad" : "") + '" title="' + uiEsc(title) + '"><svg viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="3"/><path d="M24.5 5v4"/>' +
+  (n != null || low ? '<rect class="f" x="3.5" y="3.5" height="7" rx="1" width="' + (16 * Math.max(6, Math.min(100, n ?? 8)) / 100).toFixed(1) + '"/>' : "") + "</svg>" + (n != null ? n + "%" : "") + "</span>";
 // tile with an icon, a value (+ unit) and a label (label is HTML: already escaped or a translation)
 const devTile = (o) => '<div class="dev-t' + (o.bad ? " bad" : "") + '"' + (o.title ? ' title="' + uiEsc(o.title) + '"' : "") + ">" + uiIcon(o.i, "dim") + "<span><b>" + uiEsc(o.t) + (o.u ? " <small>" + uiEsc(o.u) + "</small>" : "") + "</b><em>" + o.label + "</em></span></div>";
 // filter chip "label <b>count</b>" with data-cat

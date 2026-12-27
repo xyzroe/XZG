@@ -16,6 +16,7 @@
 #define API_H_
 #define CONFIG_H
 #define BACKUP_H
+#define BLE_GLUE_H
 #define MAX_DEV_ID_LONG 50
 #define VERSION "test"
 #define ESP_LOGW(tag, ...) ((void)(tag), (void)snprintf(NULL, 0, __VA_ARGS__))
@@ -39,7 +40,11 @@ static int httpd_req_recv(httpd_req_t *r, char *buf, size_t len)   // in small p
     return n;
 }
 esp_err_t access_register(httpd_handle_t s, const httpd_uri_t *u) { (void)s; (void)u; return ESP_OK; }
-uint32_t access_req_ip(httpd_req_t *req) { return req->ip; }
+bool access_req_ip(httpd_req_t *req, ipu_addr_t *ip)
+{
+    ipu_from_v4(ip, req->ip);
+    return req->ip != 0;
+}
 static void schedule_restart(void) { restarts++; }
 
 // NVS: namespace "storage", JSON blobs only
@@ -84,12 +89,35 @@ static size_t strlcpy(char *d, const char *s, size_t n) { return snprintf(d, n, 
 #include "access.inc"
 
 // The groups of main/settings.c: key + restore check, taken from its table by restore_test.sh
-static const struct { const char *key; const char *(*check)(cJSON *, uint32_t); } groups[] = {
+static const struct { const char *key; const char *(*check)(cJSON *, const ipu_addr_t *); } groups[] = {
 #include "groups.inc"
 };
 #define N ((int)(sizeof(groups) / sizeof(groups[0])))
 const char *settings_key(int i) { return i < N ? groups[i].key : NULL; }
-const char *settings_restore_check(int i, cJSON *o, uint32_t ip) { return groups[i].check ? groups[i].check(o, ip) : NULL; }
+const char *settings_restore_check(int i, cJSON *o, const ipu_addr_t *ip) { return groups[i].check ? groups[i].check(o, ip) : NULL; }
+
+// Devices of the Bluetooth parser: the component checks and stores them, faked here
+#define ESP_ERR_INVALID_ARG 0x102
+#define ESP_ERR_INVALID_STATE 0x103
+#define ESP_ERR_NO_MEM 0x101
+static char *ble_dev; // JSON, NULL = no devices
+static bool ble_no_storage;
+char *ble_glue_export(void) { return ble_dev ? strdup(ble_dev) : NULL; }
+esp_err_t ble_glue_import(const char *json)
+{
+    if (ble_no_storage) return json ? ESP_ERR_INVALID_STATE : ESP_OK;
+    if (json && json[0] != '{') return ESP_ERR_INVALID_ARG;
+    free(ble_dev);
+    ble_dev = json ? strdup(json) : NULL;
+    return ESP_OK;
+}
+
+// Settings of the group bleCfg, cut out of main/ble_glue.{c,h}
+static int getIntFromJson(const cJSON *o, const char *k, int d) { const cJSON *v = cJSON_GetObjectItem(o, k); return cJSON_IsNumber(v) ? v->valueint : d; }
+static bool getBoolFromJson(const cJSON *o, const char *k, bool d) { const cJSON *v = cJSON_GetObjectItem(o, k); return cJSON_IsBool(v) ? cJSON_IsTrue(v) : d; }
+static const char *getStringFromJson(const cJSON *o, const char *k, const char *d) { const cJSON *v = cJSON_GetObjectItem(o, k); return cJSON_IsString(v) ? v->valuestring : d; }
+static int HAS_PARSER = 1;
+#include "ble.inc"
 
 #include "../../main/backup.c"
 
@@ -150,6 +178,57 @@ static void test_old_file(void)
     assert(slot("foreign") < 0 && slot("hw-cand") < 0);
 }
 
+static void test_ble_devices(void)
+{
+    static const char dev[] = "{\"v\":1,\"devices\":[{\"mac\":\"A4:C1:38:01:02:03\",\"key\":\"0123\"}]}";
+    char file[sizeof(answer)];
+    httpd_req_t get = {0};
+    wipe();
+    put("logCfg", "{\"v\":1}");
+    ble_glue_import(dev);
+    assert(backup_get(&get) == ESP_OK);
+    strcpy(file, answer);
+    ble_glue_import(NULL);
+    assert(post(file) == 200 && ble_dev && !strcmp(ble_dev, dev));
+    // bad devices refuse the whole file
+    const int n = restarts;
+    assert(post("{\"format\":\"xzg-backup\",\"cfg\":{\"logCfg\":{\"v\":2}},\"bleDevices\":[1]}") == 400);
+    assert(restarts == n && is("logCfg", "{\"v\":1}") && !strcmp(ble_dev, dev));
+    // no storage partition: the settings are restored, the user is told
+    ble_no_storage = true;
+    assert(post(file) == 200 && !strcmp(answer, "restart: Bluetooth devices were not restored"));
+    ble_no_storage = false;
+    // a file without devices deletes them
+    assert(post("{\"format\":\"xzg-backup\",\"cfg\":{}}") == 200 && !ble_dev);
+}
+
+static int ble_role(const char *json)
+{
+    BleConfigStruct c;
+    cJSON *o = cJSON_Parse(json);
+    ble_cfg_from_json(&c, o);
+    cJSON_Delete(o);
+    return c.bleRole;
+}
+
+static void test_ble_settings(void)
+{
+    assert(ble_role("{}") == 0 && ble_role("{\"bleEnbl\":false}") == 0 && ble_role("{\"bleEnbl\":true}") == 1); // before the parser
+    assert(ble_role("{\"bleEnbl\":true,\"bleRole\":0}") == 0 && ble_role("{\"bleRole\":2}") == 2);
+    assert(ble_role("{\"bleRole\":3}") == 0 && ble_role("{\"bleRole\":-1}") == 0);
+    HAS_PARSER = 0;
+    assert(ble_role("{\"bleRole\":2}") == 0 && ble_role("{\"bleRole\":1}") == 1);
+    HAS_PARSER = 1;
+    BleConfigStruct c;
+    cJSON *o = cJSON_Parse("{\"bleRole\":2,\"bleAvail\":0,\"blePubInt\":9999}"), *out = cJSON_CreateObject();
+    ble_cfg_from_json(&c, o);
+    assert(c.bleAvail == 1 && c.blePubInt == 3600 && c.bleScanInt == 100 && c.bleRssiMin == -95);
+    ble_cfg_to_json(&c, out);
+    assert(getIntFromJson(out, "bleRole", 9) == 2 && getIntFromJson(out, "bleAvail", 9) == 1 && !cJSON_GetObjectItem(out, "bleEnbl"));
+    cJSON_Delete(o);
+    cJSON_Delete(out);
+}
+
 static bool list_on(const char *lists, const char *ip)
 {
     char body[512], want[400];
@@ -174,8 +253,7 @@ static void test_lock_out(void)
     assert(!list_on("\"allow\":\"\",\"deny\":\"192.168.1.5\"", me));
     assert(list_on("\"allow\":\"\",\"deny\":\"192.168.1.6\"", me));
     assert(list_on("\"allow\":\"garbage\",\"deny\":\"\"", me));           // a bad list counts as empty
-    assert(!list_on("\"allow\":\"192.168.1.0/24\",\"deny\":\"\"", NULL)); // browser on IPv6: an allow list blocks it
-    assert(list_on("\"allow\":\"\",\"deny\":\"10.0.0.1\"", NULL));
+    assert(list_on("\"allow\":\"192.168.1.0/24\",\"deny\":\"\"", NULL)); // address unknown: nothing to check, kept
 }
 
 int main(void)
@@ -183,6 +261,8 @@ int main(void)
     test_round_trip();
     test_old_file();
     test_lock_out();
+    test_ble_devices();
+    test_ble_settings();
     assert(backup_register(NULL) == ESP_OK);
     wipe();
     printf("restore_test: all passed (%d groups)\n", N);

@@ -171,7 +171,10 @@
    "logSseEn": true
   },
   "12": {
-   "bleEnbl": true,
+   "bleRole": 1,
+   "bleParse": true,
+   "bleAvail": 30,
+   "blePubInt": 10,
    "bleKey": "",
    "bleMode": 0,
    "bleScanInt": 100,
@@ -274,6 +277,7 @@
    "zbRx": 48213,
    "zbTx": 30177,
    "bleOn": 1,
+   "bleRole": 1,
    "bleCln": 1,
    "logOn": 1,
    "logBad": 0,
@@ -368,6 +372,7 @@
    "zbRx": 48213,
    "zbTx": 30177,
    "bleOn": 1,
+   "bleRole": 1,
    "bleCln": 1,
    "logOn": 1,
    "logBad": 0,
@@ -466,6 +471,7 @@
    "zbRx": 48213,
    "zbTx": 30177,
    "bleOn": 1,
+   "bleRole": 1,
    "bleCln": 1,
    "logOn": 1,
    "logBad": 0,
@@ -565,7 +571,7 @@
     "uptime": 273840000
    }
   ],
-  "bt": {
+  "ble": {
    "advRate": 13,
    "advDropped": 1874,
    "clients": 1,
@@ -1015,7 +1021,7 @@
      "s": 1980
     },
     {
-     "n": "bt.html.gz",
+     "n": "ble.html.gz",
      "d": 0,
      "s": 2410
     },

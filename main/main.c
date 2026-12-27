@@ -25,7 +25,7 @@
 #include "fwupdate.h"
 #include "ldr_handoff.h"
 #include "net_mdns.h"
-#include "bt_proxy_glue.h"
+#include "ble_glue.h"
 #if CONFIG_XZG_ZIGBEE
 #include "zigbee_glue.h"
 #endif
@@ -138,7 +138,7 @@ void app_main(void)
     settings_load_all();
     heapdiag_step("config");
     make_device_id(); // before BLE: the ESPHome node name comes from it
-    bt_proxy_glue_start(); // frees (BLE off) or claims (BLE on) the BT DRAM before the heap fragments
+    ble_glue_start(); // frees (BLE off) or claims (proxy, parser) the BT DRAM before the heap fragments
     heapdiag_step("ble");
     netlog_init(); // log level + hook; sinks wait for the network themselves
     heapdiag_step("netlog");

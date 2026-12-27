@@ -5,6 +5,7 @@
 #include "esp_netif.h"
 #include "esp_event.h"
 #include "zigbee_glue.h"
+#include "ble_glue.h"
 #include "ir_glue.h"
 #include "config.h"
 #include "chip.h"
@@ -410,6 +411,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 #if CONFIG_XZG_IR
         ir_glue_mqtt_connected(); // T/ir/... (xzg_ir_component)
 #endif
+        ble_glue_mqtt_connected(); // T/ble/... (xzg_ble_component)
         break;
     case MQTT_EVENT_DISCONNECTED:
         vars.mqttConn = false;
@@ -432,6 +434,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 #if CONFIG_XZG_IR
                 ir_glue_ha_birth();
 #endif
+                ble_glue_ha_birth();
             }
         }
 #if CONFIG_XZG_ZIGBEE

@@ -1,5 +1,6 @@
 #include "access.h"
 #include "backup.h"
+#include "ble_glue.h"
 #include "api.h"
 #include "config.h"
 #include "const/keys.h"
@@ -8,13 +9,13 @@
 
 #define TAG "backup"
 #define BACKUP_FORMAT "xzg-backup"
-#define BACKUP_MAX 24576
+#define BACKUP_MAX 40960 // settings + 32 Bluetooth devices
 
 extern SysVarsStruct vars;
 extern NetworkConfigStruct networkCfg;
 extern SystemConfigStruct systemCfg;
 
-// The backup is the NVS blob of every settings group (settings.c)
+// The backup is the NVS blob of every settings group (settings.c) and the devices of the Bluetooth parser
 static esp_err_t backup_get(httpd_req_t *req)
 {
     cJSON *root = cJSON_CreateObject(), *cfg = cJSON_AddObjectToObject(root, "cfg");
@@ -31,6 +32,13 @@ static esp_err_t backup_get(httpd_req_t *req)
         {
             cJSON_AddItemToObject(cfg, key, item);
         }
+    }
+
+    char *ble = ble_glue_export();
+    if (ble)
+    {
+        cJSON_AddRawToObject(root, "bleDevices", ble);
+        free(ble);
     }
 
     char *str = cJSON_PrintUnformatted(root);
@@ -79,11 +87,25 @@ static esp_err_t restore_post(httpd_req_t *req)
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "not an XZG backup");
     }
 
+    const char *key, *note = NULL;
+    const cJSON *devices = cJSON_GetObjectItem(root, "bleDevices"); // first: bad ones refuse the file before anything is written
+    char *ble = devices ? cJSON_PrintUnformatted(devices) : NULL;
+    esp_err_t err = devices && !ble ? ESP_ERR_NO_MEM : ble_glue_import(ble);
+    free(ble);
+    if (err == ESP_ERR_INVALID_ARG)
+    {
+        cJSON_Delete(root);
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad bleDevices");
+    }
+    if (err != ESP_OK)
+    {
+        note = "Bluetooth devices were not restored";
+    }
+
     // Only the settings groups are accepted (the file is user supplied). A group missing from the file was
     // at its defaults when the backup was made, so it is erased: the device ends up exactly as backed up.
     nvs_handle_t h;
     nvs_open("storage", NVS_READWRITE, &h);
-    const char *key, *note = NULL;
     ipu_addr_t reqIp;
     const bool have_ip = access_req_ip(req, &reqIp);
     for (int i = 0; (key = settings_key(i)); i++)

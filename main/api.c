@@ -20,7 +20,7 @@
 #include "ldr_handoff.h"
 #include "fsapi.h"
 #include "partmgr.h"
-#include "bt_proxy_glue.h"
+#include "ble_glue.h"
 #include "ir_glue.h"
 #include "netlog.h"
 #include "fwupdate_logic.h"
@@ -579,9 +579,7 @@ cJSON *getRootData(bool update_only)
 #if CONFIG_XZG_ZIGBEE
     zigbee_root_status(json); // zbOn, zbState, zbLine, ...
 #endif
-    cJSON_AddNumberToObject(json, "bleOn", btProxyCfg.bleEnbl ? 1 : 0);
-    if (btProxyCfg.bleEnbl)
-        cJSON_AddNumberToObject(json, "bleCln", bt_proxy_clients());
+    ble_glue_root_status(json); // bleOn, bleRole, bleCln | bleDev
     {
         int on, bad;
         netlog_summary(&on, &bad);
@@ -835,9 +833,9 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         json = cJSON_CreateObject();
         serializeLogConfigToJson(&logCfg, json);
         break;
-    case API_PAGE_BT:
+    case API_PAGE_BLE:
         json = cJSON_CreateObject();
-        serializeBtProxyConfigToJson(&btProxyCfg, json);
+        ble_glue_page_json(json);
         break;
 #if CONFIG_XZG_IR
     case API_PAGE_IR:
@@ -1175,8 +1173,8 @@ static esp_err_t api_get_handler(httpd_req_t *req)
         }
         if (strcmp(val, "update") == 0)
             return send_json(req, fwu_json());
-        if (strcmp(val, "bt") == 0)
-            return send_json(req, bt_proxy_status_json());
+        if (strcmp(val, "ble") == 0)
+            return send_json(req, ble_glue_status_json());
         if (strcmp(val, "pinState") == 0)
         {
             char ub[4] = "";
@@ -1608,15 +1606,13 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     case API_PAGE_LOGS:
         err = save_cfg_page(page, form, &restart);
         break;
-    case API_PAGE_BT:
+    case API_PAGE_BLE:
     {
-        static const char *const ble_checks[] = {"bleEnbl"};
         cJSON *cfg = cJSON_CreateObject();
-        serializeBtProxyConfigToJson(&btProxyCfg, cfg);
-        default_unchecked(form, ble_checks, 1);
+        ble_cfg_to_json(&bleCfg, cfg);
         overlay_form(cfg, form);
-        deserializeBtProxyConfigFromJson(&btProxyCfg, cfg);
-        saveBtProxyConfig(&btProxyCfg);
+        ble_cfg_from_json(&bleCfg, cfg);
+        saveBleConfig(&bleCfg);
         cJSON_Delete(cfg);
         restart = true;
         break;
@@ -1727,6 +1723,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
     CHECK(zbota_api_register(server));  // /api/zbota/* (Zigbee end-device OTA)
 #endif
+    CHECK(ble_glue_register(server)); // /api/ble/* (wildcard, too)
 #if CONFIG_XZG_IR
     CHECK(ir_glue_register(server)); // /api/ir/* (wildcard, too)
 #endif
