@@ -51,7 +51,7 @@ The LittleFS image carries `fsrev.txt` (root of `fs_data`, content = `XZG_FS_REV
 
 ## MQTT / Home Assistant (`update` platform)
 - Discovery `<haPrefix>/update/<deviceId>/fw/config`: `device_class firmware`, `state_topic <topic>/update` (JSON), `command_topic <topic>/cmd/update`, `payload_install "INSTALL"`, `latest_version_topic`-less (everything from the JSON), availability = `<topic>/status`, same device block.
-- `<topic>/update` JSON (retained 0): `{"installed_version":VERSION,"latest_version":X,"title":"XZG firmware","release_summary":notes,"release_url":url,"in_progress":bool,"update_percentage":int|null}`; when no update is available `latest_version == installed_version`. Published after each check, on state change and (throttled to 1/s, only on % change) during install.
+- `<topic>/update` JSON (retained 0): `{"installed_version":VERSION,"latest_version":X,"title":"XZG firmware","release_summary":notes,"release_url":url (left out when empty, HA rejects ""),"in_progress":bool,"update_percentage":int|null}`; when no update is available `latest_version == installed_version`. Published after each check, on state change and (throttled to 1/s, only on % change) during install.
 - Button `Check for updates` → `<topic>/cmd/updcheck`. Install payload `INSTALL` on `<topic>/cmd/update`.
 - Hook: `fwu_set_listener(cb)`; mqtt registers it in `mqtt_start`.
 
