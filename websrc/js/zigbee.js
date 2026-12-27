@@ -343,7 +343,7 @@ function zbPicNext() {
 const zbPend = (d, ...k) => (k.some((x) => x && d.pend && d.pend[x]) ? " zc-pend" : "");
 const zbAt = (c, k) => ' data-key="' + zbEsc(k) + '" data-ep="' + c.ep + '"';
 function zbSwitch(d, c, k, label) {
-  return '<span class="form-check form-switch zc-sw' + zbPend(d, k) + '"><input class="form-check-input zb-set" type="checkbox" role="switch" aria-label="' + zbEsc(label) + '"' + zbAt(c, k) + (zbOn((d.state || {})[k]) ? " checked" : "") + "></span>";
+  return W.sw({ on: zbOn((d.state || {})[k]), label, pend: !!zbPend(d, k), c: "zb-set", a: zbAt(c, k) });
 }
 function zbRange(d, c, k, o) {
   const v = Math.max(o.min, Math.min(o.max, +(d.state || {})[k] || o.min));
@@ -354,7 +354,7 @@ const zbRangeText = (u, v, max) => (u === "K" ? Math.round(1e4 / v) * 100 + " K"
 const zbChan = (d, c) => (c.n ? zbKey(c.t + "_" + c.n) : zbKey(c.t));
 const zbLim = (d, k, a, b) => { const o = zbOpt(d, k); return { min: +(o.min ?? a), max: +(o.max ?? b) }; };
 
-function zbCtlHtml(d, c, quick) {
+function zbCtlHtml(d, c, quick, big) {
   const st = d.state || {}, on = zbOn(st[c.on]);
   let h = "";
   if (/switch|light|lock/.test(c.t) && !quick)
@@ -370,19 +370,20 @@ function zbCtlHtml(d, c, quick) {
     h += '<div class="zc-row zc-bs' + zbPend(d, c.cv) + '">' + (c.n ? '<span class="zc-l">' + zbEsc(zbChan(d, c)) + "</span>" : "") + b("open", "up") + b("stop", "stop") + b("close", "down") + "</div>";
     if (zbHas(st, c.pos)) h += zbRange(d, c, c.pos, { min: 0, max: 100, i: "cover", u: "%" });
   }
-  if (c.t === "thermostat") {
-    const sp = st[c.set], b = (s, t) => '<button type="button" class="zc-b zb-step" data-v="' + s + '"' + zbAt(c, c.set) + ' aria-label="' + zbUi("c." + (s > 0 ? "warmer" : "cooler")) + '">' + t + "</button>";
-    const en = zbEnum(zbOpt(d, c.mode).enum) || ["off", "heat", "cool", "auto"], m = st[c.mode];
-    h += '<div class="zc-row zc-th"><span class="zc-big">' + zbRead(d, "temperature", st[c.cur]).t + "<small>°C</small>" + (st[c.run] ? '<i class="zc-heat" title="' + zbUi("c.running") + '"></i>' : "") + '</span><span class="zc-sp' + zbPend(d, c.set) + '">' +
-      b(-0.5, "−") + "<b>" + zbRead(d, "temperature", sp).t + "°</b>" + b(0.5, "+") + "</span></div>";
-    if (zbHas(st, c.mode) || zbOpt(d, c.mode).enum) h += '<div class="zc-row' + zbPend(d, c.mode) + '"><span class="zc-l">' + zbKey("systemMode") + "</span>" + zbSelect(d, c, c.mode, m && !en.includes(m) ? [m, ...en] : en) + "</div>";
-  }
+  if (c.t === "thermostat") h += (big ? W.climatePanel : W.climateCard)(zbClim(d, c));
   return h;
 }
 function zbSelect(d, c, k, en) {
-  const v = (d.state || {})[k];
-  return '<select class="form-select form-select-sm w-auto zb-set"' + zbAt(c, k) + ' aria-label="' + zbEsc(zbKey(k)) + '">' + (en.some((o) => String(o) === String(v)) ? "" : '<option value="" selected disabled>—</option>') +
-    en.map((o) => '<option value="' + zbEsc(o) + '"' + (String(o) === String(v) ? " selected" : "") + ">" + zbEsc(zbRead(d, "", String(o)).t) + "</option>").join("") + "</select>";
+  return W.sel({ list: en, v: (d.state || {})[k], word: (o) => zbRead(d, "", String(o)).t, label: zbKey(k), c: "zb-set", a: zbAt(c, k) });
+}
+// Zigbee thermostat -> data of the shared climate widget (same card and panel as the IR air conditioner)
+function zbClim(d, c) {
+  const st = d.state || {}, en = zbEnum(zbOpt(d, c.mode).enum) || ["off", "heat", "cool", "auto"], m = st[c.mode], o = zbLim(d, c.set, 5, 35);
+  const modes = zbHas(st, c.mode) || zbOpt(d, c.mode).enum ? (m && !en.includes(m) ? [m, ...en] : en) : [];
+  const set = typeof st[c.set] === "number" ? st[c.set] : undefined, at = (k) => zbAt(c, k);
+  return { cur: c.cur ? st[c.cur] ?? null : undefined, curT: zbRead(d, "temperature", st[c.cur]).t, set, setT: zbRead(d, "temperature", st[c.set]).t, run: !!st[c.run], min: o.min, max: o.max, step: 0.5,
+    modes, mode: m, word: (g, x) => zbRead(d, "", String(x)).t, label: (k) => (k === "mode" ? zbKey("systemMode") : zbUi("c." + k)), pend: { set: !!zbPend(d, c.set), mode: !!zbPend(d, c.mode) },
+    on: (r, v) => (r === "step" ? { c: "zb-step", a: ' data-v="' + v * 0.5 + '"' + at(c.set) } : r === "mode" ? { c: "zb-cmd", a: ' data-v="' + zbEsc(v) + '"' + at(c.mode) } : r === "sel:mode" ? { c: "zb-set", a: at(c.mode) } : {}) };
 }
 function zbTile(d, s) {
   const r = zbRead(d, s.k, (d.state || {})[s.k], s.o);
@@ -714,7 +715,7 @@ function zbDlgLive(d) {
 function zbStateHtml(d) {
   const m = d.m || zbModel(d), st = d.state || {}, all = m.sens.filter((s) => zbHas(st, s.k) || (d.exposes || []).length);
   const keys = [...new Set([...(d.exposes || []).map((e) => e.key || e.name).filter((k) => zbHas(st, k)), ...Object.keys(st)])];
-  return (m.ctl.length ? '<div class="zd-ctl">' + m.ctl.map((c) => zbCtlHtml(d, c)).join("") + "</div>" : "") +
+  return (m.ctl.length ? '<div class="zd-ctl">' + m.ctl.map((c) => zbCtlHtml(d, c, false, true)).join("") + "</div>" : "") +
     (all.length ? '<div class="zc-ts zd-ts">' + all.map((s) => zbTile(d, s)).join("") + "</div>" : m.ctl.length ? "" : '<p class="zc-note">' + zbT("det.noExp") + "</p>") +
     (keys.length ? "<details><summary>" + zbUi("raw") + '</summary><table class="table table-sm mb-0"><tbody>' + keys.map((k) => "<tr><td>" + zbEsc(k) + "</td><td>" + zbEsc(zbVal(st[k])) + "</td></tr>").join("") + "</tbody></table></details>" : "");
 }

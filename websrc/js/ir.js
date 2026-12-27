@@ -135,37 +135,25 @@ function irCaps(d) {
   const set = (l, i) => [...new Set(l.map((x) => x[i]).filter((x) => x && x !== "-"))];
   return { modes: set(k, 0), temps: set(here, 1).map(Number).sort((a, b) => a - b), fans: set(here, 2), swings: set(here, 3) }; // of the current mode: only these have a code
 }
-const irTemps = (c) => c.temps || (c.tmax ? Array.from({ length: (c.tmax - c.tmin) / (c.step || 1) + 1 }, (x, i) => c.tmin + i * (c.step || 1)) : []);
-const IR_MODE = { off: ["pwr", "var(--zc-dim)"], auto: ["auto", "var(--zc-ac)"], cool: ["cool", "#3b9cf0"], heat: ["sun", "#f97316"], dry: ["leak", "#d6a106"], fan_only: ["fan", "#14a37f"] };
-const irOpts = (g, list, v) => (list.includes(v) || v === undefined ? "" : '<option selected disabled value="">—</option>') + list.map((x) => '<option value="' + zbEsc(x) + '"' + (x === v ? " selected" : "") + ">" + zbEsc(irWord(g, x)) + "</option>").join("");
-const irSel = (key, g, list, v) => '<select class="form-select form-select-sm w-auto" data-set="' + key + '" aria-label="' + irT("ac." + key) + '">' + irOpts(g, list, v) + "</select>";
-const irStepBtn = (dir, ok) => '<button type="button" class="zc-b" data-temp="' + dir + '"' + (ok ? "" : " disabled") + ' aria-label="' + irT(dir > 0 ? "ac.warmer" : "ac.cooler") + '">' + zbI(dir > 0 ? "plus" : "minus") + "</button>";
-function irAcBtns(s, c) {
-  const t = irTemps(c);
-  return t.length ? [-1, 1].map((x) => irStepBtn(x, IR.st.tx && (x < 0 ? s.temp > t[0] : s.temp < t[t.length - 1]))) : null;
+const irTemps = (c) => W.temps({ temps: c.temps, min: c.tmin, max: c.tmax, step: c.step });
+// IR air conditioner -> data of the shared climate widget (no sensor: the card shows the target)
+function irClim(d, c) {
+  const s = d.state || {}, at = { step: (x) => ({ a: ' data-temp="' + x + '"' }), mode: (m) => ({ a: ' data-mode="' + zbEsc(m) + '"' }) };
+  return { set: s.temp, temps: irTemps(c), can: !!IR.st.tx, modes: c.modes, mode: s.mode, fans: c.fans, fan: s.fan, swings: c.swings, swing: s.swing, word: irWord, label: (k) => irT("ac." + k),
+    note: irT(d.model ? "ac.assumed" : "ac.learned"), on: (r, v) => (r.startsWith("sel:") ? { a: ' data-set="' + r.slice(4) + '"' } : at[r] ? at[r](v) : {}) };
 }
 function irAcCard(d) {
-  const s = d.state || {}, c = irCaps(d);
-  if (!c) return '<div class="zc-note bad">' + irReason("noModel") + "</div>";
-  const b = irAcBtns(s, c);
-  return (b ? '<div class="zc-row zc-th"><span class="zc-big">' + (s.temp ?? "—") + '<small>°C</small></span><span class="zc-sp">' + b.join("") + "</span></div>" : "") +
-    '<div class="zc-row"><span class="zc-l">' + irT("ac.mode") + "</span>" + irSel("mode", "mode", c.modes, s.mode) + "</div>";
+  const c = irCaps(d);
+  return c ? W.climateCard({ ...irClim(d, c), note: "" }) : '<div class="zc-note bad">' + irReason("noModel") + "</div>";
 }
 function irAcPanel(d) {
-  const s = d.state || {}, c = irCaps(d);
-  if (!c) return '<div class="zc-note bad">' + irReason("noModel") + "</div>";
-  const t = irTemps(c), off = s.mode === "off", [ic, col] = IR_MODE[off ? "off" : s.mode] || IR_MODE.auto, b = irAcBtns(s, c), lo = t[0], hi = t[t.length - 1];
-  const p = t.length ? (hi > lo ? ((s.temp - lo) / (hi - lo)) * 100 : 100) : 0;
-  const row = (key, g, l) => (l.length ? '<div class="zc-row"><span class="zc-l">' + irT("ac." + key) + "</span>" + irSel(key, g, l, s[key]) + "</div>" : "");
-  return '<div class="ir-ac" style="--c:' + col + '"><div class="ir-dial"><svg viewBox="0 0 200 180" aria-hidden="true"><path pathLength="100" d="M43.4 156.6A80 80 0 1 1 156.6 156.6"/>' + (t.length ? '<path pathLength="100" class="v" style="stroke-dasharray:' + Math.max(0.1, p).toFixed(1) + ' 200" d="M43.4 156.6A80 80 0 1 1 156.6 156.6"/>' : "") + "</svg><div>" +
-    zbI(ic) + (t.length ? "<b>" + (s.temp ?? "—") + "°</b>" : "") + "<span>" + zbEsc(irWord("mode", s.mode || "off")) + "</span></div>" + (b ? '<div class="ir-pm">' + b.join("") + "</div>" : "") + "</div>" +
-    '<div class="ir-modes">' + c.modes.map((m) => '<button type="button" class="ir-mode' + (m === s.mode ? " on" : "") + '" style="--c:' + (IR_MODE[m] || IR_MODE.auto)[1] + '" data-mode="' + m + '" aria-pressed="' + (m === s.mode) + '">' + zbI((IR_MODE[m] || IR_MODE.auto)[0]) + "<span>" + zbEsc(irWord("mode", m)) + "</span></button>").join("") + "</div>" +
-    '<div class="zd-ctl">' + row("fan", "fan", c.fans) + row("swing", "swing", c.swings) + '</div><p class="zc-note">' + irT(d.model ? "ac.assumed" : "ac.learned") + "</p></div>";
+  const c = irCaps(d);
+  return c ? W.climatePanel(irClim(d, c)) : '<div class="zc-note bad">' + irReason("noModel") + "</div>";
 }
 function irFanRows(d) {
-  const s = d.state || {}, n = irSpeeds(d), k = (d.keys || []).map((x) => x.k), sw = (key, on) => '<span class="form-check form-switch zc-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="' + key + '" aria-label="' + irT("fanc." + key) + '"' + (on ? " checked" : "") + "></span>";
-  return (n > 1 ? '<div class="zc-row">' + zbI("fan", "dim") + '<div class="ir-seg">' + Array.from({ length: n }, (x, i) => '<button type="button" data-speed="' + (i + 1) + '" class="' + (s.on && s.speed === i + 1 ? "on" : "") + '" aria-label="' + irT("speedN", { n: i + 1 }) + '">' + (i + 1) + "</button>").join("") + "</div></div>" : "") +
-    (k.includes("osc") ? '<div class="zc-row">' + zbI("osc", "dim") + '<span class="zc-l">' + irT("fanc.osc") + "</span>" + sw("osc", s.osc) + "</div>" : "");
+  const s = d.state || {}, n = irSpeeds(d), k = (d.keys || []).map((x) => x.k);
+  return (n > 1 ? '<div class="zc-row">' + zbI("fan", "dim") + W.seg({ items: Array.from({ length: n }, (x, i) => ({ v: i + 1, t: i + 1, label: irT("speedN", { n: i + 1 }), on: s.on && s.speed === i + 1 })), on: (r, v) => ({ a: ' data-speed="' + v + '"' }) }) + "</div>" : "") +
+    (k.includes("osc") ? '<div class="zc-row">' + zbI("osc", "dim") + '<span class="zc-l">' + irT("fanc.osc") + "</span>" + W.sw({ on: s.osc, label: irT("fanc.osc"), a: ' data-set="osc"' }) + "</div>" : "");
 }
 const irFanOwn = (d) => ({ ...d, kind: "remote", tpl: "own", keys: (d.keys || []).filter((x) => !/^(s\d+|power|off|osc)$/.test(x.k)) });
 
@@ -595,7 +583,7 @@ function irNewDev(code) {
   if (code) return irScanned(code);
   irDlgShow();
 }
-const irKinds = (on) => '<div class="ir-kinds">' + Object.keys(IR_KIND).map((k) => '<button type="button" class="ir-mode' + (k === on ? " on" : "") + '" data-kind="' + k + '" aria-pressed="' + (k === on) + '">' + zbI(IR_KIND[k]) + "<span>" + irT("kind." + k) + "</span></button>").join("") + "</div>";
+const irKinds = (on) => '<div class="ir-kinds">' + Object.keys(IR_KIND).map((k) => '<button type="button" class="zc-mode' + (k === on ? " on" : "") + '" data-kind="' + k + '" aria-pressed="' + (k === on) + '">' + zbI(IR_KIND[k]) + "<span>" + irT("kind." + k) + "</span></button>").join("") + "</div>";
 function irScanDraw($b) {
   const $msg = $("<p>", { class: "ir-msg", role: "status" });
   const start = () => (IR.learn ? irLearnStop() : irLearn((t, bad) => $msg.text(t).toggleClass("bad", !!bad), (c) => IR.open === 0 && !IR.ed && irScanned(c)));
