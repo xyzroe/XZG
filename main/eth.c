@@ -1,6 +1,7 @@
 #include "eth.h"
 #include "board.h"
 #include "wifi.h"
+#include "net6.h"
 #include "esp_mac.h"
 #include "soc/soc_caps.h"
 #include "esp_netif_br_glue.h"
@@ -59,7 +60,7 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
             // that is already bridged), so make sure it is in now that the link is up.
             esp_netif_bridge_add_port(eth_netif, bridge_port);
         }
-        esp_netif_create_ip6_linklocal(eth_netif);
+        net6_link_up(eth_netif, &networkCfg.eth6); // link-local + SLAAC/static per config (bridge netif in bridge mode)
         wifi_network_up();
         {
             eth_duplex_t dup = ETH_DUPLEX_HALF;
@@ -521,17 +522,12 @@ const char *getEthDns2()
 }
 
 // Функция для получения IPv6-адреса Ethernet
+// Best IPv6 address (global, else ULA, else link-local); "::" when none
 const char *getEthIPv6Address()
 {
-    static char ipv6_str[40];
-    esp_ip6_addr_t ipv6;
-    if (eth_netif && esp_netif_get_ip6_linklocal(eth_netif, &ipv6) == ESP_OK)
-    {
-        snprintf(ipv6_str, sizeof(ipv6_str), IPV6STR, IPV62STR(ipv6));
-    }
-    else
-    {
+    static char ipv6_str[48];
+    if (!net6_netif_best_addr(eth_netif, ipv6_str, sizeof(ipv6_str)))
         strcpy(ipv6_str, "::");
-    }
     return ipv6_str;
 }
+esp_netif_t *eth_get_netif(void) { return eth_netif; }

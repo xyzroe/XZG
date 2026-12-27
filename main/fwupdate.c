@@ -2,6 +2,7 @@
 // There is one app slot: the app is installed by the loader (ldr_handoff.h). This file checks releases, hands the app over,
 // and writes what the loader does not: the web filesystem, the loader itself and its TLS roots (certs).
 // A 5 s esp_timer tick decides what is due; the work runs in a short-lived task (its stack is only needed then).
+#include "net6.h"
 #include "fwupdate.h"
 #include <inttypes.h>
 #include <stdio.h>
@@ -1064,9 +1065,7 @@ void fwu_mark_valid_if_pending(void)
 
 static bool net_up(void)
 {
-    esp_netif_t *n = esp_netif_get_default_netif();
-    esp_netif_ip_info_t ip = {0};
-    return n && esp_netif_get_ip_info(n, &ip) == ESP_OK && ip.ip.addr;
+    return net6_netif_usable(esp_netif_get_default_netif()); // IPv4 or ULA/global IPv6
 }
 
 // Scheduled check: the configured day (* = every day, 1..7 = Mon..Sun) and local time, once per day.

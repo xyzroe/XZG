@@ -1,5 +1,7 @@
 #include "sdkconfig.h"
 #include "mqtt.h"
+#include "net6.h"
+#include "eth.h"
 #include "esp_netif.h"
 #include "esp_event.h"
 #include "zigbee_glue.h"
@@ -33,7 +35,7 @@ static TaskHandle_t s_pub_task;
 
 // esp-mqtt keeps config strings by pointer, so they live in static storage
 // and are rebuilt from mqttCfg on every start
-static char s_uri[80];                         // mqtt://<server>:<port>
+static char s_uri[88];                         // mqtt://<server>:<port>, IPv6 literal in []
 static char s_client_id[64];                   // <deviceId>-mqtt
 static char s_topic_status[64];                // <topic>/status (availability, retained)
 static char s_topic_state[64];                 // <topic>/state
@@ -202,8 +204,12 @@ static cJSON *device_block(void)
         cJSON_AddStringToObject(d, "mdl", hwConfig.board);
     }
     cJSON_AddStringToObject(d, "sw", VERSION);
-    char url[48];
-    snprintf(url, sizeof(url), "http://%s", ip_now());
+    char url[64], h6[48];
+    const char *ip = ip_now();
+    if (strcmp(ip, "0.0.0.0") == 0 && net6_netif_best_addr(vars.connectedEther ? eth_get_netif() : esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"), h6, sizeof(h6)))
+        snprintf(url, sizeof(url), "http://[%s]", h6); // IPv6-only network
+    else
+        snprintf(url, sizeof(url), "http://%s", ip);
     cJSON_AddStringToObject(d, "cu", url);
     return d;
 }
@@ -468,6 +474,11 @@ static void publish_state(void)
     cJSON_AddNumberToObject(o, "uptime", (int)(esp_timer_get_time() / 1000000LL));
     cJSON_AddNumberToObject(o, "clients", uarts_clients());
     cJSON_AddStringToObject(o, "ip", ip_now());
+    {
+        char h6[48];
+        if (net6_netif_best_addr(vars.connectedEther ? eth_get_netif() : esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"), h6, sizeof(h6)))
+            cJSON_AddStringToObject(o, "ip6", h6);
+    }
     cJSON_AddStringToObject(o, "link", vars.connectedEther ? "eth" : "wifi");
     int rssi = wifi_get_rssi(); // 0 = no Wi-Fi; the key must always be there: HA warns about a missing one and keeps the old value
     cJSON_AddItemToObject(o, "rssi", rssi ? cJSON_CreateNumber(rssi) : cJSON_CreateNull());
@@ -677,7 +688,11 @@ void mqtt_start(void)
         return;
     }
 
-    snprintf(s_uri, sizeof(s_uri), "mqtt://%s:%d", mqttCfg.server, mqttCfg.port);
+    {
+        char hp[80];
+        ipu_hostport(hp, sizeof(hp), mqttCfg.server, mqttCfg.port); // "[2001:db8::5]:1883" for an IPv6 literal
+        snprintf(s_uri, sizeof(s_uri), "mqtt://%s", hp);
+    }
     snprintf(s_client_id, sizeof(s_client_id), "%s-mqtt", systemCfg.deviceId);
     snprintf(s_topic_status, sizeof(s_topic_status), "%s/status", mqttCfg.topic);
     snprintf(s_topic_state, sizeof(s_topic_state), "%s/state", mqttCfg.topic);
@@ -732,6 +747,7 @@ void mqtt_start(void)
     esp_mqtt_client_start(s_client);
     esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, mqtt_got_ip, NULL);
     esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, mqtt_got_ip, NULL);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_GOT_IP6, mqtt_got_ip, NULL); // IPv6-only networks
     ESP_LOGI(TAG, "started, broker %s, client id %s", s_uri, s_client_id);
 
     if (s_pub_task != NULL)

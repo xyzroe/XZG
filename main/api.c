@@ -1,3 +1,4 @@
+#include "net6.h"
 #include "heapdiag.h"
 #include "sdkconfig.h"
 #if CONFIG_SPIRAM
@@ -817,6 +818,7 @@ static esp_err_t api_page(httpd_req_t *req, int page)
     case API_PAGE_NETWORK:
         json = cJSON_CreateObject();
         serializeNetworkConfigToJson(&networkCfg, json);
+        net6_status_json(json); // "ip6": addresses, gateways, DNS per interface
         break;
     case API_PAGE_MQTT:
         json = cJSON_CreateObject();
@@ -1512,7 +1514,8 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         {
             restart = true;
         }
-        const char *accErr = access_update_from_form(form, access_req_ip(req));
+        ipu_addr_t reqIp;
+        const char *accErr = access_update_from_form(form, access_req_ip(req, &reqIp) ? &reqIp : NULL);
         if (accErr)
         {
             cJSON_Delete(form);
@@ -1548,8 +1551,22 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         cJSON *cfg = cJSON_CreateObject();
         serializeNetworkConfigToJson(&networkCfg, cfg);
         overlay_form(cfg, form);
-        deserializeNetworkConfigFromJson(&networkCfg, cfg);
+        NetworkConfigStruct *nc = malloc(sizeof(*nc));
+        const char *e6 = NULL;
+        if (nc)
+        {
+            *nc = networkCfg;
+            deserializeNetworkConfigFromJson(nc, cfg);
+            if (!(e6 = net6_validate(nc)))
+                networkCfg = *nc;
+            free(nc);
+        }
         cJSON_Delete(cfg);
+        if (e6 || !nc)
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, e6 ? e6 : "no memory");
+        }
         saveNetworkConfig(&networkCfg);
         restart = true;
         break;
