@@ -235,6 +235,7 @@ cJSON *ble_glue_status_json(void)
     cJSON *o = cJSON_CreateObject();
     xzg_ble_proxy_status_t st;
     xzg_ble_proxy_get_status(&st);
+    st.err ? cJSON_AddStringToObject(o, "err", st.err) : cJSON_AddNullToObject(o, "err"); // noMem, scan
     cJSON_AddNumberToObject(o, "advRate", st.adv_rate);
     cJSON_AddNumberToObject(o, "advDropped", st.adv_dropped);
     cJSON_AddNumberToObject(o, "clients", st.clients);

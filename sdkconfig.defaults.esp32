@@ -10,3 +10,7 @@ CONFIG_SPIRAM_USE_MALLOC=y
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=n
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=n
+
+# Internal Ethernet MAC: 512 B of internal DMA memory for each buffer. Receiving keeps the default 10: with 6 a TCP window does not fit,
+# uploads were a third slower.
+CONFIG_ETH_DMA_TX_BUFFER_NUM=6

@@ -149,5 +149,5 @@ void timesync_start(void)
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, ip_event, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, ip_event, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_GOT_IP6, ip_event, NULL)); // IPv6-only: SLAAC/static
-    xTaskCreate(tick_task, "timesync", 3072, NULL, 3, NULL);
+    xTaskCreate(tick_task, "timesync", 2048, NULL, 3, NULL);
 }
