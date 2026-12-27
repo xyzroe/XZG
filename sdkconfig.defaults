@@ -120,6 +120,9 @@ CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
 # Local Zigbee coordinator (xzg_zigbee_coordinator) in every variant; selects XZG_ZIGBEE_RADIO (chip probe, BSL, autodetect)
 CONFIG_XZG_ZIGBEE=y
 
+# Bluetooth parser (xzg_ble_component: sensors, buttons, scales, beacons to MQTT). n = proxy only, saves flash
+CONFIG_XZG_BLE_PARSE=y
+
 # IR protocols (xzg_ir_component: NEC, Sony, air conditioners ...). n = raw timings only, saves flash: docs/IR.md "Build without protocols"
 CONFIG_XZG_IR_PROTOCOLS=y
 # IR: models of air conditioners (state <-> code), needs the protocols; n = only learned states

@@ -18,6 +18,8 @@ sed -nE 's/.*X\([A-Z][A-Za-z]*, ("[^"]+"),.*, ([a-zA-Z_]+)\).*/{\1, \2},/p' main
 awk '/^#define MAX_RULES/{p=1} /^#define (MAX_SESSIONS|COOKIE)/{next} /^static char s_sess/{next} /^static int s_sess/{next} /memset\(s_sess/{next}
      /^\/\/ ip_be == 0 means/{p=0} /^const char \*access_restore_check/{p=1} p{print} p&&done&&/^}/{exit}
      /^const char \*access_restore_check/{done=1}' main/access.c > "$T/access.inc"
+{ sed -n '/^enum { BLE_ROLE_OFF/p; /^typedef struct/,/^} BleConfigStruct;/p' main/ble_glue.h
+  sed -n '/^void ble_cfg_to_json/,/^extern SystemConfigStruct/{/^extern/d;p;}' main/ble_glue.c; } > "$T/ble.inc"
 : > "$T/nvs.h"   # the NVS calls are faked in restore_test.c
 cat > "$T/esp_http_server.h" <<'EOF'
 typedef int esp_err_t;
