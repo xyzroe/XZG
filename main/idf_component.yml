@@ -9,7 +9,7 @@ dependencies:
 
   xyzroe/xzg_ble_component:
     git: https://github.com/xyzroe/xzg_ble_component.git
-    version: feat/parse
+    version: v0.2.0
   xyzroe/xzg_zigbee_coordinator:
     git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
     version: v0.7.3

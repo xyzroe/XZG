@@ -101,7 +101,7 @@ dependencies:
       type: service
     version: 1.23.4
   xyzroe/xzg_ble_component:
-    component_hash: 56cd5719f328d9d93c969df33a92486a1a2e5be666f0c76137d9779f65221ac3
+    component_hash: 44db9bda5262cd55fbfbffed90e3640ce71a4ae9c95af818fe33ee4098cade19
     dependencies:
     - name: idf
       version: '>=6.1'
@@ -116,7 +116,7 @@ dependencies:
     targets:
     - esp32
     - esp32s3
-    version: 5fd89e3e7413c5578e08075c647a5cea46940828
+    version: cf025d77937deab48c98c0142fe3c04447a98c4a
   xyzroe/xzg_ir_component:
     component_hash: 8314b038cffabeffa0699e3ec5e3420a4d2d44d6f08d90bac7ebe9ea6e8e6774
     dependencies:
@@ -159,6 +159,6 @@ direct_dependencies:
 - xyzroe/xzg_ble_component
 - xyzroe/xzg_ir_component
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: acd08cd822bcd7b6ef81396cceedc8d2d28797fd886ddb7741391c5afe19b17f
+manifest_hash: 7da0b2a667284684ab848fe056151297b6253c9cf9096cd854dbe88693791e1a
 target: esp32s3
 version: 3.0.0

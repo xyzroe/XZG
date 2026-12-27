@@ -132,11 +132,16 @@ static const char *homed_prefix(void) { return mqttCfg.homedPrefix; }
 static const char *device_id(void) { return systemCfg.deviceId; }
 static const char *root(void) { return persist_state() == PERSIST_OK ? XZG_PERSIST_BASE "/ble" : NULL; } // never the web filesystem: updates erase it
 
-static void parser_start(void)
+static void mqtt_io(void)
 {
     static const ble_mqtt_io_t io = {.pub = mqtt_zb_publish, .base = mqtt_base_topic, .device_id = device_id, .ha_enabled = ha_on,
                                      .ha_prefix = ha_prefix, .homed_enabled = homed_on, .homed_prefix = homed_prefix};
     ble_mqtt_set_io(&io);
+}
+
+static void parser_start(void)
+{
+    mqtt_io();
     const xzg_ble_config_t c = {
         .root = root(),
         .scan_interval_ms = bleCfg.bleScanInt,
@@ -156,7 +161,17 @@ esp_err_t ble_glue_register(httpd_handle_t server)
     return ble_http_register(server, &hooks);
 }
 
-void ble_glue_mqtt_connected(void) { if (bleCfg.bleRole == BLE_ROLE_PARSE) ble_mqtt_on_connect(); }
+void ble_glue_mqtt_connected(void)
+{
+    static bool told; // off or proxy: devices of an earlier parser must not stay online with old values
+    if (bleCfg.bleRole == BLE_ROLE_PARSE)
+        ble_mqtt_on_connect();
+    else if (!told && root())
+    {
+        mqtt_io();
+        told = ble_mqtt_offline(root());
+    }
+}
 void ble_glue_ha_birth(void) { if (bleCfg.bleRole == BLE_ROLE_PARSE) ble_mqtt_on_ha_birth(); }
 
 char *ble_glue_export(void) { return root() ? xzg_ble_export(root()) : NULL; }
