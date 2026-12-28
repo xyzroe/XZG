@@ -20,13 +20,13 @@
 #include "fwupdate.h"
 #if CONFIG_XZG_ZIGBEE
 #include "mqtt_stream.h"
+#endif
 #include "auto_api.h"
 #include "auto_glue.h"
 #if CONFIG_XZG_AUTOS
 #define MQTT_AUTOS_ON 1
 #else
 #define MQTT_AUTOS_ON 0
-#endif
 #endif
 
 #define TAG "mqtt"
