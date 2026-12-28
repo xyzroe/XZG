@@ -29,7 +29,9 @@ Card **Settings backup**:
 - **Download backup** saves `<deviceId>-backup.json`.
 - **Restore from file** accepts such a `.json` file; the device reboots after restore.
 
-The file contains the hardware, system, network, MQTT, VPN, log and Bluetooth device settings. Keys missing from the file are reset to defaults. Maximum restore size is 24 KB; a wrong file gives "not an XZG backup".
+The file contains every settings group: hardware, system, network, MQTT, VPN, log, web login, Bluetooth and Zigbee. Restore writes back every group; keys missing from the file are reset to defaults. Maximum restore size is 24 KB; a wrong file gives "not an XZG backup".
+
+If the backup's IP access lists would block your own address, the restore still happens but the IP lists are switched off automatically ([General](general.md#ip-access-lists)), and a note is shown.
 
 !!! warning
     Backups are **not encrypted** and contain passwords and keys (Wi-Fi, MQTT, VPN). Keep them private. Old backups from the previous firmware are not accepted ([Migration](migration.md)).
