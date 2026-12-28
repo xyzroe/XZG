@@ -47,6 +47,20 @@ The files are the same as a release with `nightly` in place of the date: `xzg-<v
 - Permanent links, no login: `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`; file list: <https://github.com/xyzroe/XZG/tree/nightly>.
 - A nightly has no release of its own, so the loader/certs refresh is skipped silently: if you install the app image, upload `xzg-<variant>-nightly-fs.bin` as well (or flash with `flash.json`), or a stale web interface cannot be fetched (error `FS: HTTP 404`).
 
+## Device capacity
+
+The firmware docs contain capacity estimates per board and configuration ([docs/capacity](https://github.com/xyzroe/XZG/tree/main/docs/capacity)): a calculation from earlier measurements (not a test), for the state of PR #281 (memory optimization) without the lazy-IR item. The table below is the summary of the two calculations; `80/20` and `50/50` are the Zigbee/BLE device mix, the counts are totals (Zigbee + BLE), and HTTPS is counted without certificate verification.
+
+| Board | 80/20 | 80/20 + IR | 50/50 | 50/50 + IR | Limited by |
+|---|---|---|---|---|---|
+| ESP32 without PSRAM | ~16 | ~11 | ~23 | ~16 | internal RAM |
+| ESP32 solo | ~20 | ~15 | ~28 | ~20 | internal RAM |
+| ESP32-S3 without PSRAM (unmeasured) | ~24–30 | ~24–30 | ~32–48 | ~32–48 | RAM / firmware limits |
+| 4 MB + PSRAM | ~53 | ~42 | 64 | 64 | flash (`persist` 256 KB) / 32-BLE limit |
+| 8/16 MB + PSRAM | 160 | 160 | 64 | 64 | 32-BLE limit in code |
+
+On boards with PSRAM and 8/16 MB flash the limit is not hardware but the code constant `CONFIG_XZG_BLE_PARSE_MAX_DEV` = 32; without holding a fixed mix, that is up to 200 Zigbee + 32 BLE (raise `zbMaxDev` from 150 to 200 in the settings).
+
 ## What a release contains
 
 For a variant `<v>` and a release tag `<tag>`:
