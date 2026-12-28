@@ -68,7 +68,6 @@ async function automationInit() {
   }).on("change", "input", function () {
     auReq("/rule", { id: +$(this).closest("tr").data("id"), on: this.checked }).catch((e) => errToast(auErrText(e))).finally(auLoad);
   });
-  $("#auMode").html(["restart", "single", "queued"].map((m) => `<option value="${m}">${uiEsc(auT("m." + m))}</option>`).join(""));
   auPickers();
   auReq("/log").then((t) => $("#auLog").text(typeof t === "string" && t ? t.split("\n").filter(Boolean).map(auLine).join("\n") + "\n" : "")).catch(() => {});
   await auLoad();
@@ -129,6 +128,7 @@ function auEdit(rule) {
   AU.ed = rule ? rule.id : null;
   const r = rule || { id: [...Array(255).keys()].map((i) => i + 1).find((i) => !ids.includes(i)), name: "", on: true, mode: "restart", when: [{ t: "boot" }], do: [{ a: "log", text: "" }] };
   $("#auFormT").text(auT(rule ? "editT" : "addT"));
+  $("#auMode").html(["restart", "single", "queued"].map((m) => `<option value="${m}">${uiEsc(auT("m." + m))}</option>`).join(""));
   $("#auId").val(r.id); $("#auName").val(r.name || ""); $("#auMode").val(r.mode || "restart"); $("#auROn").prop("checked", r.on !== false);
   auEl("auErr").hidden = true;
   $("#auSecs").html(Object.keys(AU_SEC).map((s) => `<div class="mb-3" data-sec="${s}"><div class="d-flex align-items-center mb-1"><b>${uiEsc(auT("sec." + s))}</b>
@@ -157,7 +157,7 @@ function auBlockHtml(s, b) {
   return $(`<div class="au-blk border rounded p-2 mb-2" data-tag="${tag}"><div class="d-flex gap-2 mb-1">${sel}<button type="button" class="btn btn-sm btn-outline-danger ms-auto au-rm">×</button></div><div class="row g-2">${fields}</div></div>`);
 }
 function auField(spec, b) {
-  const [n, ty, o] = spec.split(":"), lab = (k) => `<label class="form-label small mb-0">${uiEsc(auT("f." + k))}</label>`;
+  const [n, ty, o] = spec === "c" ? ["c", "c"] : spec.split(":"), lab = (k) => `<label class="form-label small mb-0">${uiEsc(auT("f." + k))}</label>`;
   const v = b[n], val = v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v), inp = (t, x = "") => `<input type="${t}" class="form-control form-control-sm" data-f="${n}" data-ty="${ty}" value="${uiEsc(val)}"${x}>`;
   const col = (h, w = "col-sm-4") => `<div class="${w}">${h}</div>`;
   if (ty === "c") {

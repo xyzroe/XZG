@@ -71,7 +71,7 @@ export function createAutomationMock() {
     handle(req, res, u) {
       if (u.pathname !== "/api/automation" && !u.pathname.startsWith("/api/automation/")) return false;
       const out = (code, o, type = "application/json") => { res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" }); res.end(typeof o === "string" ? o : JSON.stringify(o)); };
-      const ep = u.pathname.slice(9);
+      const ep = u.pathname.slice("/api/automation".length);
       if (req.method === "GET") {
         if (ep === "") return out(200, { ...st, limits, blocks, rules: file.rules.map((r) => ({ id: r.id, name: r.name || "", on: r.on !== false, ...(runs.get(r.id) || { runs: 0, last: 0, res: "" }) })) }), true;
         if (ep === "/rules") return out(200, file), true;
