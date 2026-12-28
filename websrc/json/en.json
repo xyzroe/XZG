@@ -603,7 +603,7 @@
                 "web": "Web interface, API, OTA",
                 "bridge": "TCP serial bridge ports",
                 "ble": "Bluetooth proxy API (ESPHome)",
-                "hint": "IPv4 addresses or CIDR (192.168.1.0/24), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
+                "hintIp": "IPv4 or IPv6 addresses or CIDR (192.168.1.0/24, 2001:db8::/64), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
             },
             "fu": {
                 "ac": "Automatic update check"
