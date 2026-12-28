@@ -499,7 +499,7 @@ au_set_t *autos_compile(const char *json, size_t n, const au_limits_t *l, uint32
         if (!root || !cJSON_IsObject(root)) { fail(&c, AU_E_JSON, NULL, "bad JSON"); goto out; }
         cJSON *v = item(root, "v");
         ra = item(root, "rules");
-        if ((v || ra) && !(cJSON_IsNumber(v) && v->valuedouble == 1)) { fail(&c, AU_E_VERSION, "v", "v must be 1"); goto out; }
+        if ((v || ra) && !(cJSON_IsNumber(v) && v->valuedouble == 1)) { fail(&c, AU_E_VERSION, "", "v must be 1"); goto out; }
         if (ra && !cJSON_IsArray(ra)) { fail(&c, AU_E_TYPE, "rules", "array expected"); goto out; }
         nr = cJSON_GetArraySize(ra);
         if (nr > l->rules) { fail(&c, AU_E_LIMIT, "rules", "too many rules"); goto out; }

@@ -425,7 +425,7 @@ static bool hit(const au_rule_t *r, au_node_t *n, const au_event_t *e)
 
 /* ---------------------------------------------------------------- public engine API */
 
-void autos_engine_init(const autos_port_t *p) { P = p; }
+void autos_engine_init(const autos_port_t *p) { P = p; memset(s_av, 0, sizeof s_av); s_avn = 0; }
 
 void autos_engine_swap(au_set_t *s)
 {
