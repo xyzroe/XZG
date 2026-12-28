@@ -1,0 +1,62 @@
+<div id="main">
+    <div class="row">
+        <div class="col-12 mb-3" id="auSafe" hidden><div class="alert alert-danger d-flex flex-wrap align-items-center gap-2 mb-0"><span data-i18n="autos.safe"></span><button type="button" class="btn btn-sm btn-danger ms-auto" id="auSafeOff" data-i18n="autos.safeOff"></button></div></div>
+        <div class="col-12 mb-3" id="auSuspect" hidden><div class="alert alert-warning mb-0" id="auSuspectT"></div></div>
+        <div class="col-12 mb-3" id="auClock" hidden><div class="alert alert-warning mb-0" data-i18n="autos.clock"></div></div>
+        <div class="col-12 mb-3" id="auZb" hidden><div class="alert alert-info mb-0" data-i18n="autos.zbOff"></div></div>
+        <div class="col-12 mb-4" id="auList">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <span class="fw-bold me-2"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#magic" /></svg><span data-i18n="autos.title"></span></span>
+                    <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="auOn"><label class="form-check-label" for="auOn" data-i18n="autos.engine"></label></div>
+                    <span class="badge text-bg-secondary" id="auRunning" hidden data-i18n="autos.running"></span>
+                    <small class="text-body-secondary" id="auDrops"></small>
+                    <div class="ms-auto d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="auAdd" data-i18n="autos.add"></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="auExport" data-i18n="autos.export"></button>
+                        <label class="btn btn-sm btn-outline-secondary mb-0"><span data-i18n="autos.import"></span><input type="file" id="auImport" accept=".json,application/json" hidden></label>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="auRawBtn" data-i18n="autos.raw"></button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                        <thead><tr><th></th><th data-i18n="autos.name"></th><th data-i18n="autos.last"></th><th data-i18n="autos.runs"></th><th></th></tr></thead>
+                        <tbody id="auRows"></tbody>
+                    </table></div>
+                    <p class="text-body-secondary mt-3 mb-0" id="auEmpty" hidden data-i18n="autos.empty"></p>
+                    <div id="auRaw" class="mt-3" hidden>
+                        <textarea class="form-control font-monospace small" id="auRawT" rows="14" spellcheck="false"></textarea>
+                        <div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-primary" id="auRawCheck" data-i18n="autos.check"></button><button type="button" class="btn btn-sm btn-primary" id="auRawSave" data-i18n="c.save"></button></div>
+                    </div>
+                    <div class="row g-2 align-items-end mt-3">
+                        <div class="col-auto"><label class="form-label small mb-0" for="auLat" data-i18n="autos.lat"></label><input type="number" step="0.01" class="form-control form-control-sm" id="auLat"></div>
+                        <div class="col-auto"><label class="form-label small mb-0" for="auLon" data-i18n="autos.lon"></label><input type="number" step="0.01" class="form-control form-control-sm" id="auLon"></div>
+                        <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-primary" id="auLoc" data-i18n="c.save"></button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 mb-4" id="auForm" hidden>
+            <div class="card">
+                <div class="card-header fw-bold" id="auFormT"></div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-2"><label class="form-label small mb-0" for="auId">ID</label><input type="number" min="1" max="255" class="form-control form-control-sm" id="auId"></div>
+                        <div class="col"><label class="form-label small mb-0" for="auName" data-i18n="autos.name"></label><input type="text" maxlength="24" class="form-control form-control-sm" id="auName"></div>
+                        <div class="col-auto"><label class="form-label small mb-0" for="auMode" data-i18n="autos.mode"></label><select class="form-select form-select-sm" id="auMode"></select></div>
+                        <div class="col-auto d-flex align-items-end"><div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" id="auROn"><label class="form-check-label" for="auROn" data-i18n="c.enable"></label></div></div>
+                    </div>
+                    <div id="auSecs"></div>
+                    <div class="alert alert-danger py-2" id="auErr" hidden></div>
+                    <div class="d-flex gap-2"><button type="button" class="btn btn-primary" id="auSave" data-i18n="c.save"></button><button type="button" class="btn btn-outline-secondary" id="auCancel" data-i18n="c.cancel"></button></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header fw-bold" data-i18n="autos.log"></div>
+                <div class="card-body"><pre class="small mb-0" id="auLog" style="max-height:14rem;overflow:auto"></pre></div>
+            </div>
+        </div>
+    </div>
+</div>

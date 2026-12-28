@@ -10,11 +10,13 @@ import { createZigbeeMock } from "./mocks/zigbee.mjs";
 import { createIrMock } from "./mocks/ir.mjs";
 import { createBleMock } from "./mocks/ble.mjs";
 import { createRadioFwMock } from "./mocks/radiofw.mjs";
+import { createAutosMock } from "./mocks/autos.mjs";
 
 // Zigbee coordinator without hardware: /api/zigbee/* + zb_* events from mocks/zigbee.mjs (mock name "zigbee")
 const zigbeeMock = createZigbeeMock();
 const irMock = createIrMock(); // /api/ir/* + ir_* events (every mock)
 const bleMock = createBleMock(); // the /ble page: /api/ble/*, ble_* events, settings (every mock)
+const autosMock = createAutosMock(); // the /autos page: /api/auto*, auto_* events (every mock)
 const radioFwMock = createRadioFwMock(); // radio firmware card: /api/radiofw/*, radio_fw events (every mock), radioInfo of mock-full
 
 const [device, portArg = "3000"] = process.argv.slice(2);
@@ -48,6 +50,7 @@ function mockSse(res, name) {
   irMock.attachSse(res);
   bleMock.attachSse(res);
   radioFwMock.attachSse(res);
+  autosMock.attachSse(res);
   if (name.startsWith("zigbee")) zigbeeMock.attachSse(res); // + zb_status/zb_device/zb_state/zb_event/zb_permit
   const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ ...(fixtures()[name]?.root || {}), ...bleMock.root(), uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
   const t0 = Date.now(); res.on("close", () => clearInterval(t));
@@ -94,6 +97,7 @@ http.createServer((req, res) => {
   const sel = pick(req);
   if (sel.mock && irMock.handle(req, res, u)) return;
   if (sel.mock && bleMock.handle(req, res, u)) return;
+  if (sel.mock && autosMock.handle(req, res, u)) return;
   if (sel.mock && radioFwMock.handle(req, res, u, sel.mock)) return;
   if (sel.mock && zigbeeMock.handle(req, res, u)) return; // /api/zigbee/* is served by the mock, GET and POST
   if (sel.mock && req.method === "GET" && !local(req.url)) {
