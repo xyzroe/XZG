@@ -1,11 +1,294 @@
-// auto_api.c - /api/auto* REST handlers (A4). STEP-0 STUB: registers nothing.
+// auto_api.c - /api/auto* REST handlers (A4). Contract: PLAN §9, components/xzg_autos/SCHEMA.md §C5, auto_glue.h.
+// All routes go through access_register() (login + IP lists). Every POST needs "X-XZG: 1"; an Origin header, when
+// present, must name the same host as the Host header (CSRF guard for the cookie session).
 #include "auto_api.h"
+#include "auto_glue.h"
+#include "access.h"
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include "cJSON.h"
+#include "esp_log.h"
 
-esp_err_t auto_api_register(httpd_handle_t server) { (void)server; return ESP_OK; }
+static const char *TAG = "auto_api";
 
-// Weak placeholders so A3's glue links before A4 lands; A4 implements them in mqtt.c and DELETES these.
-__attribute__((weak)) int mqtt_auto_publish(const char *topic, const char *payload, int qos, bool retain)
-{ (void)topic; (void)payload; (void)qos; (void)retain; return -1; }
-__attribute__((weak)) bool mqtt_auto_connected(void) { return false; }
-__attribute__((weak)) void mqtt_auto_resubscribe(void) {}
-__attribute__((weak)) void mqtt_auto_state(void) {}
+/* ---------------------------------------------------------------- answers */
+
+static esp_err_t send_json(httpd_req_t *req, const char *status, const char *body)
+{
+    httpd_resp_set_status(req, status);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_sendstr(req, body);
+}
+
+static esp_err_t send_ok(httpd_req_t *req) { return send_json(req, "200 OK", "{\"ok\":true}"); }
+
+// {"err":code[,"path":..][,"msg":..]}
+static esp_err_t send_err(httpd_req_t *req, const char *status, const char *code, const char *path, const char *msg)
+{
+    cJSON *o = cJSON_CreateObject();
+    char *s = NULL;
+    if (o)
+    {
+        cJSON_AddStringToObject(o, "err", code);
+        if (path) { cJSON_AddStringToObject(o, "path", path); }
+        if (msg && *msg) { cJSON_AddStringToObject(o, "msg", msg); }
+        s = cJSON_PrintUnformatted(o);
+        cJSON_Delete(o);
+    }
+    esp_err_t r = send_json(req, status, s ? s : "{\"err\":\"nomem\"}");
+    free(s);
+    return r;
+}
+
+static esp_err_t send_au_err(httpd_req_t *req, int code, const au_err_t *e)
+{
+    if (code == AU_E_PERSIST) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
+    if (code == AU_E_NOMEM) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
+    return send_err(req, "400 Bad Request", autos_err_name(code), e ? e->path : "", e ? e->msg : NULL);
+}
+
+/* ---------------------------------------------------------------- guards */
+
+// "X-XZG: 1" and Origin host == Host
+static bool post_allowed(httpd_req_t *req)
+{
+    char h[8] = "";
+    if (httpd_req_get_hdr_value_str(req, "X-XZG", h, sizeof(h)) != ESP_OK || strcmp(h, "1") != 0) { return false; }
+    size_t ol = httpd_req_get_hdr_value_len(req, "Origin");
+    if (ol == 0) { return true; }
+    char origin[96], host[80];
+    if (ol >= sizeof(origin) || httpd_req_get_hdr_value_str(req, "Origin", origin, sizeof(origin)) != ESP_OK) { return false; }
+    if (httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host)) != ESP_OK) { return false; }
+    const char *o = strstr(origin, "://");
+    o = o ? o + 3 : origin;
+    size_t n = strcspn(o, "/"); // origin has no path, but be lenient
+    return n == strlen(host) && strncasecmp(o, host, n) == 0;
+}
+
+#define GUARD(req)                                                                                \
+    do                                                                                            \
+    {                                                                                             \
+        if (!post_allowed(req)) { return send_err(req, "403 Forbidden", "forbidden", NULL, NULL); } \
+    } while (0)
+
+// Reads the whole body (max bytes); *out malloc'd, NUL-terminated. 0 ok, 1 too big, -1 io/oom.
+static int read_body(httpd_req_t *req, size_t max, char **out, size_t *len)
+{
+    *out = NULL;
+    *len = 0;
+    if (req->content_len > max) { return 1; }
+    char *b = malloc(req->content_len + 1);
+    if (!b) { return -1; }
+    size_t got = 0;
+    while (got < req->content_len)
+    {
+        int r = httpd_req_recv(req, b + got, req->content_len - got);
+        if (r == HTTPD_SOCK_ERR_TIMEOUT) { continue; }
+        if (r <= 0) { free(b); return -1; }
+        got += (size_t)r;
+    }
+    b[got] = 0;
+    *out = b;
+    *len = got;
+    return 0;
+}
+
+// Small JSON body (/run, /rule, /cfg, /safe): parsed object or NULL (answer already sent).
+static cJSON *small_body(httpd_req_t *req)
+{
+    char *b;
+    size_t n;
+    int r = read_body(req, 256, &b, &n);
+    if (r == 1) { send_err(req, "400 Bad Request", "limit", "", NULL); return NULL; }
+    if (r < 0) { send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); return NULL; }
+    cJSON *j = cJSON_ParseWithLength(b, n);
+    free(b);
+    if (!cJSON_IsObject(j))
+    {
+        cJSON_Delete(j);
+        send_err(req, "400 Bad Request", "json", "", NULL);
+        return NULL;
+    }
+    return j;
+}
+
+/* ---------------------------------------------------------------- GET */
+
+static esp_err_t h_status(httpd_req_t *req)
+{
+    char *s = auto_glue_status_json();
+    if (!s) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
+    esp_err_t r = send_json(req, "200 OK", s);
+    free(s);
+    return r;
+}
+
+static esp_err_t h_rules_get(httpd_req_t *req)
+{
+    char *b = NULL;
+    size_t n = 0;
+    if (auto_rules_read(&b, &n) != 0 || !b) { free(b); return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t r = httpd_resp_send(req, b, (ssize_t)n);
+    free(b);
+    return r;
+}
+
+static esp_err_t h_log(httpd_req_t *req)
+{
+    char *s = auto_glue_log_text();
+    httpd_resp_set_type(req, "text/plain");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t r = httpd_resp_sendstr(req, s ? s : "");
+    free(s);
+    return r;
+}
+
+/* ---------------------------------------------------------------- POST */
+
+static esp_err_t rules_file(httpd_req_t *req, bool save)
+{
+    GUARD(req);
+    au_limits_t l;
+    auto_glue_limits(&l);
+    char *b;
+    size_t n;
+    int r = read_body(req, l.file, &b, &n);
+    if (r == 1) { return send_err(req, "400 Bad Request", "limit", "", NULL); }
+    if (r < 0) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
+    au_err_t e = {0};
+    int c = save ? auto_glue_apply(b, n, true, &e) : auto_glue_check(b, n, &e);
+    free(b);
+    if (c != 0)
+    {
+        ESP_LOGW(TAG, "%s: %s at %s", save ? "save" : "check", autos_err_name(c), e.path);
+        return send_au_err(req, c, &e);
+    }
+    return send_ok(req);
+}
+
+static esp_err_t h_rules_post(httpd_req_t *req) { return rules_file(req, true); }
+static esp_err_t h_check(httpd_req_t *req) { return rules_file(req, false); }
+
+static int rule_id(cJSON *j)
+{
+    cJSON *id = cJSON_GetObjectItem(j, "id");
+    return cJSON_IsNumber(id) && id->valuedouble >= 1 && id->valuedouble <= 255 && id->valuedouble == (int)id->valuedouble
+               ? (int)id->valuedouble
+               : -1;
+}
+
+static esp_err_t id_result(httpd_req_t *req, int c)
+{
+    if (c == 0) { return send_ok(req); }
+    if (c == -1) { return send_err(req, "404 Not Found", "field", "id", NULL); }
+    return send_err(req, "409 Conflict", "off", NULL, NULL);
+}
+
+static esp_err_t h_run(httpd_req_t *req)
+{
+    GUARD(req);
+    cJSON *j = small_body(req);
+    if (!j) { return ESP_OK; }
+    int id = rule_id(j);
+    cJSON_Delete(j);
+    if (id < 0) { return send_err(req, "400 Bad Request", "field", "id", "id 1..255 required"); }
+    return id_result(req, auto_glue_run((uint8_t)id));
+}
+
+static esp_err_t h_rule(httpd_req_t *req)
+{
+    GUARD(req);
+    cJSON *j = small_body(req);
+    if (!j) { return ESP_OK; }
+    int id = rule_id(j);
+    cJSON *on = cJSON_GetObjectItem(j, "on");
+    bool v = cJSON_IsTrue(on);
+    bool okb = cJSON_IsBool(on);
+    cJSON_Delete(j);
+    if (id < 0) { return send_err(req, "400 Bad Request", "field", "id", "id 1..255 required"); }
+    if (!okb) { return send_err(req, "400 Bad Request", "type", "on", "bool required"); }
+    int c = auto_glue_enable((uint8_t)id, v);
+    return id_result(req, c);
+}
+
+// Current lat/lon (for /cfg bodies that omit them): taken from the status body.
+static void cur_latlon(float *lat, float *lon)
+{
+    *lat = *lon = 0;
+    char *s = auto_glue_status_json();
+    cJSON *j = s ? cJSON_Parse(s) : NULL;
+    free(s);
+    cJSON *a = cJSON_GetObjectItem(j, "lat"), *o = cJSON_GetObjectItem(j, "lon");
+    if (cJSON_IsNumber(a)) { *lat = (float)a->valuedouble; }
+    if (cJSON_IsNumber(o)) { *lon = (float)o->valuedouble; }
+    cJSON_Delete(j);
+}
+
+static esp_err_t h_cfg(httpd_req_t *req)
+{
+    GUARD(req);
+    cJSON *j = small_body(req);
+    if (!j) { return ESP_OK; }
+    cJSON *on = cJSON_GetObjectItem(j, "on"), *la = cJSON_GetObjectItem(j, "lat"), *lo = cJSON_GetObjectItem(j, "lon");
+    const char *bad = !cJSON_IsBool(on) ? "on" : (la && !cJSON_IsNumber(la)) ? "lat" : (lo && !cJSON_IsNumber(lo)) ? "lon" : NULL;
+    if (!bad && la && (la->valuedouble < -90 || la->valuedouble > 90)) { bad = "lat"; }
+    if (!bad && lo && (lo->valuedouble < -180 || lo->valuedouble > 180)) { bad = "lon"; }
+    if (bad)
+    {
+        cJSON_Delete(j);
+        return send_err(req, "400 Bad Request", "field", bad, NULL);
+    }
+    float lat, lon;
+    if (!la || !lo) { cur_latlon(&lat, &lon); }
+    if (la) { lat = (float)la->valuedouble; }
+    if (lo) { lon = (float)lo->valuedouble; }
+    bool v = cJSON_IsTrue(on);
+    cJSON_Delete(j);
+    if (auto_glue_cfg(v, lat, lon) != 0) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
+    return send_ok(req);
+}
+
+static esp_err_t h_safe(httpd_req_t *req)
+{
+    GUARD(req);
+    cJSON *j = small_body(req);
+    if (!j) { return ESP_OK; }
+    bool off = cJSON_IsTrue(cJSON_GetObjectItem(j, "off"));
+    cJSON_Delete(j);
+    if (!off) { return send_err(req, "400 Bad Request", "field", "off", "\"off\":true required"); }
+    if (auto_glue_safe_off() != 0) { return send_err(req, "409 Conflict", "off", NULL, NULL); }
+    return send_ok(req);
+}
+
+/* ---------------------------------------------------------------- registration */
+
+esp_err_t auto_api_register(httpd_handle_t server)
+{
+    static const struct
+    {
+        const char *uri;
+        httpd_method_t m;
+        esp_err_t (*h)(httpd_req_t *);
+    } T[] = {
+        {"/api/auto", HTTP_GET, h_status},           {"/api/auto/rules", HTTP_GET, h_rules_get},
+        {"/api/auto/rules", HTTP_POST, h_rules_post}, {"/api/auto/check", HTTP_POST, h_check},
+        {"/api/auto/run", HTTP_POST, h_run},          {"/api/auto/rule", HTTP_POST, h_rule},
+        {"/api/auto/cfg", HTTP_POST, h_cfg},          {"/api/auto/safe", HTTP_POST, h_safe},
+        {"/api/auto/log", HTTP_GET, h_log},
+    };
+    for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++)
+    {
+        httpd_uri_t u = {.uri = T[i].uri, .method = T[i].m, .handler = T[i].h};
+        esp_err_t e = access_register(server, &u);
+        if (e != ESP_OK)
+        {
+            ESP_LOGE(TAG, "register %s: %d", T[i].uri, e);
+            return e;
+        }
+    }
+    return ESP_OK;
+}
