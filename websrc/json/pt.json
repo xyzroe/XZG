@@ -1026,24 +1026,22 @@
             "cmp": "Condição",
             "dev": "Dispositivo",
             "key": "Chave",
-            "for": "Durante, s",
+            "for": "Durante",
             "eq": "Igual a",
             "state": "Estado",
-            "mac": "MAC",
             "prop": "Propriedade",
-            "inst": "Instância",
             "preset": "Predefinição",
             "proto": "Protocolo",
             "code": "Código",
-            "uart": "UART (0 = qualquer)",
+            "uart": "Rádio",
             "ev": "Evento",
             "topic": "Tópico",
-            "at": "Às (HH:MM, sunrise, sunset)",
+            "at": "Às",
             "off": "Desvio, min",
             "days": "Dias",
-            "s": "Segundos",
-            "lt": "Abaixo de, bytes",
-            "id": "ID da regra",
+            "s": "Tempo",
+            "lt": "Memória livre abaixo",
+            "id": "Regra",
             "online": "Online",
             "max_age": "Idade máx., s",
             "from": "De",
@@ -1053,16 +1051,14 @@
             "name": "Nome",
             "on": "Ativa",
             "up": "Ligado",
-            "of": "Condições (JSON)",
-            "ep": "Endpoint",
-            "set": "Definir (JSON)",
             "cmd": "Comando",
             "json": "Dados (JSON)",
             "payload": "Conteúdo",
             "retain": "Retain",
             "qos": "QoS",
-            "add": "Somar",
-            "text": "Texto"
+            "text": "Texto",
+            "val": "Valor",
+            "dir": "Direção"
         },
         "dir": {
             "both": "ambos",
@@ -1090,6 +1086,50 @@
             "4": "Sex",
             "5": "Sáb",
             "6": "Dom"
-        }
+        },
+        "pick": "Escolher…",
+        "unk": "desconhecido",
+        "cust": "Personalizado…",
+        "load": "carregando…",
+        "any": "qualquer",
+        "nolast": "Nada recebido ainda",
+        "rawonly": "Código IR bruto: editar em JSON",
+        "noac": "requer suporte do firmware",
+        "en": "Ativar",
+        "dis": "Desativar",
+        "addv": "+ valor",
+        "new": "Nova…",
+        "settings": "Configurações",
+        "g": {
+            "zb": "Dispositivos Zigbee",
+            "grp": "Grupos Zigbee",
+            "ble": "Dispositivos BLE"
+        },
+        "pg": {
+            "dev": "Dispositivos",
+            "time": "Tempo",
+            "sys": "Sistema",
+            "logic": "Lógica"
+        },
+        "tm": {
+            "t": "No horário",
+            "sunrise": "Nascer do sol",
+            "sunset": "Pôr do sol"
+        },
+        "irm": {
+            "pre": "Predefinição",
+            "code": "Protocolo + código",
+            "key": "Tecla do dispositivo"
+        },
+        "vm": {
+            "set": "Definir",
+            "add": "Somar"
+        },
+        "u": {
+            "1": "s",
+            "60": "min",
+            "3600": "h"
+        },
+        "lastIr": "Último recebido"
     }
 }

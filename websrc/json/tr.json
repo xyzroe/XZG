@@ -1026,24 +1026,22 @@
             "cmp": "Koşul",
             "dev": "Cihaz",
             "key": "Anahtar",
-            "for": "Süre, sn",
+            "for": "Süre",
             "eq": "Eşittir",
             "state": "Durum",
-            "mac": "MAC",
             "prop": "Özellik",
-            "inst": "Örnek",
             "preset": "Ön ayar",
             "proto": "Protokol",
             "code": "Kod",
-            "uart": "UART (0 = herhangi)",
+            "uart": "Radyo",
             "ev": "Olay",
             "topic": "Konu",
-            "at": "Saat (SS:DD, sunrise, sunset)",
+            "at": "Saat",
             "off": "Kaydırma, dk",
             "days": "Günler",
-            "s": "Saniye",
-            "lt": "Altında, bayt",
-            "id": "Kural kimliği",
+            "s": "Süre",
+            "lt": "Boş bellek altında",
+            "id": "Kural",
             "online": "Çevrimiçi",
             "max_age": "Maks. yaş, sn",
             "from": "Başlangıç",
@@ -1053,16 +1051,14 @@
             "name": "Ad",
             "on": "Açık",
             "up": "Bağlı",
-            "of": "Koşullar (JSON)",
-            "ep": "Uç nokta",
-            "set": "Ayarla (JSON)",
             "cmd": "Komut",
             "json": "Veri (JSON)",
             "payload": "İçerik",
             "retain": "Retain",
             "qos": "QoS",
-            "add": "Ekle",
-            "text": "Metin"
+            "text": "Metin",
+            "val": "Değer",
+            "dir": "Yön"
         },
         "dir": {
             "both": "her ikisi",
@@ -1090,6 +1086,50 @@
             "4": "Cu",
             "5": "Ct",
             "6": "Pz"
-        }
+        },
+        "pick": "Seçin…",
+        "unk": "bilinmiyor",
+        "cust": "Özel…",
+        "load": "yükleniyor…",
+        "any": "herhangi",
+        "nolast": "Henüz bir şey alınmadı",
+        "rawonly": "Ham IR kodu: JSON içinde düzenleyin",
+        "noac": "donanım yazılımı desteği gerekir",
+        "en": "Etkinleştir",
+        "dis": "Devre dışı",
+        "addv": "+ değer",
+        "new": "Yeni…",
+        "settings": "Ayarlar",
+        "g": {
+            "zb": "Zigbee cihazları",
+            "grp": "Zigbee grupları",
+            "ble": "BLE cihazları"
+        },
+        "pg": {
+            "dev": "Cihazlar",
+            "time": "Zaman",
+            "sys": "Sistem",
+            "logic": "Mantık"
+        },
+        "tm": {
+            "t": "Saatte",
+            "sunrise": "Gün doğumu",
+            "sunset": "Gün batımı"
+        },
+        "irm": {
+            "pre": "Ön ayar",
+            "code": "Protokol + kod",
+            "key": "Cihaz tuşu"
+        },
+        "vm": {
+            "set": "Ayarla",
+            "add": "Ekle"
+        },
+        "u": {
+            "1": "sn",
+            "60": "dk",
+            "3600": "sa"
+        },
+        "lastIr": "Son alınan"
     }
 }

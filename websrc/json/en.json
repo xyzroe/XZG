@@ -1851,24 +1851,22 @@
             "cmp": "Condition",
             "dev": "Device",
             "key": "Key",
-            "for": "For, s",
+            "for": "For",
             "eq": "Equals",
             "state": "State",
-            "mac": "MAC",
             "prop": "Property",
-            "inst": "Instance",
             "preset": "Preset",
             "proto": "Protocol",
             "code": "Code",
-            "uart": "UART (0 = any)",
+            "uart": "Radio",
             "ev": "Event",
             "topic": "Topic",
-            "at": "At (HH:MM, sunrise, sunset)",
+            "at": "At",
             "off": "Offset, min",
             "days": "Days",
-            "s": "Seconds",
-            "lt": "Below, bytes",
-            "id": "Rule ID",
+            "s": "Time",
+            "lt": "Free heap below",
+            "id": "Rule",
             "online": "Online",
             "max_age": "Max age, s",
             "from": "From",
@@ -1878,16 +1876,14 @@
             "name": "Name",
             "on": "On",
             "up": "Connected",
-            "of": "Conditions (JSON)",
-            "ep": "Endpoint",
-            "set": "Set (JSON)",
             "cmd": "Command",
             "json": "Data (JSON)",
             "payload": "Payload",
             "retain": "Retain",
             "qos": "QoS",
-            "add": "Add",
-            "text": "Text"
+            "text": "Text",
+            "val": "Value",
+            "dir": "Direction"
         },
         "dir": {
             "both": "both",
@@ -1915,6 +1911,50 @@
             "4": "Fr",
             "5": "Sa",
             "6": "Su"
-        }
+        },
+        "pick": "Choose…",
+        "unk": "unknown",
+        "cust": "Custom…",
+        "load": "loading…",
+        "any": "any",
+        "nolast": "Nothing received yet",
+        "rawonly": "Raw IR code: edit it in JSON",
+        "noac": "needs firmware support",
+        "en": "Enable",
+        "dis": "Disable",
+        "addv": "+ value",
+        "new": "New…",
+        "settings": "Settings",
+        "g": {
+            "zb": "Zigbee devices",
+            "grp": "Zigbee groups",
+            "ble": "BLE devices"
+        },
+        "pg": {
+            "dev": "Devices",
+            "time": "Time",
+            "sys": "System",
+            "logic": "Logic"
+        },
+        "tm": {
+            "t": "At time",
+            "sunrise": "Sunrise",
+            "sunset": "Sunset"
+        },
+        "irm": {
+            "pre": "Preset",
+            "code": "Protocol + code",
+            "key": "Device key"
+        },
+        "vm": {
+            "set": "Set",
+            "add": "Add"
+        },
+        "u": {
+            "1": "s",
+            "60": "min",
+            "3600": "h"
+        },
+        "lastIr": "Use last received"
     }
 }

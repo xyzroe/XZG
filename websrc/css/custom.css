@@ -973,3 +973,28 @@ body.dash-full #credits { display: none; }
 #pageName { color: var(--sb-fg); }
 #sidenav .nav { --bs-nav-link-color: #d5dae0; --bs-nav-link-hover-color: #fff; }
 @media (max-width: 400px) { .icon-container { flex-wrap: wrap; } }
+
+/* automation editor */
+.au-rule { padding: 6px 0; border-bottom: 1px solid var(--ui-line); }
+.au-rule:last-child { border-bottom: 0; }
+.au-sec { border-left: 4px solid var(--ui-ac); }
+.au-if { border-left-color: #d6a106; }
+.au-do { border-left-color: #22a06b; }
+.au-else { border-left-color: var(--ui-dim); }
+.au-blk { border: 1px solid var(--ui-line); border-radius: 10px; padding: 6px 10px; margin: 6px 0; background: var(--ui-bg); }
+.au-blk .dev-row { flex-wrap: wrap; margin: 4px 0; }
+.au-blk .dev-row > .dev-l { flex: 0 0 9rem; color: var(--ui-dim); font-size: 13px; }
+.au-blk .au-h > .dev-l { flex: 1; color: var(--ui-fg); font-size: inherit; }
+.au-blk .dev-b { min-width: 30px; height: 28px; font-size: 15px; }
+.au-c { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.au-c > .form-control, .au-c > .form-select, .au-set > .form-select { width: auto; flex: 1 1 10rem; max-width: 22rem; }
+.au-c > .dev-seg { flex: 0 1 auto; }
+.au-c > .dev-seg button { padding: 4px 12px; }
+.au-dur { width: auto; max-width: 14rem; }
+.au-sub { border-left: 2px dashed var(--ui-line); padding-left: 10px; margin: 4px 0; }
+.au-pick { padding: 6px 0; border-bottom: 1px solid var(--ui-line); margin-bottom: 4px; }
+.au-pick .dev-chips, .au-days, .au-tpl { display: flex; flex-wrap: wrap; gap: 4px; }
+.au-pick .dev-chip .dev-i { width: 16px; height: 16px; vertical-align: -3px; }
+.au-pg { flex: 0 0 5rem; font-size: 13px; }
+.au-tpl .dev-chip, .au-set .dev-chip { padding: 2px 8px; font-size: 12px; font-family: monospace; }
+@media (max-width: 575px) { .au-blk .dev-row > .dev-l { flex-basis: 100%; } .au-c > .form-control, .au-c > .form-select { max-width: none; } }

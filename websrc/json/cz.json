@@ -1026,24 +1026,22 @@
             "cmp": "Podmínka",
             "dev": "Zařízení",
             "key": "Klíč",
-            "for": "Po dobu, s",
+            "for": "Po dobu",
             "eq": "Rovná se",
             "state": "Stav",
-            "mac": "MAC",
             "prop": "Vlastnost",
-            "inst": "Instance",
             "preset": "Předvolba",
             "proto": "Protokol",
             "code": "Kód",
-            "uart": "UART (0 = libovolný)",
+            "uart": "Rádio",
             "ev": "Událost",
             "topic": "Téma",
-            "at": "V (HH:MM, sunrise, sunset)",
+            "at": "V",
             "off": "Posun, min",
             "days": "Dny",
-            "s": "Sekundy",
-            "lt": "Pod, bajtů",
-            "id": "ID pravidla",
+            "s": "Čas",
+            "lt": "Volná paměť pod",
+            "id": "Pravidlo",
             "online": "Online",
             "max_age": "Max. stáří, s",
             "from": "Od",
@@ -1053,16 +1051,14 @@
             "name": "Název",
             "on": "Zap.",
             "up": "Připojeno",
-            "of": "Podmínky (JSON)",
-            "ep": "Endpoint",
-            "set": "Nastavit (JSON)",
             "cmd": "Příkaz",
             "json": "Data (JSON)",
             "payload": "Obsah",
             "retain": "Retain",
             "qos": "QoS",
-            "add": "Přičíst",
-            "text": "Text"
+            "text": "Text",
+            "val": "Hodnota",
+            "dir": "Směr"
         },
         "dir": {
             "both": "oba",
@@ -1090,6 +1086,50 @@
             "4": "Pá",
             "5": "So",
             "6": "Ne"
-        }
+        },
+        "pick": "Vyberte…",
+        "unk": "neznámé",
+        "cust": "Vlastní…",
+        "load": "načítání…",
+        "any": "libovolné",
+        "nolast": "Zatím nic nepřijato",
+        "rawonly": "Surový IR kód: upravte v JSON",
+        "noac": "vyžaduje podporu firmwaru",
+        "en": "Zapnout",
+        "dis": "Vypnout",
+        "addv": "+ hodnota",
+        "new": "Nová…",
+        "settings": "Nastavení",
+        "g": {
+            "zb": "Zařízení Zigbee",
+            "grp": "Skupiny Zigbee",
+            "ble": "Zařízení BLE"
+        },
+        "pg": {
+            "dev": "Zařízení",
+            "time": "Čas",
+            "sys": "Systém",
+            "logic": "Logika"
+        },
+        "tm": {
+            "t": "V čase",
+            "sunrise": "Východ slunce",
+            "sunset": "Západ slunce"
+        },
+        "irm": {
+            "pre": "Předvolba",
+            "code": "Protokol + kód",
+            "key": "Tlačítko zařízení"
+        },
+        "vm": {
+            "set": "Nastavit",
+            "add": "Přičíst"
+        },
+        "u": {
+            "1": "s",
+            "60": "min",
+            "3600": "h"
+        },
+        "lastIr": "Poslední přijatý"
     }
 }

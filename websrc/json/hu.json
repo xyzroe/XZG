@@ -1026,24 +1026,22 @@
             "cmp": "Feltétel",
             "dev": "Eszköz",
             "key": "Kulcs",
-            "for": "Ennyi ideig, s",
+            "for": "Ennyi ideig",
             "eq": "Egyenlő",
             "state": "Állapot",
-            "mac": "MAC",
             "prop": "Tulajdonság",
-            "inst": "Példány",
             "preset": "Előbeállítás",
             "proto": "Protokoll",
             "code": "Kód",
-            "uart": "UART (0 = bármelyik)",
+            "uart": "Rádió",
             "ev": "Esemény",
             "topic": "Téma",
-            "at": "Ekkor (ÓÓ:PP, sunrise, sunset)",
+            "at": "Ekkor",
             "off": "Eltolás, perc",
             "days": "Napok",
-            "s": "Másodperc",
-            "lt": "Alatta, bájt",
-            "id": "Szabály-ID",
+            "s": "Idő",
+            "lt": "Szabad memória alatt",
+            "id": "Szabály",
             "online": "Online",
             "max_age": "Max. kor, s",
             "from": "Ettől",
@@ -1053,16 +1051,14 @@
             "name": "Név",
             "on": "Be",
             "up": "Csatlakozva",
-            "of": "Feltételek (JSON)",
-            "ep": "Végpont",
-            "set": "Beállítás (JSON)",
             "cmd": "Parancs",
             "json": "Adat (JSON)",
             "payload": "Tartalom",
             "retain": "Retain",
             "qos": "QoS",
-            "add": "Hozzáad",
-            "text": "Szöveg"
+            "text": "Szöveg",
+            "val": "Érték",
+            "dir": "Irány"
         },
         "dir": {
             "both": "mindkettő",
@@ -1090,6 +1086,50 @@
             "4": "P",
             "5": "Szo",
             "6": "V"
-        }
+        },
+        "pick": "Válasszon…",
+        "unk": "ismeretlen",
+        "cust": "Egyéni…",
+        "load": "betöltés…",
+        "any": "bármelyik",
+        "nolast": "Még semmi sem érkezett",
+        "rawonly": "Nyers IR kód: JSON-ban szerkeszthető",
+        "noac": "firmware-támogatás kell",
+        "en": "Engedélyez",
+        "dis": "Letilt",
+        "addv": "+ érték",
+        "new": "Új…",
+        "settings": "Beállítások",
+        "g": {
+            "zb": "Zigbee eszközök",
+            "grp": "Zigbee csoportok",
+            "ble": "BLE eszközök"
+        },
+        "pg": {
+            "dev": "Eszközök",
+            "time": "Idő",
+            "sys": "Rendszer",
+            "logic": "Logika"
+        },
+        "tm": {
+            "t": "Időpont",
+            "sunrise": "Napkelte",
+            "sunset": "Napnyugta"
+        },
+        "irm": {
+            "pre": "Előbeállítás",
+            "code": "Protokoll + kód",
+            "key": "Eszközgomb"
+        },
+        "vm": {
+            "set": "Beállít",
+            "add": "Hozzáad"
+        },
+        "u": {
+            "1": "mp",
+            "60": "perc",
+            "3600": "óra"
+        },
+        "lastIr": "Utolsó vett"
     }
 }

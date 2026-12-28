@@ -1026,24 +1026,22 @@
             "cmp": "Warunek",
             "dev": "Urządzenie",
             "key": "Klucz",
-            "for": "Przez, s",
+            "for": "Przez",
             "eq": "Równe",
             "state": "Stan",
-            "mac": "MAC",
             "prop": "Właściwość",
-            "inst": "Instancja",
             "preset": "Preset",
             "proto": "Protokół",
             "code": "Kod",
-            "uart": "UART (0 = dowolny)",
+            "uart": "Radio",
             "ev": "Zdarzenie",
             "topic": "Temat",
-            "at": "O (GG:MM, sunrise, sunset)",
+            "at": "O",
             "off": "Przesunięcie, min",
             "days": "Dni",
-            "s": "Sekundy",
-            "lt": "Poniżej, bajtów",
-            "id": "ID reguły",
+            "s": "Czas",
+            "lt": "Wolna pamięć poniżej",
+            "id": "Reguła",
             "online": "Online",
             "max_age": "Maks. wiek, s",
             "from": "Od",
@@ -1053,16 +1051,14 @@
             "name": "Nazwa",
             "on": "Wł.",
             "up": "Połączony",
-            "of": "Warunki (JSON)",
-            "ep": "Endpoint",
-            "set": "Ustaw (JSON)",
             "cmd": "Komenda",
             "json": "Dane (JSON)",
             "payload": "Treść",
             "retain": "Retain",
             "qos": "QoS",
-            "add": "Dodaj",
-            "text": "Tekst"
+            "text": "Tekst",
+            "val": "Wartość",
+            "dir": "Kierunek"
         },
         "dir": {
             "both": "oba",
@@ -1090,6 +1086,50 @@
             "4": "Pt",
             "5": "So",
             "6": "Nd"
-        }
+        },
+        "pick": "Wybierz…",
+        "unk": "nieznane",
+        "cust": "Własne…",
+        "load": "ładowanie…",
+        "any": "dowolny",
+        "nolast": "Nic jeszcze nie odebrano",
+        "rawonly": "Surowy kod IR: edytuj w JSON",
+        "noac": "wymaga obsługi w firmware",
+        "en": "Włącz",
+        "dis": "Wyłącz",
+        "addv": "+ wartość",
+        "new": "Nowa…",
+        "settings": "Ustawienia",
+        "g": {
+            "zb": "Urządzenia Zigbee",
+            "grp": "Grupy Zigbee",
+            "ble": "Urządzenia BLE"
+        },
+        "pg": {
+            "dev": "Urządzenia",
+            "time": "Czas",
+            "sys": "System",
+            "logic": "Logika"
+        },
+        "tm": {
+            "t": "O godzinie",
+            "sunrise": "Wschód słońca",
+            "sunset": "Zachód słońca"
+        },
+        "irm": {
+            "pre": "Preset",
+            "code": "Protokół + kod",
+            "key": "Przycisk urządzenia"
+        },
+        "vm": {
+            "set": "Ustaw",
+            "add": "Dodaj"
+        },
+        "u": {
+            "1": "s",
+            "60": "min",
+            "3600": "godz."
+        },
+        "lastIr": "Ostatnio odebrany"
     }
 }
