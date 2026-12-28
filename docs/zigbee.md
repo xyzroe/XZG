@@ -56,7 +56,7 @@ Click a card to open the device dialog:
 
 | Tab | Content |
 |---|---|
-| State | All values with controls |
+| State | All values with controls. A climate device (thermostat) gets a climate card with a temperature dial and the mode buttons, the same card the IR air conditioner uses |
 | Device | Name (*Rename*, 1-47 characters), description, manufacturer, model, IEEE, network address, type, power source, firmware, interview state; **Interview again**, **Remove** (the device is told to leave), **Force remove** (only forget it here, for devices that do not answer); the **Firmware (OTA)** section |
 | Advanced | Groups, Binds, Reporting, Clusters / Endpoints, attributes, Options (device options as JSON), Diagnostics |
 
