@@ -6,6 +6,7 @@
 #include "soc/soc_caps.h"
 #include "esp_netif_br_glue.h"
 #include "lwip/netif.h"
+#include "lwip/ip_addr.h"
 #include "netif/bridgeif.h"
 #include "utils/network.h"
 #if SOC_EMAC_SUPPORTED // the PHY components exist only for chips with internal EMAC (main/idf_component.yml)
@@ -491,34 +492,37 @@ const char *getEthGateway()
 }
 
 // Функция для получения DNS-адресов Ethernet
-const char *getEthDns1()
+// DNS server as text: IPv4 dotted or compressed IPv6 (an RDNSS server is often fe80::...)
+static const char *dns_fmt(esp_netif_dns_type_t t, char *buf, size_t n)
 {
-    static char dns_str[16];
-    esp_netif_dns_info_t dns_info;
-    if (eth_netif && esp_netif_get_dns_info(eth_netif, ESP_NETIF_DNS_MAIN, &dns_info) == ESP_OK)
+    esp_netif_dns_info_t d;
+    if (!eth_netif || esp_netif_get_dns_info(eth_netif, t, &d) != ESP_OK)
+        snprintf(buf, n, "0.0.0.0");
+    else if (d.ip.type == ESP_IPADDR_TYPE_V6)
     {
-        snprintf(dns_str, sizeof(dns_str), IPSTR, IP2STR(&dns_info.ip.u_addr.ip4));
+        ip_addr_t a;
+        IP_ADDR6(&a, d.ip.u_addr.ip6.addr[0], d.ip.u_addr.ip6.addr[1], d.ip.u_addr.ip6.addr[2], d.ip.u_addr.ip6.addr[3]);
+        if (!ipaddr_ntoa_r(&a, buf, n))
+            snprintf(buf, n, "::");
+        for (char *c = buf; *c; c++) // lwIP prints upper case; addresses read better in lower case
+            if (*c >= 'A' && *c <= 'F')
+                *c += 'a' - 'A';
     }
     else
-    {
-        strcpy(dns_str, "0.0.0.0");
-    }
-    return dns_str;
+        snprintf(buf, n, IPSTR, IP2STR(&d.ip.u_addr.ip4));
+    return buf;
+}
+
+const char *getEthDns1()
+{
+    static char s[48];
+    return dns_fmt(ESP_NETIF_DNS_MAIN, s, sizeof(s));
 }
 
 const char *getEthDns2()
 {
-    static char dns_str[16];
-    esp_netif_dns_info_t dns_info;
-    if (eth_netif && esp_netif_get_dns_info(eth_netif, ESP_NETIF_DNS_BACKUP, &dns_info) == ESP_OK)
-    {
-        snprintf(dns_str, sizeof(dns_str), IPSTR, IP2STR(&dns_info.ip.u_addr.ip4));
-    }
-    else
-    {
-        strcpy(dns_str, "0.0.0.0");
-    }
-    return dns_str;
+    static char s[48];
+    return dns_fmt(ESP_NETIF_DNS_BACKUP, s, sizeof(s));
 }
 
 // Функция для получения IPv6-адреса Ethernet
