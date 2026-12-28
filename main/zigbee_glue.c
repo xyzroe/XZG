@@ -23,9 +23,7 @@
 #include "board.h"
 #include "zb_adapter.h"
 #include "zb_core.h"
-#if CONFIG_XZG_AUTOS
-void auto_glue_zb_change(const zb_change_t *c); // auto_glue.c: copy + post to the automations queue, never blocks
-#endif
+#include "auto_hooks.h"
 
 extern ThisConfigStruct hwConfig;
 

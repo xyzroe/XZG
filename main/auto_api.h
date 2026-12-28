@@ -16,6 +16,7 @@ esp_err_t auto_api_register(httpd_handle_t server);
 int mqtt_auto_publish(const char *topic, const char *payload, int qos, bool retain);
 bool mqtt_auto_connected(void);
 // The rule set changed: (re)subscribe auto_glue_mqtt_topics() (old ones may stay subscribed until reconnect).
+// Never blocks: only flags + notifies the mqtt_pub task, which does the (blocking) esp_mqtt_client_subscribe().
 void mqtt_auto_resubscribe(void);
 // Engine state changed: publish retained <topic>/autos {"on":..,"safe":..,"drops":..} (no-op when disconnected).
 void mqtt_auto_state(void);

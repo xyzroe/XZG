@@ -21,9 +21,9 @@ void autos_post_sys(uint8_t kind, const char *val);
 // MQTT rx tap (mqtt task, A4 calls it for every message before handle_cmd): matches the glue's filter copy,
 // skips our own in-flight publishes (loop guard), posts AU_K_MQTT_MSG. Cheap when no mqtt trigger exists.
 void auto_glue_mqtt_rx(const char *topic, int tlen, const char *data, int dlen);
-// Topics to subscribe (the filter copy of the current set); A4 calls it on connect and when auto_glue asks via
-// mqtt_auto_resubscribe(). Returns count, fills up to max pointers (valid until the next reload).
-int auto_glue_mqtt_topics(const char **out, int max);
+// Topics to subscribe (copy of the current filter set): malloc'd "t1\0t2\0...\0", *count entries, NULL when none.
+// Called by mqtt.c from its own publish task (mqtt_auto_resubscribe only signals it).
+char *auto_glue_mqtt_topics(int *count);
 
 // ---- control (any task except the auto task; synchronous request to the auto task, waits <= 500 ms)
 // Rules file
@@ -36,8 +36,9 @@ int auto_glue_check(const char *json, size_t n, au_err_t *err);
 // Validate, save (when save) and swap into the engine. 0 ok, else au_code_t and *err filled; file untouched on error.
 int auto_glue_apply(const char *json, size_t n, bool save, au_err_t *err);
 int auto_glue_run(uint8_t id);                     // 0 ok, -1 no such rule, -2 engine off / safe / paused / timeout
-int auto_glue_enable(uint8_t id, bool on);         // persisted; same codes
+int auto_glue_enable(uint8_t id, bool on);         // persisted; same codes, -3 = file write failed (engine off)
 int auto_glue_cfg(bool on, float lat, float lon);  // saves autoCfg; starts/stops the task; 0 ok
+void auto_glue_latlon(float *lat, float *lon);     // saved autoCfg lat/lon (0/0 = unknown)
 int auto_glue_safe_off(void);                      // leaves safe mode, clears counters, starts the engine if on; 0 ok
 
 // ---- state

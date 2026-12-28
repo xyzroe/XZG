@@ -17,6 +17,8 @@ typedef struct autos_port {
     bool (*wall)(struct tm *lt, uint32_t *epoch);   // local time + unix time; false = clock not set (time blocks idle)
 
     // zb: current value of `key` as a JSON literal (truncated to n-1), age_s = seconds since last report
+    //     key "" = availability (zb_online fallback when no avail event was seen since start): true for a known
+    //     device, out = "true"/"false", age_s = 0 when online, UINT32_MAX when offline. Never called from a hook.
     bool (*zb_get)(uint64_t ieee, const char *key, char *out, size_t n, uint32_t *age_s);
     int (*zb_set)(uint64_t ieee, uint8_t ep, const char *json);   // ieee may be a group pseudo-IEEE (glue resolves)
     uint64_t (*zb_group)(uint16_t group);                          // group id -> pseudo-IEEE for zb_set; 0 = none

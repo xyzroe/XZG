@@ -22,6 +22,7 @@
 #include "nvs.h"
 #include "cJSON.h"
 #include "auto_glue.h"
+#include "auto_hooks.h"
 #include "auto_api.h"
 #include "auto_safe.h"
 #include "settings.h"
@@ -40,6 +41,7 @@
 #if CONFIG_XZG_ZIGBEE
 #include "xzg_zigbee.h"
 #include "zb_types.h"
+#include "zb_core.h"
 #include "zigbee_glue.h"
 #endif
 #if CONFIG_XZG_BLE_PARSE
@@ -323,7 +325,20 @@ static bool p_wall(struct tm *lt, uint32_t *epoch)
 #if CONFIG_XZG_ZIGBEE
 static bool p_zb_get(uint64_t ieee, const char *key, char *out, size_t n, uint32_t *age_s)
 {
-    return zb_active() && xzg_zigbee_get(ieee, key, out, n, age_s);
+    if (!zb_active()) return false;
+    if (key && !key[0]) {   // "" = availability (autos_port.h): age 0 when online, UINT32_MAX when offline
+        bool ok = false;
+        zb_core_lock();
+        const zb_device_t *d = zb_dev_find(ieee);
+        if (d && !d->removed) {
+            ok = true;
+            if (out && n) snprintf(out, n, "%s", d->offline ? "false" : "true");
+            if (age_s) *age_s = d->offline ? UINT32_MAX : 0;
+        }
+        zb_core_unlock();
+        return ok;
+    }
+    return xzg_zigbee_get(ieee, key, out, n, age_s);
 }
 static int p_zb_set(uint64_t ieee, uint8_t ep, const char *json)
 {
@@ -360,7 +375,16 @@ static int p_ble_cmd(const char *name, const char *json, int len)
 #if CONFIG_XZG_IR
 static int p_ir_cmd(const char *name, const char *json, int len)
 {
-    if (paused()) return -1;
+    if (paused() || !name) return -1;
+    if (!json) {   // preset by name: IR lib command "run" {"name":".."} (IR_INTERFACES.md "For the application")
+        cJSON *o = cJSON_CreateObject();
+        char *b = o && cJSON_AddStringToObject(o, "name", name) ? cJSON_PrintUnformatted(o) : NULL;
+        cJSON_Delete(o);
+        if (!b) return -1;
+        const esp_err_t r = xzg_ir_command("run", b, (int)strlen(b), NULL);
+        cJSON_free(b);
+        return r == ESP_OK ? 0 : -1;
+    }
     return xzg_ir_command(name, json, len, NULL) == ESP_OK ? 0 : -1;
 }
 #endif
@@ -558,14 +582,18 @@ void autos_post_sys(uint8_t kind, const char *val)
     autos_post(&e);
 }
 
-int auto_glue_mqtt_topics(const char **out, int max)
+char *auto_glue_mqtt_topics(int *count)
 {
-    if (!s_mq_mtx) return 0;
+    *count = 0;
+    if (!s_mq_mtx) return NULL;
     xSemaphoreTake(s_mq_mtx, portMAX_DELAY);
-    int n = s_nmqf;
-    for (int i = 0; i < n && i < max; i++) out[i] = s_mq_topics[i];
+    size_t len = 1;
+    for (int i = 0; i < s_nmqf; i++) len += strlen(s_mq_topics[i]) + 1;
+    char *b = s_nmqf ? malloc(len) : NULL, *p = b;
+    for (int i = 0; b && i < s_nmqf; i++) p = stpcpy(p, s_mq_topics[i]) + 1;
+    if (b) { *p = 0; *count = s_nmqf; }
     xSemaphoreGive(s_mq_mtx);
-    return n;
+    return b;
 }
 
 void auto_glue_mqtt_rx(const char *topic, int tlen, const char *data, int dlen)
@@ -600,7 +628,7 @@ void auto_glue_mqtt_rx(const char *topic, int tlen, const char *data, int dlen)
     xSemaphoreGive(s_mq_mtx);
 }
 
-// ---- hooks (foreign tasks: copy and post, never block). Declared next to their use in the *_glue.c files.
+// ---- hooks (foreign tasks: copy and post, never block). Prototypes: auto_hooks.h.
 
 #if CONFIG_XZG_ZIGBEE
 void auto_glue_zb_change(const zb_change_t *c)
@@ -1026,7 +1054,10 @@ int auto_glue_run(uint8_t id)
 
 int auto_glue_enable(uint8_t id, bool on)
 {
-    if (!s_run) return rules_set_on(id, on) == 0 ? 0 : -1;   // engine off: the file only
+    if (!s_run) {   // engine off: the file only
+        const int r = rules_set_on(id, on);
+        return r == 0 ? 0 : r == -1 ? -1 : -3;
+    }
     ctl_t *c = ctl_new(CTL_ENABLE);
     if (!c) return -2;
     c->id = id;
@@ -1034,6 +1065,12 @@ int auto_glue_enable(uint8_t id, bool on)
     int r = ctl_send(c);   // the engine calls save_enabled
     ctl_free(c, r);
     return r;
+}
+
+void auto_glue_latlon(float *lat, float *lon)
+{
+    *lat = autoCfg.lat;
+    *lon = autoCfg.lon;
 }
 
 int auto_glue_cfg(bool on, float lat, float lon)

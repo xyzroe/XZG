@@ -185,6 +185,7 @@ static esp_err_t id_result(httpd_req_t *req, int c)
 {
     if (c == 0) { return send_ok(req); }
     if (c == -1) { return send_err(req, "404 Not Found", "field", "id", NULL); }
+    if (c == -3) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
     return send_err(req, "409 Conflict", "off", NULL, NULL);
 }
 
@@ -215,19 +216,6 @@ static esp_err_t h_rule(httpd_req_t *req)
     return id_result(req, c);
 }
 
-// Current lat/lon (for /cfg bodies that omit them): taken from the status body.
-static void cur_latlon(float *lat, float *lon)
-{
-    *lat = *lon = 0;
-    char *s = auto_glue_status_json();
-    cJSON *j = s ? cJSON_Parse(s) : NULL;
-    free(s);
-    cJSON *a = cJSON_GetObjectItem(j, "lat"), *o = cJSON_GetObjectItem(j, "lon");
-    if (cJSON_IsNumber(a)) { *lat = (float)a->valuedouble; }
-    if (cJSON_IsNumber(o)) { *lon = (float)o->valuedouble; }
-    cJSON_Delete(j);
-}
-
 static esp_err_t h_cfg(httpd_req_t *req)
 {
     GUARD(req);
@@ -243,7 +231,7 @@ static esp_err_t h_cfg(httpd_req_t *req)
         return send_err(req, "400 Bad Request", "field", bad, NULL);
     }
     float lat, lon;
-    if (!la || !lo) { cur_latlon(&lat, &lon); }
+    if (!la || !lo) { auto_glue_latlon(&lat, &lon); }
     if (la) { lat = (float)la->valuedouble; }
     if (lo) { lon = (float)lo->valuedouble; }
     bool v = cJSON_IsTrue(on);

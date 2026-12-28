@@ -113,9 +113,9 @@ function auRender() {
 function auPickers() {
   const get = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   Promise.all([get("/api/zigbee/devices"), get("/api/ble/devices"), get("/api/ir/presets")]).then(([z, b, i]) => {
-    AU.pick.zb = ((z && z.devices) || []).map((d) => [d.ieee, d.name || d.friendly || d.model || ""]);
+    AU.pick.zb = ((z && z.devices) || []).map((d) => [/^0x/i.test(d.ieee) ? d.ieee : "0x" + d.ieee, d.name || d.model || ""]);
     AU.pick.ble = ((b && b.devices) || []).map((d) => [d.mac, d.name || ""]);
-    AU.pick.ir = ((i && (i.presets || i)) || []).map ? ((i && (i.presets || i)) || []).map((p) => [p.name, ""]) : [];
+    AU.pick.ir = (Array.isArray(i) ? i : (i && i.presets) || []).map((p) => [p.name, ""]); // GET /api/ir/presets = [{id,name,..}]
     const dl = (id, l) => `<datalist id="${id}">${l.map(([v, n]) => `<option value="${uiEsc(v)}">${uiEsc(n)}</option>`).join("")}</datalist>`;
     $("#auDl").remove();
     $("<div id='auDl' hidden>").html(dl("auDlz", AU.pick.zb) + dl("auDlm", AU.pick.ble) + dl("auDlp", AU.pick.ir)).appendTo("#main");

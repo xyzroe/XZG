@@ -22,6 +22,11 @@
 #include "mqtt_stream.h"
 #include "auto_api.h"
 #include "auto_glue.h"
+#if CONFIG_XZG_AUTOS
+#define MQTT_AUTOS_ON 1
+#else
+#define MQTT_AUTOS_ON 0
+#endif
 #endif
 
 #define TAG "mqtt"
@@ -383,19 +388,12 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
     case CMD_AUTOS: // ON/OFF switches the automations engine (lat/lon kept)
     {
 #if CONFIG_XZG_AUTOS
-        float lat = 0, lon = 0;
-        char *st = auto_glue_status_json();
-        cJSON *j = st ? cJSON_Parse(st) : NULL;
-        free(st);
-        cJSON *a = cJSON_GetObjectItem(j, "lat"), *o = cJSON_GetObjectItem(j, "lon");
-        lat = cJSON_IsNumber(a) ? (float)a->valuedouble : 0;
-        lon = cJSON_IsNumber(o) ? (float)o->valuedouble : 0;
-        cJSON_Delete(j);
+        float lat, lon;
+        auto_glue_latlon(&lat, &lon);
         if (auto_glue_cfg(payload_on(event), lat, lon) != 0)
         {
             ESP_LOGW(TAG, "autos: cfg failed");
         }
-        mqtt_auto_state();
 #endif
         break;
     }
@@ -516,22 +514,37 @@ int mqtt_auto_publish(const char *topic, const char *payload, int qos, bool reta
     return id;
 }
 
+static volatile bool s_auto_resub;
+
 void mqtt_auto_resubscribe(void)
 {
 #if CONFIG_XZG_AUTOS
-    if (!mqtt_auto_connected())
+    s_auto_resub = true; // done by mqtt_periodic_task: subscribe blocks on the socket, callers may be the auto task
+    if (s_pub_task != NULL)
     {
-        return; // the connect handler subscribes
+        xTaskNotifyGive(s_pub_task);
     }
-    const char *t[16];
-    int n = auto_glue_mqtt_topics(t, 16);
-    for (int i = 0; i < n && i < 16; i++)
+#endif
+}
+
+static void auto_resub_now(void)
+{
+#if CONFIG_XZG_AUTOS
+    if (!s_auto_resub || !mqtt_auto_connected())
     {
-        if (t[i] && *t[i])
+        return; // the connect handler asks again
+    }
+    s_auto_resub = false;
+    int n = 0;
+    char *b = auto_glue_mqtt_topics(&n), *p = b;
+    for (int i = 0; b && i < n; i++, p += strlen(p) + 1)
+    {
+        if (*p)
         {
-            esp_mqtt_client_subscribe(s_client, t[i], 0);
+            esp_mqtt_client_subscribe(s_client, p, 0);
         }
     }
+    free(b);
 #endif
 }
 
@@ -673,9 +686,20 @@ static void update_listener(void) { publish_update(false); }
 static void mqtt_periodic_task(void *arg)
 {
     (void)arg;
+    TickType_t next = xTaskGetTickCount() + pdMS_TO_TICKS(MAX(mqttCfg.updateInt, 1) * 1000);
     while (true)
     {
-        vTaskDelay(pdMS_TO_TICKS(MAX(mqttCfg.updateInt, 1) * 1000));
+        const TickType_t now = xTaskGetTickCount();
+        ulTaskNotifyTake(pdTRUE, mqttCfg.updateInt == 0 ? portMAX_DELAY : (int32_t)(next - now) > 0 ? next - now : 0); // woken early by mqtt_auto_resubscribe()
+        if (s_client != NULL && !s_suspended)
+        {
+            auto_resub_now();
+        }
+        if (mqttCfg.updateInt == 0 || (int32_t)(xTaskGetTickCount() - next) < 0)
+        {
+            continue;
+        }
+        next = xTaskGetTickCount() + pdMS_TO_TICKS(MAX(mqttCfg.updateInt, 1) * 1000);
         if (s_client == NULL || s_suspended)
         {
             continue; // flash mode: skip the cycle
@@ -856,7 +880,7 @@ void mqtt_start(void)
         vTaskDelete(s_pub_task);
         s_pub_task = NULL;
     }
-    if (mqttCfg.updateInt > 0)
+    if (mqttCfg.updateInt > 0 || MQTT_AUTOS_ON) // automations: the task also does the trigger subscriptions
     {
         if (xTaskCreate(mqtt_periodic_task, "mqtt_pub", 3072, NULL, 4, &s_pub_task) != pdPASS)
         {

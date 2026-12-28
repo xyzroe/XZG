@@ -23,9 +23,7 @@
 #include "lwip/sockets.h"
 #include "const/version.h"
 #include "access.h"
-#if CONFIG_XZG_AUTOS && CONFIG_XZG_BLE_PARSE
-void auto_glue_ble_change(const ble_change_t *c); // auto_glue.c: copy + post to the automations queue, never blocks
-#endif
+#include "auto_hooks.h"
 static const char *TAG = "ble_glue";
 BleConfigStruct bleCfg;
 
