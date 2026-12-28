@@ -71,7 +71,7 @@ Every hardware setting — pins and board — is edited on the **Hardware** page
 
 ![Hardware page, Ethernet PHY card](assets/images/wiki/hardware-ethernet-card.png)
 
-GPIO lists exclude flash/PSRAM pins; input-only pins are marked.
+GPIO lists exclude flash/PSRAM pins; input-only pins are marked. As you change a pin, the page checks it against the firmware's pin table and shows any problem (a pin already in use, an input-only pin, a flash/PSRAM pin) — the pin is flagged, a red line lists all problems, and **Save** is disabled while a new pin is invalid.
 
 !!! note
     The Ethernet PHY type, its pins, the PHY address and the RMII clock mode come from the board configuration; the **Network** page only handles addressing ([Network](network.md)). The ESP32 Ethernet is the internal MAC (RMII); SPI Ethernet chips other than W5500 are not supported.
