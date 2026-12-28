@@ -39,4 +39,6 @@ void radio_info_set_flashed(int idx, const char *type, const char *ver);
 // The ROM-loader chip model (TI "CC...", "ESP32-...") survives a flash / role change: keep it when nothing replaced it.
 void radio_info_keep_chip(int idx, const char *chip);
 
+#include "radio_events.h" // typed event tap for automations (#266)
+
 #endif // RADIO_INFO_H

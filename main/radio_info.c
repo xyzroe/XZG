@@ -516,6 +516,7 @@ static void boot_job(void)
             char ev[16];
             snprintf(ev, sizeof(ev), "%d", i + 1);
             events_send("radio", ev);
+            radio_event_emit(i + 1, "info", NULL);
         }
     }
 }
@@ -563,6 +564,7 @@ static void radio_task(void *arg)
                     char ev[16];
                     snprintf(ev, sizeof(ev), "%d", i + 1);
                     events_send("radio", ev); // UI re-reads radioInfo of this UART
+                    radio_event_emit(i + 1, "info", NULL);
                 }
             }
         }
@@ -718,6 +720,7 @@ void radio_info_invalidate(int idx, bool reread)
         char ev[16];
         snprintf(ev, sizeof(ev), "%d", idx + 1);
         events_send("radio", ev);
+        radio_event_emit(idx + 1, "info", NULL);
     }
 }
 
@@ -753,6 +756,7 @@ void radio_info_reread_held(int idx, const zb_radio_io_t *io, int baud)
     char ev[16];
     snprintf(ev, sizeof(ev), "%d", idx + 1);
     events_send("radio", ev);
+    radio_event_emit(idx + 1, "info", NULL);
 }
 
 bool radio_info_identify(int idx, const char **reason)
