@@ -190,6 +190,18 @@ With **Enable Auto Custom** on, the gateway sends one `updateDevice` command per
 
 When the [local Zigbee coordinator](zigbee.md) runs, its devices and groups are published under `<topic>/zigbee/...` (state, availability, set commands) and announced to Home Assistant and HOMEd with the same discovery switches and prefixes as the gateway itself. Saving only the discovery switches on the MQTT page applies without a restart. Topic list: [Zigbee coordinator](zigbee.md#mqtt-and-home-assistant).
 
+## Bluetooth devices
+
+In the **Read sensors** mode, each added Bluetooth device is published under `<topic>/ble/<id>/` where `<id>` is the device address in lower case without colons (e.g. `a4c138010203`):
+
+| Topic | Content |
+|---|---|
+| `<topic>/ble/<id>/state` | Retained JSON with all values; `null` = not received since the start |
+| `<topic>/ble/<id>/event/<key>` | A button or dimmer press: `{"event_type":"press"}` |
+| `<topic>/ble/<id>/avail` | Retained `online` / `offline` |
+
+Discovery for **Home Assistant** and **HOMEd** follows the switches on this page. Every Bluetooth device becomes a device of its own with the matching entities: sensors with class and unit, on/off sensors, `event` entities for buttons, `presence` for beacons. Full details: [Bluetooth](bluetooth-proxy.md#mqtt).
+
 ## Flash mode
 
 While the radio firmware is being flashed, MQTT is suspended: nothing is published, commands are ignored and the periodic state cycle is skipped. Publishing resumes afterwards.

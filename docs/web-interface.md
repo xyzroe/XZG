@@ -14,14 +14,14 @@ The sidebar contains:
 | Zigbee | – (local Zigbee coordinator: Devices, Map, Groups, Settings tabs inside the page) |
 | UARTs | UARTs, MT |
 | Network | Network, VPN |
-| Integrations (MQTT) | MQTT, BT proxy |
+| Integrations (MQTT) | MQTT, Bluetooth |
 | Settings (General) | General, Hardware |
 | Tools | System, Logs, Debug |
 | About | – |
 
 At the bottom of the sidebar you find the dark/light theme switch and the language selector. Pages of a group appear as tabs above the content.
 
-Page URLs: `/` (Status), `/zigbee`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/mt`, `/bt`, `/debug`.
+Page URLs: `/` (Status), `/zigbee`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/mt`, `/ble`, `/debug`.
 
 !!! note
     The sidebar "Logout" item is normally hidden. To sign out use the **Logout** link on the General page or open `/logout`.
@@ -33,7 +33,7 @@ Theme, language and clock format are stored per browser (not on the device).
 The top bar shows a clock and a row of icons. An icon is shown only when its feature is active; click it to open the related page, hover for details.
 
 - Ethernet, Wi-Fi, Access point
-- MQTT, VPN (WireGuard), BT proxy
+- MQTT, VPN (WireGuard), Bluetooth
 - Zigbee coordinator (state, radio type, channel / PAN, devices, open joining)
 - UART 1 / UART 2 bridge (clients, ↑ tx / ↓ rx in kB); hidden for a UART that runs the local coordinator
 - Remote logs
