@@ -15,6 +15,9 @@
 #include "utils/fs.h"
 #include "utils/json.h"
 #include "xzg_parts.h"
+#if CONFIG_XZG_AUTOS && CONFIG_XZG_IR
+void auto_glue_ir_received(const char *json, size_t n); // auto_glue.c: copy + post to the automations queue, never blocks
+#endif
 
 static const char *TAG = "ir_glue";
 extern ThisConfigStruct hwConfig;
@@ -163,6 +166,9 @@ void ir_glue_start(void)
         .settings = irCfg,
         .settings_changed = cfg_store,
         .notify = events_send,
+#if CONFIG_XZG_AUTOS
+        .received = auto_glue_ir_received,
+#endif
     };
     esp_err_t e = xzg_ir_start(&c);
     if (e != ESP_OK)
