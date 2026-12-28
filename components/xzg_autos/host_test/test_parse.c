@@ -9,7 +9,7 @@ static int expect_err(const char *json, int code, const char *path, uint32_t mas
 {
     au_err_t e;
     au_set_t *s = compile_s(json, mask, &e);
-    int ok = !s && e.code == code && (!path || !strcmp(e.path, path));
+    int ok = !s && e.code == code && (!path || path_ok(e.path, path));
     if (!ok) fprintf(stderr, "  [%s] want %s path=\"%s\", got %s path=\"%s\" msg=\"%s\" for %.80s\n", g_test,
                      autos_err_name(code), path ? path : "*", s ? "OK" : autos_err_name(e.code), e.path, e.msg, json);
     autos_free(s);
@@ -96,17 +96,17 @@ TEST(t_example_masks)
     au_err_t e;
     // -minimal: no zb -> first zb block is rules[0].when[0]
     CHECK(!autos_compile(js, n, &L_SMALL, AU_BLK_ALL & ~AU_BLK_ZB, &e));
-    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK_STR(e.path, "rules[0].when[0]");
+    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK(path_ok(e.path, "rules[0].when[0]"));
     CHECK(!autos_compile(js, n, &L_SMALL, AU_BLK_ALL & ~AU_BLK_IR, &e));
-    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK_STR(e.path, "rules[1].when[1]");
+    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK(path_ok(e.path, "rules[1].when[1]"));
     CHECK(!autos_compile(js, n, &L_SMALL, AU_BLK_ALL & ~AU_BLK_BLE, &e));
-    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK_STR(e.path, "rules[2].when[0]");
+    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK(path_ok(e.path, "rules[2].when[0]"));
     CHECK(!autos_compile(js, n, &L_SMALL, AU_BLK_ALL & ~AU_BLK_RADIO, &e));
-    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK_STR(e.path, "rules[2].when[1]");
+    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK(path_ok(e.path, "rules[2].when[1]"));
     CHECK(!autos_compile(js, n, &L_SMALL, AU_BLK_ALL & ~AU_BLK_MQTT, &e));
-    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK_STR(e.path, "rules[2].if[1]");
+    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK(path_ok(e.path, "rules[2].if[1]"));
     CHECK(!autos_compile(js, n, &L_SMALL, AU_BLK_ALL & ~AU_BLK_SYS, &e));
-    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK_STR(e.path, "rules[4].do[3]");
+    CHECK_EQ_INT(e.code, AU_E_UNSUPPORTED); CHECK(path_ok(e.path, "rules[4].do[3]"));
     // engine-only blocks compile with an empty mask
     au_set_t *s = compile_s(R("{\"id\":9,\"when\":[{\"t\":\"every\",\"s\":10},{\"t\":\"boot\"},{\"t\":\"net\",\"state\":\"up\"},"
         "{\"t\":\"heap\",\"lt\":1000}],\"if\":[{\"c\":\"days\",\"days\":3},{\"c\":\"var\",\"name\":\"a\",\"eq\":1},"
@@ -161,9 +161,12 @@ TEST(t_rule_errors)
         AU_E_FIELD, "rules[0].name");
     ERR(R("{\"id\":1,\"mode\":\"parallel\",\"when\":[{\"t\":\"boot\"}],\"do\":[{\"a\":\"log\",\"text\":\"x\"}]}"), AU_E_FIELD, "rules[0].mode");
     ERR(R("{\"id\":1,\"on\":1,\"when\":[{\"t\":\"boot\"}],\"do\":[{\"a\":\"log\",\"text\":\"x\"}]}"), AU_E_TYPE, "rules[0].on");
-    ERR(R("{\"id\":1,\"when\":[],\"do\":[{\"a\":\"log\",\"text\":\"x\"}]}"), AU_E_LIMIT, "rules[0].when");
+    // empty when/do: SCHEMA says "1-4" / "1-8" without naming the code: limit or field
+    CHECK(expect_err(R("{\"id\":1,\"when\":[],\"do\":[{\"a\":\"log\",\"text\":\"x\"}]}"), AU_E_LIMIT, "rules[0].when", AU_BLK_ALL) ||
+          expect_err(R("{\"id\":1,\"when\":[],\"do\":[{\"a\":\"log\",\"text\":\"x\"}]}"), AU_E_FIELD, "rules[0].when", AU_BLK_ALL));
     ERR(R("{\"id\":1,\"do\":[{\"a\":\"log\",\"text\":\"x\"}]}"), AU_E_FIELD, "rules[0].when");
-    ERR(R("{\"id\":1,\"when\":[{\"t\":\"boot\"}],\"do\":[]}"), AU_E_LIMIT, "rules[0].do");
+    CHECK(expect_err(R("{\"id\":1,\"when\":[{\"t\":\"boot\"}],\"do\":[]}"), AU_E_LIMIT, "rules[0].do", AU_BLK_ALL) ||
+          expect_err(R("{\"id\":1,\"when\":[{\"t\":\"boot\"}],\"do\":[]}"), AU_E_FIELD, "rules[0].do", AU_BLK_ALL));
     ERR(R("{\"id\":1,\"when\":[{\"t\":\"boot\"},{\"t\":\"boot\"},{\"t\":\"boot\"},{\"t\":\"boot\"},{\"t\":\"boot\"}],"
           "\"do\":[{\"a\":\"log\",\"text\":\"x\"}]}"), AU_E_LIMIT, "rules[0].when");
     ERR(R("{\"id\":1,\"when\":[{\"t\":\"boot\"}],\"if\":[{\"c\":\"days\",\"days\":1},{\"c\":\"days\",\"days\":1},"

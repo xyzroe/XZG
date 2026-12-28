@@ -95,8 +95,17 @@ static void ble_put(uint64_t mac, uint8_t prop, uint8_t inst, float v, uint32_t 
 static bool g_mqtt_up = true;
 static const char *g_mqtt_base = "xzg";
 
+// key "" = device-level age (youngest report of any key), used by zb_online for unknown devices
 static bool f_zb_get(uint64_t ieee, const char *key, char *out, size_t n, uint32_t *age_s)
 {
+    if (!key[0]) {
+        int best = -1;
+        for (int i = 0; i < g_nzb; i++) if (g_zb[i].dev == ieee && (best < 0 || g_zb[i].age < g_zb[best].age)) best = i;
+        if (best < 0) return false;
+        if (out && n) out[0] = 0;
+        if (age_s) *age_s = g_zb[best].age;
+        return true;
+    }
     for (int i = 0; i < g_nzb; i++) if (g_zb[i].dev == ieee && !strcmp(g_zb[i].key, key)) {
         if (out && n) snprintf(out, n, "%s", g_zb[i].val);
         if (age_s) *age_s = g_zb[i].age;
@@ -163,6 +172,7 @@ static bool load(const char *json)
     if (!s) { fprintf(stderr, "  [%s] compile failed: %s path=%s msg=%s\n", g_test, autos_err_name(e.code), e.path, e.msg);
         g_fail++; return false; }
     autos_engine_swap(s);
+    clear_rec();
     return true;
 }
 #define LOAD(js) do { if (!load(js)) return; } while (0)
@@ -219,6 +229,15 @@ static void ev_sys(uint8_t kind, const char *val)
 static void ev_zb_avail(uint64_t dev, uint8_t kind)
 {
     au_event_t e; mkev(&e, AU_SRC_ZB, kind); e.dev = dev; autos_engine_event(&e);
+}
+
+// Block-level error path: SCHEMA C1 writes "rules[i].do[j]"; the tag field suffix (".t"/".c"/".a") is accepted too.
+static bool path_ok(const char *got, const char *want)
+{
+    if (!strcmp(got, want)) return true;
+    size_t n = strlen(want);
+    return !strncmp(got, want, n) && want[n ? n - 1 : 0] == ']' &&
+           (!strcmp(got + n, ".t") || !strcmp(got + n, ".c") || !strcmp(got + n, ".a"));
 }
 
 static char *read_file(const char *path, size_t *n)

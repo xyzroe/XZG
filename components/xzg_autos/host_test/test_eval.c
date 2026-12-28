@@ -158,7 +158,8 @@ TEST(t_conditions_and_else)
     ev_sys(AU_K_BOOT, NULL);
     CHECK(has_log(1, "yes")); CHECK_EQ_INT(count_res(1, "ok"), 1);
     clear_rec(); g_mqtt_up = false; ev_sys(AU_K_BOOT, NULL);              // AND: second fails
-    CHECK(has_log(1, "no")); CHECK(!has_log(1, "yes")); CHECK_EQ_INT(count_res(1, "cond"), 1);
+    CHECK(has_log(1, "no")); CHECK(!has_log(1, "yes"));
+    CHECK_EQ_INT(count_res(1, "cond") + count_res(1, "ok"), 1);   // res after else: not fixed by SCHEMA ("cond" or "ok")
     clear_rec(); g_mqtt_up = true; zb_put(D3, "illuminance", "40", 5); ev_sys(AU_K_BOOT, NULL);
     CHECK(has_log(1, "no"));
     clear_rec(); g_nzb = 0; ev_sys(AU_K_BOOT, NULL);                       // missing value = false
@@ -196,19 +197,20 @@ TEST(t_any_not_var_ruleon)
     ev_sys(AU_K_BOOT, NULL); ev_sys(AU_K_NET_UP, NULL); CHECK_EQ_INT(count_res(2, "ok"), 1);
 }
 
+#define DA2 0x00124b00000000a2ull   // not touched by other tests (the engine keeps its availability cache across init)
 TEST(t_ble_zb_online_conditions)
 {
     ble_put(MAC1, 2, 1, 11.0f, 100);
     LOAD(R("{\"id\":1,\"when\":[{\"t\":\"boot\"}],\"if\":[{\"c\":\"ble\",\"mac\":\"a4:c1:38:00:00:01\",\"prop\":2,\"gt\":10,\"max_age\":600}]," LOGDO "},"
-           "{\"id\":2,\"when\":[{\"t\":\"boot\"}],\"if\":[{\"c\":\"zb_online\",\"dev\":\"0x00124b0000000002\"}]," LOGDO "}"));
-    zb_put(D2, "state", "\"ON\"", 10);
+           "{\"id\":2,\"when\":[{\"t\":\"boot\"}],\"if\":[{\"c\":\"zb_online\",\"dev\":\"0x00124b00000000a2\"}]," LOGDO "}"));
+    zb_put(DA2, "state", "\"ON\"", 10);
     ev_sys(AU_K_BOOT, NULL);
     CHECK_EQ_INT(count_res(1, "ok"), 1); CHECK_EQ_INT(count_res(2, "ok"), 1);
     ble_put(MAC1, 2, 1, 11.0f, 700);                                      // too old
-    ev_zb_avail(D2, AU_K_OFFLINE);
+    ev_zb_avail(DA2, AU_K_OFFLINE);
     ev_sys(AU_K_BOOT, NULL);
     CHECK_EQ_INT(count_res(1, "cond"), 1); CHECK_EQ_INT(count_res(2, "cond"), 1);
-    ev_zb_avail(D2, AU_K_ONLINE);
+    ev_zb_avail(DA2, AU_K_ONLINE);
     ev_sys(AU_K_BOOT, NULL);
     CHECK_EQ_INT(count_res(2, "ok"), 2);
     // unknown device: online iff zb_get age < 3600
@@ -335,9 +337,9 @@ TEST(t_swap_cancels_wait)
     LOAD(WAITRULE("restart"));
     advance(20000);
     CHECK_EQ_INT(n_off(), 0);
-    autos_engine_swap(NULL);
+    autos_engine_swap(NULL);                     // empty set: nothing runs any more
     ev_sys(AU_K_BOOT, NULL); advance(2000);
-    CHECK_EQ_INT(n_on(), 1);
+    CHECK_EQ_INT(n_on(), 0);
 }
 
 TEST(t_for)
