@@ -1,6 +1,6 @@
 # Infrared (IR)
 
-The gateway sends and receives infrared codes, keeps them by name and makes devices of them: a remote, an air conditioner or a fan. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 … with address and command, or the bytes of an air conditioner). Home Assistant, HOMEd, the web page and your own scripts use the same commands.
+The gateway sends and receives infrared codes, keeps them by name and makes devices of them: a remote, an air conditioner or a fan. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 … with address and command, or the bytes of an air conditioner). Home Assistant, HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
 
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`), `<ha>` = Home Assistant discovery prefix, `<homed>` = HOMEd prefix.
 
@@ -19,7 +19,7 @@ Set the pins on the **Hardware** page, table *MISC*: **IR transmitter** and **IR
 
 ## Web page
 
-**IR** in the menu, below Zigbee. The icon in the status bar shows whether the gateway is learning, sending or had an error.
+**IR** in the menu, below Bluetooth. The icon in the status bar shows whether the gateway is learning, sending or had an error.
 
 - **Devices:** a card for each device with its main controls. A click on the card opens the device: *Control* has all keys or the whole air conditioner, *Settings* changes it.
 - **Codes:** the stored codes (presets) and the devices that use them. Send, edit, delete, create, export and import. *Export* gives one file with all codes, **not** the devices. *Import* adds its codes as new ones; a name that already exists is skipped and reported.
@@ -36,7 +36,7 @@ The page works without MQTT, and devices and codes can be edited without IR pins
 
 | Received | Offered |
 |---|---|
-| code of an air conditioner whose model is known (33 models) | **Air conditioner**, ready to use: the gateway makes the commands itself |
+| code of an air conditioner whose model is known (33 models: [list](https://github.com/xyzroe/xzg_ir_component/blob/main/docs/IR_AC.md)) | **Air conditioner**, ready to use: the gateway makes the commands itself |
 | other air conditioner, or a long unknown code | **Air conditioner** without a model: learn each state you need |
 | anything else | **Remote**, the code is on its power key |
 
@@ -133,7 +133,7 @@ Codes and devices are **changed only on the web page** (or over HTTP); such comm
 <topic>/ir/event   {"event":"error","cmd":"run","reason":"notFound"}
 ```
 
-The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send` with the same payload, also `save`, `rename`, `delete`, `dev_save`, `dev_delete` and `ac_identify`. `GET /api/ir/status`, `/presets`, `/preset?id=3`, `/preset?last=1`, `/devices`, `/device?id=31`, `/ac_models`, `/settings`, `/export`. They need the web login if it is on.
+The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send` with the same payload, also `save`, `rename`, `delete`, `dev_save`, `dev_delete` and `ac_identify`. `GET /api/ir/status`, `/presets`, `/preset?id=3`, `/preset?last=1`, `/devices`, `/device?id=31`, `/ac_models`, `/settings`, `/export`. All formats: [IR_INTERFACES.md](https://github.com/xyzroe/xzg_ir_component/blob/main/docs/IR_INTERFACES.md). They need the web login if it is on.
 
 ### Settings
 

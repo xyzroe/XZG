@@ -60,8 +60,10 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 | 8 | VPN |
 | 9 | Hardware |
 | 10 | Logs |
-| 11 | MT (empty) |
-| 12 | BT |
+| 11 | reserved (was the removed MT page) |
+| 12 | Bluetooth |
+| 13 | Zigbee coordinator settings |
+| 14 | Infrared settings |
 
 ### action=1 — parameters
 
@@ -76,7 +78,7 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 | `zbPing` | Zigbee coordinator radio ping (UART 1); `409 bridge busy` when busy |
 | `zbVersion` | Coordinator radio info JSON + version (compatibility) |
 | `update` | `{state, progress, available, checked, current, latest, tag, url, notes, fsStale, fsRev, fsCur, error, auto, repo}` |
-| `bt` | Bluetooth proxy state |
+| `ble` | Bluetooth state (mode, status) |
 | `pinState` | UART control-line levels; optional `&uart=1|2` |
 | `radioInfo` | Per-UART radio info; optional `&uart=`, `&refresh=`, `&identify=` |
 | `timeZones` | List of time zone names |
@@ -216,12 +218,25 @@ The gateway flashes the radio's own firmware (the Zigbee / Thread chip). All end
 
 | Request | Meaning |
 |---|---|
-| `GET /api/radiofw/status` | `{"state","pct","done","total","uart","msg","file":{...},"check":{...}}`; also pushed as SSE `radio_fw` |
-| `POST /api/radiofw/upload?uart=N&pass=check\|write&kind=hex\|gbl\|bin&baud=B&force=0\|1[&crc=HEX]` | body = the file; `check` = dry run |
-| `POST /api/radiofw/start?uart=N` | body `{"url","kind","type","chip","baud","force"}`: the gateway downloads over HTTPS itself (needs free RAM) |
+| `GET /api/radiofw/status` | `{"state","uart","src","pass","pct","done","total","msg","check":{...},"chip","after":{"role","baud"}}`; `check` = result of the file check, `after` = role and baud after the flash; also pushed as SSE `radio_fw` |
+| `POST /api/radiofw/upload?uart=N&pass=check\|write&kind=hex\|gbl\|bin&type=T&baud=B&force=0\|1[&crc=HEX]` | body = the file; `check` = dry run |
+| `POST /api/radiofw/start?uart=N` | body `{"url","kind","type","baud","force"}`: the gateway downloads over HTTPS itself (needs free RAM) |
 | `POST /api/radiofw/abort` | stop the running job |
 
 `409` = another job runs or the UART is busy; `403` = header missing.
+
+## Bluetooth (/api/ble/*)
+
+Used by the Bluetooth page in the *Read sensors* mode (see [Bluetooth](bluetooth-proxy.md#mqtt)); they need the web login if it is on.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/ble/status` | GET | State of the sensor reader |
+| `/api/ble/devices` | GET | The added devices |
+| `/api/ble/nearby` | GET | Devices heard nearby that are not added yet |
+| `/api/ble/add`, `/api/ble/set`, `/api/ble/delete` | POST | Add, change or delete a device (JSON body) |
+
+All formats and errors: [BLE_INTERFACES.md](https://github.com/xyzroe/xzg_ble_component/blob/main/docs/BLE_INTERFACES.md).
 
 ## Infrared (/api/ir/*)
 
@@ -299,4 +314,6 @@ curl -u admin:PASSWORD --data-binary @xzg-esp32-4mb-<tag>-fs.bin http://XZG-XXXX
 | `action=10` DEL_FILE | Use `POST /fs/del` |
 | `action=11` FLASH_ZB | Use cmd 21/22 or the loader |
 | cmds 7–12, 14 (ZB_FLASH, CLEAR_LOG, ESP_UPD_URL, ZB_CHK_FW, ZB_CHK_HW, ZB_LED_TOG, ZB_ERASE_NVRAM) | Not available in this firmware; update check/install is now cmd 21/22 |
+| `/connect` (WebSocket), `/mt/*`, `/mdns`, `/gl`, port 8765 (XZG-MT bridge) | Removed in 20261228: `404`. Flash the radio from the UARTs page ([Radio firmware](serial-zigbee.md#radio-firmware)); the TCP serial bridge (6638/6639) is unchanged |
+| param `bt` | Renamed to `ble` |
 | params refreshLogs, zbFwVer, zbHwVer, espVer, wifiEnable, coordMode, all, vars, update_root | Not available in this firmware; use the current param set above |

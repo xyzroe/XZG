@@ -25,8 +25,8 @@ The XZG firmware is released in nine **variants** — combinations of chip and f
 
 ### Differences between the variants
 
-- The Zigbee coordinator is part of **every** variant.
-- The Bluetooth proxy works on ESP32 and ESP32-S3; on ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap ([Bluetooth proxy](bluetooth-proxy.md)).
+- The Zigbee coordinator is part of **every** released variant. When building from source, `tools/build_variant.sh <variant>-minimal` makes a build without it (UART bridge and radio flashing only).
+- Bluetooth (proxy and sensor reading) works on ESP32 and ESP32-S3; on ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap ([Bluetooth](bluetooth-proxy.md)).
 - ESP32-S3 boards have no internal Ethernet MAC: they use a W5500 PHY over SPI instead (see [Supported hardware](hardware.md)).
 
 ## Release channels
@@ -47,19 +47,25 @@ The files are the same as a release with `nightly` in place of the date: `xzg-<v
 - Permanent links, no login: `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`; file list: <https://github.com/xyzroe/XZG/tree/nightly>.
 - A nightly has no release of its own, so the loader/certs refresh is skipped silently: if you install the app image, upload `xzg-<variant>-nightly-fs.bin` as well (or flash with `flash.json`), or a stale web interface cannot be fetched (error `FS: HTTP 404`).
 
-## Device capacity
+## How many devices fit?
 
-The firmware docs contain capacity estimates per board and configuration ([docs/capacity](https://github.com/xyzroe/XZG/tree/main/docs/capacity)): a calculation from earlier measurements (not a test), for the state of PR #281 (memory optimization) without the lazy-IR item. The table below is the summary of the two calculations; `80/20` and `50/50` are the Zigbee/BLE device mix, the counts are totals (Zigbee + BLE), and HTTPS is counted without certificate verification.
+!!! note "Rough estimates"
+    These numbers are **calculated** from memory measurements, not tested with real devices. Treat them as a guide.
 
-| Board | 80/20 | 80/20 + IR | 50/50 | 50/50 + IR | Limited by |
-|---|---|---|---|---|---|
-| ESP32 without PSRAM | ~16 | ~11 | ~23 | ~16 | internal RAM |
-| ESP32 solo | ~20 | ~15 | ~28 | ~20 | internal RAM |
-| ESP32-S3 without PSRAM (unmeasured) | ~24–30 | ~24–30 | ~32–48 | ~32–48 | RAM / firmware limits |
-| 4 MB + PSRAM | ~53 | ~42 | 64 | 64 | flash (`persist` 256 KB) / 32-BLE limit |
-| 8/16 MB + PSRAM | 160 | 160 | 64 | 64 | 32-BLE limit in code |
+Every Zigbee or Bluetooth device the gateway handles itself takes memory. The table counts both together, for a mostly-Zigbee setup (about 4 of 5 devices Zigbee).
 
-On boards with PSRAM and 8/16 MB flash the limit is not hardware but the code constant `CONFIG_XZG_BLE_PARSE_MAX_DEV` = 32; without holding a fixed mix, that is up to 200 Zigbee + 32 BLE (raise `zbMaxDev` from 150 to 200 in the settings).
+| Board | Devices | With infrared in use |
+|---|---|---|
+| ESP32 without PSRAM | about 15 | about 11 |
+| ESP32 with one core (`solo`) | about 20 | about 15 |
+| ESP32-S3 without PSRAM | about 25–30 (not measured) | about 25–30 |
+| 4 MB flash with PSRAM | about 50 | about 40 |
+| 8 or 16 MB flash with PSRAM | about 160 | about 160 |
+
+- At most **32 Bluetooth** devices can be added on any board.
+- Each extra service (Wi-Fi together with Ethernet, WireGuard, many MQTT clients) leaves less memory, so fewer devices fit.
+- The Zigbee device limit itself is set on the Zigbee page, see [Zigbee coordinator](zigbee.md).
+- These limits do not apply when the radio is used only through the serial bridge (Zigbee2MQTT, ZHA): then the devices live in your Zigbee software, not on the gateway.
 
 ## What a release contains
 

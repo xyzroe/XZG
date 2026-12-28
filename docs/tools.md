@@ -29,7 +29,7 @@ Card **Settings backup**:
 - **Download backup** saves `<deviceId>-backup.json`.
 - **Restore from file** accepts such a `.json` file; the device reboots after restore.
 
-The file contains every settings group: hardware, system, network, MQTT, VPN, log, web login, Bluetooth and Zigbee. Restore writes back every group; keys missing from the file are reset to defaults. Maximum restore size is 24 KB; a wrong file gives "not an XZG backup".
+The file contains every settings group: hardware, network, system, MQTT, VPN, logs, access (web login and IP lists), Bluetooth, Zigbee and infrared (settings and pins), plus the added Bluetooth devices **with their keys in plain text** (keep the file private). IR presets and devices are not included (use *Export* on the IR page). Restore writes back every group; keys missing from the file are reset to defaults. Maximum restore size is 24 KB; a wrong file gives "not an XZG backup".
 
 If the backup's IP access lists would block your own address, the restore still happens but the IP lists are switched off automatically ([General](general.md#ip-access-lists)), and a note is shown.
 

@@ -110,7 +110,7 @@ The status card shows **Connected for**, **Messages sent / received** and the **
 | `clients` | Connected TCP bridge clients |
 | `ip` | IP address |
 | `link` | `eth` or `wifi` |
-| `rssi` | Wi-Fi signal, dBm (only while connected via Wi-Fi) |
+| `rssi` | Wi-Fi signal, dBm; `null` without a Wi-Fi connection |
 | `ver` | Firmware version |
 | `radio` | Radio type and firmware, e.g. `znp 20260101`; `null` if unknown |
 | `night` | Night mode enabled |

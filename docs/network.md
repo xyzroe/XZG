@@ -113,7 +113,7 @@ XZG speaks IPv6 on Ethernet (ESP32 EMAC and W5500), the Wi-Fi client, the Ethern
 
 Static IPv4 can be turned off by setting **DHCP** off and the IPv4 address to `0.0.0.0`: the interface then runs IPv6 only.
 
-The Network page shows every address with its state (`dad` = duplicate address detection running, `old` = deprecated), the routers learned from advertisements (or the static gateway) and the DNS servers in use. The same data is in `GET /api?action=1&param=network` as `ip6`, and the MQTT state carries it too.
+The Network page shows every address with its state (`dad` = duplicate address detection running, `old` = deprecated), the routers learned from advertisements (or the static gateway) and the DNS servers in use. The same data is in `GET /api?action=0&page=2` (Network page data) as `ip6`, and the MQTT state carries the address as `ip6`. The DNS fields of the Ethernet and Wi-Fi status cards show IPv6 servers as IPv6 too (for example `fe80::1` learned from RDNSS).
 
 All keys live in the `network-config` NVS JSON; missing keys mean the defaults above, so updating from an older version needs no migration, and backups from older versions restore cleanly.
 

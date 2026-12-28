@@ -12,17 +12,18 @@ The sidebar contains:
 |------|------------------|
 | Status | – (dashboard) |
 | Zigbee | – (local Zigbee coordinator: Devices, Map, Groups, Settings tabs inside the page) |
+| Bluetooth | – (mode and settings; in *Read sensors* also the Nearby and Devices lists) |
 | IR | – (Infrared: Devices, Codes, Receiver, Settings tabs) |
-| UARTs | UARTs, MT |
+| UARTs | – (UART cards with the Radio firmware card) |
 | Network | Network, VPN |
-| Integrations (MQTT) | MQTT, Bluetooth |
+| Integrations (MQTT) | – (MQTT) |
 | Settings (General) | General, Hardware |
 | Tools | System, Logs, Debug |
 | About | – |
 
 At the bottom of the sidebar you find the dark/light theme switch and the language selector. Pages of a group appear as tabs above the content.
 
-Page URLs: `/` (Status), `/zigbee`, `/ir`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/mt`, `/ble`, `/debug`.
+Page URLs: `/` (Status), `/zigbee`, `/ir`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/ble`, `/debug`. The old `/mt` page was removed with the XZG-MT bridge.
 
 !!! note
     The sidebar "Logout" item is normally hidden. To sign out use the **Logout** link on the General page or open `/logout`.
@@ -62,7 +63,7 @@ Cards appear only for enabled features. An enabled link that is down is drawn da
 | VPN | WireGuard enabled | Local IP address, Endpoint address |
 | MQTT | broker configured | MQTT broker, Connected for, Messages sent / received |
 | UART 1 / UART 2 | that UART enabled | USB (when bridged), Role (Z-Stack / EZSP / ZBOSS / RAW / LoRa), Chip model, Firmware, IEEE address, RTT (ms), Socket (clients), Connection time, TX / RX (KB) |
-| Bluetooth | BLE on | API clients, Connections used (x/y), Advert rate (/s) |
+| Bluetooth | Bluetooth mode not *Off* | *Proxy*: API clients, Connections used (x/y), Advert rate (/s); *Read sensors*: devices online |
 | Zigbee · UART n / Zigbee · TCP | local coordinator on (it replaces the UART card of its line) | State, Adapter, Coordinator address (TCP), Channel / PAN, Devices, Permit join, RX / TX (KB) |
 | System | always | see below |
 
