@@ -82,10 +82,11 @@ static int read_body(httpd_req_t *req, size_t max, char **out, size_t *len)
     char *b = malloc(req->content_len + 1);
     if (!b) { return -1; }
     size_t got = 0;
+    int slow = 0;
     while (got < req->content_len)
     {
         int r = httpd_req_recv(req, b + got, req->content_len - got);
-        if (r == HTTPD_SOCK_ERR_TIMEOUT) { continue; }
+        if (r == HTTPD_SOCK_ERR_TIMEOUT && ++slow < 5) { continue; } // a stalled client must not pin the server task
         if (r <= 0) { free(b); return -1; }
         got += (size_t)r;
     }

@@ -354,6 +354,12 @@ static uint64_t p_zb_group(uint16_t g) { return g ? zb_group_ieee(g) : 0; }
 #endif
 
 #if CONFIG_XZG_BLE_PARSE
+static float dec_div(uint8_t dec)   // 10^dec without libm pow
+{
+    float d = 1;
+    while (dec--) d *= 10;
+    return d;
+}
 static bool p_ble_get(uint64_t mac, uint8_t prop, uint8_t inst, float *val, uint32_t *age_s)
 {
     if (bleCfg.bleRole != BLE_ROLE_PARSE) return false;
@@ -362,7 +368,7 @@ static bool p_ble_get(uint64_t mac, uint8_t prop, uint8_t inst, float *val, uint
     int32_t raw;
     if (!xzg_ble_get(m, prop, inst, &raw, age_s)) return false;
     const ble_prop_info_t *pi = ble_prop(prop);
-    *val = (float)raw / powf(10.0f, pi ? pi->dec : 0);
+    *val = (float)raw / dec_div(pi ? pi->dec : 0);
     return true;
 }
 static int p_ble_cmd(const char *name, const char *json, int len)
@@ -657,7 +663,7 @@ void auto_glue_ble_change(const ble_change_t *c)
     for (int i = 0; i < 6; i++) e.dev = e.dev << 8 | c->mac[i];
     const ble_prop_info_t *pi = ble_prop(c->prop);
     if (c->text) snprintf(e.val, sizeof e.val, "\"%.29s\"", c->text);
-    else snprintf(e.val, sizeof e.val, "%g", (double)c->raw / pow(10.0, pi ? pi->dec : 0));
+    else snprintf(e.val, sizeof e.val, "%g", (double)((float)c->raw / dec_div(pi ? pi->dec : 0)));
     if (pi && pi->name) cpy(e.key, sizeof e.key, pi->name);
     autos_post(&e);
 }
