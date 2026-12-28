@@ -160,4 +160,4 @@ Compared with the old firmware:
 
 ## New in this firmware
 
-Local Zigbee coordinator with device pages and OTA for end devices, the loader with recovery, access control and firewall, WireGuard, netlog sinks, BT proxy, crash dump, backup/restore, captive portal and the MT bridge. See [Features](features.md).
+Local Zigbee coordinator with device pages and OTA for end devices, the loader with recovery, access control and firewall, WireGuard, netlog sinks, BT proxy, crash dump, backup/restore and captive portal. See [Features](features.md).
