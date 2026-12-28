@@ -117,6 +117,10 @@ static void emit(bool force)
     if (b && status_fmt(b, RF_STATUS_MAX))
     {
         events_send("radio_fw", b);
+        if (force) // automations: phase / state changes only, not progress ticks
+        {
+            radio_event_emit(s.src ? s.uart + 1 : 0, "fw", b);
+        }
     }
     free(b);
 }
