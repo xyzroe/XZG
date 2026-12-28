@@ -32,6 +32,25 @@ static void vpn_to(const VpnConfigStruct *c, cJSON *o) { serializeVpnConfigToJso
 #else
 #define GROUP_IR(X)
 #endif
+AutoConfigStruct autoCfg;
+static void auto_from(AutoConfigStruct *c, const cJSON *o)
+{
+    const cJSON *v;
+    c->on = cJSON_IsTrue(cJSON_GetObjectItem(o, "on"));
+    c->safe = cJSON_IsTrue(cJSON_GetObjectItem(o, "safe"));
+    v = cJSON_GetObjectItem(o, "lat");
+    c->lat = cJSON_IsNumber(v) && v->valuedouble >= -90 && v->valuedouble <= 90 ? (float)v->valuedouble : 0;
+    v = cJSON_GetObjectItem(o, "lon");
+    c->lon = cJSON_IsNumber(v) && v->valuedouble >= -180 && v->valuedouble <= 180 ? (float)v->valuedouble : 0;
+}
+static void auto_to(const AutoConfigStruct *c, cJSON *o)
+{
+    cJSON_AddBoolToObject(o, "on", c->on);
+    cJSON_AddBoolToObject(o, "safe", c->safe);
+    cJSON_AddNumberToObject(o, "lat", c->lat);
+    cJSON_AddNumberToObject(o, "lon", c->lon);
+}
+#define GROUP_AUTO(X) X(Auto, "autoCfg", AutoConfigStruct, autoCfg, auto_from, auto_to, NULL) // also without CONFIG_XZG_AUTOS: auto_glue.c links
 #define GROUPS(X) \
     X(Hw, "hw-config", ThisConfigStruct, hwConfig, hw_from, board_cfg_to_json, NULL) \
     X(Network, "network-config", NetworkConfigStruct, networkCfg, deserializeNetworkConfigFromJson, serializeNetworkConfigToJson, NULL) \
@@ -42,7 +61,8 @@ static void vpn_to(const VpnConfigStruct *c, cJSON *o) { serializeVpnConfigToJso
     X(Access, "accessCfg", AccessConfigStruct, accessCfg, access_from, access_to_json, access_restore_check) \
     X(Ble, "bleCfg", BleConfigStruct, bleCfg, ble_cfg_from_json, ble_cfg_to_json, NULL) \
     GROUP_ZIGBEE(X) \
-    GROUP_IR(X)
+    GROUP_IR(X) \
+    GROUP_AUTO(X)
 
 #define DEFINE(name, key, type, var, from, to, check) \
     _Static_assert(sizeof(key) <= 16, "NVS key: 15 characters at most"); \

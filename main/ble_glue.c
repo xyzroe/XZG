@@ -23,6 +23,9 @@
 #include "lwip/sockets.h"
 #include "const/version.h"
 #include "access.h"
+#if CONFIG_XZG_AUTOS && CONFIG_XZG_BLE_PARSE
+void auto_glue_ble_change(const ble_change_t *c); // auto_glue.c: copy + post to the automations queue, never blocks
+#endif
 static const char *TAG = "ble_glue";
 BleConfigStruct bleCfg;
 
@@ -150,6 +153,9 @@ static void parser_start(void)
         .avail_min = bleCfg.bleAvail,
         .pub_s = bleCfg.blePubInt,
         .notify = events_send,
+#if CONFIG_XZG_AUTOS
+        .change = auto_glue_ble_change,
+#endif
     };
     esp_err_t e = xzg_ble_start(&c);
     if (e != ESP_OK) ESP_LOGE(TAG, "parser start: %s", esp_err_to_name(e));
