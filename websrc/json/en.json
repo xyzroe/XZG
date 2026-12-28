@@ -1743,7 +1743,7 @@
         "sinks": "{{on}} active, {{bad}} with errors",
         "on": "Devices online: {{n}}"
     },
-    "autos": {
+    "automation": {
         "title": "Automations",
         "engine": "Engine",
         "running": "running",

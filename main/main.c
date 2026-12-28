@@ -41,7 +41,7 @@
 #include "utils/fs.h"
 #include "utils/common.h"
 #include "xzg_cores.h"
-#include "auto_glue.h"
+#include "automation_glue.h"
 
 XZG_CORES_RECORD(CONFIG_FREERTOS_NUMBER_OF_CORES);
 
@@ -183,7 +183,7 @@ void app_main(void)
 #if CONFIG_XZG_ZIGBEE
     zigbee_glue_start(); // no-op unless a UART is local or zbUrl is set
 #endif
-    auto_glue_start(); // automations: crash/safe-mode check now, engine task 60 s after boot (when switched on)
+    au_glue_start(); // automations: crash/safe-mode check now, engine task 60 s after boot (when switched on)
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
     heapdiag_step("end");
 

@@ -1,8 +1,8 @@
-// Automations page (/autos): rule list, block form editor, raw JSON, live log.
-// Data: /api/auto* (components/xzg_autos/SCHEMA.md §9, C5), SSE auto_log, auto_state. Every POST sends X-XZG: 1.
-// Mock without hardware: node tools/web/devserver.mjs mock-full 3000 -> http://localhost:3000/autos
+// Automations page (/automation): rule list, block form editor, raw JSON, live log.
+// Data: /api/automation* (xzg_automation_component/SCHEMA.md §9, C5), SSE automation_log, automation_state. Every POST sends X-XZG: 1.
+// Mock without hardware: node tools/web/devserver.mjs mock-full 3000 -> http://localhost:3000/automation
 const AU = { live: false, st: null, file: { v: 1, rules: [] }, ed: null, pick: { zb: [], ble: [], ir: [] } };
-const auT = (k, o) => i18next.t("autos." + k, o);
+const auT = (k, o) => i18next.t("automation." + k, o);
 const auEl = (id) => document.getElementById(id);
 const auLine = (l) => String(l).replace(/^(\d{9,})/, (t) => new Date(t * 1000).toLocaleTimeString()); // "<unix> r<id> <text>"
 const auOnPage = () => AU.live && !!auEl("auRows");
@@ -37,7 +37,7 @@ const auHas = (s, t) => { const b = auBit(s, t); return !b || !AU.st || (AU.st.b
 
 function auReq(path, body) {
   const o = body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json", "X-XZG": "1" }, body: JSON.stringify(body) };
-  return fetch("/api/auto" + path, o).then(async (r) => {
+  return fetch("/api/automation" + path, o).then(async (r) => {
     const txt = await r.text();
     let j = null;
     try { j = JSON.parse(txt); } catch (e) { j = r.ok ? txt : { err: "json" }; }
@@ -47,7 +47,7 @@ function auReq(path, body) {
 }
 const auErrText = (e) => auT("err." + (e && e.err), { defaultValue: (e && e.err) || i18next.t("c.err") }) + (e && e.path ? " — " + e.path : "") + (e && e.msg ? " (" + e.msg + ")" : "");
 
-async function autosInit() {
+async function automationInit() {
   AU.live = true;
   $("#auOn").on("change", function () { auReq("/cfg", { on: this.checked }).catch((e) => errToast(auErrText(e))).finally(auLoad); });
   $("#auSafeOff").on("click", () => auReq("/safe", { off: true }).catch((e) => errToast(auErrText(e))).finally(auLoad));
@@ -73,7 +73,7 @@ async function autosInit() {
   auReq("/log").then((t) => $("#auLog").text(typeof t === "string" && t ? t.split("\n").filter(Boolean).map(auLine).join("\n") + "\n" : "")).catch(() => {});
   await auLoad();
 }
-function autosStop() { AU.live = false; }
+function automationStop() { AU.live = false; }
 
 async function auLoad() {
   try {
@@ -221,7 +221,7 @@ function auRaw(save) {
 function auExport() {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(AU.file, null, 1)], { type: "application/json" }));
-  a.download = "autos.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.download = "automation.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function auImport() {
   const f = this.files[0]; this.value = "";
@@ -229,14 +229,14 @@ function auImport() {
 }
 
 // ---- SSE ----
-function autosSse(es) {
-  es.addEventListener("auto_log", (e) => {
+function automationSse(es) {
+  es.addEventListener("automation_log", (e) => {
     if (!auOnPage()) return;
     const p = auEl("auLog"), line = (() => { try { return JSON.parse(e.data); } catch (x) { return e.data; } })();
     p.textContent = (p.textContent + auLine(line) + "\n").split("\n").slice(-200).join("\n");
     p.scrollTop = p.scrollHeight;
   });
-  es.addEventListener("auto_state", (e) => {
+  es.addEventListener("automation_state", (e) => {
     if (!auOnPage() || !AU.st) return;
     try { const s = JSON.parse(e.data), r = (AU.st.rules || []).find((x) => x.id === s.id); if (r) { Object.assign(r, s, { runs: (r.runs || 0) + 1, last: Math.floor(Date.now() / 1000) }); auRender(); } } catch (x) {}
   });

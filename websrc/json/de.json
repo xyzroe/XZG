@@ -1215,7 +1215,7 @@
         "ble": "Bluetooth",
         "on": "Geräte online: {{n}}"
     },
-    "autos": {
+    "automation": {
         "title": "Automationen",
         "engine": "Engine",
         "running": "läuft",

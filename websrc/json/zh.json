@@ -918,7 +918,7 @@
             }
         }
     },
-    "autos": {
+    "automation": {
         "title": "自动化",
         "engine": "引擎",
         "running": "运行中",

@@ -19,14 +19,14 @@ const char *settings_restore_check(int i, cJSON *blob, const ipu_addr_t *reqIp);
 void saveJsonToNvs(const char *key, const cJSON *json);
 cJSON *loadJsonFromNvs(const char *key);
 
-// Automations engine (group "autoCfg", main/auto_glue.c). Crash counters are NOT here (NVS "ldr"/"autoCrash", no backup).
+// Automations engine (group "automationCfg", main/automation_glue.c). Crash counters are NOT here (NVS "ldr"/"automationCrash", no backup).
 typedef struct {
     bool on;          // engine switched on (default off: no task, no queue)
-    bool safe;        // safe mode after repeated crash resets; left with POST /api/auto/safe
+    bool safe;        // safe mode after repeated crash resets; left with POST /api/automation/safe
     float lat, lon;   // for sunrise/sunset, 0/0 = unknown
-} AutoConfigStruct;
-extern AutoConfigStruct autoCfg;
-void loadAutoConfig(AutoConfigStruct *c);
-void saveAutoConfig(const AutoConfigStruct *c);
+} AutomationConfigStruct;
+extern AutomationConfigStruct automationCfg;
+void loadAutomationConfig(AutomationConfigStruct *c);
+void saveAutomationConfig(const AutomationConfigStruct *c);
 
 #endif

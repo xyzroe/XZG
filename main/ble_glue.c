@@ -23,7 +23,7 @@
 #include "lwip/sockets.h"
 #include "const/version.h"
 #include "access.h"
-#include "auto_hooks.h"
+#include "automation_hooks.h"
 static const char *TAG = "ble_glue";
 BleConfigStruct bleCfg;
 
@@ -151,8 +151,8 @@ static void parser_start(void)
         .avail_min = bleCfg.bleAvail,
         .pub_s = bleCfg.blePubInt,
         .notify = events_send,
-#if CONFIG_XZG_AUTOS
-        .change = auto_glue_ble_change,
+#if CONFIG_XZG_AUTOMATION
+        .change = au_glue_ble_change,
 #endif
     };
     esp_err_t e = xzg_ble_start(&c);

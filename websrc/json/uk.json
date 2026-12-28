@@ -1303,7 +1303,7 @@
         "ble": "Bluetooth",
         "on": "Пристроїв у мережі: {{n}}"
     },
-    "autos": {
+    "automation": {
         "title": "Автоматизації",
         "engine": "Рушій",
         "running": "виконується",

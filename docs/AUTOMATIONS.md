@@ -9,7 +9,7 @@ The gateway runs simple rules by itself, without Home Assistant or a broker: *wh
 
 Enter latitude and longitude if you use `sunrise`/`sunset`. Polar day or night: no sun event that day.
 
-Over MQTT: `<topic>/cmd/autos` with `ON` or `OFF`. The state is published retained to `<topic>/autos` as `{"on":true,"safe":false,"drops":0}`.
+Over MQTT: `<topic>/cmd/automation` with `ON` or `OFF`. The state is published retained to `<topic>/automation` as `{"on":true,"safe":false,"drops":0}`.
 
 ## Rules
 A rule has an `id` (1-255), an optional `name`, `on` (default `true`), a `mode`, and four lists:
@@ -31,7 +31,7 @@ Edit the rules in the form editor or as JSON (*JSON* tab). *Check* validates wit
         {"a":"zb","dev":"0x00124b0000000002","set":{"state":"OFF"}}]}]}
 ```
 
-Limits (whole file): 16 rules on boards without PSRAM, more with PSRAM (`GET /api/auto` → `limits`), file ≤ 8192 bytes, MQTT topic ≤ 96, payload ≤ 128 bytes, 8 variables.
+Limits (whole file): 16 rules on boards without PSRAM, more with PSRAM (`GET /api/automation` → `limits`), file ≤ 8192 bytes, MQTT topic ≤ 96, payload ≤ 128 bytes, 8 variables.
 
 ## Zigbee only in local coordinator mode
 The `zb`, `zb_action`, `zb_avail`, `zb_net` triggers, the `zb`/`zb_online` conditions and the `zb` action work only while the gateway itself is the Zigbee coordinator (**Zigbee** page, local mode). In LAN bridge mode (Zigbee2MQTT, ZHA ... over TCP) the gateway does not see device values: the page marks these blocks, and the rules stay saved. The `-minimal` firmware has no coordinator: these blocks are refused with `unsupported`.
@@ -95,7 +95,7 @@ Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev
 | `radio_reset` | `uart` 1-2 (at most once per 10 min per radio) |
 | `restart` | (at most once per hour, not in the first 10 min) |
 
-The full contract: [components/xzg_autos/SCHEMA.md](../components/xzg_autos/SCHEMA.md).
+The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.1.0/SCHEMA.md).
 
 ## Protection
 - A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second.
@@ -104,4 +104,4 @@ The full contract: [components/xzg_autos/SCHEMA.md](../components/xzg_autos/SCHE
 - **Safe mode:** two crashes while the same rule runs disable that rule; three crash resets within 10 min turn the engine off. The page shows it; *Leave safe mode* turns it back on.
 
 ## HTTP API
-`GET /api/auto` (state), `GET|POST /api/auto/rules`, `POST /api/auto/check`, `/run` `{"id":1}`, `/rule` `{"id":1,"on":false}`, `/cfg` `{"on":true,"lat":50.45,"lon":30.52}`, `/safe` `{"off":true}`, `GET /api/auto/log`. Every POST needs the header `X-XZG: 1`. Answers: 400 with `{"err":..,"path":..}`, 403 forbidden, 404 unknown rule, 409 engine off, 500 file write failed.
+`GET /api/automation` (state), `GET|POST /api/automation/rules`, `POST /api/automation/check`, `/run` `{"id":1}`, `/rule` `{"id":1,"on":false}`, `/cfg` `{"on":true,"lat":50.45,"lon":30.52}`, `/safe` `{"off":true}`, `GET /api/automation/log`. Every POST needs the header `X-XZG: 1`. Answers: 400 with `{"err":..,"path":..}`, 403 forbidden, 404 unknown rule, 409 engine off, 500 file write failed.

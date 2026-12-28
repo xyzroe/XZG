@@ -1,8 +1,8 @@
-// auto_api.c - /api/auto* REST handlers (A4). Contract: PLAN §9, components/xzg_autos/SCHEMA.md §C5, auto_glue.h.
+// automation_api.c - /api/automation* REST handlers (A4). Contract: PLAN §9, xzg_automation_component/SCHEMA.md §C5, automation_glue.h.
 // All routes go through access_register() (login + IP lists). Every POST needs "X-XZG: 1"; an Origin header, when
 // present, must name the same host as the Host header (CSRF guard for the cookie session).
-#include "auto_api.h"
-#include "auto_glue.h"
+#include "automation_api.h"
+#include "automation_glue.h"
 #include "access.h"
 #include <stdlib.h>
 #include <string.h>
@@ -10,7 +10,7 @@
 #include "cJSON.h"
 #include "esp_log.h"
 
-static const char *TAG = "auto_api";
+static const char *TAG = "automation_api";
 
 /* ---------------------------------------------------------------- answers */
 
@@ -46,7 +46,7 @@ static esp_err_t send_au_err(httpd_req_t *req, int code, const au_err_t *e)
 {
     if (code == AU_E_PERSIST) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
     if (code == AU_E_NOMEM) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
-    return send_err(req, "400 Bad Request", autos_err_name(code), e ? e->path : "", e ? e->msg : NULL);
+    return send_err(req, "400 Bad Request", au_err_name(code), e ? e->path : "", e ? e->msg : NULL);
 }
 
 /* ---------------------------------------------------------------- guards */
@@ -119,7 +119,7 @@ static cJSON *small_body(httpd_req_t *req)
 
 static esp_err_t h_status(httpd_req_t *req)
 {
-    char *s = auto_glue_status_json();
+    char *s = au_glue_status_json();
     if (!s) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
     esp_err_t r = send_json(req, "200 OK", s);
     free(s);
@@ -130,7 +130,7 @@ static esp_err_t h_rules_get(httpd_req_t *req)
 {
     char *b = NULL;
     size_t n = 0;
-    if (auto_rules_read(&b, &n) != 0 || !b) { free(b); return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
+    if (au_rules_read(&b, &n) != 0 || !b) { free(b); return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     esp_err_t r = httpd_resp_send(req, b, (ssize_t)n);
@@ -140,7 +140,7 @@ static esp_err_t h_rules_get(httpd_req_t *req)
 
 static esp_err_t h_log(httpd_req_t *req)
 {
-    char *s = auto_glue_log_text();
+    char *s = au_glue_log_text();
     httpd_resp_set_type(req, "text/plain");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     esp_err_t r = httpd_resp_sendstr(req, s ? s : "");
@@ -154,18 +154,18 @@ static esp_err_t rules_file(httpd_req_t *req, bool save)
 {
     GUARD(req);
     au_limits_t l;
-    auto_glue_limits(&l);
+    au_glue_limits(&l);
     char *b;
     size_t n;
     int r = read_body(req, l.file, &b, &n);
     if (r == 1) { return send_err(req, "400 Bad Request", "limit", "", NULL); }
     if (r < 0) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
     au_err_t e = {0};
-    int c = save ? auto_glue_apply(b, n, true, &e) : auto_glue_check(b, n, &e);
+    int c = save ? au_glue_apply(b, n, true, &e) : au_glue_check(b, n, &e);
     free(b);
     if (c != 0)
     {
-        ESP_LOGW(TAG, "%s: %s at %s", save ? "save" : "check", autos_err_name(c), e.path);
+        ESP_LOGW(TAG, "%s: %s at %s", save ? "save" : "check", au_err_name(c), e.path);
         return send_au_err(req, c, &e);
     }
     return send_ok(req);
@@ -198,7 +198,7 @@ static esp_err_t h_run(httpd_req_t *req)
     int id = rule_id(j);
     cJSON_Delete(j);
     if (id < 0) { return send_err(req, "400 Bad Request", "field", "id", "id 1..255 required"); }
-    return id_result(req, auto_glue_run((uint8_t)id));
+    return id_result(req, au_glue_run((uint8_t)id));
 }
 
 static esp_err_t h_rule(httpd_req_t *req)
@@ -213,7 +213,7 @@ static esp_err_t h_rule(httpd_req_t *req)
     cJSON_Delete(j);
     if (id < 0) { return send_err(req, "400 Bad Request", "field", "id", "id 1..255 required"); }
     if (!okb) { return send_err(req, "400 Bad Request", "type", "on", "bool required"); }
-    int c = auto_glue_enable((uint8_t)id, v);
+    int c = au_glue_enable((uint8_t)id, v);
     return id_result(req, c);
 }
 
@@ -232,12 +232,12 @@ static esp_err_t h_cfg(httpd_req_t *req)
         return send_err(req, "400 Bad Request", "field", bad, NULL);
     }
     float lat, lon;
-    if (!la || !lo) { auto_glue_latlon(&lat, &lon); }
+    if (!la || !lo) { au_glue_latlon(&lat, &lon); }
     if (la) { lat = (float)la->valuedouble; }
     if (lo) { lon = (float)lo->valuedouble; }
     bool v = cJSON_IsTrue(on);
     cJSON_Delete(j);
-    if (auto_glue_cfg(v, lat, lon) != 0) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
+    if (au_glue_cfg(v, lat, lon) != 0) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
     return send_ok(req);
 }
 
@@ -249,13 +249,13 @@ static esp_err_t h_safe(httpd_req_t *req)
     bool off = cJSON_IsTrue(cJSON_GetObjectItem(j, "off"));
     cJSON_Delete(j);
     if (!off) { return send_err(req, "400 Bad Request", "field", "off", "\"off\":true required"); }
-    if (auto_glue_safe_off() != 0) { return send_err(req, "409 Conflict", "off", NULL, NULL); }
+    if (au_glue_safe_off() != 0) { return send_err(req, "409 Conflict", "off", NULL, NULL); }
     return send_ok(req);
 }
 
 /* ---------------------------------------------------------------- registration */
 
-esp_err_t auto_api_register(httpd_handle_t server)
+esp_err_t au_api_register(httpd_handle_t server)
 {
     static const struct
     {
@@ -263,11 +263,11 @@ esp_err_t auto_api_register(httpd_handle_t server)
         httpd_method_t m;
         esp_err_t (*h)(httpd_req_t *);
     } T[] = {
-        {"/api/auto", HTTP_GET, h_status},           {"/api/auto/rules", HTTP_GET, h_rules_get},
-        {"/api/auto/rules", HTTP_POST, h_rules_post}, {"/api/auto/check", HTTP_POST, h_check},
-        {"/api/auto/run", HTTP_POST, h_run},          {"/api/auto/rule", HTTP_POST, h_rule},
-        {"/api/auto/cfg", HTTP_POST, h_cfg},          {"/api/auto/safe", HTTP_POST, h_safe},
-        {"/api/auto/log", HTTP_GET, h_log},
+        {"/api/automation", HTTP_GET, h_status},           {"/api/automation/rules", HTTP_GET, h_rules_get},
+        {"/api/automation/rules", HTTP_POST, h_rules_post}, {"/api/automation/check", HTTP_POST, h_check},
+        {"/api/automation/run", HTTP_POST, h_run},          {"/api/automation/rule", HTTP_POST, h_rule},
+        {"/api/automation/cfg", HTTP_POST, h_cfg},          {"/api/automation/safe", HTTP_POST, h_safe},
+        {"/api/automation/log", HTTP_GET, h_log},
     };
     for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++)
     {

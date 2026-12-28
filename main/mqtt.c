@@ -21,12 +21,12 @@
 #if CONFIG_XZG_ZIGBEE
 #include "mqtt_stream.h"
 #endif
-#include "auto_api.h"
-#include "auto_glue.h"
-#if CONFIG_XZG_AUTOS
-#define MQTT_AUTOS_ON 1
+#include "automation_api.h"
+#include "automation_glue.h"
+#if CONFIG_XZG_AUTOMATION
+#define MQTT_AU_ON 1
 #else
-#define MQTT_AUTOS_ON 0
+#define MQTT_AU_ON 0
 #endif
 
 #define TAG "mqtt"
@@ -165,7 +165,7 @@ static void publish_json(esp_mqtt_client_handle_t c, const char *topic, cJSON *o
     }
 }
 
-typedef enum { CMD_RST, CMD_BSL, CMD_REJOIN, CMD_RESTART, CMD_NIGHT, CMD_LEDPWR, CMD_LEDUSB, CMD_UPDATE, CMD_UPDCHECK, CMD_AUTOS } cmd_t;
+typedef enum { CMD_RST, CMD_BSL, CMD_REJOIN, CMD_RESTART, CMD_NIGHT, CMD_LEDPWR, CMD_LEDUSB, CMD_UPDATE, CMD_UPDCHECK, CMD_AUTOMATION } cmd_t;
 
 // One row = one HA entity (and, for buttons/switches, one <topic>/cmd/<cmd> topic).
 // sensors: fld = key of the state JSON; switches: fld = bool key of the state JSON
@@ -195,7 +195,7 @@ static const struct
 
 static const char *const s_cmds[] = {[CMD_RST] = "rst", [CMD_BSL] = "bsl", [CMD_REJOIN] = "rejoin", [CMD_RESTART] = "restart",
                                      [CMD_NIGHT] = "night", [CMD_LEDPWR] = "ledpwr", [CMD_LEDUSB] = "ledusb",
-                                     [CMD_UPDATE] = "update", [CMD_UPDCHECK] = "updcheck", [CMD_AUTOS] = "autos"};
+                                     [CMD_UPDATE] = "update", [CMD_UPDCHECK] = "updcheck", [CMD_AUTOMATION] = "automation"};
 
 static const char *ip_now(void) { return vars.connectedEther ? getEthIpAddress() : getWifiIpAddress(); }
 
@@ -385,14 +385,14 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
         publish_state(); // reflect at once
         break;
     }
-    case CMD_AUTOS: // ON/OFF switches the automations engine (lat/lon kept)
+    case CMD_AUTOMATION: // ON/OFF switches the automations engine (lat/lon kept)
     {
-#if CONFIG_XZG_AUTOS
+#if CONFIG_XZG_AUTOMATION
         float lat, lon;
-        auto_glue_latlon(&lat, &lon);
-        if (auto_glue_cfg(payload_on(event), lat, lon) != 0)
+        au_glue_latlon(&lat, &lon);
+        if (au_glue_cfg(payload_on(event), lat, lon) != 0)
         {
-            ESP_LOGW(TAG, "autos: cfg failed");
+            ESP_LOGW(TAG, "automation: cfg failed");
         }
 #endif
         break;
@@ -431,10 +431,10 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         ir_glue_mqtt_connected(); // T/ir/... (xzg_ir_component)
 #endif
         ble_glue_mqtt_connected(); // T/ble/... (xzg_ble_component)
-#if CONFIG_XZG_AUTOS
-        mqtt_auto_resubscribe(); // topics of mqtt triggers
-        mqtt_auto_state();
-        autos_post_sys(AU_K_MQTT_UP, NULL);
+#if CONFIG_XZG_AUTOMATION
+        mqtt_au_resubscribe(); // topics of mqtt triggers
+        mqtt_au_state();
+        au_post_sys(AU_K_MQTT_UP, NULL);
 #endif
         break;
     case MQTT_EVENT_DISCONNECTED:
@@ -443,8 +443,8 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 #if CONFIG_XZG_IR
         ir_glue_mqtt_disconnected();
 #endif
-#if CONFIG_XZG_AUTOS
-        autos_post_sys(AU_K_MQTT_DOWN, NULL);
+#if CONFIG_XZG_AUTOMATION
+        au_post_sys(AU_K_MQTT_DOWN, NULL);
 #endif
         break;
     case MQTT_EVENT_DATA:
@@ -453,10 +453,10 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         if (ir_glue_mqtt_data(event)) // first: only IR messages may be longer than the client buffer
             break;
 #endif
-#if CONFIG_XZG_AUTOS
+#if CONFIG_XZG_AUTOMATION
         if (event->current_data_offset == 0 && event->topic_len > 0) // first chunk only; every topic (zigbee too), before the handlers
         {
-            auto_glue_mqtt_rx(event->topic, event->topic_len, event->data, event->data_len);
+            au_glue_mqtt_rx(event->topic, event->topic_len, event->data, event->data_len);
         }
 #endif
         if (topic_is(event, s_topic_hastatus))
@@ -489,20 +489,20 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 }
 
 // {"temp","cpu","heap"(free kB),"uptime"(s),"clients","ip","link","rssi"(null without wifi),"ver","radio","night","ledPwr","ledUsb","reconn"}
-/* ---------------------------------------------------------------- automations (auto_api.h, called by auto_glue) */
+/* ---------------------------------------------------------------- automations (automation_api.h, called by automation_glue) */
 
-bool mqtt_auto_connected(void) { return s_client != NULL && vars.mqttConn && !s_suspended; }
+bool mqtt_au_connected(void) { return s_client != NULL && vars.mqttConn && !s_suspended; }
 
 // true when topic is <base>/cmd or under <base>/cmd/ (our own command space: loop/abuse guard)
-static bool auto_topic_forbidden(const char *topic)
+static bool au_topic_forbidden(const char *topic)
 {
     size_t bl = strlen(mqttCfg.topic);
     return bl && strncmp(topic, mqttCfg.topic, bl) == 0 && strncmp(topic + bl, "/cmd", 4) == 0 && (topic[bl + 4] == 0 || topic[bl + 4] == '/');
 }
 
-int mqtt_auto_publish(const char *topic, const char *payload, int qos, bool retain)
+int mqtt_au_publish(const char *topic, const char *payload, int qos, bool retain)
 {
-    if (!topic || !*topic || !mqtt_auto_connected() || auto_topic_forbidden(topic))
+    if (!topic || !*topic || !mqtt_au_connected() || au_topic_forbidden(topic))
     {
         return -1;
     }
@@ -514,12 +514,12 @@ int mqtt_auto_publish(const char *topic, const char *payload, int qos, bool reta
     return id;
 }
 
-static volatile bool s_auto_resub;
+static volatile bool s_au_resub;
 
-void mqtt_auto_resubscribe(void)
+void mqtt_au_resubscribe(void)
 {
-#if CONFIG_XZG_AUTOS
-    s_auto_resub = true; // done by mqtt_periodic_task: subscribe blocks on the socket, callers may be the auto task
+#if CONFIG_XZG_AUTOMATION
+    s_au_resub = true; // done by mqtt_periodic_task: subscribe blocks on the socket, callers may be the auto task
     if (s_pub_task != NULL)
     {
         xTaskNotifyGive(s_pub_task);
@@ -527,16 +527,16 @@ void mqtt_auto_resubscribe(void)
 #endif
 }
 
-static void auto_resub_now(void)
+static void au_resub_now(void)
 {
-#if CONFIG_XZG_AUTOS
-    if (!s_auto_resub || !mqtt_auto_connected())
+#if CONFIG_XZG_AUTOMATION
+    if (!s_au_resub || !mqtt_au_connected())
     {
         return; // the connect handler asks again
     }
-    s_auto_resub = false;
+    s_au_resub = false;
     int n = 0;
-    char *b = auto_glue_mqtt_topics(&n), *p = b;
+    char *b = au_glue_mqtt_topics(&n), *p = b;
     for (int i = 0; b && i < n; i++, p += strlen(p) + 1)
     {
         if (*p)
@@ -548,17 +548,17 @@ static void auto_resub_now(void)
 #endif
 }
 
-void mqtt_auto_state(void)
+void mqtt_au_state(void)
 {
-#if CONFIG_XZG_AUTOS
-    if (!mqtt_auto_connected())
+#if CONFIG_XZG_AUTOMATION
+    if (!mqtt_au_connected())
     {
         return;
     }
-    auto_state_t st;
-    auto_glue_state(&st);
+    au_state_t st;
+    au_glue_state(&st);
     char topic[80], b[64];
-    snprintf(topic, sizeof(topic), "%s/autos", mqttCfg.topic);
+    snprintf(topic, sizeof(topic), "%s/automation", mqttCfg.topic);
     snprintf(b, sizeof(b), "{\"on\":%s,\"safe\":%s,\"drops\":%lu}", st.on ? "true" : "false", st.safe ? "true" : "false", (unsigned long)st.drops);
     if (esp_mqtt_client_enqueue(s_client, topic, b, 0, 0, 1, true) >= 0)
     {
@@ -690,10 +690,10 @@ static void mqtt_periodic_task(void *arg)
     while (true)
     {
         const TickType_t now = xTaskGetTickCount();
-        ulTaskNotifyTake(pdTRUE, mqttCfg.updateInt == 0 ? portMAX_DELAY : (int32_t)(next - now) > 0 ? next - now : 0); // woken early by mqtt_auto_resubscribe()
+        ulTaskNotifyTake(pdTRUE, mqttCfg.updateInt == 0 ? portMAX_DELAY : (int32_t)(next - now) > 0 ? next - now : 0); // woken early by mqtt_au_resubscribe()
         if (s_client != NULL && !s_suspended)
         {
-            auto_resub_now();
+            au_resub_now();
         }
         if (mqttCfg.updateInt == 0 || (int32_t)(xTaskGetTickCount() - next) < 0)
         {
@@ -880,7 +880,7 @@ void mqtt_start(void)
         vTaskDelete(s_pub_task);
         s_pub_task = NULL;
     }
-    if (mqttCfg.updateInt > 0 || MQTT_AUTOS_ON) // automations: the task also does the trigger subscriptions
+    if (mqttCfg.updateInt > 0 || MQTT_AU_ON) // automations: the task also does the trigger subscriptions
     {
         if (xTaskCreate(mqtt_periodic_task, "mqtt_pub", 3072, NULL, 4, &s_pub_task) != pdPASS)
         {

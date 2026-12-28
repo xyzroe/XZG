@@ -41,8 +41,8 @@ idf_component_register(
         ir_glue.c
         zigbee_glue.c
         zigbee_api.c
-        auto_glue.c
-        auto_api.c
+        automation_glue.c
+        automation_api.c
         zbota_api.c
         utils/fs.c
         utils/common.c

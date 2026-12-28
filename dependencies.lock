@@ -100,6 +100,21 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.23.4
+  xyzroe/xzg_automation_component:
+    component_hash: 8d337fa4ab1f358c07522c28a3d39e7dea285634f9831d81aa3f213fa73098d0
+    dependencies:
+    - name: idf
+      version: '>=6.1.0'
+    - name: espressif/cjson
+      version: ^1.7.19
+    source:
+      git: https://github.com/xyzroe/xzg_automation_component.git
+      path: .
+      type: git
+    targets:
+    - esp32
+    - esp32s3
+    version: 8825a310843548f88b0253975bb66330664d043a
   xyzroe/xzg_ble_component:
     component_hash: 3482c0692b230911c769f4494c86b33d7604c5c0f60ff5a2499ca3a03ae7d2df
     dependencies:
@@ -172,10 +187,11 @@ direct_dependencies:
 - fugo101/wireguard_lwip
 - idf
 - joltwallet/littlefs
+- xyzroe/xzg_automation_component
 - xyzroe/xzg_ble_component
 - xyzroe/xzg_ir_component
 - xyzroe/xzg_radio_component
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: 6a60b5516eec8cadd4ab4f70096ebbbe3d549ffb3ef91836a891346f82c8092c
+manifest_hash: ca5387eeb51df4293a5d6b26c5a93e593e17b5de03f9f02b5c8cf17ac3fdeb0b
 target: esp32s3
 version: 3.0.0

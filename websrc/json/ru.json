@@ -1331,7 +1331,7 @@
         "ble": "Bluetooth",
         "on": "Устройств в сети: {{n}}"
     },
-    "autos": {
+    "automation": {
         "title": "Автоматизации",
         "engine": "Движок",
         "running": "выполняется",

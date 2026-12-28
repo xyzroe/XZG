@@ -48,7 +48,7 @@ const pages = {
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
   API_PAGE_ZIGBEE: { num: 13, str: "/zigbee", file: "zigbee.html.gz" }, // local coordinator, data via /api/zigbee/* (zigbee.js)
   API_PAGE_IR: { num: 14, str: "/ir", file: "ir.html.gz" }, // infrared, data via /api/ir/* (ir.js)
-  API_PAGE_AUTOS: { num: 15, str: "/autos", file: "autos.html.gz" }, // automations, data via /api/auto* (autos.js), no page JSON
+  API_PAGE_AUTOMATION: { num: 15, str: "/automation", file: "automation.html.gz" }, // automations, data via /api/automation* (automation.js), no page JSON
 };
 
 const commands = {
@@ -372,7 +372,7 @@ function loadPage(url) {
   if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   if (typeof irStop === "function") irStop();
   if (typeof bleStop === "function") bleStop();
-  if (typeof autosStop === "function") autosStop();
+  if (typeof automationStop === "function") automationStop();
   delete updateValues.zbRole;
 
   if (window.location.pathname !== url) {
@@ -387,7 +387,7 @@ function loadPage(url) {
   const pageInit = {
     [api.pages.API_PAGE_BLE.str]: () => bleInit(),
     [api.pages.API_PAGE_IR.str]: () => irInit(),
-    [api.pages.API_PAGE_AUTOS.str]: () => autosInit(),
+    [api.pages.API_PAGE_AUTOMATION.str]: () => automationInit(),
     [api.pages.API_PAGE_ZIGBEE.str]: () => {
       if (typeof zigbeeInit === "function") zigbeeInit(); // loads its own data from /api/zigbee/*
     },
@@ -427,7 +427,7 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_VPN.str]: "l.vp",
   [api.pages.API_PAGE_BLE.str]: "l.bl",
   [api.pages.API_PAGE_IR.str]: "l.ir",
-  [api.pages.API_PAGE_AUTOS.str]: "autos.title",
+  [api.pages.API_PAGE_AUTOMATION.str]: "automation.title",
   [api.pages.API_PAGE_SECURITY.str]: "l.se",
   [api.pages.API_PAGE_TOOLS.str]: "p.to.sc",
   [api.pages.API_PAGE_DEBUG.str]: "p.to.dt",
@@ -557,7 +557,7 @@ function apiGetPage(page, doneCall, loader = true) {
 
         let selectedTimeZone = null;
 
-        if (page.str !== api.pages.API_PAGE_ZIGBEE.str && page.str !== api.pages.API_PAGE_AUTOS.str) fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
+        if (page.str !== api.pages.API_PAGE_ZIGBEE.str && page.str !== api.pages.API_PAGE_AUTOMATION.str) fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
             if (!response.ok) {
               throw new Error("Network response was not ok " + response.statusText);
@@ -1127,7 +1127,7 @@ function connectEvents() {
   if (typeof zigbeeSse === "function") zigbeeSse(sourceEvents); // zb_* events of the /zigbee page
   if (typeof irSse === "function") irSse(sourceEvents); // ir_* events of the /ir page
   if (typeof bleSse === "function") bleSse(sourceEvents); // ble_* events of the /ble page
-  if (typeof autosSse === "function") autosSse(sourceEvents); // auto_* events of the /autos page
+  if (typeof automationSse === "function") automationSse(sourceEvents); // automation_* events of the /automation page
   if (typeof radioFwSse === "function") radioFwSse(sourceEvents); // radio_fw events (UARTs page, radiofw.js)
 
   sourceEvents.addEventListener("root_update", function (e) {

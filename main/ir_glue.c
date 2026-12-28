@@ -15,7 +15,7 @@
 #include "utils/fs.h"
 #include "utils/json.h"
 #include "xzg_parts.h"
-#include "auto_hooks.h"
+#include "automation_hooks.h"
 
 static const char *TAG = "ir_glue";
 extern ThisConfigStruct hwConfig;
@@ -164,8 +164,8 @@ void ir_glue_start(void)
         .settings = irCfg,
         .settings_changed = cfg_store,
         .notify = events_send,
-#if CONFIG_XZG_AUTOS
-        .received = auto_glue_ir_received,
+#if CONFIG_XZG_AUTOMATION
+        .received = au_glue_ir_received,
 #endif
     };
     esp_err_t e = xzg_ir_start(&c);

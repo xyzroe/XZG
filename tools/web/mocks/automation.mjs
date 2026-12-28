@@ -1,12 +1,12 @@
-// Automations without hardware: /api/auto* and the SSE events auto_log, auto_state (contract: components/xzg_autos/SCHEMA.md §9, C5).
-// Rules start from components/xzg_autos/schema/example.json. POSTs without "X-XZG: 1" get 403 like the firmware.
-// XZG_AUTOS_SAFE=1: safe mode, XZG_AUTOS_SUSPECT=N, XZG_AUTOS_NOZB=1: -minimal build (no "zb" block, zbActive false),
-// XZG_AUTOS_NOCLOCK=1: clock not synced, XZG_AUTOS_EMPTY=1: no rules.
+// Automations without hardware: /api/automation* and the SSE events automation_log, automation_state (contract: xzg_automation_component/SCHEMA.md §9, C5).
+// Rules start from managed_components/xyzroe__xzg_automation_component/schema/example.json. POSTs without "X-XZG: 1" get 403 like the firmware.
+// AU_SAFE=1: safe mode, AU_SUSPECT=N, AU_NOZB=1: -minimal build (no "zb" block, zbActive false),
+// AU_NOCLOCK=1: clock not synced, AU_EMPTY=1: no rules.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const EX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../components/xzg_autos/schema/example.json");
+const EX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../managed_components/xyzroe__xzg_automation_component/schema/example.json");
 const E = process.env;
 const TAGS = {
   when: ["zb", "zb_action", "zb_avail", "zb_net", "ble", "ir", "radio", "mqtt", "time", "every", "boot", "net", "mqtt_conn", "heap", "rule"],
@@ -17,11 +17,11 @@ TAGS.else = TAGS.do;
 const KEY = { when: "t", if: "c", do: "a", else: "a" };
 const BIT = (t) => (t.startsWith("zb") ? "zb" : /^mqtt/.test(t) ? "mqtt" : t === "radio_reset" ? "radio" : t === "restart" ? "sys" : ["ble", "ir", "radio"].includes(t) ? t : null);
 
-export function createAutosMock() {
-  const blocks = ["zb", "ble", "ir", "radio", "mqtt", "sys"].filter((b) => !(E.XZG_AUTOS_NOZB && b === "zb"));
+export function createAutomationMock() {
+  const blocks = ["zb", "ble", "ir", "radio", "mqtt", "sys"].filter((b) => !(E.AU_NOZB && b === "zb"));
   const limits = { rules: 16, trig: 4, cond: 4, act: 8, els: 4, file: 8192, topic: 96, payload: 128 };
-  let file = E.XZG_AUTOS_EMPTY ? { v: 1, rules: [] } : JSON.parse(fs.readFileSync(EX, "utf8"));
-  const st = { on: true, safe: !!E.XZG_AUTOS_SAFE, suspect: +(E.XZG_AUTOS_SUSPECT || 0), running: false, zbActive: !E.XZG_AUTOS_NOZB, lat: 50.45, lon: 30.52, drops: 0, clock: !E.XZG_AUTOS_NOCLOCK };
+  let file = E.AU_EMPTY ? { v: 1, rules: [] } : JSON.parse(fs.readFileSync(EX, "utf8"));
+  const st = { on: true, safe: !!E.AU_SAFE, suspect: +(E.AU_SUSPECT || 0), running: false, zbActive: !E.AU_NOZB, lat: 50.45, lon: 30.52, drops: 0, clock: !E.AU_NOCLOCK };
   const now = () => Math.floor(Date.now() / 1000);
   const runs = new Map(file.rules.map((r, i) => [r.id, { runs: 3 * i + (r.on === false ? 0 : 2), last: r.on === false ? 0 : now() - 600 * (i + 1), res: ["ok", "cond", "ok", "rate", ""][i] || "" }]));
   const log = ["0 r1 trigger zb occupancy=true", "0 r1 ok", "0 r2 cond false -> else", "0 r4 rate"].map((l) => l.replace(/^0/, String(now() - 900)));
@@ -31,7 +31,7 @@ export function createAutosMock() {
     const r = file.rules.find((x) => x.on !== false);
     if (!r || !st.on || st.safe) return;
     const x = runs.get(r.id) || {}; runs.set(r.id, { runs: (x.runs || 0) + 1, last: now(), res: "ok" });
-    const l = `${now()} r${r.id} ok`; log.push(l); send("auto_log", l); send("auto_state", { id: r.id, res: "ok" });
+    const l = `${now()} r${r.id} ok`; log.push(l); send("automation_log", l); send("automation_state", { id: r.id, res: "ok" });
   }, 15000).unref();
 
   // a small part of the firmware parser: enough to show C5 errors with their path in the UI
@@ -69,7 +69,7 @@ export function createAutosMock() {
   return {
     attachSse(res) { clients.add(res); res.on("close", () => clients.delete(res)); },
     handle(req, res, u) {
-      if (u.pathname !== "/api/auto" && !u.pathname.startsWith("/api/auto/")) return false;
+      if (u.pathname !== "/api/automation" && !u.pathname.startsWith("/api/automation/")) return false;
       const out = (code, o, type = "application/json") => { res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" }); res.end(typeof o === "string" ? o : JSON.stringify(o)); };
       const ep = u.pathname.slice(9);
       if (req.method === "GET") {
@@ -97,7 +97,7 @@ export function createAutosMock() {
           if (ep === "/rule") { r.on = !!b.on; return out(200, { ok: true }); }
           if (!st.on || st.safe) return out(409, { err: "off" });
           const x = runs.get(r.id) || {}; runs.set(r.id, { runs: (x.runs || 0) + 1, last: now(), res: "ok" });
-          const l = `${now()} r${r.id} run (manual)`; log.push(l); send("auto_log", l); send("auto_state", { id: r.id, res: "ok" });
+          const l = `${now()} r${r.id} run (manual)`; log.push(l); send("automation_log", l); send("automation_state", { id: r.id, res: "ok" });
           return out(200, { ok: true });
         }
         if (ep === "/cfg") { for (const k of ["on", "lat", "lon"]) if (k in b) st[k] = b[k]; return out(200, { ok: true }); }

@@ -918,7 +918,7 @@
             }
         }
     },
-    "autos": {
+    "automation": {
         "title": "Automatizálások",
         "engine": "Motor",
         "running": "fut",

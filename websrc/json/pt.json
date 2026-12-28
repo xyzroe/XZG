@@ -918,7 +918,7 @@
             }
         }
     },
-    "autos": {
+    "automation": {
         "title": "Automações",
         "engine": "Motor",
         "running": "em execução",
