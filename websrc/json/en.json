@@ -1173,6 +1173,7 @@
             },
             "err": {
                 "noMem": "Not enough free memory for Bluetooth. The devices can still be edited.",
+                "noMemProxy": "Not enough free memory for Bluetooth. The proxy is off until the next restart.",
                 "scan": "The Bluetooth scan could not be started",
                 "noStorage": "The storage for the devices is not available",
                 "notFound": "This device does not exist any more",

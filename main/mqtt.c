@@ -760,7 +760,7 @@ void mqtt_start(void)
     }
     if (mqttCfg.updateInt > 0)
     {
-        if (xTaskCreate(mqtt_periodic_task, "mqtt_pub", 4096, NULL, 4, &s_pub_task) != pdPASS)
+        if (xTaskCreate(mqtt_periodic_task, "mqtt_pub", 3072, NULL, 4, &s_pub_task) != pdPASS)
         {
             ESP_LOGE(TAG, "periodic task create failed");
             s_pub_task = NULL;
