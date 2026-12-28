@@ -1,0 +1,24 @@
+github.com TLSv1.2 ECDHE-ECDSA-AES128-GCM-SHA256 chain [1016, 867, 842] handshake 2995 records [(22, 65), (22, 2741), (22, 114), (22, 4), (20, 1), (22, 40)] largest app record 16408
+github.com TLSv1.3 TLS_AES_128_GCM_SHA256 chain [1016, 867, 842] handshake 3093 records [(22, 122), (20, 1), (23, 27), (23, 2765), (23, 95), (23, 53)] largest app record 16401
+github.com TLSv1.2 ECDHE-ECDSA-AES128-GCM-SHA256 chain [1016, 867, 842] handshake 2993 records [(22, 61), (22, 2741), (22, 116), (22, 4), (20, 1), (22, 40)] largest app record 16408
+release-assets.githubusercontent.com TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1345, 1246, 1528] handshake 4784 records [(22, 67), (22, 4135), (22, 300), (22, 4), (22, 202), (20, 1), (22, 40)] largest app record 448
+release-assets.githubusercontent.com TLSv1.3 TLS_AES_128_GCM_SHA256 chain [1345, 1246, 1528] handshake 5960 records [(22, 1210), (20, 1), (23, 27), (23, 4159), (23, 281), (23, 53), (23, 194)] largest app record 441
+release-assets.githubusercontent.com TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1345, 1246, 1528] handshake 4780 records [(22, 63), (22, 4135), (22, 300), (22, 4), (22, 202), (20, 1), (22, 40)] largest app record 448
+raw.githubusercontent.com TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1345, 1246, 1528] handshake 4784 records [(22, 67), (22, 4135), (22, 300), (22, 4), (22, 202), (20, 1), (22, 40)] largest app record 857
+raw.githubusercontent.com TLSv1.3 TLS_AES_128_GCM_SHA256 chain [1345, 1246, 1528] handshake 5960 records [(22, 1210), (20, 1), (23, 27), (23, 4159), (23, 281), (23, 53), (23, 194)] largest app record 850
+raw.githubusercontent.com TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1345, 1246, 1528] handshake 4780 records [(22, 63), (22, 4135), (22, 300), (22, 4), (22, 202), (20, 1), (22, 40)] largest app record 857
+api.telegram.org TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1863, 1619, 1418, 969] handshake 6555 records [(22, 69), (22, 5888), (22, 300), (22, 4), (22, 218), (20, 1), (22, 40)] largest app record 607
+api.telegram.org TLSv1.3 TLS_AES_256_GCM_SHA384 chain [1863, 1619, 1418, 969] handshake 7532 records [(22, 1210), (20, 1), (23, 27), (23, 5914), (23, 281), (23, 69)] largest app record 600
+api.telegram.org TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1852, 1619, 1418, 969] handshake 6524 records [(22, 65), (22, 5877), (22, 300), (22, 4), (22, 202), (20, 1), (22, 40)] largest app record 607
+ntfy.sh TLSv1.2 ECDHE-ECDSA-AES128-GCM-SHA256 chain [909, 655, 682, 1140] handshake 3800 records [(22, 67), (22, 3405), (22, 115), (22, 4), (22, 133), (20, 1), (22, 40)] largest app record 16408
+ntfy.sh TLSv1.3 TLS_AES_128_GCM_SHA256 chain [909, 655, 682, 1140] handshake 4991 records [(22, 1210), (20, 1), (23, 27), (23, 3431), (23, 95), (23, 53), (23, 139)] largest app record 16401
+ntfy.sh TLSv1.2 ECDHE-ECDSA-AES128-GCM-SHA256 chain [902, 656, 682, 1140] handshake 3790 records [(22, 63), (22, 3399), (22, 115), (22, 4), (22, 133), (20, 1), (22, 40)] largest app record 16408
+hooks.slack.com TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1278, 1246, 1528] handshake 4695 records [(22, 99), (22, 4068), (22, 300), (22, 4), (22, 148), (20, 1), (22, 40)] largest app record 985
+hooks.slack.com TLSv1.3 TLS_AES_128_GCM_SHA256 chain [1278, 1246, 1528] handshake 5694 records [(22, 1210), (20, 1), (23, 27), (23, 4092), (23, 281), (23, 53)] largest app record 978
+hooks.slack.com no SNI FAIL [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1085)
+maker.ifttt.com TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1478, 1122, 1174] handshake 4417 records [(22, 99), (22, 3790), (22, 300), (22, 4), (22, 148), (20, 1), (22, 40)] largest app record 801
+maker.ifttt.com TLSv1.3 TLS_AES_128_GCM_SHA256 chain [1478, 1122, 1174] handshake 5416 records [(22, 1210), (20, 1), (23, 27), (23, 3814), (23, 281), (23, 53)] largest app record 794
+maker.ifttt.com no SNI FAIL [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1085)
+api.pushover.net TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1827, 1207, 1154] handshake 5109 records [(22, 67), (22, 4204), (22, 556), (22, 4), (22, 202), (20, 1), (22, 40)] largest app record 785
+api.pushover.net TLSv1.3 TLS_AES_256_GCM_SHA384 chain [1827, 1207, 1154] handshake 6036 records [(22, 1210), (20, 1), (23, 4810)] largest app record 778
+api.pushover.net TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256 chain [1827, 1207, 1154] handshake 5105 records [(22, 63), (22, 4204), (22, 556), (22, 4), (22, 202), (20, 1), (22, 40)] largest app record 785
