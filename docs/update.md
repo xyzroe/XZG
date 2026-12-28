@@ -38,7 +38,7 @@ Status shown on the card: Idle, Checking…, Downloading firmware…, Downloadin
     There is only **one** app slot: the previous version is gone after an update. The loader's retries, the last good release and the loader page replace the old rollback to a second slot.
 
 !!! note "When an update is refused"
-    While another update is running, while the device is in flash mode, when there is no loader, or when free memory is too low for the TLS connection (about 32 KB free heap needed). Disable the BT proxy or other services and retry.
+    While another update is running, while the device is in flash mode, when there is no loader, or when free memory is too low for the TLS connection (about 32 KB free heap needed). Switch Bluetooth off or disable other services and retry.
 
 ### Scheduled check
 
