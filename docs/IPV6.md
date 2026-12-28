@@ -18,6 +18,7 @@ Static IPv4 can be turned off by setting DHCP off and IPv4 address `0.0.0.0`: th
 The Network page shows every address with its state (`dad` = duplicate address detection running, `old` = deprecated),
 the routers learned from advertisements (or the static gateway) and the DNS servers in use. The same data is in
 `GET /api?action=1&param=network` as `ip6`. MQTT state also carries `ip6`.
+The Ethernet DNS fields on the status pages (`ethDns1`, `ethDns2`) show IPv6 servers as IPv6 too (e.g. `fe80::1` from RDNSS).
 
 All keys live in the `network-config` NVS JSON. Missing keys mean the defaults above, so updating from an older version
 needs no migration, and backups from older versions restore cleanly.
