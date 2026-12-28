@@ -202,6 +202,10 @@ In the **Read sensors** mode, each added Bluetooth device is published under `<t
 
 Discovery for **Home Assistant** and **HOMEd** follows the switches on this page. Every Bluetooth device becomes a device of its own with the matching entities: sensors with class and unit, on/off sensors, `event` entities for buttons, `presence` for beacons. Full details: [Bluetooth](bluetooth-proxy.md#mqtt).
 
+## Infrared (IR)
+
+With an IR transmitter and/or receiver wired up, the gateway publishes under `<topic>/ir/...`: received codes, command results, retained status, presets and device lists, and in-topics to send a code (`<topic>/ir/send`), press a key or set an air conditioner / fan. Retained commands are ignored. Codes and devices are changed only on the web page or over HTTP. Full topic list: [Infrared](infrared.md#mqtt).
+
 ## Flash mode
 
 While the radio firmware is being flashed, MQTT is suspended: nothing is published, commands are ignored and the periodic state cycle is skipped. Publishing resumes afterwards.

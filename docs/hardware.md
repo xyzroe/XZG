@@ -66,7 +66,7 @@ Every hardware setting — pins and board — is edited on the **Hardware** page
 |---|---|
 | Board | Board from list (+ Apply), Name, Vendor, Logo (file or URL), Custom CSS (file or URL), **Re-run autodetect** |
 | Ethernet | PHY (None, LAN8720, IP101, RTL8201, DP83848, KSZ80XX, TLK110, GENERIC, W5500), PHY Addr (-1…31), CLK, MDC, MDIO, PWR / RST. W5500 shows SPI pins instead of the EMAC pins; ESP32-S3 has no EMAC, so only W5500 is offered there |
-| Buttons, LEDs, sensors | Button, Power LED, Mode LED, UART select (each with Active level HIGH/LOW), 1-Wire (DS18B20) GPIO, Temp offset (-127…127, default 0) |
+| Buttons, LEDs, sensors | Button, Power LED, Mode LED, UART select, IR transmitter, IR receiver (each with Active level HIGH/LOW), 1-Wire (DS18B20) GPIO, Temp offset (-127…127, default 0) |
 | UART pins | UART 1 and UART 2: RX, TX, RTS, CTS, RST, BSL, plus the radio **Role** (Raw, Z-Stack, EZSP, ZBOSS) and the active level of RST and BSL |
 
 ![Hardware page, Ethernet PHY card](assets/images/wiki/hardware-ethernet-card.png)

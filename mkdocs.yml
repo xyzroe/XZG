@@ -195,6 +195,7 @@ nav:
     - Zigbee coordinator: zigbee.md
     - MQTT & Home Assistant: mqtt.md
     - Bluetooth: bluetooth-proxy.md
+    - Infrared (IR): infrared.md
     - VPN (WireGuard): VPN.md
   - Settings & tools:
     - Web interface: web-interface.md

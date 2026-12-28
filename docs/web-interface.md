@@ -12,6 +12,7 @@ The sidebar contains:
 |------|------------------|
 | Status | – (dashboard) |
 | Zigbee | – (local Zigbee coordinator: Devices, Map, Groups, Settings tabs inside the page) |
+| IR | – (Infrared: Devices, Codes, Receiver, Settings tabs) |
 | UARTs | UARTs, MT |
 | Network | Network, VPN |
 | Integrations (MQTT) | MQTT, Bluetooth |
@@ -21,7 +22,7 @@ The sidebar contains:
 
 At the bottom of the sidebar you find the dark/light theme switch and the language selector. Pages of a group appear as tabs above the content.
 
-Page URLs: `/` (Status), `/zigbee`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/mt`, `/ble`, `/debug`.
+Page URLs: `/` (Status), `/zigbee`, `/ir`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/mt`, `/ble`, `/debug`.
 
 !!! note
     The sidebar "Logout" item is normally hidden. To sign out use the **Logout** link on the General page or open `/logout`.
@@ -35,6 +36,7 @@ The top bar shows a clock and a row of icons. An icon is shown only when its fea
 - Ethernet, Wi-Fi, Access point
 - MQTT, VPN (WireGuard), Bluetooth
 - Zigbee coordinator (state, radio type, channel / PAN, devices, open joining)
+- Infrared (learning, sending, error)
 - UART 1 / UART 2 bridge (clients, ↑ tx / ↓ rx in kB); hidden for a UART that runs the local coordinator
 - Remote logs
 - Update available / Updating / Web files outdated

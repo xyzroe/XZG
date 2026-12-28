@@ -223,6 +223,23 @@ The gateway flashes the radio's own firmware (the Zigbee / Thread chip). All end
 
 `409` = another job runs or the UART is busy; `403` = header missing.
 
+## Infrared (/api/ir/*)
+
+The Infrared page (see [Infrared](infrared.md)) uses these endpoints; they need the web login if it is on.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/ir/status` | GET | State, counters, limits; the `protocols` and `dataProtocols` lists |
+| `/api/ir/presets` | GET | List of the presets without the timings |
+| `/api/ir/preset?id=3` | GET | One preset; `/api/ir/preset?last=1` = the last learned or received code |
+| `/api/ir/devices` | GET | List of the devices: `id`, `kind`, `name`, key ids |
+| `/api/ir/device?id=31` | GET | One device with its keys |
+| `/api/ir/ac_models` | GET | The air conditioner models known to this firmware |
+| `/api/ir/settings` | GET | The IR settings |
+| `/api/ir/export` | GET | One file with all codes (the presets), not the devices |
+| `/api/ir/send` | POST | Send a code, the same payload as `<topic>/ir/send` |
+| `/api/ir/<name>` | POST | The commands `run`, `learn`, `get`, `press`, `set`, `settings` (the same as `<topic>/ir/cmd/<name>`), and `save`, `rename`, `delete`, `dev_save`, `dev_delete`, `ac_identify` — codes and devices are changed only here or on the web page |
+
 ## Other endpoints
 
 | Endpoint | Method | Description |
