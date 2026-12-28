@@ -52,7 +52,9 @@ Nothing is received over MQTT. Devices are changed on the web page or over HTTP:
 Devices are stored in `/persist/ble/devices.json`. They survive updates, but not a clean install with the `-full.bin` file. The backup on the Tools page contains them **with their keys in plain text**: keep the file private.
 
 ## Memory and size
-Reading sensors starts only with 40000 bytes of free internal memory. Below that the page reports it, and the devices can only be edited.
+Bluetooth starts only with 40000 bytes of free internal memory. From one minute after the start it also stops when less than 10 KB, or no single
+block of 6 KB, stays free for 10 seconds: the rest of the gateway needs the memory more. The page then says so, Bluetooth stays off until the next
+restart, and the devices can still be edited.
 
 Measured with the variant `esp32-4mb` (app partition 2228224 B), component v0.2.0:
 
@@ -65,12 +67,13 @@ Measured with the variant `esp32-4mb` (app partition 2228224 B), component v0.2.
 
 The web files take 417727 B (557056 B in blocks of 4 KB) of the 720896 B partition of a 4 MB device.
 
-Free internal memory on a T-ETH-Lite (ESP32 with PSRAM; Ethernet, Zigbee, MQTT, IR), now / lowest since the start:
+Free internal memory while pages load, now / lowest since the start (component v0.3.0):
 
-| Off | Proxy, no client connected | Read sensors, 21 devices |
-|---|---|---|
-| 119 / 105 KB | 36 / 24 KB | 38 / 21 KB |
+| | Off | Proxy, Home Assistant connected | Read sensors, no devices |
+|---|---|---|---|
+| T-ETH-Lite with PSRAM: Ethernet, Zigbee, MQTT, IR | 132 / 116 KB | 69 / 55 KB | 66 / 51 KB |
+| The same with PSRAM switched off | 118 / 77 KB | 33 / 4 KB | 42 / 3 KB |
 
-*Read sensors* was not run on a board without PSRAM.
+The lowest value without PSRAM is a short moment of the start. With 32 devices, 16 of them encrypted, 35 KB stayed free there.
 
 `CONFIG_XZG_BLE_PARSE=n` in `sdkconfig.defaults` builds the firmware without *Read sensors*: the proxy stays, the page hides the mode.

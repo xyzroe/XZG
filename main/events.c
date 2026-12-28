@@ -233,6 +233,6 @@ esp_err_t events_register(httpd_handle_t server)
     if (!s_lock)
         s_lock = xSemaphoreCreateMutex();
     if (!s_task)
-        xTaskCreate(events_task, "events", 4096, NULL, 4, &s_task);
+        xTaskCreate(events_task, "events", 3072, NULL, 4, &s_task);
     return access_register(server, &events_uri);
 }

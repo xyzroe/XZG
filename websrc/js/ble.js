@@ -86,13 +86,13 @@ function bleRender() {
 }
 // badge and summary in the header, message above the card
 function bleHead() {
-  const s = BLE.st, [text, cls] = !BLE.role ? [bleT("role.0"), "secondary"] : BLE.role === 1 ? [bleT("role.1"), "primary"] : s.running === undefined ? ["-", "secondary"] : s.err || !s.running ? [bleT("s.stop"), "danger"] : [bleT(s.nearby ? "s.search" : "s.scan"), "primary"];
+  const s = BLE.st, [text, cls] = !BLE.role ? [bleT("role.0"), "secondary"] : BLE.role === 1 ? (s.err ? [bleT("s.stop"), "danger"] : [bleT("role.1"), "primary"]) : s.running === undefined ? ["-", "secondary"] : s.err || !s.running ? [bleT("s.stop"), "danger"] : [bleT(s.nearby ? "s.search" : "s.scan"), "primary"];
   $("#bleState").text(text).attr("class", "badge text-bg-" + cls);
+  const hint = s.err ? bleReason(BLE.role === 1 && s.err === "noMem" ? "noMemProxy" : s.err) : BLE.role === 2 && s.running === false ? bleT("restart") : "";
+  $("#bleHint").prop("hidden", !hint).children().text(hint);
   if (BLE.role !== 2) return;
   const all = [...BLE.devs.values()];
   $("#bleSummary").text(bleT("sum", { n: all.length, o: all.filter((d) => d.enabled && d.online).length, r: s.rate || 0 }));
-  const hint = s.err ? bleReason(s.err) : s.running === false ? bleT("restart") : "";
-  $("#bleHint").prop("hidden", !hint).children().text(hint);
 }
 
 // ---- devices: first load, then ble_dev ----
@@ -270,6 +270,8 @@ function blePoll() {
   if (!bleOnPage() || BLE.role !== 1) return;
   if (!document.hidden) fetch(apiParamUrl + "ble").then((r) => r.json()).then((p) => {
     if (!bleOnPage()) return;
+    BLE.st = { err: p.err };
+    bleHead();
     const tile = (i, t, k) => devTile({ i, t: t ?? "—", label: uiEsc(bleT("st." + k)) });
     $("#bleSummary").text(bleT("st.clients") + ": " + (p.clients ?? 0));
     uiSetHtml(bleEl("bleTiles"), tile("sensor", p.advRate, "advRate") + tile("x", p.advDropped, "advDropped") + tile("net", p.clients, "clients") + tile("plug", (p.connUsed ?? 0) + " / " + (p.connMax ?? 0), "connUsed") + tile("other", p.heapMin === undefined ? "—" : fbSize(p.heapMin), "heapMin"));
