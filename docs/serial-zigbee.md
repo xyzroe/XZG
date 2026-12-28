@@ -92,6 +92,8 @@ Lines are active low unless the board says otherwise. A button is refused if a l
 
 ## Radio firmware
 
+![Radio firmware card with Repository, URL and File sources](assets/images/wiki/uarts-radio-fw-card.png)
+
 The gateway flashes the radio's own firmware (the Zigbee chip) itself — no PC, no USB adapter, no external flasher. While the gateway firmware updates only the ESP32 ([Update & recovery](update.md)), the radio firmware is flashed from the **UARTs** page.
 
 Each UART with a radio role has a **Radio firmware** card. Pick a source:
