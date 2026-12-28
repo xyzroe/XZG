@@ -28,7 +28,7 @@ Set the pins on the **Hardware** page, table *MISC*: **IR transmitter** and **IR
 
 The page works without MQTT, and devices and codes can be edited without IR pins.
 
-![IR page with devices, codes and receiver](assets/images/wiki/ir-page.png)
+![IR page, tab Devices: an air conditioner with a model, a remote, a learned air conditioner and a fan](assets/images/wiki/ir-page.png)
 
 ### Add a device
 

@@ -20,8 +20,6 @@ Bluetooth is off by default. While it is off, the Bluetooth controller memory (a
 
 The gateway acts as an **ESPHome Bluetooth proxy**: it forwards raw BLE advertisements and GATT operations (connect, services, read, write, notify) to Home Assistant.
 
-![Bluetooth page with three modes and proxy settings](assets/images/wiki/ble-page.png)
-
 ### Requirements
 
 - ESP32 (classic) or ESP32-S3. On the ESP32 classic (BLE 4.2) only legacy advertising works, no Coded/2M PHY; it behaves the same on all boards with that chip. On ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap.
@@ -72,6 +70,8 @@ BTHome v1 and v2, Xiaomi MiBeacon, ATC1441 and pvvx, Mi scales 1 and 2, iBeacon,
 > The formats were checked with the published examples and with a simulator over the air (53 devices, all values), **not with real sensors**.
 
 ### Devices
+
+![Bluetooth page in the mode Read sensors, tab Devices: a card per added device](assets/images/wiki/ble-page.png)
 
 - **Nearby** searches while the tab is open and lists devices that are not added yet. Many sensors send only once in a while: press the button of a remote or open the door. *Add by address* adds a device that is not in the list now.
 - **Devices** has a card for each added device. A click opens it: name, on/off, key, body data of a scale, delete. Only added devices are sent over MQTT, at most 32.
