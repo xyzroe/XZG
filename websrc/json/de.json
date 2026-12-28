@@ -955,6 +955,7 @@
             },
             "err": {
                 "noMem": "Zu wenig freier Speicher für Bluetooth. Geräte lassen sich trotzdem bearbeiten.",
+                "noMemProxy": "Zu wenig freier Speicher für Bluetooth. Der Proxy ist bis zum nächsten Neustart aus.",
                 "scan": "Der Bluetooth-Scan ließ sich nicht starten",
                 "noStorage": "Der Gerätespeicher ist nicht verfügbar",
                 "notFound": "Dieses Gerät gibt es nicht mehr",
