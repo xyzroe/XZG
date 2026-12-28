@@ -28,6 +28,9 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
 ??? question "How do I find my device on the network?"
     The device is reachable under its Device ID as an mDNS hostname: open `http://<device-id>.local`, for example `http://XZG-XXXX.local`. The default ID is derived from the device's MAC address; set your own on the *General* page. Alternatively, look up the DHCP lease in your router. If the device has no network at all, it opens a fallback access point after about 60 seconds - see the next question. Details: [Network](./network.md).
 
+??? question "Does the device work on an IPv6-only network, and how do I reach it over IPv6?"
+    Yes. XZG speaks IPv6 on Ethernet, the Wi-Fi client, the Ethernet+AP bridge and - link-local only - on its own access point. IPv4 and IPv6 run side by side, and IPv6-only networks work too: nothing waits for an IPv4 lease. The web UI, API, SSE, WebSocket, file manager, OTA upload and the serial bridge ports are all dual-stack - open `http://[address]/`, or over link-local from a computer on the same LAN `http://[fe80::...%en0]/` (some browsers do not accept the zone - use curl, or the ULA/global address). WireGuard and the captive-portal DNS on the own AP are not over IPv6. Details and limits: [Network](./network.md#ipv6).
+
 ??? question "The device does not reconnect after a power loss, or an access point named after the device appeared. Why?"
     On every boot Ethernet starts first (when enabled), then Wi-Fi; both reconnect on their own after a link loss. If **neither** interface comes up within about **60 seconds** (after boot, or after losing the network at runtime), the firmware starts its fallback access point: SSID = Device ID (e.g. `XZG-XXXX`), open by default (set a password of 8+ characters to protect it), address `192.168.4.1`, with a captive portal that opens the web UI. Once started, the fallback AP stays up until the next reboot.
 
