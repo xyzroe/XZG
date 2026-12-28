@@ -1,3 +1,4 @@
+#include "board.h"
 #include "utils/ip6util.h"
 #include "netlog.h"
 #include "access.h"
@@ -36,7 +37,6 @@ static uint32_t s_last_rx_ms;
 // Probe mode: while set, uart_rx_task drops bytes (short, bounded probe window).
 static volatile bool s_probe_active;
 
-static volatile bool s_rx_hold;
 
 // idx 0 = UART1, 1 = UART2 -> slot in s_br (filled in start order, so UART2 is slot 0 when UART1 is off); -1 if not running
 static int slot_of(int idx)
@@ -58,25 +58,9 @@ static void settle_flush(int slot)
     uart_flush_input(s_br[slot].uart);
 }
 
-bool uarts_hold_begin(int idx)
-{
-    if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0)
-    {
-        return false;
-    }
-    s_rx_hold = true;
-    settle_flush(idx);
-    return true;
-}
-
-void uarts_hold_end(int idx)
-{
-    s_rx_hold = false;
-}
-
 bool uarts_probe_begin(int idx)
 {
-    if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0 || s_exclusive || s_rx_hold)
+    if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0 || s_exclusive)
     {
         return false;
     }
@@ -123,15 +107,6 @@ int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms)
 
 extern SysVarsStruct vars;
 
-// WS pipe sessions register here (see wsbridge); they own the radio exclusively.
-static volatile int s_pipe_clients;
-
-void uarts_pipe_client(bool on)
-{
-    if (on) { s_pipe_clients++; } else if (s_pipe_clients > 0) { s_pipe_clients--; }
-    per_socket_clients(uarts_clients());
-}
-
 static int bridge_clients(const bridge_t *b)
 {
     int n = 0;
@@ -144,7 +119,7 @@ static int bridge_clients(const bridge_t *b)
 
 int uarts_clients(void)
 {
-    int n = s_pipe_clients;
+    int n = 0;
     for (int b = 0; b < s_nbr; b++)
     {
         n += bridge_clients(&s_br[b]);
@@ -218,7 +193,7 @@ static void uart_rx_task(void *arg)
     uint8_t *buf = malloc(BUF_SIZE);
     for (;;)
     {
-        if (s_rx_hold || s_probe_active) // the WS owner / a probe owns the radio; bytes stay in the driver ring
+        if (s_probe_active) // a probe owns the radio; bytes stay in the driver ring
         {
             vTaskDelay(pdMS_TO_TICKS(10));
             continue;
@@ -423,7 +398,7 @@ static void tcp_task(void *arg)
 
 static bool start_one(const UartConfig *c, int uart_num)
 {
-    if (c->mode == PORT_MODE_LOCAL) // local coordinator owns this UART (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §6)
+    if (uart_mode(c) == PORT_MODE_LOCAL) // local coordinator owns this UART (https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/ZIGBEE_INTERFACES.md §6)
         return false;
     if (c->txPin == GPIO_NUM_NC || c->rxPin == GPIO_NUM_NC || c->uartLink == OFF)
     {
@@ -432,7 +407,7 @@ static bool start_one(const UartConfig *c, int uart_num)
     bridge_t *b = &s_br[s_nbr++];
     b->uart = uart_num;
     b->port = c->tcpPort ? c->tcpPort : 6638;
-    b->link = c->mode == PORT_MODE_USB ? USB : LAN;
+    b->link = uart_mode(c) == PORT_MODE_USB ? USB : LAN;
     b->lock = xSemaphoreCreateMutex();
     for (int i = 0; i < MAX_CONN; i++)
     {

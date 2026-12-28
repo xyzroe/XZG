@@ -22,8 +22,6 @@ bool uarts_port_stats(int idx, uart_stats_t *out);
 
 // Runtime baud change of a running bridge (idx 0 = UART1, 1 = UART2). false if the bridge is not running.
 bool uarts_set_baud(int idx, int baud);
-// WS pipe sessions count as clients: probes/MQTT/TCP-accept back off while one is open.
-void uarts_pipe_client(bool on);
 
 // Exclusive probe access to the radio UART (zb probe): pauses the RX pump briefly.
 // Returns false when a client is connected, flash mode is on or the bridge is not running.
@@ -33,9 +31,6 @@ void uarts_probe_end(int idx);
 int uarts_probe_write(int idx, const uint8_t *data, size_t len);
 int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms);
 
-// RX pump fully paused (bytes accumulate in the driver ring) for long-lived owners.
-bool uarts_hold_begin(int idx);
-void uarts_hold_end(int idx);
 
 // Exclusive flash mode (upstream #70): while a client owns the radio, additional TCP clients
 // are refused and MQTT publish is paused. Auto-leave after 5 min without network traffic.

@@ -129,7 +129,7 @@ CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
 CONFIG_MBEDTLS_DEFAULT_MEM_ALLOC=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
-# Local Zigbee coordinator (xzg_zigbee_coordinator) in every variant; selects XZG_ZIGBEE_RADIO (chip probe, BSL, autodetect)
+# Local Zigbee coordinator (xzg_zigbee_coordinator) in every variant; selects XZG_ZIGBEE_RADIO from xzg_radio_component (chip probe, BSL, autodetect, flashing)
 CONFIG_XZG_ZIGBEE=y
 
 # Bluetooth parser (xzg_ble_component: sensors, buttons, scales, beacons to MQTT). n = proxy only, saves flash

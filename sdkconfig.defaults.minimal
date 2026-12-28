@@ -1,0 +1,6 @@
+# Minimal build (tools/build_variant.sh <variant>-minimal): no local Zigbee coordinator. The component manager then skips
+# xzg_zigbee_coordinator (XZG_NO_COORDINATOR=1 from build_variant.sh, rule in main/idf_component.yml) and only xzg_radio_component is fetched: radio detection, reset /
+# BSL sequences and radio firmware flashing stay (CONFIG_XZG_ZIGBEE_RADIO / _FLASH, default y in that component).
+# CONFIG_XZG_ZIGBEE is not set
+CONFIG_XZG_ZIGBEE_RADIO=y
+CONFIG_XZG_ZIGBEE_RADIO_FLASH=y

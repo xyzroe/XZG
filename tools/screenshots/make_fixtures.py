@@ -48,10 +48,10 @@ root = {
 pages = {
     "1": {"deviceId": "XZG-1A2B", "disableLedUSB": False, "disableLedPwr": False, "timeZone": "Europe/Berlin",
           "nightMode": False, "startHour": "22:00", "endHour": "07:00", "updHour": "01:00", "updDays": "*",
-          "autoIns": False, "updAutoCheck": False, "mtBridge": True, "timeZoneName": "Europe/Berlin",
+          "autoIns": False, "updAutoCheck": False, "timeZoneName": "Europe/Berlin",
           "hwBtnIs": True, "hwLedUsbIs": False, "hwLedPwrIs": False, "accAuth": False, "accUser": "admin",
           "accPassSet": False, "accListEn": False, "accAllow": "", "accDeny": "", "accSvcWeb": True,
-          "accSvcBridge": False, "accSvcWs": False, "accSvcBle": False},
+          "accSvcBridge": False, "accSvcBle": False},
     "2": {"wifiEnbl": False, "wifiSsid": "", "wifiPass": "", "wifiDhcp": True, "wifiIp": "0.0.0.0",
           "wifiMask": "255.255.255.0", "wifiGate": "0.0.0.0", "wifiDns1": "1.1.1.1", "wifiDns2": "8.8.8.8",
           "apMode": 0, "apSsid": "", "apPass": "", "apChannel": 1, "ethEnbl": True, "ethDhcp": True,

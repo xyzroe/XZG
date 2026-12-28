@@ -57,7 +57,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 ## Build
 - `idf.py build` (via env above). CMake first runs `tools/web/build_html.py` → gulp → gzipped web files in `fs_data/`
   → `littlefs_create_partition_image(littlefs ../fs_data FLASH_IN_PROJECT)`. Create `tools/web/.no_web_update` to skip the web build.
-- Release variants: `tools/build_variant.sh <esp32|esp32s3>-<4mb|8mb|16mb>[-octal]` or `esp32-4mb-solo` builds into `build-<variant>/`. Tables, loader slot, `persist`: docs/PARTITIONS.md. Plain `idf.py build` = esp32-4mb.
+- Release variants: `tools/build_variant.sh <esp32|esp32s3>-<4mb|8mb|16mb>[-octal]` or `esp32-4mb-solo` builds into `build-<variant>/`; suffix `-minimal` (e.g. `esp32-4mb-minimal`) = no local coordinator: `XZG_NO_COORDINATOR=1` makes the component manager skip `xzg_zigbee_coordinator`, only `xzg_radio_component` (radio detection/flashing) is fetched. Tables, loader slot, `persist`: docs/PARTITIONS.md. Plain `idf.py build` = esp32-4mb.
 - Outputs: `build/XZG_esp-idf.bin` (app, built with `-Os`), `build/littlefs.bin`.
 - Config: `sdkconfig.defaults` is the source of truth (flash DIO 40 MHz, 4 MB unless `sdkconfig.flash8`/`sdkconfig.flash16` is added, ETH, IPv6,
   httpd limits, UART ISR in IRAM). `sdkconfig` is generated and git-ignored; after editing defaults: `rm sdkconfig && idf.py reconfigure` (a stale `sdkconfig` silently ignores changed defaults). Size choices: `-Os`, TLS client kept (https/mqtts/wss planned), cert bundle = common roots (CMN), Wi-Fi Enterprise off; asserts keep their text.
@@ -75,7 +75,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
   Nothing matched, or the match has no Ethernet PHY that answers while the old profile has: the old profile stays (`board_keep_old()`), status 3 (nothing matched) or 2.
   A picked board or a new autodetect keeps the UART port modes (local Zigbee, USB) of the user, unless the profile has its own
   `mode` (ESP-Thread-BR-S3: 2) or the port cannot do it (`board_apply()`, rule: `port_modes_pick()` in `utils/logic.h`).
-- `main/zigbee_glue.c`, `main/zigbee_api.c` — local coordinator (component `xzg_zigbee_coordinator`). The network the radio holds is never replaced on its
+- `main/zigbee_glue.c`, `main/zigbee_api.c` — local coordinator (component `xzg_zigbee_coordinator`; radio detection and flashing: component `xzg_radio_component`, `main/radio_flash.c`). The network the radio holds is never replaced on its
   own; `zbChannel` follows it. `/saveParams` pageId 13 also takes `zbPanId`, `zbExtPanId`, `zbNetKey` (hex, empty = generated; used when the radio has no
   network) and `zbNewNet=1` (the user confirmed to overwrite the network). They are kept in the component's NVS `zbNet`, read back with `GET /api/zigbee/network`.
 - `main/ir_glue.c` — infrared (component `xzg_ir_component`, `CONFIG_XZG_IR`): pins `misc.irTx/irRx` of the hw profile, NVS `irCfg` (page 14), `/api/ir/*`, presets in `/persist/ir`.
@@ -87,8 +87,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
 - `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.
 - `main/eth.c` — `eth_probe()` (driver install = PHY ID check, then uninstall) and `eth_start()`; PHYs: LAN87xx, IP101,
   RTL8201, DP83848, KSZ80xx, generic. `main/wifi.c` — STA, AP (`apMode` 0 fallback / 1 always on / 2 bridged to ETH), scan. Bridge: `eth.c` builds br0 (ETH port + AP port), the IP lives on br0.
-- `main/webserver.c`, `main/api.c` — esp_http_server (stack 10 KB, WS support on); static gz files, `/api?action=…`, `/saveParams`, SSE `/events`; CPU load via `chip_cpu_load()` (`espCpu`).
-- `main/mtproxy.c`, `main/mtbridge.c`, `main/wsbridge.c` — XZG-MT in the browser: `/mt/*` proxy (page `/mt`), WS `/connect` ⇄ UART, `/sc` `/gl` `/gpio` (zb:boot/zb:reset).
+- `main/webserver.c`, `main/api.c` — esp_http_server (stack 10 KB); static gz files, `/api?action=…`, `/saveParams`, SSE `/events`; CPU load via `chip_cpu_load()` (`espCpu`).
 - `main/fsapi.c` — file manager API `/fs/list|get|put|del|mkdir` (root `/fs_data`), UI on Tools → Debug. The legacy `API_GET_FILELIST/FILE/DEL_FILE` actions are gone.
 - `main/netlog.c` — runtime-configurable log sinks (UDP / TCP client / HTTP POST / MQTT / SSE `/log-stream`), Logs page; `main/mqtt.c` — MQTT + HA/HOMEd discovery, `mqtt_suspend` in flash mode.
 - `main/uarts.c` — UART ↔ TCP bridge (select() server, stats, USB mode); `main/zb_ctl.c` — radio reset/BSL pins per UART, sequences per role (one table), manual pin control; `main/radio_info.c` — per-UART radio identity cache (ZNP `zbprobe.c`, TI BSL `zb_bsl_ti.c`, EZSP `zbprobe_ezsp.c`); `main/per.c` — button, LEDs, night mode; `main/timesync.c` — SNTP, time zone, night scheduler; `main/events.c` — SSE `/events`; `main/utils/logic.h` — pure helpers with a host test. Plan for other radios: `docs/RADIO_SUPPORT_PLAN.md`.

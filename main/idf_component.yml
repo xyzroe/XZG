@@ -10,9 +10,16 @@ dependencies:
   xyzroe/xzg_ble_component:
     git: https://github.com/xyzroe/xzg_ble_component.git
     version: v0.3.0
+  # radio chip detection, reset / BSL sequences and radio firmware flashing (every build)
+  xyzroe/xzg_radio_component:
+    git: https://github.com/xyzroe/xzg_radio_component.git
+    version: v0.8.0
+  # local Zigbee coordinator; skipped in the minimal build (XZG_NO_COORDINATOR=1, tools/build_variant.sh <variant>-minimal)
   xyzroe/xzg_zigbee_coordinator:
     git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
-    version: v0.7.6
+    version: v0.8.0
+    rules:
+      - if: "$XZG_NO_COORDINATOR != 1"
   xyzroe/xzg_ir_component:
     git: https://github.com/xyzroe/xzg_ir_component.git
     version: v0.3.1

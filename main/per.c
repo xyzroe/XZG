@@ -113,7 +113,7 @@ static bool pressed(void) { return gpio_get_level(s_m.btnPin) != (int)s_m.btnPlr
 static void usb_mode_toggle(void)
 {
     UartConfig *u = &hwConfig.uart1; // the button toggles USB on UART1 (a local coordinator there stays)
-    if (u->mode == PORT_MODE_LOCAL || !uart_cfg_on(u))
+    if (uart_mode(u) == PORT_MODE_LOCAL || !uart_cfg_on(u))
     {
         ESP_LOGW(TAG, "UART1 is local Zigbee / not configured: mode kept");
         return;

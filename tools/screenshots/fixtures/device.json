@@ -13,7 +13,6 @@
    "updDays": "*",
    "autoIns": false,
    "updAutoCheck": false,
-   "mtBridge": true,
    "timeZoneName": "Europe/Berlin",
    "hwBtnIs": true,
    "hwLedUsbIs": false,
@@ -26,7 +25,6 @@
    "accDeny": "",
    "accSvcWeb": true,
    "accSvcBridge": false,
-   "accSvcWs": false,
    "accSvcBle": false
   },
   "2": {

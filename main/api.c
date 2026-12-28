@@ -1,3 +1,4 @@
+#include "board.h"
 #include "net6.h"
 #include "heapdiag.h"
 #include "sdkconfig.h"
@@ -30,6 +31,7 @@
 #include "zigbee_glue.h"
 #include "zb_core.h"
 #endif
+#include "radio_flash.h" // also without the coordinator (CONFIG_XZG_ZIGBEE_RADIO_FLASH)
 #include "driver/gpio.h"
 
 static const char *TAG_web = "WEB_SERVER";
@@ -853,8 +855,8 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddNumberToObject(json, "uart2Role", hwConfig.uart2.uartRole);
         cJSON_AddNumberToObject(json, "uart1Baud", 9600 * hwConfig.uart1.baudRate);
         cJSON_AddNumberToObject(json, "uart2Baud", 9600 * hwConfig.uart2.baudRate);
-        cJSON_AddNumberToObject(json, "uart1Mode", hwConfig.uart1.mode); // port_mode_t: 0 network, 1 USB, 2 local
-        cJSON_AddNumberToObject(json, "uart2Mode", hwConfig.uart2.mode);
+        cJSON_AddNumberToObject(json, "uart1Mode", uart_mode(&hwConfig.uart1)); // port_mode_t: 0 network, 1 USB, 2 local
+        cJSON_AddNumberToObject(json, "uart2Mode", uart_mode(&hwConfig.uart2));
 #if CONFIG_XZG_ZIGBEE
         cJSON_AddNumberToObject(json, "zbAvail", 1); // the UI offers the local mode only then
 #endif
@@ -862,7 +864,6 @@ static esp_err_t api_page(httpd_req_t *req, int page)
     case API_PAGE_TOOLS: // Device card: static chip/firmware fields (the live SSE sends only the changing ones)
         json = getRootData(false);
         break;
-    case API_PAGE_MT:
     case API_PAGE_ABOUT:
     case API_PAGE_SECURITY:
         json = cJSON_CreateObject();
@@ -951,7 +952,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad role");
         }
         UartConfig *u = idx ? &hwConfig.uart2 : &hwConfig.uart1;
-        if (u->mode == PORT_MODE_LOCAL && atoi(rb) == UART_ROLE_RAW)
+        if (uart_mode(u) == PORT_MODE_LOCAL && atoi(rb) == UART_ROLE_RAW)
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "UART is in local Zigbee mode: raw role not allowed");
         if (u->uartRole != (uart_role_t)atoi(rb))
         {
@@ -1016,7 +1017,7 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         ThisConfigStruct hw = hwConfig; // USB on that UART (unless it is local), the other USB one back to network
         UartConfig *uu[2] = {&hw.uart1, &hw.uart2};
         for (int i = 0; i < 2; i++)
-            if (uu[i]->mode != PORT_MODE_LOCAL)
+            if (uart_mode(uu[i]) != PORT_MODE_LOCAL)
                 uu[i]->mode = wm == i + 1 ? PORT_MODE_USB : PORT_MODE_NET;
         const char *bad = wm && uu[wm - 1]->mode != PORT_MODE_USB ? "UART is in local Zigbee mode" : board_uart_modes_check(&hw);
         if (bad)
@@ -1393,10 +1394,10 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
         return "TCP port must be 1..65535";
     if (p1 == p2)
         return "UART1 and UART2 TCP ports must differ";
-    static const int reserved[] = {80, 443, 8765}; // web, MT bridge
+    static const int reserved[] = {80, 443}; // web
     for (size_t i = 0; i < sizeof(reserved) / sizeof(reserved[0]); i++)
         if (p1 == reserved[i] || p2 == reserved[i])
-            return "TCP port is reserved (80, 443, 8765)";
+            return "TCP port is reserved (80, 443)";
     UartConfig *uc[2] = {&hwConfig.uart1, &hwConfig.uart2};
     // baud (uartNBaud): saved and applied at once
     for (int i = 0; i < 2; i++)
@@ -1529,15 +1530,8 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         }
         static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns", "updAutoCheck"};
         default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
-        if (cJSON_GetObjectItem(form, "mtBridgeForm")) // absent = older page or a script without this switch: keep the value
-        {
-            static const char *const mt[] = {"mtBridge"};
-            default_unchecked(form, mt, 1);
-        }
-        bool mtOld = systemCfg.mtBridge;
         overlay_form(cfg, form);
         deserializeSystemConfigFromJson(&systemCfg, cfg);
-        restart |= systemCfg.mtBridge != mtOld;
         cJSON_Delete(cfg);
         saveSystemConfig(&systemCfg);
         per_apply_config();
@@ -1723,13 +1717,12 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
     CHECK(zbota_api_register(server));  // /api/zbota/* (Zigbee end-device OTA)
 #endif
+    CHECK(radio_flash_register(server)); // /api/radiofw/* (radio firmware flashing)
     CHECK(ble_glue_register(server)); // /api/ble/* (wildcard, too)
 #if CONFIG_XZG_IR
     CHECK(ir_glue_register(server)); // /api/ir/* (wildcard, too)
 #endif
     CHECK(ota_register(server));
-    CHECK(mtproxy_register(server));
-    CHECK(wsbridge_register(server));
     CHECK(access_register_public(server, &file_download));
 
     return ESP_OK;

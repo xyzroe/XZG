@@ -1,5 +1,5 @@
 // Radio control lines (RST / BSL) per UART. The PINS come from the UART's own hw config (uartN rstPin/bslPin), the
-// SEQUENCES from the UART's ROLE through the component table (zb_radio_seq, xzg_zigbee_coordinator radio part):
+// SEQUENCES from the UART's ROLE through the component table (zb_radio_seq, component xzg_radio_component):
 //   ZSTACK / EZSP / ZBOSS - reset, bsl, run (+ rejoin for ZSTACK); RAW - none, only manual pin control
 //   (zb_ctl_manual_set, MT /sc, /gpio). Identical code path for UART1 and UART2.
 // Lines are active low (asserted = 0, idle = 1) unless the board entry says otherwise (uart rstPlr / bslPlr = active level).
@@ -312,27 +312,6 @@ void zb_ctl_pin_info(int idx, int *rst_pin, int *bsl_pin, int *rst_active, int *
     if (bsl_pin) { *bsl_pin = b == GPIO_NUM_NC ? -1 : b; }
     if (rst_active) { *rst_active = idx_ok(idx) ? s_line[idx][LINE_RST].act : 0; }
     if (bsl_active) { *bsl_active = idx_ok(idx) ? s_line[idx][LINE_BSL].act : 0; }
-}
-
-// MT bridge (/sc, /gpio): logical levels, 1 = asserted. Works in every role (manual line control).
-void zb_ctl_set_lines(int idx, int has_rst, int rst_lvl, int has_bsl, int bsl_lvl)
-{
-    if (!idx_ok(idx))
-    {
-        return;
-    }
-    // BSL must be asserted BEFORE reset is released (the chip samples it at start-up); otherwise reset first.
-    bool bsl_first = has_bsl && bsl_lvl && has_rst && !rst_lvl;
-    for (int pass = 0; pass < 2; pass++)
-    {
-        bool do_bsl = (pass == 0) == bsl_first;
-        if (do_bsl && has_bsl) { line_set(idx, LINE_BSL, bsl_lvl); }
-        if (!do_bsl && has_rst) { line_set(idx, LINE_RST, rst_lvl); }
-    }
-    int rl = 1, bl = 1;
-    zb_ctl_level_info(idx, &rl, &bl);
-    ESP_LOGI("zb_ctl", "uart%d lines rst=%c bsl=%c -> GPIO%d=%d GPIO%d=%d", idx + 1, has_rst ? '0' + rst_lvl : '-',
-             has_bsl ? '0' + bsl_lvl : '-', s_line[idx][LINE_RST].pin, rl, s_line[idx][LINE_BSL].pin, bl);
 }
 
 // Real pad levels (pins are INPUT_OUTPUT); 1 when not connected.

@@ -13,7 +13,6 @@
         "ua": "UARTs",
         "hw": "Hardware",
         "lg": "Logs",
-        "mt": "MT",
         "bl": "Bluetooth",
         "in": "Integrations",
         "sy": "Settings",
@@ -565,7 +564,6 @@
             }
         },
         "ge": {
-            "mtb": "XZG-MT bridge API (port 8765)",
             "host": {
                 "n": "Device ID",
                 "ph": "Access device over network using this name.local",
@@ -604,7 +602,6 @@
                 "svc": "Applies to services:",
                 "web": "Web interface, API, OTA",
                 "bridge": "TCP serial bridge ports",
-                "ws": "WebSocket / XZG-MT endpoints",
                 "ble": "Bluetooth proxy API (ESPHome)",
                 "hint": "IPv4 addresses or CIDR (192.168.1.0/24), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
             },
@@ -1004,6 +1001,57 @@
                 "pbusy": "Lines busy: a sequence or flash mode owns them",
                 "nsv": "Save first: the device still uses the stored role",
                 "svid": "Save to identify"
+            },
+            "fw": {
+                "t": "Radio firmware",
+                "repo": "Repository",
+                "url": "URL",
+                "file": "File",
+                "p2o": "Other board (not LaunchPad)",
+                "noesp": "No firmware repository for this chip yet: use URL or File",
+                "nser": "Chip series unknown: all boards are listed, check the file matches your radio",
+                "none": "No firmware in the repository for this chip",
+                "notes": "Release notes",
+                "https": "Enter an https:// link to a .hex, .gbl or .bin file",
+                "x4": "CC26x4 (CC2674/CC1354): check only, writing is not supported yet",
+                "loc": "local coordinator: paused while flashing, then started again",
+                "fl": "as flashed by this gateway (the firmware does not answer on the UART)",
+                "nochk": "Pre-check skipped: the browser cannot read this link (CORS). The gateway checks the file before writing",
+                "force": "Flash anyway (I know what I am doing)",
+                "flash": "Flash",
+                "abort": "Abort",
+                "conf": "Flash the radio?\n\nChip: {{chip}}\nFile: {{file}}\nType: {{type}}\nBaud: {{baud}}\n\nDo not power off the gateway until it is done.",
+                "ok": "Done: the radio runs the new firmware.",
+                "after": "The UART role is now {{role}} at {{baud}} baud.",
+                "again": "The radio stays in its bootloader: flash again (the same or another file).",
+                "retry": "Nothing else changed; check the file and try again.",
+                "e": {
+                    "nobl": "the radio's bootloader does not answer on this gateway's UART, so nothing was written and the radio keeps its firmware. On some boards (e.g. ZB-GW03) the bootloader UART is not wired to the ESP32: flash this radio with an SWD programmer.",
+                    "mem": "the gateway has too little free memory to download the file itself. Use the File tab (download the file first), or turn off Bluetooth / Zigbee for the flash.",
+                    "xfer": "the download was interrupted (network or low memory on the gateway). Nothing was written; download the file and use the File tab.",
+                    "busy": "another radio firmware job is running; wait for it to finish."
+                },
+                "ck": {
+                    "syn": "Broken file (syntax or checksum)",
+                    "ord": "HEX records are not in ascending order",
+                    "noccfg": "No CCFG/CCA in the file (unknown chip or not a full image)",
+                    "bloff": "The image disables the ROM bootloader: refused",
+                    "pin": "The image sets a bootloader pin other than DIO15: refused",
+                    "lvl": "Bootloader pin level is not low",
+                    "cls": "The image is for another flash size than the detected chip",
+                    "ngbl": "Not a GBL file (.ota/.ebl are not supported)",
+                    "crc": "GBL checksum mismatch",
+                    "enc": "Encrypted GBL: not supported",
+                    "bltag": "The file also upgrades the bootloader",
+                    "nser": "Chip series unknown: make sure the file matches (MG21 vs MG24)",
+                    "ser": "The file is for another chip series (MG21/MG24): the bootloader would write nothing",
+                    "sig": "Signed image: needs a bootloader that accepts signed images",
+                    "magic": "Not an ESP image",
+                    "esp": "The image is for another ESP chip",
+                    "app": "App-only image (not merged): the app offset is unknown",
+                    "kind": "Unknown file type: use .hex, .gbl or .bin",
+                    "type": "The firmware type changes (the UART role will be updated)"
+                }
             }
         },
         "hw": {

@@ -70,6 +70,12 @@ file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/fs_data)
 file(WRITE ${CMAKE_SOURCE_DIR}/fs_data/fsrev.txt "${XZG_FS_REV}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/.git/HEAD)
 
+# Minimal build (tools/build_variant.sh <variant>-minimal sets XZG_NO_COORDINATOR=1): the component manager skips
+# xzg_zigbee_coordinator (rule in main/idf_component.yml), only xzg_radio_component is fetched. The rule needs the variable
+# to exist, so a plain `idf.py build` gets 0 (full build).
+if(NOT DEFINED ENV{XZG_NO_COORDINATOR})
+    set(ENV{XZG_NO_COORDINATOR} 0)
+endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # tools/build_variant.sh gives every build its own copy of dependencies.lock (seeded from the tracked pins), so a build never touches the tracked file
 if(XZG_DEPS_LOCK)

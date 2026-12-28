@@ -1,17 +1,20 @@
 #!/bin/bash
 # Build one release variant in its own build dir:  tools/build_variant.sh esp32s3-8mb [idf.py arguments, default: build]
-# Variants: esp32 | esp32s3  x  4mb | 8mb | 16mb, plus esp32s3-8mb-octal and esp32s3-16mb-octal (octal PSRAM, untested) and esp32-4mb-solo (one CPU core, ESP32-SOLO-1). Needs the ESP-IDF environment. XZG_RELEASE_BASE=http://... = test server.
+# Variants: esp32 | esp32s3  x  4mb | 8mb | 16mb, plus esp32s3-8mb-octal and esp32s3-16mb-octal (octal PSRAM, untested) and esp32-4mb-solo (one CPU core, ESP32-SOLO-1). Any variant + -minimal (e.g. esp32-4mb-minimal): no local coordinator, only xzg_radio_component (radio detection and flashing). Needs the ESP-IDF environment. XZG_RELEASE_BASE=http://... = test server.
 set -e
 V=$1; shift || true
-[[ $V =~ ^(esp32|esp32s3)-(4|8|16)mb(-octal|-solo)?$ ]] || { echo "usage: $0 <esp32|esp32s3>-<4|8|16>mb[-octal|-solo] [idf.py args]" >&2; exit 2; }
+M=; [[ $V == *-minimal ]] && { M=1; V=${V%-minimal}; }
+[[ $V =~ ^(esp32|esp32s3)-(4|8|16)mb(-octal|-solo)?$ ]] || { echo "usage: $0 <esp32|esp32s3>-<4|8|16>mb[-octal|-solo][-minimal] [idf.py args]" >&2; exit 2; }
 T=${BASH_REMATCH[1]} F=${BASH_REMATCH[2]} O=${BASH_REMATCH[3]}
 if [ "$O" = -solo ]; then [ $T$F = esp324 ] || { echo "solo is esp32-4mb only" >&2; exit 2; }; fi
 [ "$O" != -octal ] || [ "$F" != 4 ] || { echo "no 4 MB octal variant" >&2; exit 2; }
 DEFS="sdkconfig.defaults;sdkconfig.flash$F"; FILES="sdkconfig.defaults sdkconfig.defaults.$T sdkconfig.flash$F"
 [ "$O" != -solo ] || { DEFS="$DEFS;sdkconfig.defaults.solo"; FILES="$FILES sdkconfig.defaults.solo"; }
 [ "$O" != -octal ] || { [ $T = esp32s3 ] || { echo "octal is S3 only" >&2; exit 2; }; DEFS="$DEFS;sdkconfig.defaults.s3octal"; FILES="$FILES sdkconfig.defaults.s3octal"; }
+[ -z "$M" ] || { DEFS="$DEFS;sdkconfig.defaults.minimal"; FILES="$FILES sdkconfig.defaults.minimal"; }
+export XZG_NO_COORDINATOR=${M:-0}   # rule of xzg_zigbee_coordinator in main/idf_component.yml
 cd "$(dirname "$0")/.."
-B=${BUILD_DIR:-build-$V}
+B=${BUILD_DIR:-build-$V${M:+-minimal}}
 for f in $FILES; do   # a stale sdkconfig ignores changed defaults
     if [ "$f" -nt "$B/sdkconfig" ]; then rm -f "$B/sdkconfig"; fi
 done

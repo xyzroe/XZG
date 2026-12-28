@@ -38,7 +38,7 @@ and a Home Assistant device, with a web UI, safe updates and an easy way back fr
 | :-: | :-- | :-- |
 | 🐝 | **Local Zigbee coordinator** | The gateway runs its own Zigbee network with a Z-Stack (TI), EZSP (Silicon Labs) or ZBOSS (Espressif) radio: device cards and controls, network map, groups, OTA for Zigbee devices. |
 | 🔌 | **UART to TCP bridge** | Transparent serial-to-network bridge for up to two UARTs (ports 6638 / 6639 by default), so Zigbee2MQTT and ZHA work unchanged. Per-UART radio role: Raw, Z-Stack, EZSP or ZBOSS. |
-| 🛠️ | **Radio control and flashing** | Radio restart, bootloader (BSL) mode, chip identification, manual RST/BSL pins; flash the radio from the browser with XZG-MT through the built-in WebSocket bridge. |
+| 🛠️ | **Radio control and flashing** | Radio restart, bootloader (BSL) mode, chip identification, manual RST/BSL pins; flash new radio firmware from the web UI (TI `.hex`, Silicon Labs `.gbl`, ESP32-H2 / C6 `.bin`; from the XZG-MT repository, a link or a file), [docs/RADIO_FIRMWARE.md](docs/RADIO_FIRMWARE.md). |
 | 🌐 | **Ethernet and Wi-Fi** | RJ45 (LAN8720, IP101, RTL8201, DP83848, KSZ80xx; W5500 over SPI on ESP32-S3) and Wi-Fi together, fallback access point with captive portal, static IP, NTP, mDNS. |
 | 🔒 | **WireGuard VPN** | Built-in WireGuard client. |
 | 🏠 | **MQTT and Home Assistant** | MQTT state and commands, Home Assistant discovery (incl. a firmware update entity) and HOMEd discovery. |
@@ -128,6 +128,7 @@ A device with the old Arduino XZG cannot take the new firmware as a normal OTA (
 | Loader | [docs/LOADER.md](docs/LOADER.md) |
 | Update from GitHub, release manifest | [docs/OTA_UPDATE.md](docs/OTA_UPDATE.md) |
 | MQTT, Home Assistant, HOMEd | [docs/MQTT.md](docs/MQTT.md) |
+| Radio firmware update (TI, Silicon Labs, ESP32-H2) | [docs/RADIO_FIRMWARE.md](docs/RADIO_FIRMWARE.md) |
 | Bluetooth: sensors, proxy, MQTT | [docs/BLE.md](docs/BLE.md) |
 | Infrared: wiring, presets, MQTT | [docs/IR.md](docs/IR.md) |
 | Migration from legacy XZG | [docs/MIGRATION_FROM_LEGACY_XZG.md](docs/MIGRATION_FROM_LEGACY_XZG.md) |
@@ -180,7 +181,8 @@ Built on:
 - [espressif / esp-idf](https://github.com/espressif/esp-idf) and the Espressif components (MQTT, mDNS, Ethernet PHY drivers, W5500, 1-Wire, DS18B20, cJSON, zlib)
 - [joltwallet / esp_littlefs](https://github.com/joltwallet/esp_littlefs)
 - [fugo101 / wireguard_lwip](https://components.espressif.com/components/fugo101/wireguard_lwip)
-- [xyzroe / xzg_zigbee_coordinator](https://github.com/xyzroe/xzg_zigbee_coordinator)
+- [xyzroe / xzg_zigbee_coordinator](https://github.com/xyzroe/xzg_zigbee_coordinator) (local Zigbee coordinator)
+- [xyzroe / xzg_radio_component](https://github.com/xyzroe/xzg_radio_component) (radio chip detection and firmware flashing)
 - [xyzroe / xzg_ble_component](https://github.com/xyzroe/xzg_ble_component)
 
 The legacy firmware and its libraries are credited in the [`legacy` branch](https://github.com/xyzroe/XZG/tree/legacy#-credits).

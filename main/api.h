@@ -45,8 +45,6 @@
 #include "per.h"
 #include "chip.h"
 #include "radio_info.h"
-#include "wsbridge.h"
-#include "mtproxy.h"
 #include "zb_ctl.h"
 #include "timesync.h"
 #include "uarts.h"
@@ -71,7 +69,7 @@ enum API_PAGE_t
     API_PAGE_VPN,
     API_PAGE_HARDWARE,
     API_PAGE_LOGS, // 10: network log sinks (netlog.c)
-    API_PAGE_MT,   // 11: XZG-MT tools in an iframe (/mt/ proxy), static page
+    API_PAGE_RESERVED_11, // 11: was the XZG-MT page (/mt), removed; numbers must stay stable
     API_PAGE_BLE,  // 12: Bluetooth, proxy or parser (ble_glue.c)
     API_PAGE_ZIGBEE, // 13: local Zigbee coordinator settings (zigbee_api.c)
     API_PAGE_IR,     // 14: infrared settings (ir_glue.c)

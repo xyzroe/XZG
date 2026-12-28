@@ -39,10 +39,8 @@ void zb_reset(void);
 void zb_enter_bsl(void);
 void zb_router_rejoin(void);
 
-// MT bridge emulation (/sc, /gl, /gpio): pins (-1 = not connected), active levels, logical set (1 = asserted),
-// real pad levels.
+// Pins (-1 = not connected), active levels and real pad levels (UART page, radio flashing).
 void zb_ctl_pin_info(int idx, int *rst_pin, int *bsl_pin, int *rst_active, int *bsl_active);
-void zb_ctl_set_lines(int idx, int has_rst, int rst_lvl, int has_bsl, int bsl_lvl);
 void zb_ctl_level_info(int idx, int *rst_lvl, int *bsl_lvl);
 
 // Manual pin control (UARTs page): name "rst"|"bsl", physical level 0/1, runtime only.

@@ -419,6 +419,7 @@
     },
     {
       "name": "ZB-GW03-V1.2",
+      "radio": "EFR32MG21",
       "vendor": "",
       "logo": "",
       "css": "",
@@ -448,6 +449,7 @@
     },
     {
       "name": "Sonoff Dongle-M",
+      "radio": "EFR32MG24",
       "vendor": "",
       "logo": "",
       "css": "",
@@ -493,6 +495,7 @@
     },
     {
       "name": "ESP-Thread-BR-S3",
+      "radio": "ESP32-H2",
       "vendor": "Espressif",
       "logo": "",
       "css": "",
