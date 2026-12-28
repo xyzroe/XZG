@@ -12,7 +12,12 @@
 #include "driver/uart.h"
 #endif
 #include "zb_ash_codec.h"
+#include "zb_radio_fw.h"
+#include "radio_flash.h"
+#include "board.h"
 #include "esp_log.h"
+#include "nvs.h"
+#include <string.h>
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -48,6 +53,8 @@ typedef struct
     char mfg[33];      // EZSP MFG_STRING
     char bl[16];       // Gecko bootloader version "2.04.02"
     bool boot_only;    // only the Gecko bootloader answers: no application image
+    uint8_t fw_type;   // zb_fw_type_t of a Spinel / CPC probe (0 = none ran or no answer)
+    char fw_ver[40];   // version reported by that probe
     int baud;          // baud the radio answered at (0 = not measured)
     int64_t ts_ms;     // uptime of the last successful update
     int64_t model_ts_ms;
@@ -66,6 +73,11 @@ static uint32_t s_jobs;          // bit idx: identify, bit 4+idx: refresh, bit 8
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 static bool idx_ok(int idx) { return idx >= 0 && idx < RADIO_UARTS; }
+static void fl_load(void);
+static struct
+{
+    char type[12], ver[24], chip[24]; // chip: ROM-loader model of the last flash (raw role after a reboot: no probe gives it)
+} s_fl[2];
 // chip model only through a ROM loader: TI BSL (Z-Stack) / Espressif ROM (ZBOSS on ESP32-H2/C6)
 static bool has_model_rom(uart_role_t r) { return r == UART_ROLE_ZSTACK || r == UART_ROLE_ZBOSS; }
 
@@ -150,6 +162,34 @@ static bool zboss_try(const zb_radio_io_t *io, ri_t *t)
 
 static const int s_scan_bauds[] = {115200, 460800, 921600, 230400, 57600};
 static int cfg_baud(int idx) { return (idx == 0 ? hwConfig.uart1.baudRate : hwConfig.uart2.baudRate) * 9600; }
+
+// Z-Stack: no answer at the configured baud (e.g. a 115200 image flashed with a 460800 setting): try 115200 and
+// 460800; a baud that answers is kept (runtime + config), else the configured one is restored.
+static bool probe_zstack_scan(const zb_radio_io_t *io, int idx, ri_t *t)
+{
+    int cur = cfg_baud(idx);
+    if (probe_zstack(io, t))
+    {
+        t->baud = cur;
+        return true;
+    }
+    static const int bauds[] = {115200, 460800};
+    for (unsigned i = 0; i < sizeof(bauds) / sizeof(bauds[0]); i++)
+    {
+        int b = bauds[i];
+        if (b == cur || !uarts_set_baud(idx, b)) { continue; }
+        if (probe_zstack(io, t))
+        {
+            t->baud = b;
+            ESP_LOGW(TAG, "uart%d: Z-Stack at %d baud (cfg %d)", idx + 1, b, cur);
+            (idx == 0 ? &hwConfig.uart1 : &hwConfig.uart2)->baudRate = b / 9600;
+            saveHwConfig(&hwConfig);
+            return true;
+        }
+    }
+    uarts_set_baud(idx, cur);
+    return false;
+}
 
 // ZBOSS NCP (ESP32-H2/C6) usually runs at 460800 while a fresh raw UART is 115200: no answer at the configured
 // baud -> try the usual NCP bauds; a baud that answers is kept (runtime + config), else the original one is restored.
@@ -281,15 +321,52 @@ static bool probe_ezsp(const zb_radio_io_t *io, int idx, ri_t *t, bool scan)
     return scan && ezsp_scan(io, idx, t);
 }
 
+// Spinel / CPC (OpenThread RCP, multipan) when the role probe got no answer or the UART is raw: configured baud,
+// then 460800, 115200. A baud that answers is kept (runtime + config), else the configured one is restored.
+static bool probe_fw(const zb_radio_io_t *io, int idx, ri_t *t)
+{
+    int cur = cfg_baud(idx);
+    int bauds[4] = {cur, 0, 0, 0}, n = 1;
+    if (cur != 460800) { bauds[n++] = 460800; }
+    if (cur != 115200) { bauds[n++] = 115200; }
+    zb_radio_fw_t f;
+    memset(&f, 0, sizeof(f));
+    if (!zb_radio_fw_probe(io, bauds, &f) || f.type == 0)
+    {
+        uarts_set_baud(idx, cur);
+        return false;
+    }
+    t->fw_type = (uint8_t)f.type;
+    // Spinel "openthread-esp32/051e4c4e-43cc05a; esp32h2; <date>": too long for the field -> the version token only
+    size_t vl = strlen(f.ver);
+    const char *sc = vl >= sizeof(t->fw_ver) ? strchr(f.ver, ';') : NULL;
+    if (sc) { vl = (size_t)(sc - f.ver); }
+    snprintf(t->fw_ver, sizeof(t->fw_ver), "%.*s", (int)(vl < sizeof(t->fw_ver) ? vl : sizeof(t->fw_ver) - 1), f.ver);
+    t->baud = f.baud ? f.baud : cur;
+    if (t->baud != cur && t->baud % 9600 == 0 && t->baud / 9600 <= 255)
+    {
+        (idx == 0 ? &hwConfig.uart1 : &hwConfig.uart2)->baudRate = t->baud / 9600;
+        saveHwConfig(&hwConfig);
+    }
+    ESP_LOGI(TAG, "uart%d: fw type %d \"%s\" at %d baud", idx + 1, f.type, t->fw_ver, t->baud);
+    return true;
+}
+
 // One probe of UART idx. identify: TI BSL chip model first (disruptive). Returns NULL or the failure reason.
-static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms)
+// fwprobe: Spinel / CPC when the role probe gets no answer, and the only probe of a raw UART (never at boot).
+static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms, bool fwprobe)
 {
     xSemaphoreTake(s_data, portMAX_DELAY);
     uart_role_t role = s_ri[idx].role;
     xSemaphoreGive(s_data);
-    if (role == UART_ROLE_RAW)
+    fwprobe = fwprobe && !from_boot;
+    if (role == UART_ROLE_RAW && !fwprobe)
     {
         return "raw";
+    }
+    if (radio_flash_busy(idx))
+    {
+        return "busy"; // a radio firmware job owns the UART
     }
     if (!uart_running(idx))
     {
@@ -345,15 +422,27 @@ static const char *run_probe(int idx, bool identify, bool from_boot, int wait_ms
     }
     if (role == UART_ROLE_ZSTACK)
     {
-        ok = probe_zstack(&io, &t);
+        ok = probe_zstack_scan(&io, idx, &t);
     }
     else if (role == UART_ROLE_ZBOSS)
     {
         ok = probe_zboss(&io, idx, &t);
     }
-    else
+    else if (role == UART_ROLE_EZSP)
     {
         ok = probe_ezsp(&io, idx, &t, from_boot);
+    }
+    else
+    {
+        ok = false; // raw: only the firmware-type probe below
+    }
+    t.fw_type = 0;
+    t.fw_ver[0] = 0;
+    if (!ok && fwprobe && probe_fw(&io, idx, &t) && role == UART_ROLE_RAW)
+    {
+        ok = true;
+        t.fw[0] = 0;
+        t.proto[0] = 0;
     }
     uarts_probe_end(idx);
     xSemaphoreGive(s_probe);
@@ -390,7 +479,7 @@ static void boot_fill(int idx)
     bool identify = true; // BSL once per boot only (it reboots the radio)
     for (int attempt = 0; attempt < 8; attempt++)
     {
-        const char *r = run_probe(idx, identify && has_model_rom(s_ri[idx].role), true, 5000);
+        const char *r = run_probe(idx, identify && has_model_rom(s_ri[idx].role), true, 5000, false);
         if (!r && s_ri[idx].role == UART_ROLE_EZSP && !s_ri[idx].ieee[0] && !s_ri[idx].boot_only && attempt < 2)
         {
             // version answered but the follow-up commands timed out (busy ESP at boot): one more full pass
@@ -458,11 +547,13 @@ static void radio_task(void *arg)
                     {
                         vTaskDelay(pdMS_TO_TICKS(100));
                     }
-                    // after a role change the UART / coordinator restarts: "off"/"busy" are transient, retry
-                    for (int a = 0; a < 6; a++)
+                    // after a role change the UART / coordinator restarts: "off"/"busy" are transient, retry;
+                    // right after a flash or a reset the radio may still boot: a timeout is retried twice
+                    for (int a = 0, to = 0; a < 6; a++)
                     {
-                        const char *r = run_probe(i, ident, false, 10000);
-                        if (!r || (strcmp(r, "busy") && strcmp(r, "off")))
+                        const char *r = run_probe(i, ident, false, 10000, true);
+                        bool again = r && (!strcmp(r, "busy") || !strcmp(r, "off") || (!strcmp(r, "timeout") && to++ < 2));
+                        if (!again)
                         {
                             break;
                         }
@@ -508,6 +599,7 @@ static void queue_job(int idx, uint32_t bit)
 
 void radio_info_start(const ThisConfigStruct *hw)
 {
+    fl_load();
     if (s_data)
     {
         return;
@@ -519,6 +611,8 @@ void radio_info_start(const ThisConfigStruct *hw)
     {
         s_ri[i].role = u[i]->uartRole < UART_ROLE_MAX ? u[i]->uartRole : UART_ROLE_RAW;
         ri_clear_identity(&s_ri[i]);
+        // raw UART (router / RCP image): the chip of the last flash, so the radio card can flash it again
+        if (s_ri[i].role == UART_ROLE_RAW && s_fl[i].chip[0]) { snprintf(s_ri[i].model, sizeof(s_ri[i].model), "%s", s_fl[i].chip); }
     }
 #if CONFIG_XZG_ZIGBEE
     // local coordinator UART: read the identity ONCE now, before zigbee_glue_start() takes the UART (the running stack
@@ -615,6 +709,10 @@ void radio_info_invalidate(int idx, bool reread)
     {
         queue_job(idx, has_model_rom(role) && zb_ctl_can_bsl(idx) ? JOB_IDENTIFY(idx) : JOB_REFRESH(idx));
     }
+    else if (reread && role == UART_ROLE_RAW && uart_running(idx)) // explicit re-read (after a radio flash): firmware-type probe
+    {
+        queue_job(idx, JOB_REFRESH(idx));
+    }
     else
     {
         char ev[16];
@@ -623,17 +721,53 @@ void radio_info_invalidate(int idx, bool reread)
     }
 }
 
+// Local coordinator right after a good flash: the flash job still holds the UART (raw driver at the stack's baud), the
+// stack is paused. One app-level read through that io, so board / bootloader / stack type do not wait for a reboot.
+void radio_info_reread_held(int idx, const zb_radio_io_t *io, int baud)
+{
+    if (!idx_ok(idx) || !s_data || !io) { return; }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    ri_t t = s_ri[idx];
+    xSemaphoreGive(s_data);
+    bool ok = false;
+    for (int a = 0; a < 3 && !ok; a++) // the new image may still boot
+    {
+        vTaskDelay(pdMS_TO_TICKS(a ? 1500 : 500));
+        ok = t.role == UART_ROLE_EZSP ? ezsp_try(io, &t) : t.role == UART_ROLE_ZSTACK ? probe_zstack(io, &t)
+           : t.role == UART_ROLE_ZBOSS ? zboss_try(io, &t) : false;
+    }
+    if (!ok) { return; } // the running stack's own report stays the fallback (radio_info_json)
+    t.tried = t.valid = true;
+    t.err = NULL;
+    t.baud = baud;
+    t.ts_ms = now_ms();
+    t.from_boot = false;
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    if (s_ri[idx].role == t.role)
+    {
+        t.busy = s_ri[idx].busy;
+        s_ri[idx] = t;
+    }
+    xSemaphoreGive(s_data);
+    ESP_LOGI(TAG, "uart%d: re-read after flash: %s %s", idx + 1, t.fw, t.board);
+    char ev[16];
+    snprintf(ev, sizeof(ev), "%d", idx + 1);
+    events_send("radio", ev);
+}
+
 bool radio_info_identify(int idx, const char **reason)
 {
     const char *r = NULL;
     if (!idx_ok(idx) || !s_data)
         r = "bad uart";
-    else if (s_ri[idx].role == UART_ROLE_RAW)
-        r = "raw";
-    else if (!has_model_rom(s_ri[idx].role))
+    else if (s_ri[idx].role == UART_ROLE_RAW && !zb_ctl_can_bsl(idx) && !s_ri[idx].model[0])
+        r = "raw"; // raw: firmware-type probe only on a UART with radio lines or a known chip
+    else if (s_ri[idx].role != UART_ROLE_RAW && !has_model_rom(s_ri[idx].role))
         r = "unsupported";
-    else if (!zb_ctl_can_bsl(idx))
+    else if (s_ri[idx].role != UART_ROLE_RAW && !zb_ctl_can_bsl(idx))
         r = "no BSL lines";
+    else if (radio_flash_busy(idx))
+        r = "busy";
     else if (!uart_running(idx))
         r = "off";
     else if (uarts_clients() > 0 || uarts_flash_mode())
@@ -645,6 +779,110 @@ bool radio_info_identify(int idx, const char **reason)
     }
     queue_job(idx, JOB_IDENTIFY(idx));
     return true;
+}
+
+// Last image written by the radio flasher per UART (NVS "radiofw"/"flN" = "type:ver"). A silent image (TI Z-Stack
+// router: no UART protocol at all) cannot be probed; radioInfo then reports this record with fwSrc "flashed".
+
+static void fl_load(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("radiofw", NVS_READONLY, &h) != ESP_OK) { return; }
+    for (int i = 0; i < 2; i++)
+    {
+        char k[4] = {'f', 'l', (char)('1' + i), 0}, v[40] = "";
+        size_t n = sizeof(v);
+        n = sizeof(s_fl[i].chip);
+        k[0] = 'c';
+        if (nvs_get_str(h, k, s_fl[i].chip, &n) != ESP_OK) { s_fl[i].chip[0] = 0; }
+        k[0] = 'f';
+        n = sizeof(v);
+        char *c = nvs_get_str(h, k, v, &n) == ESP_OK ? strchr(v, ':') : NULL;
+        if (!c) { continue; }
+        *c = 0;
+        snprintf(s_fl[i].type, sizeof(s_fl[i].type), "%.11s", v);
+        snprintf(s_fl[i].ver, sizeof(s_fl[i].ver), "%.23s", c + 1);
+    }
+    nvs_close(h);
+}
+
+void radio_info_set_flashed(int idx, const char *type, const char *ver)
+{
+    if (!idx_ok(idx)) { return; }
+    snprintf(s_fl[idx].type, sizeof(s_fl[idx].type), "%.11s", type ? type : "");
+    snprintf(s_fl[idx].ver, sizeof(s_fl[idx].ver), "%.23s", ver ? ver : "");
+    nvs_handle_t h;
+    if (nvs_open("radiofw", NVS_READWRITE, &h) != ESP_OK) { return; }
+    char k[4] = {'f', 'l', (char)('1' + idx), 0}, v[40];
+    snprintf(v, sizeof(v), "%s:%s", s_fl[idx].type, s_fl[idx].ver);
+    nvs_set_str(h, k, v);
+    nvs_commit(h);
+    nvs_close(h);
+}
+
+static const char *fw_type_name(uint8_t t)
+{
+    static const char *const n[] = {"unknown", "coordinator", "router", "thread", "multipan", "bootloader"};
+    return t < sizeof(n) / sizeof(n[0]) ? n[t] : "unknown";
+}
+
+// EFR32 series (PLAN 1.3): board "radio" field, then the EZSP MFG board / string tokens; NULL unknown
+static const char *ri_series(const ri_t *t)
+{
+    const char *s = zb_radio_efr32_series(board_radio());
+    if (!s && t->role == UART_ROLE_EZSP)
+    {
+        s = t->board[0] ? zb_radio_efr32_series(t->board) : NULL;
+        if (!s && t->mfg[0]) { s = zb_radio_efr32_series(t->mfg); }
+    }
+    return s;
+}
+
+bool radio_info_lock(int wait_ms)
+{
+    return s_probe && xSemaphoreTake(s_probe, pdMS_TO_TICKS(wait_ms)) == pdTRUE;
+}
+
+void radio_info_unlock(void)
+{
+    if (s_probe) { xSemaphoreGive(s_probe); }
+}
+
+void radio_info_keep_chip(int idx, const char *chip)
+{
+    if (!idx_ok(idx) || !s_data || !chip || (strncmp(chip, "CC", 2) && strncmp(chip, "ESP32", 5))) { return; }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    ri_t *t = &s_ri[idx];
+    if (!t->model[0])
+    {
+        snprintf(t->model, sizeof(t->model), "%s", chip);
+        t->model_ts_ms = now_ms();
+    }
+    xSemaphoreGive(s_data);
+    if (!strcmp(s_fl[idx].chip, chip)) { return; }
+    snprintf(s_fl[idx].chip, sizeof(s_fl[idx].chip), "%.23s", chip);
+    nvs_handle_t h;
+    if (nvs_open("radiofw", NVS_READWRITE, &h) != ESP_OK) { return; }
+    char k[4] = {'c', 'l', (char)('1' + idx), 0};
+    nvs_set_str(h, k, s_fl[idx].chip);
+    nvs_commit(h);
+    nvs_close(h);
+}
+
+bool radio_info_chip(int idx, char *out, size_t size, int *baud)
+{
+    if (out && size) { out[0] = 0; }
+    if (!idx_ok(idx) || !s_data || !out || !size)
+    {
+        return false;
+    }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    ri_t t = s_ri[idx];
+    xSemaphoreGive(s_data);
+    const char *series = ri_series(&t);
+    snprintf(out, size, "%s", series ? series : t.model);
+    if (baud) { *baud = t.baud; }
+    return out[0] != 0;
 }
 
 cJSON *radio_info_json(int idx, radio_op_t op)
@@ -660,7 +898,7 @@ cJSON *radio_info_json(int idx, radio_op_t op)
     }
     else if (op != RADIO_OP_CACHED)
     {
-        reason = run_probe(idx, false, false, 1500);
+        reason = run_probe(idx, false, false, 1500, op == RADIO_OP_VERSION);
     }
     cJSON *o = cJSON_CreateObject();
     if (!o)
@@ -688,10 +926,22 @@ cJSON *radio_info_json(int idx, radio_op_t op)
     cJSON_AddBoolToObject(o, "canBsl", zb_ctl_can_bsl(idx));
     cJSON_AddBoolToObject(o, "canReset", zb_ctl_can_reset(idx));
     cJSON_AddNumberToObject(o, "uptime", (double)now);
+    const char *series = ri_series(&t);
+    const char *fwt = t.fw_type ? fw_type_name(t.fw_type) : t.boot_only ? "bootloader"
+                    : t.valid && t.role != UART_ROLE_RAW ? "coordinator" : "unknown";
+    bool fl = !strcmp(fwt, "unknown") && s_fl[idx].type[0] && !t.busy; // nothing answered: what was flashed last
+    cJSON_AddStringToObject(o, "fwType", fl ? s_fl[idx].type : fwt);
+    cJSON_AddStringToObject(o, "fwVer", fl ? s_fl[idx].ver : t.fw_type ? t.fw_ver : t.fw);
+    if (fl) { cJSON_AddStringToObject(o, "fwSrc", "flashed"); }
+    cJSON_AddStringToObject(o, "series", series ? series : "");
+    cJSON_AddStringToObject(o, "radio", board_radio());
     if (t.role == UART_ROLE_RAW)
     {
-        return o; // raw: no identity
+        if (t.model[0] || series) { cJSON_AddStringToObject(o, "model", series ? series : t.model); }
+        if (t.fw_type) { cJSON_AddNumberToObject(o, "baud", t.baud); }
+        return o; // raw: no coordinator identity
     }
+    if (t.baud) { cJSON_AddNumberToObject(o, "baud", t.baud); } // baud the coordinator answered at
 #if CONFIG_XZG_ZIGBEE
     // local mode: the coordinator owns the UART (no probe possible): show what the running stack reports
     if (!uart_running(idx) && zigbee_glue_line() == idx + 1)
@@ -715,6 +965,34 @@ cJSON *radio_info_json(int idx, radio_op_t op)
             cJSON_ReplaceItemInObject(o, "ok", cJSON_CreateBool(true));
             cJSON_DeleteItemFromObject(o, "reason");
             t.valid = true;
+            if (!t.fw_type) // fwType / fwVer above were built before the stack's answer was known
+            {
+                // the running stack answers: not the "as flashed" record (local mode right after a radio flash)
+                const char *fv = !strncmp(t.fw, "ZBOSS ", 6) ? t.fw + 6 : t.fw; // "ZBOSS 1.5.0.83/3.15" as the probe shows it
+                cJSON_ReplaceItemInObject(o, "fwType", cJSON_CreateString("coordinator"));
+                cJSON_ReplaceItemInObject(o, "fwVer", cJSON_CreateString(fv));
+                cJSON_DeleteItemFromObject(o, "fwSrc");
+            }
+            if (t.role == UART_ROLE_ZBOSS && !t.proto[0]) { snprintf(t.proto, sizeof(t.proto), "ZBOSS NCP"); }
+            if (!t.baud) { t.baud = (int)zigbee_effective_baud(zigbee_adapter_for_role(t.role)); }
+            const char *v = strstr(t.fw, "EZSP v"); // "EmberZNet 9.1.0.0 EZSP v19"
+            if (v && !t.proto[0]) { snprintf(t.proto, sizeof(t.proto), "%s", v); }
+            // keep it (re-read after a radio flash in local mode): "Updated" gets a time, later reads skip this path
+            t.ts_ms = now;
+            t.from_boot = false;
+            xSemaphoreTake(s_data, portMAX_DELAY);
+            ri_t *c = &s_ri[idx];
+            if (!c->valid && !c->busy && c->role == t.role)
+            {
+                snprintf(c->fw, sizeof(c->fw), "%s", t.fw);
+                snprintf(c->ieee, sizeof(c->ieee), "%s", t.ieee);
+                snprintf(c->proto, sizeof(c->proto), "%s", t.proto);
+                c->baud = t.baud;
+                c->ts_ms = now;
+                c->from_boot = false;
+                c->valid = true;
+            }
+            xSemaphoreGive(s_data);
         }
         cJSON_AddBoolToObject(o, "local", true);
         cJSON_Delete(zs);
@@ -722,7 +1000,7 @@ cJSON *radio_info_json(int idx, radio_op_t op)
 #endif
     cJSON_AddBoolToObject(o, "valid", t.valid);
     cJSON_AddStringToObject(o, "type", t.role == UART_ROLE_ZSTACK ? "znp" : t.role == UART_ROLE_ZBOSS ? "zboss" : "ezsp");
-    cJSON_AddStringToObject(o, "model", t.model[0] ? t.model : "unknown");
+    cJSON_AddStringToObject(o, "model", series ? series : t.model[0] ? t.model : "unknown"); // never the "EFR32MG<micro>" guess
     if (t.model_err[0]) { cJSON_AddStringToObject(o, "modelErr", t.model_err); }
     if (t.model_ts_ms) { cJSON_AddNumberToObject(o, "modelAge", (double)((now - t.model_ts_ms) / 1000)); }
     cJSON_AddStringToObject(o, "ieee", t.ieee);

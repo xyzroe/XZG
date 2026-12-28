@@ -3,6 +3,18 @@
 
 #include "config.h"
 #include "cJSON.h"
+#include "sdkconfig.h"
+
+// Effective port mode: a stored local-coordinator mode acts as network in a build without the coordinator
+// (minimal build); the stored value stays, so the full build gets its local mode back.
+static inline port_mode_t uart_mode(const UartConfig *u)
+{
+#if CONFIG_XZG_ZIGBEE
+    return u->mode;
+#else
+    return u->mode == PORT_MODE_LOCAL ? PORT_MODE_NET : u->mode;
+#endif
+}
 
 #define BOARDS_FILE "/fs_data/boards.json"
 
@@ -30,6 +42,8 @@ eth_clock_mode_t board_clk_from_name(const char *name);
 cJSON *boards_load(void);
 // Returns the "boards" array item with given name or NULL.
 const cJSON *boards_find(const cJSON *root, const char *name);
+// "radio" field of the current board (hwConfig.board) in boards.json, e.g. "EFR32MG21"; "" = none. Read once, cached.
+const char *board_radio(void);
 
 // Probes hardware against boards.json, fills cfg, sets cfg->status and stores
 // the candidate names (JSON array) in NVS.

@@ -308,6 +308,24 @@ const cJSON *boards_find(const cJSON *root, const char *name)
     return NULL;
 }
 
+extern ThisConfigStruct hwConfig;
+
+const char *board_radio(void)
+{
+    static char s_radio[24];
+    static char s_for[sizeof(hwConfig.board)]; // board the cache belongs to (changes after a board switch)
+    if (strcmp(s_for, hwConfig.board) != 0)
+    {
+        s_radio[0] = 0;
+        cJSON *root = hwConfig.board[0] ? boards_load() : NULL;
+        const cJSON *r = root ? cJSON_GetObjectItem(boards_find(root, hwConfig.board), "radio") : NULL;
+        if (cJSON_IsString(r)) { strlcpy(s_radio, r->valuestring, sizeof(s_radio)); }
+        cJSON_Delete(root);
+        if (root || !hwConfig.board[0]) { strlcpy(s_for, hwConfig.board, sizeof(s_for)); } // retry later if the FS failed
+    }
+    return s_radio;
+}
+
 static bool eth_cfg_equal(const EthConfig *a, const EthConfig *b)
 {
     return a->phyType == b->phyType && a->addr == b->addr && a->pwrPin == b->pwrPin && a->mdcPin == b->mdcPin &&

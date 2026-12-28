@@ -35,6 +35,18 @@ typedef struct
     char blVer[16];   // Gecko bootloader version, "" unknown
 } zb_detect_t;
 
+// Raw UART + control lines as a zb_radio_io_t (UART that no bridge owns, e.g. the paused local coordinator UART).
+// Fill port/tx/rx/lines (lines = zb_ctl io, or NULL with c = candidate pins), then open; close releases the driver.
+typedef struct
+{
+    const zb_detect_cfg_t *c;
+    const zb_radio_io_t *lines;
+    int port, tx, rx;
+    bool open;
+} zb_raw_uart_t;
+bool zb_raw_uart_open(zb_raw_uart_t *d, zb_radio_io_t *io, int baud);
+void zb_raw_uart_close(zb_raw_uart_t *d);
+
 // Baud at which the EZSP NCP of this UART answers a reset: first, then the usual ones; 0 = no answer (about 15 s).
 int zb_autodetect_ezsp_baud(int port, int tx, int rx, int first);
 

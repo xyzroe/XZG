@@ -12,13 +12,7 @@
 #define TAG "zb_detect"
 #define PROBE_UART UART_NUM_1
 
-typedef struct
-{
-    const zb_detect_cfg_t *c;    // autodetect: pins / levels of the candidate
-    const zb_radio_io_t *lines;  // identify: control lines of zb_ctl (NULL = c's plain GPIOs)
-    int port, tx, rx;
-    bool open;
-} det_ctx_t;
+typedef zb_raw_uart_t det_ctx_t;
 
 // Plain GPIO output at `level` (a pin left on a peripheral, e.g. ETH, would ignore set_level).
 static bool drive_pin(int pin, int level)
@@ -86,6 +80,14 @@ static bool io_line(void *ctx, zb_radio_line_t line, int state)
 }
 
 static void io_log(void *ctx, const char *msg) { ESP_LOGI(TAG, "  %s", msg); }
+
+bool zb_raw_uart_open(zb_raw_uart_t *d, zb_radio_io_t *io, int baud)
+{
+    *io = (zb_radio_io_t){.write = io_write, .read = io_read, .line = io_line, .set_baud = io_set_baud, .log = io_log, .ctx = d};
+    return io_set_baud(d, baud);
+}
+
+void zb_raw_uart_close(zb_raw_uart_t *d) { io_close(d); }
 
 void zb_autodetect_restore(int rst, int rstAct, int bsl, int bslAct)
 {

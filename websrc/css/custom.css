@@ -580,11 +580,6 @@ body {
 .lg-term .lg-D { color: #79c0ff; }
 .lg-term .lg-V { color: #8b949e; }
 
-/* XZG-MT page: the iframe fills the whole content area, no card, no paddings */
-body.mt-full .col.py-4 { padding: 0 !important; }
-body.mt-full #pageContent { max-width: none; padding: 0; }
-body.mt-full #credits { display: none; }
-#mtFrame { display: block; width: 100%; height: calc(100vh - 56px); border: 0; }
 
 /* masonry column sizer: same width as a half-width card, never visible */
 .msizer { height: 0; margin: 0 !important; padding: 0 !important; visibility: hidden; pointer-events: none; }
@@ -695,10 +690,6 @@ body.mt-full #credits { display: none; }
 #pageTabsWrap { padding-bottom: 0; }
 #pageTabs[hidden] { display: none !important; }
 #pageTabs .nav-link { padding: 0.5rem 1rem !important; }
-body.mt-full #pageTabs { margin-bottom: 0 !important; }
-/* keep the same top gap above the tabs as on the other pages (.py-4 = 1.5rem) */
-body.mt-full.has-tabs .col.py-4 { padding-top: 1.5rem !important; }
-body.mt-full.has-tabs #mtFrame { height: calc(100vh - 56px - 40px - 1.5rem); }
 #pageTabs { flex-wrap: nowrap !important; }
 #pageTabs .nav-item { width: auto; }
 

@@ -30,7 +30,7 @@ Stage 5 numbers are in bytes / 1000.
 3. The component stores device descriptions in a compact binary form instead of JSON trees.
 4. Large HOMEd definitions are sent to MQTT as a stream (`main/mqtt_stream.c`), not built in RAM first.
 5. Wi-Fi driver unloaded after a scan and the fallback AP, one WireGuard peer without a polling task, `radio_info`
-   task only while it works, smaller web server and Ethernet stacks, MT bridge on :8765 can be switched off.
+   task only while it works, smaller web server and Ethernet stacks, no MT bridge on :8765 (removed).
    PSRAM, when present, takes cJSON, TLS and `malloc()` above 512 bytes.
 6. Records above the limit stay on the flash (about 7-8 KB of RAM per device):
    [STORAGE_AND_UPDATES.md](../STORAGE_AND_UPDATES.md), section 8.

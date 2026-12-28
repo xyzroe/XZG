@@ -44,7 +44,6 @@ void serializeAccessConfigToJson(const AccessConfigStruct *c, cJSON *obj)
     cJSON_AddStringToObject(obj, "accDeny", c->deny);
     cJSON_AddBoolToObject(obj, "accSvcWeb", c->svc & ACC_SVC_WEB);
     cJSON_AddBoolToObject(obj, "accSvcBridge", c->svc & ACC_SVC_BRIDGE);
-    cJSON_AddBoolToObject(obj, "accSvcWs", c->svc & ACC_SVC_WS);
     cJSON_AddBoolToObject(obj, "accSvcBle", c->svc & ACC_SVC_BLE);
 }
 
@@ -257,11 +256,11 @@ const char *access_update_from_form(const cJSON *form, const ipu_addr_t *reqIp)
         strlcpy(n.allow, a, sizeof(n.allow));
     if (d)
         strlcpy(n.deny, d, sizeof(n.deny));
-    if (fstr(form, "accSvcWeb") || fstr(form, "accSvcBridge") || fstr(form, "accSvcWs") || fstr(form, "accSvcBle") || n.listEn)
+    if (fstr(form, "accSvcWeb") || fstr(form, "accSvcBridge") || fstr(form, "accSvcBle") || n.listEn)
     {
         // the checkboxes are disabled (absent from the form) while the list is off: keep the stored selection then
         n.svc = (fchk(form, "accSvcWeb") ? ACC_SVC_WEB : 0) | (fchk(form, "accSvcBridge") ? ACC_SVC_BRIDGE : 0) |
-                (fchk(form, "accSvcWs") ? ACC_SVC_WS : 0) | (fchk(form, "accSvcBle") ? ACC_SVC_BLE : 0);
+                (fchk(form, "accSvcBle") ? ACC_SVC_BLE : 0);
     }
 
     rule_t al[MAX_RULES], de[MAX_RULES];
@@ -408,15 +407,6 @@ static esp_err_t gate(httpd_req_t *req)
     return r;
 }
 
-static unsigned svc_of(const char *uri)
-{
-    static const char *const ws[] = {"/connect", "/mdns", "/sc", "/gl", "/gpio", "/mt/*"};
-    for (size_t i = 0; i < sizeof(ws) / sizeof(ws[0]); i++)
-        if (!strcmp(uri, ws[i]))
-            return ACC_SVC_WS;
-    return ACC_SVC_WEB;
-}
-
 static esp_err_t reg(httpd_handle_t server, const httpd_uri_t *u, bool pub)
 {
     wrap_t *w = calloc(1, sizeof(*w));
@@ -424,7 +414,7 @@ static esp_err_t reg(httpd_handle_t server, const httpd_uri_t *u, bool pub)
         return ESP_ERR_NO_MEM;
     w->fn = u->handler;
     w->ctx = u->user_ctx;
-    w->svc = svc_of(u->uri);
+    w->svc = ACC_SVC_WEB;
     w->pub = pub;
     w->ws = u->is_websocket;
     httpd_uri_t c = *u;

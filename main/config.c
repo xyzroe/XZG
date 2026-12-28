@@ -155,7 +155,6 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     cJSON_AddStringToObject(obj, updCheckDayKey, config->updCheckDay);
     cJSON_AddBoolToObject(obj, updAutoInstKey, config->updAutoInst);
     cJSON_AddBoolToObject(obj, updAutoCheckKey, config->updAutoCheck);
-    cJSON_AddBoolToObject(obj, mtBridgeKey, config->mtBridge);
 }
 
 #define KEY(k) formatKey(k, suffix, keyBuffer, sizeof(keyBuffer))
@@ -262,7 +261,6 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     strlcpy(config->updCheckDay, getStringFromJson(obj, updCheckDayKey, UPD_CHK_DAY), sizeof(config->updCheckDay));
     config->updAutoInst = getBoolFromJson(obj, updAutoInstKey, false);
     config->updAutoCheck = getBoolFromJson(obj, updAutoCheckKey, false);
-    config->mtBridge = getBoolFromJson(obj, mtBridgeKey, true);
 }
 
 void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj, const char *suffix)

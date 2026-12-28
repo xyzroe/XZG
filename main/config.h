@@ -428,7 +428,6 @@ typedef struct
   char updCheckDay[3];
   bool updAutoInst;
   bool updAutoCheck; // daily release check (fwupdate.c)
-  bool mtBridge;     // XZG-MT bridge API on :8765 (mtbridge.c)
   // Device ID: name of the device everywhere (mDNS, DHCP, AP, MQTT, HA, ...). Empty = XZG-XXXX from the MAC at boot
   char deviceId[MAX_DEV_ID_LONG];
 } SystemConfigStruct;

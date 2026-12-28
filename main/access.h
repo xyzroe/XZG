@@ -13,9 +13,9 @@
 
 #define ACC_SVC_WEB 1u    // web UI, API, OTA, file manager, logs
 #define ACC_SVC_BRIDGE 2u // TCP serial bridge ports (Zigbee coordinator access)
-#define ACC_SVC_WS 4u     // WebSocket / XZG-MT helper endpoints (/connect, /mt, /gl, ...)
+// 4u was ACC_SVC_WS (XZG-MT endpoints, removed): a stored svc with this bit loads, the bit is dropped
 #define ACC_SVC_BLE 8u    // ESPHome / Bluetooth proxy API
-#define ACC_SVC_ALL 15u
+#define ACC_SVC_ALL (ACC_SVC_WEB | ACC_SVC_BRIDGE | ACC_SVC_BLE)
 
 #define ACC_LIST_LEN 512 // IPv6 entries are long
 

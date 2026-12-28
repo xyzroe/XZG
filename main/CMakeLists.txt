@@ -20,9 +20,7 @@ idf_component_register(
         access.c
         zb_autodetect.c
         radio_info.c
-        mtproxy.c
-        wsbridge.c
-        mtbridge.c
+        radio_flash.c
         per.c
         timesync.c
         events.c

@@ -1,5 +1,5 @@
-// Host unit test for the radio parsers XZG uses from xzg_zigbee_coordinator (include/zb_radio_parse.h, zb_ash_codec.h):
-//   cc -I managed_components/xyzroe__xzg_zigbee_coordinator/include -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
+// Host unit test for the radio parsers XZG uses from xzg_radio_component (include/zb_radio_parse.h, zb_ash_codec.h):
+//   cc -I managed_components/xyzroe__xzg_radio_component/include -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>

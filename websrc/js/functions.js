@@ -44,7 +44,6 @@ const pages = {
   API_PAGE_VPN: { num: 8, str: "/vpn", file: "vpn.html.gz" },
   API_PAGE_HARDWARE: { num: 9, str: "/hardware", file: "hardware.html.gz" },
   API_PAGE_LOGS: { num: 10, str: "/logs", file: "logs.html.gz" },
-  API_PAGE_MT: { num: 11, str: "/mt", file: "mt.html.gz" },
   API_PAGE_BLE: { num: 12, str: "/ble", file: "ble.html.gz" }, // Bluetooth, parser data via /api/ble/* (ble.js)
   API_PAGE_DEBUG: { num: 5, str: "/debug", file: "debug.html.gz" },
   API_PAGE_ZIGBEE: { num: 13, str: "/zigbee", file: "zigbee.html.gz" }, // local coordinator, data via /api/zigbee/* (zigbee.js)
@@ -108,7 +107,7 @@ function setLangLabels(flagOnly) {
   });
 }
 
-const TAB_ICON = { "/uarts": "activity", "/mt": "zigbee", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
+const TAB_ICON = { "/uarts": "activity", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
 function navSetActive(url) {
   $("#menu .nav-active").removeClass("nav-active");
@@ -367,20 +366,12 @@ serial:
   $("#generatedFile").val(result);
 }
 
-// MT page: spinner stays until the iframe has loaded (it is fetched through the device from the web)
-let holdPreloader = false;
-function mtReady() {
-  holdPreloader = false;
-  showPreloader(false);
-}
-
 function loadPage(url) {
   if (typeof dashStop === "function") dashStop();
   if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   if (typeof irStop === "function") irStop();
   if (typeof bleStop === "function") bleStop();
   delete updateValues.zbRole;
-  holdPreloader = url === api.pages.API_PAGE_MT.str;
 
   if (window.location.pathname !== url) {
     window.history.pushState("", document.title, url);
@@ -389,7 +380,6 @@ function loadPage(url) {
 
 
 
-  document.body.classList.toggle("mt-full", url === api.pages.API_PAGE_MT.str); // MT iframe: edge-to-edge
   document.body.classList.toggle("dash-full", url === api.pages.API_PAGE_ROOT.str); // dashboard: edge-to-edge
 
   const pageInit = {
@@ -418,9 +408,6 @@ function loadPage(url) {
   };
   const page = Object.values(api.pages).find((pg) => pg.str === url) || api.pages.API_PAGE_ROOT;
   apiGetPage(page, pageInit[page.str] && (() => pageInit[page.str]()));
-  if (page.num === api.pages.API_PAGE_MT.num) {
-    setTimeout(mtReady, 20000); // failsafe: the iframe (proxied from the web) normally hides the spinner in its onload
-  }
   if (url != api.pages.API_PAGE_NETWORK.str && $(".toast").hasClass("show")) {
     if ($("#toastBody").text().indexOf("Wi-Fi mode") > 0) {
       $(".toast").toast("hide");
@@ -444,7 +431,6 @@ const PAGE_TITLE_KEY = {
   [api.pages.API_PAGE_HARDWARE.str]: "l.hw",
   [api.pages.API_PAGE_LOGS.str]: "l.lg",
   [api.pages.API_PAGE_ZIGBEE.str]: "l.zb",
-  [api.pages.API_PAGE_MT.str]: "l.mt",
 };
 
 function localizeTitle(url) {
@@ -466,7 +452,7 @@ function apiGetPage(page, doneCall, loader = true) {
       if (status == "error") {
         console.log("page load:", xhr.status, xhr.statusText);
       } else {
-        if (loader && !holdPreloader) {
+        if (loader) {
           showPreloader(false);
         }
         if (xhr.getResponseHeader("Authentication") == "ok") $(".logoutLink").removeClass(classHide);
@@ -1137,6 +1123,7 @@ function connectEvents() {
   if (typeof zigbeeSse === "function") zigbeeSse(sourceEvents); // zb_* events of the /zigbee page
   if (typeof irSse === "function") irSse(sourceEvents); // ir_* events of the /ir page
   if (typeof bleSse === "function") bleSse(sourceEvents); // ble_* events of the /ble page
+  if (typeof radioFwSse === "function") radioFwSse(sourceEvents); // radio_fw events (UARTs page, radiofw.js)
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {
@@ -2259,7 +2246,7 @@ function radioApplyRole(n, role) {
     if (unsaved) radioPlaceholder(n);
     else if (radioLast[n] && radioLast[n].roleId === role) radioRender(n, radioLast[n]);
     else radioLoad(n);
-  }
+  } else if (!unsaved) radioLoad(n); // raw (router / RCP image): only the radio firmware card uses it
   setTimeout(relayoutMasonry, 0);
 }
 
@@ -2393,11 +2380,12 @@ function radioRender(n, d) {
   radioI18nHook();
   if (!d) return;
   radioLast[n] = d;
+  if (typeof radioFwRender === "function") radioFwRender(n, d); // radio firmware card (radiofw.js)
   if (d.role === "raw") return;
   if (radioUnsaved(n)) return radioPlaceholder(n);
   const dash = (v) => (v === undefined || v === null || v === "" ? "—" : v);
   let model = d.model && d.model !== "unknown" ? d.model : i18next.t("p.uart.rc.unk");
-  if (d.role === "ezsp" && d.board) model = d.board;
+  if (d.role === "ezsp" && d.board) model = (d.series || (d.model && d.model !== "unknown" ? d.model : "")) ? model + " (" + d.board + ")" : d.board;
   $("#ri" + n + "model").text(model + (d.modelErr ? " (" + d.modelErr + ")" : ""));
   $("#ri" + n + "fw").text(dash(d.fw));
   let proto = dash(d.proto);
@@ -2417,12 +2405,16 @@ function radioResultOf(n, d) {
   radioResult(n, "text-danger", why);
 }
 
+const radioLocalTry = {};
 const radioWaitRes = {}; // a pressed button waits for a background job (Identify): report when it is done
 function radioLoad(n, extra) {
   return $.get(apiParamUrl + "radioInfo&uart=" + n + (extra || "")).done((r) => {
     const d = _bJ(r);
     radioRender(n, d);
-    if (d.busy) radioPoll(n);
+    // local coordinator restarting (after a radio flash or a role change): no event follows, read again until it answers
+    const wait = d.local && !d.valid && d.role !== "raw" && (radioLocalTry[n] = (radioLocalTry[n] || 0) + 1) <= 40;
+    if (d.valid) radioLocalTry[n] = 0;
+    if (d.busy || wait) radioPoll(n);
     else if (radioWaitRes[n]) {
       radioWaitRes[n] = false;
       radioResultOf(n, d);
