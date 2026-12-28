@@ -64,18 +64,16 @@ Rule syntax: `a.b.c.d` or `a.b.c.d/0-32`, separated by space, comma, semicolon o
 |---------|--------|
 | Web interface, API, OTA | web UI, API, OTA, file manager, logs |
 | TCP serial bridge ports | UART socket bridge connections |
-| WebSocket / XZG-MT endpoints | `/connect`, `/mdns`, `/sc`, `/gl`, `/gpio`, `/mt/*` |
 | Bluetooth proxy API (ESPHome) | BT proxy API socket |
 
 - Blocked web requests get `403 Forbidden`; blocked TCP connections are dropped and logged.
 - IPv6: native IPv6 clients are blocked only by a non-empty whitelist. IPv4-mapped addresses (`::ffff:a.b.c.d`) are matched against the IPv4 rules.
-- For WebSocket only the initial handshake is checked.
 
 **Lockout protection:** saving is refused ("These lists would block your own address for the web interface") if the new rules would block the browser you are saving from. Saving also signs out all sessions. If you still lock yourself out from another address, you need physical or other-network access to the device.
 
 ## Other things to know
 
-- **Plain HTTP.** The web interface and the XZG-MT bridge endpoints run without TLS. Use the IP access lists and login on untrusted networks, or keep the device on a trusted LAN.
+- **Plain HTTP.** The web interface runs without TLS. Use the IP access lists and login on untrusted networks, or keep the device on a trusted LAN.
 - **MQTT without TLS.** The MQTT connection is always plain `mqtt://` ([MQTT](mqtt.md)).
 - **Backups contain secrets.** A settings backup is not encrypted and holds Wi-Fi, MQTT and VPN credentials ([Tools](tools.md#settings-backup-and-restore)).
 - **The Zigbee serial bridge is open by default.** Up to 5 TCP clients per port can talk to the radio; restrict them with the *TCP serial bridge ports* service of the access lists.

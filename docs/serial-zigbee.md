@@ -75,7 +75,7 @@ Buttons depend on the role. On Raw, **Restart** and **Flash Mode** answer HTTP 4
 
 Info rows: **Chip model**, **Firmware**, **Protocol**, **IEEE address**, **Updated** ("at boot" / "N s ago"). Possible states: "Not detected", "unknown", "Busy: a client uses the radio", "Save first: the device still uses the stored role", "Save to identify".
 
-Radio info is read in the background after boot, and not while a client, flash mode or a WebSocket session uses the radio. For Z-Stack the firmware is the code revision (for example 20260101); the chip model is read only at boot and on **Identify chip**.
+Radio info is read in the background after boot, and not while a client or a flash mode/job uses the radio. For Z-Stack the firmware is the code revision (for example 20260101); the chip model is read only at boot and on **Identify chip**.
 
 ### Manual control
 
@@ -90,24 +90,21 @@ Lines are active low unless the board says otherwise. A button is refused if a l
 | Z-Stack | RST low 50 ms, release 500 ms | RST low, BSL low 50 ms, RST release 500 ms, BSL release 500 ms |
 | EZSP | BSL released, RST low 300 ms, release 500 ms | BSL released, RST low 300 ms, BSL low 300 ms, RST release 600 ms, BSL release 300 ms |
 
-## Flash mode
+## Radio firmware
 
-**Flash Mode** is used with a flasher such as [XZG-MT](https://mt.xyzroe.cc) to write the radio's own firmware (the Zigbee chip). While the gateway firmware updates only the ESP32 ([Update & recovery](update.md)), the radio firmware is flashed from the browser:
+The gateway flashes the radio's own firmware (the Zigbee chip) itself — no PC, no USB adapter, no external flasher. While the gateway firmware updates only the ESP32 ([Update & recovery](update.md)), the radio firmware is flashed from the **UARTs** page.
 
-1. Press **Flash Mode** on the radio card — the radio reboots into its bootloader and the gateway takes exclusive control.
-2. Open the **MT** page ([XZG-MT bridge](mt-bridge.md)) or [mt.xyzroe.cc](https://mt.xyzroe.cc), choose "Local Serial via Bridge", pick the UART and flash.
+Each UART with a radio role has a **Radio firmware** card. Pick a source:
 
-While flash mode is on:
+- **Repository**: the [XZG-MT firmware list](https://github.com/xyzroe/XZG-MT/tree/fw_files) for the detected chip (type, board, version).
+- **URL**: an `https://` link to a `.hex`, `.gbl` or `.bin` file.
+- **File**: a file from the computer.
 
-- No additional TCP client is accepted while one is connected, and MQTT publishing is paused.
-- It switches off by itself after **5 minutes** without network-to-UART traffic, and on Restart or Router Reconnect.
-- The log shows "flash mode on/off". GitHub updates are refused while it is on.
+The browser downloads the file, checks it (chip, flash size, EFR32 flash base, TI bootloader pin) and uploads it to the gateway, which checks it again before anything is erased. **Flash anyway** accepts an unknown chip or board, but never an image for another chip family or flash size, and never a TI image that would disable the bootloader. After a successful flash the gateway reads the radio again; the UART role and baud follow the new firmware.
 
-## WebSocket bridge and XZG-MT
+While a job runs the UART belongs to it: the TCP bridge takes no clients, MQTT is paused, and a local coordinator is paused and resumed afterwards (a coordinator image is required for that; router / Thread images need the UART in network mode). If the write fails after the bootloader was entered, the radio stays in its bootloader and can be flashed again.
 
-The device also offers a WebSocket endpoint `/connect?host=..&port=<6638|6639>` (binary frames <-> UART; port 6639 selects UART2). Only one session at a time; if a TCP client or another WebSocket is active the answer is HTTP 503 "radio busy".
-
-The path `/mt/` reverse-proxies the XZG-MT flasher UI from `mt.xyzroe.cc` over plain HTTP; nothing is stored on the device, and the device needs internet access for it. XZG-MT can use "Local Serial via Bridge" with `/dev/uart1` (port 6638) and `/dev/uart2` (port 6639). The dedicated page is [XZG-MT bridge](mt-bridge.md).
+The **Flash Mode** button on the radio card reboots the radio into its bootloader and takes exclusive control on its own (no new TCP clients, MQTT paused); it switches off by itself after **5 minutes** without network-to-UART traffic, and on Restart or Router Reconnect. GitHub updates are refused while it is on.
 
 ## Connecting clients
 
@@ -124,7 +121,7 @@ If the radio does not answer, check the baud rate: set the baud on the UART card
 
 ## Supported radios
 
-- **TI** CC26xx / CC13xx / CC2538 / CC26x4 with Z-Stack: ping, version, identify, flashing through the bootloader (via XZG-MT). Recognised models include CC2652P7, CC1352P7, CC2652P2, CC2652RB, CC2538, CC2674P10. Verified on CC2652P7 boards; other TI chips are UNVERIFIED on hardware.
+- **TI** CC26xx / CC13xx / CC2538 / CC26x4 with Z-Stack: ping, version, identify, flashing through the bootloader. Recognised models include CC2652P7, CC1352P7, CC2652P2, CC2652RB, CC2538, CC2674P10. Verified on CC2652P7 boards; other TI chips are UNVERIFIED on hardware.
 - **Silicon Labs** EFR32MG with EZSP: identify, reset and bootloader sequences. Verified on hardware with the Sonoff Dongle-M (shown as "EFR32MG<n>").
 - **ZBOSS** NCP (Espressif, for example ESP32-H2): the chip model is read once at boot from the Espressif ROM.
 - Any other serial radio: **Raw** bridge only.
@@ -135,10 +132,10 @@ If the radio does not answer, check the baud rate: set the baud on the UART card
 |---|---|
 | Client cannot connect | UART has TX/RX pins and role/link is on; right port (6638 / 6639); not in USB mode; IP access list allows the client for **bridge** |
 | Connection refused after a few clients | Maximum 5 clients per port |
-| Second client is refused | Flash mode is on, or a probe/WebSocket owns the radio |
+| Second client is refused | Flash mode is on, or a probe or radio firmware job owns the radio |
 | MQTT stops publishing | Flash mode is on (paused); it ends after 5 minutes of no traffic or on Restart |
 | Info shows "Busy: a client uses the radio" | Disconnect the client and refresh |
 | Restart / Flash Mode gives 409 | Role is Raw, or the RST/BSL lines are busy or not configured |
+| Radio firmware job refused (409) | Another job runs, or the UART is busy (client, flash mode) |
 | Wrong or no chip info | Save the role first; use **Identify chip** (Z-Stack) |
 | No serial logs in USB mode | Expected; use network log sinks |
-| `/connect` returns 503 | Another client or WebSocket is using the radio |

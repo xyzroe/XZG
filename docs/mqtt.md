@@ -177,7 +177,7 @@ With **Enable Auto Discovery** on, the gateway publishes retained configs to `<h
 | Update | fw | Firmware update | ESP firmware only, installs via `cmd/update` = `INSTALL` |
 
 !!! note "Radio firmware"
-    There is no update entity for the radio (Zigbee) firmware. Flash it with XZG-MT (see [XZG-MT bridge](mt-bridge.md)). Zigbee *end devices* are updated on the Zigbee page, see [Zigbee coordinator](zigbee.md#firmware-update-of-zigbee-devices-ota).
+    There is no update entity for the radio (Zigbee) firmware; flash it from the **UARTs** page ([Radio firmware](serial-zigbee.md#radio-firmware)). Zigbee *end devices* are updated on the Zigbee page, see [Zigbee coordinator](zigbee.md#firmware-update-of-zigbee-devices-ota).
 
 !!! warning "Upgrading from an older release"
     The old discovery used different entities. Delete the old entities in Home Assistant, because Home Assistant keeps their unique IDs.

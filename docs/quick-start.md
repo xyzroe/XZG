@@ -54,4 +54,4 @@ No Zigbee2MQTT or ZHA? The gateway can run the Zigbee network itself: open the *
 Details, the loader and recovery: [Update & recovery](update.md).
 
 !!! note
-    Radio firmware (CC26xx/EFR32) is not flashed by the gateway itself; use XZG-MT, see [UARTs & serial bridge](serial-zigbee.md#flash-mode).
+    Radio firmware (CC26xx/EFR32) is flashed by the gateway itself from the **UARTs** page (**Radio firmware** card), see [UARTs & serial bridge](serial-zigbee.md#radio-firmware).
