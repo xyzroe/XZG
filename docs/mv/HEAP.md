@@ -17,6 +17,7 @@ Free internal heap on ESP32. Stages were measured on different boards, images an
 | 6 | 2026-12-23 | Device limit decided at start (component v0.5.6) | no PSRAM, 24 saved devices | out of memory, reboot | lowest 63-83 KB |
 | 7 | 2026-12-28 | Bluetooth, stacks, Zigbee tasks (BLE v0.3.0, Zigbee v0.7.6) | PSRAM, page load: off / proxy / sensors | 116 / 32 / 40 KB | 132 / 69 / 66 KB |
 | 7 | 2026-12-28 | same | PSRAM switched off | 103 / 15 / 24 KB | 118 / 33 / 42 KB |
+| 8 | 2026-12-28 | IR task and receive buffers on demand (IR v0.3.1) | PSRAM, both IR pins set, not listening: free / lowest | 131 / 103 KB | 139 / 113 KB |
 
 Stage 5 numbers are in bytes / 1000.
 
@@ -36,6 +37,8 @@ Stage 5 numbers are in bytes / 1000.
 7. NimBLE pools and the buffers of the proxy through `malloc()` (PSRAM when present), fewer NimBLE blocks, `events`, `mqtt_pub`, `mdns`
    stacks 4 -> 3 KB, `timesync` 3 -> 2 KB, Ethernet send buffers 10 -> 6, task of the Zigbee library only while it works, memory only for the
    Zigbee adapter in use.
+8. The IR task runs only for a request, a send or while the receiver listens; the receive buffers exist only while it listens or learns.
+   Without IR pins there was no task before either.
 
 ## Not applied
 
