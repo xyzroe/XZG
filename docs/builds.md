@@ -34,9 +34,18 @@ The XZG firmware is released in nine **variants** — combinations of chip and f
 | Channel | What it is | Where it appears |
 |---|---|---|
 | **Stable** | tagged releases (`YYYYMMDD[.n]`), published as *Latest* | GitHub releases, the [web installer](install.md), the built-in updater |
-| **Nightly** | build of the current development branch, published as a **pre-release** | GitHub releases only; never shown as *Latest* |
+| **Nightly** | build of the last merge into `main`, in the branch [`nightly`](https://github.com/xyzroe/XZG/tree/nightly) — not a GitHub release, no tag | manual download only; never offered by the update check |
 
 Both channels contain the same set of assets. The version string is the build date plus the git commit (for example `20261224 (abc1234)`). A release counts as *newer* only when its build timestamp is later than that of the running firmware — the same tag shows *Up to date*.
+
+## Nightly builds
+
+Every merge into `main` (docs-only changes are skipped) rebuilds the orphan branch `nightly`: one commit with the release files of tag `nightly` and a README. There is no GitHub release and no tag for it, and the built-in update check never offers it. A device running a nightly reports *Up to date* until a stable release from a newer commit exists, then offers it.
+
+The files are the same as a release with `nightly` in place of the date: `xzg-<variant>-nightly.bin`, `-fs.bin`, `-full.bin`, `-boot.bin`, `-ptable.bin` (nine variants), `xzg-loader-<chip>-nightly.bin`, `xzg-certs-nightly.bin`, `xzg-bridge-esp32-nightly.bin`, plus `manifest.json` and `flash.json`. There is no `XZG_*.ota.bin` for nightly (the legacy version comparison cannot order "nightly").
+
+- Permanent links, no login: `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`; file list: <https://github.com/xyzroe/XZG/tree/nightly>.
+- A nightly has no release of its own, so the loader/certs refresh is skipped silently: if you install the app image, upload `xzg-<variant>-nightly-fs.bin` as well (or flash with `flash.json`), or a stale web interface cannot be fetched (error `FS: HTTP 404`).
 
 ## What a release contains
 
