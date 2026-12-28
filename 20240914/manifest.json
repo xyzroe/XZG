@@ -3,6 +3,15 @@
   "version": "20240914",
   "builds": [
     {
+      "chipFamily": "XZG-OTA",
+      "parts": [
+        {
+          "path": "https://github.com/xyzroe/XZG/releases/download/20261228/XZG_20261228.ota.bin",
+          "offset": 0
+        }
+      ]
+    },
+    {
       "chipFamily": "ESP32",
       "improv": false,
       "parts": [
