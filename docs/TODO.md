@@ -5,10 +5,9 @@
 - [#253](https://github.com/xyzroe/XZG/issues/253) ESP32-SOLO-1 support, needs testing
 - [#249](https://github.com/xyzroe/XZG/issues/249) infrared / RF proxy
 - [#226](https://github.com/xyzroe/XZG/issues/226) vendor logos and web UI style
-- [#102](https://github.com/xyzroe/XZG/issues/102) IPv6
 
 ## Radio ([RADIO_SUPPORT_PLAN.md](mv/RADIO_SUPPORT_PLAN.md))
-- Flash radio firmware from a URL or file on the gateway; store XZG-MT locally
+- Radio firmware from a URL stored on the gateway (upload from the web UI is done in 20261228)
 - Spinel / CPC / Z-Wave probes; radio info in mDNS and Home Assistant; mDNS `_zigstar_gw`
 - Radio firmware update check; RFC 2217
 - ZiGate adapter and built-in ESP32-H2 radio without an NCP

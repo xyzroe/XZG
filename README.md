@@ -39,10 +39,11 @@ and a Home Assistant device, with a web UI, safe updates and an easy way back fr
 | 🐝 | **Local Zigbee coordinator** | The gateway runs its own Zigbee network with a Z-Stack (TI), EZSP (Silicon Labs) or ZBOSS (Espressif) radio: device cards and controls, network map, groups, OTA for Zigbee devices. |
 | 🔌 | **UART to TCP bridge** | Transparent serial-to-network bridge for up to two UARTs (ports 6638 / 6639 by default), so Zigbee2MQTT and ZHA work unchanged. Per-UART radio role: Raw, Z-Stack, EZSP or ZBOSS. |
 | 🛠️ | **Radio control and flashing** | Radio restart, bootloader (BSL) mode, chip identification, manual RST/BSL pins; flash new radio firmware from the web UI (TI `.hex`, Silicon Labs `.gbl`, ESP32-H2 / C6 `.bin`; from the XZG-MT repository, a link or a file), [docs/RADIO_FIRMWARE.md](docs/RADIO_FIRMWARE.md). |
-| 🌐 | **Ethernet and Wi-Fi** | RJ45 (LAN8720, IP101, RTL8201, DP83848, KSZ80xx; W5500 over SPI on ESP32-S3) and Wi-Fi together, fallback access point with captive portal, static IP, NTP, mDNS. |
+| 🌐 | **Ethernet and Wi-Fi** | RJ45 (LAN8720, IP101, RTL8201, DP83848, KSZ80xx; W5500 over SPI on ESP32-S3) and Wi-Fi together, fallback access point with captive portal, static IP, NTP, mDNS, IPv6 (SLAAC, DHCPv6, static) on every interface. |
 | 🔒 | **WireGuard VPN** | Built-in WireGuard client. |
 | 🏠 | **MQTT and Home Assistant** | MQTT state and commands, Home Assistant discovery (incl. a firmware update entity) and HOMEd discovery. |
 | 📶 | **Bluetooth** | Reads sensors, buttons, scales and beacons (BTHome, Xiaomi, ATC / pvvx ...) and sends them over MQTT to Home Assistant and HOMEd, or works as an ESPHome-compatible Bluetooth LE proxy. **Experimental**, off by default. |
+| 📡 | **Infrared** | IR transmitter and receiver: learn and send codes, 152 protocols, remotes, air conditioners and fans over MQTT with Home Assistant and HOMEd discovery. |
 | 🖥️ | **Web UI** | Dashboard and settings with live updates, light / dark theme, 14 languages, web login and IP access lists. |
 | ♻️ | **Safe updates** | Update from GitHub or upload a file. A permanent **loader** installs updates and returns to the last good release when a new build keeps crashing. |
 | 🧰 | **Maintenance** | Settings backup / restore, crash dumps, partition info, file manager, network logging (UDP, TCP, HTTP, MQTT, browser), 1-Wire DS18B20 temperature. |
@@ -131,6 +132,7 @@ A device with the old Arduino XZG cannot take the new firmware as a normal OTA (
 | Radio firmware update (TI, Silicon Labs, ESP32-H2) | [docs/RADIO_FIRMWARE.md](docs/RADIO_FIRMWARE.md) |
 | Bluetooth: sensors, proxy, MQTT | [docs/BLE.md](docs/BLE.md) |
 | Infrared: wiring, presets, MQTT | [docs/IR.md](docs/IR.md) |
+| IPv6: settings, status, services | [docs/IPV6.md](docs/IPV6.md) |
 | Migration from legacy XZG | [docs/MIGRATION_FROM_LEGACY_XZG.md](docs/MIGRATION_FROM_LEGACY_XZG.md) |
 | Releasing | [RELEASING.md](RELEASING.md) |
 
@@ -146,7 +148,7 @@ tools/build_variant.sh esp32s3-8mb              # build into build-esp32s3-8mb/
 tools/build_variant.sh esp32-4mb flash monitor  # any idf.py arguments
 ```
 
-Variant names: `<esp32|esp32s3>-<4|8|16>mb[-octal]` (no 4 MB octal) and `esp32-4mb-solo`. A build changes no tracked file. Developer notes, layout and the web dev server (`node tools/web/devserver.mjs <device-ip> 3000`): [AGENTS.md](AGENTS.md).
+Variant names: `<esp32|esp32s3>-<4|8|16>mb[-octal]` (no 4 MB octal) and `esp32-4mb-solo`. Add `-minimal` to any variant (e.g. `esp32-4mb-minimal`) for a build without the local Zigbee coordinator: only the UART bridge and radio detection / flashing ([docs/RADIO_FIRMWARE.md](docs/RADIO_FIRMWARE.md)). A build changes no tracked file. Developer notes, layout and the web dev server (`node tools/web/devserver.mjs <device-ip> 3000`): [AGENTS.md](AGENTS.md).
 
 ### GitHub
 
@@ -183,7 +185,8 @@ Built on:
 - [fugo101 / wireguard_lwip](https://components.espressif.com/components/fugo101/wireguard_lwip)
 - [xyzroe / xzg_zigbee_coordinator](https://github.com/xyzroe/xzg_zigbee_coordinator) (local Zigbee coordinator)
 - [xyzroe / xzg_radio_component](https://github.com/xyzroe/xzg_radio_component) (radio chip detection and firmware flashing)
-- [xyzroe / xzg_ble_component](https://github.com/xyzroe/xzg_ble_component)
+- [xyzroe / xzg_ble_component](https://github.com/xyzroe/xzg_ble_component) (Bluetooth sensors and proxy)
+- [xyzroe / xzg_ir_component](https://github.com/xyzroe/xzg_ir_component) (infrared)
 
 The legacy firmware and its libraries are credited in the [`legacy` branch](https://github.com/xyzroe/XZG/tree/legacy#-credits).
 
