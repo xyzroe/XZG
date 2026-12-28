@@ -1138,17 +1138,30 @@ char *au_glue_status_json(void)
     char blocks[64] = "";
     for (int i = 0, k = 0; i < 6; i++)
         if (b & (1u << i)) k += snprintf(blocks + k, sizeof blocks - k, "%s\"%s\"", k ? "," : "", names[i]);
-    const size_t n = 512 + (rules ? strlen(rules) : 2);
+    char *bp = NULL; // "bleProps": index = numeric prop id used by the ble trigger/condition
+#if CONFIG_XZG_BLE_PARSE
+    size_t bn = 4;
+    for (unsigned i = 1; i < BLE_P_COUNT_; i++)
+        if (ble_prop(i)) bn += strlen(ble_prop(i)->name) + 3;
+    if ((bp = malloc(bn)))
+    {
+        size_t k = (size_t)snprintf(bp, bn, "\"\"");
+        for (unsigned i = 1; i < BLE_P_COUNT_; i++)
+            k += (size_t)snprintf(bp + k, bn - k, ",\"%s\"", ble_prop(i) ? ble_prop(i)->name : "");
+    }
+#endif
+    const size_t n = 512 + (rules ? strlen(rules) : 2) + (bp ? strlen(bp) : 0);
     char *o = malloc(n);
     if (o)
         snprintf(o, n,
                  "{\"on\":%s,\"safe\":%s,\"suspect\":%u,\"running\":%s,\"zbActive\":%s,\"lat\":%.4f,\"lon\":%.4f,"
                  "\"limits\":{\"rules\":%u,\"trig\":%u,\"cond\":%u,\"act\":%u,\"els\":%u,\"file\":%u,\"topic\":%u,\"payload\":%u},"
-                 "\"blocks\":[%s],\"drops\":%lu,\"clock\":%s,\"rules\":%s}",
+                 "\"blocks\":[%s],\"bleProps\":[%s],\"drops\":%lu,\"clock\":%s,\"rules\":%s}",
                  st.on ? "true" : "false", st.safe ? "true" : "false", st.suspect, st.running ? "true" : "false",
                  st.zb_active ? "true" : "false", (double)automationCfg.lat, (double)automationCfg.lon, l.rules, l.trig, l.cond, l.act, l.els,
-                 l.file, l.topic, l.payload, blocks, (unsigned long)st.drops, timesync_valid() ? "true" : "false",
+                 l.file, l.topic, l.payload, blocks, bp ? bp : "", (unsigned long)st.drops, timesync_valid() ? "true" : "false",
                  rules && rules[0] ? rules : "[]");
     free(rules);
+    free(bp);
     return o;
 }

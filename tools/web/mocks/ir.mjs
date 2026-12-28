@@ -24,6 +24,8 @@ export function createIrMock() {
     { id: 32, kind: "ac", name: "Bedroom", model: "Coolix", base: { protocol: "Coolix", data: "B21FC8" }, roomTopic: "zigbee2mqtt/bedroom", roomTpl: "{{ value_json.temperature }}", state: { mode: "cool", last: "cool", temp: 23, fan: "auto" } },
     { id: 33, kind: "ac", name: "Office", keys: ["off", "cool/22/auto/-", "cool/24/auto/-", "cool/26/low/-", "heat/21/auto/-"].map((k) => ({ k, preset: 2 })), state: { mode: "off", last: "cool", temp: 22, fan: "auto" } },
     { id: 34, kind: "fan", name: "Pedestal fan", keys: [key("power", 60), key("s1", 61), key("s2", 62), key("s3", 63), key("osc", 64), key("c1", 65, { name: "Timer", ic: "timer" })], state: { on: true, speed: 2, osc: false } }];
+  const tv = devices.find((d) => d.id === 31); // a key learned as a preset: the automation editor offers keys that point to a preset
+  if (tv) tv.keys = tv.keys.map((x) => (x.k === "power" ? { k: "power", preset: 1 } : x));
   let next = 40, last = null, timer, turn = 0;
   // the learned states of an air conditioner: the nearest key, or the state that a model takes (a string = refused)
   const acSet = (d, b) => {

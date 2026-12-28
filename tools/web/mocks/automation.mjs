@@ -1,7 +1,7 @@
 // Automations without hardware: /api/automation* and the SSE events automation_log, automation_state (contract: xzg_automation_component/SCHEMA.md §9, C5).
 // Rules start from managed_components/xyzroe__xzg_automation_component/schema/example.json. POSTs without "X-XZG: 1" get 403 like the firmware.
 // AU_SAFE=1: safe mode, AU_SUSPECT=N, AU_NOZB=1: -minimal build (no "zb" block, zbActive false),
-// AU_NOCLOCK=1: clock not synced, AU_EMPTY=1: no rules.
+// AU_NOBLE=1: no BLE parser, AU_NOCLOCK=1: clock not synced, AU_EMPTY=1: no rules.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,11 +14,15 @@ const TAGS = {
   do: ["zb", "ir", "ble", "mqtt", "radio_reset", "wait", "var", "rule", "log", "restart"],
 };
 TAGS.else = TAGS.do;
+// "bleProps" of GET /api/automation: index = the numeric "prop" of ble triggers/conditions (ble_props.h X-macro order, 0 = none).
+// AU_NOBLE=1: firmware without the BLE parser (no "ble" block, bleProps []).
+const BLE_PROPS = ["", ..."temperature,humidity,battery,voltage,pressure,illuminance,moisture,conductivity,weight,impedance,body_fat,dew_point,count,energy,power,current,pm25,pm10,co2,tvoc,formaldehyde,rotation,distance,duration,speed,acceleration,gyroscope,uv_index,volume,volume_storage,volume_flow_rate,gas,water,direction,precipitation,rotational_speed,light_level,frequency,progress,consumable,channel,settings_revision,device_type_id,major,minor,tx_power,uptime,adv_count,rssi,generic,power_on,opening,battery_low,battery_charging,carbon_monoxide,cold,connectivity,door,garage_door,gas_detected,heat,light,unlocked,water_leak,motion,moving,occupancy,plug,presence,problem,running,safety,smoke,sound,tamper,vibration,window,button,dimmer,command,text,raw,url,uuid,timestamp,firmware".split(",")];
 const KEY = { when: "t", if: "c", do: "a", else: "a" };
 const BIT = (t) => (t.startsWith("zb") ? "zb" : /^mqtt/.test(t) ? "mqtt" : t === "radio_reset" ? "radio" : t === "restart" ? "sys" : ["ble", "ir", "radio"].includes(t) ? t : null);
 
 export function createAutomationMock() {
-  const blocks = ["zb", "ble", "ir", "radio", "mqtt", "sys"].filter((b) => !(E.AU_NOZB && b === "zb"));
+  const blocks = ["zb", "ble", "ir", "radio", "mqtt", "sys"].filter((b) => !(E.AU_NOZB && b === "zb") && !(E.AU_NOBLE && b === "ble"));
+  const bleProps = blocks.includes("ble") ? BLE_PROPS : [];
   const limits = { rules: 16, trig: 4, cond: 4, act: 8, els: 4, file: 8192, topic: 96, payload: 128 };
   let file = E.AU_EMPTY ? { v: 1, rules: [] } : JSON.parse(fs.readFileSync(EX, "utf8"));
   const st = { on: true, safe: !!E.AU_SAFE, suspect: +(E.AU_SUSPECT || 0), running: false, zbActive: !E.AU_NOZB, lat: 50.45, lon: 30.52, drops: 0, clock: !E.AU_NOCLOCK };
@@ -57,6 +61,7 @@ export function createAutomationMock() {
           if (BIT(t) && !blocks.includes(BIT(t))) return { err: "unsupported", path: bp };
           if (b.dev !== undefined && !/^(0x[0-9a-fA-F]{16}|group_\d{1,5})$/.test(b.dev)) return { err: "field", path: bp + ".dev" };
           if (b.mac !== undefined && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(b.mac)) return { err: "field", path: bp + ".mac" };
+          if ((t === "ble" && s !== "do") && !(Number.isInteger(b.prop) && b.prop >= 1 && b.prop < BLE_PROPS.length)) return { err: "field", path: bp + ".prop" };
           for (const k of ["lt", "gt", "le", "ge", "cross"]) if (k in b && typeof b[k] !== "number") return { err: "type", path: `${bp}.${k}` };
           if (t === "wait" && !(b.s >= 1 && b.s <= 86400)) return { err: "field", path: bp + ".s" };
           if (t === "every" && !(b.s >= 10 && b.s <= 86400)) return { err: "field", path: bp + ".s" };
@@ -73,7 +78,7 @@ export function createAutomationMock() {
       const out = (code, o, type = "application/json") => { res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" }); res.end(typeof o === "string" ? o : JSON.stringify(o)); };
       const ep = u.pathname.slice("/api/automation".length);
       if (req.method === "GET") {
-        if (ep === "") return out(200, { ...st, limits, blocks, rules: file.rules.map((r) => ({ id: r.id, name: r.name || "", on: r.on !== false, ...(runs.get(r.id) || { runs: 0, last: 0, res: "" }) })) }), true;
+        if (ep === "") return out(200, { ...st, limits, blocks, bleProps, rules: file.rules.map((r) => ({ id: r.id, name: r.name || "", on: r.on !== false, ...(runs.get(r.id) || { runs: 0, last: 0, res: "" }) })) }), true;
         if (ep === "/rules") return out(200, file), true;
         if (ep === "/log") return out(200, log.slice(-50).join("\n"), "text/plain"), true;
         return out(404, { err: "field", path: "" }), true;
