@@ -162,6 +162,9 @@ DYNAMIC = {
     "p.ble.body.": ("m", "f"),
     "p.ble.fmts.": ("generic", "std"),
     "p.ble.err.": ("noMem", "scan", "noStorage", "notFound", "unknownCmd", "exists", "full", "notRunning", "tooLong", "badJson", "badMac", "badName", "badKey", "badBody"),
+    "p.zb.cf.txpErr.": ("refused", "noAnswer", "resetNeeded"),  # zigbee.js, TX power error of the coordinator
+    "p.zb.cnt.": None,        # zigbee.js, radio counter names (ZB_CNT)
+    "radioops.": None,        # rotT(k) (radioops.js)
     "p.zb.st.s.": ("up", "starting", "down", "error"),     # Zigbee stack state badge (zbState)
     # zigbee.js
     "p.zb.d.ast.": tuple(x + h for x in ("ok", "unsupported", "error", "timeout", "pending", "notRead") for h in ("", "H")),  # ZB_AST
