@@ -69,16 +69,19 @@ The web UI is translated on [Weblate](https://hosted.weblate.org/projects/xzg-fw
 
 [![Translation status](https://hosted.weblate.org/widget/xzg-fw/web/svg-badge.svg)](https://hosted.weblate.org/engage/xzg-fw/)
 
-- **English** (`websrc/json/en.json`) is the source and is edited in normal code PRs. After a merge the workflow
+- **English** (`websrc/json/en.json`) is the source and is edited in normal code PRs. A PR that adds keys runs
+  `python3 tools/i18n_sync.py fill .` (English text into the other files: the gateway serves one language file without
+  English fallback, [docs/I18N.md](docs/I18N.md)); CI checks it. After a merge the workflow
   `i18n sync` copies it to the branch `i18n`, and Weblate picks the new/changed strings up within minutes.
 - **Other languages** are translated on Weblate. Weblate commits to `i18n` about one hour after the last edit, and the
   workflow then opens or updates the pull request `fix(i18n): translations from Weblate` (label `translations`).
-- Keep `{{placeholders}}` exactly as in English; a translation with different placeholders is dropped and the UI
-  shows English instead. Missing strings also fall back to English.
+- Keep `{{placeholders}}` exactly as in English; a translation with different placeholders is dropped and the file on
+  `main` gets the English text instead. Missing strings also get the English text on `main`.
 - A removed or renamed key in `en.json` is removed from all languages on the next sync (a renamed key starts
   untranslated; Weblate's translation memory suggests the old text).
-- A new language added on Weblate becomes selectable after it is added to `languages` in `websrc/js/functions.js`
-  (the PR lists such languages). Each fully translated language adds about 14 KB (gzip) to the web file system.
+- A new language added on Weblate becomes selectable after it is added to `languages` in `websrc/js/functions.js` and
+  `i18n_langs` in `main/i18n_logic.h` (the PR lists such languages). Languages are not in the web file system: the
+  gateway downloads the chosen one.
 - Maintainers: `tools/i18n_sync.py check <checkout>` validates the files; `tools/test/i18n_sync_test.sh` tests the sync.
 
 ## Contributor License Agreement (CLA)

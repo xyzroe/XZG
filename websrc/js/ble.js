@@ -324,7 +324,7 @@ function bleFields() {
 }
 // the settings have come (functions.js): the saved mode decides what the page shows
 function blePage(cfg) {
-  if (!i18next.hasResourceBundle("en", "translation")) { // first page after a reload: the texts are not there yet
+  if (!i18nLoaded) { // first page after a reload: the texts are not there yet
     const later = () => { i18next.off("loaded", later); if (bleOnPage()) blePage(cfg); };
     return i18next.on("loaded", later);
   }
