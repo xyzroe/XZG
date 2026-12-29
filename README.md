@@ -50,6 +50,10 @@ and a Home Assistant device, with a web UI, safe updates and an easy way back fr
 
 Full list with screenshots: **[features page](https://xzg.xyzroe.cc/features/)**. Not every board has every feature (button, LEDs, Network/USB switch depend on the hardware).
 
+<p align="center"><img src="docs/diagrams/architecture.svg" alt="XZG application and its ESP-IDF components" width="480"></p>
+
+Drawing source: [docs/diagrams/architecture.py](docs/diagrams/architecture.py).
+
 ## 📸 Screenshots
 
 The web interface (synthetic demo data, 14 real Zigbee device models): the status dashboard, the Zigbee devices tab and the migration bridge page:
