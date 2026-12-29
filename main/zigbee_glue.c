@@ -24,6 +24,7 @@
 #include "board.h"
 #include "zb_adapter.h"
 #include "zb_core.h"
+#include "automation_hooks.h"
 
 extern ThisConfigStruct hwConfig;
 
@@ -209,6 +210,9 @@ void zigbee_glue_start(void)
         .fs_free = fs_free,
         .on_network = on_network,
         .max_devices = zigbee_max_devices(zbCfg.zbMaxDev),
+#if CONFIG_XZG_AUTOMATION
+        .change = au_glue_zb_change,
+#endif
     };
     esp_err_t e = xzg_zigbee_start(&c);
     ESP_LOGI(TAG, "local coordinator %s: %s", on_uart ? (line == ZB_LINE_UART2 ? "uart2" : "uart1") : zbCfg.zbUrl, esp_err_to_name(e));

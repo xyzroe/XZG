@@ -10,4 +10,11 @@ menu "XZG firmware"
             heap by capability, start steps, stack never used per task, and who held the internal
             memory (blocks of 1 KB or more, by task) at the lowest point since the start. For measurements only.
 
+    config XZG_AUTOMATION
+        bool "Automations (rule engine)"
+        default y
+        help
+            Native trigger -> condition -> action rules (xzg_automation_component, main/automation_glue.c, /api/automation).
+            The task and queue exist only while the engine is switched on. Rule limits depend on PSRAM at run time.
+
 endmenu

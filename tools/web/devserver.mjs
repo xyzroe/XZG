@@ -10,6 +10,7 @@ import { createZigbeeMock } from "./mocks/zigbee.mjs";
 import { createIrMock } from "./mocks/ir.mjs";
 import { createBleMock } from "./mocks/ble.mjs";
 import { createRadioFwMock } from "./mocks/radiofw.mjs";
+import { createAutomationMock } from "./mocks/automation.mjs";
 import { createGhMirrorMock } from "./mocks/ghmirror.mjs";
 import { createRadioScanMock } from "./mocks/radioscan.mjs";
 
@@ -17,6 +18,7 @@ import { createRadioScanMock } from "./mocks/radioscan.mjs";
 const zigbeeMock = createZigbeeMock();
 const irMock = createIrMock(); // /api/ir/* + ir_* events (every mock)
 const bleMock = createBleMock(); // the /ble page: /api/ble/*, ble_* events, settings (every mock)
+const automationMock = createAutomationMock(); // the /automation page: /api/automation*, automation_* events (every mock)
 const ghMirrorMock = createGhMirrorMock(); // General page ghMirror (docs/GITHUB_MIRROR.md)
 const radioScanMock = createRadioScanMock(); // channel scan card: /api/radioscan/*, radioscan events (every mock)
 const radioFwMock = createRadioFwMock(); // radio firmware card: /api/radiofw/*, radio_fw events (every mock), radioInfo of mock-full
@@ -52,6 +54,7 @@ function mockSse(res, name) {
   irMock.attachSse(res);
   bleMock.attachSse(res);
   radioFwMock.attachSse(res);
+  automationMock.attachSse(res);
   radioScanMock.attachSse(res);
   if (name.startsWith("zigbee")) zigbeeMock.attachSse(res); // + zb_status/zb_device/zb_state/zb_event/zb_permit
   const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ ...(fixtures()[name]?.root || {}), ...bleMock.root(), uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
@@ -100,6 +103,7 @@ http.createServer((req, res) => {
   if (ghMirrorMock.handle(req, res, u, sel.mock)) return;
   if (sel.mock && irMock.handle(req, res, u)) return;
   if (sel.mock && bleMock.handle(req, res, u)) return;
+  if (sel.mock && automationMock.handle(req, res, u)) return;
   if (sel.mock && radioScanMock.handle(req, res, u)) return;
   if (sel.mock && radioFwMock.handle(req, res, u, sel.mock)) return;
   if (sel.mock && zigbeeMock.handle(req, res, u)) return; // /api/zigbee/* is served by the mock, GET and POST

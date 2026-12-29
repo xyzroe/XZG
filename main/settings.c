@@ -32,6 +32,37 @@ static void vpn_to(const VpnConfigStruct *c, cJSON *o) { serializeVpnConfigToJso
 #else
 #define GROUP_IR(X)
 #endif
+AutomationConfigStruct automationCfg;
+static void au_from(AutomationConfigStruct *c, const cJSON *o)
+{
+    const cJSON *v;
+    c->on = cJSON_IsTrue(cJSON_GetObjectItem(o, "on"));
+    c->safe = cJSON_IsTrue(cJSON_GetObjectItem(o, "safe"));
+    v = cJSON_GetObjectItem(o, "lat");
+    c->lat = cJSON_IsNumber(v) && v->valuedouble >= -90 && v->valuedouble <= 90 ? (float)v->valuedouble : 0;
+    v = cJSON_GetObjectItem(o, "lon");
+    c->lon = cJSON_IsNumber(v) && v->valuedouble >= -180 && v->valuedouble <= 180 ? (float)v->valuedouble : 0;
+#define AU_NUM(f, key, lo, hi, def) v = cJSON_GetObjectItem(o, key); c->f = cJSON_IsNumber(v) && v->valuedouble >= lo && v->valuedouble <= hi ? v->valueint : def;
+    AU_NUM(rate_n, "rateN", 1, 100, 10)
+    AU_NUM(rate_win, "rateWin", 1, 255, 10)
+    AU_NUM(rate_off, "rateOff", 1, 3600, 60)
+    AU_NUM(cap, "cap", 1, 100, 20)
+    AU_NUM(delay, "delay", 10, 600, 60)
+#undef AU_NUM
+}
+static void au_to(const AutomationConfigStruct *c, cJSON *o)
+{
+    cJSON_AddBoolToObject(o, "on", c->on);
+    cJSON_AddBoolToObject(o, "safe", c->safe);
+    cJSON_AddNumberToObject(o, "lat", c->lat);
+    cJSON_AddNumberToObject(o, "lon", c->lon);
+    cJSON_AddNumberToObject(o, "rateN", c->rate_n);
+    cJSON_AddNumberToObject(o, "rateWin", c->rate_win);
+    cJSON_AddNumberToObject(o, "rateOff", c->rate_off);
+    cJSON_AddNumberToObject(o, "cap", c->cap);
+    cJSON_AddNumberToObject(o, "delay", c->delay);
+}
+#define GROUP_AUTOMATION(X) X(Automation, "automationCfg", AutomationConfigStruct, automationCfg, au_from, au_to, NULL) // also without CONFIG_XZG_AUTOMATION: automation_glue.c links
 #define GROUPS(X) \
     X(Hw, "hw-config", ThisConfigStruct, hwConfig, hw_from, board_cfg_to_json, NULL) \
     X(Network, "network-config", NetworkConfigStruct, networkCfg, deserializeNetworkConfigFromJson, serializeNetworkConfigToJson, NULL) \
@@ -42,7 +73,8 @@ static void vpn_to(const VpnConfigStruct *c, cJSON *o) { serializeVpnConfigToJso
     X(Access, "accessCfg", AccessConfigStruct, accessCfg, access_from, access_to_json, access_restore_check) \
     X(Ble, "bleCfg", BleConfigStruct, bleCfg, ble_cfg_from_json, ble_cfg_to_json, NULL) \
     GROUP_ZIGBEE(X) \
-    GROUP_IR(X)
+    GROUP_IR(X) \
+    GROUP_AUTOMATION(X)
 
 #define DEFINE(name, key, type, var, from, to, check) \
     _Static_assert(sizeof(key) <= 16, "NVS key: 15 characters at most"); \

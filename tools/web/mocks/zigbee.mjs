@@ -26,6 +26,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     status: { ...seed.status, permitJoin: 0 },
     devices: clone(seed.devices).map((d) => ({ ...d, lastSeen: now() - (newest - d.lastSeen) })), // seed times are relative to the newest one
     joining: clone(seed.joining),
+    groups: clone(seed.groups || []), // seed groups; membership is in devices[].groups
     permit: 0,
     joinAt: 0,
     diag: {},

@@ -21,6 +21,8 @@ const UI_ICONS = {
   climateS: '<path d="M8 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0zM10 9v7M18 6c1.5 2 2.5 3.2 2.5 4.7a2.5 2.5 0 0 1-5 0C15.5 9.2 16.5 8 18 6z"/>',
   sensor: '<circle cx="12" cy="12" r="3"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16"/>',
   router: '<rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01M12 14v-4M9 7.5a4 4 0 0 1 6 0M6.5 5a8 8 0 0 1 11 0"/>',
+  logic: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6h2a6 6 0 0 1 6 5M8 18h2a6 6 0 0 0 6-5"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   other: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9.5 10a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 16h.01"/>',
   bat: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21.5 11v2M6 10v4M9 10v4"/>', power: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', net: '<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="17" cy="19" r="2"/><path d="m6.5 6.5 3.7 3.7M17.3 7.3l-3.4 3M13 14.3l3 3"/>' };

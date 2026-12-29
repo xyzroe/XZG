@@ -19,4 +19,19 @@ const char *settings_restore_check(int i, cJSON *blob, const ipu_addr_t *reqIp);
 void saveJsonToNvs(const char *key, const cJSON *json);
 cJSON *loadJsonFromNvs(const char *key);
 
+// Automations engine (group "automationCfg", main/automation_glue.c). Crash counters are NOT here (NVS "ldr"/"automationCrash", no backup).
+typedef struct {
+    bool on;          // engine switched on (default off: no task, no queue)
+    bool safe;        // safe mode after repeated crash resets; left with POST /api/automation/safe
+    float lat, lon;   // for sunrise/sunset, 0/0 = unknown
+    uint8_t rate_n;   // per-rule rate limit: runs per window (1..100, default 10)
+    uint8_t rate_win; // window, s (1..255, default 10)
+    uint16_t rate_off;// rule off after the limit, s (1..3600, default 60)
+    uint8_t cap;      // global actions per second (1..100, default 20)
+    uint16_t delay;   // engine start delay after boot, s (10..600, default 60)
+} AutomationConfigStruct;
+extern AutomationConfigStruct automationCfg;
+void loadAutomationConfig(AutomationConfigStruct *c);
+void saveAutomationConfig(const AutomationConfigStruct *c);
+
 #endif

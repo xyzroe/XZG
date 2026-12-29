@@ -31,6 +31,7 @@
 #include "zigbee_glue.h"
 #include "zb_core.h"
 #endif
+#include "automation_api.h"
 #include "radio_scan.h"
 #include "esp_wifi.h" // wifiCh (esp_wifi_sta_get_ap_info)
 #include "radio_flash.h" // also without the coordinator (CONFIG_XZG_ZIGBEE_RADIO_FLASH)
@@ -1736,6 +1737,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(fsapi_register(server));
     CHECK(partmgr_register(server));
     CHECK(captive_register(server)); // before the catch-all file handler
+    CHECK(au_api_register(server)); // /api/automation* (before /api and /*)
     CHECK(access_register(server, &api_get_uri));
     CHECK(access_register(server, &save_params_uri));
 #if CONFIG_XZG_ZIGBEE
