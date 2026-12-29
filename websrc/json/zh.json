@@ -1,383 +1,24 @@
 {
-    "c": {
-        "cancel": "取消",
-        "cc": "复制到剪贴板",
-        "conn": "已连接",
-        "csp": "连接速度",
-        "cst": "连接状态",
-        "drm": "不提醒",
-        "enable": "启用",
-        "ercn": "错误。\n检查您的网络",
-        "erss": "保存设置时出错。\n检查您的网络",
-        "host": "主机名",
-        "init": "已初始化",
-        "inst": "安装",
-        "ltr": "之后",
-        "mac": "MAC地址",
-        "mode": "模式",
-        "pass": "密码",
-        "proj": "由 ❤️ 创建",
-        "save": "保存",
-        "sure": "确定",
-        "user": "用户名",
-        "ok": "好的",
-        "connecting": "正在连接",
-        "dis": "已关闭",
-        "disconn": "已断开连接",
-        "en": "启用",
-        "err": "错误",
-        "nc": "无连接",
-        "cl": "关闭",
-        "t": {
-            "e": "时间结束",
-            "s": "开始时间"
-        },
-        "cerp": "已达到事件重新连接最大重试次数。\n刷新页面以继续。",
-        "more": "更多信息"
-    },
-    "md": {
-        "esp": {
-            "fr": {
-                "msg": "这将删除所有设置。",
-                "tt": "恢复出厂设置警告"
-            },
-            "fu": {
-                "fri": "正在获取固件信息...",
-                "gvt": "GitHub 发布",
-                "lfm": "从本地文件更新。",
-                "prgs": "更新：{{per}}%",
-                "tt": "XZG固件更新",
-                "ucr": "更新完成！\n重启！",
-                "wdm": "正在等待设备...",
-                "wm": "它将断开所有接口连接"
-            },
-            "rst": {
-                "msg": "等待重启。\n会自动关闭。",
-                "nrps": "没有反应;\n检查IP或USB模式是否改变。",
-                "tt": "重启设备"
-            },
-            "mc": {
-                "mi": "支持不止一台与您的配置完全相同的设备。\n您需要选择您的设备。",
-                "tt": "选择您的设备型号"
-            }
-        },
-        "zb": {
-            "dtc": "协调器",
-            "dtr": "路由器",
-            "efr": "获取固件信息时出错<br>检查您的网络！",
-            "ncf": "没有可用的协调器固件。",
-            "nrf": "没有可用的路由器固件。",
-            "ot": "Zigbee OTA 更新",
-            "rfm": "正在获取固件信息...",
-            "dtt": "Open Thread",
-            "ntf": "Thread 固件丢失。",
-            "cte": "点击展开信息"
-        },
-        "ss": {
-            "msg": "新参数已保存。",
-            "tt": "设置已保存"
-        },
-        "zg": {
-            "fu": {
-                "f": "即将刷入：{{file}}",
-                "fn": "刷机成功！",
-                "nv": "新版本：{{ver}}",
-                "st": "CC2652固件开始刷入...",
-                "er": "擦除完毕"
-            }
-        }
-    },
     "l": {
-        "ab": "关于",
-        "ge": "常规",
-        "lo": "退出",
-        "mq": "MQTT",
-        "ne": "网络",
-        "se": "安全",
+        "zb": "Zigbee",
         "st": "状态",
-        "to": "工具",
+        "ge": "常规",
+        "ne": "网络",
+        "mq": "MQTT",
         "vp": "VPN",
-        "ua": "串口 (UART)"
+        "se": "安全",
+        "to": "工具",
+        "ab": "关于",
+        "lo": "退出",
+        "ua": "串口 (UART)",
+        "hw": "硬件",
+        "lg": "日志",
+        "bl": "蓝牙",
+        "in": "集成",
+        "sy": "设置",
+        "ir": "红外"
     },
     "p": {
-        "ge": {
-            "host": {
-                "n": "主机名",
-                "ph": "使用此 name.local 通过网络访问设备",
-                "tt": "拉丁字母和数字，无空格"
-            },
-            "led": {
-                "desc": "LED 配置",
-                "dis": "完全禁用",
-                "mode": "工作模式指示灯",
-                "night": "夜间模式 - 基于时间的 LED 控制",
-                "pwr": "电源指示灯"
-            },
-            "ntp": {
-                "desc": "NTP配置",
-                "dhcp": "通过 DHCP 获取 NTP 服务器(自动)",
-                "server": {
-                    "n": "NTP服务器",
-                    "ph": "pool.ntp.org",
-                    "tt": "输入有效域名"
-                },
-                "zone": "时区"
-            },
-            "fu": {
-                "ac": "Automatic update check"
-            },
-            "u": {
-                "d": {
-                    "ev": "每天",
-                    "fr": "星期五",
-                    "mn": "星期一",
-                    "sa": "星期六",
-                    "su": "星期日",
-                    "th": "星期四",
-                    "tt": "星期几",
-                    "tu": "星期二",
-                    "wd": "星期三"
-                },
-                "h": "新固件检查时间"
-            },
-            "gm": "GitHub 镜像",
-            "gmh": "留空 = 直接访问 GitHub。用于 GitHub 被屏蔽的地区（如中国）。替换域名：kkgithub.com，则 github.com 变为 kkgithub.com，raw.githubusercontent.com 变为 raw.kkgithub.com。前缀（开关打开）：gh-proxy.com，则 https://github.com/... 变为 https://gh-proxy.com/https://github.com/...。用于固件更新、版本列表、设备库和无线电固件。",
-            "gmp": "前缀：将地址放在完整 GitHub 网址之前"
-        },
-        "lo": {
-            "btn": "登录",
-            "lbl": "请登录",
-            "pt": "登录-XZG",
-            "mlo": "退出成功",
-            "mnl": "需要登录",
-            "mwc": "用户名或者密码错误"
-        },
-        "mq": {
-            "broker": {
-                "n": "服务器",
-                "ph": "域名或IP地址",
-                "tt": "输入有效的域名或IP"
-            },
-            "desc": "MQTT 配置",
-            "disc": {
-                "tt": "💡 为 Home Assistant 的 MQTT 发现功能启用此功能",
-                "n": "启用 Auto Discovery"
-            },
-            "enb": "启用此选项以激活 MQTT",
-            "interval": {
-                "n": "间隔",
-                "ph": "更新间隔（秒）",
-                "tt": "输入发送更新的频率（以秒为单位）"
-            },
-            "pass": {
-                "ph": "MQTT 密码",
-                "tt": "输入密码"
-            },
-            "port": {
-                "n": "端口",
-                "ph": "MQTT 端口号",
-                "tt": "输入端口号（通常是1883）"
-            },
-            "topic": {
-                "n": "主题",
-                "ph": "MQTT 主题",
-                "tt": "输入设备 X/Y/Z 或 X/Y 或 X 的 MQTT 主题。无空格。"
-            },
-            "user": {
-                "ph": "MQTT 用户名",
-                "tt": "输入您的用户名"
-            },
-            "reconnect": {
-                "n": "重新连接",
-                "ph": "重新连接间隔（以秒为单位）",
-                "tt": "输入快速尝试重新连接代理（以秒为单位）"
-            },
-            "hd": {
-                "n": "启用 Auto Custom"
-            }
-        },
-        "ne": {
-            "descEth": "以太网配置",
-            "descWifi": "无线网络配置",
-            "dhcp": "DHCP服务",
-            "dns": "DNS服务器",
-            "gw": "网关",
-            "ip": "IP地址",
-            "mask": "子网掩码",
-            "wifi": {
-                "btn": {
-                    "man": "手动输入",
-                    "scan": "扫描 Wi-Fi 网络"
-                },
-                "ch": "信道",
-                "rssi": "信号强度",
-                "sc": "安全",
-                "ssid": "SSID",
-                "nnf": "未找到 WiFi 网络",
-                "mode": "模式"
-            },
-            "ipv6": "IPv6"
-        },
-        "st": {
-            "dic": {
-                "cs": "核心",
-                "dm": "设备型号",
-                "ef": "处理器",
-                "efs": "内存",
-                "psr": "PSRAM",
-                "ehs": "堆",
-                "et": "温度",
-                "kb": "Kb",
-                "mb": "MB",
-                "mhz": "兆赫兹",
-                "tt": "设备信息",
-                "efte": "外部的",
-                "efti": "内部的",
-                "efss": "文件系统",
-                "ens": "NV存储",
-                "ent": "条目",
-                "du": "设备运行时间",
-                "lt": "本地时间",
-                "et1": "1W温度"
-            },
-            "tw": "无线上网",
-            "wgc": {
-                "ed": "端点地址",
-                "lip": "本地IP地址",
-                "tt": "WireGuard"
-            },
-            "wc": {
-                "map": "AP",
-                "mcl": "客户端"
-            },
-            "zbc": {
-                "opn": "Zigbee-网络",
-                "opu": "Zigbee-USB",
-                "scc": "接口已连接",
-                "sccn": "无连接",
-                "su": "连接时间",
-                "sccy": "已连接，{{count}} 个客户端"
-            },
-            "c": {
-                "fv": "固件版本",
-                "hv": "硬件版本"
-            },
-            "zr": {
-                "c": "协调器",
-                "r": "路由器"
-            },
-            "fu": {
-                "a": "Update available: {{v}}",
-                "fs": "Web interface files are outdated"
-            }
-        },
-        "to": {
-            "czc": "检查 Zigbee 连接",
-            "czv": "检查 Zigbee 版本",
-            "dt": "调试工具",
-            "efu": "ESP32 本地升级",
-            "fb": "文件浏览器",
-            "fm": "刷写模式",
-            "fr": "恢复出厂设置",
-            "lb": "闪烁……",
-            "ls": "开始...",
-            "lt": "LED 切换",
-            "mode": "模式",
-            "pwr": "电源",
-            "rr": "路由器重新连接",
-            "rst": "重启模块",
-            "sc": "系统控制",
-            "fu": {
-                "h": "Firmware update",
-                "cur": "Installed version",
-                "lat": "Latest version",
-                "chk": "Last check",
-                "never": "never",
-                "bc": "Check",
-                "bi": "Install",
-                "rn": "Release notes",
-                "fsw": "Web interface files are outdated; they will be updated on the next start.",
-                "conf": "Install version {{v}}? The device will download it and restart.",
-                "rbt": "Device is restarting…",
-                "uptd": "Up to date",
-                "avail": "Update available",
-                "err": "Error",
-                "fail": "Request failed",
-                "st": {
-                    "idle": "Idle",
-                    "checking": "Checking…",
-                    "downloading_fw": "Downloading firmware…",
-                    "downloading_fs": "Downloading web interface…",
-                    "rebooting": "Restarting…",
-                    "error": "Error"
-                }
-            }
-        },
-        "vp": {
-            "wg": {
-                "ea": "对端IP/域名",
-                "ep": "对端端口",
-                "epk": "对端公钥",
-                "lip": "本地IP地址",
-                "lpk": "本地私钥",
-                "tt": "WireGuard 配置",
-                "aip": "允许目标IP",
-                "am": "允许目标掩码",
-                "lsn": "本地掩码",
-                "md": "使默认",
-                "psk": "预共享密钥",
-                "lp": "监听端口"
-            }
-        },
-        "zi": {
-            "cfg": {
-                "alarm": "XZG 似乎工作在接入点模式（IP 192.168.1.1）。\n连接到以太网或 Wi-Fi 后 IP 地址会发生变化，之后需要重新生成配置。",
-                "dp": "这里填写设备路径",
-                "dzl": "禁用 Zigbee led？",
-                "ha": "对于家庭助理：转到“设置”→“系统”→“硬件”→选择右上角的三点菜单→“所有硬件”→滚动到 ttyUSB 并找到您的适配器→复制设备路径，例如“/dev/ \nttyUSB0\"",
-                "lin": "列出 Linux 上的 USB 设备： ls /dev/ttyUSB*",
-                "lxzg": "XZG位置",
-                "sel": "生成配置",
-                "sopm": "将输出功率设置为最大 20",
-                "ss": "串口配置",
-                "tt": "配置生成器"
-            }
-        },
-        "ab": {
-            "c": {
-                "l": "项目库",
-                "m": "与我们一起改进翻译、增强文档或编写新功能。 \n💻",
-                "t": "贡献"
-            },
-            "cm": {
-                "l": "加入Telegram群",
-                "m": "您的见解、反馈和协作对我们来说非常宝贵🤝",
-                "t": "社区",
-                "d": "加入Discord社区"
-            },
-            "f": {
-                "l": "联系作者",
-                "m": "如果您有任何想法、建议或希望以其他方式提供帮助，请随时：📬",
-                "t": "反馈"
-            },
-            "l1": "XZG 固件结合了来自",
-            "l2": "以前的 Zigbee 网关项目，整合为单一、全面的解决方案。",
-            "l3": "通过将社区的努力集中在增强一款产品上，XZG 旨在简化开发，从而提高 Zigbee 网关的功能和效率。 \n🌍",
-            "r": {
-                "l": "打开一个问题",
-                "m": "要报告错误或请求功能，请：🐞",
-                "t": "报告"
-            },
-            "s": {
-                "m": "通过以下方式之一支持该项目：💖",
-                "t": "支持"
-            },
-            "w": {
-                "l": "官方维基",
-                "m": "要了解有关 XZG 固件项目的更多信息，请访问我们的：📘",
-                "t": "维基百科"
-            }
-        },
         "zb": {
             "t": "Zigbee 网络",
             "st": {
@@ -426,6 +67,7 @@
                 "end": "终端设备",
                 "coord": "协调器",
                 "mains": "市电",
+                "dc": "直流电源",
                 "battery": "电池",
                 "pwrMains": "市电供电",
                 "pwrBattery": "电池 {{n}}%",
@@ -842,10 +484,524 @@
                     "423": "有 OTA 正在运行",
                     "412": "文件不匹配；请确认以强制执行",
                     "404": "无文件"
-                }
+                },
+                "ring": "固件升级中"
             }
         },
+        "st": {
+            "dic": {
+                "tt": "设备信息",
+                "dm": "设备型号",
+                "et": "温度",
+                "ef": "处理器",
+                "cs": "核心",
+                "mhz": "兆赫兹",
+                "efs": "内存",
+                "psr": "PSRAM",
+                "mb": "MB",
+                "ehs": "堆",
+                "phs": "PSRAM 堆",
+                "hall": "总堆",
+                "hmin": "最小空闲",
+                "hblk": "最大块",
+                "kb": "Kb",
+                "efti": "内部的",
+                "efte": "外部的",
+                "ens": "NV存储",
+                "ent": "条目",
+                "efss": "文件系统",
+                "du": "设备运行时间",
+                "lt": "本地时间",
+                "et1": "1W温度",
+                "idf": "ESP-IDF 版本",
+                "gcc": "GCC 版本",
+                "cpu": "CPU 负载",
+                "nops": "无 PSRAM",
+                "psrc": "{{c}} MB 芯片，可用 {{u}} MB"
+            },
+            "tw": "无线上网",
+            "tea": "以太网状态",
+            "tap": "接入点状态",
+            "mq": {
+                "since": "已连接",
+                "traffic": "已发送 / 已接收消息"
+            },
+            "wgc": {
+                "tt": "WireGuard",
+                "lip": "本地IP地址",
+                "ed": "端点地址"
+            },
+            "wc": {
+                "mcl": "客户端",
+                "map": "AP"
+            },
+            "zbc": {
+                "opn": "Zigbee-网络",
+                "opu": "Zigbee-USB",
+                "scc": "接口已连接",
+                "sccn": "无连接",
+                "sccy": "已连接，{{count}} 个客户端",
+                "su": "连接时间"
+            },
+            "c": {
+                "fv": "固件版本",
+                "lv": "加载器",
+                "hv": "硬件版本"
+            },
+            "zr": {
+                "c": "协调器",
+                "r": "路由器"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            },
+            "dash": {
+                "nodata": "暂无数据"
+            }
+        },
+        "ge": {
+            "host": {
+                "n": "主机名",
+                "ph": "使用此 name.local 通过网络访问设备",
+                "tt": "拉丁字母和数字，无空格"
+            },
+            "led": {
+                "desc": "LED 配置",
+                "dis": "完全禁用",
+                "pwr": "电源指示灯",
+                "mode": "工作模式指示灯",
+                "night": "夜间模式 - 基于时间的 LED 控制",
+                "idp": "电源 LED 指示灯",
+                "idm": "工作模式 LED 指示灯"
+            },
+            "ntp": {
+                "desc": "NTP配置",
+                "dhcp": "通过 DHCP 获取 NTP 服务器(自动)",
+                "zone": "时区",
+                "server": {
+                    "n": "NTP服务器",
+                    "ph": "pool.ntp.org",
+                    "tt": "输入有效域名"
+                }
+            },
+            "auth": {
+                "desc": "网页登录",
+                "en": "网页界面需要登录",
+                "pass": "新密码（留空 = 保留）",
+                "hint": "浏览器表单或 HTTP Basic（curl -u user:pass）。保存后将使所有会话登出。"
+            },
+            "acl": {
+                "desc": "IP 访问列表",
+                "en": "启用访问列表",
+                "allow": "白名单（仅这些可连接；空 = 所有人）",
+                "deny": "黑名单（始终阻止）",
+                "svc": "适用于服务：",
+                "web": "网页界面、API、OTA",
+                "bridge": "TCP 串口桥端口",
+                "ble": "蓝牙代理 API（ESPHome）",
+                "hintIp": "IPv4 或 IPv6 地址或 CIDR（192.168.1.0/24、2001:db8::/64），用逗号分隔。黑名单优先。如果会阻止此浏览器，保存将被拒绝。"
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "dev": "设备",
+            "u": {
+                "h": "新固件检查时间",
+                "d": {
+                    "tt": "星期几",
+                    "ev": "每天",
+                    "mn": "星期一",
+                    "tu": "星期二",
+                    "wd": "星期三",
+                    "th": "星期四",
+                    "fr": "星期五",
+                    "sa": "星期六",
+                    "su": "星期日"
+                },
+                "ai": "自动安装更新"
+            },
+            "upd": "固件升级",
+            "gm": "GitHub 镜像",
+            "gmh": "留空 = 直接访问 GitHub。用于 GitHub 被屏蔽的地区（如中国）。替换域名：kkgithub.com，则 github.com 变为 kkgithub.com，raw.githubusercontent.com 变为 raw.kkgithub.com。前缀（开关打开）：gh-proxy.com，则 https://github.com/... 变为 https://gh-proxy.com/https://github.com/...。用于固件更新、版本列表、设备库和无线电固件。",
+            "gmp": "前缀：将地址放在完整 GitHub 网址之前"
+        },
+        "ne": {
+            "descEth": "以太网配置",
+            "dhcp": "DHCP服务",
+            "ip": "IP地址",
+            "mask": "子网掩码",
+            "gw": "网关",
+            "dns": "DNS服务器",
+            "descWifi": "无线网络配置",
+            "ap": "接入点",
+            "apMode": "模式",
+            "apFb": "仅备用（无网络）",
+            "apOn": "始终开启，独立网络",
+            "apBr": "始终开启，桥接到以太网",
+            "apSsid": "网络名称（留空 = 设备 ID）",
+            "apPass": "密码（8 个字符以上，留空 = 开放）",
+            "apCh": "信道",
+            "apNote": "桥接需要以太网；客户端从您的局域网路由器获取地址。保存后设备将重启。",
+            "apCli": "客户端",
+            "wifi": {
+                "btn": {
+                    "scan": "扫描 Wi-Fi 网络",
+                    "man": "手动输入"
+                },
+                "rssi": "信号强度",
+                "ssid": "SSID",
+                "sc": "安全",
+                "ch": "信道",
+                "nnf": "未找到 WiFi 网络",
+                "mode": "模式"
+            },
+            "ipv6": "IPv6",
+            "v6": {
+                "en": "启用 IPv6",
+                "lan": "仅本地 IPv6 客户端（阻止来自其他网络的全局地址）",
+                "note": "自动 = 来自路由器通告的 SLAAC，DNS 来自 RDNSS/DHCPv6。链路本地（fe80::）在同一局域网中始终可用。保存后设备将重启。",
+                "mode": "IPv6 模式",
+                "auto": "自动（SLAAC + DHCPv6）",
+                "static": "静态",
+                "ll": "仅链路本地",
+                "addr": "地址/前缀",
+                "none": "无 IPv6 地址",
+                "gwl": "路由器",
+                "bad": "无效的 IPv6 地址"
+            }
+        },
+        "zi": {
+            "cfg": {
+                "tt": "配置生成器",
+                "sel": "生成配置",
+                "alarm": "XZG 似乎工作在接入点模式（IP 192.168.1.1）。\n连接到以太网或 Wi-Fi 后 IP 地址会发生变化，之后需要重新生成配置。",
+                "ss": "串口配置",
+                "lxzg": "XZG位置",
+                "dzl": "禁用 Zigbee led？",
+                "sopm": "将输出功率设置为最大 20",
+                "ha": "对于家庭助理：转到“设置”→“系统”→“硬件”→选择右上角的三点菜单→“所有硬件”→滚动到 ttyUSB 并找到您的适配器→复制设备路径，例如“/dev/ \nttyUSB0\"",
+                "lin": "列出 Linux 上的 USB 设备： ls /dev/ttyUSB*",
+                "dp": "这里填写设备路径"
+            }
+        },
+        "mq": {
+            "enb": "启用此选项以激活 MQTT",
+            "desc": "MQTT 配置",
+            "broker": {
+                "n": "服务器",
+                "ph": "域名或IP地址",
+                "tt": "输入有效的域名或IP"
+            },
+            "port": {
+                "n": "端口",
+                "ph": "MQTT 端口号",
+                "tt": "输入端口号（通常是1883）"
+            },
+            "topic": {
+                "n": "主题",
+                "ph": "MQTT 主题",
+                "tt": "输入设备 X/Y/Z 或 X/Y 或 X 的 MQTT 主题。无空格。"
+            },
+            "interval": {
+                "n": "间隔",
+                "ph": "更新间隔（秒）",
+                "tt": "输入发送更新的频率（以秒为单位）"
+            },
+            "disc": {
+                "n": "启用 Auto Discovery",
+                "tt": "💡 为 Home Assistant 的 MQTT 发现功能启用此功能"
+            },
+            "hap": {
+                "n": "发现前缀",
+                "ph": "homeassistant",
+                "tt": "MQTT 发现主题前缀；默认：homeassistant"
+            },
+            "user": {
+                "ph": "MQTT 用户名",
+                "tt": "输入您的用户名",
+                "n": "用户名"
+            },
+            "pass": {
+                "ph": "MQTT 密码",
+                "tt": "输入密码",
+                "n": "密码"
+            },
+            "reconnect": {
+                "n": "重新连接",
+                "ph": "重新连接间隔（以秒为单位）",
+                "tt": "输入快速尝试重新连接代理（以秒为单位）"
+            },
+            "hat": "Home Assistant",
+            "hdt": "HOMEd",
+            "hd": {
+                "n": "启用 Auto Custom"
+            },
+            "hp": {
+                "n": "HOMEd 主题前缀",
+                "ph": "homed",
+                "tt": "HOMEd 主题前缀；默认：homed"
+            }
+        },
+        "vp": {
+            "wg": {
+                "tt": "WireGuard 配置",
+                "lip": "本地IP地址",
+                "lpk": "本地私钥",
+                "ea": "对端IP/域名",
+                "epk": "对端公钥",
+                "ep": "对端端口",
+                "lsn": "本地掩码",
+                "aip": "允许目标IP",
+                "am": "允许目标掩码",
+                "md": "使默认",
+                "psk": "预共享密钥",
+                "lp": "监听端口",
+                "peer": "对等方（服务器）",
+                "kp": "保活间隔，秒",
+                "imp": "导入 .conf",
+                "iface": "接口"
+            }
+        },
+        "to": {
+            "sc": "系统控制",
+            "dt": "调试工具",
+            "rst": "重启模块",
+            "fm": "刷写模式",
+            "rr": "路由器重新连接",
+            "fr": "恢复出厂设置",
+            "lt": "LED 切换",
+            "ls": "开始...",
+            "lb": "闪烁……",
+            "pwr": "电源",
+            "mode": "模式",
+            "czc": "检查 Zigbee 连接",
+            "czv": "检查 Zigbee 版本",
+            "fb": "文件浏览器",
+            "fbu": "上传",
+            "fbn": "新建文件夹",
+            "fbr": "刷新",
+            "fbv": "查看",
+            "fbx": "删除",
+            "fbd": "删除 {{n}}？",
+            "fbw": "{{n}} 是网页界面的一部分。删除它可能会使界面在重新刷入文件系统之前一直处于损坏状态。仍要删除吗？",
+            "fbm": "文件夹名称",
+            "fbe": "文件操作失败",
+            "fbs": "已用 {{u}} / {{t}}（空闲 {{f}}）",
+            "efu": "ESP32 本地升级",
+            "cs": "选择设备配置",
+            "bk": "设置备份",
+            "bkd": "下载备份",
+            "bkr": "从文件恢复",
+            "bkh": "所有设备设置合并为一个 JSON 文件。包含密码和密钥——请保密。恢复后设备将重启。",
+            "bkf": "恢复失败",
+            "cd": "崩溃转储",
+            "cdn": "未保存崩溃转储",
+            "cdp": "存在崩溃转储",
+            "cdt": "任务",
+            "cdl": "上次复位",
+            "cdd": "下载",
+            "cdr": "报告问题",
+            "cdc": "清除",
+            "cdq": "删除已保存的崩溃转储？",
+            "cdi": "先下载 coredump.bin 并将其附加到问题中。解码命令：idf.py coredump-info -c coredump.bin",
+            "cdf": "崩溃转储请求失败",
+            "ap": "分区",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error",
+                    "downloading_loader": "正在下载加载器…"
+                },
+                "rel": "发布版本…",
+                "pre": "预发布版",
+                "nofw": "此设备无固件",
+                "norel": "未找到发布版本",
+                "var": "板卡变体"
+            },
+            "pn": "分区",
+            "pt": "类型/子类型",
+            "po": "偏移",
+            "ps": "大小",
+            "pu": "已用 / 版本",
+            "pcor": "持久存储损坏：Zigbee 数据未保存",
+            "pst_corrupt": "损坏",
+            "pst_missing": "缺失",
+            "ldr": "加载器",
+            "lh": "应用不接收固件文件。设备将重启进入加载器，在其页面上上传镜像。",
+            "lq": "将设备重启进入加载器以上传固件？",
+            "lw": "正在重启进入加载器…",
+            "lf": "失败"
+        },
+        "lo": {
+            "pt": "登录-XZG",
+            "lbl": "请登录",
+            "btn": "登录",
+            "mnl": "需要登录",
+            "mwc": "用户名或者密码错误",
+            "mlo": "退出成功"
+        },
+        "ab": {
+            "l1": "XZG 固件结合了来自",
+            "l2": "以前的 Zigbee 网关项目，整合为单一、全面的解决方案。",
+            "l3": "通过将社区的努力集中在增强一款产品上，XZG 旨在简化开发，从而提高 Zigbee 网关的功能和效率。 \n🌍",
+            "w": {
+                "t": "维基百科",
+                "m": "要了解有关 XZG 固件项目的更多信息，请访问我们的：📘",
+                "l": "官方维基"
+            },
+            "f": {
+                "t": "反馈",
+                "m": "如果您有任何想法、建议或希望以其他方式提供帮助，请随时：📬",
+                "l": "联系作者"
+            },
+            "s": {
+                "m": "通过以下方式之一支持该项目：💖",
+                "t": "支持"
+            },
+            "c": {
+                "t": "贡献",
+                "m": "与我们一起改进翻译、增强文档或编写新功能。 \n💻",
+                "l": "项目库"
+            },
+            "r": {
+                "t": "报告",
+                "m": "要报告错误或请求功能，请：🐞",
+                "l": "打开一个问题"
+            },
+            "cm": {
+                "m": "您的见解、反馈和协作对我们来说非常宝贵🤝",
+                "t": "社区",
+                "l": "加入Telegram群",
+                "d": "加入Discord社区"
+            }
+        },
+        "lg": {
+            "desc": "系统日志",
+            "stdout": {
+                "n": "UART0 控制台",
+                "tt": "在 UART0 控制台上保留 ESP_LOG 输出"
+            },
+            "level": {
+                "n": "级别",
+                "tt": "所有标签的全局 esp_log_level 级别"
+            },
+            "l0": "无",
+            "l1": "错误",
+            "l2": "警告",
+            "l3": "信息",
+            "l4": "调试",
+            "l5": "详细",
+            "udp": {
+                "n": "UDP"
+            },
+            "tcp": {
+                "n": "TCP（客户端）"
+            },
+            "http": {
+                "n": "HTTP POST"
+            },
+            "mqtt": {
+                "n": "MQTT"
+            },
+            "sse": {
+                "n": "SSE（浏览器流）"
+            },
+            "host": {
+                "n": "主机",
+                "ph": "IP 地址或主机名",
+                "tt": "IPv4、广播、组播或 mDNS 主机名"
+            },
+            "port": {
+                "n": "端口",
+                "ph": "端口号",
+                "tt": "TCP/UDP 端口号"
+            },
+            "url": {
+                "n": "URL",
+                "ph": "http://host:8000",
+                "tt": "HTTP POST 端点 URL"
+            },
+            "topic": {
+                "n": "主题",
+                "ph": "<base topic>/log",
+                "tt": "留空 = <base topic>/log"
+            },
+            "stat": "状态",
+            "heap": "堆空闲",
+            "viewer": "实时日志查看器",
+            "start": "启动",
+            "stop": "停止",
+            "mqtthint": "通过设备 MQTT 连接发布日志行（必须启用 MQTT 页面）。留空主题 = <base topic>/log。",
+            "ssehint": "将日志流式传输到浏览器：启用 + 保存后可在 http://<device-ip>/log-stream 访问（curl -N 或任意 SSE 客户端）。上方的实时日志查看器使用它。",
+            "viewerhint": "需要在下方启用并保存 SSE 接收器。仅显示新的日志行；安静的设备可能暂时不显示任何内容。",
+            "sseconn": "连接中...",
+            "sseoff": "无法连接：请在下方启用 SSE 接收器并按保存（最多同时 2 个查看器）。",
+            "stopped": "已停止",
+            "live": "实时",
+            "clear": "清除"
+        },
         "uart": {
+            "baud": "波特率",
+            "usb": "端口",
+            "usb0": "网络",
+            "usb1": "USB",
+            "u1": "UART 1",
+            "u2": "UART 2",
+            "tcp": {
+                "n": "TCP 端口",
+                "ph": "1..65535",
+                "tt": "UART 桥的 TCP 端口（1..65535）"
+            },
+            "same": "UART TCP 端口必须不同",
+            "traffic": "流量",
+            "rc": {
+                "role": "角色",
+                "rtt": "固件在此 UART 上期望的内容：Raw = 普通桥（无固件流量），Z-Stack = TI ZNP，EZSP = Silabs NCP，ZBOSS = ZBOSS NCP。本地 Zigbee 需要 Raw 以外的角色",
+                "raw": "Raw（仅桥）",
+                "zs": "Z-Stack（TI）",
+                "ez": "EZSP（Silabs）",
+                "model": "芯片型号",
+                "fw": "固件",
+                "proto": "协议",
+                "ieee": "IEEE 地址",
+                "upd": "已更新",
+                "boot": "启动时",
+                "ago": "{{s}} 秒前",
+                "unk": "未知",
+                "nd": "未检测到",
+                "busy": "忙：客户端正在使用无线电",
+                "wait": "工作中…",
+                "idf": "识别芯片",
+                "idtt": "通过引导加载程序读取芯片型号（无线电将重启）",
+                "idc": "无线电将重启约 2 秒，通过引导加载程序读取芯片型号。继续？",
+                "man": "手动控制",
+                "pintt": "手动驱动此线路（开 = 高，关 = 低）；仅运行时",
+                "act": "激活（拉高）",
+                "idle": "空闲（释放）",
+                "pbusy": "线路忙：序列或闪存模式占用它们",
+                "nsv": "请先保存：设备仍在使用已保存的角色",
+                "svid": "保存以识别"
+            },
             "fw": {
                 "t": "Radio firmware",
                 "repo": "Repository",
@@ -868,6 +1024,13 @@
                 "ok": "Done: the radio runs the new firmware.",
                 "after": "The UART role is now {{role}} at {{baud}} baud.",
                 "again": "The radio stays in its bootloader: flash again (the same or another file).",
+                "retry": "没有其他变化；请检查文件并重试。",
+                "e": {
+                    "nobl": "无线电的引导加载程序未在此网关的 UART 上响应，因此未写入任何内容，无线电保留其固件。在某些板卡（例如 ZB-GW03）上，引导加载程序的 UART 未连接到 ESP32：请使用 SWD 编程器为无线电刷入固件。",
+                    "mem": "网关空闲内存太少，无法自行下载文件。请使用文件选项卡（先下载文件），或关闭蓝牙 / Zigbee 以进行刷写。",
+                    "xfer": "下载被中断（网络问题或网关内存不足）。未写入任何内容；请下载文件并使用文件选项卡。",
+                    "busy": "另一个无线电固件任务正在运行；请等待其完成。"
+                },
                 "ck": {
                     "syn": "Broken file (syntax or checksum)",
                     "ord": "HEX records are not in ascending order",
@@ -890,22 +1053,665 @@
                     "type": "The firmware type changes (the UART role will be updated)"
                 }
             }
+        },
+        "hw": {
+            "brd": "板卡",
+            "sel": "从列表选择板卡",
+            "apply": "应用",
+            "name": "名称",
+            "vendor": "供应商",
+            "logo": "Logo（文件或 URL）",
+            "css": "自定义 CSS（文件或 URL）",
+            "det": "重新运行自动检测",
+            "eth": "以太网",
+            "misc": "按钮、LED、传感器",
+            "uart": "UART 引脚",
+            "plr": "激活电平",
+            "toff": "温度偏移",
+            "btn": "按钮",
+            "ledp": "电源 LED",
+            "ledm": "模式 LED",
+            "usel": "UART 选择",
+            "confirm": "多个板卡与此硬件匹配。将应用第一个——请检查列表并确认或选择另一个。",
+            "manual": "未识别出板卡。请从列表中选择，或手动设置引脚并保存。",
+            "cand": "匹配的板卡：{{list}}",
+            "irtx": "红外发射器",
+            "irrx": "红外接收器"
+        },
+        "ble": {
+            "desc": "设置",
+            "mode": {
+                "n": "扫描模式",
+                "p": "被动",
+                "a": "主动"
+            },
+            "si": {
+                "n": "扫描间隔，毫秒",
+                "tt": "扫描开始的频率，毫秒"
+            },
+            "sw": {
+                "n": "扫描窗口，毫秒",
+                "tt": "每次扫描的监听时长，毫秒。不得超过间隔"
+            },
+            "mc": {
+                "n": "最大连接数",
+                "tt": "BT 连接 1..4"
+            },
+            "mcl": {
+                "n": "最大 API 客户端数",
+                "tt": "API 客户端 1..4"
+            },
+            "rssi": {
+                "n": "最小 RSSI，dBm",
+                "tt": "忽略信号更弱的设备，dBm"
+            },
+            "dd": {
+                "n": "去重，毫秒",
+                "tt": "在此时间内抑制相同的广播"
+            },
+            "rate": {
+                "n": "最大频率",
+                "tt": "每秒最大广播数"
+            },
+            "bm": {
+                "n": "批处理，毫秒",
+                "tt": "批处理窗口；0 = 关闭"
+            },
+            "allow": {
+                "n": "允许列表",
+                "tt": "MAC 允许列表，逗号分隔"
+            },
+            "deny": {
+                "n": "拒绝列表",
+                "tt": "MAC 拒绝列表，逗号分隔"
+            },
+            "key": {
+                "n": "噪声密钥",
+                "tt": "噪声密钥（base64），留空 = 明文",
+                "ph": "留空 = 明文"
+            },
+            "st": {
+                "t": "状态",
+                "advRate": "每秒广播数",
+                "advDropped": "丢弃的广播",
+                "clients": "API 客户端",
+                "connUsed": "已用连接",
+                "heapMin": "最小空闲堆"
+            },
+            "dev": {
+                "mac": "MAC",
+                "name": "名称",
+                "age": "时长",
+                "none": "无设备"
+            },
+            "online": "在线设备",
+            "role": {
+                "n": "模式",
+                "0": "关闭",
+                "1": "代理",
+                "2": "读取传感器"
+            },
+            "roleH": {
+                "0": "蓝牙已关闭，其内存已释放。",
+                "1": "Home Assistant 接收网关听到的一切（ESPHome 蓝牙代理），并自行解码。",
+                "2": "网关自行解码传感器、按钮、秤和信标，并通过 MQTT 发送其值，也可发送到 Home Assistant 和 HOMEd。"
+            },
+            "avail": {
+                "n": "离线时间，分钟",
+                "tt": "长时间未发送任何内容的设备视为离线，1-1440 分钟"
+            },
+            "pub": {
+                "n": "最多每...秒发送一次值",
+                "tt": "设备两条 MQTT 消息之间的最短时间，0-3600 秒。按钮、门和运动传感器始终立即发送"
+            },
+            "tab": {
+                "devices": "设备",
+                "nearby": "附近"
+            },
+            "s": {
+                "scan": "监听中",
+                "search": "搜索中",
+                "stop": "未运行"
+            },
+            "sum": "设备：{{n}} · 在线：{{o}} · 每秒广播数：{{r}}",
+            "restart": "模式已保存。网关重启后将读取传感器。",
+            "empty": "暂无设备。请找到附近的传感器并添加。",
+            "find": "搜索附近",
+            "nearH": "此选项卡打开期间进行搜索。许多传感器只会偶尔发送一次；请按下遥控器的按钮或打开门以使其发送。",
+            "searching": "搜索中…",
+            "noSearch": "搜索未运行",
+            "byMac": "按地址添加",
+            "add": "添加",
+            "addT": "新设备",
+            "addH": "用于当前不在列表中的设备",
+            "fmt": "格式",
+            "model": "型号",
+            "fmts": {
+                "generic": "仅存在检测",
+                "std": "标准传感器"
+            },
+            "nameH": "留空 = 设备名称",
+            "pics": "来自 GitHub 的设备图片（由此浏览器加载，需要联网）",
+            "bkey": "加密密钥",
+            "keyH": "32 或 24 位十六进制数（bindkey）",
+            "keySet": "密钥已存储。留空 = 保留",
+            "keyDel": "删除密钥",
+            "keyDelQ": "删除密钥？加密设备将不再发送任何值。",
+            "enc": {
+                "need": "已加密。请输入设备的密钥。",
+                "bad": "密钥不匹配。",
+                "yes": "已加密，需要密钥"
+            },
+            "body": {
+                "h": "用于一个人的体脂。没有这些数据，秤只会显示重量。",
+                "height": "身高，厘米",
+                "born": "出生年份",
+                "sex": "性别",
+                "m": "男",
+                "f": "女"
+            },
+            "del": "删除",
+            "delQ": "删除设备\"{{n}}\"？它也会从 Home Assistant 和 HOMEd 中消失。",
+            "saved": "已保存",
+            "deleted": "已删除",
+            "w": {
+                "unlocked": "已解锁",
+                "locked": "已锁定",
+                "here": "在此",
+                "away": "离开"
+            },
+            "err": {
+                "noMem": "蓝牙的空闲内存不足。设备仍可编辑。",
+                "noMemProxy": "蓝牙的空闲内存不足。代理在下次重启前已关闭。",
+                "scan": "无法启动蓝牙扫描",
+                "noStorage": "设备存储不可用",
+                "notFound": "此设备已不存在",
+                "unknownCmd": "未知命令",
+                "exists": "此设备已添加",
+                "full": "没有空间容纳更多设备",
+                "notRunning": "网关重启后生效",
+                "tooLong": "数据过多",
+                "badJson": "网关无法理解该请求",
+                "badMac": "地址必须形如 A4:C1:38:01:02:03",
+                "badName": "名称为空或过长",
+                "badKey": "密钥必须为 32 或 24 位十六进制数",
+                "badBody": "请填写全部三项：身高 100-220 厘米、出生年份、性别。或全部留空。"
+            },
+            "e": {
+                "press": "按下",
+                "double_press": "双击",
+                "triple_press": "三击",
+                "long_press": "长按",
+                "long_double_press": "长按双击",
+                "long_triple_press": "长按三击",
+                "hold_press": "按住",
+                "hold_release": "松开",
+                "rotate_left": "向左旋转",
+                "rotate_right": "向右旋转",
+                "off": "关",
+                "on": "开",
+                "toggle": "切换",
+                "step_up": "上调",
+                "step_down": "下调",
+                "other": "其他"
+            },
+            "v": {
+                "conductivity": "电导率",
+                "weight": "重量",
+                "impedance": "阻抗",
+                "body_fat": "体脂",
+                "dew_point": "露点",
+                "count": "计数",
+                "tvoc": "TVOC",
+                "rotation": "旋转",
+                "distance": "距离",
+                "duration": "时长",
+                "speed": "速度",
+                "acceleration": "加速度",
+                "gyroscope": "陀螺仪",
+                "uv_index": "紫外线指数",
+                "volume": "体积",
+                "volume_storage": "累计流量",
+                "volume_flow_rate": "流量",
+                "water": "水",
+                "direction": "方向",
+                "precipitation": "降水量",
+                "rotational_speed": "转速",
+                "light_level": "光照度",
+                "frequency": "频率",
+                "progress": "进度",
+                "consumable": "剩余耗材",
+                "channel": "通道",
+                "settings_revision": "设置版本",
+                "device_type_id": "设备类型",
+                "tx_power": "发射功率",
+                "uptime": "运行时间",
+                "adv_count": "已发送广播数",
+                "generic": "状态",
+                "power_on": "电源",
+                "opening": "开启",
+                "battery_charging": "充电中",
+                "cold": "低温",
+                "connectivity": "已连接",
+                "door": "门",
+                "garage_door": "车库门",
+                "gas_detected": "气体",
+                "heat": "加热",
+                "light": "灯光",
+                "unlocked": "锁",
+                "moving": "移动中",
+                "occupancy": "在场",
+                "plug": "已插入",
+                "presence": "存在",
+                "problem": "故障",
+                "running": "运行中",
+                "safety": "危险",
+                "sound": "声音",
+                "window": "窗户",
+                "button": "按钮",
+                "dimmer": "调光器",
+                "command": "命令",
+                "text": "文本",
+                "raw": "原始数据",
+                "url": "URL",
+                "uuid": "UUID",
+                "timestamp": "时间",
+                "firmware": "固件"
+            }
+        },
+        "ir": {
+            "st": {
+                "t": "红外",
+                "tx": "发射器",
+                "rx": "接收器",
+                "pr": "存储",
+                "err": "上次错误",
+                "last": "上次接收的代码",
+                "none": "尚未收到任何信号",
+                "rep": "重复帧",
+                "cnt": "发送 / 接收 / 错误"
+            },
+            "s": {
+                "idle": "空闲",
+                "learning": "等待接收代码",
+                "learned": "代码已学习",
+                "sending": "发送中",
+                "error": "错误"
+            },
+            "yes": "就绪",
+            "no": "未设置引脚",
+            "listen": "监听中",
+            "rxoff": "关闭，仅在学习时运行",
+            "nopin": "未设置红外引脚。可在此处编辑设备，但发送和接收需要引脚。",
+            "hw": "在硬件页面设置引脚",
+            "off": "此固件不支持红外功能。",
+            "copy": "复制",
+            "again": "再次发送",
+            "asp": "保存代码",
+            "set": "设置",
+            "duty": {
+                "n": "载波占空比，%",
+                "tt": "载波周期中 LED 点亮时间的比例，25-50 %"
+            },
+            "idle": {
+                "n": "代码结束，ms",
+                "tt": "结束所接收代码的静默时间，5-32 ms"
+            },
+            "join": {
+                "n": "合并暂停最长，ms",
+                "tt": "学习时，暂停不超过此值的代码部分将存储为一个代码（空调），0-200 ms"
+            },
+            "mute": {
+                "n": "发送后接收器暂停，ms",
+                "tt": "网关发送期间及之后此时长内接收器关闭，0-1000 ms。0：保持开启并听到自身发射器"
+            },
+            "hz": {
+                "n": "所接收代码的载波，Hz",
+                "tt": "接收模块无法测量载波。此值与所接收代码一起存储：38000 适用于大多数遥控器，36、40 或 56 kHz 遥控器请更改此值"
+            },
+            "pub": {
+                "n": "持续监听",
+                "tt": "开启：每个接收到的代码都通过 MQTT 发布，Home Assistant 获得接收器实体。关闭：停止接收器，仅在学习代码时运行"
+            },
+            "pr": {
+                "t": "代码",
+                "name": "名称",
+                "none": "尚无代码",
+                "send": "发送",
+                "edit": "编辑",
+                "del": "删除",
+                "new": "新建代码",
+                "exp": "导出",
+                "imp": "导入",
+                "delq": "删除代码\"{{n}}\"？",
+                "impok": "已导入代码：{{n}}",
+                "impf": "未导入：{{list}}",
+                "impb": "这不是一个包含代码的文件",
+                "used": "使用方",
+                "raw": "原始，{{n}} 个时序",
+                "delu": "代码\"{{n}}\"被以下设备使用：{{d}}。其按键将停止工作。删除它？"
+            },
+            "ed": {
+                "new": "新建代码",
+                "edit": "编辑代码",
+                "raw": "原始（时序）",
+                "prot": "类型",
+                "tim": "时序，µs",
+                "addr": "地址（十进制或 0x..）",
+                "cmd": "命令（十进制或 0x..）",
+                "data": "数据，十六进制",
+                "hz": "载波，Hz（0 = 无）",
+                "times": "发送次数（留空 = 默认）",
+                "code": "代码",
+                "cap": "学习",
+                "capw": "现在按下遥控器上的按键（{{s}} s）",
+                "sent": "已发送",
+                "lib": "来自代码",
+                "addKey": "按键",
+                "addState": "状态",
+                "keyN": "按键 {{n}}",
+                "tpl": "布局",
+                "model": "型号",
+                "base": "扫描的代码",
+                "baseH": "可选。它选择型号并提供型号未知的详细信息。",
+                "noModel": "没有型号匹配此代码",
+                "room": "Home Assistant 中的室温",
+                "roomH": "任何带有温度的 MQTT 主题。Home Assistant 会显示它，网关不会使用它。",
+                "roomTopic": "主题",
+                "roomTpl": "模板",
+                "slotH": "虚线按键没有代码。选择一个按键，然后学习或输入其代码。",
+                "stateH": "每个状态是遥控器的一个代码：将遥控器设置为显示屏显示此状态，然后学习。",
+                "twice": "此状态已存在",
+                "pick": "选择按键",
+                "noIcon": "无图标",
+                "rm": "移除",
+                "clear": "移除代码",
+                "skip": "跳过此按键",
+                "walk": "逐个学习缺失的按键（{{n}}）",
+                "walkStop": "停止学习",
+                "leave": "放弃更改？",
+                "noKeys": "先学习或输入至少一个代码",
+                "acNeed": "学习除关闭以外的至少一个状态",
+                "fanNeed": "风扇需要一个电源或关闭按键以及速度 1",
+                "saved": "设备已保存",
+                "delq": "删除设备\"{{n}}\"？",
+                "delc": "同时从列表中删除其代码（{{n}}）？没有其他设备使用它们。"
+            },
+            "err": {
+                "badJson": "代码不是有效的 JSON",
+                "badTimings": "时序无效：1-1024 个整数，以正数开头，符号交替，每个不超过 500000",
+                "badCode": "代码不符合协议",
+                "noProtocols": "此固件未编译 IR 协议，仅原始时序可用",
+                "badName": "名称必须为 1-32 个字符",
+                "nameUsed": "此名称已被使用",
+                "notFound": "未找到",
+                "noLast": "尚未学习任何代码",
+                "busy": "忙，请重试",
+                "blocked": "在更新或编程模式期间不可用",
+                "noTx": "未设置红外发射引脚",
+                "noRx": "未设置红外接收引脚",
+                "noSpace": "没有空间容纳更多代码或设备",
+                "noStorage": "预设存储不可用",
+                "tooLong": "代码过长",
+                "badValue": "值超出范围",
+                "timeout": "未收到代码",
+                "noMem": "内存不足",
+                "unknownCmd": "未知命令",
+                "sendFailed": "发送失败",
+                "webOnly": "只能在网页上更改",
+                "notLearned": "没有对应的代码",
+                "noModel": "此固件不知道此设备的型号"
+            },
+            "add": "添加设备",
+            "asd": "创建设备",
+            "stop": "停止",
+            "sum": "设备：{{d}} · 代码：{{c}}",
+            "keys": "按键：{{n}}",
+            "speeds": "速度：{{n}}",
+            "speedN": "速度 {{n}}",
+            "noKeys": "尚无按键",
+            "empty": "尚无设备。添加一个遥控器、空调或风扇：按下其真实遥控器上的一个按键，其余信息将从代码中自动获取。",
+            "tab": {
+                "devices": "设备",
+                "codes": "代码",
+                "receiver": "接收器",
+                "use": "控制",
+                "edit": "设置"
+            },
+            "cat": {
+                "all": "全部",
+                "remote": "遥控器",
+                "ac": "空调",
+                "fan": "风扇"
+            },
+            "kind": {
+                "remote": "遥控器",
+                "ac": "空调",
+                "fan": "风扇"
+            },
+            "tpl": {
+                "uni": "通用",
+                "tv": "TV",
+                "box": "机顶盒，播放器",
+                "audio": "音频",
+                "proj": "投影仪",
+                "rgb": "LED 灯带，24 个按键",
+                "own": "仅使用自定义按键"
+            },
+            "mode": {
+                "off": "关闭",
+                "auto": "自动",
+                "cool": "制冷",
+                "heat": "制热",
+                "dry": "除湿",
+                "fan_only": "仅送风"
+            },
+            "fan": {
+                "auto": "自动",
+                "quiet": "静音",
+                "low": "低",
+                "medium_low": "中低",
+                "medium": "中",
+                "medium_high": "中高",
+                "high": "高",
+                "turbo": "强力"
+            },
+            "swing": {
+                "off": "关闭",
+                "vertical": "垂直",
+                "horizontal": "水平",
+                "both": "两者"
+            },
+            "ac": {
+                "mode": "模式",
+                "temp": "温度，°C",
+                "fan": "风扇",
+                "swing": "摆风",
+                "warmer": "调高温度",
+                "cooler": "调低温度",
+                "lrn": "已学习",
+                "lrnL": "无型号：逐个学习每个状态",
+                "beta": "尚未用实物验证",
+                "assumed": "状态为假设值：上次发送的内容。红外没有应答。",
+                "learned": "只能发送已学习的状态。状态为假设值：红外没有应答。"
+            },
+            "fanc": {
+                "on": "电源",
+                "osc": "摆风"
+            },
+            "new": {
+                "t": "新设备",
+                "sub": "从真实遥控器的一个按键开始",
+                "scan": "将遥控器对准网关并按下其电源键",
+                "scanH": "代码决定设备可以是什么。之后可以更改所有内容。",
+                "or": "或自行选择",
+                "noRx": "未设置红外接收引脚。选择设备并输入其代码",
+                "model": "已识别：{{p}}。{{m}} 的命令由网关生成，无需学习其他内容。",
+                "proto": "已识别：{{p}}。代码位于标记的按键上。",
+                "raw": "无已知协议，代码存储为时序。它位于标记的按键上。"
+            },
+            "k": {
+                "power": "电源",
+                "on": "开",
+                "off": "关",
+                "source": "信号源",
+                "mute": "静音",
+                "vol": "音量",
+                "vol_up": "音量增大",
+                "vol_down": "音量减小",
+                "ch": "频道",
+                "ch_up": "频道上调",
+                "ch_down": "频道下调",
+                "br": "亮度",
+                "br_up": "亮度增加",
+                "br_down": "亮度降低",
+                "bass": "低音",
+                "bass_up": "低音增强",
+                "bass_down": "低音减弱",
+                "zoom": "缩放",
+                "zoom_up": "放大",
+                "zoom_down": "缩小",
+                "up": "上",
+                "down": "下",
+                "left": "左",
+                "right": "右",
+                "ok": "OK",
+                "back": "返回",
+                "home": "主页",
+                "menu": "菜单",
+                "info": "信息",
+                "guide": "节目指南",
+                "play": "播放",
+                "pause": "暂停",
+                "play_pause": "播放 / 暂停",
+                "stop": "停止",
+                "prev": "上一个",
+                "next": "下一个",
+                "rew": "快退",
+                "ff": "快进",
+                "osc": "摆风",
+                "red": "红色",
+                "green": "绿色",
+                "yellow": "黄色",
+                "blue": "蓝色",
+                "white": "白色",
+                "flash": "闪烁",
+                "strobe": "频闪",
+                "fade": "渐变",
+                "smooth": "平滑"
+            }
+        }
+    },
+    "c": {
+        "user": "用户名",
+        "pass": "密码",
+        "save": "保存",
+        "enable": "启用",
+        "en": "启用",
+        "dis": "已关闭",
+        "cancel": "取消",
+        "sure": "确定",
+        "ltr": "之后",
+        "drm": "不提醒",
+        "err": "错误",
+        "ok": "好的",
+        "mode": "模式",
+        "cst": "连接状态",
+        "csp": "连接速度",
+        "mac": "MAC地址",
+        "conn": "已连接",
+        "connecting": "正在连接",
+        "disconn": "已断开连接",
+        "init": "已初始化",
+        "host": "主机名",
+        "inst": "安装",
+        "cc": "复制到剪贴板",
+        "erss": "保存设置时出错。\n检查您的网络",
+        "ercn": "错误。\n检查您的网络",
+        "proj": "由 ❤️ 创建",
+        "nc": "无连接",
+        "cl": "关闭",
+        "t": {
+            "e": "时间结束",
+            "s": "开始时间"
+        },
+        "cerp": "已达到事件重新连接最大重试次数。\n刷新页面以继续。",
+        "more": "更多信息",
+        "apply": "应用",
+        "unsaved": "未保存的更改"
+    },
+    "md": {
+        "esp": {
+            "rst": {
+                "tt": "重启设备",
+                "msg": "等待重启。\n会自动关闭。",
+                "nrps": "没有反应;\n检查IP或USB模式是否改变。"
+            },
+            "fr": {
+                "tt": "恢复出厂设置警告",
+                "msg": "这将删除所有设置。"
+            },
+            "fu": {
+                "tt": "XZG固件更新",
+                "lfm": "从本地文件更新。",
+                "wm": "它将断开所有接口连接",
+                "wdm": "正在等待设备...",
+                "fri": "正在获取固件信息...",
+                "ucr": "更新完成！\n重启！",
+                "prgs": "更新：{{per}}%",
+                "gvt": "GitHub 发布"
+            },
+            "mc": {
+                "tt": "选择您的设备型号",
+                "mi": "支持不止一台与您的配置完全相同的设备。\n您需要选择您的设备。"
+            }
+        },
+        "zb": {
+            "dtc": "协调器",
+            "dtr": "路由器",
+            "efr": "获取固件信息时出错<br>检查您的网络！",
+            "ncf": "没有可用的协调器固件。",
+            "nrf": "没有可用的路由器固件。",
+            "ot": "Zigbee OTA 更新",
+            "rfm": "正在获取固件信息...",
+            "ntf": "Thread 固件丢失。",
+            "dtt": "Open Thread",
+            "cte": "点击展开信息"
+        },
+        "ss": {
+            "tt": "设置已保存",
+            "msg": "新参数已保存。"
+        },
+        "zg": {
+            "fu": {
+                "f": "即将刷入：{{file}}",
+                "fn": "刷机成功！",
+                "nv": "新版本：{{ver}}",
+                "st": "CC2652固件开始刷入...",
+                "er": "擦除完毕"
+            }
+        },
+        "dev": {
+            "by": "由 "
+        },
+        "devices": {
+            "gallery": "选择你的设备"
         }
     },
     "ts": {
         "esp": {
-            "ane": {
-                "msg": "没有启用网络接口。\n请激活至少一个界面才能继续。",
-                "tt": "网络配置错误"
+            "upd": {
+                "tt": "ESP32 更新可用🚀",
+                "msg": "已找到较新版本的 XZG 固件"
             },
             "beta": {
-                "cnt": "联系方式🧧",
+                "tt": "固件测试版反馈",
                 "msg": "感谢您测试新版本！🎢\n别忘了提供反馈 💌",
-                "tt": "固件测试版反馈"
+                "cnt": "联系方式🧧"
             },
-            "upd": {
-                "msg": "已找到较新版本的 XZG 固件",
-                "tt": "ESP32 更新可用🚀"
+            "ane": {
+                "tt": "网络配置错误",
+                "msg": "没有启用网络接口。\n请激活至少一个界面才能继续。"
             }
         },
         "zb": {
@@ -917,5 +1723,63 @@
                 "msg": "已找到 RCP 模块的更新版本固件"
             }
         }
+    },
+    "sb": {
+        "eth": "以太网",
+        "wifi": "Wi-Fi",
+        "ap": "接入点",
+        "mqtt": "MQTT",
+        "vpn": "VPN（WireGuard）",
+        "ble": "蓝牙",
+        "u": "UART{{n}} 桥接",
+        "log": "远程日志",
+        "upd": "有可用更新",
+        "updp": "更新中",
+        "fs": "网页文件已过期",
+        "sys": "系统",
+        "heap": "内存",
+        "wait": "正在连接…",
+        "flash": "正在刷写固件",
+        "cl": "客户端：{{n}}",
+        "sinks": "{{on}} 个活动，{{bad}} 个出错",
+        "on": "设备在线：{{n}}"
+    },
+    "radioscan": {
+        "t": "信道扫描",
+        "dur": "每个信道的时间",
+        "durtt": "扫描时长指数：每个信道监听 (2^n + 1) × 15 毫秒",
+        "rep": "轮数",
+        "start": "开始扫描",
+        "abort": "中止",
+        "busy": {
+            "client": "此 UART 已连接客户端 (Zigbee2MQTT / ZHA)：请先停止或断开，再扫描",
+            "flash": "射频模块正在刷写或处于刷写模式",
+            "scan": "已有扫描在进行",
+            "pipe": "UART 正被浏览器工具占用 (WebSerial)"
+        },
+        "why": {
+            "raw": "原始 / 未知协议：无法扫描",
+            "off": "UART 已关闭",
+            "zboss_unknown": "ZBOSS 射频：暂不支持扫描",
+            "zstack_no_network": "Z-Stack：本地协调器尚无运行中的网络",
+            "no_radio": "此 UART 未检测到射频模块"
+        },
+        "conf": "本地 Zigbee 网络正在运行：扫描期间射频会暂停通信几秒钟。继续吗？",
+        "confzs": "Z-Stack：若芯片保存了未启动的网络，扫描时会恢复该网络：协调器会在无主机的情况下短暂上线（设备可能尝试与其通信），之后芯片恢复到原来的状态。没有网络的芯片不会被扫描。继续？",
+        "run": "扫描中…",
+        "done": "扫描完成",
+        "aborted": "扫描已中止",
+        "tmo": "射频模块无响应（超时）",
+        "nonet": "Z-Stack 芯片没有运行中的网络：仅在网络运行时可扫描（先启动一次 Zigbee2MQTT / ZHA，或使用本地协调器模式）",
+        "nod": "信道 {{ch}}：无数据",
+        "lbl": "信道 {{ch}}：{{dbm}} dBm",
+        "pk": "（峰值 {{dbm}} dBm）",
+        "hint": "柱越低信道越安静。Zigbee 15、20、25 位于 Wi-Fi 1/6/11 之间。",
+        "rel": "Z-Stack 报告相对能量：dBm 数值为估算。",
+        "wf": "Wi-Fi 信道 {{ch}}",
+        "own": "本网关的 Wi-Fi",
+        "best": "最佳：{{ch}}（{{dbm}} dBm）。",
+        "cur": "当前：{{ch}}。",
+        "how": "更改信道请先在本地协调器设置（Zigbee 页面）中进行。桥接模式下请在 Zigbee2MQTT / ZHA 中设置。更换信道后部分设备需要重新配对。"
     }
 }

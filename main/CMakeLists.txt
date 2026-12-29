@@ -24,6 +24,7 @@ idf_component_register(
         radio_info.c
         radio_events.c
         radio_flash.c
+        radio_scan.c
         per.c
         timesync.c
         events.c

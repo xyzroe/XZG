@@ -1,5 +1,6 @@
 {
     "l": {
+        "zb": "Zigbee",
         "st": "Status",
         "ge": "Allgemein",
         "ne": "Netzwerk",
@@ -10,9 +11,12 @@
         "ab": "Über",
         "lo": "Ausloggen",
         "ua": "UARTs",
+        "hw": "Hardware",
+        "lg": "Protokolle",
         "bl": "BT-Proxy",
         "in": "Integrationen",
-        "sy": "Einstellungen"
+        "sy": "Einstellungen",
+        "ir": "IR"
     },
     "p": {
         "zb": {
@@ -63,6 +67,7 @@
                 "end": "Endgerät",
                 "coord": "Koordinator",
                 "mains": "Netzbetrieb",
+                "dc": "Gleichstromversorgung",
                 "battery": "Batterie",
                 "pwrMains": "Netzbetrieben",
                 "pwrBattery": "Batterie {{n}} %",
@@ -479,7 +484,8 @@
                     "423": "Ein OTA läuft",
                     "412": "Datei passt nicht; zum Erzwingen bestätigen",
                     "404": "Keine Datei"
-                }
+                },
+                "ring": "Firmware-Update läuft"
             }
         },
         "st": {
@@ -506,9 +512,20 @@
                 "efss": "Dateisystem",
                 "du": "Gerätelaufzeit",
                 "lt": "Ortszeit",
-                "et1": "1W Temperatur"
+                "et1": "1W Temperatur",
+                "idf": "ESP-IDF-Version",
+                "gcc": "GCC-Version",
+                "cpu": "CPU-Auslastung",
+                "nops": "kein PSRAM",
+                "psrc": "{{c}} MB Chip, {{u}} MB verfügbar"
             },
             "tw": "W-lan",
+            "tea": "Ethernet-Status",
+            "tap": "Zugangspunkt-Status",
+            "mq": {
+                "since": "Verbunden seit",
+                "traffic": "Nachrichten gesendet / empfangen"
+            },
             "wgc": {
                 "tt": "WireGuard",
                 "lip": "Lokale IP-Adresse",
@@ -538,6 +555,9 @@
             "fu": {
                 "a": "Update verfügbar: {{v}}",
                 "fs": "Dateien der Weboberfläche sind veraltet"
+            },
+            "dash": {
+                "nodata": "Noch keine Daten"
             }
         },
         "ge": {
@@ -551,7 +571,9 @@
                 "dis": "Vollständige Deaktivierung",
                 "pwr": "Power LED",
                 "mode": "Arbeitsmodus-LED",
-                "night": "Nachtmodus – zeitbasierte LED-Steuerung"
+                "night": "Nachtmodus – zeitbasierte LED-Steuerung",
+                "idp": "Strom-LED identifizieren",
+                "idm": "Betriebsmodus-LED identifizieren"
             },
             "ntp": {
                 "desc": "NTP-Konfiguration",
@@ -563,9 +585,27 @@
                     "tt": "Geben Sie einen gültigen Domänennamen ein"
                 }
             },
+            "auth": {
+                "desc": "Web-Login",
+                "en": "Login für die Web-Oberfläche erforderlich",
+                "pass": "Neues Passwort (leer = beibehalten)",
+                "hint": "Browser-Formular oder HTTP Basic (curl -u user:pass). Beim Speichern werden alle Sitzungen abgemeldet."
+            },
+            "acl": {
+                "desc": "IP-Zugriffslisten",
+                "en": "Zugriffslisten aktivieren",
+                "allow": "Whitelist (nur diese dürfen sich verbinden; leer = alle)",
+                "deny": "Blacklist (immer blockiert)",
+                "svc": "Gilt für Dienste:",
+                "web": "Web-Oberfläche, API, OTA",
+                "bridge": "TCP-Seriell-Brückenports",
+                "ble": "Bluetooth-Proxy-API (ESPHome)",
+                "hintIp": "IPv4- oder IPv6-Adressen oder CIDR (192.168.1.0/24, 2001:db8::/64), kommagetrennt. Blacklist hat Vorrang. Speichern wird abgelehnt, wenn dieser Browser dadurch blockiert würde."
+            },
             "fu": {
                 "ac": "Automatische Update-Prüfung"
             },
+            "dev": "Gerät",
             "u": {
                 "h": "Neue Firmware-Prüfzeit",
                 "d": {
@@ -578,8 +618,10 @@
                     "fr": "Freitag",
                     "sa": "Samstag",
                     "su": "Sonntag"
-                }
+                },
+                "ai": "Updates automatisch installieren"
             },
+            "upd": "Firmware-Update",
             "gm": "GitHub-Spiegel",
             "gmh": "Leer = GitHub direkt. Wo GitHub gesperrt ist (z. B. China). Domain ersetzen: kkgithub.com, dann wird github.com zu kkgithub.com und raw.githubusercontent.com zu raw.kkgithub.com. Präfix (Schalter an): gh-proxy.com, dann wird https://github.com/... zu https://gh-proxy.com/https://github.com/... Gilt für Updates, Release-Liste, Gerätebibliothek und Funk-Firmware.",
             "gmp": "Präfix: Adresse vor die vollständige GitHub-URL setzen"
@@ -614,7 +656,20 @@
                 "nnf": "WLAN-Netzwerke nicht gefunden",
                 "mode": "Modus"
             },
-            "ipv6": "IPv6"
+            "ipv6": "IPv6",
+            "v6": {
+                "en": "IPv6 aktivieren",
+                "lan": "Nur lokale IPv6-Clients (globale Adressen aus anderen Netzen blockieren)",
+                "note": "Auto = SLAAC aus Router-Werbung, DNS aus RDNSS/DHCPv6. Link-lokal (fe80::) funktioniert immer im selben LAN. Beim Speichern wird das Gerät neu gestartet.",
+                "mode": "IPv6-Modus",
+                "auto": "Automatisch (SLAAC + DHCPv6)",
+                "static": "Statisch",
+                "ll": "Nur Link-lokal",
+                "addr": "Adresse/Präfix",
+                "none": "Keine IPv6-Adresse",
+                "gwl": "Router",
+                "bad": "Ungültige IPv6-Adresse"
+            }
         },
         "zi": {
             "cfg": {
@@ -657,21 +712,55 @@
                 "n": "Aktivieren Auto Discovery",
                 "tt": "💡 Aktivieren Sie diese Option für die MQTT-Erkennungsfunktion von Home Assistant"
             },
+            "hap": {
+                "n": "Entdeckungs-Präfix",
+                "ph": "homeassistant",
+                "tt": "MQTT-Entdeckungs-Topic-Präfix; Standard: homeassistant"
+            },
             "user": {
                 "ph": "MQTT-Benutzername",
-                "tt": "Geben Sie den Benutzernamen Ihres Brokers ein"
+                "tt": "Geben Sie den Benutzernamen Ihres Brokers ein",
+                "n": "Benutzername"
             },
             "pass": {
                 "ph": "MQTT-Passwort",
-                "tt": "Geben Sie das Passwort Ihres Brokers ein"
+                "tt": "Geben Sie das Passwort Ihres Brokers ein",
+                "n": "Passwort"
             },
             "reconnect": {
                 "n": "Wieder verbinden",
                 "ph": "Wiederverbindungsintervall in Sekunden",
                 "tt": "Geben Sie wie schnell die Verbindung zum Broker wiederherstellen soll (in Sekunden)."
             },
+            "hat": "Home Assistant",
+            "hdt": "HOMEd",
             "hd": {
                 "n": "Aktivieren Auto Custom"
+            },
+            "hp": {
+                "n": "HOMEd-Topic-Präfix",
+                "ph": "homed",
+                "tt": "HOMEd-Topic-Präfix; Standard: homed"
+            }
+        },
+        "vp": {
+            "wg": {
+                "tt": "WireGuard-Interface-Einstellungen",
+                "lip": "IP-Adresse des lokalen Interfaces",
+                "lpk": "Privater Schlüssel des lokalen Interfaces",
+                "ea": "Adresse des Endpunkt-Peers",
+                "epk": "Öffentlicher Schlüssel des Endpunkt-Peers",
+                "ep": "Port des Endpunkt-Peers",
+                "lsn": "Lokales Subnetz",
+                "aip": "Erlaubte IPs",
+                "am": "Erlaubtes Subnetz",
+                "md": "Als Standard setzen",
+                "psk": "Pre-Shared-Key",
+                "lp": "Lokaler Port",
+                "peer": "Peer (Server)",
+                "kp": "Keepalive, s",
+                "imp": ".conf importieren",
+                "iface": "Interface"
             }
         },
         "to": {
@@ -700,6 +789,12 @@
             "fbe": "Dateioperation fehlgeschlagen",
             "fbs": "{{u}} von {{t}} belegt ({{f}} frei)",
             "efu": "ESP32-Datei update",
+            "cs": "Gerätekonfiguration auswählen",
+            "bk": "Einstellungen-Backup",
+            "bkd": "Backup herunterladen",
+            "bkr": "Aus Datei wiederherstellen",
+            "bkh": "Alle Geräteeinstellungen als eine JSON-Datei. Enthält Passwörter und Schlüssel – geheim halten. Das Gerät startet nach einer Wiederherstellung neu.",
+            "bkf": "Wiederherstellung fehlgeschlagen",
             "cd": "Absturzdump",
             "cdn": "Kein Absturzdump gespeichert",
             "cdp": "Absturzdump vorhanden",
@@ -734,9 +829,28 @@
                     "downloading_fw": "Firmware wird geladen…",
                     "downloading_fs": "Weboberfläche wird geladen…",
                     "rebooting": "Neustart…",
-                    "error": "Fehler"
-                }
-            }
+                    "error": "Fehler",
+                    "downloading_loader": "Loader wird heruntergeladen…"
+                },
+                "rel": "Releases und Versionen…",
+                "pre": "Pre-Release",
+                "nofw": "Keine Firmware für dieses Gerät",
+                "norel": "Keine Releases gefunden",
+                "var": "Board-Variante"
+            },
+            "pn": "Partition",
+            "pt": "Typ/Untertyp",
+            "po": "Versatz",
+            "ps": "Größe",
+            "pu": "Belegt / Version",
+            "pcor": "Persistenter Speicher beschädigt: Zigbee-Daten nicht gespeichert",
+            "pst_corrupt": "beschädigt",
+            "pst_missing": "fehlend",
+            "ldr": "Loader",
+            "lh": "Die App nimmt keine Firmware-Dateien an. Das Gerät startet in den Loader, dessen Seite das Image hochlädt.",
+            "lq": "Gerät in den Loader neu starten, um Firmware hochzuladen?",
+            "lw": "Starte in den Loader neu…",
+            "lf": "Fehlgeschlagen"
         },
         "lo": {
             "pt": "Anmelden - XZG",
@@ -781,7 +895,85 @@
                 "d": "Treten Sie der Discord-Community bei"
             }
         },
+        "lg": {
+            "desc": "Systemprotokoll",
+            "stdout": {
+                "n": "UART0-Konsole",
+                "tt": "ESP_LOG-Ausgabe auf der UART0-Konsole behalten"
+            },
+            "level": {
+                "n": "Stufe",
+                "tt": "Globale esp_log_level-Stufe für alle Tags"
+            },
+            "l0": "Keine",
+            "l1": "Fehler",
+            "l2": "Warnung",
+            "l3": "Info",
+            "l4": "Debug",
+            "l5": "Detailliert",
+            "udp": {
+                "n": "UDP"
+            },
+            "tcp": {
+                "n": "TCP (Client)"
+            },
+            "http": {
+                "n": "HTTP POST"
+            },
+            "mqtt": {
+                "n": "MQTT"
+            },
+            "sse": {
+                "n": "SSE (Browser-Stream)"
+            },
+            "host": {
+                "n": "Host",
+                "ph": "IP-Adresse oder Hostname",
+                "tt": "IPv4, Broadcast, Multicast oder mDNS-Hostname"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "Portnummer",
+                "tt": "TCP/UDP-Portnummer"
+            },
+            "url": {
+                "n": "URL",
+                "ph": "http://host:8000",
+                "tt": "URL des HTTP-POST-Endpunkts"
+            },
+            "topic": {
+                "n": "Topic",
+                "ph": "<base topic>/log",
+                "tt": "Leer = <base topic>/log"
+            },
+            "stat": "Status",
+            "heap": "Heap frei",
+            "viewer": "Live-Protokoll-Ansicht",
+            "start": "Starten",
+            "stop": "Stoppen",
+            "mqtthint": "Veröffentlicht Protokollzeilen über die MQTT-Verbindung des Geräts (MQTT-Seite muss aktiviert sein). Leeres Topic = <base topic>/log.",
+            "ssehint": "Streamt das Protokoll an Browser: nach Aktivieren + Speichern verfügbar unter http://<device-ip>/log-stream (curl -N oder jeder SSE-Client). Die Live-Protokoll-Ansicht oben nutzt dies.",
+            "viewerhint": "Benötigt den unten aktivierten und gespeicherten SSE-Sink. Nur neue Protokollzeilen erscheinen; ein ruhiges Gerät zeigt möglicherweise eine Weile nichts.",
+            "sseconn": "Verbinde…",
+            "sseoff": "Keine Verbindung: SSE-Sink unten aktivieren und Speichern drücken (max. 2 Ansichten gleichzeitig).",
+            "stopped": "Gestoppt",
+            "live": "Live",
+            "clear": "Leeren"
+        },
         "uart": {
+            "baud": "Baudrate",
+            "usb": "Port",
+            "usb0": "Netzwerk",
+            "usb1": "USB",
+            "u1": "UART 1",
+            "u2": "UART 2",
+            "tcp": {
+                "n": "TCP-Port",
+                "ph": "1..65535",
+                "tt": "TCP-Port der UART-Brücke (1..65535)"
+            },
+            "same": "UART-TCP-Ports müssen sich unterscheiden",
+            "traffic": "Verkehr",
             "rc": {
                 "role": "Rolle",
                 "rtt": "Was die Firmware an diesem UART erwartet: Raw = reine Brücke (kein Firmware-Verkehr), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Lokales Zigbee braucht eine andere Rolle als Raw",
@@ -832,6 +1024,13 @@
                 "ok": "Done: the radio runs the new firmware.",
                 "after": "The UART role is now {{role}} at {{baud}} baud.",
                 "again": "The radio stays in its bootloader: flash again (the same or another file).",
+                "retry": "Nichts anderes geändert; Datei prüfen und erneut versuchen.",
+                "e": {
+                    "nobl": "der Bootloader des Radios antwortet nicht auf dem UART dieses Gateways, daher wurde nichts geschrieben und das Radio behält seine Firmware. Auf einigen Boards (z. B. ZB-GW03) ist der Bootloader-UART nicht mit dem ESP32 verbunden: dieses Radio mit einem SWD-Programmierer flashen.",
+                    "mem": "das Gateway hat zu wenig freien Speicher, um die Datei selbst herunterzuladen. Verwenden Sie den Reiter Datei (Datei zuerst herunterladen), oder Bluetooth / Zigbee für das Flashen ausschalten.",
+                    "xfer": "der Download wurde unterbrochen (Netzwerk oder wenig Speicher auf dem Gateway). Es wurde nichts geschrieben; Datei herunterladen und den Reiter Datei verwenden.",
+                    "busy": "ein anderer Radio-Firmware-Job läuft; warten, bis er abgeschlossen ist."
+                },
                 "ck": {
                     "syn": "Broken file (syntax or checksum)",
                     "ord": "HEX records are not in ascending order",
@@ -854,6 +1053,30 @@
                     "type": "The firmware type changes (the UART role will be updated)"
                 }
             }
+        },
+        "hw": {
+            "brd": "Board",
+            "sel": "Board aus Liste",
+            "apply": "Anwenden",
+            "name": "Name",
+            "vendor": "Hersteller",
+            "logo": "Logo (Datei oder URL)",
+            "css": "Eigenes CSS (Datei oder URL)",
+            "det": "Automatische Erkennung erneut ausführen",
+            "eth": "Ethernet",
+            "misc": "Tasten, LEDs, Sensoren",
+            "uart": "UART-Pins",
+            "plr": "Aktiver Pegel",
+            "toff": "Temperatur-Offset",
+            "btn": "Taste",
+            "ledp": "Strom-LED",
+            "ledm": "Modus-LED",
+            "usel": "UART-Auswahl",
+            "confirm": "Mehrere Boards passen zu diesem Hardware-Setup. Das erste wird angewendet – Liste prüfen und bestätigen oder ein anderes auswählen.",
+            "manual": "Das Board wurde nicht erkannt. Aus der Liste auswählen oder die Pins manuell setzen und speichern.",
+            "cand": "Passende Boards: {{list}}",
+            "irtx": "IR-Sender",
+            "irrx": "IR-Empfänger"
         },
         "ble": {
             "desc": "Einstellungen",
@@ -968,6 +1191,7 @@
                 "std": "Standardsensor"
             },
             "nameH": "Leer = Name des Geräts",
+            "pics": "Gerätebilder von GitHub (von diesem Browser geladen, benötigt Internet)",
             "bkey": "Schlüssel",
             "keyH": "32 oder 24 Hex-Ziffern (Bindkey)",
             "keySet": "Schlüssel gespeichert. Leer = behalten",
@@ -1094,6 +1318,288 @@
                 "timestamp": "Zeit",
                 "firmware": "Firmware"
             }
+        },
+        "ir": {
+            "st": {
+                "t": "Infrarot",
+                "tx": "Sender",
+                "rx": "Empfänger",
+                "pr": "Speicher",
+                "err": "Letzter Fehler",
+                "last": "Zuletzt empfangener Code",
+                "none": "Noch nichts empfangen",
+                "rep": "Wiederholungsrahmen",
+                "cnt": "Gesendet / empfangen / Fehler"
+            },
+            "s": {
+                "idle": "Leerlauf",
+                "learning": "Warte auf einen Code",
+                "learned": "Code gelernt",
+                "sending": "Sendet",
+                "error": "Fehler"
+            },
+            "yes": "Bereit",
+            "no": "Kein Pin",
+            "listen": "Hört zu",
+            "rxoff": "Aus, läuft nur beim Lernen",
+            "nopin": "Kein IR-Pin gesetzt. Geräte können hier bearbeitet werden; Senden und Empfangen benötigen einen Pin.",
+            "hw": "Pins auf der Hardware-Seite setzen",
+            "off": "Diese Firmware hat keine Infrarot-Unterstützung.",
+            "copy": "Kopieren",
+            "again": "Erneut senden",
+            "asp": "Code speichern",
+            "set": "Einstellungen",
+            "duty": {
+                "n": "Träger-Füllfaktor, %",
+                "tt": "Anteil der Trägerperiode, in dem die LED an ist, 25-50 %"
+            },
+            "idle": {
+                "n": "Ende eines Codes, ms",
+                "tt": "Stille, die einen empfangenen Code beendet, 5-32 ms"
+            },
+            "join": {
+                "n": "Pausen beim Lernen bis, ms",
+                "tt": "Beim Lernen werden Code-Teile mit Pausen bis zu diesem Wert als ein Code gespeichert (Klimaanlagen), 0-200 ms"
+            },
+            "mute": {
+                "n": "Empfängerpause nach Senden, ms",
+                "tt": "Der Empfänger ist aus, während das Gateway sendet und danach noch so lange, 0-1000 ms. 0: er bleibt an und hört den eigenen Sender"
+            },
+            "hz": {
+                "n": "Trägerfrequenz empfangener Codes, Hz",
+                "tt": "Ein Empfängermodul kann die Trägerfrequenz nicht messen. Dieser Wert wird mit empfangenen Codes gespeichert: 38000 passt für die meisten Fernbedienungen, ändern für 36, 40 oder 56 kHz Fernbedienungen"
+            },
+            "pub": {
+                "n": "Dauerhaft zuhören",
+                "tt": "An: jeder empfangene Code wird über MQTT veröffentlicht und Home Assistant erhält eine Empfänger-Entität. Aus: der Empfänger wird gestoppt und läuft nur, wenn ein Code gelernt wird"
+            },
+            "pr": {
+                "t": "Codes",
+                "name": "Name",
+                "none": "Noch keine Codes",
+                "send": "Senden",
+                "edit": "Bearbeiten",
+                "del": "Löschen",
+                "new": "Neuer Code",
+                "exp": "Exportieren",
+                "imp": "Importieren",
+                "delq": "Code \"{{n}}\" löschen?",
+                "impok": "Codes importiert: {{n}}",
+                "impf": "Nicht importiert: {{list}}",
+                "impb": "Das ist keine Datei mit Codes",
+                "used": "Verwendet von",
+                "raw": "Roh, {{n}} Zeitwerte",
+                "delu": "Der Code \"{{n}}\" wird verwendet von: {{d}}. Seine Tasten funktionieren nicht mehr. Löschen?"
+            },
+            "ed": {
+                "new": "Neuer Code",
+                "edit": "Code bearbeiten",
+                "raw": "Roh (Zeitwerte)",
+                "prot": "Typ",
+                "tim": "Zeitwerte, µs",
+                "addr": "Adresse (dezimal oder 0x..)",
+                "cmd": "Befehl (dezimal oder 0x..)",
+                "data": "Daten, hex",
+                "hz": "Trägerfrequenz, Hz (0 = keine)",
+                "times": "Senden, Anzahl (leer = Standard)",
+                "code": "Code",
+                "cap": "Lernen",
+                "capw": "Taste auf der Fernbedienung jetzt drücken ({{s}} s)",
+                "sent": "Gesendet",
+                "lib": "Aus den Codes",
+                "addKey": "Taste",
+                "addState": "Zustand",
+                "keyN": "Taste {{n}}",
+                "tpl": "Layout",
+                "model": "Modell",
+                "base": "Gescannter Code",
+                "baseH": "Optional. Er wählt das Modell und liefert Details, die das Modell nicht kennt.",
+                "noModel": "Kein Modell passt zu diesem Code",
+                "room": "Raumtemperatur in Home Assistant",
+                "roomH": "Jedes MQTT-Topic mit einer Temperatur. Home Assistant zeigt sie an, das Gateway verwendet sie nicht.",
+                "roomTopic": "Topic",
+                "roomTpl": "Vorlage",
+                "slotH": "Gestrichelte Tasten haben keinen Code. Taste wählen, dann Code lernen oder eingeben.",
+                "stateH": "Jeder Zustand ist ein Code der Fernbedienung: Fernbedienung so einstellen, dass ihr Display diesen Zustand zeigt, dann lernen.",
+                "twice": "Dieser Zustand existiert bereits",
+                "pick": "Taste wählen",
+                "noIcon": "Kein Icon",
+                "rm": "Entfernen",
+                "clear": "Code entfernen",
+                "skip": "Diese Taste überspringen",
+                "walk": "Fehlende Tasten nacheinander lernen ({{n}})",
+                "walkStop": "Lernen stoppen",
+                "leave": "Änderungen verwerfen?",
+                "noKeys": "Zuerst mindestens einen Code lernen oder eingeben",
+                "acNeed": "Mindestens einen Zustand außer Aus lernen",
+                "fanNeed": "Ein Ventilator braucht eine An/Aus-Taste und Geschwindigkeit 1",
+                "saved": "Gerät gespeichert",
+                "delq": "Gerät \"{{n}}\" löschen?",
+                "delc": "Auch seine Codes aus der Liste löschen ({{n}})? Kein anderes Gerät verwendet sie."
+            },
+            "err": {
+                "badJson": "Der Code ist kein gültiges JSON",
+                "badTimings": "Die Zeitwerte sind ungültig: 1-1024 ganze Zahlen, beginnend positiv, abwechselnde Vorzeichen, jeweils bis 500000",
+                "badCode": "Der Code passt nicht zum Protokoll",
+                "noProtocols": "Diese Firmware wurde ohne IR-Protokolle gebaut, nur rohe Zeitwerte funktionieren",
+                "badName": "Der Name muss 1-32 Zeichen haben",
+                "nameUsed": "Dieser Name wird bereits verwendet",
+                "notFound": "Nicht gefunden",
+                "noLast": "Es wurde kein Code gelernt",
+                "busy": "Beschäftigt, erneut versuchen",
+                "blocked": "Während eines Updates oder im Flash-Modus nicht möglich",
+                "noTx": "Kein IR-Sender-Pin gesetzt",
+                "noRx": "Kein IR-Empfänger-Pin gesetzt",
+                "noSpace": "Kein Speicherplatz für weitere Codes oder Geräte",
+                "noStorage": "Der Preset-Speicher ist nicht verfügbar",
+                "tooLong": "Der Code ist zu lang",
+                "badValue": "Ein Wert ist außerhalb des Bereichs",
+                "timeout": "Kein Code empfangen",
+                "noMem": "Nicht genug Speicher",
+                "unknownCmd": "Unbekannter Befehl",
+                "sendFailed": "Senden fehlgeschlagen",
+                "webOnly": "Nur auf der Webseite änderbar",
+                "notLearned": "Es gibt keinen Code dafür",
+                "noModel": "Diese Firmware kennt das Modell dieses Geräts nicht"
+            },
+            "add": "Gerät hinzufügen",
+            "asd": "Gerät erstellen",
+            "stop": "Stopp",
+            "sum": "Geräte: {{d}} · Codes: {{c}}",
+            "keys": "Tasten: {{n}}",
+            "speeds": "Geschwindigkeiten: {{n}}",
+            "speedN": "Geschwindigkeit {{n}}",
+            "noKeys": "Noch keine Tasten",
+            "empty": "Noch keine Geräte. Fernbedienung, Klimaanlage oder Ventilator hinzufügen: Taste der echten Fernbedienung drücken, der Rest ergibt sich aus dem Code.",
+            "tab": {
+                "devices": "Geräte",
+                "codes": "Codes",
+                "receiver": "Empfänger",
+                "use": "Steuerung",
+                "edit": "Einstellungen"
+            },
+            "cat": {
+                "all": "Alle",
+                "remote": "Fernbedienungen",
+                "ac": "Klimaanlagen",
+                "fan": "Ventilatoren"
+            },
+            "kind": {
+                "remote": "Fernbedienung",
+                "ac": "Klimaanlage",
+                "fan": "Ventilator"
+            },
+            "tpl": {
+                "uni": "Universal",
+                "tv": "TV",
+                "box": "Set-Top-Box, Player",
+                "audio": "Audio",
+                "proj": "Beamer",
+                "rgb": "LED-Streifen, 24 Tasten",
+                "own": "Nur eigene Tasten"
+            },
+            "mode": {
+                "off": "Aus",
+                "auto": "Auto",
+                "cool": "Kühlen",
+                "heat": "Heizen",
+                "dry": "Trocknen",
+                "fan_only": "Nur Ventilator"
+            },
+            "fan": {
+                "auto": "Auto",
+                "quiet": "Leise",
+                "low": "Niedrig",
+                "medium_low": "Mittel niedrig",
+                "medium": "Mittel",
+                "medium_high": "Mittel hoch",
+                "high": "Hoch",
+                "turbo": "Turbo"
+            },
+            "swing": {
+                "off": "Aus",
+                "vertical": "Vertikal",
+                "horizontal": "Horizontal",
+                "both": "Beide"
+            },
+            "ac": {
+                "mode": "Modus",
+                "temp": "Temperatur, °C",
+                "fan": "Ventilator",
+                "swing": "Schwenk",
+                "warmer": "Wärmer",
+                "cooler": "Kühler",
+                "lrn": "gelernt",
+                "lrnL": "Kein Modell: jeden Zustand lernen",
+                "beta": "noch nicht mit einem echten Gerät geprüft",
+                "assumed": "Der Zustand wird angenommen: was zuletzt gesendet wurde. Infrarot hat keine Antwort.",
+                "learned": "Nur gelernte Zustände können gesendet werden. Der Zustand wird angenommen: Infrarot hat keine Antwort."
+            },
+            "fanc": {
+                "on": "Strom",
+                "osc": "Oszillation"
+            },
+            "new": {
+                "t": "Neues Gerät",
+                "sub": "Beginnt mit einer Taste der echten Fernbedienung",
+                "scan": "Fernbedienung auf das Gateway richten und ihre An/Aus-Taste drücken",
+                "scanH": "Der Code entscheidet, was das Gerät sein kann. Sie können später alles ändern.",
+                "or": "Oder selbst wählen",
+                "noRx": "Kein IR-Empfänger-Pin gesetzt. Gerät wählen und seine Codes eingeben",
+                "model": "Erkannt: {{p}}. Die Befehle für {{m}} werden vom Gateway erstellt, nichts weiter zu lernen.",
+                "proto": "Erkannt: {{p}}. Der Code ist auf der markierten Taste.",
+                "raw": "Kein bekanntes Protokoll, der Code wird als Zeitwerte gespeichert. Er ist auf der markierten Taste."
+            },
+            "k": {
+                "power": "Strom",
+                "on": "An",
+                "off": "Aus",
+                "source": "Quelle",
+                "mute": "Stumm",
+                "vol": "Lautstärke",
+                "vol_up": "Lautstärke hoch",
+                "vol_down": "Lautstärke runter",
+                "ch": "Kanal",
+                "ch_up": "Kanal hoch",
+                "ch_down": "Kanal runter",
+                "br": "Helligkeit",
+                "br_up": "Helligkeit hoch",
+                "br_down": "Helligkeit runter",
+                "bass": "Bass",
+                "bass_up": "Bass hoch",
+                "bass_down": "Bass runter",
+                "zoom": "Zoom",
+                "zoom_up": "Zoom rein",
+                "zoom_down": "Zoom raus",
+                "up": "Hoch",
+                "down": "Runter",
+                "left": "Links",
+                "right": "Rechts",
+                "ok": "OK",
+                "back": "Zurück",
+                "home": "Start",
+                "menu": "Menü",
+                "info": "Info",
+                "guide": "Übersicht",
+                "play": "Abspielen",
+                "pause": "Pause",
+                "play_pause": "Abspielen / Pause",
+                "stop": "Stopp",
+                "prev": "Vorheriger",
+                "next": "Nächster",
+                "rew": "Zurückspulen",
+                "ff": "Schnellvorlauf",
+                "osc": "Oszillation",
+                "red": "Rot",
+                "green": "Grün",
+                "yellow": "Gelb",
+                "blue": "Blau",
+                "white": "Weiß",
+                "flash": "Blitz",
+                "strobe": "Stroboskop",
+                "fade": "Überblendung",
+                "smooth": "Gleichmäßig"
+            }
         }
     },
     "c": {
@@ -1131,6 +1637,7 @@
         },
         "cerp": "Die maximale Anzahl an Wiederholungsversuchen für die Wiederverbindung wurde erreicht. \nAktualisieren Sie die Seite, um fortzufahren.",
         "more": "Weitere Informationen",
+        "apply": "Anwenden",
         "unsaved": "Ungespeicherte Änderungen"
     },
     "md": {
@@ -1183,6 +1690,12 @@
                 "st": "CC2652-flash startet...",
                 "er": "Löschen beendet"
             }
+        },
+        "dev": {
+            "by": "von "
+        },
+        "devices": {
+            "gallery": "Gerät auswählen"
         }
     },
     "ts": {
@@ -1212,7 +1725,61 @@
         }
     },
     "sb": {
+        "eth": "Ethernet",
+        "wifi": "Wi-Fi",
+        "ap": "Zugangspunkt",
+        "mqtt": "MQTT",
+        "vpn": "VPN (WireGuard)",
         "ble": "Bluetooth",
+        "u": "UART{{n}}-Brücke",
+        "log": "Ferne Protokolle",
+        "upd": "Update verfügbar",
+        "updp": "Wird aktualisiert",
+        "fs": "Webdateien veraltet",
+        "sys": "System",
+        "heap": "Speicher",
+        "wait": "verbinde…",
+        "flash": "Firmware wird geflasht",
+        "cl": "Clients: {{n}}",
+        "sinks": "{{on}} aktiv, {{bad}} mit Fehlern",
         "on": "Geräte online: {{n}}"
+    },
+    "radioscan": {
+        "t": "Kanal-Scan",
+        "dur": "Zeit pro Kanal",
+        "durtt": "Scan-Dauer-Exponent: jeder Kanal wird (2^n + 1) × 15 ms abgehört",
+        "rep": "Durchläufe",
+        "start": "Scan starten",
+        "abort": "Abbrechen",
+        "busy": {
+            "client": "Ein Client (Zigbee2MQTT / ZHA) ist mit diesem UART verbunden: stoppen oder trennen, dann scannen",
+            "flash": "Das Funkmodul wird geflasht oder ist im Flash-Modus",
+            "scan": "Ein Scan läuft bereits",
+            "pipe": "Der UART wird von einem Browser-Tool genutzt (WebSerial-Pipe)"
+        },
+        "why": {
+            "raw": "Raw / unbekanntes Protokoll: Kanal-Scan nicht verfügbar",
+            "off": "UART ist aus",
+            "zboss_unknown": "ZBOSS-Funkmodul: Kanal-Scan wird noch nicht unterstützt",
+            "zstack_no_network": "Z-Stack: Der lokale Koordinator hat noch kein laufendes Netz",
+            "no_radio": "Kein Funkmodul an diesem UART erkannt"
+        },
+        "conf": "Das lokale Zigbee-Netz läuft: während des Scans pausiert das Funkmodul den Verkehr für einige Sekunden. Fortfahren?",
+        "confzs": "Z-Stack: Hat der Chip ein gespeichertes, nicht gestartetes Netz, wird es für den Scan fortgesetzt: Der Koordinator ist kurz ohne Host aktiv (Geräte können ihn ansprechen), danach wird der Chip in den vorherigen Zustand zurückgesetzt. Ein Chip ohne Netz wird nicht gescannt. Fortfahren?",
+        "run": "Scan läuft…",
+        "done": "Scan beendet",
+        "aborted": "Scan abgebrochen",
+        "tmo": "das Funkmodul antwortet nicht (Timeout)",
+        "nonet": "Der Z-Stack-Chip betreibt kein Netz: gescannt wird nur, solange sein Netz läuft (Zigbee2MQTT / ZHA einmal starten oder den lokalen Koordinator verwenden)",
+        "nod": "Kanal {{ch}}: keine Daten",
+        "lbl": "Kanal {{ch}}: {{dbm}} dBm",
+        "pk": "(Spitze {{dbm}} dBm)",
+        "hint": "Niedriger Balken = ruhigerer Kanal. Zigbee 15, 20, 25 liegen zwischen WLAN 1/6/11.",
+        "rel": "Z-Stack meldet relative Energie: dBm-Werte sind geschätzt.",
+        "wf": "WLAN-Kanal {{ch}}",
+        "own": "WLAN dieses Gateways",
+        "best": "Beste Wahl: {{ch}} ({{dbm}} dBm).",
+        "cur": "Aktuell: {{ch}}.",
+        "how": "Den Kanal zuerst in den Einstellungen unseres lokalen Koordinators ändern (Seite Zigbee). Im Bridge-Modus in Zigbee2MQTT / ZHA einstellen. Ein neuer Kanal erfordert bei manchen Geräten erneutes Koppeln."
     }
 }

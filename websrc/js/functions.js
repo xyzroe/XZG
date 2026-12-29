@@ -1129,6 +1129,7 @@ function connectEvents() {
   if (typeof irSse === "function") irSse(sourceEvents); // ir_* events of the /ir page
   if (typeof bleSse === "function") bleSse(sourceEvents); // ble_* events of the /ble page
   if (typeof radioFwSse === "function") radioFwSse(sourceEvents); // radio_fw events (UARTs page, radiofw.js)
+  if (typeof radioScanSse === "function") radioScanSse(sourceEvents); // radioscan events (UARTs page, radioscan.js)
 
   sourceEvents.addEventListener("root_update", function (e) {
     if (e.data != "finish") {
@@ -2396,6 +2397,7 @@ function radioRender(n, d) {
   if (!d) return;
   radioLast[n] = d;
   if (typeof radioFwRender === "function") radioFwRender(n, d); // radio firmware card (radiofw.js)
+  if (typeof radioScanRender === "function") radioScanRender(n, d); // channel scan card (radioscan.js)
   if (d.role === "raw") return;
   if (radioUnsaved(n)) return radioPlaceholder(n);
   const dash = (v) => (v === undefined || v === null || v === "" ? "—" : v);

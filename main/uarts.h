@@ -37,4 +37,9 @@ int uarts_probe_read(int idx, uint8_t *buf, size_t len, int timeout_ms);
 void uarts_exclusive(bool on);
 bool uarts_flash_mode(void);
 
+// One Z-Stack SREQ into a running bridge while a host is connected: written between two host frames, its SRSP is
+// taken out of the radio->host stream (mt_tap.h). Returns the SRSP status byte, -1 = not sent / no answer.
+// Only for short commands whose SRSP is a status (e.g. UTIL_LED_CONTROL 0x27 0x0A).
+int uarts_znp_inject(int idx, uint8_t cmd0, uint8_t cmd1, const uint8_t *pl, uint8_t n, int timeout_ms);
+
 #endif // UARTS_H
