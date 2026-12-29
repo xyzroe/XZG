@@ -29,6 +29,14 @@ Details: **[hosted.weblate.org/projects/xzg-fw/](https://hosted.weblate.org/proj
     - Texts sit on small cards and narrow fields: short and clear beats long and exact.
     - Use the English text and screenshot next to the string for context.
 
+!!! warning "Machine-translated, waiting for review by meatbags"
+    In December 2026 all missing strings in the 13 non-English languages were filled in with AI models:
+
+    - **Qwen 3.8 27B** (run locally): the bulk of the translations;
+    - **Claude Sonnet 5.6**: one label (device pictures) in every language.
+
+    Expect mistakes. If you speak one of these languages, please check it on Weblate.
+
 ## How translations flow
 
 | Direction | Path |
