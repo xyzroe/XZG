@@ -163,7 +163,9 @@ static int bridge_pass(int idx, const char **busy)
     zb_radio_io_t io;
     zb_ctl_io(idx, &io); // probe gate read/write
     int to = zb_scan_timeout_ms(zproto(s.r.proto), s.mask, (uint8_t)s.dur);
-    int r = zb_scan_uart(&io, zproto(s.r.proto), s.mask, (uint8_t)s.dur, on_result, NULL, to < RS_HOLD_MAX_MS ? to : RS_HOLD_MAX_MS, &s.abort);
+    // confirmed at start (428 otherwise): Z-Stack may resume a saved network (fail closed, see zb_scan.h)
+    int r = zb_scan_uart(&io, zproto(s.r.proto), s.mask, (uint8_t)s.dur, on_result, NULL, to < RS_HOLD_MAX_MS ? to : RS_HOLD_MAX_MS,
+                         &s.abort, ZB_SCAN_RESUME);
     zb_ctl_busy(idx, false);
     uarts_probe_end(idx);
     radio_info_unlock();
@@ -260,6 +262,62 @@ static void scan_task(void *arg)
     s.abort = false;
     unlock();
     vTaskDelete(NULL);
+}
+
+// ---------- chip LED ----------
+
+static int inj_req(void *c, uint16_t id, const uint8_t *pl, size_t n, uint8_t *rsp, size_t max, int tmo)
+{
+    int st = uarts_znp_inject((int)(intptr_t)c, (uint8_t)(id >> 8), (uint8_t)id, pl, (uint8_t)n, tmo);
+    if (st < 0 || max < 1) { return -1; }
+    rsp[0] = (uint8_t)st;
+    return 1;
+}
+
+static int inj_next(void *c, uint16_t *id, uint8_t *d, size_t max, int tmo)
+{
+    (void)c, (void)id, (void)d, (void)max;
+    vTaskDelay(pdMS_TO_TICKS(tmo));
+    return 0;
+}
+
+int radio_led(int idx, bool on)
+{
+    if (idx < 0 || idx > 1) { return -2; }
+    UartConfig *u = ucfg(idx);
+    zb_radio_cmd_t t;
+    int r = -1;
+#if RS_LOCAL
+    if (uart_mode(u) == PORT_MODE_LOCAL && zigbee_glue_line() == idx + 1)
+    {
+        zb_lend_info_t li;
+        zb_lend_info(&li);
+        if (li.proto != ZB_RADIO_ZSTACK) { return -2; }
+        if (zb_lend_begin(&t)) { return -1; }
+        r = zb_radio_led(ZB_RADIO_ZSTACK, &t, 1, on) ? 0 : -1;
+        zb_lend_end();
+        return r;
+    }
+#endif
+    uart_stats_t st;
+    if (u->uartRole != UART_ROLE_ZSTACK || !uart_cfg_on(u) || !uarts_stats(idx, &st)) { return -2; }
+    if (radio_scan_busy(idx) || flashing(idx)) { return -1; }
+    if (uarts_clients() > 0) // host connected: inject between its frames
+    {
+        t = (zb_radio_cmd_t){.request = inj_req, .next = inj_next, .ctx = (void *)(intptr_t)idx};
+        return zb_radio_led(ZB_RADIO_ZSTACK, &t, 1, on) ? 0 : -1;
+    }
+    if (!radio_info_lock(2000)) { return -1; }
+    if (uarts_probe_begin(idx))
+    {
+        zb_radio_io_t io;
+        zb_ctl_io(idx, &io);
+        zb_radio_znp_cmd(&io, &t);
+        r = zb_radio_led(ZB_RADIO_ZSTACK, &t, 1, on) ? 0 : -1;
+        uarts_probe_end(idx);
+    }
+    radio_info_unlock();
+    return r;
 }
 
 // ---------- HTTP ----------
