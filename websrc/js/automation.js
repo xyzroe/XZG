@@ -220,7 +220,7 @@ function auProp(p, b, mode) {
   const id = b.dev || b.mac, l = auProps(id, mode), ble = !!b.mac, cur = ble ? (b.prop !== undefined ? b.prop + ":" + (b.inst || 1) : "") : b.key;
   if (!id) return ["", null];
   if (l === null) return [`<span class="dev-dim">${uiEsc(auT("load"))}</span>`, null];
-  const spec = l.find((x) => (ble ? x.prop + ":" + (x.inst || 1) : x.key) === cur) || null, cust = AU.cu[p + "p"] || (!l.length && cur === undefined);
+  const f = l.find((x) => (ble ? x.prop + ":" + (x.inst || 1) : x.key) === cur), spec = f ? Object.assign({ id }, f) : null,  cust = AU.cu[p + "p"] || (!l.length && cur === undefined);
   const h = auSel(ble ? "bp" : "pk", [...l.map((x) => [ble ? x.prop + ":" + (x.inst || 1) : x.key, (x.label || x.key) + (x.unit ? ", " + x.unit : ""), ble && !(x.prop > 0)]), ["__c", auT("cust")]], cur, "s", auT("f.prop"));
   return [h + (cust ? (ble ? auIn("prop", "n", b.prop, ' placeholder="id" style="max-width:5rem"') + auIn("inst", "n", b.inst, ' style="max-width:4rem"') : auIn("key", "s", b.key)) : ""), spec];
 }

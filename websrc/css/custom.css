@@ -989,7 +989,7 @@ body.dash-full #credits { display: none; }
 .au-c { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .au-c > .form-control, .au-c > .form-select, .au-set > .form-select { width: auto; flex: 1 1 10rem; max-width: 22rem; }
 .au-c > .dev-seg { flex: 0 1 auto; }
-.au-c > .dev-seg button { padding: 4px 12px; }
+.au-c > .dev-seg button, #auModeSeg .dev-seg button { padding: 4px 12px; white-space: nowrap; }
 .au-dur { width: auto; max-width: 14rem; }
 .au-sub { border-left: 2px dashed var(--ui-line); padding-left: 10px; margin: 4px 0; }
 .au-pick { padding: 6px 0; border-bottom: 1px solid var(--ui-line); margin-bottom: 4px; }
@@ -997,4 +997,5 @@ body.dash-full #credits { display: none; }
 .au-pick .dev-chip .dev-i { width: 16px; height: 16px; vertical-align: -3px; }
 .au-pg { flex: 0 0 5rem; font-size: 13px; }
 .au-tpl .dev-chip, .au-set .dev-chip { padding: 2px 8px; font-size: 12px; font-family: monospace; }
-@media (max-width: 575px) { .au-blk .dev-row > .dev-l { flex-basis: 100%; } .au-c > .form-control, .au-c > .form-select { max-width: none; } }
+.au-blk select, .au-blk input { min-width: 0; max-width: 100%; }
+@media (max-width: 575px) { .au-blk .dev-row:not(.au-h) > .dev-l { flex-basis: 100%; } .au-c > .form-control, .au-c > .form-select { max-width: none; } }
