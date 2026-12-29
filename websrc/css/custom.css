@@ -997,5 +997,5 @@ body.dash-full #credits { display: none; }
 .au-pick .dev-chip .dev-i { width: 16px; height: 16px; vertical-align: -3px; }
 .au-pg { flex: 0 0 5rem; font-size: 13px; }
 .au-tpl .dev-chip, .au-set .dev-chip { padding: 2px 8px; font-size: 12px; font-family: monospace; }
-.au-blk select, .au-blk input { min-width: 0; max-width: 100%; }
+.au-blk select, .au-blk input:not([type=checkbox]) { min-width: 0; max-width: 100%; }
 @media (max-width: 575px) { .au-blk .dev-row:not(.au-h) > .dev-l { flex-basis: 100%; } .au-c > .form-control, .au-c > .form-select { max-width: none; } }
