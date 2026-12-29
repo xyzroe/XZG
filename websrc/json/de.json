@@ -1236,6 +1236,7 @@
             "no_radio": "Kein Funkmodul an diesem UART erkannt"
         },
         "conf": "Das lokale Zigbee-Netz läuft: während des Scans pausiert das Funkmodul den Verkehr für einige Sekunden. Fortfahren?",
+        "confzs": "Z-Stack: Hat der Chip ein gespeichertes, nicht gestartetes Netz, wird es für den Scan fortgesetzt: Der Koordinator ist kurz ohne Host aktiv (Geräte können ihn ansprechen), danach wird der Chip in den vorherigen Zustand zurückgesetzt. Ein Chip ohne Netz wird nicht gescannt. Fortfahren?",
         "run": "Scan läuft…",
         "done": "Scan beendet",
         "aborted": "Scan abgebrochen",

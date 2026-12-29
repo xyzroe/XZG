@@ -939,6 +939,7 @@
             "no_radio": "Na tomto UART nebylo nalezeno rádio"
         },
         "conf": "Lokální síť Zigbee běží: během skenování rádio na několik sekund pozastaví provoz. Pokračovat?",
+        "confzs": "Z-Stack: pokud čip obsahuje uloženou, nespuštěnou síť, bude pro skenování obnovena: koordinátor bude krátce vysílat bez hostitele (zařízení s ním mohou komunikovat), poté se čip vrátí do předchozího stavu. Čip bez sítě se neskenuje. Pokračovat?",
         "run": "Skenování…",
         "done": "Skenování dokončeno",
         "aborted": "Skenování přerušeno",

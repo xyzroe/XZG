@@ -939,6 +939,7 @@
             "no_radio": "Nie wykryto radia na tym UART"
         },
         "conf": "Lokalna sieć Zigbee działa: podczas skanowania radio wstrzyma ruch na kilka sekund. Kontynuować?",
+        "confzs": "Z-Stack: jeśli układ ma zapisaną, nieuruchomioną sieć, zostanie ona wznowiona na czas skanowania: koordynator na chwilę działa bez hosta (urządzenia mogą się z nim łączyć), potem układ wraca do poprzedniego stanu. Układ bez sieci nie jest skanowany. Kontynuować?",
         "run": "Skanowanie…",
         "done": "Skanowanie zakończone",
         "aborted": "Skanowanie przerwane",

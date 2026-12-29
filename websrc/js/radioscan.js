@@ -122,10 +122,13 @@ function rscBuild(n) {
   rscE(n, "G").on("click", () => rscGo(n));
   rscE(n, "A").on("click", () => $.ajax({ url: rscApi("abort"), method: "POST", data: "{}", contentType: "application/json" }));
 }
+function rscConf(c) { // bridge Z-Stack: a saved network may be resumed for the scan
+  return rscT(c.proto === "zstack" && c.mode === "bridge" ? "radioscan.confzs" : "radioscan.conf");
+}
 function rscGo(n, conf) {
   const s = rscS[n], c = s.caps || {};
   if (!conf && c.needsConfirm) {
-    if (!confirm(rscT("radioscan.conf"))) return;
+    if (!confirm(rscConf(c))) return;
     conf = true;
   }
   const body = { uart: n - 1, mask: 0x07fff800, duration: +rscE(n, "D").val(), repeat: +rscE(n, "R").val(), confirm: !!conf };
@@ -142,7 +145,7 @@ function rscGo(n, conf) {
     })
     .fail((x) => {
       const j = (x && x.responseJSON) || {};
-      if (x.status === 428 || j.error === "confirm_required") return confirm(rscT("radioscan.conf")) && rscGo(n, true);
+      if (x.status === 428 || j.error === "confirm_required") return confirm(rscConf(rscS[n].caps || {})) && rscGo(n, true);
       if (x.status === 409) return rscBusy(n, j.reason || "scan"), rscMsg(n, rscT("radioscan.busy." + (j.reason || "scan")), "text-danger");
       if (x.status === 501) return rscMsg(n, rscT("radioscan.why." + (j.reason || "no_radio")), "text-danger");
       rscMsg(n, rscT("c.err") + (j.error ? ": " + j.error + (j.field ? " (" + j.field + ")" : "") : ""), "text-danger");

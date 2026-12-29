@@ -939,6 +939,7 @@
             "no_radio": "Nincs rádió ezen az UART-on"
         },
         "conf": "A helyi Zigbee-hálózat fut: a keresés alatt a rádió néhány másodpercre szünetelteti a forgalmat. Folytatja?",
+        "confzs": "Z-Stack: ha a chipen mentett, el nem indított hálózat van, a szkennelés idejére folytatódik: a koordinátor rövid ideig gazdagép nélkül sugároz (eszközök megszólíthatják), majd a chip visszaáll az előző állapotába. Hálózat nélküli chip nem kerül szkennelésre. Folytatja?",
         "run": "Keresés…",
         "done": "Keresés kész",
         "aborted": "Keresés megszakítva",

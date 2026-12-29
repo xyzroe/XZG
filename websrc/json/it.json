@@ -939,6 +939,7 @@
             "no_radio": "Nessuna radio rilevata su questa UART"
         },
         "conf": "La rete Zigbee locale è attiva: durante la scansione la radio sospende il traffico per qualche secondo. Continuare?",
+        "confzs": "Z-Stack: se il chip contiene una rete salvata non avviata, viene ripresa per la scansione: il coordinatore trasmette brevemente senza host (i dispositivi possono contattarlo), poi il chip torna allo stato precedente. Un chip senza rete non viene scansionato. Continuare?",
         "run": "Scansione…",
         "done": "Scansione terminata",
         "aborted": "Scansione interrotta",

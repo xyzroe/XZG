@@ -939,6 +939,7 @@
             "no_radio": "Nenhum rádio detetado nesta UART"
         },
         "conf": "A rede Zigbee local está ativa: durante a varredura o rádio pausa o tráfego por alguns segundos. Continuar?",
+        "confzs": "Z-Stack: se o chip tiver uma rede salva não iniciada, ela é retomada para a varredura: o coordenador fica no ar por pouco tempo sem host (dispositivos podem falar com ele) e depois o chip volta ao estado anterior. Um chip sem rede não é varrido. Continuar?",
         "run": "A varrer…",
         "done": "Varredura concluída",
         "aborted": "Varredura cancelada",

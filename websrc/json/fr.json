@@ -939,6 +939,7 @@
             "no_radio": "Aucune radio détectée sur cet UART"
         },
         "conf": "Le réseau Zigbee local fonctionne : pendant le scan la radio suspend le trafic quelques secondes. Continuer ?",
+        "confzs": "Z-Stack : si la puce contient un réseau enregistré non démarré, il est repris pour le scan : le coordinateur émet brièvement sans hôte (des appareils peuvent lui parler), puis la puce revient à son état précédent. Une puce sans réseau n'est pas scannée. Continuer ?",
         "run": "Scan en cours…",
         "done": "Scan terminé",
         "aborted": "Scan annulé",

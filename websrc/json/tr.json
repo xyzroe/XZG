@@ -939,6 +939,7 @@
             "no_radio": "Bu UART'ta radyo bulunamadı"
         },
         "conf": "Yerel Zigbee ağı çalışıyor: tarama sırasında radyo trafiği birkaç saniye duraklatır. Devam edilsin mi?",
+        "confzs": "Z-Stack: yongada kayıtlı ama başlatılmamış bir ağ varsa tarama için sürdürülür: koordinatör kısa süre ana bilgisayar olmadan yayında olur (cihazlar ona bağlanabilir), ardından yonga önceki durumuna döner. Ağı olmayan yonga taranmaz. Devam edilsin mi?",
         "run": "Taranıyor…",
         "done": "Tarama bitti",
         "aborted": "Tarama iptal edildi",

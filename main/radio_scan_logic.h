@@ -83,7 +83,8 @@ static inline rs_gate_t rs_gate(const rs_gate_in_t *g)
     else if (g->proto == RS_PROTO_ZBOSS && !g->zboss_scan) { r.reason = "zboss_unknown"; }
     else if (g->proto == RS_PROTO_ZSTACK && g->mode == RS_MODE_LOCAL && !g->net_up) { r.reason = "zstack_no_network"; } // bridge: network checked at start (job error no_network)
     if (r.reason) { r.supported = false; return r; }
-    r.needs_confirm = g->mode == RS_MODE_LOCAL && g->net_up; // traffic pauses for the scan time
+    r.needs_confirm = (g->mode == RS_MODE_LOCAL && g->net_up) // traffic pauses for the scan time
+                      || (g->mode == RS_MODE_BRIDGE && g->proto == RS_PROTO_ZSTACK); // a saved network may be resumed
     if (g->scanning) { r.busy = "scan"; }
     else if (g->flashing || g->flash) { r.busy = "flash"; }
     else if (g->mode == RS_MODE_BRIDGE && g->clients) { r.busy = "client"; }

@@ -50,7 +50,7 @@ int main(void)
     g = gate(RS_MODE_OFF, RS_PROTO_EZSP, true, false); assert(!g.supported && !strcmp(g.reason, "off"));
     g = gate(RS_MODE_BRIDGE, RS_PROTO_EZSP, false, false); assert(!g.supported && !strcmp(g.reason, "no_radio"));
     g = gate(RS_MODE_BRIDGE, RS_PROTO_EZSP, true, false); assert(g.supported && !g.needs_confirm && !g.busy);
-    g = gate(RS_MODE_BRIDGE, RS_PROTO_ZSTACK, true, false); assert(g.supported && !g.needs_confirm); // network checked at start
+    g = gate(RS_MODE_BRIDGE, RS_PROTO_ZSTACK, true, false); assert(g.supported && g.needs_confirm); // saved network may be resumed
     g = gate(RS_MODE_LOCAL, RS_PROTO_ZSTACK, true, false); assert(!g.supported && !strcmp(g.reason, "zstack_no_network"));
     g = gate(RS_MODE_LOCAL, RS_PROTO_ZSTACK, true, true); assert(g.supported && g.needs_confirm);
     g = gate(RS_MODE_LOCAL, RS_PROTO_EZSP, true, true); assert(g.supported && g.needs_confirm);

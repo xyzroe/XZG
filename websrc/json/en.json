@@ -1764,6 +1764,7 @@
             "no_radio": "No radio detected on this UART"
         },
         "conf": "The local Zigbee network is running: during the scan the radio pauses traffic for a few seconds. Continue?",
+        "confzs": "Z-Stack: if the chip holds a saved network that is not started, it is resumed for the scan: the coordinator is briefly on air with no host (devices may try to talk to it), then the chip is reset to its previous state. A chip without a network is not scanned. Continue?",
         "run": "Scanning…",
         "done": "Scan finished",
         "aborted": "Scan aborted",
