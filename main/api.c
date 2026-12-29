@@ -31,6 +31,8 @@
 #include "zigbee_glue.h"
 #include "zb_core.h"
 #endif
+#include "radio_scan.h"
+#include "esp_wifi.h" // wifiCh (esp_wifi_sta_get_ap_info)
 #include "radio_flash.h" // also without the coordinator (CONFIG_XZG_ZIGBEE_RADIO_FLASH)
 #include "driver/gpio.h"
 
@@ -446,6 +448,8 @@ cJSON *getRootData(bool update_only)
         if (vars.connectedWifi)
         {
             cJSON_AddNumberToObject(json, "wifiRssi", wifi_get_rssi());
+            wifi_ap_record_t apr;
+            if (esp_wifi_sta_get_ap_info(&apr) == ESP_OK) { cJSON_AddNumberToObject(json, "wifiCh", apr.primary); } // channel scan: Wi-Fi overlap
 
             cJSON_AddStringToObject(json, wifiIpKey, getWifiIpAddress());
             cJSON_AddStringToObject(json, wifiMaskKey, getWifiSubnetMask());
@@ -1717,6 +1721,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(zigbee_api_register(server)); // /api/zigbee/* (wildcard: before the catch-all file handler)
     CHECK(zbota_api_register(server));  // /api/zbota/* (Zigbee end-device OTA)
 #endif
+    CHECK(radio_scan_register(server)); // /api/radioscan/* (channel energy scan)
     CHECK(radio_flash_register(server)); // /api/radiofw/* (radio firmware flashing)
     CHECK(ble_glue_register(server)); // /api/ble/* (wildcard, too)
 #if CONFIG_XZG_IR
