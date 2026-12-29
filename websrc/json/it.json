@@ -1094,7 +1094,6 @@
         "any": "qualsiasi",
         "nolast": "Nulla ricevuto",
         "rawonly": "Codice IR grezzo: modifica in JSON",
-        "noac": "richiede supporto firmware",
         "en": "Attiva",
         "dis": "Disattiva",
         "addv": "+ valore",
@@ -1119,7 +1118,7 @@
         "irm": {
             "pre": "Preset",
             "code": "Protocollo + codice",
-            "key": "Tasto dispositivo"
+            "key": "Dispositivo"
         },
         "vm": {
             "set": "Imposta",
@@ -1130,6 +1129,10 @@
             "60": "min",
             "3600": "h"
         },
-        "lastIr": "Ultimo ricevuto"
+        "lastIr": "Ultimo ricevuto",
+        "irkeep": "invariato",
+        "irna": "non utilizzabile",
+        "on": "Acceso",
+        "off": "Spento"
     }
 }

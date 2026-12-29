@@ -1094,7 +1094,6 @@
         "any": "tous",
         "nolast": "Rien reçu",
         "rawonly": "Code IR brut : modifier en JSON",
-        "noac": "support firmware requis",
         "en": "Activer",
         "dis": "Désactiver",
         "addv": "+ valeur",
@@ -1119,7 +1118,7 @@
         "irm": {
             "pre": "Préréglage",
             "code": "Protocole + code",
-            "key": "Touche d'appareil"
+            "key": "Appareil"
         },
         "vm": {
             "set": "Définir",
@@ -1130,6 +1129,10 @@
             "60": "min",
             "3600": "h"
         },
-        "lastIr": "Dernier reçu"
+        "lastIr": "Dernier reçu",
+        "irkeep": "inchangé",
+        "irna": "inutilisable",
+        "on": "Marche",
+        "off": "Arrêt"
     }
 }

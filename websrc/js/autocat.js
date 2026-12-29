@@ -34,7 +34,7 @@ async function aucLoad(force) {
 
 async function aucFill() {
   const st = (await aucGet("/api/automation")) || {}, b = Array.isArray(st.blocks) ? st.blocks : null, has = (x) => !b || b.includes(x);
-  const [file, zd, zg, bd, il, ip, is] = await Promise.all([
+  const [file, zd, zg, bd, il, ip, is, am] = await Promise.all([
     aucGet("/api/automation/rules"),
     has("zb") ? aucGet("/api/zigbee/devices") : null,
     has("zb") ? aucGet("/api/zigbee/groups") : null,
@@ -42,6 +42,7 @@ async function aucFill() {
     has("ir") ? aucGet("/api/ir/devices") : null,
     has("ir") ? aucGet("/api/ir/presets") : null,
     has("ir") ? aucGet("/api/ir/status") : null,
+    has("ir") ? aucGet("/api/ir/ac_models") : null,
   ]);
   const A = { zb: [], grp: [], ble: [], irDev: [], irPre: [], irProto: [], bleProps: [], rules: [], vars: [] };
   A.bleProps = Array.isArray(st.bleProps) ? st.bleProps : [];
@@ -69,11 +70,20 @@ async function aucFill() {
   const pn = new Map(A.irPre.map((p) => [p.id, p.name]));
   const s = (is && (is.status || is)) || {};
   A.irProto = [...new Set([].concat(s.protocols || [], s.dataProtocols || []))];
+  const models = Array.isArray(am) ? am : [];
   for (const d0 of Array.isArray(il) ? il : (il && il.devices) || []) { // one after the other: each device is a file on the gateway
     const d = { ...d0, ...((await aucGet("/api/ir/device?id=" + d0.id)) || {}) };
-    const keys = (d.keys || []).filter((k) => k && typeof k === "object" && pn.has(k.preset))
+    const keys = (d.keys || []).filter((k) => k && typeof k === "object" && k.k)
       .map((k) => ({ k: k.k, label: aucF(typeof irKeyName !== "undefined" && irKeyName, d, k.k) || k.name || aucHuman(k.k), preset: pn.get(k.preset) }));
-    A.irDev.push({ id: d.id, name: d.name || "#" + d.id, kind: d.kind, keys, ok: !(d.kind === "ac" && d.model) && keys.length > 0 }); // AC with a model: generated codes, not drivable yet (G2)
+    // IR command press / set (SCHEMA.md "ir" action with dev): an air conditioner offers what its model can do, a learned one what its keys hold
+    let caps = null;
+    if (d.kind === "ac" && d.model) caps = (models.find((m) => m.model === d.model) || {}).caps || null;
+    else if (d.kind === "ac") {
+      const k = keys.map((x) => x.k.split("/")), set = (i) => [...new Set(k.map((x) => x[i]).filter((x) => x && x !== "-"))];
+      caps = { modes: ["off", ...set(0).filter((m) => m !== "off")], temps: set(1).map(Number).sort((a, b) => a - b), fans: set(2), swings: set(3) };
+    }
+    const ok = d.kind === "ac" ? !!(caps && caps.modes && caps.modes.length) : keys.length > 0;
+    A.irDev.push({ id: d.id, name: d.name || "#" + d.id, kind: d.kind, keys: d.kind === "ac" ? [] : keys, caps, ok });
   }
   Object.assign(AUC, A);
   return AUC;

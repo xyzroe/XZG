@@ -1094,7 +1094,6 @@
         "any": "bármelyik",
         "nolast": "Még semmi sem érkezett",
         "rawonly": "Nyers IR kód: JSON-ban szerkeszthető",
-        "noac": "firmware-támogatás kell",
         "en": "Engedélyez",
         "dis": "Letilt",
         "addv": "+ érték",
@@ -1119,7 +1118,7 @@
         "irm": {
             "pre": "Előbeállítás",
             "code": "Protokoll + kód",
-            "key": "Eszközgomb"
+            "key": "Eszköz"
         },
         "vm": {
             "set": "Beállít",
@@ -1130,6 +1129,10 @@
             "60": "perc",
             "3600": "óra"
         },
-        "lastIr": "Utolsó vett"
+        "lastIr": "Utolsó vett",
+        "irkeep": "változatlan",
+        "irna": "nem használható",
+        "on": "Be",
+        "off": "Ki"
     }
 }

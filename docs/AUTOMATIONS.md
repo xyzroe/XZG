@@ -86,7 +86,7 @@ Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev
 |---|---|
 | `zb` | `dev` (or `group_N`), `ep`, `set` object (as MQTT `.../set`) |
 | `ble` | `cmd`, `json` |
-| `ir` | `preset` (name) **or** `code` object (as IR `send`) |
+| `ir` | `preset` (name) **or** `code` object (as IR `send`) **or** an IR virtual device: `dev` (id) + `k` (key of a remote or fan, IR `press`) or `set` (`on` `mode` `temp` `fan` `swing` of an air conditioner, `on` `speed` `osc` of a fan, IR `set`). Example: `{"a":"ir","dev":32,"set":{"mode":"cool","temp":23}}`. The editor offers only what the device can do: the modes, temperatures, fan and swing steps of its model, or of its learned keys |
 | `mqtt` | `topic` (absolute or `~/x` = `<topic>/x`), `payload`, `retain`, `qos` 0/1 |
 | `wait` | `s` 1-86400 |
 | `var` | `name`, `set` or `add` |
@@ -95,7 +95,7 @@ Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev
 | `radio_reset` | `uart` 1-2 (at most once per 10 min per radio) |
 | `restart` | (at most once per hour, not in the first 10 min) |
 
-The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.1.0/SCHEMA.md).
+The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.2.0/SCHEMA.md).
 
 ## Protection
 - A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second.

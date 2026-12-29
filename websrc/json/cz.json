@@ -1094,7 +1094,6 @@
         "any": "libovolné",
         "nolast": "Zatím nic nepřijato",
         "rawonly": "Surový IR kód: upravte v JSON",
-        "noac": "vyžaduje podporu firmwaru",
         "en": "Zapnout",
         "dis": "Vypnout",
         "addv": "+ hodnota",
@@ -1119,7 +1118,7 @@
         "irm": {
             "pre": "Předvolba",
             "code": "Protokol + kód",
-            "key": "Tlačítko zařízení"
+            "key": "Zařízení"
         },
         "vm": {
             "set": "Nastavit",
@@ -1130,6 +1129,10 @@
             "60": "min",
             "3600": "h"
         },
-        "lastIr": "Poslední přijatý"
+        "lastIr": "Poslední přijatý",
+        "irkeep": "beze změny",
+        "irna": "nepoužitelné",
+        "on": "Zap",
+        "off": "Vyp"
     }
 }

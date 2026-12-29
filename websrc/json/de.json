@@ -1391,7 +1391,6 @@
         "any": "alle",
         "nolast": "Noch nichts empfangen",
         "rawonly": "Roher IR-Code: in JSON bearbeiten",
-        "noac": "Firmware-Unterstützung nötig",
         "en": "Aktivieren",
         "dis": "Deaktivieren",
         "addv": "+ Wert",
@@ -1416,7 +1415,7 @@
         "irm": {
             "pre": "Vorlage",
             "code": "Protokoll + Code",
-            "key": "Gerätetaste"
+            "key": "Gerät"
         },
         "vm": {
             "set": "Setzen",
@@ -1427,6 +1426,10 @@
             "60": "min",
             "3600": "h"
         },
-        "lastIr": "Zuletzt empfangen"
+        "lastIr": "Zuletzt empfangen",
+        "irkeep": "unverändert",
+        "irna": "nicht nutzbar",
+        "on": "Ein",
+        "off": "Aus"
     }
 }

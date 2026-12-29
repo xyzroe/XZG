@@ -1094,7 +1094,6 @@
         "any": "cualquiera",
         "nolast": "Nada recibido aún",
         "rawonly": "Código IR crudo: editar en JSON",
-        "noac": "requiere soporte del firmware",
         "en": "Activar",
         "dis": "Desactivar",
         "addv": "+ valor",
@@ -1119,7 +1118,7 @@
         "irm": {
             "pre": "Preajuste",
             "code": "Protocolo + código",
-            "key": "Tecla del dispositivo"
+            "key": "Dispositivo"
         },
         "vm": {
             "set": "Fijar",
@@ -1130,6 +1129,10 @@
             "60": "min",
             "3600": "h"
         },
-        "lastIr": "Último recibido"
+        "lastIr": "Último recibido",
+        "irkeep": "sin cambios",
+        "irna": "no disponible",
+        "on": "Encender",
+        "off": "Apagar"
     }
 }

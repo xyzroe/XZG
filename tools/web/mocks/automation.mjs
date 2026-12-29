@@ -59,7 +59,12 @@ export function createAutomationMock() {
           const t = b[KEY[s]], bp = `${p}.${s}[${j}]`;
           if (!TAGS[s].includes(t)) return { err: "unknown_block", path: bp, msg: String(t) };
           if (BIT(t) && !blocks.includes(BIT(t))) return { err: "unsupported", path: bp };
-          if (b.dev !== undefined && !/^(0x[0-9a-fA-F]{16}|group_\d{1,5})$/.test(b.dev)) return { err: "field", path: bp + ".dev" };
+          if (t === "ir" && s !== "when" && b.dev !== undefined) { // IR virtual device (component v0.2.0): dev + k or set
+            if (!Number.isInteger(b.dev) || b.dev < 1 || b.dev > 65535 || "preset" in b || "code" in b) return { err: "field", path: bp + ".dev" };
+            if (("k" in b) === ("set" in b) || ("k" in b && !/^[a-z0-9_]{1,16}$/.test(b.k))) return { err: "field", path: bp + ".k" };
+            if ("set" in b && (typeof b.set !== "object" || !b.set || !Object.keys(b.set).length || Object.keys(b.set).some((x) => !["on", "mode", "temp", "fan", "swing", "speed", "osc"].includes(x))))
+              return { err: "field", path: bp + ".set" };
+          } else if (b.dev !== undefined && !/^(0x[0-9a-fA-F]{16}|group_\d{1,5})$/.test(b.dev)) return { err: "field", path: bp + ".dev" };
           if (b.mac !== undefined && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(b.mac)) return { err: "field", path: bp + ".mac" };
           if ((t === "ble" && s !== "do") && !(Number.isInteger(b.prop) && b.prop >= 1 && b.prop < BLE_PROPS.length)) return { err: "field", path: bp + ".prop" };
           for (const k of ["lt", "gt", "le", "ge", "cross"]) if (k in b && typeof b[k] !== "number") return { err: "type", path: `${bp}.${k}` };

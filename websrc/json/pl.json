@@ -1094,7 +1094,6 @@
         "any": "dowolny",
         "nolast": "Nic jeszcze nie odebrano",
         "rawonly": "Surowy kod IR: edytuj w JSON",
-        "noac": "wymaga obsługi w firmware",
         "en": "Włącz",
         "dis": "Wyłącz",
         "addv": "+ wartość",
@@ -1119,7 +1118,7 @@
         "irm": {
             "pre": "Preset",
             "code": "Protokół + kod",
-            "key": "Przycisk urządzenia"
+            "key": "Urządzenie"
         },
         "vm": {
             "set": "Ustaw",
@@ -1130,6 +1129,10 @@
             "60": "min",
             "3600": "godz."
         },
-        "lastIr": "Ostatnio odebrany"
+        "lastIr": "Ostatnio odebrany",
+        "irkeep": "bez zmian",
+        "irna": "niedostępne",
+        "on": "Wł.",
+        "off": "Wył."
     }
 }

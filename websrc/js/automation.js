@@ -110,6 +110,12 @@ ${btn("run", "▶", auT("run"))}${btn("edit", "✎", auT("edit"))}${btn("del", u
 function auSum(s, b) {
   const tk = AU_SEC[s][0], tag = b[tk], op = AU_OPS.find((k) => k in b), d = b.dev || b.mac;
   const val = (v) => (typeof v === "object" ? JSON.stringify(v) : String(v));
+  if (tag === "ir" && b.dev !== undefined) { // IR virtual device: key label, or the air conditioner fields in the words of the IR page
+    const c = (auCat().irDev || []).find((x) => String(x.id) === String(b.dev)), w = (g, v) => (typeof irWord === "function" ? irWord(g, String(v)) : String(v));
+    const key = b.k !== undefined ? ((c && c.keys.find((x) => x.k === b.k)) || {}).label || b.k : "";
+    const set = b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => k === "on" ? auT(v ? "on" : "off") : k === "temp" ? v + "°" : ["mode", "fan", "swing"].includes(k) ? w(k, v) : k + " " + val(v)).join(" · ") : "";
+    return [auT("b" + tk + ".ir", { defaultValue: "ir" }), c ? c.name : "#" + b.dev, key, set].filter(Boolean).join(" ");
+  }
   const parts = [auT("b" + tk + "." + tag, { defaultValue: tag }), d ? auDevName(d) : "", b.key || "", b.preset || b.topic || b.at || b.name || "",
     op ? AU_SYM[op] + " " + val(b[op]) : "", b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => k + " " + val(v)).join(", ") : b.state || b.text || ""];
   return parts.filter((x) => x !== "").join(" ");
@@ -140,6 +146,18 @@ function auRef(p) {
 const auGet = (p) => { const [o, i] = auRef(p); return o && o[i]; };
 const auSec = (p) => p.split(".")[0];
 const auLit = (x) => (x === "true" || x === "false" ? x === "true" : x !== "" && !isNaN(+x) && !/^0x/i.test(x) ? +x : x);
+// IR air conditioner action: the controls of the IR page (words, temperature steps) built from the caps of the device. "" = unchanged
+function auIrAc(c, set) {
+  const w = (g, v) => (typeof irWord === "function" ? irWord(g, v) : v), t = (k) => (typeof irT === "function" ? irT(k) : k), keep = ["", auT("irkeep")];
+  const temps = c.temps && c.temps.length ? c.temps : typeof devTemps === "function" && c.tmax > 0 ? devTemps({ min: c.tmin, max: c.tmax, step: c.step }) : [];
+  const sel = (k, list, v) => auSel(k, [keep, ...list], v === undefined ? "" : v);
+  let h = auRow(t("fanc.on"), auSeg("iap", [["", auT("irkeep")], [true, auT("on")], [false, auT("off")]], set.on === undefined ? "" : set.on));
+  h += auRow(t("ac.mode"), sel("iam", (c.modes || []).map((x) => [x, w("mode", x)]), set.mode));
+  if (temps.length) h += auRow(t("ac.temp"), sel("iat", temps.map((x) => [x, x + "°"]), set.temp));
+  if (c.fans && c.fans.length) h += auRow(t("ac.fan"), sel("iaf", c.fans.map((x) => [x, w("fan", x)]), set.fan));
+  if (c.swings && c.swings.length) h += auRow(t("ac.swing"), sel("ias", c.swings.map((x) => [x, w("swing", x)]), set.swing));
+  return h;
+}
 // set one key of the block at p; v undefined/"" = remove the key. Pseudo keys do the work of compound controls
 function auSet(p, k, v) {
   const b = auGet(p);
@@ -161,9 +179,22 @@ function auSet(p, k, v) {
     b.set = set;
     if (spec && spec.ep > 1 && !/^group_/.test(b.dev)) b.ep = spec.ep;
   } else if (k === "sv") b.set = Object.assign({}, b.set, { [v[0]]: v[1] });
-  else if (k === "irm") { AU.cu[p + "m"] = v; if (v !== "code") { delete b.proto; delete b.code; } if (v === "code") { delete b.preset; delete b.irDev; delete b.irKey; } }
-  else if (k === "irk") { const d = (auCat().irDev || []).find((x) => String(x.id) === String(b.irDev)), key = d && d.keys.find((x) => x.k === v); b.irKey = v; if (key) b.preset = key.preset; }
-  else if (k === "irDev") { b.irDev = v === "" ? undefined : auLit(v); delete b.irKey; if (b.irDev === undefined) delete b.irDev; }
+  else if (k === "irm") { AU.cu[p + "m"] = v; if (v !== "code") { delete b.proto; delete b.code; } if (v !== "preset") delete b.preset; if (v !== "dev") { delete b.dev; delete b.k; delete b.set; } }
+  else if (k === "irDev") { // IR virtual device: remote/fan -> press a key (k), air conditioner -> set (SCHEMA.md "ir" action)
+    delete b.k; delete b.set; delete b.preset; delete b.code;
+    const d = (auCat().irDev || []).find((x) => String(x.id) === String(v));
+    if (!d) { delete b.dev; return; }
+    b.dev = d.id;
+    if (d.kind === "ac") b.set = { on: true };
+  }
+  else if (k === "irk") { if (v) b.k = v; else delete b.k; }
+  else if (/^ia[pmtfs]$/.test(k)) { // air conditioner fields; "" = leave unchanged
+    const f = { iap: "on", iam: "mode", iat: "temp", iaf: "fan", ias: "swing" }[k], set = Object.assign({}, b.set);
+    if (v === "" || v === undefined || v === null) delete set[f]; else set[f] = k === "iat" ? +v : v;
+    if (f === "mode" && set.mode !== undefined) delete set.on; // a mode is sent as a whole state, "on" would repeat it
+    if (f === "on" && set.on !== undefined) delete set.mode;
+    b.set = set;
+  }
   else if (k === "vm") { const x = b.set !== undefined ? b.set : b.add; delete b.set; delete b.add; b[v] = v === "add" ? +x || 1 : String(x ?? ""); }
   else if (k === "bon") { b.json = Object.assign({}, typeof b.json === "object" && b.json ? b.json : {}, { mac: b.mac, enabled: v }); b.cmd = "set"; }
   else if (k === "at" || k === "from" || k === "to") { b[k] = v === "t" ? (/^\d/.test(b[k]) ? b[k] : "12:00") : v; if (v === "t") delete b[k === "at" ? "off" : k + "_off"]; }
@@ -302,12 +333,15 @@ function auBody(p, b, s) {
       return h + (free.length ? R("", `<button type="button" class="btn btn-sm btn-link p-0" data-k="sadd" data-v="${uiEsc(JSON.stringify(free[0].key))}">${uiEsc(auT("addv"))}</button>`) : "");
     }
     case "do:ir": case "else:ir": {
-      if (b.code && !b.preset) return R("", `<span class="dev-dim">${uiEsc(auT("rawonly"))}</span>`);
-      const m = AU.cu[p + "m"] || (b.irDev !== undefined ? "key" : "preset"), d = (C.irDev || []).find((x) => String(x.id) === String(b.irDev));
-      let h = R("", auSeg("irm", [["key", auT("irm.key")], ["preset", auT("irm.pre")]], m));
+      if (b.code && !b.preset && b.dev === undefined) return R("", `<span class="dev-dim">${uiEsc(auT("rawonly"))}</span>`);
+      const m = AU.cu[p + "m"] || (b.dev !== undefined ? "dev" : "preset"), d = (C.irDev || []).find((x) => String(x.id) === String(b.dev));
+      let h = R("", auSeg("irm", [["dev", auT("irm.key")], ["preset", auT("irm.pre")]], m));
       if (m === "preset") return h + R(auT("f.preset"), auSel("preset", (C.irPre || []).map((x) => [x.name, x.name]), b.preset));
-      h += R(auT("f.dev"), auSel("irDev", (C.irDev || []).map((x) => [x.id, x.name + (x.ok === false ? " (" + auT("noac") + ")" : ""), x.ok === false]), b.irDev, "s"));
-      return h + (d ? R(auT("f.key"), auSel("irk", d.keys.filter((x) => x.preset).map((x) => [x.k, x.label || x.k]), b.irKey)) : "");
+      const kinds = (x) => (typeof irT === "function" ? irT("kind." + x.kind) : x.kind);
+      h += R(auT("f.dev"), auSel("irDev", (C.irDev || []).map((x) => [x.id, x.name + " · " + kinds(x) + (x.ok === false ? " (" + auT("irna") + ")" : ""), x.ok === false]), b.dev, "s"));
+      if (!d) return h;
+      if (d.kind !== "ac") return h + R(auT("f.key"), auSel("irk", d.keys.map((x) => [x.k, x.label || x.k]), b.k));
+      return h + auIrAc(d.caps || {}, b.set && typeof b.set === "object" ? b.set : {});
     }
     case "do:ble": case "else:ble": {
       let h = R(auT("f.dev"), auDev(p, "mac", b, ["ble"]));

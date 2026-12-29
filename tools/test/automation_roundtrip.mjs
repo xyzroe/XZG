@@ -13,7 +13,7 @@ for (const f of ["ui.js", "automation.js"]) vm.runInContext(fs.readFileSync(path
 const A = ctx.module.exports;
 // catalog stub with the frozen contract of PLAN.md §3
 vm.runInContext(`var AUC = { zb: [{ id: "0x00124b0000000001", name: "Hall motion", online: true }, { id: "0x00124b0000000002", name: "Hall lamp", online: true }], grp: [{ id: "group_5", name: "Living", group: true }],
-  ble: [{ id: "A4:C1:38:00:00:01", name: "Fridge" }], irDev: [{ id: 31, name: "TV", kind: "remote", keys: [{ k: "power", label: "Power", preset: "tv_power" }], ok: true }], irPre: [{ id: 1, name: "tv_power" }, { id: 2, name: "soundbar_on" }],
+  ble: [{ id: "A4:C1:38:00:00:01", name: "Fridge" }], irDev: [{ id: 31, name: "TV", kind: "remote", keys: [{ k: "power", label: "Power", preset: "tv_power" }], ok: true }, { id: 32, name: "Bedroom", kind: "ac", keys: [], ok: true, caps: { modes: ["off", "cool", "heat"], fans: ["auto", "high"], swings: [], tmin: 17, tmax: 30, step: 0.5 } }], irPre: [{ id: 1, name: "tv_power" }, { id: 2, name: "soundbar_on" }],
   irProto: ["NEC"], bleProps: ["", "temperature", "humidity"], rules: [], vars: ["away"] };
   var aucProps = async (id, m) => /^a4/i.test(id) ? [{ key: "temperature", label: "Temperature", kind: "num", unit: "°C", prop: 1, inst: 1 }, { key: "humidity", kind: "num", prop: 2, inst: 1 }]
     : m === "read" ? [{ key: "occupancy", kind: "bool", opts: [true, false] }, { key: "illuminance", kind: "num", unit: "lx" }, { key: "action", kind: "event", opts: ["single", "double"] }] : [{ key: "state", kind: "enum", opts: ["ON", "OFF", "TOGGLE"] }, { key: "brightness", kind: "num", min: 0, max: 254 }];
@@ -42,4 +42,16 @@ r.when.push({ t: "time", at: "07:00" }); A.auSet("when.1", "days", 6); assert.eq
 r.do.push({ a: "var", name: "n", set: "1" }); A.auSet("do.3", "vm", "add"); eq(r.do[3], { a: "var", name: "n", add: 1 });
 r.do.push({ a: "ble", mac: "A4:C1:38:00:00:01", x: 1 }); A.auSet("do.4", "bon", true); eq(r.do[4], { a: "ble", mac: "A4:C1:38:00:00:01", x: 1, json: { mac: "A4:C1:38:00:00:01", enabled: true }, cmd: "set" });
 A.AU.r = JSON.parse(JSON.stringify(ex.rules[2])); A.auSet("when.0", "bp", "2:1"); assert.equal(A.AU.r.when[0].prop, 2); assert.equal(A.AU.r.when[0].for, 300);
+// IR virtual device (SCHEMA.md "ir" action with dev): remote key -> press, air conditioner -> set, fields from the caps
+{ const r2 = A.AU.r = { id: 9, when: [{ t: "boot" }], do: [{ a: "ir", preset: "tv_power" }] };
+  A.auSet("do.0", "irm", "dev"); eq(r2.do[0], { a: "ir" });
+  A.auSet("do.0", "irDev", "31"); A.auSet("do.0", "irk", "power"); eq(r2.do[0], { a: "ir", dev: 31, k: "power" });
+  assert.ok(A.auBlk("do.0", r2.do[0], "do").includes('data-k="irk"'), "remote: key picker");
+  A.auSet("do.0", "irDev", "32"); eq(r2.do[0], { a: "ir", dev: 32, set: { on: true } });
+  A.auSet("do.0", "iam", "cool"); A.auSet("do.0", "iat", "23.5"); A.auSet("do.0", "iaf", "high"); eq(r2.do[0], { a: "ir", dev: 32, set: { mode: "cool", temp: 23.5, fan: "high" } });
+  A.auSet("do.0", "iaf", ""); A.auSet("do.0", "iap", false); eq(r2.do[0].set, { temp: 23.5, on: false });
+  const h = A.auBlk("do.0", r2.do[0], "do"); assert.ok(h.includes('data-k="iam"') && h.includes('data-k="iat"') && h.includes('data-k="iaf"') && !h.includes('data-k="ias"') && h.includes(">30°<"), "ac: controls from caps");
+  eq(r2.do[0], { a: "ir", dev: 32, set: { temp: 23.5, on: false } }, "render keeps the ir block");
+  assert.match(A.auSum("do", r2.do[0]), /Bedroom.*23\.5°/, "summary of an ac action");
+  A.auSet("do.0", "irm", "preset"); eq(r2.do[0], { a: "ir" }); }
 console.log(`automation_roundtrip: ok (${n} block renders, ${ex.rules.length} rules unchanged, edit checks ok)`);

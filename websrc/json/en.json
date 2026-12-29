@@ -1919,7 +1919,6 @@
         "any": "any",
         "nolast": "Nothing received yet",
         "rawonly": "Raw IR code: edit it in JSON",
-        "noac": "needs firmware support",
         "en": "Enable",
         "dis": "Disable",
         "addv": "+ value",
@@ -1944,7 +1943,7 @@
         "irm": {
             "pre": "Preset",
             "code": "Protocol + code",
-            "key": "Device key"
+            "key": "Device"
         },
         "vm": {
             "set": "Set",
@@ -1955,6 +1954,10 @@
             "60": "min",
             "3600": "h"
         },
-        "lastIr": "Use last received"
+        "lastIr": "Use last received",
+        "irkeep": "unchanged",
+        "irna": "not usable",
+        "on": "On",
+        "off": "Off"
     }
 }

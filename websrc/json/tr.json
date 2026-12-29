@@ -1094,7 +1094,6 @@
         "any": "herhangi",
         "nolast": "Henüz bir şey alınmadı",
         "rawonly": "Ham IR kodu: JSON içinde düzenleyin",
-        "noac": "donanım yazılımı desteği gerekir",
         "en": "Etkinleştir",
         "dis": "Devre dışı",
         "addv": "+ değer",
@@ -1119,7 +1118,7 @@
         "irm": {
             "pre": "Ön ayar",
             "code": "Protokol + kod",
-            "key": "Cihaz tuşu"
+            "key": "Cihaz"
         },
         "vm": {
             "set": "Ayarla",
@@ -1130,6 +1129,10 @@
             "60": "dk",
             "3600": "sa"
         },
-        "lastIr": "Son alınan"
+        "lastIr": "Son alınan",
+        "irkeep": "değiştirme",
+        "irna": "kullanılamaz",
+        "on": "Açık",
+        "off": "Kapalı"
     }
 }
