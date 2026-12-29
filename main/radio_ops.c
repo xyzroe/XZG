@@ -21,6 +21,7 @@
 #endif
 #include "zb_nv.h"
 #include "zb_ieee.h"
+#include "zb_radio.h"
 #if CONFIG_XZG_ZIGBEE
 #include "zb_lend.h"
 #include "zb_core.h"
@@ -201,10 +202,24 @@ static int ieee_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg)
 }
 
 #if CONFIG_XZG_ZIGBEE_RADIO_FLASH
+// After a ROM bootloader session the chip is reset into Z-Stack, which needs about 1.5-3 s to boot; a ZNP frame
+// sent earlier is lost (the next IEEE / NV op failed with "io"). Wait until SYS_PING answers (each try waits 700 ms).
+static void zstack_wait_ready(const zb_radio_io_t *io)
+{
+    for (int i = 0; i < 8; i++)
+    {
+        if (zb_radio_znp_ping(io, NULL)) { return; }
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    ESP_LOGW(TAG, "Z-Stack did not answer after the bootloader");
+}
+
 static int ccfg_io(const zb_radio_io_t *io, void *arg)
 {
     (void)arg;
-    return zb_ieee_ccfg_write(io, s.ieee.ieee, ZB_IEEE_CONFIRM, ZB_IEEE_CONFIRM_CCFG, on_progress, NULL);
+    int r = zb_ieee_ccfg_write(io, s.ieee.ieee, ZB_IEEE_CONFIRM, ZB_IEEE_CONFIRM_CCFG, on_progress, NULL);
+    zstack_wait_ready(io);
+    return r;
 }
 #endif
 
@@ -341,7 +356,9 @@ static uint8_t s_fac[8], s_ccfg[8];
 static int ccfg_read_io(const zb_radio_io_t *io, void *arg)
 {
     (void)arg;
-    return zb_ieee_ccfg_read(io, s_fac, s_ccfg);
+    int r = zb_ieee_ccfg_read(io, s_fac, s_ccfg);
+    zstack_wait_ready(io);
+    return r;
 }
 #endif
 
