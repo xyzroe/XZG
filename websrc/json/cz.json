@@ -1024,7 +1024,7 @@
             "restart": "Restart brány"
         },
         "f": {
-            "cmp": "Podmínka",
+            "cmp": "Porovnání",
             "dev": "Zařízení",
             "key": "Klíč",
             "for": "Po dobu",
@@ -1060,7 +1060,9 @@
             "text": "Text",
             "val": "Hodnota",
             "dir": "Směr",
-            "speed": "Rychlost"
+            "speed": "Rychlost",
+            "int": "Interval",
+            "type": "Typ"
         },
         "dir": {
             "both": "oba",
@@ -1068,17 +1070,17 @@
             "down": "dolů"
         },
         "v": {
-            "online": "online",
-            "offline": "offline",
-            "joined": "připojeno",
-            "left": "odešlo",
-            "info": "info",
-            "fw": "firmware",
-            "up": "ano",
-            "down": "ne",
-            "true": "zap.",
-            "false": "vyp.",
-            "toggle": "přepnout"
+            "online": "Online",
+            "offline": "Offline",
+            "joined": "Připojeno",
+            "left": "Odešlo",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Ano",
+            "down": "Ne",
+            "true": "Zap.",
+            "false": "Vyp.",
+            "toggle": "Přepnout"
         },
         "wd": {
             "0": "Po",
@@ -1093,7 +1095,7 @@
         "unk": "neznámé",
         "cust": "Vlastní…",
         "load": "načítání…",
-        "any": "libovolné",
+        "any": "Libovolné",
         "nolast": "Zatím nic nepřijato",
         "rawonly": "Surový IR kód: upravte v JSON",
         "en": "Zapnout",
@@ -1140,6 +1142,40 @@
             "k": "Stisknout tlačítko",
             "set": "Ovládání"
         },
-        "irNote": "Stav se předpokládá podle posledního odeslaného příkazu. Stisky na původním ovladači jsou vidět jen při zapnutém nepřetržitém příjmu. Ze zařízení není žádná skutečná zpětná vazba."
+        "irNote": "Stav se předpokládá podle posledního odeslaného příkazu. Stisky na původním ovladači jsou vidět jen při zapnutém nepřetržitém příjmu. Ze zařízení není žádná skutečná zpětná vazba.",
+        "tab": {
+            "rules": "Pravidla"
+        },
+        "set": {
+            "loc": "Poloha",
+            "locH": "Pro spouštěče a podmínky východu a západu slunce. Prázdné nebo 0/0 = neznámá: sluneční bloky čekají.",
+            "geo": "Poloha z prohlížeče",
+            "geoNo": "Prohlížeč dává polohu jen zabezpečeným stránkám (https nebo localhost). Tato stránka běží přes http, zadejte souřadnice ručně (např. z mapové aplikace: dlouhý stisk na dům).",
+            "geoOk": "Poloha převzata z prohlížeče. Stiskněte Uložit.",
+            "geoErr": "Prohlížeč polohu neposkytl (odmítnuto nebo nedostupné).",
+            "prot": "Ochrana",
+            "protH": "Pravidlo spuštěné častěji, než je povoleno, se na chvíli vypne (zapíše se do logu, neukládá se). Globální limit počítá akce všech pravidel.",
+            "rateN": "Spuštění pravidla",
+            "rateWin": "za, s",
+            "rateOff": "pak vyp. na, s",
+            "cap": "Akcí za sekundu, všechna pravidla",
+            "delay": "Zpoždění startu po spuštění, s",
+            "bad": "Zkontrolujte označená pole",
+            "saved": "Uloženo",
+            "def": "Výchozí"
+        },
+        "tpl": {
+            "val": "Nová hodnota",
+            "valH": "Hodnota z události, která pravidlo spustila (nový stav, zpráva MQTT nebo pole).",
+            "old": "Předchozí hodnota",
+            "oldH": "Hodnota před změnou (jen Zigbee a BLE; u MQTT prázdná).",
+            "dev": "Zařízení",
+            "devH": "Adresa zařízení, které pravidlo spustilo.",
+            "key": "Vlastnost",
+            "keyH": "Název změněné vlastnosti nebo pole.",
+            "var": "Proměnná",
+            "varH": "Hodnota globální proměnné: NAME nahraďte jejím názvem.",
+            "hint": "Kliknutím vložíte. Zástupný text se při běhu pravidla nahradí daty události, která ho spustila."
+        }
     }
 }

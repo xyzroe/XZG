@@ -1024,7 +1024,7 @@
             "restart": "Reiniciar gateway"
         },
         "f": {
-            "cmp": "Condição",
+            "cmp": "Comparação",
             "dev": "Dispositivo",
             "key": "Chave",
             "for": "Durante",
@@ -1060,7 +1060,9 @@
             "text": "Texto",
             "val": "Valor",
             "dir": "Direção",
-            "speed": "Velocidade"
+            "speed": "Velocidade",
+            "int": "Intervalo",
+            "type": "Tipo"
         },
         "dir": {
             "both": "ambos",
@@ -1068,17 +1070,17 @@
             "down": "desce"
         },
         "v": {
-            "online": "online",
-            "offline": "offline",
-            "joined": "entrou",
-            "left": "saiu",
-            "info": "info",
-            "fw": "firmware",
-            "up": "sim",
-            "down": "não",
-            "true": "on",
-            "false": "off",
-            "toggle": "alternar"
+            "online": "Online",
+            "offline": "Offline",
+            "joined": "Entrou",
+            "left": "Saiu",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Sim",
+            "down": "Não",
+            "true": "On",
+            "false": "Off",
+            "toggle": "Alternar"
         },
         "wd": {
             "0": "Seg",
@@ -1093,7 +1095,7 @@
         "unk": "desconhecido",
         "cust": "Personalizado…",
         "load": "carregando…",
-        "any": "qualquer",
+        "any": "Qualquer",
         "nolast": "Nada recebido ainda",
         "rawonly": "Código IR bruto: editar em JSON",
         "en": "Ativar",
@@ -1140,6 +1142,40 @@
             "k": "Premir uma tecla",
             "set": "Controlar"
         },
-        "irNote": "O estado é assumido a partir do último comando enviado. Os toques no comando original só são vistos com a receção contínua ativada. Não há retorno real do aparelho."
+        "irNote": "O estado é assumido a partir do último comando enviado. Os toques no comando original só são vistos com a receção contínua ativada. Não há retorno real do aparelho.",
+        "tab": {
+            "rules": "Regras"
+        },
+        "set": {
+            "loc": "Localização",
+            "locH": "Para gatilhos e condições de nascer e pôr do sol. Vazio ou 0/0 = desconhecida: os blocos de sol aguardam.",
+            "geo": "Localização do navegador",
+            "geoNo": "O navegador só dá a localização a páginas seguras (https ou localhost). Esta página usa http: introduza as coordenadas à mão (p. ex. de uma app de mapas: toque longo na sua casa).",
+            "geoOk": "Localização obtida do navegador. Prima Guardar.",
+            "geoErr": "O navegador não deu a localização (negada ou indisponível).",
+            "prot": "Proteção",
+            "protH": "Uma regra executada mais vezes do que o permitido é desligada por um tempo (registado, não guardado). O limite global conta as ações de todas as regras.",
+            "rateN": "Execuções por regra",
+            "rateWin": "em, s",
+            "rateOff": "depois desligada, s",
+            "cap": "Ações por segundo, todas as regras",
+            "delay": "Atraso de arranque após o boot, s",
+            "bad": "Verifique os campos marcados",
+            "saved": "Guardado",
+            "def": "Predefinições"
+        },
+        "tpl": {
+            "val": "Novo valor",
+            "valH": "O valor do evento que iniciou a regra (novo estado, mensagem MQTT ou campo).",
+            "old": "Valor anterior",
+            "oldH": "O valor antes da alteração (só Zigbee e BLE; vazio para MQTT).",
+            "dev": "Dispositivo",
+            "devH": "Endereço do dispositivo que iniciou a regra.",
+            "key": "Propriedade",
+            "keyH": "Nome da propriedade ou campo alterado.",
+            "var": "Variável",
+            "varH": "Valor de uma variável global: substitua NAME pelo seu nome.",
+            "hint": "Clique para inserir. O marcador é substituído na execução pelos dados do evento que iniciou a regra."
+        }
     }
 }

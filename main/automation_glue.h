@@ -38,6 +38,8 @@ int au_glue_check(const char *json, size_t n, au_err_t *err);
 int au_glue_apply(const char *json, size_t n, bool save, au_err_t *err);
 int au_glue_run(uint8_t id);                     // 0 ok, -1 no such rule, -2 engine off / safe / paused / timeout
 int au_glue_enable(uint8_t id, bool on);         // persisted; same codes, -3 = file write failed (engine off)
+void au_glue_tune_set(int rate_n, int rate_win, int rate_off, int cap, int delay); // < 0 = unchanged; saved by au_glue_cfg
+bool au_glue_on(void);                           // saved automationCfg.on
 int au_glue_cfg(bool on, float lat, float lon);  // saves automationCfg; starts/stops the task; 0 ok
 void au_glue_latlon(float *lat, float *lon);     // saved automationCfg lat/lon (0/0 = unknown)
 int au_glue_safe_off(void);                      // leaves safe mode, clears counters, starts the engine if on; 0 ok

@@ -223,7 +223,18 @@ static esp_err_t h_cfg(httpd_req_t *req)
     cJSON *j = small_body(req);
     if (!j) { return ESP_OK; }
     cJSON *on = cJSON_GetObjectItem(j, "on"), *la = cJSON_GetObjectItem(j, "lat"), *lo = cJSON_GetObjectItem(j, "lon");
-    const char *bad = !cJSON_IsBool(on) ? "on" : (la && !cJSON_IsNumber(la)) ? "lat" : (lo && !cJSON_IsNumber(lo)) ? "lon" : NULL;
+    // optional protection settings (SCHEMA "Settings"): absent = unchanged
+    static const struct { const char *k; int lo, hi; } tk[] = {{"rateN", 1, 100}, {"rateWin", 1, 255}, {"rateOff", 1, 3600}, {"cap", 1, 100}, {"delay", 10, 600}};
+    int tv[5];
+    const char *bad = NULL;
+    for (int i = 0; i < 5 && !bad; i++) {
+        cJSON *x = cJSON_GetObjectItem(j, tk[i].k);
+        tv[i] = -1;
+        if (!x) { continue; }
+        if (!cJSON_IsNumber(x) || x->valuedouble != (double)x->valueint || x->valueint < tk[i].lo || x->valueint > tk[i].hi) { bad = tk[i].k; }
+        else { tv[i] = x->valueint; }
+    }
+    bad = bad ? bad : (on && !cJSON_IsBool(on)) ? "on" : (la && !cJSON_IsNumber(la)) ? "lat" : (lo && !cJSON_IsNumber(lo)) ? "lon" : NULL;
     if (!bad && la && (la->valuedouble < -90 || la->valuedouble > 90)) { bad = "lat"; }
     if (!bad && lo && (lo->valuedouble < -180 || lo->valuedouble > 180)) { bad = "lon"; }
     if (bad)
@@ -235,8 +246,9 @@ static esp_err_t h_cfg(httpd_req_t *req)
     if (!la || !lo) { au_glue_latlon(&lat, &lon); }
     if (la) { lat = (float)la->valuedouble; }
     if (lo) { lon = (float)lo->valuedouble; }
-    bool v = cJSON_IsTrue(on);
+    bool v = on ? cJSON_IsTrue(on) : au_glue_on();
     cJSON_Delete(j);
+    au_glue_tune_set(tv[0], tv[1], tv[2], tv[3], tv[4]);
     if (au_glue_cfg(v, lat, lon) != 0) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
     return send_ok(req);
 }

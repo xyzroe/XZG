@@ -5,9 +5,9 @@ The gateway runs simple rules by itself, without Home Assistant or a broker: *wh
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`).
 
 ## Turning it on
-**Automations** in the menu. The switch at the top starts the engine. The engine starts 60 s after boot. Without a set clock (no NTP yet) time triggers wait and the `time`/`days` conditions are false. The page shows this.
+**Automations** in the menu, tabs *Rules* and *Settings*. The switch at the top starts the engine. The engine starts 60 s after boot (*Settings* → start delay, 10-600 s). Without a set clock (no NTP yet) time triggers wait and the `time`/`days` conditions are false. The page shows this.
 
-Enter latitude and longitude if you use `sunrise`/`sunset`. Polar day or night: no sun event that day.
+Enter latitude and longitude on the *Settings* tab if you use `sunrise`/`sunset`. Polar day or night: no sun event that day. *Use browser location* works only when the page is opened over https or from localhost: browsers give the location only to secure pages, and the gateway serves plain http, so on `http://<ip>` the button says so and you type the coordinates (from any map app).
 
 Over MQTT: `<topic>/cmd/automation` with `ON` or `OFF`. The state is published retained to `<topic>/automation` as `{"on":true,"safe":false,"drops":0}`.
 
@@ -45,7 +45,17 @@ One comparator per block: `eq`, `ne`, `lt`, `gt`, `le`, `ge`, `chg` (any change;
 
 Devices: Zigbee `"0x"` + 16 hex digits (the pickers fill it in), for actions also `"group_N"`; BLE `"aa:bb:cc:dd:ee:ff"`.
 
-Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev}}` `{{key}}` `{{var.NAME}}`. `{{old}}` is the previous Zigbee or BLE value; MQTT messages have none.
+Templates in `payload`, `set` texts, `log` and `var` are replaced when the rule runs, with the data of the event that started it (the editor shows them as chips with a label):
+
+| Template | Editor label | Becomes |
+|---|---|---|
+| `{{val}}` | New value | the new value: Zigbee/BLE value, the MQTT payload (or its `key` field), the remote action |
+| `{{old}}` | Previous value | the value before the change (Zigbee and BLE; empty for MQTT) |
+| `{{dev}}` | Device | the device that started the rule |
+| `{{key}}` | Property | the property / field name |
+| `{{var.NAME}}` | Variable | the value of the variable `NAME` |
+
+Example: a remote `toggle` → `{"a":"mqtt","topic":"~/remote","payload":"{{val}}"}` publishes `toggle`. In triggers without a value (`time`, `every`, `boot` ...) `{{val}}` is empty. User guide with examples: [automation.md](automation.md).
 
 BLE `prop` is a number: the position of the value name in `bleProps` of `GET /api/automation` (1 = `temperature`, 2 = `humidity` ...); the editor fills it in. A whole MQTT payload without `key` that is plain text (`ON`) compares as a string: `"eq":"ON"`.
 
@@ -98,13 +108,13 @@ BLE `prop` is a number: the position of the value name in `bleProps` of `GET /ap
 | `radio_reset` | `uart` 1-2 (at most once per 10 min per radio) |
 | `restart` | (at most once per hour, not in the first 10 min) |
 
-The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.3.0/SCHEMA.md).
+The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.4.1/SCHEMA.md).
 
 ## Protection
-- A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second; actions over that are skipped (logged, result `err:limit`).
+- A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second; actions over that are skipped (logged, result `err:limit`). All four numbers are on the *Settings* tab (runs 1-100, window 1-255 s, pause 1-3600 s, cap 1-100/s; *Defaults* restores them); they apply at once, without a restart.
 - A value set by a rule does not trigger the rule that set it again (loop guard); other rules see it. A message a rule publishes does not trigger any rule on that topic for 3 s. Rules cannot publish to `<topic>/cmd/...`.
 - Events are queued; when the queue is full they are dropped and counted (`drops`). While the radio is in flash mode or an OTA update is written, nothing runs.
 - **Safe mode:** two crashes while the same rule runs disable that rule; three crash resets within 10 min turn the engine off. The page shows it; *Leave safe mode* turns it back on.
 
 ## HTTP API
-`GET /api/automation` (state), `GET|POST /api/automation/rules`, `POST /api/automation/check`, `/run` `{"id":1}`, `/rule` `{"id":1,"on":false}`, `/cfg` `{"on":true,"lat":50.45,"lon":30.52}`, `/safe` `{"off":true}`, `GET /api/automation/log`. Every POST needs the header `X-XZG: 1`. Answers: 400 with `{"err":..,"path":..}`, 403 forbidden, 404 unknown rule, 409 engine off, 500 file write failed.
+`GET /api/automation` (state), `GET|POST /api/automation/rules`, `POST /api/automation/check`, `/run` `{"id":1}`, `/rule` `{"id":1,"on":false}`, `/cfg` `{"on":true,"lat":50.45,"lon":30.52,"rateN":10,"rateWin":10,"rateOff":60,"cap":20,"delay":60}` (every key optional, absent = unchanged; the state has them under `tune`), `/safe` `{"off":true}`, `GET /api/automation/log`. Every POST needs the header `X-XZG: 1`. Answers: 400 with `{"err":..,"path":..}`, 403 forbidden, 404 unknown rule, 409 engine off, 500 file write failed.

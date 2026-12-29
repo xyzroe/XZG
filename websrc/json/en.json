@@ -1849,7 +1849,7 @@
             "restart": "Restart gateway"
         },
         "f": {
-            "cmp": "Condition",
+            "cmp": "Compare",
             "dev": "Device",
             "key": "Key",
             "for": "For",
@@ -1885,7 +1885,9 @@
             "text": "Text",
             "val": "Value",
             "dir": "Direction",
-            "speed": "Speed"
+            "speed": "Speed",
+            "int": "Interval",
+            "type": "Type"
         },
         "dir": {
             "both": "both",
@@ -1893,17 +1895,17 @@
             "down": "down"
         },
         "v": {
-            "online": "online",
-            "offline": "offline",
-            "joined": "joined",
-            "left": "left",
-            "info": "info",
-            "fw": "firmware",
-            "up": "up",
-            "down": "down",
-            "true": "on",
-            "false": "off",
-            "toggle": "toggle"
+            "online": "Online",
+            "offline": "Offline",
+            "joined": "Joined",
+            "left": "Left",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Up",
+            "down": "Down",
+            "true": "On",
+            "false": "Off",
+            "toggle": "Toggle"
         },
         "wd": {
             "0": "Mo",
@@ -1918,7 +1920,7 @@
         "unk": "unknown",
         "cust": "Custom…",
         "load": "loading…",
-        "any": "any",
+        "any": "Any",
         "nolast": "Nothing received yet",
         "rawonly": "Raw IR code: edit it in JSON",
         "en": "Enable",
@@ -1965,6 +1967,40 @@
             "k": "Press a key",
             "set": "Control"
         },
-        "irNote": "The state is assumed from the last command sent. Presses on the original remote are seen only with continuous receive enabled. There is no real feedback from the appliance."
+        "irNote": "The state is assumed from the last command sent. Presses on the original remote are seen only with continuous receive enabled. There is no real feedback from the appliance.",
+        "tab": {
+            "rules": "Rules"
+        },
+        "set": {
+            "loc": "Location",
+            "locH": "For sunrise and sunset triggers and conditions. Empty or 0/0 = unknown: sun blocks wait.",
+            "geo": "Use browser location",
+            "geoNo": "The browser gives the location only to secure pages (https or localhost). This page is plain http, so enter the coordinates by hand (for example from a map app: long press on your home).",
+            "geoOk": "Location filled in from the browser. Press Save.",
+            "geoErr": "The browser did not give the location (denied or not available).",
+            "prot": "Protection",
+            "protH": "A rule that runs more often than allowed is switched off for a while (logged, not saved). The global cap counts actions of all rules.",
+            "rateN": "Runs per rule",
+            "rateWin": "in, s",
+            "rateOff": "then off for, s",
+            "cap": "Actions per second, all rules",
+            "delay": "Start delay after boot, s",
+            "bad": "Check the marked fields",
+            "saved": "Saved",
+            "def": "Defaults"
+        },
+        "tpl": {
+            "val": "New value",
+            "valH": "The value from the event that started the rule (the new state, the MQTT payload or the field).",
+            "old": "Previous value",
+            "oldH": "The value before the change (Zigbee and BLE only; empty for MQTT).",
+            "dev": "Device",
+            "devH": "Address of the device that started the rule.",
+            "key": "Property",
+            "keyH": "Name of the property or field that changed.",
+            "var": "Variable",
+            "varH": "Value of a global variable: replace NAME with its name.",
+            "hint": "Click to insert. The placeholder is replaced when the rule runs, with the data of the event that started it."
+        }
     }
 }

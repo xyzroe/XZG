@@ -1024,7 +1024,7 @@
             "restart": "Átjáró újraindítása"
         },
         "f": {
-            "cmp": "Feltétel",
+            "cmp": "Összehasonlítás",
             "dev": "Eszköz",
             "key": "Kulcs",
             "for": "Ennyi ideig",
@@ -1060,7 +1060,9 @@
             "text": "Szöveg",
             "val": "Érték",
             "dir": "Irány",
-            "speed": "Sebesség"
+            "speed": "Sebesség",
+            "int": "Időköz",
+            "type": "Típus"
         },
         "dir": {
             "both": "mindkettő",
@@ -1068,17 +1070,17 @@
             "down": "le"
         },
         "v": {
-            "online": "online",
-            "offline": "offline",
-            "joined": "csatlakozott",
-            "left": "kilépett",
-            "info": "info",
-            "fw": "firmware",
-            "up": "igen",
-            "down": "nem",
-            "true": "be",
-            "false": "ki",
-            "toggle": "váltás"
+            "online": "Online",
+            "offline": "Offline",
+            "joined": "Csatlakozott",
+            "left": "Kilépett",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Igen",
+            "down": "Nem",
+            "true": "Be",
+            "false": "Ki",
+            "toggle": "Váltás"
         },
         "wd": {
             "0": "H",
@@ -1093,7 +1095,7 @@
         "unk": "ismeretlen",
         "cust": "Egyéni…",
         "load": "betöltés…",
-        "any": "bármelyik",
+        "any": "Bármelyik",
         "nolast": "Még semmi sem érkezett",
         "rawonly": "Nyers IR kód: JSON-ban szerkeszthető",
         "en": "Engedélyez",
@@ -1140,6 +1142,40 @@
             "k": "Gomb megnyomása",
             "set": "Vezérlés"
         },
-        "irNote": "Az állapotot az utoljára elküldött parancsból feltételezzük. Az eredeti távirányító gombnyomásai csak folyamatos vétel mellett látszanak. A készülék nem ad valódi visszajelzést."
+        "irNote": "Az állapotot az utoljára elküldött parancsból feltételezzük. Az eredeti távirányító gombnyomásai csak folyamatos vétel mellett látszanak. A készülék nem ad valódi visszajelzést.",
+        "tab": {
+            "rules": "Szabályok"
+        },
+        "set": {
+            "loc": "Hely",
+            "locH": "Napkelte és napnyugta indítókhoz és feltételekhez. Üres vagy 0/0 = ismeretlen: a nap-blokkok várnak.",
+            "geo": "Hely a böngészőből",
+            "geoNo": "A böngésző csak biztonságos oldalaknak adja meg a helyet (https vagy localhost). Ez az oldal http-n fut, ezért írja be kézzel a koordinátákat (pl. térkép-appból: hosszan nyomja meg az otthonát).",
+            "geoOk": "A hely a böngészőből jött. Nyomja meg a Mentést.",
+            "geoErr": "A böngésző nem adta meg a helyet (elutasítva vagy nem elérhető).",
+            "prot": "Védelem",
+            "protH": "A megengedettnél gyakrabban futó szabály egy időre kikapcsol (naplózva, nem mentve). A globális korlát az összes szabály műveleteit számolja.",
+            "rateN": "Futás szabályonként",
+            "rateWin": "ennyi idő alatt, s",
+            "rateOff": "utána ki, s",
+            "cap": "Művelet másodpercenként, összes szabály",
+            "delay": "Indítási késleltetés boot után, s",
+            "bad": "Ellenőrizze a jelölt mezőket",
+            "saved": "Mentve",
+            "def": "Alapértékek"
+        },
+        "tpl": {
+            "val": "Új érték",
+            "valH": "A szabályt indító esemény értéke (új állapot, MQTT üzenet vagy mező).",
+            "old": "Előző érték",
+            "oldH": "A változás előtti érték (csak Zigbee és BLE; MQTT-nél üres).",
+            "dev": "Eszköz",
+            "devH": "A szabályt indító eszköz címe.",
+            "key": "Tulajdonság",
+            "keyH": "A megváltozott tulajdonság vagy mező neve.",
+            "var": "Változó",
+            "varH": "Globális változó értéke: a NAME helyére írja a nevét.",
+            "hint": "Kattintson a beszúráshoz. A helyőrző futáskor az indító esemény adataira cserélődik."
+        }
     }
 }

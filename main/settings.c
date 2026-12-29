@@ -42,6 +42,13 @@ static void au_from(AutomationConfigStruct *c, const cJSON *o)
     c->lat = cJSON_IsNumber(v) && v->valuedouble >= -90 && v->valuedouble <= 90 ? (float)v->valuedouble : 0;
     v = cJSON_GetObjectItem(o, "lon");
     c->lon = cJSON_IsNumber(v) && v->valuedouble >= -180 && v->valuedouble <= 180 ? (float)v->valuedouble : 0;
+#define AU_NUM(f, key, lo, hi, def) v = cJSON_GetObjectItem(o, key); c->f = cJSON_IsNumber(v) && v->valuedouble >= lo && v->valuedouble <= hi ? v->valueint : def;
+    AU_NUM(rate_n, "rateN", 1, 100, 10)
+    AU_NUM(rate_win, "rateWin", 1, 255, 10)
+    AU_NUM(rate_off, "rateOff", 1, 3600, 60)
+    AU_NUM(cap, "cap", 1, 100, 20)
+    AU_NUM(delay, "delay", 10, 600, 60)
+#undef AU_NUM
 }
 static void au_to(const AutomationConfigStruct *c, cJSON *o)
 {
@@ -49,6 +56,11 @@ static void au_to(const AutomationConfigStruct *c, cJSON *o)
     cJSON_AddBoolToObject(o, "safe", c->safe);
     cJSON_AddNumberToObject(o, "lat", c->lat);
     cJSON_AddNumberToObject(o, "lon", c->lon);
+    cJSON_AddNumberToObject(o, "rateN", c->rate_n);
+    cJSON_AddNumberToObject(o, "rateWin", c->rate_win);
+    cJSON_AddNumberToObject(o, "rateOff", c->rate_off);
+    cJSON_AddNumberToObject(o, "cap", c->cap);
+    cJSON_AddNumberToObject(o, "delay", c->delay);
 }
 #define GROUP_AUTOMATION(X) X(Automation, "automationCfg", AutomationConfigStruct, automationCfg, au_from, au_to, NULL) // also without CONFIG_XZG_AUTOMATION: automation_glue.c links
 #define GROUPS(X) \

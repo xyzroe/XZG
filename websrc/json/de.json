@@ -1321,7 +1321,7 @@
             "restart": "Gateway neu starten"
         },
         "f": {
-            "cmp": "Bedingung",
+            "cmp": "Vergleich",
             "dev": "Gerät",
             "key": "Schlüssel",
             "for": "Für",
@@ -1357,7 +1357,9 @@
             "text": "Text",
             "val": "Wert",
             "dir": "Richtung",
-            "speed": "Stufe"
+            "speed": "Stufe",
+            "int": "Intervall",
+            "type": "Art"
         },
         "dir": {
             "both": "beide",
@@ -1365,17 +1367,17 @@
             "down": "abwärts"
         },
         "v": {
-            "online": "online",
-            "offline": "offline",
-            "joined": "beigetreten",
-            "left": "verlassen",
+            "online": "Online",
+            "offline": "Offline",
+            "joined": "Beigetreten",
+            "left": "Verlassen",
             "info": "Info",
             "fw": "Firmware",
-            "up": "an",
-            "down": "aus",
-            "true": "an",
-            "false": "aus",
-            "toggle": "umschalten"
+            "up": "An",
+            "down": "Aus",
+            "true": "An",
+            "false": "Aus",
+            "toggle": "Umschalten"
         },
         "wd": {
             "0": "Mo",
@@ -1390,7 +1392,7 @@
         "unk": "unbekannt",
         "cust": "Eigene…",
         "load": "lädt…",
-        "any": "alle",
+        "any": "Alle",
         "nolast": "Noch nichts empfangen",
         "rawonly": "Roher IR-Code: in JSON bearbeiten",
         "en": "Aktivieren",
@@ -1437,6 +1439,40 @@
             "k": "Taste drücken",
             "set": "Steuern"
         },
-        "irNote": "Der Zustand wird aus dem zuletzt gesendeten Befehl angenommen. Tastendrücke auf der Original-Fernbedienung werden nur bei aktiviertem Dauerempfang erkannt. Es gibt keine echte Rückmeldung vom Gerät."
+        "irNote": "Der Zustand wird aus dem zuletzt gesendeten Befehl angenommen. Tastendrücke auf der Original-Fernbedienung werden nur bei aktiviertem Dauerempfang erkannt. Es gibt keine echte Rückmeldung vom Gerät.",
+        "tab": {
+            "rules": "Regeln"
+        },
+        "set": {
+            "loc": "Standort",
+            "locH": "Für Sonnenaufgang- und Sonnenuntergang-Auslöser und -Bedingungen. Leer oder 0/0 = unbekannt: Sonnenblöcke warten.",
+            "geo": "Standort vom Browser",
+            "geoNo": "Der Browser gibt den Standort nur an sichere Seiten (https oder localhost). Diese Seite läuft über http, bitte Koordinaten von Hand eingeben (z. B. aus einer Karten-App: lange auf das Haus tippen).",
+            "geoOk": "Standort vom Browser übernommen. Speichern drücken.",
+            "geoErr": "Der Browser hat keinen Standort geliefert (abgelehnt oder nicht verfügbar).",
+            "prot": "Schutz",
+            "protH": "Eine Regel, die öfter als erlaubt läuft, wird eine Zeit lang abgeschaltet (protokolliert, nicht gespeichert). Die globale Grenze zählt die Aktionen aller Regeln.",
+            "rateN": "Läufe pro Regel",
+            "rateWin": "in, s",
+            "rateOff": "dann aus für, s",
+            "cap": "Aktionen pro Sekunde, alle Regeln",
+            "delay": "Startverzögerung nach dem Booten, s",
+            "bad": "Markierte Felder prüfen",
+            "saved": "Gespeichert",
+            "def": "Standardwerte"
+        },
+        "tpl": {
+            "val": "Neuer Wert",
+            "valH": "Der Wert aus dem Ereignis, das die Regel gestartet hat (neuer Zustand, MQTT-Nutzlast oder Feld).",
+            "old": "Vorheriger Wert",
+            "oldH": "Der Wert vor der Änderung (nur Zigbee und BLE; bei MQTT leer).",
+            "dev": "Gerät",
+            "devH": "Adresse des Geräts, das die Regel gestartet hat.",
+            "key": "Eigenschaft",
+            "keyH": "Name der geänderten Eigenschaft oder des Felds.",
+            "var": "Variable",
+            "varH": "Wert einer globalen Variable: NAME durch ihren Namen ersetzen.",
+            "hint": "Klicken zum Einfügen. Der Platzhalter wird beim Ausführen der Regel durch die Daten des auslösenden Ereignisses ersetzt."
+        }
     }
 }

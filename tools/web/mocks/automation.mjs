@@ -25,7 +25,7 @@ export function createAutomationMock() {
   const bleProps = blocks.includes("ble") ? BLE_PROPS : [];
   const limits = { rules: 16, trig: 4, cond: 4, act: 8, els: 4, file: 8192, topic: 96, payload: 128 };
   let file = E.AU_EMPTY ? { v: 1, rules: [] } : JSON.parse(fs.readFileSync(EX, "utf8"));
-  const st = { on: true, safe: !!E.AU_SAFE, suspect: +(E.AU_SUSPECT || 0), running: false, zbActive: !E.AU_NOZB, lat: 50.45, lon: 30.52, drops: 0, clock: !E.AU_NOCLOCK };
+  const st = { on: true, safe: !!E.AU_SAFE, suspect: +(E.AU_SUSPECT || 0), running: false, zbActive: !E.AU_NOZB, lat: 50.45, lon: 30.52, tune: { rateN: 10, rateWin: 10, rateOff: 60, cap: 20, delay: 60 }, drops: 0, clock: !E.AU_NOCLOCK };
   const now = () => Math.floor(Date.now() / 1000);
   const runs = new Map(file.rules.map((r, i) => [r.id, { runs: 3 * i + (r.on === false ? 0 : 2), last: r.on === false ? 0 : now() - 600 * (i + 1), res: ["ok", "cond", "ok", "rate", ""][i] || "" }]));
   const log = ["0 r1 trigger zb occupancy=true", "0 r1 ok", "0 r2 cond false -> else", "0 r4 rate"].map((l) => l.replace(/^0/, String(now() - 900)));
@@ -114,7 +114,13 @@ export function createAutomationMock() {
           const l = `${now()} r${r.id} run (manual)`; log.push(l); send("automation_log", l); send("automation_state", { id: r.id, res: "ok" });
           return out(200, { ok: true });
         }
-        if (ep === "/cfg") { for (const k of ["on", "lat", "lon"]) if (k in b) st[k] = b[k]; return out(200, { ok: true }); }
+        if (ep === "/cfg") {
+          const lim = { rateN: [1, 100], rateWin: [1, 255], rateOff: [1, 3600], cap: [1, 100], delay: [10, 600] };
+          for (const [k, [lo, hi]] of Object.entries(lim)) if (k in b && !(Number.isInteger(b[k]) && b[k] >= lo && b[k] <= hi)) return out(400, { error: "field", path: k });
+          for (const k of ["on", "lat", "lon"]) if (k in b) st[k] = b[k];
+          for (const k of Object.keys(lim)) if (k in b) st.tune[k] = b[k];
+          return out(200, { ok: true });
+        }
         if (ep === "/safe") { st.safe = false; st.suspect = 0; return out(200, { ok: true }); }
         out(404, { err: "field", path: "" });
       });

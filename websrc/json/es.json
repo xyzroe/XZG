@@ -1024,7 +1024,7 @@
             "restart": "Reiniciar pasarela"
         },
         "f": {
-            "cmp": "Condición",
+            "cmp": "Comparación",
             "dev": "Dispositivo",
             "key": "Clave",
             "for": "Durante",
@@ -1060,7 +1060,9 @@
             "text": "Texto",
             "val": "Valor",
             "dir": "Dirección",
-            "speed": "Velocidad"
+            "speed": "Velocidad",
+            "int": "Intervalo",
+            "type": "Tipo"
         },
         "dir": {
             "both": "ambos",
@@ -1068,17 +1070,17 @@
             "down": "baja"
         },
         "v": {
-            "online": "en línea",
-            "offline": "desconectado",
-            "joined": "unido",
-            "left": "salió",
-            "info": "info",
-            "fw": "firmware",
-            "up": "sí",
-            "down": "no",
-            "true": "on",
-            "false": "off",
-            "toggle": "alternar"
+            "online": "En línea",
+            "offline": "Desconectado",
+            "joined": "Unido",
+            "left": "Salió",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Sí",
+            "down": "No",
+            "true": "On",
+            "false": "Off",
+            "toggle": "Alternar"
         },
         "wd": {
             "0": "Lu",
@@ -1093,7 +1095,7 @@
         "unk": "desconocido",
         "cust": "Personalizado…",
         "load": "cargando…",
-        "any": "cualquiera",
+        "any": "Cualquiera",
         "nolast": "Nada recibido aún",
         "rawonly": "Código IR crudo: editar en JSON",
         "en": "Activar",
@@ -1140,6 +1142,40 @@
             "k": "Pulsar una tecla",
             "set": "Controlar"
         },
-        "irNote": "El estado se supone a partir del último comando enviado. Las pulsaciones en el mando original solo se ven con la recepción continua activada. El aparato no da ninguna respuesta real."
+        "irNote": "El estado se supone a partir del último comando enviado. Las pulsaciones en el mando original solo se ven con la recepción continua activada. El aparato no da ninguna respuesta real.",
+        "tab": {
+            "rules": "Reglas"
+        },
+        "set": {
+            "loc": "Ubicación",
+            "locH": "Para disparadores y condiciones de amanecer y atardecer. Vacío o 0/0 = desconocida: los bloques de sol esperan.",
+            "geo": "Ubicación del navegador",
+            "geoNo": "El navegador solo da la ubicación a páginas seguras (https o localhost). Esta página usa http: introduzca las coordenadas a mano (p. ej. de una app de mapas: pulsación larga en su casa).",
+            "geoOk": "Ubicación tomada del navegador. Pulse Guardar.",
+            "geoErr": "El navegador no dio la ubicación (denegada o no disponible).",
+            "prot": "Protección",
+            "protH": "Una regla que se ejecuta más de lo permitido se apaga un tiempo (se registra, no se guarda). El límite global cuenta las acciones de todas las reglas.",
+            "rateN": "Ejecuciones por regla",
+            "rateWin": "en, s",
+            "rateOff": "luego apagada, s",
+            "cap": "Acciones por segundo, todas las reglas",
+            "delay": "Retardo de inicio tras arrancar, s",
+            "bad": "Revise los campos marcados",
+            "saved": "Guardado",
+            "def": "Predeterminados"
+        },
+        "tpl": {
+            "val": "Valor nuevo",
+            "valH": "El valor del evento que inició la regla (nuevo estado, mensaje MQTT o campo).",
+            "old": "Valor anterior",
+            "oldH": "El valor antes del cambio (solo Zigbee y BLE; vacío para MQTT).",
+            "dev": "Dispositivo",
+            "devH": "Dirección del dispositivo que inició la regla.",
+            "key": "Propiedad",
+            "keyH": "Nombre de la propiedad o campo que cambió.",
+            "var": "Variable",
+            "varH": "Valor de una variable global: sustituya NAME por su nombre.",
+            "hint": "Haga clic para insertar. El marcador se sustituye al ejecutar la regla por los datos del evento que la inició."
+        }
     }
 }

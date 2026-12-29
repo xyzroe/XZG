@@ -1024,7 +1024,7 @@
             "restart": "Restart bramki"
         },
         "f": {
-            "cmp": "Warunek",
+            "cmp": "Porównanie",
             "dev": "Urządzenie",
             "key": "Klucz",
             "for": "Przez",
@@ -1060,7 +1060,9 @@
             "text": "Tekst",
             "val": "Wartość",
             "dir": "Kierunek",
-            "speed": "Prędkość"
+            "speed": "Prędkość",
+            "int": "Interwał",
+            "type": "Typ"
         },
         "dir": {
             "both": "oba",
@@ -1068,17 +1070,17 @@
             "down": "w dół"
         },
         "v": {
-            "online": "online",
-            "offline": "offline",
-            "joined": "dołączył",
-            "left": "opuścił",
-            "info": "info",
-            "fw": "firmware",
-            "up": "tak",
-            "down": "nie",
-            "true": "wł.",
-            "false": "wył.",
-            "toggle": "przełącz"
+            "online": "Online",
+            "offline": "Offline",
+            "joined": "Dołączył",
+            "left": "Opuścił",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Tak",
+            "down": "Nie",
+            "true": "Wł.",
+            "false": "Wył.",
+            "toggle": "Przełącz"
         },
         "wd": {
             "0": "Pn",
@@ -1093,7 +1095,7 @@
         "unk": "nieznane",
         "cust": "Własne…",
         "load": "ładowanie…",
-        "any": "dowolny",
+        "any": "Dowolny",
         "nolast": "Nic jeszcze nie odebrano",
         "rawonly": "Surowy kod IR: edytuj w JSON",
         "en": "Włącz",
@@ -1140,6 +1142,40 @@
             "k": "Naciśnij przycisk",
             "set": "Sterowanie"
         },
-        "irNote": "Stan jest przyjmowany na podstawie ostatnio wysłanego polecenia. Naciśnięcia na oryginalnym pilocie są widoczne tylko przy włączonym ciągłym odbiorze. Brak prawdziwej informacji zwrotnej z urządzenia."
+        "irNote": "Stan jest przyjmowany na podstawie ostatnio wysłanego polecenia. Naciśnięcia na oryginalnym pilocie są widoczne tylko przy włączonym ciągłym odbiorze. Brak prawdziwej informacji zwrotnej z urządzenia.",
+        "tab": {
+            "rules": "Reguły"
+        },
+        "set": {
+            "loc": "Lokalizacja",
+            "locH": "Dla wyzwalaczy i warunków wschodu i zachodu słońca. Puste lub 0/0 = nieznane: bloki słońca czekają.",
+            "geo": "Lokalizacja z przeglądarki",
+            "geoNo": "Przeglądarka podaje lokalizację tylko bezpiecznym stronom (https lub localhost). Ta strona działa po http, wpisz współrzędne ręcznie (np. z aplikacji map: długie naciśnięcie na dom).",
+            "geoOk": "Lokalizacja pobrana z przeglądarki. Naciśnij Zapisz.",
+            "geoErr": "Przeglądarka nie podała lokalizacji (odmowa lub brak).",
+            "prot": "Ochrona",
+            "protH": "Reguła uruchamiana częściej niż wolno jest na chwilę wyłączana (w dzienniku, bez zapisu). Limit globalny liczy akcje wszystkich reguł.",
+            "rateN": "Uruchomień reguły",
+            "rateWin": "w, s",
+            "rateOff": "potem wył. na, s",
+            "cap": "Akcji na sekundę, wszystkie reguły",
+            "delay": "Opóźnienie startu po uruchomieniu, s",
+            "bad": "Sprawdź zaznaczone pola",
+            "saved": "Zapisano",
+            "def": "Domyślne"
+        },
+        "tpl": {
+            "val": "Nowa wartość",
+            "valH": "Wartość ze zdarzenia, które uruchomiło regułę (nowy stan, treść MQTT lub pole).",
+            "old": "Poprzednia wartość",
+            "oldH": "Wartość przed zmianą (tylko Zigbee i BLE; dla MQTT pusta).",
+            "dev": "Urządzenie",
+            "devH": "Adres urządzenia, które uruchomiło regułę.",
+            "key": "Właściwość",
+            "keyH": "Nazwa zmienionej właściwości lub pola.",
+            "var": "Zmienna",
+            "varH": "Wartość zmiennej globalnej: zastąp NAME jej nazwą.",
+            "hint": "Kliknij, aby wstawić. Symbol zastępczy jest zamieniany przy wykonaniu reguły na dane zdarzenia, które ją uruchomiło."
+        }
     }
 }

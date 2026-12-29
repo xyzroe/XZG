@@ -57,7 +57,7 @@
 static const char *TAG = "automation";
 static const char s_empty[] = "{\"v\":1,\"rules\":[]}";
 
-#define AU_START_DELAY_MS 60000u
+#define AU_START_DELAY_MS ((automationCfg.delay ? automationCfg.delay : 60u) * 1000u) // automationCfg.delay, s
 #define AU_WAIT_MAX_MS    200u      // queue wait cap: control requests and the 1 s housekeeping stay responsive
 #define AU_CTL_WAIT_MS    500u
 #define AU_STACK          4096
@@ -922,11 +922,18 @@ static void handle_ctl(ctl_t *c)
     ctl_finish(c, r);
 }
 
+static void tune_apply(void)
+{
+    const au_tune_t t = {automationCfg.rate_n, automationCfg.rate_win, automationCfg.rate_off, automationCfg.cap};
+    au_engine_tune(&t);   // 0 = default, values clamped by the engine
+}
+
 static void au_task(void *arg)
 {
     (void)arg;
     port_fill();
     au_engine_init(&s_port);
+    tune_apply();
     filt_t *f = calloc(1, sizeof *f);
     au_set_t *s = f ? load_file_set(f) : NULL;
     if (!s) {
@@ -1155,6 +1162,17 @@ void au_glue_latlon(float *lat, float *lon)
     *lon = automationCfg.lon;
 }
 
+void au_glue_tune_set(int rate_n, int rate_win, int rate_off, int cap, int delay)
+{
+    if (rate_n >= 0) automationCfg.rate_n = (uint8_t)rate_n;
+    if (rate_win >= 0) automationCfg.rate_win = (uint8_t)rate_win;
+    if (rate_off >= 0) automationCfg.rate_off = (uint16_t)rate_off;
+    if (cap >= 0) automationCfg.cap = (uint8_t)cap;
+    if (delay >= 0) automationCfg.delay = (uint16_t)delay;
+}
+
+bool au_glue_on(void) { return automationCfg.on; }
+
 int au_glue_cfg(bool on, float lat, float lon)
 {
     if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) return -1;
@@ -1163,6 +1181,7 @@ int au_glue_cfg(bool on, float lat, float lon)
     automationCfg.lat = lat;
     automationCfg.lon = lon;
     saveAutomationConfig(&automationCfg);
+    tune_apply();                    // live: rate limit / cap take effect at once
     if (!on || moved) task_stop();   // port lat/lon are read at task start
     if (on) task_start();
     mqtt_au_state();
@@ -1231,10 +1250,12 @@ char *au_glue_status_json(void)
     if (o)
         snprintf(o, n,
                  "{\"on\":%s,\"safe\":%s,\"suspect\":%u,\"running\":%s,\"zbActive\":%s,\"lat\":%.4f,\"lon\":%.4f,"
+                 "\"tune\":{\"rateN\":%u,\"rateWin\":%u,\"rateOff\":%u,\"cap\":%u,\"delay\":%u},"
                  "\"limits\":{\"rules\":%u,\"trig\":%u,\"cond\":%u,\"act\":%u,\"els\":%u,\"file\":%u,\"topic\":%u,\"payload\":%u},"
                  "\"blocks\":[%s],\"bleProps\":[%s],\"drops\":%lu,\"clock\":%s,\"rules\":%s}",
                  st.on ? "true" : "false", st.safe ? "true" : "false", st.suspect, st.running ? "true" : "false",
-                 st.zb_active ? "true" : "false", (double)automationCfg.lat, (double)automationCfg.lon, l.rules, l.trig, l.cond, l.act, l.els,
+                 st.zb_active ? "true" : "false", (double)automationCfg.lat, (double)automationCfg.lon,
+                 automationCfg.rate_n, automationCfg.rate_win, automationCfg.rate_off, automationCfg.cap, automationCfg.delay, l.rules, l.trig, l.cond, l.act, l.els,
                  l.file, l.topic, l.payload, blocks, bp ? bp : "", (unsigned long)st.drops, timesync_valid() ? "true" : "false",
                  rules && rules[0] ? rules : "[]");
     free(rules);

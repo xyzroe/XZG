@@ -19,7 +19,7 @@ const BLOCKS = {
 BLOCKS.else = BLOCKS.do;
 const AU_SEC = { when: ["t", "trig"], if: ["c", "cond"], do: ["a", "act"], else: ["a", "els"] };
 const AU_GRP = { dev: "zb zb_action zb_avail zb_net zb_online ble ir radio radio_reset", time: "time every days wait", sys: "boot net mqtt mqtt_conn mqtt_up heap restart log", logic: "var rule rule_on any not" };
-const AU_ICO = { dev: "net", time: "sun", sys: "power", logic: "other", ble: "sensor", ir: "remote", radio: "router", radio_reset: "router" };
+const AU_ICO = { dev: "net", time: "clock", sun: "sun", sys: "power", logic: "logic", ble: "sensor", ir: "remote", radio: "router", radio_reset: "router" };
 const AU_OPS = ["eq", "ne", "lt", "gt", "le", "ge", "cross"];
 const AU_SYM = { "": "~", eq: "=", ne: "≠", lt: "<", gt: ">", le: "≤", ge: "≥", cross: "↕" };
 const AU_SUBC = "zb zb_online ble ir time days var rule_on mqtt_up"; // conditions allowed inside any/not
@@ -50,7 +50,10 @@ async function automationInit() {
   Object.assign(AU, { live: true, r: null, P: {} });
   $("#auOn").on("change", function () { auReq("/cfg", { on: this.checked }).catch((e) => errToast(auErrText(e))).finally(auLoad); });
   $("#auSafeOff").on("click", () => auReq("/safe", { off: true }).catch((e) => errToast(auErrText(e))).finally(auLoad));
-  $("#auLoc").on("click", () => auReq("/cfg", { lat: +$("#auLat").val(), lon: +$("#auLon").val() }).catch((e) => errToast(auErrText(e))).finally(auLoad));
+  $("#auTabs").on("click", "[data-tab]", (e) => uiTab("#auTabs", e.currentTarget.dataset.tab));
+  $("#auLoc").on("click", auSaveCfg);
+  $("#auTuneDef").on("click", () => { Object.entries(AU_TUNE_DEF).forEach(([k, v]) => $(`[data-tk=${k}]`).val(v)); });
+  $("#auGeo").on("click", auGeo);
   $("#auAdd").on("click", () => auEdit(null));
   $("#auCancel").on("click", () => auShowForm(false));
   $("#auSave").on("click", auSave);
@@ -71,6 +74,22 @@ async function automationInit() {
   auReq("/log").then((t) => $("#auLog").text(typeof t === "string" && t ? t.split("\n").filter(Boolean).map(auLine).join("\n") + "\n" : "")).catch(() => {});
   auCatLoad().then(() => auOnPage() && AU.st && auRender());
   await auLoad();
+}
+const AU_TUNE_DEF = { rateN: 10, rateWin: 10, rateOff: 60, cap: 20, delay: 60 };
+function auSaveCfg() {
+  const b = { lat: +$("#auLat").val(), lon: +$("#auLon").val() };
+  let bad = null;
+  $("[data-tk]").each(function () { const v = +this.value; if (this.value === "" || !Number.isInteger(v) || v < +this.min || v > +this.max) { bad = bad || this; this.classList.add("is-invalid"); } else { this.classList.remove("is-invalid"); b[this.dataset.tk] = v; } });
+  if (bad || !(b.lat >= -90 && b.lat <= 90 && b.lon >= -180 && b.lon <= 180)) return errToast(auT("set.bad"));
+  auReq("/cfg", b).then(() => uiSnack("auSnack", "", auT("set.saved"), false, 3000)).catch((e) => errToast(auErrText(e))).finally(auLoad);
+}
+// browser location: only in a secure context (https or localhost); the device page is plain http -> honest message
+function auGeo() {
+  const m = auEl("auGeoMsg"), say = (k, bad) => { m.hidden = false; m.className = "small mb-3 " + (bad ? "text-danger" : "text-success"); m.textContent = auT(k); };
+  if (!window.isSecureContext || !navigator.geolocation) return say("set.geoNo", true);
+  navigator.geolocation.getCurrentPosition((p) => {
+    $("#auLat").val(p.coords.latitude.toFixed(4)); $("#auLon").val(p.coords.longitude.toFixed(4)); say("set.geoOk");
+  }, () => say("set.geoErr", true), { timeout: 15000, maximumAge: 600000 });
 }
 function automationStop() { AU.live = false; }
 
@@ -93,8 +112,11 @@ function auRender() {
   auEl("auZb").hidden = !!s.zbActive || !(s.blocks || []).includes("zb");
   auEl("auRunning").hidden = !s.running;
   $("#auDrops").text(auT("drops", { n: s.drops || 0 }));
-  if (document.activeElement.id !== "auLat") $("#auLat").val(s.lat);
-  if (document.activeElement.id !== "auLon") $("#auLon").val(s.lon);
+  const known = !!(s.lat || s.lon); // 0/0 = unknown: empty fields, not "0"
+  if (document.activeElement.id !== "auLat") $("#auLat").val(known ? s.lat : "");
+  if (document.activeElement.id !== "auLon") $("#auLon").val(known ? s.lon : "");
+  const tu = Object.assign({}, AU_TUNE_DEF, s.tune || {});
+  $("[data-tk]").each(function () { if (document.activeElement !== this) this.value = tu[this.dataset.tk]; });
   auEl("auEmpty").hidden = AU.file.rules.length > 0;
   $("#auAdd").prop("disabled", AU.file.rules.length >= ((s.limits || {}).rules || 16));
   const btn = (a, i, t) => `<button type="button" class="dev-b" data-act="${a}" title="${uiEsc(t)}" aria-label="${uiEsc(t)}">${i}</button>`;
@@ -191,7 +213,16 @@ function auSet(p, k, v) {
   } else if (k === "cv") { if (op) b[op] = v === undefined ? "" : v; }
   else if (k === "dev" || k === "mac") { if (v === "__c") AU.cu[p] = 1; else { delete AU.cu[p]; b[k] = v || ""; } }
   else if (k === "bp") { const [pr, ins] = String(v).split(":"); if (v === "__c") AU.cu[p + "p"] = 1; else { b.prop = +pr; b.inst = +ins || 1; } }
-  else if (k === "pk") { if (v === "__c") AU.cu[p + "p"] = 1; else b.key = v; }
+  else if (k === "pk") {
+    if (v === "__c") AU.cu[p + "p"] = 1;
+    else {
+      b.key = v;
+      const sp = (AU.P[b.dev + "|read"] || []).find((x) => x.key === v);
+      if (sp && sp.opts && sp.opts.length && (b.c !== undefined || sp.kind === "bool" || sp.kind === "event")) {
+        AU_OPS.forEach((x) => delete b[x]); delete b.dir; b.eq = sp.opts[0]; // "Presence = Motion" instead of "any change"
+      }
+    }
+  }
   else if (k === "days") b.days = ((b.days === undefined ? 127 : b.days) ^ (1 << v)) || (1 << v);
   else if (k === "sk") { // set rows: [old key, new key]
     const [o, n] = v, set = {}, spec = (auProps(b.dev, "write") || []).find((x) => x.key === n), d = spec ? (spec.opts ? spec.opts[0] : spec.min ?? (spec.kind === "num" ? 0 : "")) : "";
@@ -199,7 +230,7 @@ function auSet(p, k, v) {
     if (o === null) set[n] = d;
     b.set = set;
     if (spec && spec.ep > 1 && !/^group_/.test(b.dev)) b.ep = spec.ep;
-  } else if (k === "sv") b.set = Object.assign({}, b.set, { [v[0]]: v[1] });
+  } else if (k === "sv") { if (Array.isArray(v) && v.length === 2) b.set = Object.assign({}, b.set, { [v[0]]: v[1] }); }
   else if (k === "irm") { AU.cu[p + "m"] = v; if (v !== "code") { delete b.proto; delete b.code; } if (v !== "preset") delete b.preset; if (v !== "dev") { delete b.dev; delete b.k; delete b.set; } }
   else if (k === "irDev") { // IR virtual device: remote/fan -> press a key (k), air conditioner -> set (SCHEMA.md "ir" action)
     delete b.k; delete b.set; delete b.preset; delete b.code;
@@ -245,10 +276,12 @@ function auSet(p, k, v) {
 function auProps(id, mode) {
   if (!id || typeof aucProps !== "function") return id ? [] : null;
   const k = id + "|" + mode;
-  if (!(k in AU.P)) { AU.P[k] = null; aucProps(id, mode).then((l) => { AU.P[k] = l || []; if (AU.r) auDraw(); }).catch(() => { AU.P[k] = []; }); }
+  if (!(k in AU.P)) { AU.P[k] = null; aucProps(id, mode).then((l) => { AU.P[k] = l || []; }, () => { AU.P[k] = []; }).then(() => { if (AU.r) auDraw(); }).catch((e) => console.error(e)); } // a redraw error must not wipe the loaded list
   return AU.P[k];
 }
 
+// "lumi.sensor_motion · LUMI lumi.sensor_motion" -> "LUMI lumi.sensor_motion": the subtitle only when it adds something
+const auDevLabel = (d) => (d.sub && d.sub !== d.name ? (d.sub.includes(d.name) ? d.sub : d.name + " · " + d.sub) : d.name);
 // ---- editor: controls (HTML) ----
 const auA = (k, ty, x = "") => ` data-k="${k}"${ty ? ` data-ty="${ty}"` : ""}${x}`;
 const auRow = (l, h) => devRow(l, `<span class="au-c">${h}</span>`);
@@ -271,7 +304,7 @@ function auDev(p, k, b, kinds) {
   kinds.forEach((g) => {
     const l = C[g] || [];
     if (!l.length) return;
-    h += `<optgroup label="${uiEsc(auT("g." + gl[g]))}">` + l.map((d) => { const on = String(d.id).toLowerCase() === lc; hit = hit || on; return auOpt(on ? v : d.id, d.name + (d.sub ? " · " + d.sub : "") + (d.online === false ? " (" + auT("v.offline") + ")" : ""), on); }).join("") + "</optgroup>";
+    h += `<optgroup label="${uiEsc(auT("g." + gl[g]))}">` + l.map((d) => { const on = String(d.id).toLowerCase() === lc; hit = hit || on; return auOpt(on ? v : d.id, auDevLabel(d) + (d.online === false ? " (" + auT("v.offline") + ")" : ""), on); }).join("") + "</optgroup>";
   });
   const cust = AU.cu[p] || (v && !hit && !kinds.some((g) => (C[g] || []).length));
   return `<select class="form-select form-select-sm au-dev"${auA(k, "s")} aria-label="${uiEsc(auT("f.dev"))}">${hit ? "" : auOpt(v, v ? "⚠ " + v + " (" + auT("unk") + ")" : auT("pick"), true)}${h}${auOpt("__c", auT("cust"), false)}</select>` + (cust ? auIn(k, "s", v, ' placeholder="0x… / AA:BB:…"') : "");
@@ -317,7 +350,9 @@ function auVars(p, v) {
   const neu = AU.cu[p + "v"];
   return auSel("name", [...[...s].sort().map((x) => [x, x]), ["__n", auT("new")]], neu ? "__n" : v, "s", auT("f.name")) + (neu ? auIn("name", "s", v, ' pattern="[A-Za-z0-9_]{1,11}" maxlength="11"') : "");
 }
-const auTpl = (k) => `<span class="dev-chips au-tpl">${AU_TPL.map((t) => `<button type="button" class="dev-chip" data-tpl="${uiEsc(t)}" data-f="${k}">${uiEsc(t)}</button>`).join("")}</span>`;
+// template chips: human label + the code, a tooltip and one hint line (what is inserted, when)
+const auChip = (t, f) => { const n = /^\{\{(\w+)/.exec(t)[1]; return `<button type="button" class="dev-chip" data-tpl="${uiEsc(t)}" data-f="${f}" title="${uiEsc(auT("tpl." + n + "H"))}">${uiEsc(auT("tpl." + n))} <b>${uiEsc(t === "{{var.}}" ? "{{var.NAME}}" : t)}</b></button>`; };
+const auTpl = (k) => `<span class="dev-chips au-tpl">${AU_TPL.map((t) => auChip(t, k)).join("")}</span><small class="dev-dim d-block w-100">${uiEsc(auT("tpl.hint"))}</small>`;
 
 // body of one block
 function auBody(p, b, s) {
@@ -337,14 +372,14 @@ function auBody(p, b, s) {
     case "if:zb_online": return R(auT("f.dev"), auDev(p, "dev", b, ["zb"])) + R(auT("f.online"), auSw("online", b.online, auT("f.online")));
     case "when:ir": {
       const m = AU.cu[p + "m"] || (b.proto || b.code ? "code" : "preset");
-      let h = R("", auSeg("irm", [["preset", auT("irm.pre")], ["code", auT("irm.code")]], m));
+      let h = R(auT("f.type"), auSeg("irm", [["preset", auT("irm.pre")], ["code", auT("irm.code")]], m));
       if (m === "preset") return h + R(auT("f.preset"), auSel("preset", (C.irPre || []).map((x) => [x.name, x.name]), b.preset));
       return h + R(auT("f.proto"), auSel("proto", (C.irProto || []).map((x) => [x, x]), b.proto)) + R(auT("f.code"), auIn("code", "s", b.code, ' spellcheck="false"') + `<button type="button" class="btn btn-sm btn-outline-secondary au-last">${uiEsc(auT("lastIr"))}</button>`);
     }
     case "when:radio": return R(auT("f.uart"), auSeg("uart", [[0, auT("any")], [1, "Radio 1"], [2, "Radio 2"]], b.uart ?? 0)) + R(auT("f.ev"), auSeg("ev", [["info", auT("v.info")], ["fw", auT("v.fw")]], b.ev));
     case "when:mqtt": return R(auT("f.topic"), auIn("topic", "s", b.topic, ' placeholder="home/+/mode"')) + R(auT("f.key"), auIn("key", "s", b.key, ' placeholder="json key"')) + auCmp(p, b, null, true, false);
     case "when:time": return auTime("at", b, "off") + auDays(b);
-    case "when:every": return R(auT("f.s"), auDur(p, "s", b.s));
+    case "when:every": return R(auT("f.int"), auDur(p, "s", b.s));
     case "when:net": case "when:mqtt_conn": return R(auT("f.state"), auSeg("state", [["up", auT("v.up")], ["down", auT("v.down")]], b.state));
     case "when:heap": return R(auT("f.lt"), auIn("lt", "kb", b.lt === undefined ? "" : Math.round(b.lt / 1024), ' min="1"') + '<span class="dev-dim">KB</span>');
     case "when:rule": return R(auT("f.id"), auRules("id", b.id, AU.r.id));
@@ -366,7 +401,7 @@ function auBody(p, b, s) {
       const set = b.set && typeof b.set === "object" ? b.set : {};
       Object.entries(set).forEach(([k, v]) => {
         const spec = l.find((x) => x.key === k);
-        h += `<div class="dev-row au-set" data-sk="${uiEsc(k)}">${auSel("sk", [...l.map((x) => [x.key, (x.label || x.key) + (x.unit ? ", " + x.unit : "")]), ...(spec ? [] : [])], k, "s", auT("f.prop"))}<span class="au-c">${auVal("sv", spec || { kind: "text" }, v)}<button type="button" class="dev-chip" data-tpl="{{val}}" data-f="sv">{{val}}</button></span><button type="button" class="dev-b" data-k="srm" aria-label="${uiEsc(auT("del"))}">${uiIcon("x")}</button></div>`;
+        h += `<div class="dev-row au-set" data-sk="${uiEsc(k)}"><span class="dev-l">${uiEsc(auT("f.prop"))}</span><span class="au-c">${auSel("sk", l.map((x) => [x.key, (x.label || x.key) + (x.unit ? ", " + x.unit : "")]), k, "s", auT("f.prop"))}${auVal("sv", spec || { kind: "text" }, v)}${auChip("{{val}}", "sv")}</span><button type="button" class="dev-b" data-k="srm" aria-label="${uiEsc(auT("del"))}">${uiIcon("x")}</button></div>`;
       });
       const free = l.filter((x) => !(x.key in set));
       return h + (free.length ? R("", `<button type="button" class="btn btn-sm btn-link p-0" data-k="sadd" data-v="${uiEsc(JSON.stringify(free[0].key))}">${uiEsc(auT("addv"))}</button>`) : "");
@@ -385,14 +420,14 @@ function auBody(p, b, s) {
     case "do:ir": case "else:ir": {
       if (b.code && !b.preset && b.dev === undefined) return R("", `<span class="dev-dim">${uiEsc(auT("rawonly"))}</span>`);
       const m = AU.cu[p + "m"] || (b.dev !== undefined ? "dev" : "preset"), d = (C.irDev || []).find((x) => String(x.id) === String(b.dev));
-      let h = R("", auSeg("irm", [["dev", auT("irm.key")], ["preset", auT("irm.pre")]], m));
+      let h = R(auT("f.type"), auSeg("irm", [["dev", auT("irm.key")], ["preset", auT("irm.pre")]], m));
       if (m === "preset") return h + R(auT("f.preset"), auSel("preset", (C.irPre || []).map((x) => [x.name, x.name]), b.preset));
       const kinds = (x) => (typeof irT === "function" ? irT("kind." + x.kind) : x.kind);
       h += R(auT("f.dev"), auSel("irDev", (C.irDev || []).map((x) => [x.id, x.name + " · " + kinds(x) + (x.ok === false ? " (" + auT("irna") + ")" : ""), x.ok === false]), b.dev, "s"));
       if (!d) return h;
       if (d.kind === "fan" && d.caps && (d.caps.speeds || d.caps.osc)) {
         const fm = AU.cu[p + "f"] || (b.set ? "set" : "k");
-        h += R("", auSeg("irfm", [["k", auT("irfm.k")], ["set", auT("irfm.set")]], fm));
+        h += R(auT("f.type"), auSeg("irfm", [["k", auT("irfm.k")], ["set", auT("irfm.set")]], fm));
         if (fm === "set") return h + auIrFan(d.caps, b.set && typeof b.set === "object" ? b.set : {});
       }
       if (d.kind !== "ac") return h + R(auT("f.key"), auSel("irk", d.keys.map((x) => [x.k, x.label || x.k]), b.k));
@@ -403,16 +438,16 @@ function auBody(p, b, s) {
       if (b.cmd && b.cmd !== "set") return h + R(auT("f.cmd"), auIn("cmd", "s", b.cmd)) + R(auT("f.json"), auIn("json", "j", b.json === undefined ? "" : JSON.stringify(b.json), ' spellcheck="false"'));
       return h + R(auT("f.state"), auSeg("bon", [[true, auT("en")], [false, auT("dis")]], b.json && b.json.enabled));
     }
-    case "do:mqtt": case "else:mqtt": return R(auT("f.topic"), auIn("topic", "s", b.topic)) + R(auT("f.payload"), auIn("payload", "s", b.payload)) + R("", auTpl("payload")) +
+    case "do:mqtt": case "else:mqtt": return R(auT("f.topic"), auIn("topic", "s", b.topic)) + R(auT("f.payload"), auIn("payload", "s", b.payload)) + R(" ", auTpl("payload")) +
       R(auT("f.retain"), auSw("retain", !!b.retain, auT("f.retain"))) + R(auT("f.qos"), auSeg("qos", [[0, "0"], [1, "1"]], b.qos ?? 0));
     case "do:radio_reset": case "else:radio_reset": return R(auT("f.uart"), auSeg("uart", [[1, "Radio 1"], [2, "Radio 2"]], b.uart));
     case "do:wait": case "else:wait": return R(auT("f.s"), auDur(p, "s", b.s));
     case "do:var": case "else:var": {
       const m = "add" in b ? "add" : "set";
-      return R(auT("f.name"), auVars(p, b.name)) + R("", auSeg("vm", [["set", auT("vm.set")], ["add", auT("vm.add")]], m)) + R(auT("f.val"), auIn(m, m === "add" ? "n" : "s", b[m])) + (m === "set" ? R("", auTpl("set")) : "");
+      return R(auT("f.name"), auVars(p, b.name)) + R(auT("f.type"), auSeg("vm", [["set", auT("vm.set")], ["add", auT("vm.add")]], m)) + R(auT("f.val"), auIn(m, m === "add" ? "n" : "s", b[m])) + (m === "set" ? R(" ", auTpl("set")) : "");
     }
     case "do:rule": case "else:rule": return R(auT("f.id"), auRules("id", b.id)) + R(auT("f.on"), auSeg("on", [[true, auT("v.true")], [false, auT("v.false")], ["toggle", auT("v.toggle")]], b.on));
-    case "do:log": case "else:log": return R(auT("f.text"), auIn("text", "s", b.text)) + R("", auTpl("text"));
+    case "do:log": case "else:log": return R(auT("f.text"), auIn("text", "s", b.text)) + R(" ", auTpl("text"));
   }
   return "";
 }
@@ -445,14 +480,18 @@ function auDraw() {
   if (!auEl("auJ").hidden && document.activeElement.id !== "auJT") $("#auJT").val(JSON.stringify(r, null, 1));
 }
 // ---- editor: events (bound once) ----
+// one click on a segmented button / link with data-v; sk = key of the enclosing set row (zb action), if any
+function auClick(p, k, v, sk) {
+  if (k === "mode") AU.r.mode = v;
+  else if (k === "mv") { const [o, i] = auRef(p); if (o[i + v]) [o[i], o[i + v]] = [o[i + v], o[i]]; }
+  else if (k === "sadd") auSet(p, "sk", [null, v]);
+  else if (k === "sv") { if (sk !== undefined) auSet(p, "sv", [sk, v]); } // the value of ONE set row, never [v[0], v[1]] of a string
+  else auSet(p, k, v);
+}
 function auEdBind() {
   const blk = (el) => $(el).closest("[data-p]").attr("data-p"), redraw = () => auDraw();
   $("#auForm").on("click", "[data-v]", function (e) {
-    const k = this.dataset.k, v = JSON.parse(this.dataset.v);
-    if (k === "mode") AU.r.mode = v;
-    else if (k === "mv") { const p = blk(this), [o, i] = auRef(p); if (o[i + v]) [o[i], o[i + v]] = [o[i + v], o[i]]; }
-    else if (k === "sadd") auSet(blk(this), "sk", [null, v]);
-    else auSet(blk(this), k, v);
+    auClick(blk(this), this.dataset.k, JSON.parse(this.dataset.v), $(this).closest("[data-sk]").attr("data-sk"));
     e.preventDefault(); redraw();
   }).on("click", "[data-k=rm]", function () {
     const [o, i] = auRef(blk(this));
@@ -545,4 +584,4 @@ function automationSse(es) {
     try { const s = JSON.parse(e.data), r = (AU.st.rules || []).find((x) => x.id === s.id); if (r) { Object.assign(r, s, { runs: (r.runs || 0) + 1, last: Math.floor(Date.now() / 1000) }); auRender(); } } catch (x) {}
   });
 }
-if (typeof module === "object") module.exports = { AU, auSet, auBody, auBlk, auDraw, auSum, auRef, auGet, BLOCKS, AU_SEC };
+if (typeof module === "object") module.exports = { AU, auSet, auClick, auBody, auBlk, auDraw, auSum, auRef, auGet, BLOCKS, AU_SEC };

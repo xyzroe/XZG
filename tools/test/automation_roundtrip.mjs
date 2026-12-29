@@ -73,4 +73,34 @@ A.AU.r = JSON.parse(JSON.stringify(ex.rules[2])); A.auSet("when.0", "bp", "2:1")
   A.auSet("if.0", "icDev", "34"); A.auSet("if.0", "icKey", "speed"); eq(r2.if[0], { c: "ir", dev: 34, key: "speed", eq: 1 });
   assert.match(A.auSum("if", r2.if[0]), /Pedestal/, "summary of an ir condition");
   A.auSet("if.0", "icDev", "31"); eq(r2.if[0], { c: "ir" }, "a remote has no state"); }
+// regression (owner 2026-12-29): action -> plug -> state, clicking ON/OFF/TOGGLE added rows like {"O":"N"}.
+// Audit of EVERY clickable data-v control of every block: a click changes only what it owns, never adds set rows.
+{ const attr = (x) => x.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
+  const r3 = { id: 90, do: [{ a: "zb", dev: "0x00124b0000000002", set: { state: "ON" } }] }; A.AU.r = r3;
+  A.auBlk("do.0", r3.do[0], "do"); await tick();
+  for (const w of ["OFF", "TOGGLE", "ON"]) { A.auClick("do.0", "sv", w, "state"); eq(r3.do[0].set, { state: w }, "set row click " + w); }
+  A.auClick("do.0", "sv", "ON"); eq(r3.do[0].set, { state: "ON" }, "sv click without its row is ignored");
+  let clicks = 0;
+  for (const rule of [...ex.rules, r3]) for (const s of Object.keys(A.AU_SEC)) (rule[s] || []).forEach((b0, i) => {
+    const html = A.auBlk(s + "." + i, JSON.parse(JSON.stringify(b0)), s);
+    const re = /data-sk="([^"]*)"|data-k="([^"]+)" data-v="([^"]*)"/g; let m, sk;
+    while ((m = re.exec(html))) {
+      if (m[1] !== undefined) { sk = attr(m[1]); continue; }
+      const k = m[2], v = JSON.parse(attr(m[3]));
+      if (k === "mode" || k === "mv") continue;
+      A.AU.r = JSON.parse(JSON.stringify(rule)); const b = A.AU.r[s][i], before = Object.keys(b.set || {});
+      A.auClick(s + "." + i, k, v, k === "sv" ? sk : undefined); clicks++;
+      const after = Object.keys(A.AU.r[s][i].set || {});
+      if (k === "sadd") assert.equal(after.length, before.length + 1, "sadd adds one row");
+      else if (b.a === "zb") assert.deepEqual(after, before, `click ${s}:${b.a || b.c || b.t} ${k}=${m[3]} changed set rows`);
+      if (k === "sv") assert.deepEqual(A.AU.r[s][i].set[sk], v, "sv click sets its own row");
+      assert.ok(!Object.keys(A.AU.r[s][i]).some((x) => x.length === 1 && !/^[actk]$/.test(x)), `click ${k} left a junk key`);
+    }
+  });
+  assert.ok(clicks > 20, "audit saw the click controls"); n += clicks; }
+// picking a bool property in a trigger starts with "= first value" (owner: motion -> relay by clicks)
+{ const r4 = { id: 91, when: [{ t: "zb", dev: "0x00124b0000000001" }], do: [] }; A.AU.r = r4;
+  A.auBlk("when.0", r4.when[0], "when"); await tick();
+  A.auSet("when.0", "pk", "occupancy"); eq(r4.when[0], { t: "zb", dev: "0x00124b0000000001", key: "occupancy", eq: true });
+  A.auSet("when.0", "pk", "illuminance"); eq(r4.when[0], { t: "zb", dev: "0x00124b0000000001", key: "illuminance", eq: true }, "a number keeps the comparator"); }
 console.log(`automation_roundtrip: ok (${n} block renders, ${ex.rules.length} rules unchanged, edit checks ok)`);

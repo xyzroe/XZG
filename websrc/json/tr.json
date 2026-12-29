@@ -1024,7 +1024,7 @@
             "restart": "Ağ geçidini yeniden başlat"
         },
         "f": {
-            "cmp": "Koşul",
+            "cmp": "Karşılaştırma",
             "dev": "Cihaz",
             "key": "Anahtar",
             "for": "Süre",
@@ -1060,7 +1060,9 @@
             "text": "Metin",
             "val": "Değer",
             "dir": "Yön",
-            "speed": "Hız"
+            "speed": "Hız",
+            "int": "Aralık",
+            "type": "Tür"
         },
         "dir": {
             "both": "her ikisi",
@@ -1068,17 +1070,17 @@
             "down": "aşağı"
         },
         "v": {
-            "online": "çevrimiçi",
-            "offline": "çevrimdışı",
-            "joined": "katıldı",
-            "left": "ayrıldı",
-            "info": "bilgi",
-            "fw": "yazılım",
-            "up": "açık",
-            "down": "kapalı",
-            "true": "açık",
-            "false": "kapalı",
-            "toggle": "değiştir"
+            "online": "Çevrimiçi",
+            "offline": "Çevrimdışı",
+            "joined": "Katıldı",
+            "left": "Ayrıldı",
+            "info": "Bilgi",
+            "fw": "Yazılım",
+            "up": "Açık",
+            "down": "Kapalı",
+            "true": "Açık",
+            "false": "Kapalı",
+            "toggle": "Değiştir"
         },
         "wd": {
             "0": "Pt",
@@ -1093,7 +1095,7 @@
         "unk": "bilinmiyor",
         "cust": "Özel…",
         "load": "yükleniyor…",
-        "any": "herhangi",
+        "any": "Herhangi",
         "nolast": "Henüz bir şey alınmadı",
         "rawonly": "Ham IR kodu: JSON içinde düzenleyin",
         "en": "Etkinleştir",
@@ -1140,6 +1142,40 @@
             "k": "Tuşa bas",
             "set": "Kontrol"
         },
-        "irNote": "Durum, son gönderilen komuttan varsayılır. Orijinal kumandadaki basışlar yalnızca sürekli alım açıkken görülür. Cihazdan gerçek bir geri bildirim yoktur."
+        "irNote": "Durum, son gönderilen komuttan varsayılır. Orijinal kumandadaki basışlar yalnızca sürekli alım açıkken görülür. Cihazdan gerçek bir geri bildirim yoktur.",
+        "tab": {
+            "rules": "Kurallar"
+        },
+        "set": {
+            "loc": "Konum",
+            "locH": "Gün doğumu ve gün batımı tetikleyicileri ve koşulları için. Boş veya 0/0 = bilinmiyor: güneş blokları bekler.",
+            "geo": "Tarayıcıdan konum al",
+            "geoNo": "Tarayıcı konumu yalnızca güvenli sayfalara verir (https veya localhost). Bu sayfa http ile açık, koordinatları elle girin (örneğin bir harita uygulamasından: evinize uzun basın).",
+            "geoOk": "Konum tarayıcıdan alındı. Kaydet'e basın.",
+            "geoErr": "Tarayıcı konumu vermedi (reddedildi veya yok).",
+            "prot": "Koruma",
+            "protH": "İzin verilenden sık çalışan kural bir süre kapatılır (günlüğe yazılır, kaydedilmez). Genel sınır tüm kuralların eylemlerini sayar.",
+            "rateN": "Kural başına çalışma",
+            "rateWin": "süre, sn",
+            "rateOff": "sonra kapalı, sn",
+            "cap": "Saniyede eylem, tüm kurallar",
+            "delay": "Açılıştan sonra başlama gecikmesi, sn",
+            "bad": "İşaretli alanları kontrol edin",
+            "saved": "Kaydedildi",
+            "def": "Varsayılanlar"
+        },
+        "tpl": {
+            "val": "Yeni değer",
+            "valH": "Kuralı başlatan olaydaki değer (yeni durum, MQTT mesajı veya alan).",
+            "old": "Önceki değer",
+            "oldH": "Değişiklikten önceki değer (yalnızca Zigbee ve BLE; MQTT için boş).",
+            "dev": "Cihaz",
+            "devH": "Kuralı başlatan cihazın adresi.",
+            "key": "Özellik",
+            "keyH": "Değişen özelliğin veya alanın adı.",
+            "var": "Değişken",
+            "varH": "Genel değişkenin değeri: NAME yerine adını yazın.",
+            "hint": "Eklemek için tıklayın. Yer tutucu, kural çalışırken onu başlatan olayın verileriyle değiştirilir."
+        }
     }
 }

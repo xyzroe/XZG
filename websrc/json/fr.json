@@ -1024,7 +1024,7 @@
             "restart": "Redémarrer la passerelle"
         },
         "f": {
-            "cmp": "Condition",
+            "cmp": "Comparaison",
             "dev": "Appareil",
             "key": "Clé",
             "for": "Pendant",
@@ -1060,7 +1060,9 @@
             "text": "Texte",
             "val": "Valeur",
             "dir": "Sens",
-            "speed": "Vitesse"
+            "speed": "Vitesse",
+            "int": "Intervalle",
+            "type": "Type"
         },
         "dir": {
             "both": "les deux",
@@ -1068,17 +1070,17 @@
             "down": "descendant"
         },
         "v": {
-            "online": "en ligne",
-            "offline": "hors ligne",
-            "joined": "rejoint",
-            "left": "parti",
-            "info": "info",
-            "fw": "firmware",
-            "up": "oui",
-            "down": "non",
-            "true": "on",
-            "false": "off",
-            "toggle": "basculer"
+            "online": "En ligne",
+            "offline": "Hors ligne",
+            "joined": "Rejoint",
+            "left": "Parti",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Oui",
+            "down": "Non",
+            "true": "On",
+            "false": "Off",
+            "toggle": "Basculer"
         },
         "wd": {
             "0": "Lu",
@@ -1093,7 +1095,7 @@
         "unk": "inconnu",
         "cust": "Personnalisé…",
         "load": "chargement…",
-        "any": "tous",
+        "any": "Tous",
         "nolast": "Rien reçu",
         "rawonly": "Code IR brut : modifier en JSON",
         "en": "Activer",
@@ -1140,6 +1142,40 @@
             "k": "Appuyer sur une touche",
             "set": "Commander"
         },
-        "irNote": "L'état est supposé d'après la dernière commande envoyée. Les appuis sur la télécommande d'origine ne sont vus qu'avec la réception continue activée. L'appareil ne renvoie aucun retour réel."
+        "irNote": "L'état est supposé d'après la dernière commande envoyée. Les appuis sur la télécommande d'origine ne sont vus qu'avec la réception continue activée. L'appareil ne renvoie aucun retour réel.",
+        "tab": {
+            "rules": "Règles"
+        },
+        "set": {
+            "loc": "Position",
+            "locH": "Pour les déclencheurs et conditions de lever et coucher du soleil. Vide ou 0/0 = inconnue : les blocs soleil attendent.",
+            "geo": "Position du navigateur",
+            "geoNo": "Le navigateur ne donne la position qu'aux pages sécurisées (https ou localhost). Cette page est en http : saisissez les coordonnées à la main (par ex. depuis une appli de cartes : appui long sur votre maison).",
+            "geoOk": "Position reprise du navigateur. Appuyez sur Enregistrer.",
+            "geoErr": "Le navigateur n'a pas donné la position (refusée ou indisponible).",
+            "prot": "Protection",
+            "protH": "Une règle exécutée plus souvent que permis est coupée un moment (journalisé, non enregistré). La limite globale compte les actions de toutes les règles.",
+            "rateN": "Exécutions par règle",
+            "rateWin": "en, s",
+            "rateOff": "puis coupée, s",
+            "cap": "Actions par seconde, toutes règles",
+            "delay": "Délai de démarrage après le boot, s",
+            "bad": "Vérifiez les champs marqués",
+            "saved": "Enregistré",
+            "def": "Valeurs par défaut"
+        },
+        "tpl": {
+            "val": "Nouvelle valeur",
+            "valH": "La valeur de l'événement qui a lancé la règle (nouvel état, message MQTT ou champ).",
+            "old": "Valeur précédente",
+            "oldH": "La valeur avant le changement (Zigbee et BLE seulement ; vide pour MQTT).",
+            "dev": "Appareil",
+            "devH": "Adresse de l'appareil qui a lancé la règle.",
+            "key": "Propriété",
+            "keyH": "Nom de la propriété ou du champ modifié.",
+            "var": "Variable",
+            "varH": "Valeur d'une variable globale : remplacez NAME par son nom.",
+            "hint": "Cliquez pour insérer. Le marqueur est remplacé à l'exécution par les données de l'événement déclencheur."
+        }
     }
 }

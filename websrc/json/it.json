@@ -1024,7 +1024,7 @@
             "restart": "Riavvia gateway"
         },
         "f": {
-            "cmp": "Condizione",
+            "cmp": "Confronto",
             "dev": "Dispositivo",
             "key": "Chiave",
             "for": "Per",
@@ -1060,7 +1060,9 @@
             "text": "Testo",
             "val": "Valore",
             "dir": "Direzione",
-            "speed": "Velocità"
+            "speed": "Velocità",
+            "int": "Intervallo",
+            "type": "Tipo"
         },
         "dir": {
             "both": "entrambi",
@@ -1068,17 +1070,17 @@
             "down": "scende"
         },
         "v": {
-            "online": "online",
-            "offline": "offline",
-            "joined": "unito",
-            "left": "uscito",
-            "info": "info",
-            "fw": "firmware",
-            "up": "sì",
-            "down": "no",
-            "true": "on",
-            "false": "off",
-            "toggle": "commuta"
+            "online": "Online",
+            "offline": "Offline",
+            "joined": "Unito",
+            "left": "Uscito",
+            "info": "Info",
+            "fw": "Firmware",
+            "up": "Sì",
+            "down": "No",
+            "true": "On",
+            "false": "Off",
+            "toggle": "Commuta"
         },
         "wd": {
             "0": "Lu",
@@ -1093,7 +1095,7 @@
         "unk": "sconosciuto",
         "cust": "Personalizzato…",
         "load": "caricamento…",
-        "any": "qualsiasi",
+        "any": "Qualsiasi",
         "nolast": "Nulla ricevuto",
         "rawonly": "Codice IR grezzo: modifica in JSON",
         "en": "Attiva",
@@ -1140,6 +1142,40 @@
             "k": "Premi un tasto",
             "set": "Controlla"
         },
-        "irNote": "Lo stato è presunto dall'ultimo comando inviato. Le pressioni sul telecomando originale si vedono solo con la ricezione continua attiva. Non c'è alcun riscontro reale dall'apparecchio."
+        "irNote": "Lo stato è presunto dall'ultimo comando inviato. Le pressioni sul telecomando originale si vedono solo con la ricezione continua attiva. Non c'è alcun riscontro reale dall'apparecchio.",
+        "tab": {
+            "rules": "Regole"
+        },
+        "set": {
+            "loc": "Posizione",
+            "locH": "Per trigger e condizioni di alba e tramonto. Vuoto o 0/0 = sconosciuta: i blocchi sole attendono.",
+            "geo": "Posizione dal browser",
+            "geoNo": "Il browser fornisce la posizione solo a pagine sicure (https o localhost). Questa pagina è in http: inserisci le coordinate a mano (ad es. da un'app di mappe: pressione lunga sulla casa).",
+            "geoOk": "Posizione presa dal browser. Premi Salva.",
+            "geoErr": "Il browser non ha fornito la posizione (negata o non disponibile).",
+            "prot": "Protezione",
+            "protH": "Una regola eseguita più spesso del consentito viene spenta per un po' (registrato, non salvato). Il limite globale conta le azioni di tutte le regole.",
+            "rateN": "Esecuzioni per regola",
+            "rateWin": "in, s",
+            "rateOff": "poi spenta per, s",
+            "cap": "Azioni al secondo, tutte le regole",
+            "delay": "Ritardo di avvio dopo il boot, s",
+            "bad": "Controlla i campi segnati",
+            "saved": "Salvato",
+            "def": "Predefiniti"
+        },
+        "tpl": {
+            "val": "Nuovo valore",
+            "valH": "Il valore dell'evento che ha avviato la regola (nuovo stato, messaggio MQTT o campo).",
+            "old": "Valore precedente",
+            "oldH": "Il valore prima della modifica (solo Zigbee e BLE; vuoto per MQTT).",
+            "dev": "Dispositivo",
+            "devH": "Indirizzo del dispositivo che ha avviato la regola.",
+            "key": "Proprietà",
+            "keyH": "Nome della proprietà o del campo cambiato.",
+            "var": "Variabile",
+            "varH": "Valore di una variabile globale: sostituisci NAME con il suo nome.",
+            "hint": "Clicca per inserire. Il segnaposto viene sostituito all'esecuzione con i dati dell'evento che ha avviato la regola."
+        }
     }
 }

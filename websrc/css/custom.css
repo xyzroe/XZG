@@ -988,6 +988,10 @@ body.dash-full #credits { display: none; }
 .au-blk .dev-b { min-width: 30px; height: 28px; font-size: 15px; }
 .au-c { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .au-c > .form-control, .au-c > .form-select, .au-set > .form-select { width: auto; flex: 1 1 10rem; max-width: 22rem; }
+/* one width for every single control of a block (text, select, number): same column as the device picker */
+#auSecs .au-c > .form-control, #auSecs .au-c > .form-select { flex: 0 1 22rem; width: 22rem; max-width: 100%; }
+#auSecs .au-c > input[type=number], #auSecs .au-c > input[type=time] { flex: 0 1 9rem; width: 9rem; }
+#auSecs .au-set .au-c > .form-select { flex: 0 1 14rem; width: 14rem; }
 .au-c > .dev-seg { flex: 0 1 auto; }
 .au-c > .dev-seg button, #auModeSeg .dev-seg button { padding: 4px 12px; white-space: nowrap; }
 .au-dur { width: auto; max-width: 14rem; }
