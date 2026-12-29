@@ -79,6 +79,14 @@ static inline void ghm_normalize(const char *in, bool prefix, char *out, size_t 
     if (sz) out[k < sz ? k : sz - 1] = '\0';
 }
 
+// esp_http_client_get_url() gives "https://host:443/path": drop the default port so ghm_url sees the bare host
+static inline void ghm_drop_443(char *url)
+{
+    if (!url || strncmp(url, "https://", 8)) return;
+    char *h = url + 8, *e = h + strcspn(h, "/?");
+    if (e - h > 4 && !strncmp(e - 4, ":443", 4)) memmove(e - 4, e, strlen(e) + 1);
+}
+
 // url on a GitHub host -> through the mirror in buf; otherwise (or no mirror, or no room) url itself
 static inline const char *ghm_url(const char *mirror, const char *url, char *buf, size_t sz)
 {
@@ -101,6 +109,7 @@ static inline const char *ghm_url(const char *mirror, const char *url, char *buf
 
 #ifdef ESP_PLATFORM
 #include <stdlib.h>
+#include <strings.h>
 #include "esp_http_client.h"
 // After esp_http_client_set_redirection(): a redirect to a GitHub host (github.com -> release-assets.githubusercontent.com
 // ...) goes through the mirror too, so a mirror that passes GitHub's Location on unchanged still works. A Location the
@@ -113,9 +122,34 @@ static inline void ghm_redirect(esp_http_client_handle_t hc, const char *mirror)
     if (!loc) return;
     if (esp_http_client_get_url(hc, loc, N) == ESP_OK && strlen(loc) < N - 1)
     {
+        ghm_drop_443(loc);
         const char *u = ghm_url(mirror, loc, loc + N, N);
         if (u != loc) esp_http_client_set_url(hc, u);
     }
     free(loc);
+}
+
+// A relative Location ("/https://github.com/..." of ghproxy.net) is resolved against the current host. ESP-IDF 6
+// refuses it in esp_http_client_set_redirection (only "https://" targets after an https origin, ESP_ERR_HTTP_REDIRECT_DOWNGRADE),
+// so the client keeps the Location itself: .event_handler = ghm_http_event, .user_data = a ghm_rel_t, then ghm_follow().
+typedef struct { char loc[512]; } ghm_rel_t; // only a relative Location is kept ("" otherwise, also when too long)
+static inline esp_err_t ghm_http_event(esp_http_client_event_t *e)
+{
+    ghm_rel_t *r = (ghm_rel_t *)e->user_data;
+    if (r && e->event_id == HTTP_EVENT_ON_HEADER && e->header_key && e->header_value && !strcasecmp(e->header_key, "Location"))
+    {
+        const char *v = e->header_value;
+        r->loc[0] = '\0';
+        if (v[0] == '/' && v[1] != '/' && strlen(v) < sizeof(r->loc)) strcpy(r->loc, v);
+    }
+    return ESP_OK;
+}
+// instead of esp_http_client_set_redirection() after a 3xx: a relative Location stays on the same https host
+static inline esp_err_t ghm_follow(esp_http_client_handle_t hc, ghm_rel_t *r, const char *mirror)
+{
+    esp_err_t e = r && r->loc[0] ? esp_http_client_set_url(hc, r->loc) : esp_http_client_set_redirection(hc);
+    if (r) r->loc[0] = '\0';
+    if (e == ESP_OK) ghm_redirect(hc, mirror);
+    return e;
 }
 #endif

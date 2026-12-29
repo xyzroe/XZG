@@ -18,6 +18,8 @@ char g_ghm[GHM_MAX];   /* GitHub mirror, domain or https prefix (ldr key "ghm", 
 esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *len, char *err, int errlen)
 {
     static char mu[LDR_URL_MAX + GHM_MAX];
+    static ghm_rel_t rel;   /* one download at a time */
+    rel.loc[0] = 0;
     url = ghm_url(g_ghm, url, mu, sizeof mu);   /* GitHub host -> mirror host (main/ghmirror.h) */
     if (!br_url_allowed(url, allow_http)) { SET_ERR("URL not allowed: %.80s", url); return NULL; }
     esp_http_client_config_t c = {
@@ -26,6 +28,7 @@ esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *le
         .crt_bundle_attach = g_http_roots ? NULL : esp_crt_bundle_attach,
 #endif
         .cert_pem = g_http_roots, .max_redirection_count = 5, .keep_alive_enable = false,
+        .event_handler = ghm_http_event, .user_data = &rel,   /* keeps a relative Location (ghproxy.net) */
     };
 #ifndef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
     if (!g_http_roots && strncmp(url, "http://", 7)) { SET_ERR("no TLS roots (certs partition empty)"); return NULL; }
@@ -37,7 +40,11 @@ esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *le
         if (e != ESP_OK) {
             int tc = 0, tf = 0;
             esp_http_client_get_and_clear_last_tls_error(h, &tc, &tf);
-            SET_ERR("connect failed: 0x%x tls -0x%x flags 0x%x", e, -tc, tf);   /* mbedTLS code + x509 verify flags */
+            if (tc < 0) tc = -tc;   /* esp-tls keeps the mbedTLS code negated: 0x2700 = -0x2700 */
+            if (tf || tc == 0x2700 || tc == 0x3000)   /* X509_CERT_VERIFY_FAILED / X509_FATAL_ERROR (bundle) */
+                SET_ERR("untrusted TLS certificate (its root CA is not in the certs partition), tls -0x%x flags 0x%x", tc, tf);
+            else
+                SET_ERR("connect failed: 0x%x tls -0x%x flags 0x%x", e, tc, tf);   /* mbedTLS code + x509 verify flags */
             break;
         }
         *len = esp_http_client_fetch_headers(h);
@@ -45,8 +52,8 @@ esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *le
         if (st == 200) return h;
         if (st == 301 || st == 302 || st == 303 || st == 307 || st == 308) {
             esp_http_client_close(h);
-            if (esp_http_client_set_redirection(h) != ESP_OK) { SET_ERR("bad redirect"); break; }
-            ghm_redirect(h, g_ghm);   /* a GitHub CDN target goes to the mirror host as well */
+            /* relative Location kept (IDF 6 refuses it), a GitHub CDN target goes to the mirror host as well */
+            if (ghm_follow(h, &rel, g_ghm) != ESP_OK) { SET_ERR("bad redirect"); break; }
             static char loc[1024];
             loc[0] = 0;
             esp_http_client_get_url(h, loc, sizeof loc);   /* GitHub -> https CDN; a downgrade to http is refused below */

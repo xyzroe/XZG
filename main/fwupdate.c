@@ -298,6 +298,8 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
 {
     *out = NULL;
     char mu[LDR_URL_MAX + GHM_MAX];
+    static ghm_rel_t rel; // one download at a time (the update task)
+    rel.loc[0] = '\0';
     esp_http_client_config_t cfg = {
         .url = ghm_url(systemCfg.ghMirror, url, mu, sizeof(mu)), // GitHub host -> mirror host (ghmirror.h)
         .crt_bundle_attach = esp_crt_bundle_attach, // roots of the certs partition (tls_roots.c), none in the image
@@ -305,6 +307,8 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
         .buffer_size = 1024,
         .buffer_size_tx = 2048, // the CDN redirect target is ~1 KB long
         .keep_alive_enable = true,
+        .event_handler = ghm_http_event, // keeps a relative Location (ghproxy.net) for ghm_follow
+        .user_data = &rel,
     };
     esp_http_client_handle_t hc = esp_http_client_init(&cfg);
     if (!hc)
@@ -353,9 +357,8 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
             break;
         }
         esp_http_client_flush_response(hc, NULL); // the parser must reach the end of the message before its reuse
-        e = esp_http_client_set_redirection(hc);
+        e = ghm_follow(hc, &rel, systemCfg.ghMirror); // relative Location kept; a GitHub CDN target goes to the mirror too
         esp_http_client_close(hc);
-        if (e == ESP_OK) ghm_redirect(hc, systemCfg.ghMirror); // a GitHub CDN target goes to the mirror host as well
         if (e != ESP_OK)
         {
             snprintf(err, errSize, "bad redirect: %s", esp_err_to_name(e));

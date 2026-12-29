@@ -417,12 +417,16 @@ extern SystemConfigStruct systemCfg;
 static esp_http_client_handle_t url_open(const char *url, uint32_t *len, char *err, size_t esz)
 {
     char gh[GHM_MAX + sizeof(s.url)];
+    static ghm_rel_t rel; // one radio job at a time
+    rel.loc[0] = '\0';
     esp_http_client_config_t cfg = {
         .url = ghm_url(systemCfg.ghMirror, url, gh, sizeof(gh)), // GitHub mirror (ghmirror.h)
         .crt_bundle_attach = esp_crt_bundle_attach, // roots of the certs partition (tls_roots.c)
         .timeout_ms = RF_HTTP_TIMEOUT_MS,
         .buffer_size = 1024,
         .buffer_size_tx = 2048,
+        .event_handler = ghm_http_event, // keeps a relative Location (ghproxy.net) for ghm_follow
+        .user_data = &rel,
     };
     esp_http_client_handle_t hc = esp_http_client_init(&cfg);
     if (!hc)
@@ -462,9 +466,8 @@ static esp_http_client_handle_t url_open(const char *url, uint32_t *len, char *e
             break;
         }
         esp_http_client_flush_response(hc, NULL);
-        e = esp_http_client_set_redirection(hc);
+        e = ghm_follow(hc, &rel, systemCfg.ghMirror); // relative Location kept; a GitHub CDN target goes to the mirror too
         esp_http_client_close(hc);
-        if (e == ESP_OK) ghm_redirect(hc, systemCfg.ghMirror); // a GitHub CDN target goes to the mirror host as well
         char loc[260] = "";
         esp_http_client_get_url(hc, loc, sizeof(loc));
         if (e != ESP_OK || strncmp(loc, "https://", 8) != 0)

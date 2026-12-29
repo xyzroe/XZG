@@ -86,7 +86,10 @@ const char *tls_roots_why(int tls_code, int tls_flags)
 {
     if (!s_count)
         return "no TLS roots (certs partition empty)";
-    if (tls_flags || tls_code == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED)
+    // esp-tls keeps the mbedTLS code negated (0x3000 for -0x3000); the bundle verify callback (esp_crt_bundle) fails
+    // with X509_FATAL_ERROR and no flags when no root matches
+    int c = tls_code < 0 ? tls_code : -tls_code;
+    if (tls_flags || c == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED || c == MBEDTLS_ERR_X509_FATAL_ERROR)
         return "untrusted TLS certificate (its root CA is not in the certs partition)";
     return NULL;
 }

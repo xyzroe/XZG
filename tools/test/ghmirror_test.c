@@ -72,6 +72,13 @@ int main(void)
     assert(ghm_url(p, o, b, sizeof(b)) == o);
     o = "https://github.com/x";
     assert(ghm_url(p, o, b, 30) == o);                                        // no room: unchanged
+    // the URL esp_http_client_get_url gives after a redirect carries ":443"
+    char u1[] = "https://github.com:443/x/releases/download/1/a.bin", u2[] = "https://raw.githubusercontent.com:443?x",
+         u3[] = "https://h.com:8443/x", u4[] = "https://h.com/p:443/x", u5[] = "http://github.com:443/x";
+    ghm_drop_443(u1), ghm_drop_443(u2), ghm_drop_443(u3), ghm_drop_443(u4), ghm_drop_443(u5);
+    assert(!strcmp(u1, "https://github.com/x/releases/download/1/a.bin") && !strcmp(u2, "https://raw.githubusercontent.com?x"));
+    assert(!strcmp(u3, "https://h.com:8443/x") && !strcmp(u4, "https://h.com/p:443/x") && !strcmp(u5, "http://github.com:443/x"));
+    assert(!strcmp(ghm_url("kkgithub.com", u1, b, sizeof(b)), "https://kkgithub.com/x/releases/download/1/a.bin"));
     puts("ghmirror_test: all passed");
     return 0;
 }
