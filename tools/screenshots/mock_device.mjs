@@ -14,6 +14,10 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { fileURLToPath } from "node:url";
 import { createZigbeeMock } from "../web/mocks/zigbee.mjs";
+import { createIrMock } from "../web/mocks/ir.mjs";
+import { createBleMock } from "../web/mocks/ble.mjs";
+import { createRadioFwMock } from "../web/mocks/radiofw.mjs";
+const irMock = createIrMock(), bleMock = createBleMock(), radioFwMock = createRadioFwMock();
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../..");
@@ -107,6 +111,19 @@ http.createServer(async (req, res) => {
   const d = view(list), zb = zigbee[d.zb] || zigbee.full;
   if (setCookie.length) res.setHeader("Set-Cookie", setCookie);
 
+  // profile "loader": the page of the loader program (tools/bridge/web/loader.html) with a synthetic /status,
+  // shape as in tools/bridge/main/loader_web.c h_status(). POSTs answer "ok" and change nothing.
+  if (list.includes("loader")) {
+    if (p === "/status") return json(res, { ver: "20261228", ip: "eth 192.168.1.50", mac: "AA:BB:CC:00:00:0D", app: 1, busy: 0, ph: "i", done: 0,
+      total: 0, err: 0, rec: 0, fs: "ok", certs: 3, proto: 2, auth: 0, last: 1, op: 0, variant: "esp32s3-8mb", good: "20261228 (abc1234)",
+      gsha: "aabbcc" + "5e".repeat(29), grel: 1, gsame: 0, crash: 0, msg: "" });
+    if (req.method === "POST") { await drain(req); return text(res, "ok"); }
+    if (p === "/" || p === "/index.html") {
+      res.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" });
+      const web = path.join(repo, "tools/bridge/web"); // the CSS is put in as tools/bridge/web/pack.py does
+      return res.end(fs.readFileSync(path.join(web, "loader.html"), "utf8").replace("/*page.css*/", fs.readFileSync(path.join(web, "page.css"), "utf8")));
+    }
+  }
   if (p === "/api/zigbee/network" && req.method === "GET") { // synthetic network info (the key itself is a made-up value)
     const st = zb.state?.status || {};
     return json(res, { exists: true, channel: 11, panId: "0x6a1e", extPanId: "aa:bb:cc:dd:ee:ff:00:11", keyKnown: true,
@@ -121,6 +138,8 @@ http.createServer(async (req, res) => {
     if (!ieee) return json(res, { ok: false, error: "ieee" }, 400);
     return json(res, ieee === d.zbota.ieee ? d.zbota : { ...d.zbota, ieee, dev: { known: false } });
   }
+  if (irMock.handle(req, res, u) || bleMock.handle(req, res, u) || radioFwMock.handle(req, res, u, String(names || "").includes("radiofw") ? "full" : "")) return;
+  if (p === "/api" && q.get("action") === "0" && q.get("page") === "14") return json(res, irMock.cfg);
   if (p === "/api") {
     const a = q.get("action");
     if (a === "0") return json(res, d.pages[q.get("page")] ?? {});
@@ -140,7 +159,7 @@ http.createServer(async (req, res) => {
   }
   if (p === "/events") {
     sse(res);
-    if (p === "/events") zb.attachSse(res);
+    zb.attachSse(res); irMock.attachSse(res); bleMock.attachSse(res); radioFwMock.attachSse?.(res);
     const dump = () => { const r = d.pages[0]; for (const k of Object.keys(r)) res.write(`event: root_update\ndata: ${JSON.stringify({ [k]: r[k] })}\n\n`); res.write("event: root_update\ndata: finish\n\n"); };
     dump();
     const ota = () => { if (d.zbota && d.zbota.state === "transfer") res.write(`event: zb_ota\ndata: ${JSON.stringify({ ieee: d.zbota.ieee, state: "transfer", pct: d.zbota.pct })}\n\n`); };
