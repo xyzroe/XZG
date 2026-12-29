@@ -4,6 +4,8 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -88,7 +90,7 @@ static inline bool au_restart_ok(uint32_t uptime_s, uint32_t epoch, uint32_t *la
 
 #define AU_ECHO_N      8
 #define AU_ECHO_ZB_MS  2000u   // zb change coming back after our set
-#define AU_ECHO_MQ_MS  1000u   // our own mqtt publish coming back
+#define AU_ECHO_MQ_MS  3000u   // our own mqtt publish coming back (the MQTT task sends enqueued messages up to ~1 s later)
 
 typedef struct { uint64_t dev; uint32_t h; uint32_t t; } au_echo_ent_t;   // t = 0: free
 typedef struct { au_echo_ent_t e[AU_ECHO_N]; uint8_t next; } au_echo_t;
@@ -109,6 +111,28 @@ static inline bool au_echo_hit(const au_echo_t *c, uint64_t dev, uint32_t h, uin
     for (int i = 0; i < AU_ECHO_N; i++)
         if (c->e[i].t && c->e[i].dev == dev && c->e[i].h == h && now_ms - c->e[i].t < window_ms) return true;
     return false;
+}
+
+/* ---------------------------------------------------------------- mqtt payload */
+
+// A whole MQTT payload as an engine value. Numbers, true/false/null and JSON strings, objects and arrays stay as they are;
+// plain text is quoted, so `"eq":"ON"` (stored as the JSON literal "ON") matches the payload ON. Text with a quote or a
+// backslash, or too long to quote, stays raw (it cannot equal a comparator literal anyway).
+static inline void au_raw_val(char *out, size_t cap, const char *d, int n)
+{
+    if (!cap) return;
+    out[0] = 0;
+    if (!d || n <= 0) return;
+    bool lit = d[0] == '"' || d[0] == '{' || d[0] == '[' || (n == 4 && (!memcmp(d, "true", 4) || !memcmp(d, "null", 4))) ||
+               (n == 5 && !memcmp(d, "false", 5));
+    if (!lit) {
+        char t[32], *e;
+        if ((size_t)n < sizeof t) { memcpy(t, d, (size_t)n); t[n] = 0; strtod(t, &e); lit = e != t && !*e; }
+    }
+    bool plain = !lit && (size_t)n + 2 < cap && !memchr(d, '"', (size_t)n) && !memchr(d, '\\', (size_t)n);
+    size_t m = (size_t)n < cap - 1 ? (size_t)n : cap - 1;
+    if (plain) { out[0] = '"'; memcpy(out + 1, d, (size_t)n); out[n + 1] = '"'; out[n + 2] = 0; }
+    else { memcpy(out, d, m); out[m] = 0; }
 }
 
 /* ---------------------------------------------------------------- misc */

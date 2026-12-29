@@ -127,11 +127,11 @@ static void test_echo(void)
     for (int i = 0; i <= AU_ECHO_N; i++) au_echo_add(&c, (uint64_t)i + 1, 7, 5000);
     CHECK(!au_echo_hit(&c, 1, 7, 5001, AU_ECHO_ZB_MS));
     for (int i = 2; i <= AU_ECHO_N + 1; i++) CHECK(au_echo_hit(&c, (uint64_t)i, 7, 5001, AU_ECHO_ZB_MS));
-    // mqtt window is shorter; now_ms 0 counts as a real time
+    // mqtt window (3 s: the MQTT task may send an enqueued message ~1 s later); now_ms 0 counts as a real time
     memset(&c, 0, sizeof c);
     au_echo_add(&c, 0, 99, 0);
-    CHECK(au_echo_hit(&c, 0, 99, 500, AU_ECHO_MQ_MS));
-    CHECK(!au_echo_hit(&c, 0, 99, 1001, AU_ECHO_MQ_MS));
+    CHECK(au_echo_hit(&c, 0, 99, 1500, AU_ECHO_MQ_MS));
+    CHECK(!au_echo_hit(&c, 0, 99, 3001, AU_ECHO_MQ_MS));
 }
 
 static void test_misc(void)
@@ -148,8 +148,25 @@ static void test_misc(void)
     CHECK(au_dev_in(NULL, -1, 42));
 }
 
+static void t_raw_val(void)
+{
+    char v[24];
+    au_raw_val(v, sizeof v, "ON", 2);        CHECK(!strcmp(v, "\"ON\""));
+    au_raw_val(v, sizeof v, "21.5", 4);      CHECK(!strcmp(v, "21.5"));
+    au_raw_val(v, sizeof v, "-7", 2);        CHECK(!strcmp(v, "-7"));
+    au_raw_val(v, sizeof v, "true", 4);      CHECK(!strcmp(v, "true"));
+    au_raw_val(v, sizeof v, "\"x\"", 3);   CHECK(!strcmp(v, "\"x\""));
+    au_raw_val(v, sizeof v, "{\"a\":1}", 7); CHECK(!strcmp(v, "{\"a\":1}"));
+    au_raw_val(v, sizeof v, "a\"b", 3);     CHECK(!strcmp(v, "a\"b"));
+    au_raw_val(v, sizeof v, "", 0);          CHECK(!strcmp(v, ""));
+    au_raw_val(v, sizeof v, NULL, 5);        CHECK(!strcmp(v, ""));
+    au_raw_val(v, 8, "abcdefghij", 10);      CHECK(!strcmp(v, "abcdefg"));   // too long to quote: raw, cut
+    au_raw_val(v, sizeof v, "12abc", 5);     CHECK(!strcmp(v, "\"12abc\""));
+}
+
 int main(void)
 {
+    t_raw_val();
     test_crash();
     test_rtc();
     test_limits();

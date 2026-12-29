@@ -34,6 +34,7 @@
 #include "timesync.h"
 #include "eth.h"
 #include "zb_ctl.h"
+#include "radio_info.h"
 #include "radio_events.h"
 #include "ldr_proto.h"
 #include "utils/fs.h"
@@ -374,7 +375,14 @@ static bool p_ble_get(uint64_t mac, uint8_t prop, uint8_t inst, float *val, uint
 static int p_ble_cmd(const char *name, const char *json, int len)
 {
     if (paused() || bleCfg.bleRole != BLE_ROLE_PARSE) return -1;
-    return xzg_ble_command(name, json, len, NULL) == ESP_OK ? 0 : -1;
+    ble_reply_t rep;   // the BLE command layer needs a reply (NULL = ESP_ERR_INVALID_ARG); waits for the result
+    const esp_err_t r = xzg_ble_command(name, json, len, &rep);
+    const bool ok = r == ESP_OK && !rep.reason;
+    if (r == ESP_OK) {
+        if (rep.reason) ESP_LOGW(TAG, "ble %s: %s", name, rep.reason);
+        xzg_ble_reply_free(&rep);
+    }
+    return ok ? 0 : -1;
 }
 #endif
 
@@ -413,7 +421,9 @@ static int p_radio_reset(int uart)
     const int idx = uart - 1;
     if (!zb_ctl_can_reset(idx) || zb_ctl_is_busy(idx)) return -1;
     if (!au_limit_ok(now_ms(), &s_radio_last[idx], AU_RADIO_RESET_MS)) return -1;
-    return zb_ctl_run_async(idx, ZB_SEQ_RESET) ? 0 : -1;
+    if (!zb_ctl_run_async(idx, ZB_SEQ_RESET)) return -1;
+    radio_info_invalidate(idx, true);   // as the manual reset (api.c): read the radio again -> "radio" trigger `info`
+    return 0;
 }
 
 static uint32_t rtc_restart_chk(uint32_t e) { return e ^ 0x5EEDA770u; }
@@ -623,9 +633,7 @@ void au_glue_mqtt_rx(const char *topic, int tlen, const char *data, int dlen)
         if (s_mqf[i].key) {
             if (!data || !au_json_field(data, (size_t)dlen, s_mqf[i].key, e.val, sizeof e.val)) continue;
         } else {
-            int n = data ? (dlen < (int)sizeof e.val - 1 ? dlen : (int)sizeof e.val - 1) : 0;
-            memcpy(e.val, data, (size_t)n);
-            e.val[n] = 0;
+            au_raw_val(e.val, sizeof e.val, data, data ? dlen : 0);   // "ON" -> "\"ON\"": compares like a JSON string
         }
         e.key_h = 0;
         e.t = 0;
