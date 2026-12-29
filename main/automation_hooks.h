@@ -14,4 +14,5 @@ void au_glue_ble_change(const ble_change_t *c);
 #endif
 #if CONFIG_XZG_AUTOMATION && CONFIG_XZG_IR
 void au_glue_ir_received(const char *json, size_t n);   // JSON of T/ir/received (not zero terminated)
+void au_glue_ir_event(const char *event, const char *json); // IR notify (SSE) events: send errors of rule actions
 #endif

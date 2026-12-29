@@ -139,6 +139,14 @@ esp_err_t ir_glue_register(httpd_handle_t server)
 // A release check or a download into RAM does not, so neither may refuse a send.
 static bool blocked(void) { return uarts_flash_mode() || ota_writing(); }
 
+static void ir_notify(const char *event, const char *json)
+{
+    events_send(event, json);
+#if CONFIG_XZG_AUTOMATION
+    au_glue_ir_event(event, json);
+#endif
+}
+
 void ir_glue_start(void)
 {
     static const ir_mqtt_io_t io = {.pub = mqtt_zb_publish, .sub = mqtt_zb_subscribe, .base = mqtt_base_topic};
@@ -163,7 +171,7 @@ void ir_glue_start(void)
         .blocked = blocked,
         .settings = irCfg,
         .settings_changed = cfg_store,
-        .notify = events_send,
+        .notify = ir_notify,
 #if CONFIG_XZG_AUTOMATION
         .received = au_glue_ir_received,
 #endif

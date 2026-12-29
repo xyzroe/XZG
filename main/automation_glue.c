@@ -392,19 +392,75 @@ static int p_ble_cmd(const char *name, const char *json, int len)
 #endif
 
 #if CONFIG_XZG_IR
+static uint8_t s_cur;               // rule whose actions run now (p_running), for IR failure lines
+static volatile uint8_t s_ir_rule;  // last rule that queued IR codes and when: a later send error event is its failure
+static volatile uint32_t s_ir_ms;
+
+// IR command with a reply: a refused command (unknown device, unlearned key, value the model does not have, busy, blocked,
+// no transmitter) is a failed action: rule result err:refused and a log line with the IR reason. Codes are sent later by
+// the IR task; a "sendFailed"/"blocked" error event from it is logged for this rule by au_glue_ir_event().
 static int p_ir_cmd(const char *name, const char *json, int len)
 {
     if (paused() || !name) return -1;
+    char *b = NULL;
     if (!json) {   // preset by name: IR lib command "run" {"name":".."} (IR_INTERFACES.md "For the application")
         cJSON *o = cJSON_CreateObject();
-        char *b = o && cJSON_AddStringToObject(o, "name", name) ? cJSON_PrintUnformatted(o) : NULL;
+        b = o && cJSON_AddStringToObject(o, "name", name) ? cJSON_PrintUnformatted(o) : NULL;
         cJSON_Delete(o);
         if (!b) return -1;
-        const esp_err_t r = xzg_ir_command("run", b, (int)strlen(b), NULL);
-        cJSON_free(b);
-        return r == ESP_OK ? 0 : -1;
+        json = b;
+        len = (int)strlen(b);
     }
-    return xzg_ir_command(name, json, len, NULL) == ESP_OK ? 0 : -1;
+    ir_reply_t rep;
+    const char *cmd = b ? "run" : name;
+    const esp_err_t r = xzg_ir_command(cmd, json, len, &rep);
+    const char *why = r != ESP_OK ? esp_err_to_name(r) : rep.reason;
+    char line[96];
+    if (why) {
+        snprintf(line, sizeof line, "ir %s%s: %s", b ? "preset " : name, b ? name : "", why);
+        glog(s_cur, line);
+    } else {
+        s_ir_rule = s_cur;
+        s_ir_ms = (uint32_t)(esp_timer_get_time() / 1000);
+    }
+    if (r == ESP_OK) xzg_ir_reply_free(&rep);
+    cJSON_free(b);
+    return why ? -1 : 0;
+}
+
+// assumed state of IR virtual device `dev` (last command sent), one field as a JSON literal
+static bool p_ir_get(uint16_t dev, const char *key, char *out, size_t n)
+{
+    char q[24];
+    ir_reply_t rep;
+    snprintf(q, sizeof q, "{\"id\":%u}", (unsigned)dev);
+    if (xzg_ir_command("device", q, (int)strlen(q), &rep) != ESP_OK) return false;
+    cJSON *o = !rep.reason && rep.json ? cJSON_Parse(rep.json) : NULL;
+    xzg_ir_reply_free(&rep);
+    const cJSON *st = cJSON_GetObjectItemCaseSensitive(o, "state"), *v = cJSON_GetObjectItemCaseSensitive(st, key);
+    const cJSON *mode = cJSON_GetObjectItemCaseSensitive(st, "mode");
+    bool ok = true;
+    if (!v && !strcmp(key, "on") && cJSON_IsString(mode)) snprintf(out, n, "%s", strcmp(mode->valuestring, "off") ? "true" : "false");
+    else if (cJSON_IsString(v)) snprintf(out, n, "\"%s\"", v->valuestring);
+    else if (cJSON_IsNumber(v)) snprintf(out, n, "%g", v->valuedouble);
+    else if (cJSON_IsBool(v)) snprintf(out, n, "%s", cJSON_IsTrue(v) ? "true" : "false");
+    else ok = false;
+    cJSON_Delete(o);
+    return ok;
+}
+
+// IR task: an error event of a queued send within 5 s of an automation IR action fails that action (logged for the rule)
+void au_glue_ir_event(const char *event, const char *json)
+{
+    if (!s_run || !event || !json || strcmp(event, "ir_event") || !strstr(json, "\"event\":\"error\"")) return;
+    if (!strstr(json, "\"cmd\":\"send\"") || !s_ir_rule) return;
+    if ((uint32_t)(esp_timer_get_time() / 1000) - s_ir_ms > 5000) return;
+    char why[24] = "", line[64];
+    const char *p = strstr(json, "\"reason\":\"");
+    if (p) sscanf(p + 10, "%23[^\"]", why);
+    snprintf(line, sizeof line, "ir send failed: %s", why[0] ? why : "error");
+    glog(s_ir_rule, line);
+    s_ir_rule = 0;
 }
 #endif
 
@@ -464,7 +520,13 @@ static void p_save_enabled(uint8_t rule, bool on)
     if (rules_set_on(rule, on) != 0) ESP_LOGW(TAG, "rule %u: on=%d not saved", rule, on);
 }
 
-static void p_running(uint8_t rule) { s_rtc_mark = au_rtc_mark(rule); }
+static void p_running(uint8_t rule)
+{
+    s_rtc_mark = au_rtc_mark(rule);
+#if CONFIG_XZG_IR
+    if (rule) s_cur = rule;
+#endif
+}
 
 static void port_fill(void)
 {
@@ -482,6 +544,7 @@ static void port_fill(void)
 #endif
 #if CONFIG_XZG_IR
     s_port.ir_cmd = p_ir_cmd;
+    s_port.ir_get = p_ir_get;
 #endif
     s_port.mqtt_pub = p_mqtt_pub;
     s_port.mqtt_up = p_mqtt_up;
