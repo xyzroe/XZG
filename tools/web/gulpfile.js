@@ -84,9 +84,14 @@ function htmlgz() {
     .pipe(gulp.dest("../../fs_data/html/"));
 }
 
+// Temporary (4 MB littlefs partition is full since the complete translations, PR #299): these languages are not put
+// into the web FS image. Sources stay in websrc/json/ and in the i18n checks; keep in sync with FS_EXCLUDED_LANGS in
+// websrc/js/functions.js. Remove both lists when the FS has room again.
+const FS_EXCLUDED_LANGS = ["hu", "tr", "cz", "pl"];
+
 function jsongz() {
   return gulp
-    .src("../../websrc/json/*.json")
+    .src(["../../websrc/json/*.json", ...FS_EXCLUDED_LANGS.map((l) => `!../../websrc/json/${l}.json`)])
     .pipe(jsonminify())
     .pipe(gulp.dest("../../websrc/min/json/"))
     .pipe(gzip({ append: true }))
