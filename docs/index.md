@@ -17,13 +17,13 @@ XZG is **firmware for Zigbee gateways**, built on ESP-IDF for ESP32 and ESP32-S3
 | :material-web: Web interface | Live dashboard, settings and device pages, 14 languages, light and dark theme, optional login and IP access lists | [Web interface](web-interface.md), [Security & access](security.md) |
 
 !!! note
-    Not every board has every feature: network/USB switching, button and LEDs depend on the hardware, and unavailable options are hidden in the web interface.
+    Button, LEDs and network/USB switching depend on the board; unavailable options are hidden.
 
 ## Who it is for
 
-- **Zigbee2MQTT, ZHA and Home Assistant users** who want the coordinator off a USB stick and onto the network: flash XZG and point your software at the serial bridge — everything else keeps working as before.
-- **Users without a server:** the local coordinator runs the Zigbee network on the gateway itself, pairs devices and publishes them to MQTT with Home Assistant discovery.
-- **Builders and tinkerers:** any ESP32 or ESP32-S3 board with a Zigbee radio can become a gateway — pick a ready preset or describe your own pins on the Hardware page.
+- **Zigbee2MQTT / ZHA users:** move the coordinator from USB to the network — point your software at the serial bridge.
+- **No server:** the local coordinator runs the Zigbee network on the gateway and publishes devices to MQTT with Home Assistant discovery.
+- **Builders:** any ESP32 or ESP32-S3 board with a Zigbee radio — pick a preset or set your own pins on the Hardware page.
 
 ## Quick links
 
@@ -37,9 +37,6 @@ XZG is **firmware for Zigbee gateways**, built on ESP-IDF for ESP32 and ESP32-S3
 
 ## Project status
 
-XZG is in active development. The current firmware is an **ESP-IDF rewrite** of the earlier Arduino-based XZG, with stable releases and nightly builds — see [Builds & variants](builds.md). Hardware-tested today: ESP32 4 MB and ESP32-S3 8 MB boards, including updates and migration; other flash sizes are built but not yet verified on hardware.
+Active development: an **ESP-IDF rewrite** of the Arduino-based XZG, with stable and nightly builds ([Builds & variants](builds.md)). Hardware-tested: ESP32 4 MB and ESP32-S3 8 MB boards, including updates and migration; other flash sizes are built but not yet verified on hardware.
 
 XZG is developed, built and tested with AI assistance.
-
-!!! tip "Help translate the web UI"
-    The interface speaks 14 languages, but most are only partially translated. Improving yours — or adding a new one — takes minutes on [Weblate](https://hosted.weblate.org/engage/xzg-fw/) and needs no coding. See [Translate XZG](translate.md).
