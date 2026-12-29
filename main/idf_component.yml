@@ -13,11 +13,11 @@ dependencies:
   # radio chip detection, reset / BSL sequences and radio firmware flashing (every build)
   xyzroe/xzg_radio_component:
     git: https://github.com/xyzroe/xzg_radio_component.git
-    version: v0.8.0
+    version: d50ed19a8096be6bae00bdb9cc654c3026b523f1 # energy scan + zb_radio_cmd_t (radio PR #1); re-pin to the release tag
   # local Zigbee coordinator; skipped in the minimal build (XZG_NO_COORDINATOR=1, tools/build_variant.sh <variant>-minimal)
   xyzroe/xzg_zigbee_coordinator:
     git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
-    version: adde701b9846f601482eb030e3530613c09efa9b # energy scan (component PR feat/energy-scan); re-pin to the release tag after it merges
+    version: 708ec114e5835a56e7bb88afe7541140ef7dfa00 # zb_lend.h radio loan (coordinator PR #54); re-pin to the release tag
     rules:
       - if: "$XZG_NO_COORDINATOR != 1"
   xyzroe/xzg_ir_component:

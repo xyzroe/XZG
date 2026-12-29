@@ -935,7 +935,7 @@
             "raw": "原始 / 未知协议：无法扫描",
             "off": "UART 已关闭",
             "zboss_unknown": "ZBOSS 射频：暂不支持扫描",
-            "zstack_no_network": "Z-Stack：扫描需要运行中的网络（本地协调器模式）",
+            "zstack_no_network": "Z-Stack：本地协调器尚无运行中的网络",
             "no_radio": "此 UART 未检测到射频模块"
         },
         "conf": "本地 Zigbee 网络正在运行：扫描期间射频会暂停通信几秒钟。继续吗？",
@@ -943,6 +943,7 @@
         "done": "扫描完成",
         "aborted": "扫描已中止",
         "tmo": "射频模块无响应（超时）",
+        "nonet": "Z-Stack 芯片没有运行中的网络：仅在网络运行时可扫描（先启动一次 Zigbee2MQTT / ZHA，或使用本地协调器模式）",
         "nod": "信道 {{ch}}：无数据",
         "lbl": "信道 {{ch}}：{{dbm}} dBm",
         "pk": "（峰值 {{dbm}} dBm）",
@@ -952,6 +953,6 @@
         "own": "本网关的 Wi-Fi",
         "best": "最佳：{{ch}}（{{dbm}} dBm）。",
         "cur": "当前：{{ch}}。",
-        "how": "此处不更改信道：请在 Zigbee2MQTT / ZHA（更换信道后部分设备需重新配对）或本地协调器设置中修改。"
+        "how": "更改信道请先在本地协调器设置（Zigbee 页面）中进行。桥接模式下请在 Zigbee2MQTT / ZHA 中设置。更换信道后部分设备需要重新配对。"
     }
 }

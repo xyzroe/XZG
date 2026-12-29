@@ -935,7 +935,7 @@
             "raw": "Raw / neznámý protokol: skenování není k dispozici",
             "off": "UART je vypnutý",
             "zboss_unknown": "Rádio ZBOSS: skenování zatím není podporováno",
-            "zstack_no_network": "Z-Stack: skenování vyžaduje běžící síť (režim lokálního koordinátoru)",
+            "zstack_no_network": "Z-Stack: lokální koordinátor zatím nemá spuštěnou síť",
             "no_radio": "Na tomto UART nebylo nalezeno rádio"
         },
         "conf": "Lokální síť Zigbee běží: během skenování rádio na několik sekund pozastaví provoz. Pokračovat?",
@@ -943,6 +943,7 @@
         "done": "Skenování dokončeno",
         "aborted": "Skenování přerušeno",
         "tmo": "rádio neodpovědělo (časový limit)",
+        "nonet": "Čip Z-Stack neprovozuje síť: skenuje se jen při běžící síti (spusťte jednou Zigbee2MQTT / ZHA nebo použijte režim lokálního koordinátoru)",
         "nod": "Kanál {{ch}}: žádná data",
         "lbl": "Kanál {{ch}}: {{dbm}} dBm",
         "pk": "(špička {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "Wi-Fi této brány",
         "best": "Nejlepší: {{ch}} ({{dbm}} dBm).",
         "cur": "Aktuální: {{ch}}.",
-        "how": "Kanál se zde nemění: nastavte ho v Zigbee2MQTT / ZHA (nový kanál vyžaduje u některých zařízení nové spárování) nebo v nastavení lokálního koordinátoru."
+        "how": "Kanál měňte nejprve v nastavení našeho lokálního koordinátoru (stránka Zigbee). V režimu mostu jej nastavte v Zigbee2MQTT / ZHA. Nový kanál u některých zařízení vyžaduje nové spárování."
     }
 }

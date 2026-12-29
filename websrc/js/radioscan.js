@@ -197,7 +197,7 @@ function rscEnd(n, state, err) {
   if (s.run) rscRun(n, false);
   if (state === "done") rscProg(n, 100, s.st && s.st.repeat, s.st && s.st.repeat), rscMsg(n, rscT("radioscan.done"), "text-success");
   else if (state === "aborted") rscMsg(n, rscT("radioscan.aborted"));
-  else if (state === "error") rscMsg(n, rscT("c.err") + ": " + (err === "timeout" ? rscT("radioscan.tmo") : err || ""), "text-danger");
+  else if (state === "error") rscMsg(n, rscT("c.err") + ": " + (err === "timeout" ? rscT("radioscan.tmo") : err === "no_network" ? rscT("radioscan.nonet") : err || ""), "text-danger");
   s.t = 0; // caps again (busy state may have changed)
 }
 function radioScanSse(es) {

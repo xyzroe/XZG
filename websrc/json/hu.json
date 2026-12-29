@@ -935,7 +935,7 @@
             "raw": "Nyers / ismeretlen protokoll: a keresés nem elérhető",
             "off": "Az UART ki van kapcsolva",
             "zboss_unknown": "ZBOSS rádió: a keresés még nem támogatott",
-            "zstack_no_network": "Z-Stack: a kereséshez futó hálózat kell (helyi koordinátor mód)",
+            "zstack_no_network": "Z-Stack: a helyi koordinátornak még nincs futó hálózata",
             "no_radio": "Nincs rádió ezen az UART-on"
         },
         "conf": "A helyi Zigbee-hálózat fut: a keresés alatt a rádió néhány másodpercre szünetelteti a forgalmat. Folytatja?",
@@ -943,6 +943,7 @@
         "done": "Keresés kész",
         "aborted": "Keresés megszakítva",
         "tmo": "a rádió nem válaszolt (időtúllépés)",
+        "nonet": "A Z-Stack chipen nem fut hálózat: csak futó hálózat mellett lehet szkennelni (indítsa el egyszer a Zigbee2MQTT / ZHA-t, vagy használja a helyi koordinátor módot)",
         "nod": "{{ch}}. csatorna: nincs adat",
         "lbl": "{{ch}}. csatorna: {{dbm}} dBm",
         "pk": "(csúcs {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "ennek az átjárónak a Wi-Fi-je",
         "best": "Legjobb: {{ch}} ({{dbm}} dBm).",
         "cur": "Jelenlegi: {{ch}}.",
-        "how": "A csatorna itt nem változik: állítsa be a Zigbee2MQTT / ZHA-ban (új csatornánál egyes eszközöket újra kell párosítani) vagy a helyi koordinátor beállításaiban."
+        "how": "A csatornát először a helyi koordinátorunk beállításaiban módosítsa (Zigbee oldal). Híd módban a Zigbee2MQTT / ZHA-ban állítsa be. Új csatornánál egyes eszközöket újra párosítani kell."
     }
 }

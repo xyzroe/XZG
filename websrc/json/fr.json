@@ -935,7 +935,7 @@
             "raw": "Protocole brut / inconnu : scan indisponible",
             "off": "UART désactivé",
             "zboss_unknown": "Radio ZBOSS : le scan n'est pas encore pris en charge",
-            "zstack_no_network": "Z-Stack : le scan nécessite un réseau actif (mode coordinateur local)",
+            "zstack_no_network": "Z-Stack : le coordinateur local n'a pas encore de réseau actif",
             "no_radio": "Aucune radio détectée sur cet UART"
         },
         "conf": "Le réseau Zigbee local fonctionne : pendant le scan la radio suspend le trafic quelques secondes. Continuer ?",
@@ -943,6 +943,7 @@
         "done": "Scan terminé",
         "aborted": "Scan annulé",
         "tmo": "la radio n'a pas répondu (délai dépassé)",
+        "nonet": "La puce Z-Stack n'exécute aucun réseau : le scan n'est possible que réseau actif (lancez Zigbee2MQTT / ZHA une fois, ou utilisez le mode coordinateur local)",
         "nod": "Canal {{ch}} : pas de données",
         "lbl": "Canal {{ch}} : {{dbm}} dBm",
         "pk": "(pic {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "Wi-Fi de cette passerelle",
         "best": "Meilleur : {{ch}} ({{dbm}} dBm).",
         "cur": "Actuel : {{ch}}.",
-        "how": "Le canal n'est pas modifié ici : réglez-le dans Zigbee2MQTT / ZHA (un nouveau canal impose de réappairer certains appareils) ou dans les réglages du coordinateur local."
+        "how": "Pour changer le canal, utilisez d'abord les réglages de notre coordinateur local (page Zigbee). En mode pont, réglez-le dans Zigbee2MQTT / ZHA. Un nouveau canal impose un nouvel appairage de certains appareils."
     }
 }

@@ -131,7 +131,7 @@ dependencies:
     - esp32s3
     version: a1898f9b3126894483f010a2261bd2bf4bc81e81
   xyzroe/xzg_radio_component:
-    component_hash: 0ce2fb1421320757d822e5cebdc18c21a3cbd6739cb22c168658b98b215a0aeb
+    component_hash: ba5a36ab44a19487a05f040c3e081be2423e6d77d7a80ecb34c3471fac72a3a5
     dependencies:
     - name: idf
       version: '>=6.1.0'
@@ -142,9 +142,9 @@ dependencies:
     targets:
     - esp32
     - esp32s3
-    version: 3a3f06309e95115875fc234dc66a18fbc00db375
+    version: d50ed19a8096be6bae00bdb9cc654c3026b523f1
   xyzroe/xzg_zigbee_coordinator:
-    component_hash: db78653b7c1a2490a7781f0467d40fc8dfbeaa180d8d85d0d1f14fbb5991d0b8
+    component_hash: 5775afdd90483e0bb428ab7e2f2894cd6ada6df1171a21753fc7489a9fec1a6d
     dependencies:
     - name: idf
       version: '>=6.1.0'
@@ -152,7 +152,7 @@ dependencies:
       version: ^1.7.19
     - git: https://github.com/xyzroe/xzg_radio_component.git
       name: xyzroe/xzg_radio_component
-      version: v0.8.0
+      version: d50ed19a8096be6bae00bdb9cc654c3026b523f1
     source:
       git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
       path: .
@@ -160,7 +160,7 @@ dependencies:
     targets:
     - esp32
     - esp32s3
-    version: adde701b9846f601482eb030e3530613c09efa9b
+    version: 708ec114e5835a56e7bb88afe7541140ef7dfa00
 direct_dependencies:
 - espressif/cjson
 - espressif/ds18b20
@@ -176,6 +176,6 @@ direct_dependencies:
 - xyzroe/xzg_ir_component
 - xyzroe/xzg_radio_component
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: 621cec8657034948f8512d33e9ddca391d245e442d9a7c413d24ba40e80255ff
+manifest_hash: e64d97d347eb89db8e84ac36f460fa25ad85022aaa6fa2c4c9f938e5fa562c86
 target: esp32s3
 version: 3.0.0

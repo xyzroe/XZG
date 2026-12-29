@@ -935,7 +935,7 @@
             "raw": "Protocolo raw / desconhecido: varredura indisponível",
             "off": "UART desligada",
             "zboss_unknown": "Rádio ZBOSS: a varredura ainda não é suportada",
-            "zstack_no_network": "Z-Stack: a varredura precisa de uma rede ativa (modo coordenador local)",
+            "zstack_no_network": "Z-Stack: o coordenador local ainda não tem rede ativa",
             "no_radio": "Nenhum rádio detetado nesta UART"
         },
         "conf": "A rede Zigbee local está ativa: durante a varredura o rádio pausa o tráfego por alguns segundos. Continuar?",
@@ -943,6 +943,7 @@
         "done": "Varredura concluída",
         "aborted": "Varredura cancelada",
         "tmo": "o rádio não respondeu (tempo esgotado)",
+        "nonet": "O chip Z-Stack não tem rede ativa: a varredura só funciona com a rede ativa (inicie o Zigbee2MQTT / ZHA uma vez ou use o modo coordenador local)",
         "nod": "Canal {{ch}}: sem dados",
         "lbl": "Canal {{ch}}: {{dbm}} dBm",
         "pk": "(pico {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "Wi-Fi deste gateway",
         "best": "Melhor: {{ch}} ({{dbm}} dBm).",
         "cur": "Atual: {{ch}}.",
-        "how": "O canal não é alterado aqui: defina-o no Zigbee2MQTT / ZHA (um canal novo obriga a emparelhar de novo alguns dispositivos) ou nas definições do coordenador local."
+        "how": "Para mudar o canal, use primeiro as configurações do nosso coordenador local (página Zigbee). No modo ponte, defina-o no Zigbee2MQTT / ZHA. Um novo canal exige emparelhar de novo alguns dispositivos."
     }
 }

@@ -935,7 +935,7 @@
             "raw": "Protocollo raw / sconosciuto: scansione non disponibile",
             "off": "UART spenta",
             "zboss_unknown": "Radio ZBOSS: scansione non ancora supportata",
-            "zstack_no_network": "Z-Stack: la scansione richiede una rete attiva (modalità coordinatore locale)",
+            "zstack_no_network": "Z-Stack: il coordinatore locale non ha ancora una rete attiva",
             "no_radio": "Nessuna radio rilevata su questa UART"
         },
         "conf": "La rete Zigbee locale è attiva: durante la scansione la radio sospende il traffico per qualche secondo. Continuare?",
@@ -943,6 +943,7 @@
         "done": "Scansione terminata",
         "aborted": "Scansione interrotta",
         "tmo": "la radio non ha risposto (timeout)",
+        "nonet": "Il chip Z-Stack non ha una rete attiva: la scansione è possibile solo con la rete attiva (avvia Zigbee2MQTT / ZHA una volta o usa la modalità coordinatore locale)",
         "nod": "Canale {{ch}}: nessun dato",
         "lbl": "Canale {{ch}}: {{dbm}} dBm",
         "pk": "(picco {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "Wi-Fi di questo gateway",
         "best": "Migliore: {{ch}} ({{dbm}} dBm).",
         "cur": "Attuale: {{ch}}.",
-        "how": "Il canale non si cambia qui: impostalo in Zigbee2MQTT / ZHA (un nuovo canale richiede di riassociare alcuni dispositivi) o nelle impostazioni del coordinatore locale."
+        "how": "Per cambiare canale usa prima le impostazioni del nostro coordinatore locale (pagina Zigbee). In modalità bridge impostalo in Zigbee2MQTT / ZHA. Un nuovo canale richiede di riassociare alcuni dispositivi."
     }
 }

@@ -935,7 +935,7 @@
             "raw": "Protokół raw / nieznany: skanowanie niedostępne",
             "off": "UART wyłączony",
             "zboss_unknown": "Radio ZBOSS: skanowanie nie jest jeszcze obsługiwane",
-            "zstack_no_network": "Z-Stack: skanowanie wymaga działającej sieci (tryb lokalnego koordynatora)",
+            "zstack_no_network": "Z-Stack: lokalny koordynator nie ma jeszcze uruchomionej sieci",
             "no_radio": "Nie wykryto radia na tym UART"
         },
         "conf": "Lokalna sieć Zigbee działa: podczas skanowania radio wstrzyma ruch na kilka sekund. Kontynuować?",
@@ -943,6 +943,7 @@
         "done": "Skanowanie zakończone",
         "aborted": "Skanowanie przerwane",
         "tmo": "radio nie odpowiedziało (przekroczony czas)",
+        "nonet": "Układ Z-Stack nie prowadzi sieci: skanowanie działa tylko przy uruchomionej sieci (uruchom raz Zigbee2MQTT / ZHA lub użyj trybu lokalnego koordynatora)",
         "nod": "Kanał {{ch}}: brak danych",
         "lbl": "Kanał {{ch}}: {{dbm}} dBm",
         "pk": "(szczyt {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "Wi-Fi tej bramki",
         "best": "Najlepszy: {{ch}} ({{dbm}} dBm).",
         "cur": "Obecny: {{ch}}.",
-        "how": "Kanał nie jest tu zmieniany: ustaw go w Zigbee2MQTT / ZHA (nowy kanał wymaga ponownego parowania niektórych urządzeń) lub w ustawieniach lokalnego koordynatora."
+        "how": "Kanał zmieniaj najpierw w ustawieniach naszego lokalnego koordynatora (strona Zigbee). W trybie mostu ustaw go w Zigbee2MQTT / ZHA. Nowy kanał wymaga ponownego parowania niektórych urządzeń."
     }
 }

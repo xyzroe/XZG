@@ -935,7 +935,7 @@
             "raw": "Ham / bilinmeyen protokol: tarama kullanılamaz",
             "off": "UART kapalı",
             "zboss_unknown": "ZBOSS radyo: tarama henüz desteklenmiyor",
-            "zstack_no_network": "Z-Stack: tarama çalışan bir ağ gerektirir (yerel koordinatör modu)",
+            "zstack_no_network": "Z-Stack: yerel koordinatörün henüz çalışan bir ağı yok",
             "no_radio": "Bu UART'ta radyo bulunamadı"
         },
         "conf": "Yerel Zigbee ağı çalışıyor: tarama sırasında radyo trafiği birkaç saniye duraklatır. Devam edilsin mi?",
@@ -943,6 +943,7 @@
         "done": "Tarama bitti",
         "aborted": "Tarama iptal edildi",
         "tmo": "radyo yanıt vermedi (zaman aşımı)",
+        "nonet": "Z-Stack yongasında çalışan ağ yok: tarama yalnızca ağ çalışırken yapılır (Zigbee2MQTT / ZHA'yı bir kez başlatın veya yerel koordinatör modunu kullanın)",
         "nod": "Kanal {{ch}}: veri yok",
         "lbl": "Kanal {{ch}}: {{dbm}} dBm",
         "pk": "(tepe {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "bu ağ geçidinin Wi-Fi'si",
         "best": "En iyi: {{ch}} ({{dbm}} dBm).",
         "cur": "Mevcut: {{ch}}.",
-        "how": "Kanal burada değiştirilmez: Zigbee2MQTT / ZHA'da (yeni kanal bazı cihazların yeniden eşleştirilmesini gerektirir) veya yerel koordinatör ayarlarında ayarlayın."
+        "how": "Kanalı önce yerel koordinatörümüzün ayarlarından değiştirin (Zigbee sayfası). Köprü modunda Zigbee2MQTT / ZHA'da ayarlayın. Yeni kanalda bazı cihazların yeniden eşlenmesi gerekir."
     }
 }

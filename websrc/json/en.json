@@ -1760,7 +1760,7 @@
             "raw": "Raw / unknown protocol: channel scan is not available",
             "off": "UART is off",
             "zboss_unknown": "ZBOSS radio: channel scan is not supported yet",
-            "zstack_no_network": "Z-Stack: scan needs a running network (use the local coordinator mode)",
+            "zstack_no_network": "Z-Stack: the local coordinator has no running network yet",
             "no_radio": "No radio detected on this UART"
         },
         "conf": "The local Zigbee network is running: during the scan the radio pauses traffic for a few seconds. Continue?",
@@ -1768,6 +1768,7 @@
         "done": "Scan finished",
         "aborted": "Scan aborted",
         "tmo": "the radio did not answer (timeout)",
+        "nonet": "The Z-Stack chip runs no network: it is scanned only while its network is running (start Zigbee2MQTT / ZHA once, or use the local coordinator mode)",
         "nod": "Channel {{ch}}: no data",
         "lbl": "Channel {{ch}}: {{dbm}} dBm",
         "pk": "(peak {{dbm}} dBm)",
@@ -1777,6 +1778,6 @@
         "own": "this gateway's Wi-Fi",
         "best": "Best: {{ch}} ({{dbm}} dBm).",
         "cur": "Current: {{ch}}.",
-        "how": "The channel is not changed here: set it in Zigbee2MQTT / ZHA (a new channel needs re-pairing on some devices) or in the local coordinator settings."
+        "how": "To change the channel, use the settings of our local coordinator first (Zigbee page). In bridge mode set it in Zigbee2MQTT / ZHA. A new channel needs re-pairing on some devices."
     }
 }

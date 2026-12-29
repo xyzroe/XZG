@@ -935,7 +935,7 @@
             "raw": "Protocolo raw / desconocido: escaneo no disponible",
             "off": "UART apagado",
             "zboss_unknown": "Radio ZBOSS: el escaneo aún no es compatible",
-            "zstack_no_network": "Z-Stack: el escaneo necesita una red activa (modo coordinador local)",
+            "zstack_no_network": "Z-Stack: el coordinador local aún no tiene una red activa",
             "no_radio": "No se detectó radio en este UART"
         },
         "conf": "La red Zigbee local está activa: durante el escaneo la radio pausa el tráfico unos segundos. ¿Continuar?",
@@ -943,6 +943,7 @@
         "done": "Escaneo terminado",
         "aborted": "Escaneo cancelado",
         "tmo": "la radio no respondió (tiempo agotado)",
+        "nonet": "El chip Z-Stack no ejecuta ninguna red: solo se escanea con su red activa (inicie Zigbee2MQTT / ZHA una vez o use el modo coordinador local)",
         "nod": "Canal {{ch}}: sin datos",
         "lbl": "Canal {{ch}}: {{dbm}} dBm",
         "pk": "(pico {{dbm}} dBm)",
@@ -952,6 +953,6 @@
         "own": "Wi-Fi de esta pasarela",
         "best": "Mejor: {{ch}} ({{dbm}} dBm).",
         "cur": "Actual: {{ch}}.",
-        "how": "El canal no se cambia aquí: ajústelo en Zigbee2MQTT / ZHA (un canal nuevo obliga a volver a emparejar algunos dispositivos) o en los ajustes del coordinador local."
+        "how": "Para cambiar el canal, use primero los ajustes de nuestro coordinador local (página Zigbee). En modo puente, ajústelo en Zigbee2MQTT / ZHA. Un canal nuevo obliga a volver a emparejar algunos dispositivos."
     }
 }

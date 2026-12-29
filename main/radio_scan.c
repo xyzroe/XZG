@@ -20,13 +20,9 @@
 #if CONFIG_XZG_ZIGBEE_RADIO_FLASH
 #include "radio_flash.h"
 #endif
-#if __has_include("zb_scan.h") // coordinator component (skipped in the minimal build)
-#include "zb_scan.h"
-#define RS_HAVE 1
-#else
-#define RS_HAVE 0
-#endif
-#if CONFIG_XZG_ZIGBEE && RS_HAVE
+#include "zb_scan.h" // xzg_radio_component: all chip logic (also in the minimal build)
+#if CONFIG_XZG_ZIGBEE
+#include "zb_lend.h" // local coordinator: command-level radio loan
 #include "zigbee_glue.h"
 #define RS_LOCAL 1
 #else
@@ -91,23 +87,21 @@ static rs_caps_t caps_of(int idx)
 #if RS_LOCAL
         if (zigbee_glue_line() == idx + 1)
         {
-            zb_scan_caps_t zc;
-            zb_scan_caps(&zc);
+            zb_lend_info_t li;
+            zb_lend_info(&li);
             in.mode = RS_MODE_LOCAL;
-            in.net_up = zc.net_up;
-            in.radio = zc.proto != ZB_SCAN_PROTO_NONE && (zc.supported || zc.reason == ZB_SCAN_ERR_NO_NETWORK ||
-                                                        zc.proto == ZB_SCAN_PROTO_ZBOSS);
-            in.proto = zc.proto == ZB_SCAN_PROTO_EZSP ? RS_PROTO_EZSP : zc.proto == ZB_SCAN_PROTO_ZSTACK ? RS_PROTO_ZSTACK
-                     : zc.proto == ZB_SCAN_PROTO_ZBOSS ? RS_PROTO_ZBOSS : in.proto;
-            c.channel = zc.channel;
-            in.pipe = zc.busy; // adapter not ready / foreign scan
+            in.net_up = li.net_up;
+            in.radio = li.proto != ZB_RADIO_ANY;
+            in.proto = li.proto == ZB_RADIO_EZSP ? RS_PROTO_EZSP : li.proto == ZB_RADIO_ZSTACK ? RS_PROTO_ZSTACK
+                     : li.proto == ZB_RADIO_ZBOSS ? RS_PROTO_ZBOSS : in.proto;
+            c.channel = li.net_up ? li.channel : 0;
         }
 #endif
     }
     else if (uart_cfg_on(u) && uarts_stats(idx, &st))
     {
         in.mode = RS_MODE_BRIDGE;
-        in.radio = RS_HAVE;
+        in.radio = true;
         in.clients = uarts_clients() > 0; // any client blocks the probe gate (uarts_probe_begin)
         in.flash = uarts_flash_mode();
     }
@@ -137,7 +131,6 @@ static void emit_t(const char *t, const char *extra)
     events_send("radioscan", b);
 }
 
-#if RS_HAVE
 static void on_result(uint8_t ch, int8_t dbm, uint8_t raw, void *ctx)
 {
     (void)ctx;
@@ -151,11 +144,9 @@ static void on_result(uint8_t ch, int8_t dbm, uint8_t raw, void *ctx)
     if (ok && s_q) { xQueueSend(s_q, &e, 0); } // full queue: status polling still has the value
 }
 
-// bridge I/O over the probe gate
-static int io_write(void *ctx, const uint8_t *d, size_t n) { return uarts_probe_write((int)(intptr_t)ctx, d, n); }
-static int io_read(void *ctx, uint8_t *d, size_t n, int ms) { return uarts_probe_read((int)(intptr_t)ctx, d, n, ms); }
+static zb_radio_proto_t zproto(rs_proto_t p) { return p == RS_PROTO_EZSP ? ZB_RADIO_EZSP : p == RS_PROTO_ZSTACK ? ZB_RADIO_ZSTACK : ZB_RADIO_ANY; }
 
-// one bridge pass: take the UART (radio_info lock + probe gate), scan, release. Returns ZB_SCAN_* or "busy" codes.
+// one bridge pass: take the UART (radio_info lock + probe gate), scan through the radio component, release.
 static int bridge_pass(int idx, const char **busy)
 {
     if (!radio_info_lock(2000)) { *busy = "scan"; return ZB_SCAN_ERR_BUSY; } // radio_info probe running
@@ -169,16 +160,27 @@ static int bridge_pass(int idx, const char **busy)
     s.holds = true;
     unlock();
     zb_ctl_busy(idx, true); // manual pin forcing refused
-    zb_scan_io_t io = {.write = io_write, .read = io_read, .hw_reset = NULL, .ctx = (void *)(intptr_t)idx};
-    int to = zb_scan_timeout_ms(ZB_SCAN_PROTO_EZSP, s.mask, (uint8_t)s.dur);
-    if (to <= 0 || to > RS_HOLD_MAX_MS) { to = RS_HOLD_MAX_MS; }
-    int r = zb_scan_ezsp_raw(&io, s.mask, (uint8_t)s.dur, on_result, NULL, to, &s.abort);
+    zb_radio_io_t io;
+    zb_ctl_io(idx, &io); // probe gate read/write
+    int to = zb_scan_timeout_ms(zproto(s.r.proto), s.mask, (uint8_t)s.dur);
+    int r = zb_scan_uart(&io, zproto(s.r.proto), s.mask, (uint8_t)s.dur, on_result, NULL, to < RS_HOLD_MAX_MS ? to : RS_HOLD_MAX_MS, &s.abort);
     zb_ctl_busy(idx, false);
     uarts_probe_end(idx);
     radio_info_unlock();
     lock();
     s.holds = false;
     unlock();
+    return r;
+}
+
+#if RS_LOCAL
+static int local_pass(void)
+{
+    zb_radio_cmd_t t;
+    int r = zb_lend_begin(&t);
+    if (r) { return r == -2 ? ZB_SCAN_ERR_BUSY : ZB_SCAN_ERR_UNSUPPORTED; }
+    r = zb_scan_cmd(zproto(s.r.proto), &t, s.mask, (uint8_t)s.dur, on_result, NULL, 0, &s.abort);
+    zb_lend_end();
     return r;
 }
 #endif
@@ -212,14 +214,10 @@ static void scan_worker(void *arg)
         s.done = (p - 1) * rs_mask_count(s.mask);
         unlock();
 #if RS_LOCAL
-        if (s.mode == RS_MODE_LOCAL) { rc = zb_scan_energy(s.mask, (uint8_t)s.dur, on_result, NULL, 0); }
+        if (s.mode == RS_MODE_LOCAL) { rc = local_pass(); }
         else
 #endif
-#if RS_HAVE
         { rc = bridge_pass(idx, &busy); }
-#else
-        { rc = -1; }
-#endif
         if (rc != 0) { break; }
         if (p < s.r.repeat) { vTaskDelay(pdMS_TO_TICKS(200)); } // bridge: a waiting TCP client gets the UART in between
     }
@@ -252,13 +250,8 @@ static void scan_task(void *arg)
     }
     int rc = s_rc;
     const char *busy = s_busy;
-#if RS_HAVE
     const char *err = rc == 0 ? NULL : busy ? "busy" : zb_scan_err_str(rc);
     bool aborted = s.abort || rc == ZB_SCAN_ERR_ABORTED;
-#else
-    const char *err = "unsupported";
-    bool aborted = false;
-#endif
     ESP_LOGI(TAG, "uart%d scan id %d: %s %s%s", idx + 1, s.r.id, aborted ? "aborted" : err ? "error" : "done",
              err && !aborted ? err : "", busy ? busy : "");
     finish(aborted ? RS_ABORTED : err ? RS_ERROR : RS_DONE, aborted ? NULL : err);
@@ -332,11 +325,7 @@ static esp_err_t h_abort(httpd_req_t *req)
     if (run) { s.abort = true; }
     rs_mode_t m = s.mode;
     unlock();
-#if RS_LOCAL
-    if (run && m == RS_MODE_LOCAL) { zb_scan_abort(); }
-#else
-    (void)m;
-#endif
+    (void)m; // the scan polls s.abort (bridge and local)
     return send_json(req, NULL, "{\"ok\":true}");
 }
 
