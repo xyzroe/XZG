@@ -2733,7 +2733,8 @@ if (!ghMirror) ghMirror = localStorage.getItem("xzg-gh-mirror") || "";
 
 const i18nTags = (s) => (s.match(/<[^<>]*>/g) || []).sort().join("");
 // Remote JSON against English: same key tree, strings only, plural forms (_few, _many...) checked against the English base,
-// and the HTML tags must be exactly those of the English text (no other < or >). Everything else is dropped (English is used)
+// and the HTML tags must be exactly those of the English text (no other < or >), quotes outside tags made typographic.
+// Everything else is dropped (English is used)
 function i18nSanitize(r, en) {
   const out = {};
   if (!r || typeof r !== "object" || Array.isArray(r)) return out;
@@ -2746,7 +2747,8 @@ function i18nSanitize(r, en) {
       if (b !== k) e = en[b + "_other"] ?? en[b + "_one"] ?? en[b];
     }
     if (typeof e === "string" && typeof v === "string") {
-      if (v && i18nTags(v) === i18nTags(e) && !/[<>]/.test(v.replace(/<[^<>]*>/g, ""))) out[k] = v;
+      // ASCII quotes outside tags become typographic ones: some texts are put into quoted HTML attributes unescaped
+      if (v && i18nTags(v) === i18nTags(e) && !/[<>]/.test(v.replace(/<[^<>]*>/g, ""))) out[k] = v.replace(/(<[^<>]*>)|"|'/g, (m, t) => t || (m === '"' ? "”" : "’"));
     } else if (e && typeof e === "object" && v && typeof v === "object") {
       const s = i18nSanitize(v, e);
       if (Object.keys(s).length) out[k] = s;
