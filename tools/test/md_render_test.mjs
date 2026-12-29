@@ -76,4 +76,22 @@ for (const u of ["https://github.com/xyzroe/XZG/releases/latest/download/manifes
   "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/manifest.json"])
   assert.equal(ghUrl(P, u), P + u);
 for (const u of ["https://gh-proxy.com/https://github.com/x", "https://github.com.evil.example/x", "https://example.com/x"]) assert.equal(ghUrl(P, u), u);
+// all-releases window: releases.json of the data branch (tools/release/releases_list.py) through ghUrl, mapped to the shape the window renders
+{
+  const fn = src.slice(src.indexOf("const RELEASES_URL ="), src.indexOf("async function fetchDevicesList"));
+  assert.ok(fn.includes("raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json") && !src.includes("api.github.com/repos/xyzroe/XZG/releases"));
+  const run = (mirror, resp) => {
+    let asked;
+    const f = new Function("ghMirror", "fetch", line + ";" + fn + "; return fetchReleaseData;")(mirror, async (u) => ((asked = u), resp));
+    return f().then((r) => ({ asked, r }), (e) => ({ asked, e }));
+  };
+  const ok = (j) => ({ ok: true, status: 200, json: async () => j });
+  let { asked, r } = await run("", ok({ v: 1, releases: [{ tag: "20261228", date: "2026-12-28T14:16:58Z", pre: true, body: "x", assets: ["manifest.json"] }] }));
+  assert.equal(asked, "https://raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json");
+  assert.deepEqual(r, [{ tag_name: "20261228", published_at: "2026-12-28T14:16:58Z", prerelease: true, body: "x", assets: [{ name: "manifest.json" }] }]);
+  assert.equal((await run("kkgithub.com", ok({ releases: [] }))).asked, "https://raw.kkgithub.com/xyzroe/XZG/releases-list/releases.json");
+  assert.equal((await run("https://gh-proxy.com/", ok({ releases: [] }))).asked, "https://gh-proxy.com/https://raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json");
+  assert.match(String((await run("", { ok: false, status: 404, statusText: "Not Found" })).e), /HTTP 404/);
+  assert.match(String((await run("", ok({ message: "x" }))).e), /bad releases.json/);
+}
 console.log("md_render_test: all passed");

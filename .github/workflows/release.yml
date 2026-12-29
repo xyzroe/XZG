@@ -329,6 +329,12 @@ jobs:
       tag: ${{ github.ref_name }}
     secrets: inherit
 
+  releases-list:  # releases.json on the data branch `releases-list` for the web UI's all-releases window (releases_list.yml)
+    needs: release
+    if: github.ref_type == 'tag' && needs.release.result == 'success'
+    uses: ./.github/workflows/releases_list.yml
+    secrets: inherit
+
   notify:  # Telegram + Discord, only for a published stable release
     needs: release
     if: github.ref_type == 'tag' && needs.release.result == 'success' && needs.release.outputs.prerelease != 'true' && !github.event.repository.private

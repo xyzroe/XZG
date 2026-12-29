@@ -1458,6 +1458,11 @@ function modalConstructor(type, params) {
         })
         .catch((t) => {
           console.error("release:", t);
+          $(modalBody).empty();
+          $(modalBtns).empty();
+          $("<div>", { class: "text-danger", text: i18next.t("p.to.fu.fail") + ": " + (t && t.message ? t.message : t) }).appendTo(modalBody);
+          $("<a>", { href: "https://github.com/xyzroe/XZG/releases", target: "_blank", rel: "noopener", text: "github.com/xyzroe/XZG/releases" }).appendTo($("<div>", { class: "mt-2" }).appendTo(modalBody));
+          modalAddClose();
         });
       break;
     case "multiCfg":
@@ -1536,6 +1541,11 @@ function modalConstructor(type, params) {
         })
         .catch((t) => {
           console.error("release:", t);
+          $(modalBody).empty();
+          $(modalBtns).empty();
+          $("<div>", { class: "text-danger", text: i18next.t("p.to.fu.fail") + ": " + (t && t.message ? t.message : t) }).appendTo(modalBody);
+          $("<a>", { href: "https://github.com/xyzroe/XZG/releases", target: "_blank", rel: "noopener", text: "github.com/xyzroe/XZG/releases" }).appendTo($("<div>", { class: "mt-2" }).appendTo(modalBody));
+          modalAddClose();
         });
       break;
     case "flashZBM":
@@ -2855,10 +2865,15 @@ function sub_esp(t) {
 }
 
 
+// Release list for the all-releases window: a file on the data branch `releases-list` (tools/release/releases_list.py,
+// .github/workflows/releases_list.yml), read through raw.githubusercontent.com (and the GitHub mirror) instead of api.github.com
+const RELEASES_URL = "https://raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json";
 async function fetchReleaseData() {
-  var t = await fetch(ghUrl("https://api.github.com/repos/xyzroe/XZG/releases?per_page=30"));
-  if (t.ok) return await t.json();
-  throw new Error("GitHub API request failed: " + t.statusText);
+  var t = await fetch(ghUrl(RELEASES_URL), { cache: "no-cache" });
+  if (!t.ok) throw new Error("HTTP " + t.status + " " + t.statusText);
+  var d = await t.json();
+  if (!d || !Array.isArray(d.releases)) throw new Error("bad releases.json");
+  return d.releases.map((r) => ({ tag_name: r.tag, published_at: r.date, prerelease: !!r.pre, body: r.body || "", assets: (r.assets || []).map((n) => ({ name: n })) }));
 }
 
 async function fetchDevicesList() {

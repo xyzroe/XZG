@@ -10,13 +10,14 @@ monthly budget: build and test locally (`tools/build_variant.sh`, `tools/test/*`
 | Publish as **Latest, non-prerelease** + post-publish check | `release.yml` steps *Publish release*, *Verify published release* |
 | Web installer: orphan branch `installer` = snapshot of ALL stable releases (multi-part manifests from flash.json, `index.json` incl. legacy), rebuilt as one commit per release, fails above `vars.INSTALLER_LIMIT_MB` (800) packed | `tools/release/webinstall.py`, `release.yml` job `webinstall` |
 | Legacy go-live: `releases:latest/xzg.json` (no `fs_sha`) and `20240914/manifest.json` -> tag / restore. Old versions up to 20240914 need no switch, they see a stable release at once ([OTA_UPDATE.md](docs/OTA_UPDATE.md), "Legacy channel") | `legacy_offer.yml`, `tools/release/legacy_offer.py`, `legacy_sim.py` |
+| Releases list for the web UI's all-releases window: orphan branch `releases-list` = `releases.json` (one force-pushed commit), after every tag release and on every `release` event (published/edited/deleted/...) | `releases_list.yml` (called by `release.yml` job `releases-list`), `tools/release/releases_list.py`, `releases_list_publish.sh` |
 | Announcement (Telegram, Discord), default = Latest, never nightly | `notify_release.yml`, `tools/release/notify_tag.sh` |
 | Nightly: every push to `main` -> orphan branch `nightly` (one force-pushed commit, release files of tag `nightly`), no release, no tag | `release.yml` step *Publish nightly*, `tools/release/nightly_branch.sh` |
 
 Rules: tags are `YYYYMMDD[.n]` and newer than `20261115` for the legacy `compareVersions` (`20261115.1` is NOT newer than
 `20261115`: prefer a new date over `.n`). `nightly` is never a GitHub release or tag (branch `nightly` only, section below), never gets the alias or the legacy switch.
 No release may contain `XZG_*.fs.bin` (legacy devices write it to LittleFS at boot). Commits made by workflows on `releases`,
-`installer` and `nightly` are authored `vars.RELEASE_AUTHOR_NAME/EMAIL`, default `xyzroe <i@xyzroe.cc>`.
+`installer`, `nightly` and `releases-list` are authored `vars.RELEASE_AUTHOR_NAME/EMAIL`, default `xyzroe <i@xyzroe.cc>`.
 
 ## First release runbook
 0. Before merging #206: refresh it from this repo's `master` (contains the release PRs) and drop the obsolete
