@@ -141,7 +141,7 @@
                 "h": "新しいファームウェアのチェック時間"
             },
             "gm": "GitHub ミラー",
-            "gmh": "空欄 = GitHub に直接接続。GitHub がブロックされている場合：GitHub プロキシのアドレス接頭辞（例 https://ghproxy.example/）。更新、リリース一覧、デバイスライブラリ、無線ファームウェアに使用。ファームウェアのハッシュは引き続き検証されます。"
+            "gmh": "空欄 = GitHub に直接接続。GitHub がブロックされている場合（中国など）：github.com を置き換えるミラーのドメイン（例: kkgithub.com）。github.com は kkgithub.com に、raw/api/codeload/objects/release-assets はそのサブドメイン（raw.kkgithub.com など）に置き換えられます。更新、リリース一覧、デバイスライブラリ、無線ファームウェアに使用。"
         },
         "lo": {
             "btn": "サインインする",

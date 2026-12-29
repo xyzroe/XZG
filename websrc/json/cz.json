@@ -106,7 +106,7 @@
                 "h": "Čas kontroly nového firmwaru"
             },
             "gm": "Zrcadlo GitHubu",
-            "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován: předpona adresy proxy GitHubu, např. https://ghproxy.example/. Použije se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia; hashe firmwaru se stále kontrolují."
+            "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován (např. Čína): doména zrcadla, které nahrazuje github.com, např. kkgithub.com. github.com se pak nahradí kkgithub.com a raw/api/codeload/objects/release-assets jeho subdoménami (raw.kkgithub.com ...). Používá se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia."
         },
         "ne": {
             "descEth": "Ethernet",

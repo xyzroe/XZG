@@ -296,8 +296,9 @@ static void parts_tries_set(uint8_t n) { tries_set("ptRev", "ptTry", XZG_COMMIT,
 static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *len, char *err, size_t errSize)
 {
     *out = NULL;
+    char mu[LDR_URL_MAX + GHM_MAX];
     esp_http_client_config_t cfg = {
-        .url = url,
+        .url = ghm_url(systemCfg.ghMirror, url, mu, sizeof(mu)), // GitHub host -> mirror host (ghmirror.h)
         .crt_bundle_attach = esp_crt_bundle_attach,
         .timeout_ms = HTTP_TIMEOUT_MS,
         .buffer_size = 1024,
@@ -347,6 +348,7 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
         esp_http_client_flush_response(hc, NULL); // the parser must reach the end of the message before its reuse
         e = esp_http_client_set_redirection(hc);
         esp_http_client_close(hc);
+        if (e == ESP_OK) ghm_redirect(hc, systemCfg.ghMirror); // a GitHub CDN target goes to the mirror host as well
         if (e != ESP_OK)
         {
             snprintf(err, errSize, "bad redirect: %s", esp_err_to_name(e));
@@ -370,26 +372,24 @@ static const char *manifest_parse(const char *body, fwum_t *m)
     return fwum_parse(body, &b, m);
 }
 
-// through the GitHub mirror when one is set (ghmirror.h); the loader gets the same URL
+// GitHub URL of a release file. Stays a GitHub URL (also in the loader command and last_url); http_get and the loader move it
+// to the mirror host when one is set (ghmirror.h, ldr key "ghm"), so clearing the mirror later needs nothing else.
 static void release_url(char *out, size_t size, const char *tag, const char *file)
 {
-    char gh[LDR_URL_MAX + 1];
     if (tag)
     {
-        snprintf(gh, sizeof(gh), XZG_RELEASE_BASE "/download/%s/%s", tag, file);
+        snprintf(out, size, XZG_RELEASE_BASE "/download/%s/%s", tag, file);
     }
     else
     {
-        snprintf(gh, sizeof(gh), XZG_RELEASE_BASE "/latest/download/%s", file);
+        snprintf(out, size, XZG_RELEASE_BASE "/latest/download/%s", file);
     }
-    const char *u = ghm_url(systemCfg.ghMirror, gh, out, size);
-    if (u != out) strlcpy(out, u, size);
 }
 
 // tag NULL = latest release
 static res_t manifest_fetch(const char *tag, fwum_t *m, char *err, size_t errSize)
 {
-    char url[LDR_URL_MAX + 1]; // mirror prefix + GitHub URL
+    char url[LDR_URL_MAX + 1];
     memset(m, 0, sizeof(*m));
     release_url(url, sizeof(url), tag, "manifest.json");
     esp_http_client_handle_t hc;
@@ -463,7 +463,7 @@ static bool flash_matches(const esp_partition_t *p, const fwum_asset_t *a, uint8
 // Streams one asset. IMG_UNKNOWN: hash only, with `ram` (a->size bytes) also a copy there; otherwise the flash is written.
 static res_t download(const char *tag, const fwum_asset_t *a, img_type_t type, uint8_t *ram, char *err, size_t errSize)
 {
-    char url[LDR_URL_MAX + 1]; // mirror prefix + GitHub URL
+    char url[LDR_URL_MAX + 1];
     release_url(url, sizeof(url), tag, a->file);
     uint8_t *buf = malloc(IO_BUF);
     if (!buf)

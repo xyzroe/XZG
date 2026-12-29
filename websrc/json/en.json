@@ -623,7 +623,7 @@
             },
             "upd": "Firmware update",
             "gm": "GitHub mirror",
-            "gmh": "Empty = GitHub directly. Where GitHub is blocked: the address prefix of a GitHub proxy, e.g. https://ghproxy.example/. Used for updates, the release list, the device library and radio firmware; firmware hashes are still checked."
+            "gmh": "Empty = GitHub directly. Where GitHub is blocked (e.g. China): the domain of a mirror that replaces github.com, e.g. kkgithub.com. Then github.com becomes kkgithub.com and raw/api/codeload/objects/release-assets become subdomains of it (raw.kkgithub.com ...). Used for updates, the release list, the device library and radio firmware."
         },
         "ne": {
             "descEth": "Ethernet",

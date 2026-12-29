@@ -60,11 +60,14 @@ assert.equal(mdHtml(null), "");
 const src = fs.readFileSync(new URL("websrc/js/functions.js", root), "utf8");
 const line = src.split("\n").find((l) => l.startsWith("const ghUrl ="));
 const ghUrl = (m, u) => new Function("ghMirror", line + "; return ghUrl;")(m)(u);
-const P = "https://p.example/";
-for (const u of ["https://api.github.com/repos/xyzroe/XZG/releases?per_page=30", "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/manifest.json",
-  "https://github.com/xyzroe/XZG/releases/latest/download/manifest.json", "https://objects.githubusercontent.com/x", "https://codeload.github.com/x"])
-  assert.equal(ghUrl(P, u), P + u);
-for (const u of ["https://github.company.example/x", "https://mindy.cc/dev_list.json", "/api?action=1", "http://github.com/x", P + "https://github.com/x"])
-  assert.equal(ghUrl(P, u), u);
+const M = "kkgithub.com";
+for (const [u, v] of [["https://api.github.com/repos/xyzroe/XZG/releases?per_page=30", "https://api.kkgithub.com/repos/xyzroe/XZG/releases?per_page=30"],
+  ["https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/manifest.json", "https://raw.kkgithub.com/xyzroe/XZG-MT/fw_files/ti/manifest.json"],
+  ["https://github.com/xyzroe/XZG/releases/latest/download/manifest.json", "https://kkgithub.com/xyzroe/XZG/releases/latest/download/manifest.json"],
+  ["https://objects.githubusercontent.com/x", "https://objects.kkgithub.com/x"], ["https://release-assets.githubusercontent.com/x", "https://release-assets.kkgithub.com/x"],
+  ["https://codeload.github.com/x", "https://codeload.kkgithub.com/x"]])
+  assert.equal(ghUrl(M, u), v);
+for (const u of ["https://github.company.example/x", "https://github.com.evil.example/x", "https://gist.github.com/x", "https://mindy.cc/dev_list.json", "/api?action=1", "http://github.com/x", "https://kkgithub.com/x"])
+  assert.equal(ghUrl(M, u), u);
 assert.equal(ghUrl("", "https://github.com/x"), "https://github.com/x");
 console.log("md_render_test: all passed");

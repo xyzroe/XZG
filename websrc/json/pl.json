@@ -141,7 +141,7 @@
                 "h": "Czas sprawdzania nowego oprogramowania sprzętowego"
             },
             "gm": "Mirror GitHub",
-            "gmh": "Puste = bezpośrednio GitHub. Gdy GitHub jest zablokowany: prefiks adresu proxy GitHub, np. https://ghproxy.example/. Dotyczy aktualizacji, listy wydań, biblioteki urządzeń i firmware radia; skróty firmware są nadal sprawdzane."
+            "gmh": "Puste = bezpośrednio GitHub. Gdy GitHub jest zablokowany (np. Chiny): domena lustra zastępującego github.com, np. kkgithub.com. Wtedy github.com zmienia się na kkgithub.com, a raw/api/codeload/objects/release-assets na jego subdomeny (raw.kkgithub.com ...). Używane dla aktualizacji, listy wydań, biblioteki urządzeń i firmware radia."
         },
         "lo": {
             "btn": "Witać śpiewem",

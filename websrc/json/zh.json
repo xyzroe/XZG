@@ -141,7 +141,7 @@
                 "h": "新固件检查时间"
             },
             "gm": "GitHub 镜像",
-            "gmh": "留空 = 直连 GitHub。GitHub 被封锁时：填写 GitHub 代理的地址前缀，例如 https://ghproxy.example/。用于固件更新、版本列表、设备库和无线固件；固件哈希仍会校验。"
+            "gmh": "留空 = 直连 GitHub。GitHub 被封锁时（如中国大陆）：填写替换 github.com 的镜像域名，例如 kkgithub.com。github.com 将被替换为 kkgithub.com，raw/api/codeload/objects/release-assets 替换为其子域名（raw.kkgithub.com 等）。用于固件更新、版本列表、设备库和射频固件。"
         },
         "lo": {
             "btn": "登录",

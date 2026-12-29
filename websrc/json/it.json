@@ -141,7 +141,7 @@
                 "h": "Orario di verifica del nuovo firmware"
             },
             "gm": "Mirror GitHub",
-            "gmh": "Vuoto = GitHub direttamente. Dove GitHub è bloccato: prefisso dell'indirizzo di un proxy GitHub, es. https://ghproxy.example/. Usato per aggiornamenti, elenco release, libreria dispositivi e firmware radio; gli hash del firmware vengono comunque verificati."
+            "gmh": "Vuoto = GitHub direttamente. Dove GitHub è bloccato (es. Cina): il dominio di un mirror che sostituisce github.com, es. kkgithub.com. github.com diventa kkgithub.com e raw/api/codeload/objects/release-assets i suoi sottodomini (raw.kkgithub.com ...). Usato per aggiornamenti, elenco release, libreria dispositivi e firmware radio."
         },
         "lo": {
             "btn": "Registrazione",

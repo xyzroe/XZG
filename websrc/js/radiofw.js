@@ -291,7 +291,7 @@ function rfwSrc(n) {
     rfwBtn();
   };
   if (src.file) return src.file.arrayBuffer().then(got);
-  fetch(src.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then(got).catch(() => {
+  fetch(ghUrl(src.url)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then(got).catch(() => {
     if (s.src === src) $c.text(rfwT("p.uart.fw.nochk")), rfwBtn();
   });
 }

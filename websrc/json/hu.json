@@ -106,7 +106,7 @@
                 }
             },
             "gm": "GitHub tükör",
-            "gmh": "Üres = közvetlenül GitHub. Ahol a GitHub tiltott: egy GitHub proxy címelőtagja, pl. https://ghproxy.example/. Frissítésekhez, a kiadáslistához, az eszközkönyvtárhoz és a rádió firmware-hez; a firmware hash-ek ellenőrzése megmarad."
+            "gmh": "Üres = közvetlenül GitHub. Ahol a GitHub tiltva van (pl. Kína): a github.com-ot helyettesítő tükör domainje, pl. kkgithub.com. Ekkor a github.com helyett kkgithub.com, a raw/api/codeload/objects/release-assets helyett annak aldomainjei (raw.kkgithub.com ...) lesznek. Frissítésekhez, a kiadáslistához, az eszközkönyvtárhoz és a rádió firmware-hez."
         },
         "ne": {
             "descEth": "Ethernet",

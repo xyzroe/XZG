@@ -2,9 +2,10 @@ const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden d-none"; // d-none removes layout; visually-hidden kept for pages not yet migrated
 var hostName = "XZG"; // page title suffix, replaced by the Device ID once known
-var ghMirror = ""; // GitHub mirror prefix (General page, root data "ghMirror"), docs/GITHUB_MIRROR.md
-// GitHub URL -> through the mirror when one is set (same hosts as main/ghmirror.h)
-const ghUrl = (u) => (ghMirror && /^https:\/\/((raw|objects|release-assets)\.githubusercontent|(codeload\.|api\.)?github)\.com\//.test(u) ? ghMirror + u : u);
+var ghMirror = ""; // GitHub mirror domain that replaces github.com (General page, root data "ghMirror"), docs/GITHUB_MIRROR.md
+// GitHub URL -> the same URL on the mirror host (table as in main/ghmirror.h): github.com -> D, api./codeload.github.com and
+// raw./objects./release-assets./avatars.githubusercontent.com -> <sub>.D
+const ghUrl = (u) => (ghMirror ? u.replace(/^https:\/\/(?:(api|codeload)\.)?github\.com(?=\/|$)|^https:\/\/(raw|objects|release-assets|avatars)\.githubusercontent\.com(?=\/|$)/, (_, a, b) => "https://" + (a || b ? (a || b) + "." : "") + ghMirror) : u);
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
 const apiLink = deviceIp + "/api?action=";

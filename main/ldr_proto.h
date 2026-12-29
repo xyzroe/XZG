@@ -46,6 +46,7 @@ enum { LDR_ST_PENDING = 0, LDR_ST_RUNNING = 1, LDR_ST_OK = 2, LDR_ST_FAILED = 3,
 #define LDR_K_ABRT     "abrt"          // u8   starts given back to an app that was reset before it confirmed itself
 #define LDR_K_AUTO     "auto"          // u8   1 = the last good release was installed automatically, do not repeat that (until a build is good)
 // Private to the app, the loader leaves it alone
+#define LDR_K_GHM      "ghm"           // str  GitHub mirror domain (main/ghmirror.h): the loader moves GitHub URLs to it; missing = GitHub
 #define LDR_K_CRASH    "crash"         // u32  crash resets of this build without 10 minutes of uptime in between (ldr_logic.h)
 // Release the loader installed last but the app has not confirmed yet: loader writes, app moves it to last_* on confirm
 #define LDR_K_CAND_URL  "cand_url"

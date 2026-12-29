@@ -16,7 +16,7 @@ import { createGhMirrorMock } from "./mocks/ghmirror.mjs";
 const zigbeeMock = createZigbeeMock();
 const irMock = createIrMock(); // /api/ir/* + ir_* events (every mock)
 const bleMock = createBleMock(); // the /ble page: /api/ble/*, ble_* events, settings (every mock)
-const ghMirrorMock = createGhMirrorMock(); // General page ghMirror + /ghproxy/ (docs/GITHUB_MIRROR.md)
+const ghMirrorMock = createGhMirrorMock(); // General page ghMirror (docs/GITHUB_MIRROR.md)
 const radioFwMock = createRadioFwMock(); // radio firmware card: /api/radiofw/*, radio_fw events (every mock), radioInfo of mock-full
 
 const [device, portArg = "3000"] = process.argv.slice(2);

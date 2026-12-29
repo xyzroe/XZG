@@ -167,6 +167,7 @@ void app_main(void)
     webserver_start();
     heapdiag_step("httpd");
     ldr_handoff_init(); // loader result (if any) -> log + /api/loader/status
+    ldr_set_mirror(systemCfg.ghMirror); // the loader downloads through the same GitHub mirror
     fwu_init(); // release check, forced FS update, app rollback confirmation
     net_mdns_start();
     heapdiag_step("mdns");

@@ -141,7 +141,7 @@
                 "h": "Yeni ürün yazılımı kontrol zamanı"
             },
             "gm": "GitHub yansısı",
-            "gmh": "Boş = doğrudan GitHub. GitHub'ın engellendiği yerlerde: bir GitHub proxy'sinin adres öneki, ör. https://ghproxy.example/. Güncellemeler, sürüm listesi, cihaz kütüphanesi ve radyo yazılımı için kullanılır; yazılım hash'leri yine denetlenir."
+            "gmh": "Boş = doğrudan GitHub. GitHub'ın engellendiği yerlerde (ör. Çin): github.com'un yerine geçen bir yansının alan adı, ör. kkgithub.com. github.com kkgithub.com olur, raw/api/codeload/objects/release-assets ise onun alt alan adları (raw.kkgithub.com ...). Güncellemeler, sürüm listesi, cihaz kütüphanesi ve radyo yazılımı için kullanılır."
         },
         "lo": {
             "btn": "Şarkı söyle",

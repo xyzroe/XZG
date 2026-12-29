@@ -7,14 +7,18 @@
 #include "esp_crt_bundle.h"
 #endif
 #include "manifest.h"
+#include "../../../main/ghmirror.h"
 
 const char *g_http_roots;
+char g_ghm[GHM_MAX];   /* GitHub mirror domain (ldr key "ghm", written by the app); "" = GitHub directly */
 
 #define SET_ERR(...) snprintf(err, errlen, __VA_ARGS__)
 
 /* opens url, follows up to 5 redirects, returns a client positioned at the body (status 200) or NULL */
 esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *len, char *err, int errlen)
 {
+    static char mu[LDR_URL_MAX + GHM_MAX];
+    url = ghm_url(g_ghm, url, mu, sizeof mu);   /* GitHub host -> mirror host (main/ghmirror.h) */
     if (!br_url_allowed(url, allow_http)) { SET_ERR("URL not allowed: %.80s", url); return NULL; }
     esp_http_client_config_t c = {
         .url = url, .timeout_ms = 15000, .buffer_size = 4096, .buffer_size_tx = 4096,   /* GitHub CDN redirect URLs are ~1 KB */
@@ -42,6 +46,7 @@ esp_http_client_handle_t http_open(const char *url, bool allow_http, int64_t *le
         if (st == 301 || st == 302 || st == 303 || st == 307 || st == 308) {
             esp_http_client_close(h);
             if (esp_http_client_set_redirection(h) != ESP_OK) { SET_ERR("bad redirect"); break; }
+            ghm_redirect(h, g_ghm);   /* a GitHub CDN target goes to the mirror host as well */
             static char loc[1024];
             loc[0] = 0;
             esp_http_client_get_url(h, loc, sizeof loc);   /* GitHub -> https CDN; a downgrade to http is refused below */

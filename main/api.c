@@ -1524,13 +1524,13 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         const cJSON *gm = cJSON_GetObjectItem(form, ghMirrorKey);
         if (cJSON_IsString(gm))
         {
-            char p[GHM_MAX + 1];
-            size_t n = strlcpy(p, gm->valuestring, sizeof(p) - 1);
-            if (n && n < GHM_MAX && p[n - 1] != '/') p[n] = '/', p[n + 1] = '\0'; // "https://proxy.example" is meant as a prefix
-            if (!ghm_valid(p))
+            char p[GHM_MAX + 16];
+            strlcpy(p, gm->valuestring, sizeof(p));
+            ghm_normalize(p); // "https://kkgithub.com/" -> "kkgithub.com"
+            if (strlen(gm->valuestring) >= sizeof(p) || !ghm_valid(p))
             {
                 cJSON_Delete(form);
-                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "GitHub mirror: https://host/ or https://host/path/ (max 63)");
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "GitHub mirror: a domain such as kkgithub.com (max 63)");
             }
             cJSON_ReplaceItemInObject(form, ghMirrorKey, cJSON_CreateString(p));
         }
@@ -1553,6 +1553,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
 #if CONFIG_XZG_ZIGBEE
         zigbee_lib_apply(); // the library URL follows the GitHub mirror
 #endif
+        ldr_set_mirror(systemCfg.ghMirror);
         break;
     }
     case API_PAGE_NETWORK:

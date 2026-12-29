@@ -457,6 +457,7 @@ static esp_http_client_handle_t url_open(const char *url, uint32_t *len, char *e
         esp_http_client_flush_response(hc, NULL);
         e = esp_http_client_set_redirection(hc);
         esp_http_client_close(hc);
+        if (e == ESP_OK) ghm_redirect(hc, systemCfg.ghMirror); // a GitHub CDN target goes to the mirror host as well
         char loc[260] = "";
         esp_http_client_get_url(hc, loc, sizeof(loc));
         if (e != ESP_OK || strncmp(loc, "https://", 8) != 0)
