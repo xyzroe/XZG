@@ -32,7 +32,7 @@ The file contains every settings group (hardware, network, system, MQTT, VPN, lo
 If the backup's IP access lists would block your own address, they are switched off on restore ([General](general.md#ip-access-lists)).
 
 !!! warning
-    Backups are **not encrypted** and contain passwords and keys (Wi-Fi, MQTT, VPN). Keep them private. Old backups from the previous firmware are not accepted ([Migration](migration.md)).
+    Backups are **not encrypted** and contain passwords and keys in plain text (Wi-Fi, MQTT, VPN, Bluetooth devices). Keep them private. Old backups from the previous firmware are not accepted ([Migration](migration.md)).
 
 ## Debug tab
 
