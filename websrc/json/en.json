@@ -1191,6 +1191,7 @@
                 "std": "Standard sensor"
             },
             "nameH": "Empty = name of the device",
+            "pics": "Device pictures from GitHub (loaded by this browser, needs internet)",
             "bkey": "Encryption key",
             "keyH": "32 or 24 hex digits (bindkey)",
             "keySet": "Key is stored. Empty = keep it",
