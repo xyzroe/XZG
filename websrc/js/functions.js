@@ -1844,18 +1844,14 @@ function getWifiList() {
         } else {
           if (data.wifi.length > 0) {
             data.wifi.forEach((elem) => {
-              let $row = $("<tr class='ssidSelector' id='" + elem.ssid + "' >").appendTo("#wifiTable");
-              $("<td>" + elem.ssid + "</td>").appendTo($row);
-              const encryptType = _bWifiEnc[elem.secure] ?? "?";
-              $("<td>" + encryptType + "</td>").appendTo($row);
-
-              $("<td>" + elem.channel + "</td>").appendTo($row);
-              $("<td>" + elem.rssi + "</td>").appendTo($row);
+              // SSIDs come from any access point nearby: text only, never markup
+              const $row = $("<tr class='ssidSelector'>").attr("data-ssid", String(elem.ssid ?? "")).appendTo("#wifiTable");
+              [elem.ssid, _bWifiEnc[elem.secure] ?? "?", elem.channel, elem.rssi].forEach((v) => $("<td>").text(String(v ?? "")).appendTo($row));
             });
             $("#wifiScanPreloader").addClass(classHide);
             clearInterval(tmrUpdWifi);
             $(".ssidSelector").click(function (elem) {
-              $("#wifiSsid").val(elem.currentTarget.id);
+              $("#wifiSsid").val(elem.currentTarget.getAttribute("data-ssid"));
               $("#wifiPass").val("");
               $("#collapseWifiPass").collapse("show");
             });
