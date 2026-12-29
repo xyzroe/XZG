@@ -3,7 +3,7 @@
 How the XZG firmware updates itself over the network, and how to get a device back when an update or a flash goes wrong. No USB cable and no server needed: updates come straight from GitHub releases of `xyzroe/XZG`.
 
 - **ESP32 firmware** — updated over the air from the web UI, MQTT or the API; a local file goes through the loader.
-- **Zigbee radio firmware** — not updated by the gateway itself; flash it from the browser with XZG-MT ([Flash mode](serial-zigbee.md#flash-mode)).
+- **Zigbee radio firmware** — updated by the gateway itself from the **UARTs** page ([Radio firmware](serial-zigbee.md#radio-firmware)).
 - **Old (Arduino-based) XZG firmware** — cannot be updated directly; use the [migration bridge](migration.md).
 
 ## Update from GitHub
@@ -38,7 +38,7 @@ Status shown on the card: Idle, Checking…, Downloading firmware…, Downloadin
     There is only **one** app slot: the previous version is gone after an update. The loader's retries, the last good release and the loader page replace the old rollback to a second slot.
 
 !!! note "When an update is refused"
-    While another update is running, while the device is in flash mode, when there is no loader, or when free memory is too low for the TLS connection (about 32 KB free heap needed). Disable the BT proxy or other services and retry.
+    While another update is running, while the device is in flash mode, when there is no loader, or when free memory is too low for the TLS connection (about 32 KB free heap needed). Switch Bluetooth off or disable other services and retry.
 
 ### Scheduled check
 

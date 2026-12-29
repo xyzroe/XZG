@@ -110,7 +110,7 @@ The status card shows **Connected for**, **Messages sent / received** and the **
 | `clients` | Connected TCP bridge clients |
 | `ip` | IP address |
 | `link` | `eth` or `wifi` |
-| `rssi` | Wi-Fi signal, dBm (only while connected via Wi-Fi) |
+| `rssi` | Wi-Fi signal, dBm; `null` without a Wi-Fi connection |
 | `ver` | Firmware version |
 | `radio` | Radio type and firmware, e.g. `znp 20260101`; `null` if unknown |
 | `night` | Night mode enabled |
@@ -177,7 +177,7 @@ With **Enable Auto Discovery** on, the gateway publishes retained configs to `<h
 | Update | fw | Firmware update | ESP firmware only, installs via `cmd/update` = `INSTALL` |
 
 !!! note "Radio firmware"
-    There is no update entity for the radio (Zigbee) firmware. Flash it with XZG-MT (see [XZG-MT bridge](mt-bridge.md)). Zigbee *end devices* are updated on the Zigbee page, see [Zigbee coordinator](zigbee.md#firmware-update-of-zigbee-devices-ota).
+    There is no update entity for the radio (Zigbee) firmware; flash it from the **UARTs** page ([Radio firmware](serial-zigbee.md#radio-firmware)). Zigbee *end devices* are updated on the Zigbee page, see [Zigbee coordinator](zigbee.md#firmware-update-of-zigbee-devices-ota).
 
 !!! warning "Upgrading from an older release"
     The old discovery used different entities. Delete the old entities in Home Assistant, because Home Assistant keeps their unique IDs.
@@ -189,6 +189,22 @@ With **Enable Auto Custom** on, the gateway sends one `updateDevice` command per
 ## Zigbee devices
 
 When the [local Zigbee coordinator](zigbee.md) runs, its devices and groups are published under `<topic>/zigbee/...` (state, availability, set commands) and announced to Home Assistant and HOMEd with the same discovery switches and prefixes as the gateway itself. Saving only the discovery switches on the MQTT page applies without a restart. Topic list: [Zigbee coordinator](zigbee.md#mqtt-and-home-assistant).
+
+## Bluetooth devices
+
+In the **Read sensors** mode, each added Bluetooth device is published under `<topic>/ble/<id>/` where `<id>` is the device address in lower case without colons (e.g. `a4c138010203`):
+
+| Topic | Content |
+|---|---|
+| `<topic>/ble/<id>/state` | Retained JSON with all values; `null` = not received since the start |
+| `<topic>/ble/<id>/event/<key>` | A button or dimmer press: `{"event_type":"press"}` |
+| `<topic>/ble/<id>/avail` | Retained `online` / `offline` |
+
+Discovery for **Home Assistant** and **HOMEd** follows the switches on this page. Every Bluetooth device becomes a device of its own with the matching entities: sensors with class and unit, on/off sensors, `event` entities for buttons, `presence` for beacons. Full details: [Bluetooth](bluetooth-proxy.md#mqtt).
+
+## Infrared (IR)
+
+With an IR transmitter and/or receiver wired up, the gateway publishes under `<topic>/ir/...`: received codes, command results, retained status, presets and device lists, and in-topics to send a code (`<topic>/ir/send`), press a key or set an air conditioner / fan. Retained commands are ignored. Codes and devices are changed only on the web page or over HTTP. Full topic list: [Infrared](infrared.md#mqtt).
 
 ## Flash mode
 

@@ -119,7 +119,7 @@ USB recovery: flash the `-full.bin` of the release at 0x0 (erases the settings),
 | LEDs | Power, Mode and Zigbee LED | Only Power and Mode LED. No Zigbee LED. |
 | Factory reset | Hold the button at power-up | Hold the button for 2 s at power-up (erases NVS), or use the **Tools** page. |
 | Button | Mode change, factory reset | At boot: hold 2 s = factory reset. While running: click = LEDs off until reboot; hold 3-5 s = network/USB mode; hold 5 s or longer = BSL. |
-| Radio firmware flashing | From a URL or file in the firmware | Not in the firmware; use XZG-MT in the browser (MT page). |
+| Radio firmware flashing | From a URL or file in the firmware | Flashed by the gateway itself from the **UARTs** page (Repository, URL or file). |
 | Update schedule | Hour / day auto-install | Automatic check at a set time and weekday, with optional automatic install (see [Tools & updates](update.md#scheduled-check)). |
 | Access | Default `admin` / `admin` | Login off by default; access lists available. |
 
@@ -149,7 +149,6 @@ The single `/api` endpoint remains, but the old action tables are obsolete. Page
 
 Compared with the old firmware:
 
-- Radio firmware flashing from a URL or file inside the firmware (use XZG-MT at `/mt`).
 - Husarnet (dropped).
 - Ethernet-to-Wi-Fi failover at runtime and the Wi-Fi TX power setting.
 - Spinel / CPC / Z-Wave probes.
@@ -161,4 +160,4 @@ Compared with the old firmware:
 
 ## New in this firmware
 
-Local Zigbee coordinator with device pages and OTA for end devices, the loader with recovery, access control and firewall, WireGuard, netlog sinks, BT proxy, crash dump, backup/restore, captive portal and the MT bridge. See [Features](features.md).
+Local Zigbee coordinator with device pages and OTA for end devices, the loader with recovery, access control and firewall, WireGuard, netlog sinks, Bluetooth (proxy and sensor reading), infrared, IPv6, radio firmware flashing, crash dump, backup/restore and captive portal. See [Features](features.md).

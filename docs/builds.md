@@ -25,8 +25,8 @@ The XZG firmware is released in nine **variants** — combinations of chip and f
 
 ### Differences between the variants
 
-- The Zigbee coordinator is part of **every** variant.
-- The Bluetooth proxy works on ESP32 and ESP32-S3; on ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap ([Bluetooth proxy](bluetooth-proxy.md)).
+- The Zigbee coordinator is part of **every** released variant. When building from source, `tools/build_variant.sh <variant>-minimal` makes a build without it (UART bridge and radio flashing only).
+- Bluetooth (proxy and sensor reading) works on ESP32 and ESP32-S3; on ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap ([Bluetooth](bluetooth-proxy.md)).
 - ESP32-S3 boards have no internal Ethernet MAC: they use a W5500 PHY over SPI instead (see [Supported hardware](hardware.md)).
 
 ## Release channels
@@ -34,9 +34,38 @@ The XZG firmware is released in nine **variants** — combinations of chip and f
 | Channel | What it is | Where it appears |
 |---|---|---|
 | **Stable** | tagged releases (`YYYYMMDD[.n]`), published as *Latest* | GitHub releases, the [web installer](install.md), the built-in updater |
-| **Nightly** | build of the current development branch, published as a **pre-release** | GitHub releases only; never shown as *Latest* |
+| **Nightly** | build of the last merge into `main`, in the branch [`nightly`](https://github.com/xyzroe/XZG/tree/nightly) — not a GitHub release, no tag | manual download only; never offered by the update check |
 
 Both channels contain the same set of assets. The version string is the build date plus the git commit (for example `20261224 (abc1234)`). A release counts as *newer* only when its build timestamp is later than that of the running firmware — the same tag shows *Up to date*.
+
+## Nightly builds
+
+Every merge into `main` (docs-only changes are skipped) rebuilds the orphan branch `nightly`: one commit with the release files of tag `nightly` and a README. There is no GitHub release and no tag for it, and the built-in update check never offers it. A device running a nightly reports *Up to date* until a stable release from a newer commit exists, then offers it.
+
+The files are the same as a release with `nightly` in place of the date: `xzg-<variant>-nightly.bin`, `-fs.bin`, `-full.bin`, `-boot.bin`, `-ptable.bin` (nine variants), `xzg-loader-<chip>-nightly.bin`, `xzg-certs-nightly.bin`, `xzg-bridge-esp32-nightly.bin`, plus `manifest.json` and `flash.json`. There is no `XZG_*.ota.bin` for nightly (the legacy version comparison cannot order "nightly").
+
+- Permanent links, no login: `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`; file list: <https://github.com/xyzroe/XZG/tree/nightly>.
+- A nightly has no release of its own, so the loader/certs refresh is skipped silently: if you install the app image, upload `xzg-<variant>-nightly-fs.bin` as well (or flash with `flash.json`), or a stale web interface cannot be fetched (error `FS: HTTP 404`).
+
+## How many devices fit?
+
+!!! note "Rough estimates"
+    These numbers are **calculated** from memory measurements, not tested with real devices. Treat them as a guide.
+
+Every Zigbee or Bluetooth device the gateway handles itself takes memory. The table counts both together, for a mostly-Zigbee setup (about 4 of 5 devices Zigbee).
+
+| Board | Devices | With infrared in use |
+|---|---|---|
+| ESP32 without PSRAM | about 15 | about 11 |
+| ESP32 with one core (`solo`) | about 20 | about 15 |
+| ESP32-S3 without PSRAM | about 25–30 (not measured) | about 25–30 |
+| 4 MB flash with PSRAM | about 50 | about 40 |
+| 8 or 16 MB flash with PSRAM | about 160 | about 160 |
+
+- At most **32 Bluetooth** devices can be added on any board.
+- Each extra service (Wi-Fi together with Ethernet, WireGuard, many MQTT clients) leaves less memory, so fewer devices fit.
+- The Zigbee device limit itself is set on the Zigbee page, see [Zigbee coordinator](zigbee.md).
+- These limits do not apply when the radio is used only through the serial bridge (Zigbee2MQTT, ZHA): then the devices live in your Zigbee software, not on the gateway.
 
 ## What a release contains
 

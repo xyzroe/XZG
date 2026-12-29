@@ -2,8 +2,6 @@
 
 The device runs its own HTTP server on **port 80**. The web interface, scripts and home-automation systems all use the endpoints described on this page. Base URL: `http://<device-ip>` (or `http://<device-id>.local`, for example `http://XZG-1A2B.local`).
 
-A second, independent HTTP server on **port 8765** serves the XZG-MT emulation endpoints (`/mdns`, `/sc`, `/gl`, `/gpio` and a `/connect` WebSocket); on port 80 the routes `/mdns`, `/gl` and `/mt/*` proxy to it — see [XZG-MT bridge](mt-bridge.md).
-
 ## Authentication
 
 Authentication is active only when login is enabled on the General settings page. With no password set, every endpoint is open. Two login methods are supported:
@@ -26,7 +24,7 @@ Details:
 Optional IPv4 / CIDR lists, edited on the General settings page:
 
 - Up to 16 entries per list, **deny always wins**; a non-empty allow list blocks every other address.
-- The lists apply only to the services ticked on the settings page: **WEB** (web UI, API, OTA, file manager, logs), **BRIDGE** (TCP serial bridge), **WS** (`/connect`, `/mdns`, `/sc`, `/gl`, `/gpio`, `/mt/*`), **BLE** (Bluetooth proxy).
+- The lists apply only to the services ticked on the settings page: **WEB** (web UI, API, OTA, file manager, logs), **BRIDGE** (TCP serial bridge), **BLE** (Bluetooth proxy).
 
 Every request is checked in this order: IP list first → `403 Forbidden`, then login → `401 Unauthorized`. Public routes (IP list only, no login): static files, captive-portal probes, `/login`, `/logout` and CORS `OPTIONS`.
 
@@ -62,8 +60,10 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 | 8 | VPN |
 | 9 | Hardware |
 | 10 | Logs |
-| 11 | MT (empty) |
-| 12 | BT |
+| 11 | reserved (was the removed MT page) |
+| 12 | Bluetooth |
+| 13 | Zigbee coordinator settings |
+| 14 | Infrared settings |
 
 ### action=1 — parameters
 
@@ -78,7 +78,7 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 | `zbPing` | Zigbee coordinator radio ping (UART 1); `409 bridge busy` when busy |
 | `zbVersion` | Coordinator radio info JSON + version (compatibility) |
 | `update` | `{state, progress, available, checked, current, latest, tag, url, notes, fsStale, fsRev, fsCur, error, auto, repo}` |
-| `bt` | Bluetooth proxy state |
+| `ble` | Bluetooth state (mode, status) |
 | `pinState` | UART control-line levels; optional `&uart=1|2` |
 | `radioInfo` | Per-UART radio info; optional `&uart=`, `&refresh=`, `&identify=` |
 | `timeZones` | List of time zone names |
@@ -131,7 +131,7 @@ Saves one settings-page form. The body is `application/x-www-form-urlencoded` wi
 |---|---|---|
 | 1 | General | accAuth, accUser, accPass (4–32 chars), accListEn, accAllow, accDeny, accSvc*; changing deviceId restarts the device |
 | 2 | Network | restarts the device |
-| 3 | UARTs | uart1/2TcpPort 1–65535 (not 80, 443, 8765), uartNBaud, uartNMode (0 network, 1 USB, 2 local Zigbee coordinator) |
+| 3 | UARTs | uart1/2TcpPort 1–65535 (not 80, 443), uartNBaud, uartNMode (0 network, 1 USB, 2 local Zigbee coordinator) |
 | 7 | MQTT | — |
 | 8 | VPN | — |
 | 9 | Hardware | pin values are validated |
@@ -212,6 +212,49 @@ Firmware update of a Zigbee end device or router (`/api/zbota/*`). `ieee` = 16 h
 | `/api/zbota/tune?block=8..64&period=0..5000` | POST | Block size (bytes) and minimum pause between blocks (ms); both optional |
 | `/api/zbota/keep`, `/api/zbota/delete` | POST | Keep the file after the update, or delete it |
 
+## Radio firmware (/api/radiofw/*)
+
+The gateway flashes the radio's own firmware (the Zigbee / Thread chip). All endpoints are behind the web login and the IP lists; POSTs need the header `X-Confirm: radio`.
+
+| Request | Meaning |
+|---|---|
+| `GET /api/radiofw/status` | `{"state","uart","src","pass","pct","done","total","msg","check":{...},"chip","after":{"role","baud"}}`; `check` = result of the file check, `after` = role and baud after the flash; also pushed as SSE `radio_fw` |
+| `POST /api/radiofw/upload?uart=N&pass=check\|write&kind=hex\|gbl\|bin&type=T&baud=B&force=0\|1[&crc=HEX]` | body = the file; `check` = dry run |
+| `POST /api/radiofw/start?uart=N` | body `{"url","kind","type","baud","force"}`: the gateway downloads over HTTPS itself (needs free RAM) |
+| `POST /api/radiofw/abort` | stop the running job |
+
+`409` = another job runs or the UART is busy; `403` = header missing.
+
+## Bluetooth (/api/ble/*)
+
+Used by the Bluetooth page in the *Read sensors* mode (see [Bluetooth](bluetooth-proxy.md#mqtt)); they need the web login if it is on.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/ble/status` | GET | State of the sensor reader |
+| `/api/ble/devices` | GET | The added devices |
+| `/api/ble/nearby` | GET | Devices heard nearby that are not added yet |
+| `/api/ble/add`, `/api/ble/set`, `/api/ble/delete` | POST | Add, change or delete a device (JSON body) |
+
+All formats and errors: [BLE_INTERFACES.md](https://github.com/xyzroe/xzg_ble_component/blob/main/docs/BLE_INTERFACES.md).
+
+## Infrared (/api/ir/*)
+
+The Infrared page (see [Infrared](infrared.md)) uses these endpoints; they need the web login if it is on.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/ir/status` | GET | State, counters, limits; the `protocols` and `dataProtocols` lists |
+| `/api/ir/presets` | GET | List of the presets without the timings |
+| `/api/ir/preset?id=3` | GET | One preset; `/api/ir/preset?last=1` = the last learned or received code |
+| `/api/ir/devices` | GET | List of the devices: `id`, `kind`, `name`, key ids |
+| `/api/ir/device?id=31` | GET | One device with its keys |
+| `/api/ir/ac_models` | GET | The air conditioner models known to this firmware |
+| `/api/ir/settings` | GET | The IR settings |
+| `/api/ir/export` | GET | One file with all codes (the presets), not the devices |
+| `/api/ir/send` | POST | Send a code, the same payload as `<topic>/ir/send` |
+| `/api/ir/<name>` | POST | The commands `run`, `learn`, `get`, `press`, `set`, `settings` (the same as `<topic>/ir/cmd/<name>`), and `save`, `rename`, `delete`, `dev_save`, `dev_delete`, `ac_identify` — codes and devices are changed only here or on the web page |
+
 ## Other endpoints
 
 | Endpoint | Method | Description |
@@ -225,8 +268,6 @@ Firmware update of a Zigbee end device or router (`/api/zbota/*`). `ieee` = 16 h
 | `/coredump/erase` | POST | Erase the core dump |
 | `/app/boot` | POST | Restart into the loader (see above) |
 | `/generate_204`, `/hotspot-detect.html`, … | GET | Captive-portal probes, `302` to the portal |
-| `/mdns`, `/gl`, `/mt/*` | GET | XZG-MT proxy (port 80 → 8765) |
-| `/connect` | GET (WebSocket) | WebSocket bridge |
 | `/*` | GET | Static files from `/fs_data` (gzip fallback, no-cache); `/login` serves login.html, extensionless paths serve loader.html |
 | `/*` | OPTIONS | CORS preflight: `Access-Control-Allow-Origin: *` |
 
@@ -273,4 +314,6 @@ curl -u admin:PASSWORD --data-binary @xzg-esp32-4mb-<tag>-fs.bin http://XZG-XXXX
 | `action=10` DEL_FILE | Use `POST /fs/del` |
 | `action=11` FLASH_ZB | Use cmd 21/22 or the loader |
 | cmds 7–12, 14 (ZB_FLASH, CLEAR_LOG, ESP_UPD_URL, ZB_CHK_FW, ZB_CHK_HW, ZB_LED_TOG, ZB_ERASE_NVRAM) | Not available in this firmware; update check/install is now cmd 21/22 |
+| `/connect` (WebSocket), `/mt/*`, `/mdns`, `/gl`, port 8765 (XZG-MT bridge) | Removed in 20261228: `404`. Flash the radio from the UARTs page ([Radio firmware](serial-zigbee.md#radio-firmware)); the TCP serial bridge (6638/6639) is unchanged |
+| param `bt` | Renamed to `ble` |
 | params refreshLogs, zbFwVer, zbHwVer, espVer, wifiEnable, coordMode, all, vars, update_root | Not available in this firmware; use the current param set above |

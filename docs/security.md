@@ -41,7 +41,7 @@ Limits and rules:
 
 ## IP access lists
 
-A simple firewall in **General** → card **IP access lists**. Rules are IPv4 addresses or CIDR ranges.
+A simple firewall in **General** → card **IP access lists**. Rules are IPv4 or IPv6 addresses or CIDR ranges.
 
 ![General page, Web login and IP access lists cards](assets/images/wiki/general-security.png)
 
@@ -52,7 +52,7 @@ A simple firewall in **General** → card **IP access lists**. Rules are IPv4 ad
 | Blacklist | Always blocked | empty |
 | Applies to services | Which services the lists affect | Web only |
 
-Rule syntax: `a.b.c.d` or `a.b.c.d/0-32`, separated by space, comma, semicolon or new line; max 16 entries per list (about 255 characters). Example: `192.168.1.0/24, 10.0.0.5`.
+Rule syntax: IPv4 `a.b.c.d` or `a.b.c.d/0-32`, or IPv6 (`2001:db8::/32`, `fe80::/10`, `fd00::/8`, single addresses), separated by space, comma, semicolon or new line; max 16 entries per list (about 255 characters). Example: `192.168.1.0/24, 10.0.0.5`.
 
 **Evaluation**
 
@@ -64,18 +64,17 @@ Rule syntax: `a.b.c.d` or `a.b.c.d/0-32`, separated by space, comma, semicolon o
 |---------|--------|
 | Web interface, API, OTA | web UI, API, OTA, file manager, logs |
 | TCP serial bridge ports | UART socket bridge connections |
-| WebSocket / XZG-MT endpoints | `/connect`, `/mdns`, `/sc`, `/gl`, `/gpio`, `/mt/*` |
 | Bluetooth proxy API (ESPHome) | BT proxy API socket |
 
 - Blocked web requests get `403 Forbidden`; blocked TCP connections are dropped and logged.
-- IPv6: native IPv6 clients are blocked only by a non-empty whitelist. IPv4-mapped addresses (`::ffff:a.b.c.d`) are matched against the IPv4 rules.
-- For WebSocket only the initial handshake is checked.
+- IPv6: native IPv6 clients go through the same allow and deny lists as IPv4 ones. A whitelist that has only IPv4 entries therefore blocks every IPv6 client — add `fe80::/10` and your prefix if you want them in.
+- **Only local IPv6 clients** (the `ip6Lan` setting on the [Network](network.md#ipv6) page, on by default) applies to every service even when the lists are off: a client with a global IPv6 address is accepted only when it shares an on-link prefix with one of the device's own addresses (/64, or the static prefix). Link-local, ULA (`fc00::/7`) and IPv4 clients are not affected — so a device that gets a public IPv6 address from its router does not silently become reachable from the Internet. Turn it off only when you really reach the gateway from other networks (VPN, routed site), and set a login.
 
 **Lockout protection:** saving is refused ("These lists would block your own address for the web interface") if the new rules would block the browser you are saving from. Saving also signs out all sessions. If you still lock yourself out from another address, you need physical or other-network access to the device.
 
 ## Other things to know
 
-- **Plain HTTP.** The web interface and the XZG-MT bridge endpoints run without TLS. Use the IP access lists and login on untrusted networks, or keep the device on a trusted LAN.
+- **Plain HTTP.** The web interface runs without TLS. Use the IP access lists and login on untrusted networks, or keep the device on a trusted LAN.
 - **MQTT without TLS.** The MQTT connection is always plain `mqtt://` ([MQTT](mqtt.md)).
 - **Backups contain secrets.** A settings backup is not encrypted and holds Wi-Fi, MQTT and VPN credentials ([Tools](tools.md#settings-backup-and-restore)).
 - **The Zigbee serial bridge is open by default.** Up to 5 TCP clients per port can talk to the radio; restrict them with the *TCP serial bridge ports* service of the access lists.

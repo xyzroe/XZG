@@ -10,7 +10,7 @@ XZG is **firmware for Zigbee gateways**, built on ESP-IDF for ESP32 and ESP32-S3
 | Area | Highlights | Details |
 |---|---|---|
 | :material-zigbee: Zigbee | Transparent **serial bridge** for Zigbee2MQTT, ZHA and any other software — or a **local Zigbee coordinator** with device cards, network map, groups and OTA updates for end devices | [UARTs & serial bridge](serial-zigbee.md), [Zigbee coordinator](zigbee.md) |
-| :simple-homeassistant: Integrations | MQTT client with **Home Assistant discovery** and HOMEd support; ESPHome-style **Bluetooth LE proxy** (experimental) | [MQTT & Home Assistant](mqtt.md), [Bluetooth proxy](bluetooth-proxy.md) |
+| :simple-homeassistant: Integrations | MQTT client with **Home Assistant discovery** and HOMEd support; **Bluetooth** (proxy and sensor reading) | [MQTT & Home Assistant](mqtt.md), [Bluetooth proxy](bluetooth-proxy.md) |
 | :material-ethernet: Network | Ethernet **and** Wi-Fi at the same time, fallback access point with captive portal, mDNS, **WireGuard** VPN client | [Network](network.md), [VPN](VPN.md) |
 | :material-chip: Hardware | **21 ready-made board profiles** with autodetect — and every pin (Ethernet PHY, UART, RST/BSL, button, LEDs) configurable in the web UI | [Supported hardware](hardware.md) |
 | :material-wrench: Maintenance | Over-the-air updates from GitHub with a rescue **loader**, backup/restore, crash dumps, network logging, factory reset | [Update & recovery](update.md), [Tools](tools.md) |

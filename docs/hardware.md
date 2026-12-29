@@ -66,12 +66,12 @@ Every hardware setting — pins and board — is edited on the **Hardware** page
 |---|---|
 | Board | Board from list (+ Apply), Name, Vendor, Logo (file or URL), Custom CSS (file or URL), **Re-run autodetect** |
 | Ethernet | PHY (None, LAN8720, IP101, RTL8201, DP83848, KSZ80XX, TLK110, GENERIC, W5500), PHY Addr (-1…31), CLK, MDC, MDIO, PWR / RST. W5500 shows SPI pins instead of the EMAC pins; ESP32-S3 has no EMAC, so only W5500 is offered there |
-| Buttons, LEDs, sensors | Button, Power LED, Mode LED, UART select (each with Active level HIGH/LOW), 1-Wire (DS18B20) GPIO, Temp offset (-127…127, default 0) |
+| Buttons, LEDs, sensors | Button, Power LED, Mode LED, UART select, IR transmitter, IR receiver (each with Active level HIGH/LOW), 1-Wire (DS18B20) GPIO, Temp offset (-127…127, default 0) |
 | UART pins | UART 1 and UART 2: RX, TX, RTS, CTS, RST, BSL, plus the radio **Role** (Raw, Z-Stack, EZSP, ZBOSS) and the active level of RST and BSL |
 
 ![Hardware page, Ethernet PHY card](assets/images/wiki/hardware-ethernet-card.png)
 
-GPIO lists exclude flash/PSRAM pins; input-only pins are marked.
+GPIO lists exclude flash/PSRAM pins; input-only pins are marked. As you change a pin, the page checks it against the firmware's pin table and shows any problem (a pin already used by another function, an input-only pin chosen for an output); pins that cannot be chosen are greyed out in the list — the pin is flagged, a red line lists all problems, and **Save** is disabled while a new pin is invalid.
 
 !!! note
     The Ethernet PHY type, its pins, the PHY address and the RMII clock mode come from the board configuration; the **Network** page only handles addressing ([Network](network.md)). The ESP32 Ethernet is the internal MAC (RMII); SPI Ethernet chips other than W5500 are not supported.

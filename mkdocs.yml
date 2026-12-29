@@ -194,9 +194,9 @@ nav:
     - UARTs & serial bridge: serial-zigbee.md
     - Zigbee coordinator: zigbee.md
     - MQTT & Home Assistant: mqtt.md
-    - Bluetooth proxy: bluetooth-proxy.md
+    - Bluetooth: bluetooth-proxy.md
+    - Infrared (IR): infrared.md
     - VPN (WireGuard): VPN.md
-    - XZG-MT bridge: mt-bridge.md
   - Settings & tools:
     - Web interface: web-interface.md
     - General: general.md
