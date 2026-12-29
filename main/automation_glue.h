@@ -6,7 +6,8 @@
 #include <stdint.h>
 #include "xzg_automation.h"
 
-#define AU_RULES_PATH "/persist/automation/rules.json"   // + ".bak" (previous) and ".tmp" (write in progress)
+#define AU_RULES_DIR  "/persist/automation"
+#define AU_RULES_PATH AU_RULES_DIR "/rules.json"   // + ".bak" (previous) and ".tmp" (write in progress)
 
 // Starts the glue: loads automationCfg + crash counters, decides safe mode; the task and queue are created only when the
 // engine is on (60 s after this call the BOOT event is posted). Called once from app_main after settings, persist FS

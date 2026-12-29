@@ -170,7 +170,7 @@ int au_rules_read(char **buf, size_t *n)
 static int rules_write_locked(const char *json, size_t n)
 {
     if (persist_state() != PERSIST_OK) return -AU_E_PERSIST;
-    mkdir(XZG_PERSIST_BASE "/auto", 0775);
+    mkdir(AU_RULES_DIR, 0775);   // the rules file lives in its own directory
     static const char tmp[] = AU_RULES_PATH ".tmp", bak[] = AU_RULES_PATH ".bak";
     FILE *f = fopen(tmp, "wb");
     if (!f) return -AU_E_PERSIST;
