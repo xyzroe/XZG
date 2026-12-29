@@ -1008,7 +1008,8 @@
             "rule_on": "Reguła włączona",
             "mqtt_up": "MQTT połączony",
             "any": "Dowolny z",
-            "not": "Nie"
+            "not": "Nie",
+            "ir": "Stan urządzenia IR"
         },
         "ba": {
             "zb": "Komenda Zigbee",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Tekst",
             "val": "Wartość",
-            "dir": "Kierunek"
+            "dir": "Kierunek",
+            "speed": "Prędkość"
         },
         "dir": {
             "both": "oba",
@@ -1133,6 +1135,11 @@
         "irkeep": "bez zmian",
         "irna": "niedostępne",
         "on": "Wł.",
-        "off": "Wył."
+        "off": "Wył.",
+        "irfm": {
+            "k": "Naciśnij przycisk",
+            "set": "Sterowanie"
+        },
+        "irNote": "Stan jest przyjmowany na podstawie ostatnio wysłanego polecenia. Naciśnięcia na oryginalnym pilocie są widoczne tylko przy włączonym ciągłym odbiorze. Brak prawdziwej informacji zwrotnej z urządzenia."
     }
 }

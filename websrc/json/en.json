@@ -1833,7 +1833,8 @@
             "rule_on": "Rule enabled",
             "mqtt_up": "MQTT connected",
             "any": "Any of",
-            "not": "Not"
+            "not": "Not",
+            "ir": "IR device state"
         },
         "ba": {
             "zb": "Zigbee command",
@@ -1883,7 +1884,8 @@
             "qos": "QoS",
             "text": "Text",
             "val": "Value",
-            "dir": "Direction"
+            "dir": "Direction",
+            "speed": "Speed"
         },
         "dir": {
             "both": "both",
@@ -1958,6 +1960,11 @@
         "irkeep": "unchanged",
         "irna": "not usable",
         "on": "On",
-        "off": "Off"
+        "off": "Off",
+        "irfm": {
+            "k": "Press a key",
+            "set": "Control"
+        },
+        "irNote": "The state is assumed from the last command sent. Presses on the original remote are seen only with continuous receive enabled. There is no real feedback from the appliance."
     }
 }

@@ -1008,7 +1008,8 @@
             "rule_on": "Règle active",
             "mqtt_up": "MQTT connecté",
             "any": "L'un de",
-            "not": "Non"
+            "not": "Non",
+            "ir": "État de l'appareil IR"
         },
         "ba": {
             "zb": "Commande Zigbee",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Texte",
             "val": "Valeur",
-            "dir": "Sens"
+            "dir": "Sens",
+            "speed": "Vitesse"
         },
         "dir": {
             "both": "les deux",
@@ -1133,6 +1135,11 @@
         "irkeep": "inchangé",
         "irna": "inutilisable",
         "on": "Marche",
-        "off": "Arrêt"
+        "off": "Arrêt",
+        "irfm": {
+            "k": "Appuyer sur une touche",
+            "set": "Commander"
+        },
+        "irNote": "L'état est supposé d'après la dernière commande envoyée. Les appuis sur la télécommande d'origine ne sont vus qu'avec la réception continue activée. L'appareil ne renvoie aucun retour réel."
     }
 }

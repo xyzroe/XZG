@@ -13,7 +13,7 @@ const auCat = () => (typeof AUC === "object" && AUC) || {};
 // SCHEMA.md §5 + C1: tags per section (order = picker order inside a group)
 const BLOCKS = {
   when: "zb zb_action zb_avail zb_net ble ir radio mqtt time every boot net mqtt_conn heap rule",
-  if: "zb zb_online ble time days var rule_on mqtt_up any not",
+  if: "zb zb_online ble ir time days var rule_on mqtt_up any not",
   do: "zb ir ble mqtt radio_reset wait var rule log restart",
 };
 BLOCKS.else = BLOCKS.do;
@@ -22,7 +22,7 @@ const AU_GRP = { dev: "zb zb_action zb_avail zb_net zb_online ble ir radio radio
 const AU_ICO = { dev: "net", time: "sun", sys: "power", logic: "other", ble: "sensor", ir: "remote", radio: "router", radio_reset: "router" };
 const AU_OPS = ["eq", "ne", "lt", "gt", "le", "ge", "cross"];
 const AU_SYM = { "": "~", eq: "=", ne: "≠", lt: "<", gt: ">", le: "≤", ge: "≥", cross: "↕" };
-const AU_SUBC = "zb zb_online ble time days var rule_on mqtt_up"; // conditions allowed inside any/not
+const AU_SUBC = "zb zb_online ble ir time days var rule_on mqtt_up"; // conditions allowed inside any/not
 // defaults of a new block (the engine needs these keys)
 const AU_DEF = { "if:time": { from: "22:00", to: "06:00" }, every: { s: 60 }, wait: { s: 5 }, time: { at: "07:00" }, heap: { lt: 20480 }, net: { state: "up" }, mqtt_conn: { state: "up" }, radio_reset: { uart: 1 }, zb_avail: { state: "offline" },
   zb_online: { online: true }, rule_on: { on: true }, mqtt_up: { up: true }, days: { days: 31 }, radio: { uart: 0, ev: "fw" }, any: { of: [] }, log: { text: "" }, mqtt: { topic: "" } };
@@ -113,8 +113,10 @@ function auSum(s, b) {
   if (tag === "ir" && b.dev !== undefined) { // IR virtual device: key label, or the air conditioner fields in the words of the IR page
     const c = (auCat().irDev || []).find((x) => String(x.id) === String(b.dev)), w = (g, v) => (typeof irWord === "function" ? irWord(g, String(v)) : String(v));
     const key = b.k !== undefined ? ((c && c.keys.find((x) => x.k === b.k)) || {}).label || b.k : "";
-    const set = b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => k === "on" ? auT(v ? "on" : "off") : k === "temp" ? v + "°" : ["mode", "fan", "swing"].includes(k) ? w(k, v) : k + " " + val(v)).join(" · ") : "";
-    return [auT("b" + tk + ".ir", { defaultValue: "ir" }), c ? c.name : "#" + b.dev, key, set].filter(Boolean).join(" ");
+    const one = (k, v) => k === "on" ? auT(v ? "on" : "off") : k === "temp" ? v + "°" : ["mode", "fan", "swing"].includes(k) ? w(k, v) : k === "speed" ? auT("f.speed") + " " + v : k === "osc" ? auIrL("osc") + " " + auT(v ? "on" : "off") : k + " " + val(v);
+    const set = b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => one(k, v)).join(" · ") : "";
+    const cond = s === "if" && b.key ? auIrL(b.key) + (op ? " " + AU_SYM[op] + " " + (b.key === "on" || b.key === "osc" ? auT(b[op] ? "on" : "off") : ["mode", "fan", "swing"].includes(b.key) ? w(b.key, b[op]) : val(b[op])) : "") : "";
+    return [auT("b" + tk + ".ir", { defaultValue: "ir" }), c ? c.name : "#" + b.dev, key, set, cond].filter(Boolean).join(" ");
   }
   const parts = [auT("b" + tk + "." + tag, { defaultValue: tag }), d ? auDevName(d) : "", b.key || "", b.preset || b.topic || b.at || b.name || "",
     op ? AU_SYM[op] + " " + val(b[op]) : "", b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => k + " " + val(v)).join(", ") : b.state || b.text || ""];
@@ -158,6 +160,25 @@ function auIrAc(c, set) {
   if (c.swings && c.swings.length) h += auRow(t("ac.swing"), sel("ias", c.swings.map((x) => [x, w("swing", x)]), set.swing));
   return h;
 }
+// label of an IR state field in the words of the IR page
+const auIrL = (k) => { const t = (x) => (typeof irT === "function" ? irT(x) : x); return k === "on" ? t("fanc.on") : k === "osc" ? t("fanc.osc") : k === "speed" ? auT("f.speed") : t("ac." + k); };
+// IR fan action: power, speed 1..N, oscillation (what the learned keys allow). "" = unchanged
+function auIrFan(c, set) {
+  const seg = (k, f) => auSeg(k, [["", auT("irkeep")], [true, auT("on")], [false, auT("off")]], set[f] === undefined ? "" : set[f]);
+  let h = auRow(auIrL("on"), seg("ifp", "on"));
+  if (c.speeds) h += auRow(auIrL("speed"), auSel("ifs", [["", auT("irkeep")], ...[...Array(c.speeds).keys()].map((i) => [i + 1, String(i + 1)])], set.speed === undefined ? "" : set.speed, "n"));
+  if (c.osc) h += auRow(auIrL("osc"), seg("ifo", "osc"));
+  return h;
+}
+// IR state condition: fields of an air conditioner / fan and the value control of each
+function auIrFields(d) {
+  const c = d.caps || {}, w = (g) => (x) => (typeof irWord === "function" ? irWord(g, x) : x), bool = { kind: "bool", opts: [true, false], words: { true: auT("on"), false: auT("off") } };
+  if (d.kind === "fan") return { on: bool, ...(c.speeds ? { speed: { kind: "num", min: 1, max: c.speeds, step: 1 } } : {}), ...(c.osc ? { osc: bool } : {}) };
+  const en = (g, l) => ({ kind: "enum", opts: l, words: Object.fromEntries(l.map((x) => [x, w(g)(x)])) });
+  const temps = c.temps && c.temps.length ? c.temps : c.tmax > 0 ? [c.tmin, c.tmax] : [];
+  return { on: bool, ...(c.modes && c.modes.length ? { mode: en("mode", c.modes) } : {}), ...(temps.length ? { temp: { kind: "num", min: Math.min(...temps), max: Math.max(...temps), step: c.step || 0.5, unit: "°C" } } : {}),
+    ...(c.fans && c.fans.length ? { fan: en("fan", c.fans) } : {}), ...(c.swings && c.swings.length ? { swing: en("swing", c.swings) } : {}) };
+}
 // set one key of the block at p; v undefined/"" = remove the key. Pseudo keys do the work of compound controls
 function auSet(p, k, v) {
   const b = auGet(p);
@@ -188,6 +209,24 @@ function auSet(p, k, v) {
     if (d.kind === "ac") b.set = { on: true };
   }
   else if (k === "irk") { if (v) b.k = v; else delete b.k; }
+  else if (k === "irfm") { AU.cu[p + "f"] = v; if (v === "set") { delete b.k; b.set = { on: true }; } else delete b.set; } // fan: press a key / control
+  else if (/^if[pso]$/.test(k)) { // fan fields; "" = leave unchanged
+    const f = { ifp: "on", ifs: "speed", ifo: "osc" }[k], set = Object.assign({}, b.set);
+    if (v === "" || v === undefined || v === null) delete set[f]; else set[f] = k === "ifs" ? +v : v;
+    b.set = set;
+  }
+  else if (k === "icDev") { // IR state condition: device, then a field with its comparator
+    AU_OPS.forEach((x) => delete b[x]);
+    const d = (auCat().irDev || []).find((x) => String(x.id) === String(v) && (x.kind === "ac" || x.kind === "fan"));
+    if (!d) { delete b.dev; delete b.key; return; }
+    b.dev = d.id; b.key = "on"; b.eq = true;
+  }
+  else if (k === "icKey") {
+    const d = (auCat().irDev || []).find((x) => String(x.id) === String(b.dev)), sp = d && auIrFields(d)[v];
+    AU_OPS.forEach((x) => delete b[x]);
+    b.key = v;
+    if (sp) b.eq = sp.opts ? sp.opts[0] : sp.min;
+  }
   else if (/^ia[pmtfs]$/.test(k)) { // air conditioner fields; "" = leave unchanged
     const f = { iap: "on", iam: "mode", iat: "temp", iaf: "fan", ias: "swing" }[k], set = Object.assign({}, b.set);
     if (v === "" || v === undefined || v === null) delete set[f]; else set[f] = k === "iat" ? +v : v;
@@ -332,6 +371,17 @@ function auBody(p, b, s) {
       const free = l.filter((x) => !(x.key in set));
       return h + (free.length ? R("", `<button type="button" class="btn btn-sm btn-link p-0" data-k="sadd" data-v="${uiEsc(JSON.stringify(free[0].key))}">${uiEsc(auT("addv"))}</button>`) : "");
     }
+    case "if:ir": { // assumed state of an air conditioner / fan (condition only: no state trigger)
+      const kinds = (x) => (typeof irT === "function" ? irT("kind." + x.kind) : x.kind), l = (C.irDev || []).filter((x) => x.kind === "ac" || x.kind === "fan");
+      const d = l.find((x) => String(x.id) === String(b.dev));
+      let h = R(auT("f.dev"), auSel("icDev", l.map((x) => [x.id, x.name + " · " + kinds(x)]), b.dev, "s"));
+      if (d) {
+        const fl = auIrFields(d), sp = fl[b.key];
+        h += R(auT("f.prop"), auSel("icKey", Object.keys(fl).map((k) => [k, auIrL(k)]), b.key, "s"));
+        if (sp) h += auCmp(p, b, sp, false, false);
+      }
+      return h + `<div class="form-text au-irnote" role="note">${uiEsc(auT("irNote"))}</div>`;
+    }
     case "do:ir": case "else:ir": {
       if (b.code && !b.preset && b.dev === undefined) return R("", `<span class="dev-dim">${uiEsc(auT("rawonly"))}</span>`);
       const m = AU.cu[p + "m"] || (b.dev !== undefined ? "dev" : "preset"), d = (C.irDev || []).find((x) => String(x.id) === String(b.dev));
@@ -340,6 +390,11 @@ function auBody(p, b, s) {
       const kinds = (x) => (typeof irT === "function" ? irT("kind." + x.kind) : x.kind);
       h += R(auT("f.dev"), auSel("irDev", (C.irDev || []).map((x) => [x.id, x.name + " · " + kinds(x) + (x.ok === false ? " (" + auT("irna") + ")" : ""), x.ok === false]), b.dev, "s"));
       if (!d) return h;
+      if (d.kind === "fan" && d.caps && (d.caps.speeds || d.caps.osc)) {
+        const fm = AU.cu[p + "f"] || (b.set ? "set" : "k");
+        h += R("", auSeg("irfm", [["k", auT("irfm.k")], ["set", auT("irfm.set")]], fm));
+        if (fm === "set") return h + auIrFan(d.caps, b.set && typeof b.set === "object" ? b.set : {});
+      }
       if (d.kind !== "ac") return h + R(auT("f.key"), auSel("irk", d.keys.map((x) => [x.k, x.label || x.k]), b.k));
       return h + auIrAc(d.caps || {}, b.set && typeof b.set === "object" ? b.set : {});
     }

@@ -1008,7 +1008,8 @@
             "rule_on": "Pravidlo zapnuto",
             "mqtt_up": "MQTT připojeno",
             "any": "Kterákoli z",
-            "not": "Ne"
+            "not": "Ne",
+            "ir": "Stav IR zařízení"
         },
         "ba": {
             "zb": "Příkaz Zigbee",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Text",
             "val": "Hodnota",
-            "dir": "Směr"
+            "dir": "Směr",
+            "speed": "Rychlost"
         },
         "dir": {
             "both": "oba",
@@ -1133,6 +1135,11 @@
         "irkeep": "beze změny",
         "irna": "nepoužitelné",
         "on": "Zap",
-        "off": "Vyp"
+        "off": "Vyp",
+        "irfm": {
+            "k": "Stisknout tlačítko",
+            "set": "Ovládání"
+        },
+        "irNote": "Stav se předpokládá podle posledního odeslaného příkazu. Stisky na původním ovladači jsou vidět jen při zapnutém nepřetržitém příjmu. Ze zařízení není žádná skutečná zpětná vazba."
     }
 }

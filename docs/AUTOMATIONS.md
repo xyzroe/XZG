@@ -80,6 +80,7 @@ BLE `prop` is a number: the position of the value name in `bleProps` of `GET /ap
 | `var` | `name`, comparator |
 | `rule_on` | `id`, `on` |
 | `mqtt_up` | `up` |
+| `ir` | `dev` (an air conditioner or fan), `key` (`on` `mode` `temp` `fan` `swing` of an air conditioner, `on` `speed` `osc` of a fan), comparator. Example: `{"c":"ir","dev":32,"key":"mode","eq":"cool"}`. **The state is assumed** from the last command sent: presses on the original remote are seen only with *Listen continuously* on (IR page), and the appliance gives no real feedback. A condition only: there is no trigger on an IR state change |
 | `any` | `of`: 1-4 conditions, one must hold |
 | `not` | `of`: one condition |
 
@@ -88,7 +89,7 @@ BLE `prop` is a number: the position of the value name in `bleProps` of `GET /ap
 |---|---|
 | `zb` | `dev` (or `group_N`), `ep`, `set` object (as MQTT `.../set`) |
 | `ble` | `cmd`, `json` |
-| `ir` | `preset` (name) **or** `code` object (as IR `send`) **or** an IR virtual device: `dev` (id) + `k` (key of a remote or fan, IR `press`) or `set` (`on` `mode` `temp` `fan` `swing` of an air conditioner, `on` `speed` `osc` of a fan, IR `set`). Example: `{"a":"ir","dev":32,"set":{"mode":"cool","temp":23}}`. The editor offers only what the device can do: the modes, temperatures, fan and swing steps of its model, or of its learned keys |
+| `ir` | `preset` (name) **or** `code` object (as IR `send`) **or** an IR virtual device: `dev` (id) + `k` (key of a remote or fan, IR `press`) or `set` (`on` `mode` `temp` `fan` `swing` of an air conditioner, `on` `speed` `osc` of a fan, IR `set`). Example: `{"a":"ir","dev":32,"set":{"mode":"cool","temp":23}}`. The editor offers only what the device can do: the modes, temperatures, fan and swing steps of its model, or of its learned keys; for a fan *Press a key* or *Control* (power, the learned speeds `s1`…, oscillation when `osc` is learned). A refused IR command (deleted device, unlearned state, a value the model lacks, busy, sending blocked) fails the action: result `err:refused` and a log line `ir <cmd>: <reason>`; a send that fails later in the IR task is logged as `ir send failed: <reason>` for the rule |
 | `mqtt` | `topic` (absolute or `~/x` = `<topic>/x`), `payload`, `retain`, `qos` 0/1 |
 | `wait` | `s` 1-86400 |
 | `var` | `name`, `set` or `add` |
@@ -97,7 +98,7 @@ BLE `prop` is a number: the position of the value name in `bleProps` of `GET /ap
 | `radio_reset` | `uart` 1-2 (at most once per 10 min per radio) |
 | `restart` | (at most once per hour, not in the first 10 min) |
 
-The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.2.0/SCHEMA.md).
+The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.3.0/SCHEMA.md).
 
 ## Protection
 - A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second; actions over that are skipped (logged, result `err:limit`).

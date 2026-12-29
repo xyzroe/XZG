@@ -10,7 +10,7 @@ const EX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../
 const E = process.env;
 const TAGS = {
   when: ["zb", "zb_action", "zb_avail", "zb_net", "ble", "ir", "radio", "mqtt", "time", "every", "boot", "net", "mqtt_conn", "heap", "rule"],
-  if: ["zb", "zb_online", "ble", "time", "days", "var", "rule_on", "mqtt_up", "any", "not"],
+  if: ["zb", "zb_online", "ble", "ir", "time", "days", "var", "rule_on", "mqtt_up", "any", "not"],
   do: ["zb", "ir", "ble", "mqtt", "radio_reset", "wait", "var", "rule", "log", "restart"],
 };
 TAGS.else = TAGS.do;
@@ -59,7 +59,11 @@ export function createAutomationMock() {
           const t = b[KEY[s]], bp = `${p}.${s}[${j}]`;
           if (!TAGS[s].includes(t)) return { err: "unknown_block", path: bp, msg: String(t) };
           if (BIT(t) && !blocks.includes(BIT(t))) return { err: "unsupported", path: bp };
-          if (t === "ir" && s !== "when" && b.dev !== undefined) { // IR virtual device (component v0.2.0): dev + k or set
+          if (t === "ir" && s === "if") { // IR state condition (component v0.3.0): dev + key + comparator, no chg/cross
+            if (!Number.isInteger(b.dev) || b.dev < 1 || b.dev > 65535) return { err: "field", path: bp + ".dev" };
+            if (!["on", "mode", "temp", "fan", "swing", "speed", "osc"].includes(b.key)) return { err: "field", path: bp + ".key" };
+            if (!["eq", "ne", "lt", "gt", "le", "ge"].some((k) => k in b)) return { err: "field", path: bp + ".eq" };
+          } else if (t === "ir" && s !== "when" && b.dev !== undefined) { // IR virtual device (component v0.2.0): dev + k or set
             if (!Number.isInteger(b.dev) || b.dev < 1 || b.dev > 65535 || "preset" in b || "code" in b) return { err: "field", path: bp + ".dev" };
             if (("k" in b) === ("set" in b) || ("k" in b && !/^[a-z0-9_]{1,16}$/.test(b.k))) return { err: "field", path: bp + ".k" };
             if ("set" in b && (typeof b.set !== "object" || !b.set || !Object.keys(b.set).length || Object.keys(b.set).some((x) => !["on", "mode", "temp", "fan", "swing", "speed", "osc"].includes(x))))

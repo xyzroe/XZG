@@ -1008,7 +1008,8 @@
             "rule_on": "Szabály bekapcsolva",
             "mqtt_up": "MQTT csatlakozva",
             "any": "Bármelyik",
-            "not": "Nem"
+            "not": "Nem",
+            "ir": "IR-eszköz állapota"
         },
         "ba": {
             "zb": "Zigbee parancs",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Szöveg",
             "val": "Érték",
-            "dir": "Irány"
+            "dir": "Irány",
+            "speed": "Sebesség"
         },
         "dir": {
             "both": "mindkettő",
@@ -1133,6 +1135,11 @@
         "irkeep": "változatlan",
         "irna": "nem használható",
         "on": "Be",
-        "off": "Ki"
+        "off": "Ki",
+        "irfm": {
+            "k": "Gomb megnyomása",
+            "set": "Vezérlés"
+        },
+        "irNote": "Az állapotot az utoljára elküldött parancsból feltételezzük. Az eredeti távirányító gombnyomásai csak folyamatos vétel mellett látszanak. A készülék nem ad valódi visszajelzést."
     }
 }

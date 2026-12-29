@@ -1008,7 +1008,8 @@
             "rule_on": "Regla activa",
             "mqtt_up": "MQTT conectado",
             "any": "Alguno de",
-            "not": "No"
+            "not": "No",
+            "ir": "Estado del dispositivo IR"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Texto",
             "val": "Valor",
-            "dir": "Dirección"
+            "dir": "Dirección",
+            "speed": "Velocidad"
         },
         "dir": {
             "both": "ambos",
@@ -1133,6 +1135,11 @@
         "irkeep": "sin cambios",
         "irna": "no disponible",
         "on": "Encender",
-        "off": "Apagar"
+        "off": "Apagar",
+        "irfm": {
+            "k": "Pulsar una tecla",
+            "set": "Controlar"
+        },
+        "irNote": "El estado se supone a partir del último comando enviado. Las pulsaciones en el mando original solo se ven con la recepción continua activada. El aparato no da ninguna respuesta real."
     }
 }

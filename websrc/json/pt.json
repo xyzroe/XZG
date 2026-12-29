@@ -1008,7 +1008,8 @@
             "rule_on": "Regra ativa",
             "mqtt_up": "MQTT ligado",
             "any": "Qualquer de",
-            "not": "Não"
+            "not": "Não",
+            "ir": "Estado do dispositivo IV"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Texto",
             "val": "Valor",
-            "dir": "Direção"
+            "dir": "Direção",
+            "speed": "Velocidade"
         },
         "dir": {
             "both": "ambos",
@@ -1133,6 +1135,11 @@
         "irkeep": "sem alteração",
         "irna": "indisponível",
         "on": "Ligar",
-        "off": "Desligar"
+        "off": "Desligar",
+        "irfm": {
+            "k": "Premir uma tecla",
+            "set": "Controlar"
+        },
+        "irNote": "O estado é assumido a partir do último comando enviado. Os toques no comando original só são vistos com a receção contínua ativada. Não há retorno real do aparelho."
     }
 }

@@ -1008,7 +1008,8 @@
             "rule_on": "Regola attiva",
             "mqtt_up": "MQTT connesso",
             "any": "Uno tra",
-            "not": "Non"
+            "not": "Non",
+            "ir": "Stato del dispositivo IR"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Testo",
             "val": "Valore",
-            "dir": "Direzione"
+            "dir": "Direzione",
+            "speed": "Velocità"
         },
         "dir": {
             "both": "entrambi",
@@ -1133,6 +1135,11 @@
         "irkeep": "invariato",
         "irna": "non utilizzabile",
         "on": "Acceso",
-        "off": "Spento"
+        "off": "Spento",
+        "irfm": {
+            "k": "Premi un tasto",
+            "set": "Controlla"
+        },
+        "irNote": "Lo stato è presunto dall'ultimo comando inviato. Le pressioni sul telecomando originale si vedono solo con la ricezione continua attiva. Non c'è alcun riscontro reale dall'apparecchio."
     }
 }

@@ -1008,7 +1008,8 @@
             "rule_on": "Kural açık",
             "mqtt_up": "MQTT bağlı",
             "any": "Herhangi biri",
-            "not": "Değil"
+            "not": "Değil",
+            "ir": "IR cihaz durumu"
         },
         "ba": {
             "zb": "Zigbee komutu",
@@ -1058,7 +1059,8 @@
             "qos": "QoS",
             "text": "Metin",
             "val": "Değer",
-            "dir": "Yön"
+            "dir": "Yön",
+            "speed": "Hız"
         },
         "dir": {
             "both": "her ikisi",
@@ -1133,6 +1135,11 @@
         "irkeep": "değiştirme",
         "irna": "kullanılamaz",
         "on": "Açık",
-        "off": "Kapalı"
+        "off": "Kapalı",
+        "irfm": {
+            "k": "Tuşa bas",
+            "set": "Kontrol"
+        },
+        "irNote": "Durum, son gönderilen komuttan varsayılır. Orijinal kumandadaki basışlar yalnızca sürekli alım açıkken görülür. Cihazdan gerçek bir geri bildirim yoktur."
     }
 }

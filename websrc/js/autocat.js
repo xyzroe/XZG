@@ -82,6 +82,11 @@ async function aucFill() {
       const k = keys.map((x) => x.k.split("/")), set = (i) => [...new Set(k.map((x) => x[i]).filter((x) => x && x !== "-"))];
       caps = { modes: ["off", ...set(0).filter((m) => m !== "off")], temps: set(1).map(Number).sort((a, b) => a - b), fans: set(2), swings: set(3) };
     }
+    else if (d.kind === "fan") { // fan set (SCHEMA.md "ir" action): speeds s1..sN without a gap, osc when that key is learned
+      let n = 0;
+      while (keys.some((x) => x.k === "s" + (n + 1))) n++;
+      caps = { speeds: n, osc: keys.some((x) => x.k === "osc"), power: keys.some((x) => x.k === "off" || x.k === "power") };
+    }
     const ok = d.kind === "ac" ? !!(caps && caps.modes && caps.modes.length) : keys.length > 0;
     A.irDev.push({ id: d.id, name: d.name || "#" + d.id, kind: d.kind, keys: d.kind === "ac" ? [] : keys, caps, ok });
   }

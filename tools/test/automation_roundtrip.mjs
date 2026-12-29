@@ -13,7 +13,7 @@ for (const f of ["ui.js", "automation.js"]) vm.runInContext(fs.readFileSync(path
 const A = ctx.module.exports;
 // catalog stub with the frozen contract of PLAN.md §3
 vm.runInContext(`var AUC = { zb: [{ id: "0x00124b0000000001", name: "Hall motion", online: true }, { id: "0x00124b0000000002", name: "Hall lamp", online: true }], grp: [{ id: "group_5", name: "Living", group: true }],
-  ble: [{ id: "A4:C1:38:00:00:01", name: "Fridge" }], irDev: [{ id: 31, name: "TV", kind: "remote", keys: [{ k: "power", label: "Power", preset: "tv_power" }], ok: true }, { id: 32, name: "Bedroom", kind: "ac", keys: [], ok: true, caps: { modes: ["off", "cool", "heat"], fans: ["auto", "high"], swings: [], tmin: 17, tmax: 30, step: 0.5 } }], irPre: [{ id: 1, name: "tv_power" }, { id: 2, name: "soundbar_on" }],
+  ble: [{ id: "A4:C1:38:00:00:01", name: "Fridge" }], irDev: [{ id: 31, name: "TV", kind: "remote", keys: [{ k: "power", label: "Power", preset: "tv_power" }], ok: true }, { id: 32, name: "Bedroom", kind: "ac", keys: [], ok: true, caps: { modes: ["off", "cool", "heat"], fans: ["auto", "high"], swings: [], tmin: 17, tmax: 30, step: 0.5 } }, { id: 34, name: "Pedestal", kind: "fan", keys: [{ k: "power", label: "Power" }, { k: "s1" }, { k: "s2" }, { k: "s3" }, { k: "osc" }], ok: true, caps: { speeds: 3, osc: true, power: true } }], irPre: [{ id: 1, name: "tv_power" }, { id: 2, name: "soundbar_on" }],
   irProto: ["NEC"], bleProps: ["", "temperature", "humidity"], rules: [], vars: ["away"] };
   var aucProps = async (id, m) => /^a4/i.test(id) ? [{ key: "temperature", label: "Temperature", kind: "num", unit: "°C", prop: 1, inst: 1 }, { key: "humidity", kind: "num", prop: 2, inst: 1 }]
     : m === "read" ? [{ key: "occupancy", kind: "bool", opts: [true, false] }, { key: "illuminance", kind: "num", unit: "lx" }, { key: "action", kind: "event", opts: ["single", "double"] }] : [{ key: "state", kind: "enum", opts: ["ON", "OFF", "TOGGLE"] }, { key: "brightness", kind: "num", min: 0, max: 254 }];
@@ -53,5 +53,24 @@ A.AU.r = JSON.parse(JSON.stringify(ex.rules[2])); A.auSet("when.0", "bp", "2:1")
   const h = A.auBlk("do.0", r2.do[0], "do"); assert.ok(h.includes('data-k="iam"') && h.includes('data-k="iat"') && h.includes('data-k="iaf"') && !h.includes('data-k="ias"') && h.includes(">30°<"), "ac: controls from caps");
   eq(r2.do[0], { a: "ir", dev: 32, set: { temp: 23.5, on: false } }, "render keeps the ir block");
   assert.match(A.auSum("do", r2.do[0]), /Bedroom.*23\.5°/, "summary of an ac action");
-  A.auSet("do.0", "irm", "preset"); eq(r2.do[0], { a: "ir" }); }
+  A.auSet("do.0", "irm", "preset"); eq(r2.do[0], { a: "ir" });
+  // fan: press a key or control on / speed / osc (speeds and osc from the learned keys)
+  A.auSet("do.0", "irm", "dev"); A.auSet("do.0", "irDev", "34"); eq(r2.do[0], { a: "ir", dev: 34 });
+  assert.ok(A.auBlk("do.0", r2.do[0], "do").includes('data-k="irfm"'), "fan: key / control switch");
+  A.auSet("do.0", "irfm", "set"); A.auSet("do.0", "ifs", "3"); A.auSet("do.0", "ifo", true); eq(r2.do[0], { a: "ir", dev: 34, set: { on: true, speed: 3, osc: true } });
+  A.auSet("do.0", "ifp", ""); eq(r2.do[0].set, { speed: 3, osc: true });
+  const hf = A.auBlk("do.0", r2.do[0], "do"); assert.ok(hf.includes('data-k="ifs"') && hf.includes('data-k="ifo"') && hf.includes(">3<"), "fan: controls from caps");
+  assert.match(A.auSum("do", r2.do[0]), /Pedestal.*3/, "summary of a fan action");
+  A.auSet("do.0", "irfm", "k"); A.auSet("do.0", "irk", "s2"); eq(r2.do[0], { a: "ir", dev: 34, k: "s2" });
+  // IR state condition: device -> field -> comparator, with the note about the assumed state
+  r2.if = [{ c: "ir" }];
+  assert.ok(A.auBlk("if.0", r2.if[0], "if").includes("au-irnote"), "condition: note shown");
+  A.auSet("if.0", "icDev", "32"); eq(r2.if[0], { c: "ir", dev: 32, key: "on", eq: true });
+  A.auSet("if.0", "icKey", "mode"); eq(r2.if[0], { c: "ir", dev: 32, key: "mode", eq: "off" });
+  A.auSet("if.0", "cv", "cool"); A.auSet("if.0", "op", "ne"); eq(r2.if[0], { c: "ir", dev: 32, key: "mode", ne: "cool" });
+  A.auSet("if.0", "icKey", "temp"); A.auSet("if.0", "op", "ge"); A.auSet("if.0", "cv", 24); eq(r2.if[0], { c: "ir", dev: 32, key: "temp", ge: 24 });
+  const hc = A.auBlk("if.0", r2.if[0], "if"); assert.ok(hc.includes('data-k="icKey"') && !hc.includes('value="swing"') && hc.includes("au-irnote"), "condition: fields from caps");
+  A.auSet("if.0", "icDev", "34"); A.auSet("if.0", "icKey", "speed"); eq(r2.if[0], { c: "ir", dev: 34, key: "speed", eq: 1 });
+  assert.match(A.auSum("if", r2.if[0]), /Pedestal/, "summary of an ir condition");
+  A.auSet("if.0", "icDev", "31"); eq(r2.if[0], { c: "ir" }, "a remote has no state"); }
 console.log(`automation_roundtrip: ok (${n} block renders, ${ex.rules.length} rules unchanged, edit checks ok)`);

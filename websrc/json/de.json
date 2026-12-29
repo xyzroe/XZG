@@ -1305,7 +1305,8 @@
             "rule_on": "Regel aktiv",
             "mqtt_up": "MQTT verbunden",
             "any": "Eines von",
-            "not": "Nicht"
+            "not": "Nicht",
+            "ir": "IR-Gerätezustand"
         },
         "ba": {
             "zb": "Zigbee-Befehl",
@@ -1355,7 +1356,8 @@
             "qos": "QoS",
             "text": "Text",
             "val": "Wert",
-            "dir": "Richtung"
+            "dir": "Richtung",
+            "speed": "Stufe"
         },
         "dir": {
             "both": "beide",
@@ -1430,6 +1432,11 @@
         "irkeep": "unverändert",
         "irna": "nicht nutzbar",
         "on": "Ein",
-        "off": "Aus"
+        "off": "Aus",
+        "irfm": {
+            "k": "Taste drücken",
+            "set": "Steuern"
+        },
+        "irNote": "Der Zustand wird aus dem zuletzt gesendeten Befehl angenommen. Tastendrücke auf der Original-Fernbedienung werden nur bei aktiviertem Dauerempfang erkannt. Es gibt keine echte Rückmeldung vom Gerät."
     }
 }
