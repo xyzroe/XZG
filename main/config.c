@@ -156,6 +156,7 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     cJSON_AddBoolToObject(obj, updAutoInstKey, config->updAutoInst);
     cJSON_AddBoolToObject(obj, updAutoCheckKey, config->updAutoCheck);
     cJSON_AddStringToObject(obj, ghMirrorKey, config->ghMirror);
+    cJSON_AddStringToObject(obj, langKey, config->lang);
 }
 
 #define KEY(k) formatKey(k, suffix, keyBuffer, sizeof(keyBuffer))
@@ -264,6 +265,8 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
     config->updAutoCheck = getBoolFromJson(obj, updAutoCheckKey, false);
     strlcpy(config->ghMirror, getStringFromJson(obj, ghMirrorKey, ""), sizeof(config->ghMirror));
     if (!ghm_valid(config->ghMirror)) config->ghMirror[0] = '\0'; // the API refuses it first (api.c)
+    strlcpy(config->lang, getStringFromJson(obj, langKey, "en"), sizeof(config->lang));
+    if (!i18n_lang_ok(config->lang)) strlcpy(config->lang, "en", sizeof(config->lang));
 }
 
 void deserializeMqttConfigFromJson(MqttConfigStruct *config, const cJSON *obj, const char *suffix)

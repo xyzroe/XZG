@@ -1,3 +1,4 @@
+#include "i18n_dl.h"
 #include "board.h"
 #include "net6.h"
 #include "heapdiag.h"
@@ -287,6 +288,8 @@ static esp_err_t download_get_handler(httpd_req_t *req)
 
     // Determine the file path
     const char *uri = req->uri;
+    if (!strncmp(uri, "/json/lang.json", 15) && (!uri[15] || uri[15] == '?'))
+        return i18n_serve(req); // the one downloaded language (i18n_dl.c)
     const char *mapped_filepath = get_mapped_filepath(uri);
     if (mapped_filepath)
     {
@@ -1548,6 +1551,15 @@ static esp_err_t save_params_handler(httpd_req_t *req)
             }
             cJSON_ReplaceItemInObject(form, ghMirrorKey, cJSON_CreateString(p));
         }
+        const cJSON *lg = cJSON_GetObjectItem(form, langKey);
+        if (lg && !(cJSON_IsString(lg) && i18n_lang_ok(lg->valuestring)))
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "unknown language");
+        }
+        char oldLang[sizeof(systemCfg.lang)], oldGhm[sizeof(systemCfg.ghMirror)];
+        strlcpy(oldLang, systemCfg.lang, sizeof(oldLang));
+        strlcpy(oldGhm, systemCfg.ghMirror, sizeof(oldGhm));
         cJSON *cfg = cJSON_CreateObject();
         serializeSystemConfigToJson(&systemCfg, cfg);
         // the page names the zone field timeZoneName; unchecked checkboxes are absent from the form
@@ -1568,6 +1580,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         zigbee_lib_apply(); // the library URL follows the GitHub mirror
 #endif
         ldr_set_mirror(systemCfg.ghMirror);
+        if (strcmp(oldLang, systemCfg.lang) || strcmp(oldGhm, systemCfg.ghMirror)) i18n_changed(); // (re)try the download now
         break;
     }
     case API_PAGE_NETWORK:

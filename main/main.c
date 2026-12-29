@@ -1,3 +1,4 @@
+#include "i18n_dl.h"
 #include "access.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -172,6 +173,7 @@ void app_main(void)
     ldr_handoff_init(); // loader result (if any) -> log + /api/loader/status
     ldr_set_mirror(systemCfg.ghMirror); // the loader downloads through the same GitHub mirror
     fwu_init(); // release check, forced FS update, app rollback confirmation
+    i18n_start(); // the chosen web UI language: downloaded in the background when missing (docs/I18N.md)
     net_mdns_start();
     heapdiag_step("mdns");
     temp1w_start(hwConfig.mist.oneWirePin);

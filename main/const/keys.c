@@ -83,6 +83,7 @@ const char *updCheckDayKey = "updDays";
 const char *updAutoInstKey = "autoIns";
 const char *updAutoCheckKey = "updAutoCheck";
 const char *ghMirrorKey = "ghMirror";
+const char *langKey = "lang";
 
 const char *systemVarsKey = "system-vars";
 const char *hwBtnIsKey = "hwBtnIs";

@@ -10,6 +10,7 @@ idf_component_register(
         ../tools/bridge/main/certs_fmt.c
         ../tools/bridge/main/certs.c
         tls_roots.c
+        i18n_dl.c
         fsapi.c
         partmgr.c
         api.c
