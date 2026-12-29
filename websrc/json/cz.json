@@ -561,6 +561,8 @@
             }
         },
         "ge": {
+            "lang": "Interface language",
+            "langH": "Saved on the device for every browser. The device downloads the translation from GitHub (through the GitHub mirror if set); English until then or when that fails.",
             "host": {
                 "n": "Název hostitele",
                 "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",

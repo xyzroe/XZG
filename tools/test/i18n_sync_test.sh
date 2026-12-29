@@ -22,7 +22,7 @@ cd ..
 run() {  # run <target> [prefer] -> mimics one workflow job; prints "commit" or "nochange"
   rm -rf m i; git clone -q -b main origin.git m; git clone -q -b i18n origin.git i
   $S merge --main m --i18n i --target "$1" --prefer "${2:-i18n}" >/dev/null
-  $S check "$([ "$1" = i18n ] && echo i || echo m)" >/dev/null || fail "check after merge to $1"
+  $S check $([ "$1" = main ] && echo --complete) "$([ "$1" = i18n ] && echo i || echo m)" >/dev/null || fail "check after merge to $1"
   local d; d=$([ "$1" = i18n ] && echo i || echo m)
   git -C $d add websrc/json
   if git -C $d diff --cached --quiet; then echo nochange; return; fi
@@ -66,8 +66,8 @@ git -C wb commit -qam "weblate de"; git -C wb push -q origin i18n
 [ "$(run main)" = commit ] || fail "translation should reach main"
 git clone -q -b main origin.git c4
 [ "$(val c4/websrc/json/de.json old)" = Alt ] || fail "de.old missing in main"
-[ "$(val c4/websrc/json/de.json a.n)" = None ] || fail "placeholder-mismatch string reached main"
-echo "ok 4 Weblate edit -> main, broken placeholder dropped (falls back to en)"
+[ "$(val c4/websrc/json/de.json a.n)" = "{{count}} devices" ] || fail "placeholder-mismatch string reached main (main gets the English text)"
+echo "ok 4 Weblate edit -> main, broken placeholder dropped (English text in main)"
 
 # 5. code PR removes key 'old' and adds 'a.new' in en.json -> i18n drops 'old' everywhere, keeps the rest
 rm -rf wm; git clone -q -b main origin.git wm
@@ -81,6 +81,13 @@ rm -rf c5; git clone -q -b i18n origin.git c5
 [ "$(run main)" = commit ] || fail "main should lose the removed key in other languages"
 [ "$(run main)" = nochange ] && [ "$(run i18n)" = nochange ] || fail "loop after key removal"
 echo "ok 5 key removal/addition propagates, fixed point"
+rm -rf c5b; git clone -q -b main origin.git c5b; git clone -q -b i18n origin.git c5c
+[ "$(val c5b/websrc/json/de.json a.new)" = New ] || fail "main: missing key not filled with English"
+[ "$(val c5c/websrc/json/de.json a.new)" = None ] || fail "English copy of main sent to Weblate as a translation"
+$S check --complete c5b >/dev/null || fail "main must be complete"
+$S check --complete c5c >/dev/null && fail "check --complete must fail on a missing key"
+cp -r c5c c5d && $S fill c5d >/dev/null && $S check --complete c5d >/dev/null || fail "fill must complete the files"
+echo "ok 5b main complete (English copies), i18n keeps them untranslated, fill"
 # 6. coverage: every key used by the code exists in en.json (check --coverage)
 cd "$T"; C=cov; mkdir -p $C/websrc/html $C/websrc/js
 j $C/websrc/json/en.json '{"p":{"a":{"t":"Title","tt":"Tip"},"zb":{"ui":{"x":"X"},"st":{"s":{"up":"Up","starting":"Starting","down":"Down","error":"Error"}}}},"c":{"ok":"OK","en":"On","dis":"Off"}}'
