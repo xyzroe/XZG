@@ -201,7 +201,7 @@
                     "options": "Options",
                     "groups": "Groups"
                 },
-                "optHint": "User options of this device (JSON, homed options.json semantics: they win over the description). Examples: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Removing a key deletes it.",
+                "optHint": "User options of this device (JSON, homed options.json semantics: they win over the description). Examples: {{ex}}. Removing a key deletes it.",
                 "optSave": "Save options",
                 "optDesc": "Description options (read-only)",
                 "optUser": "Device options",
@@ -945,16 +945,16 @@
             },
             "topic": {
                 "n": "Topic",
-                "ph": "<base topic>/log",
-                "tt": "Empty = <base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "Empty = ‹base topic›/log"
             },
             "stat": "Status",
             "heap": "Heap free",
             "viewer": "Live log viewer",
             "start": "Start",
             "stop": "Stop",
-            "mqtthint": "Publishes log lines through the device MQTT connection (MQTT page must be enabled). Empty topic = <base topic>/log.",
-            "ssehint": "Streams the log to browsers: after Enable + Save it is available at http://<device-ip>/log-stream (curl -N or any SSE client). The Live log viewer above uses it.",
+            "mqtthint": "Publishes log lines through the device MQTT connection (MQTT page must be enabled). Empty topic = ‹base topic›/log.",
+            "ssehint": "Streams the log to browsers: after Enable + Save it is available at http://‹device-ip›/log-stream (curl -N or any SSE client). The Live log viewer above uses it.",
             "viewerhint": "Needs the SSE sink enabled and saved below. Only new log lines appear; a quiet device may show nothing for a while.",
             "sseconn": "Connecting...",
             "sseoff": "Cannot connect: enable the SSE sink below and press Save (max 2 viewers at a time).",

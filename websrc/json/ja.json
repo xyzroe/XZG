@@ -201,7 +201,7 @@
                     "options": "オプション",
                     "groups": "グループ"
                 },
-                "optHint": "このデバイスのユーザーオプション（JSON、homed options.json のセマンティクス。記述より優先されます）。例: {\"occupancyResetTimeout\": 90}、{\"acVoltageDivider\": 10}、{\"vibrationResetTimeout_2\": 5}。キーを削除すると設定が消えます。",
+                "optHint": "このデバイスのユーザーオプション（JSON、homed options.json のセマンティクス。記述より優先されます）。例: {{ex}}。キーを削除すると設定が消えます。",
                 "optSave": "オプションを保存",
                 "optDesc": "記述のオプション（読み取り専用）",
                 "optUser": "デバイスオプション",
@@ -943,16 +943,16 @@
             },
             "topic": {
                 "n": "トピック",
-                "ph": "<base topic>/log",
-                "tt": "空=<base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "空=‹base topic›/log"
             },
             "stat": "状態",
             "heap": "ヒープ空き",
             "viewer": "ライブログビューア",
             "start": "開始",
             "stop": "停止",
-            "mqtthint": "ログ行をデバイスのMQTT接続で公開します（MQTTページを有効にする必要があります）。トピックが空=<base topic>/log。",
-            "ssehint": "ログをブラウザにストリームします：有効化+保存後、http://<device-ip>/log-stream（curl -Nまたは任意のSSEクライアント）で利用可能になります。上記のライブログビューアはこれを使用します。",
+            "mqtthint": "ログ行をデバイスのMQTT接続で公開します（MQTTページを有効にする必要があります）。トピックが空=‹base topic›/log。",
+            "ssehint": "ログをブラウザにストリームします：有効化+保存後、http://‹device-ip›/log-stream（curl -Nまたは任意のSSEクライアント）で利用可能になります。上記のライブログビューアはこれを使用します。",
             "viewerhint": "以下のSSEシンクを有効化して保存する必要があります。新しいログ行のみ表示されます。静かなデバイスはしばらく何も表示されない場合があります。",
             "sseconn": "接続中…",
             "sseoff": "接続できません：以下のSSEシンクを有効化して保存を押してください（同時最大2ビューア）。",

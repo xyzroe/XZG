@@ -201,7 +201,7 @@
                     "options": "Options",
                     "groups": "Groupes"
                 },
-                "optHint": "Options utilisateur de cet appareil (JSON, sémantique de options.json de homed : elles priment sur la description). Exemples : {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Retirer une clé la supprime.",
+                "optHint": "Options utilisateur de cet appareil (JSON, sémantique de options.json de homed : elles priment sur la description). Exemples : {{ex}}. Retirer une clé la supprime.",
                 "optSave": "Enregistrer les options",
                 "optDesc": "Options de la description (lecture seule)",
                 "optUser": "Options de l'appareil",
@@ -943,16 +943,16 @@
             },
             "topic": {
                 "n": "Topic",
-                "ph": "<base topic>/log",
-                "tt": "Vide = <base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "Vide = ‹base topic›/log"
             },
             "stat": "État",
             "heap": "Tas libre",
             "viewer": "Visionneuse de journal en direct",
             "start": "Démarrer",
             "stop": "Arrêter",
-            "mqtthint": "Publie les lignes de journal via la connexion MQTT de l'appareil (la page MQTT doit être activée). Topic vide = <base topic>/log.",
-            "ssehint": "Transmet le journal aux navigateurs : après Activer + Enregistrer, il est disponible sur http://<device-ip>/log-stream (curl -N ou tout client SSE). La visionneuse de journal en direct ci-dessus l'utilise.",
+            "mqtthint": "Publie les lignes de journal via la connexion MQTT de l'appareil (la page MQTT doit être activée). Topic vide = ‹base topic›/log.",
+            "ssehint": "Transmet le journal aux navigateurs : après Activer + Enregistrer, il est disponible sur http://‹device-ip›/log-stream (curl -N ou tout client SSE). La visionneuse de journal en direct ci-dessus l'utilise.",
             "viewerhint": "Nécessite le puits SSE activé et enregistré ci-dessous. Seules les nouvelles lignes de journal apparaissent ; un appareil silencieux peut ne rien afficher un moment.",
             "sseconn": "Connexion…",
             "sseoff": "Impossible de se connecter : activez le puits SSE ci-dessous et appuyez sur Enregistrer (2 visionneuses maximum à la fois).",
