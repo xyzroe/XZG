@@ -82,7 +82,7 @@ function blePicFill(root) {
     im.referrerPolicy = "no-referrer";
     im.onload = () => el.classList.add("ok");
     im.onerror = () => (BLE_NOPIC.add(n), im.remove());
-    im.src = BLE_PIC + encodeURIComponent(n) + ".png";
+    im.src = ghUrl(BLE_PIC + encodeURIComponent(n) + ".png");
     el.appendChild(im);
   });
 }

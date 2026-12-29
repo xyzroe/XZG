@@ -63,6 +63,7 @@ ESP-IDF resolves against the mirror host) is not a GitHub host and stays as it i
 | Device description library (`raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb`) | gateway (`zigbee_glue.c`) | URL handed to the coordinator component, applied live after saving |
 | Radio firmware files (HTTPS job) | gateway (`radio_flash.c`) | URL and redirects mapped |
 | Radio firmware lists and files checked in the browser (`XZG-MT/fw_files/...`), old `zb_fws` list and notes | browser (`radiofw.js`, `functions.js` `ghUrl`) | needs CORS on `raw.D` |
+| Device pictures on the Bluetooth cards (`xzg_ble_component`, `images` branch) | browser (`ble.js`, `ghUrl`) | needs `raw.D` |
 | All-releases window (`raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json`) | browser (`functions.js` `fetchReleaseData`) | needs CORS on `raw.D` (no `api.github.com`); on an error the window shows it with a link to the releases page, the update itself works |
 
 Stored URLs stay GitHub URLs (loader command, `last_url`), so clearing the mirror later needs nothing else.
