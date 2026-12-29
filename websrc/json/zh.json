@@ -917,5 +917,41 @@
                 "msg": "已找到 RCP 模块的更新版本固件"
             }
         }
+    },
+    "radioscan": {
+        "t": "信道扫描",
+        "dur": "每个信道的时间",
+        "durtt": "扫描时长指数：每个信道监听 (2^n + 1) × 15 毫秒",
+        "rep": "轮数",
+        "start": "开始扫描",
+        "abort": "中止",
+        "busy": {
+            "client": "此 UART 已连接客户端 (Zigbee2MQTT / ZHA)：请先停止或断开，再扫描",
+            "flash": "射频模块正在刷写或处于刷写模式",
+            "scan": "已有扫描在进行",
+            "pipe": "UART 正被浏览器工具占用 (WebSerial)"
+        },
+        "why": {
+            "raw": "原始 / 未知协议：无法扫描",
+            "off": "UART 已关闭",
+            "zboss_unknown": "ZBOSS 射频：暂不支持扫描",
+            "zstack_no_network": "Z-Stack：扫描需要运行中的网络（本地协调器模式）",
+            "no_radio": "此 UART 未检测到射频模块"
+        },
+        "conf": "本地 Zigbee 网络正在运行：扫描期间射频会暂停通信几秒钟。继续吗？",
+        "run": "扫描中…",
+        "done": "扫描完成",
+        "aborted": "扫描已中止",
+        "tmo": "射频模块无响应（超时）",
+        "nod": "信道 {{ch}}：无数据",
+        "lbl": "信道 {{ch}}：{{dbm}} dBm",
+        "pk": "（峰值 {{dbm}} dBm）",
+        "hint": "柱越低信道越安静。Zigbee 15、20、25 位于 Wi-Fi 1/6/11 之间。",
+        "rel": "Z-Stack 报告相对能量：dBm 数值为估算。",
+        "wf": "Wi-Fi 信道 {{ch}}",
+        "own": "本网关的 Wi-Fi",
+        "best": "最佳：{{ch}}（{{dbm}} dBm）。",
+        "cur": "当前：{{ch}}。",
+        "how": "此处不更改信道：请在 Zigbee2MQTT / ZHA（更换信道后部分设备需重新配对）或本地协调器设置中修改。"
     }
 }

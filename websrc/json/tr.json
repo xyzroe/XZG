@@ -917,5 +917,41 @@
                 "msg": "RCP modülü için daha yeni bir ürün yazılımı sürümü bulundu"
             }
         }
+    },
+    "radioscan": {
+        "t": "Kanal taraması",
+        "dur": "Kanal başına süre",
+        "durtt": "Süre üssü: her kanal (2^n + 1) × 15 ms dinlenir",
+        "rep": "Geçişler",
+        "start": "Taramayı başlat",
+        "abort": "İptal",
+        "busy": {
+            "client": "Bu UART'a bir istemci (Zigbee2MQTT / ZHA) bağlı: durdurun veya bağlantıyı kesin, sonra tarayın",
+            "flash": "Radyo yazılıyor veya flash modunda",
+            "scan": "Zaten bir tarama çalışıyor",
+            "pipe": "UART bir tarayıcı aracı tarafından kullanılıyor (WebSerial)"
+        },
+        "why": {
+            "raw": "Ham / bilinmeyen protokol: tarama kullanılamaz",
+            "off": "UART kapalı",
+            "zboss_unknown": "ZBOSS radyo: tarama henüz desteklenmiyor",
+            "zstack_no_network": "Z-Stack: tarama çalışan bir ağ gerektirir (yerel koordinatör modu)",
+            "no_radio": "Bu UART'ta radyo bulunamadı"
+        },
+        "conf": "Yerel Zigbee ağı çalışıyor: tarama sırasında radyo trafiği birkaç saniye duraklatır. Devam edilsin mi?",
+        "run": "Taranıyor…",
+        "done": "Tarama bitti",
+        "aborted": "Tarama iptal edildi",
+        "tmo": "radyo yanıt vermedi (zaman aşımı)",
+        "nod": "Kanal {{ch}}: veri yok",
+        "lbl": "Kanal {{ch}}: {{dbm}} dBm",
+        "pk": "(tepe {{dbm}} dBm)",
+        "hint": "Daha alçak çubuk = daha sessiz kanal. Zigbee 15, 20, 25, Wi-Fi 1/6/11 arasındadır.",
+        "rel": "Z-Stack göreli enerji bildirir: dBm değerleri tahminidir.",
+        "wf": "Wi-Fi kanalı {{ch}}",
+        "own": "bu ağ geçidinin Wi-Fi'si",
+        "best": "En iyi: {{ch}} ({{dbm}} dBm).",
+        "cur": "Mevcut: {{ch}}.",
+        "how": "Kanal burada değiştirilmez: Zigbee2MQTT / ZHA'da (yeni kanal bazı cihazların yeniden eşleştirilmesini gerektirir) veya yerel koordinatör ayarlarında ayarlayın."
     }
 }

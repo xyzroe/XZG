@@ -917,5 +917,41 @@
                 "msg": "È stata trovata una versione più recente del firmware per il modulo RCP"
             }
         }
+    },
+    "radioscan": {
+        "t": "Scansione canali",
+        "dur": "Tempo per canale",
+        "durtt": "Esponente di durata: ogni canale viene ascoltato (2^n + 1) × 15 ms",
+        "rep": "Passaggi",
+        "start": "Avvia scansione",
+        "abort": "Interrompi",
+        "busy": {
+            "client": "Un client (Zigbee2MQTT / ZHA) è connesso a questa UART: fermalo o disconnettilo, poi scansiona",
+            "flash": "La radio è in aggiornamento o in modalità flash",
+            "scan": "Una scansione è già in corso",
+            "pipe": "La UART è usata da uno strumento del browser (WebSerial)"
+        },
+        "why": {
+            "raw": "Protocollo raw / sconosciuto: scansione non disponibile",
+            "off": "UART spenta",
+            "zboss_unknown": "Radio ZBOSS: scansione non ancora supportata",
+            "zstack_no_network": "Z-Stack: la scansione richiede una rete attiva (modalità coordinatore locale)",
+            "no_radio": "Nessuna radio rilevata su questa UART"
+        },
+        "conf": "La rete Zigbee locale è attiva: durante la scansione la radio sospende il traffico per qualche secondo. Continuare?",
+        "run": "Scansione…",
+        "done": "Scansione terminata",
+        "aborted": "Scansione interrotta",
+        "tmo": "la radio non ha risposto (timeout)",
+        "nod": "Canale {{ch}}: nessun dato",
+        "lbl": "Canale {{ch}}: {{dbm}} dBm",
+        "pk": "(picco {{dbm}} dBm)",
+        "hint": "Barra più bassa = canale più tranquillo. Zigbee 15, 20, 25 stanno tra Wi-Fi 1/6/11.",
+        "rel": "Z-Stack riporta energia relativa: i valori in dBm sono stimati.",
+        "wf": "Canale Wi-Fi {{ch}}",
+        "own": "Wi-Fi di questo gateway",
+        "best": "Migliore: {{ch}} ({{dbm}} dBm).",
+        "cur": "Attuale: {{ch}}.",
+        "how": "Il canale non si cambia qui: impostalo in Zigbee2MQTT / ZHA (un nuovo canale richiede di riassociare alcuni dispositivi) o nelle impostazioni del coordinatore locale."
     }
 }

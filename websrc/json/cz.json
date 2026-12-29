@@ -917,5 +917,41 @@
                 "msg": "Byla nalezena novější verze firmwaru pro RCP"
             }
         }
+    },
+    "radioscan": {
+        "t": "Skenování kanálů",
+        "dur": "Čas na kanál",
+        "durtt": "Exponent doby: každý kanál se poslouchá (2^n + 1) × 15 ms",
+        "rep": "Průchody",
+        "start": "Spustit skenování",
+        "abort": "Přerušit",
+        "busy": {
+            "client": "K tomuto UART je připojen klient (Zigbee2MQTT / ZHA): zastavte ho nebo odpojte, pak skenujte",
+            "flash": "Rádio se flashuje nebo je v režimu flash",
+            "scan": "Skenování již probíhá",
+            "pipe": "UART používá nástroj prohlížeče (WebSerial)"
+        },
+        "why": {
+            "raw": "Raw / neznámý protokol: skenování není k dispozici",
+            "off": "UART je vypnutý",
+            "zboss_unknown": "Rádio ZBOSS: skenování zatím není podporováno",
+            "zstack_no_network": "Z-Stack: skenování vyžaduje běžící síť (režim lokálního koordinátoru)",
+            "no_radio": "Na tomto UART nebylo nalezeno rádio"
+        },
+        "conf": "Lokální síť Zigbee běží: během skenování rádio na několik sekund pozastaví provoz. Pokračovat?",
+        "run": "Skenování…",
+        "done": "Skenování dokončeno",
+        "aborted": "Skenování přerušeno",
+        "tmo": "rádio neodpovědělo (časový limit)",
+        "nod": "Kanál {{ch}}: žádná data",
+        "lbl": "Kanál {{ch}}: {{dbm}} dBm",
+        "pk": "(špička {{dbm}} dBm)",
+        "hint": "Nižší sloupec = klidnější kanál. Zigbee 15, 20, 25 leží mezi Wi-Fi 1/6/11.",
+        "rel": "Z-Stack hlásí relativní energii: hodnoty v dBm jsou odhad.",
+        "wf": "Kanál Wi-Fi {{ch}}",
+        "own": "Wi-Fi této brány",
+        "best": "Nejlepší: {{ch}} ({{dbm}} dBm).",
+        "cur": "Aktuální: {{ch}}.",
+        "how": "Kanál se zde nemění: nastavte ho v Zigbee2MQTT / ZHA (nový kanál vyžaduje u některých zařízení nové spárování) nebo v nastavení lokálního koordinátoru."
     }
 }

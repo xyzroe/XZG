@@ -917,5 +917,41 @@
                 "msg": "Se ha encontrado una versión más reciente del firmware para el módulo RCP."
             }
         }
+    },
+    "radioscan": {
+        "t": "Escaneo de canales",
+        "dur": "Tiempo por canal",
+        "durtt": "Exponente de duración: cada canal se escucha (2^n + 1) × 15 ms",
+        "rep": "Pasadas",
+        "start": "Iniciar escaneo",
+        "abort": "Cancelar",
+        "busy": {
+            "client": "Hay un cliente (Zigbee2MQTT / ZHA) conectado a este UART: deténgalo o desconéctelo y luego escanee",
+            "flash": "La radio se está flasheando o está en modo flash",
+            "scan": "Ya hay un escaneo en curso",
+            "pipe": "El UART lo usa una herramienta del navegador (WebSerial)"
+        },
+        "why": {
+            "raw": "Protocolo raw / desconocido: escaneo no disponible",
+            "off": "UART apagado",
+            "zboss_unknown": "Radio ZBOSS: el escaneo aún no es compatible",
+            "zstack_no_network": "Z-Stack: el escaneo necesita una red activa (modo coordinador local)",
+            "no_radio": "No se detectó radio en este UART"
+        },
+        "conf": "La red Zigbee local está activa: durante el escaneo la radio pausa el tráfico unos segundos. ¿Continuar?",
+        "run": "Escaneando…",
+        "done": "Escaneo terminado",
+        "aborted": "Escaneo cancelado",
+        "tmo": "la radio no respondió (tiempo agotado)",
+        "nod": "Canal {{ch}}: sin datos",
+        "lbl": "Canal {{ch}}: {{dbm}} dBm",
+        "pk": "(pico {{dbm}} dBm)",
+        "hint": "Barra más baja = canal más tranquilo. Zigbee 15, 20, 25 están entre Wi-Fi 1/6/11.",
+        "rel": "Z-Stack informa energía relativa: los valores en dBm son estimados.",
+        "wf": "Canal Wi-Fi {{ch}}",
+        "own": "Wi-Fi de esta pasarela",
+        "best": "Mejor: {{ch}} ({{dbm}} dBm).",
+        "cur": "Actual: {{ch}}.",
+        "how": "El canal no se cambia aquí: ajústelo en Zigbee2MQTT / ZHA (un canal nuevo obliga a volver a emparejar algunos dispositivos) o en los ajustes del coordinador local."
     }
 }

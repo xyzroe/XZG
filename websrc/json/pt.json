@@ -917,5 +917,41 @@
                 "msg": "Uma versão mais recente do firmware para o módulo RCP foi encontrada"
             }
         }
+    },
+    "radioscan": {
+        "t": "Varredura de canais",
+        "dur": "Tempo por canal",
+        "durtt": "Expoente de duração: cada canal é escutado (2^n + 1) × 15 ms",
+        "rep": "Passagens",
+        "start": "Iniciar varredura",
+        "abort": "Cancelar",
+        "busy": {
+            "client": "Um cliente (Zigbee2MQTT / ZHA) está ligado a esta UART: pare-o ou desligue-o e depois faça a varredura",
+            "flash": "O rádio está a ser gravado ou em modo flash",
+            "scan": "Já há uma varredura em curso",
+            "pipe": "A UART está a ser usada por uma ferramenta do navegador (WebSerial)"
+        },
+        "why": {
+            "raw": "Protocolo raw / desconhecido: varredura indisponível",
+            "off": "UART desligada",
+            "zboss_unknown": "Rádio ZBOSS: a varredura ainda não é suportada",
+            "zstack_no_network": "Z-Stack: a varredura precisa de uma rede ativa (modo coordenador local)",
+            "no_radio": "Nenhum rádio detetado nesta UART"
+        },
+        "conf": "A rede Zigbee local está ativa: durante a varredura o rádio pausa o tráfego por alguns segundos. Continuar?",
+        "run": "A varrer…",
+        "done": "Varredura concluída",
+        "aborted": "Varredura cancelada",
+        "tmo": "o rádio não respondeu (tempo esgotado)",
+        "nod": "Canal {{ch}}: sem dados",
+        "lbl": "Canal {{ch}}: {{dbm}} dBm",
+        "pk": "(pico {{dbm}} dBm)",
+        "hint": "Barra mais baixa = canal mais calmo. Zigbee 15, 20, 25 ficam entre Wi-Fi 1/6/11.",
+        "rel": "O Z-Stack indica energia relativa: os valores em dBm são estimativas.",
+        "wf": "Canal Wi-Fi {{ch}}",
+        "own": "Wi-Fi deste gateway",
+        "best": "Melhor: {{ch}} ({{dbm}} dBm).",
+        "cur": "Atual: {{ch}}.",
+        "how": "O canal não é alterado aqui: defina-o no Zigbee2MQTT / ZHA (um canal novo obriga a emparelhar de novo alguns dispositivos) ou nas definições do coordenador local."
     }
 }

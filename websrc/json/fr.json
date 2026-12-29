@@ -917,5 +917,41 @@
                 "msg": "Une version plus récente du firmware pour le module RCP a été trouvée"
             }
         }
+    },
+    "radioscan": {
+        "t": "Scan des canaux",
+        "dur": "Durée par canal",
+        "durtt": "Exposant de durée : chaque canal est écouté (2^n + 1) × 15 ms",
+        "rep": "Passes",
+        "start": "Lancer le scan",
+        "abort": "Annuler",
+        "busy": {
+            "client": "Un client (Zigbee2MQTT / ZHA) est connecté à cet UART : arrêtez-le ou déconnectez-le, puis scannez",
+            "flash": "La radio est en cours de flash ou en mode flash",
+            "scan": "Un scan est déjà en cours",
+            "pipe": "L'UART est utilisé par un outil du navigateur (WebSerial)"
+        },
+        "why": {
+            "raw": "Protocole brut / inconnu : scan indisponible",
+            "off": "UART désactivé",
+            "zboss_unknown": "Radio ZBOSS : le scan n'est pas encore pris en charge",
+            "zstack_no_network": "Z-Stack : le scan nécessite un réseau actif (mode coordinateur local)",
+            "no_radio": "Aucune radio détectée sur cet UART"
+        },
+        "conf": "Le réseau Zigbee local fonctionne : pendant le scan la radio suspend le trafic quelques secondes. Continuer ?",
+        "run": "Scan en cours…",
+        "done": "Scan terminé",
+        "aborted": "Scan annulé",
+        "tmo": "la radio n'a pas répondu (délai dépassé)",
+        "nod": "Canal {{ch}} : pas de données",
+        "lbl": "Canal {{ch}} : {{dbm}} dBm",
+        "pk": "(pic {{dbm}} dBm)",
+        "hint": "Barre plus basse = canal plus calme. Zigbee 15, 20, 25 se situent entre les Wi-Fi 1/6/11.",
+        "rel": "Z-Stack indique une énergie relative : les valeurs en dBm sont estimées.",
+        "wf": "Canal Wi-Fi {{ch}}",
+        "own": "Wi-Fi de cette passerelle",
+        "best": "Meilleur : {{ch}} ({{dbm}} dBm).",
+        "cur": "Actuel : {{ch}}.",
+        "how": "Le canal n'est pas modifié ici : réglez-le dans Zigbee2MQTT / ZHA (un nouveau canal impose de réappairer certains appareils) ou dans les réglages du coordinateur local."
     }
 }

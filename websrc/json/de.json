@@ -1214,5 +1214,41 @@
     "sb": {
         "ble": "Bluetooth",
         "on": "Geräte online: {{n}}"
+    },
+    "radioscan": {
+        "t": "Kanal-Scan",
+        "dur": "Zeit pro Kanal",
+        "durtt": "Scan-Dauer-Exponent: jeder Kanal wird (2^n + 1) × 15 ms abgehört",
+        "rep": "Durchläufe",
+        "start": "Scan starten",
+        "abort": "Abbrechen",
+        "busy": {
+            "client": "Ein Client (Zigbee2MQTT / ZHA) ist mit diesem UART verbunden: stoppen oder trennen, dann scannen",
+            "flash": "Das Funkmodul wird geflasht oder ist im Flash-Modus",
+            "scan": "Ein Scan läuft bereits",
+            "pipe": "Der UART wird von einem Browser-Tool genutzt (WebSerial-Pipe)"
+        },
+        "why": {
+            "raw": "Raw / unbekanntes Protokoll: Kanal-Scan nicht verfügbar",
+            "off": "UART ist aus",
+            "zboss_unknown": "ZBOSS-Funkmodul: Kanal-Scan wird noch nicht unterstützt",
+            "zstack_no_network": "Z-Stack: der Scan braucht ein laufendes Netz (lokalen Koordinator-Modus verwenden)",
+            "no_radio": "Kein Funkmodul an diesem UART erkannt"
+        },
+        "conf": "Das lokale Zigbee-Netz läuft: während des Scans pausiert das Funkmodul den Verkehr für einige Sekunden. Fortfahren?",
+        "run": "Scan läuft…",
+        "done": "Scan beendet",
+        "aborted": "Scan abgebrochen",
+        "tmo": "das Funkmodul antwortet nicht (Timeout)",
+        "nod": "Kanal {{ch}}: keine Daten",
+        "lbl": "Kanal {{ch}}: {{dbm}} dBm",
+        "pk": "(Spitze {{dbm}} dBm)",
+        "hint": "Niedriger Balken = ruhigerer Kanal. Zigbee 15, 20, 25 liegen zwischen WLAN 1/6/11.",
+        "rel": "Z-Stack meldet relative Energie: dBm-Werte sind geschätzt.",
+        "wf": "WLAN-Kanal {{ch}}",
+        "own": "WLAN dieses Gateways",
+        "best": "Beste Wahl: {{ch}} ({{dbm}} dBm).",
+        "cur": "Aktuell: {{ch}}.",
+        "how": "Der Kanal wird hier nicht geändert: in Zigbee2MQTT / ZHA (ein neuer Kanal erfordert bei manchen Geräten neues Anlernen) oder in den Einstellungen des lokalen Koordinators setzen."
     }
 }

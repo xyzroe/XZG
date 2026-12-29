@@ -1742,5 +1742,41 @@
         "cl": "Clients: {{n}}",
         "sinks": "{{on}} active, {{bad}} with errors",
         "on": "Devices online: {{n}}"
+    },
+    "radioscan": {
+        "t": "Channel scan",
+        "dur": "Time per channel",
+        "durtt": "Scan duration exponent: each channel is listened to (2^n + 1) × 15 ms",
+        "rep": "Passes",
+        "start": "Start scan",
+        "abort": "Abort",
+        "busy": {
+            "client": "A client (Zigbee2MQTT / ZHA) is connected to this UART: stop it or disconnect, then scan",
+            "flash": "The radio is being flashed or is in flash mode",
+            "scan": "A scan is already running",
+            "pipe": "The UART is used by a browser tool (WebSerial pipe)"
+        },
+        "why": {
+            "raw": "Raw / unknown protocol: channel scan is not available",
+            "off": "UART is off",
+            "zboss_unknown": "ZBOSS radio: channel scan is not supported yet",
+            "zstack_no_network": "Z-Stack: scan needs a running network (use the local coordinator mode)",
+            "no_radio": "No radio detected on this UART"
+        },
+        "conf": "The local Zigbee network is running: during the scan the radio pauses traffic for a few seconds. Continue?",
+        "run": "Scanning…",
+        "done": "Scan finished",
+        "aborted": "Scan aborted",
+        "tmo": "the radio did not answer (timeout)",
+        "nod": "Channel {{ch}}: no data",
+        "lbl": "Channel {{ch}}: {{dbm}} dBm",
+        "pk": "(peak {{dbm}} dBm)",
+        "hint": "Lower bar = quieter channel. Zigbee 15, 20, 25 sit between Wi-Fi 1/6/11.",
+        "rel": "Z-Stack reports relative energy: dBm values are an estimate.",
+        "wf": "Wi-Fi channel {{ch}}",
+        "own": "this gateway's Wi-Fi",
+        "best": "Best: {{ch}} ({{dbm}} dBm).",
+        "cur": "Current: {{ch}}.",
+        "how": "The channel is not changed here: set it in Zigbee2MQTT / ZHA (a new channel needs re-pairing on some devices) or in the local coordinator settings."
     }
 }
