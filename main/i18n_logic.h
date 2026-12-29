@@ -30,7 +30,7 @@ static inline uint32_t i18n_backoff_s(unsigned n)
 
 // Streaming JSON syntax check (fed in chunks, no tree in RAM): one top-level object, strings with valid escapes,
 // no control characters in strings, balanced brackets up to I18N_DEPTH_MAX, literals and numbers in value places only.
-// The browser checks the content against en.json (i18nSanitize); this only keeps a cut or garbage file out of the FS.
+// The browser cleans the texts (functions.js i18nSanitize); this only keeps a cut or garbage file out of the FS.
 typedef struct
 {
     uint8_t st;          // 0 value expected, 1 after value, 2 in string, 3 escape, 4..7 \u hex digits, 8 bare token, 9 done, 10 error

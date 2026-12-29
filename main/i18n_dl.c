@@ -1,8 +1,11 @@
 // Web UI language on the device (docs/I18N.md). systemCfg.lang (NVS) is the chosen language; English is built into the FS.
 // For another language the firmware downloads websrc/json/<lang>.json from GitHub raw at the build's commit (main when that
-// commit is not published), through the GitHub mirror, with the TLS roots of the certs partition. Exactly one file is kept:
-// /fs_data/json/lang.json, written atomically (temp + rename), size limited, JSON-checked; NVS "i18n"/"have" = "<lang>@<commit>".
-// The browser loads only what GET /json/lang.json serves and checks it against en.json (functions.js i18nSanitize).
+// commit is not published), through the GitHub mirror, with the TLS roots of the certs partition. Exactly one language file is
+// on the FS and served as /json/lang.json: the FS image has English (json/lang.json.gz); a download (also English, when the user
+// goes back to it) replaces it: temp file, size limit, JSON check, rename, then the image file is removed. A failed download
+// keeps the current file. The language of a downloaded file: NVS "i18n"/"have" = "<lang>@<commit>" ("?" first while the
+// rename runs); no downloaded file = the English of the FS image (after an FS update the download starts again).
+// The browser loads only this file and cleans it (functions.js i18nSanitize).
 #include "i18n_dl.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,9 +26,11 @@
 #include "nvs.h"
 #include "tls_roots.h"
 
+extern SystemConfigStruct systemCfg;
 static const char *TAG = "i18n";
 #define I18N_PATH "/fs_data/json/lang.json"
 #define I18N_TMP "/fs_data/json/lang.tmp"
+#define I18N_GZ "/fs_data/json/lang.json.gz" // English of the FS image (tools/web/gulpfile.js)
 #define I18N_RAW "https://raw.githubusercontent.com/xyzroe/XZG/"
 #define NVS_NS "i18n"
 #define STACK 6144
@@ -156,29 +161,32 @@ static int fetch(const char *url, i18n_jv_t *jv)
     return res;
 }
 
-// one attempt for systemCfg.lang: true = done (file ready, or English)
+// language of the file on the FS: "en" for the image file, the NVS record for a downloaded one (ok = it is for this build)
+static void file_lang(char *lang, bool *ok)
+{
+    struct stat st;
+    char meta[I18N_LANG_MAX + 48];
+    *ok = true;
+    strlcpy(lang, "en", I18N_LANG_MAX);
+    if (stat(I18N_PATH, &st) != 0) return; // image file (or none): English
+    meta_get(meta, sizeof(meta));
+    const char *m = meta[0] == '?' ? meta + 1 : meta, *at = strchr(m, '@');
+    char l[I18N_LANG_MAX] = "";
+    if (at && (size_t)(at - m) < sizeof(l)) memcpy(l, m, at - m), l[at - m] = '\0';
+    if (!i18n_lang_ok(l)) { *ok = false; return; } // unknown: served as English, downloaded again
+    strlcpy(lang, l, I18N_LANG_MAX);
+    *ok = meta[0] != '?' && !strcmp(at + 1, XZG_COMMIT);
+}
+
+// one attempt for systemCfg.lang: true = done
 static bool sync_once(void)
 {
-    char want[I18N_LANG_MAX], meta[I18N_LANG_MAX + 48], tag[I18N_LANG_MAX + 48];
+    char want[I18N_LANG_MAX], have[I18N_LANG_MAX], tag[I18N_LANG_MAX + 48];
+    bool fresh;
     strlcpy(want, i18n_lang_ok(systemCfg.lang) ? systemCfg.lang : "en", sizeof(want));
-    struct stat st;
-    if (!strcmp(want, "en"))
-    {
-        strlcpy(s_have, "en", sizeof(s_have));
-        remove(I18N_PATH);
-        meta_set(NULL);
-        return true;
-    }
-    snprintf(tag, sizeof(tag), "%s@%s", want, XZG_COMMIT);
-    meta_get(meta, sizeof(meta));
-    if (!strcmp(meta, tag) && stat(I18N_PATH, &st) == 0 && st.st_size > 2)
-    {
-        strlcpy(s_have, want, sizeof(s_have));
-        return true;
-    }
-    strlcpy(s_have, "en", sizeof(s_have)); // a file of another language or version is not served
-    remove(I18N_PATH);
-    meta_set(NULL);
+    file_lang(have, &fresh);
+    strlcpy(s_have, have, sizeof(s_have));
+    if (!strcmp(have, want) && fresh) return true;
     if (!net_up()) { strlcpy(s_err, "no network", sizeof(s_err)); return false; }
     i18n_jv_t *jv = malloc(sizeof(*jv));
     if (!jv) return false;
@@ -193,33 +201,42 @@ static bool sync_once(void)
         r = fetch(url, jv);
     }
     free(jv);
-    if (r <= 0) return false;
+    if (r <= 0) return false; // the current file stays
     if (strcmp(want, systemCfg.lang)) { remove(I18N_TMP); return false; } // changed meanwhile: next round
-    if (rename(I18N_TMP, I18N_PATH) != 0) { strlcpy(s_err, "rename failed", sizeof(s_err)); remove(I18N_TMP); return false; }
+    snprintf(tag, sizeof(tag), "?%s@%s", want, XZG_COMMIT);
     meta_set(tag);
+    if (rename(I18N_TMP, I18N_PATH) != 0) // LittleFS replaces the old file in one step
+    {
+        strlcpy(s_err, "rename failed", sizeof(s_err));
+        remove(I18N_TMP);
+        return false;
+    }
+    remove(I18N_GZ); // one language file on the FS
+    meta_set(tag + 1);
     strlcpy(s_have, want, sizeof(s_have));
     return true;
 }
 
 static void task(void *arg)
 {
-    unsigned fails = 0;
+    unsigned fails = 0, offline = 0;
     for (;;)
     {
-        s_st = ST_WAIT;
-        s_err[0] = '\0';
+        if (s_st != ST_FAIL) s_st = ST_WAIT; // a failure is reported until an attempt succeeds
         if (sync_once())
         {
             s_st = ST_OK;
+            s_err[0] = '\0';
             fails = 0;
             ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // until the language changes
             continue;
         }
-        bool offline = !net_up();
-        // no network yet: look again every 5 s (no backoff until a real attempt failed); a failure: 30 s .. 1 h
-        uint32_t s = offline ? 5 : i18n_backoff_s(++fails);
-        if (!offline || fails) s_st = ST_FAIL;
-        if (!offline) ESP_LOGW(TAG, "%s: %s, retry in %u s", systemCfg.lang, s_err, (unsigned)s);
+        // no network yet: look again every 5 s, "fail" (English notice in the UI) after a minute; a failed download: 30 s .. 1 h
+        bool down = !net_up();
+        offline = down ? offline + 1 : 0;
+        uint32_t s = down ? 5 : i18n_backoff_s(++fails);
+        if (!down || fails || offline > 12) s_st = ST_FAIL;
+        if (!down) ESP_LOGW(TAG, "%s: %s, retry in %u s", systemCfg.lang, s_err, (unsigned)s);
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(s * 1000));
     }
 }
@@ -227,36 +244,34 @@ static void task(void *arg)
 void i18n_start(void)
 {
     remove(I18N_TMP); // a download cut by a restart
+    bool fresh;
+    file_lang(s_have, &fresh); // served right away, before the task looks at it
     if (!s_task && xTaskCreate(task, "i18n", STACK, NULL, 2, &s_task) != pdPASS) ESP_LOGE(TAG, "no task");
 }
 
 void i18n_changed(void)
 {
-    if (strcmp(s_have, systemCfg.lang)) // the old file is not served any more
-    {
-        strlcpy(s_have, "en", sizeof(s_have));
-        s_st = ST_WAIT;
-    }
+    if (strcmp(s_have, systemCfg.lang)) s_st = ST_WAIT; // the current file is served until the new one is there
     if (s_task) xTaskNotifyGive(s_task);
 }
 
-// The one language file, or {} (English) while there is none. Headers: X-Lang = language served (en = English only),
-// X-Lang-Want = chosen language, X-Lang-State = ok | wait (downloading / no network yet) | fail, X-Lang-Err = reason
+// GET /json/lang.json: the one language file. Headers: X-Lang = its language, X-Lang-Want = the chosen one,
+// X-Lang-State = ok | wait (downloading / no network yet) | fail, X-Lang-Err = why. ESP_ERR_NOT_FOUND = no downloaded
+// file: the caller serves the image file json/lang.json.gz (English) with these headers
 esp_err_t i18n_serve(httpd_req_t *req)
 {
-    char have[I18N_LANG_MAX];
+    static char have[I18N_LANG_MAX], err[sizeof(s_err)]; // headers keep the pointers; the server runs one request at a time
     strlcpy(have, s_have, sizeof(have));
+    strlcpy(err, s_err, sizeof(err));
     const char *want = i18n_lang_ok(systemCfg.lang) ? systemCfg.lang : "en";
-    httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(req, "X-Lang", have);
     httpd_resp_set_hdr(req, "X-Lang-Want", want);
     httpd_resp_set_hdr(req, "X-Lang-State", !strcmp(have, want) ? "ok" : s_st == ST_FAIL ? "fail" : "wait");
-    static char err[64]; // headers are sent with the first chunk; one request at a time on this server task
-    strlcpy(err, s_err, sizeof(err));
-    if (err[0]) httpd_resp_set_hdr(req, "X-Lang-Err", err);
-    FILE *f = strcmp(have, "en") ? fopen(I18N_PATH, "rb") : NULL;
-    httpd_resp_set_hdr(req, "X-Lang", f ? have : "en");
-    if (!f) return httpd_resp_sendstr(req, "{}");
+    if (err[0] && strcmp(have, want)) httpd_resp_set_hdr(req, "X-Lang-Err", err);
+    FILE *f = fopen(I18N_PATH, "rb");
+    if (!f) return ESP_ERR_NOT_FOUND;
+    httpd_resp_set_type(req, "application/json");
     char *buf = malloc(2048);
     if (!buf) { fclose(f); return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no memory"); }
     size_t n;

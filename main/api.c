@@ -289,7 +289,11 @@ static esp_err_t download_get_handler(httpd_req_t *req)
     // Determine the file path
     const char *uri = req->uri;
     if (!strncmp(uri, "/json/lang.json", 15) && (!uri[15] || uri[15] == '?'))
-        return i18n_serve(req); // the one downloaded language (i18n_dl.c)
+    {
+        esp_err_t le = i18n_serve(req); // the one language file (i18n_dl.c); not downloaded: the image file below
+        if (le != ESP_ERR_NOT_FOUND) return le;
+        uri = "/json/lang.json";
+    }
     const char *mapped_filepath = get_mapped_filepath(uri);
     if (mapped_filepath)
     {
