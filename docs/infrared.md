@@ -1,12 +1,12 @@
 # Infrared (IR)
 
-The gateway sends and receives infrared codes, keeps them by name and makes devices of them: a remote, an air conditioner or a fan. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 … with address and command, or the bytes of an air conditioner). Home Assistant, HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
+The gateway sends and receives infrared codes, stores them by name and builds devices from them: a remote, an air conditioner or a fan. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 … with address and command, or air-conditioner bytes). Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
 
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`), `<ha>` = Home Assistant discovery prefix, `<homed>` = HOMEd prefix.
 
 ## Hardware
 
-No supported board has IR parts today. You add them yourself:
+No supported board has IR parts; add them yourself:
 
 - **Transmitter:** a 940 nm IR LED with a series resistor, switched by a transistor or a logic-level MOSFET, with a pull-down at the base or gate. Never connect the LED directly to a GPIO.
 - **Receiver:** a 38 kHz receiver module (for example TSOP48xx) on **3.3 V**.
@@ -19,12 +19,12 @@ Set the pins on the **Hardware** page, table *MISC*: **IR transmitter** and **IR
 
 ## Web page
 
-**IR** in the menu, below Bluetooth. The icon in the status bar shows whether the gateway is learning, sending or had an error.
+Menu **IR**. The status-bar icon shows learning, sending or an error.
 
 - **Devices:** a card for each device with its main controls. A click on the card opens the device: *Control* has all keys or the whole air conditioner, *Settings* changes it.
 - **Codes:** the stored codes (presets) and the devices that use them. Send, edit, delete, create, export and import. *Export* gives one file with all codes, **not** the devices. *Import* adds its codes as new ones; a name that already exists is skipped and reported.
 - **Receiver:** transmitter, receiver, counters, free space, and the last received code with *Copy*, *Send again*, *Save the code* and *Create a device*.
-- **Settings:** see below. They work at once, without a restart.
+- **Settings:** see [below](#settings); applied without a restart.
 
 The page works without MQTT, and devices and codes can be edited without IR pins.
 
@@ -133,7 +133,7 @@ Codes and devices are **changed only on the web page** (or over HTTP); such comm
 <topic>/ir/event   {"event":"error","cmd":"run","reason":"notFound"}
 ```
 
-The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send` with the same payload, also `save`, `rename`, `delete`, `dev_save`, `dev_delete` and `ac_identify`. `GET /api/ir/status`, `/presets`, `/preset?id=3`, `/preset?last=1`, `/devices`, `/device?id=31`, `/ac_models`, `/settings`, `/export`. All formats: [IR_INTERFACES.md](https://github.com/xyzroe/xzg_ir_component/blob/main/docs/IR_INTERFACES.md). They need the web login if it is on.
+The same commands exist over HTTP (`POST /api/ir/<name>`, `POST /api/ir/send`): see [HTTP API](http_api.md#infrared-apiir). All formats: [IR_INTERFACES.md](https://github.com/xyzroe/xzg_ir_component/blob/main/docs/IR_INTERFACES.md).
 
 ### Settings
 
@@ -146,20 +146,18 @@ The same commands exist over HTTP: `POST /api/ir/<name>` and `POST /api/ir/send`
 | `irRxHz` | 38000 | carrier written into received codes |
 | `irRxPub` | off | *Listen continuously*. On: the receiver always runs and every code is published. Off: the receiver is stopped and runs only while learning |
 
-**Listen continuously** is off by default: you only need it to react to remotes in HA, HOMEd or your scripts. Learning from the web page, MQTT, HA or HOMEd works in both cases: it starts the receiver and stops it after the code or after 30 s. Over MQTT: `<topic>/ir/cmd/settings` with `{"irRxPub":true}`. `listen` in `<topic>/ir/status` tells if the receiver runs now.
+Turn on **Listen continuously** only to react to remotes in HA, HOMEd or scripts. Learning works either way: it starts the receiver and stops it after the code or 30 s. Over MQTT: `<topic>/ir/cmd/settings` with `{"irRxPub":true}`. `listen` in `<topic>/ir/status` tells if the receiver runs now.
 
 ## Home Assistant
 
-Discovery is switched on with the existing switch on the MQTT page.
+Discovery follows the switch on the [MQTT](mqtt.md) page. The gateway device gets:
 
-The device of the gateway has:
-
-- **IR transmitter / IR receiver** (the receiver only while *Listen continuously* is on; [MQTT Infrared](https://www.home-assistant.io/integrations/infrared.mqtt/)): need HA **2026.8** or newer. HA integrations that speak an infrared protocol use them. An older HA ignores them, everything else works there too.
+- **IR transmitter / IR receiver** (the receiver only while *Listen continuously* is on; [MQTT Infrared](https://www.home-assistant.io/integrations/infrared.mqtt/)): need HA **2026.8** or newer (used by HA integrations that speak an IR protocol); older HA ignores them.
 - **IR status**.
 
 Each IR device is a device of its own, only with a transmitter pin: a **remote** has a button for each key, an **air conditioner** a climate entity with the controls it really has (`climate.turn_on` brings the last mode back), a **fan** a fan entity and buttons for its own keys. Renaming keeps the entity ids and the history.
 
-The preset entities of the version before (buttons, select, name, learn, save, delete) are removed after the update. Make a remote with the codes you need: choose them in *Type*.
+The old preset entities (buttons, select, name, learn, save, delete) are removed after the update; build a remote from the codes you need instead.
 
 HA has no action to send a raw code through the infrared entity. Use a key of a remote or `mqtt.publish` to `<topic>/ir/send`. The receiver entity does not show codes that no integration knows; use an MQTT trigger on `<topic>/ir/received` (with *Listen continuously* on).
 
@@ -188,18 +186,7 @@ With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in 
 
 ## Build without protocols
 
-`CONFIG_XZG_IR_PROTOCOLS` (default on) switches encoding and decoding of all protocols. To save flash, build with `CONFIG_XZG_IR_PROTOCOLS=n` in `sdkconfig.defaults`. Then both protocol lists are empty, the web page offers only raw timings, received codes have no protocol fields, and a protocol code is refused with `noProtocols`. Presets with a protocol stay in the list but cannot be sent. Raw codes work as before.
-
-`CONFIG_XZG_IR_CLIMATE` (default on, needs the protocols) switches only the models of air conditioners. Without it air conditioners work with learned states; a device with a model stays in the list and answers `noModel`.
-
-Measured with the variant `esp32-4mb` (app partition 2228224 B), component v0.3.0:
-
-| | everything (default) | `XZG_IR_CLIMATE=n` | `XZG_IR_PROTOCOLS=n` |
-|---|---|---|---|
-| Firmware file | 1815712 B | 1807552 B | 1795872 B |
-| Free in the app partition | 412512 B | 420672 B | 432352 B |
-| IR component, flash | 51698 B | 44113 B | 34047 B |
-| IR component, static RAM | 814 B | 814 B | 810 B |
+For own builds only: `CONFIG_XZG_IR_PROTOCOLS=n` (saves about 18 KB flash) removes all protocols: only raw timings work, protocol codes answer `noProtocols`. `CONFIG_XZG_IR_CLIMATE=n` removes only the air-conditioner models: learned states still work, a device with a model answers `noModel`.
 
 ## Errors
 

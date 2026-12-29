@@ -1,22 +1,18 @@
 # MQTT & Home Assistant
 
-XZG can publish its status to an MQTT broker, accept commands over MQTT and announce itself to Home Assistant (MQTT discovery) and to HOMEd.
+XZG publishes its status to an MQTT broker, accepts commands and announces itself to Home Assistant (MQTT discovery) and HOMEd. MQTT is optional; the serial bridge and the Zigbee coordinator work without it.
 
-Throughout this page `<topic>` is the **Base topic** setting (default `XZG`), `<deviceId>` is the device ID of the gateway and `<haPrefix>` is the Home Assistant **Discovery prefix** (default `homeassistant`).
+On this page `<topic>` is the **Base topic** setting (default `XZG`), `<deviceId>` is the device ID of the gateway and `<haPrefix>` is the Home Assistant **Discovery prefix** (default `homeassistant`).
 
 ## Enabling in three steps
 
-**When to use it:** you want the gateway itself in Home Assistant (sensors, buttons, an update entity), in HOMEd, or its state and log lines in your own MQTT setup. Without a broker everything else — the serial bridge and the local Zigbee coordinator — works as well.
-
 1. Open the **MQTT** page and turn on **Enable** in the card *MQTT broker*.
 2. Enter the **Server** and **Port** of your broker, optionally **Username** and **Password**. Leave the other fields at their defaults.
-3. Press **Save**. The device restarts and connects; the status card at the top of the page then shows *Connected*.
+3. Press **Save**. The device restarts and connects; the status card shows *Connected*.
 
-Home Assistant finds the gateway automatically when *Enable Auto Discovery* is on and the **Discovery prefix** matches the one of your Home Assistant MQTT integration.
+Home Assistant finds the gateway when *Enable Auto Discovery* is on and the **Discovery prefix** matches its MQTT integration.
 
 ## Settings
-
-All settings are on the **MQTT** page of the web interface.
 
 ![MQTT page: MQTT broker, Home Assistant and HOMEd cards, status card on top](assets/images/wiki/mqtt-settings.png)
 
@@ -28,7 +24,7 @@ All settings are on the **MQTT** page of the web interface.
 | Server | Broker host name or IP. Max 60 characters. | empty |
 | Port | Broker port, 1-65535. | 1883 |
 | Username | Optional. Max 128 characters. Sent only if not empty. | empty |
-| Password | Optional. **Max 128 characters** (tokens work). Sent only if the username/password is not empty. | empty |
+| Password | Optional. Max 128 characters (tokens work). Sent only if not empty. | empty |
 | Base topic | Prefix of all topics. 5-50 characters; letters, digits, `_`, `-` and `/`, must start and end with a letter or digit. | `XZG` |
 | Publish interval | How often the state is published, in seconds (10-36000). | 60 |
 | Reconnect interval | Delay between reconnect attempts, in seconds (1-90; effective minimum is 5). | 15 |
@@ -47,11 +43,8 @@ All settings are on the **MQTT** page of the web interface.
 | Enable Auto Custom | Announce the gateway to HOMEd (custom device). | off |
 | HOMEd topic prefix | HOMEd topic prefix. Max 40 characters. | `homed` |
 
-!!! warning "Saving restarts the gateway"
-    Saving the MQTT settings reboots the device.
-
-!!! note "No TLS"
-    The connection is always plain `mqtt://`. TLS is not supported.
+!!! warning
+    Saving restarts the gateway. The connection is always plain `mqtt://`; TLS is not supported.
 
 The status card shows **Connected for**, **Messages sent / received** and the **Server**, with the state Connected / Disconnected.
 
@@ -73,11 +66,6 @@ The status card shows **Connected for**, **Messages sent / received** and the **
 | `<haPrefix>/<component>/<deviceId>/<id>/config` | out, retained | Home Assistant discovery |
 | `<haPrefix>/status` | in | `online` from Home Assistant triggers re-announcement |
 | `<homedPrefix>/command/custom` | out | HOMEd device announcement |
-
-### `<topic>/status`
-
-!!! example "<topic>/status"
-    `online` when connected. If the connection breaks, the broker publishes `offline` (Last Will).
 
 ### `<topic>/state`
 
@@ -180,7 +168,7 @@ With **Enable Auto Discovery** on, the gateway publishes retained configs to `<h
     There is no update entity for the radio (Zigbee) firmware; flash it from the **UARTs** page ([Radio firmware](serial-zigbee.md#radio-firmware)). Zigbee *end devices* are updated on the Zigbee page, see [Zigbee coordinator](zigbee.md#firmware-update-of-zigbee-devices-ota).
 
 !!! warning "Upgrading from an older release"
-    The old discovery used different entities. Delete the old entities in Home Assistant, because Home Assistant keeps their unique IDs.
+    The old discovery used different entities. Delete them in Home Assistant.
 
 ## HOMEd
 
@@ -208,14 +196,14 @@ With an IR transmitter and/or receiver wired up, the gateway publishes under `<t
 
 ## Flash mode
 
-While the radio firmware is being flashed, MQTT is suspended: nothing is published, commands are ignored and the periodic state cycle is skipped. Publishing resumes afterwards.
+While the radio firmware is being flashed, nothing is published and commands are ignored. Publishing resumes afterwards.
 
 ## Troubleshooting
 
-- **Shows Disconnected:** check Server and Port. The gateway always connects with plain `mqtt://` (no TLS option in the web interface), so point it at a non-TLS listener.
-- **Authentication fails:** username and password are limited to 128 characters each. Credentials are sent only if the field is not empty, so an anonymous broker must not require them.
-- **Entities missing in Home Assistant:** make sure *Enable Auto Discovery* is on and the Discovery prefix matches Home Assistant's. The gateway re-announces when Home Assistant publishes `online` on `<haPrefix>/status` (its birth message), so restarting Home Assistant or its MQTT integration triggers it.
+- **Shows Disconnected:** check Server and Port; use a non-TLS listener.
+- **Authentication fails:** check the 128-character limit; empty credentials are not sent.
+- **Entities missing in Home Assistant:** check *Enable Auto Discovery* and the Discovery prefix. Restarting Home Assistant or its MQTT integration triggers a re-announcement.
 - **Duplicate or stale entities after upgrade:** remove the old entities in Home Assistant.
-- **Base topic rejected:** use 5-50 characters from letters, digits, `_`, `-`, `/`, starting and ending with a letter or digit.
+- **Base topic rejected:** see the rules in [Settings](#card-mqtt-broker).
 - **Commands do nothing:** they are ignored in flash mode; `update` needs the payload `INSTALL`.
 - **Reconnects:** `reconn` in the state JSON counts reconnects since boot.
