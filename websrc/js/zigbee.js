@@ -3,7 +3,7 @@
 // zigbeeSse. Mock without hardware: node tools/web/devserver.mjs mock-zigbee 3000  ->  http://localhost:3000/zigbee
 
 const ZB_API = "/api/zigbee/";
-const ZB_DEV_FIELDS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel", "zbMaxDev"];
+const ZB_DEV_FIELDS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel", "zbMaxDev", "zbTxPower"];
 const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "state", cat: "", listAt: 0, vis: new Set(), drag: 0,
   permit: { left: 0, at: 0, total: 1 }, map: null, mapPos: {}, mapSim: null };
 const zbT = (k, opt) => i18next.t("p.zb." + k, opt);
@@ -62,6 +62,7 @@ function zbPaintStatus() {
   zbNotice(s.storage === "full" || s.storage === "noCache" ? zbT("st.fs." + s.storage) : 0);
   if (s.storage !== "full") zbLibNotice(s.lib || {});
   $("#zbPermitBtn").prop("disabled", s.state !== "up");
+  $("#zbTxAct").text(zbTxText(s));
   if (ZB.live) (zbRender(), ZB.open === "coord" && ZB.tab === "coord" && zbSetHtml(document.getElementById("zbDetailBody"), zbCoordHtml()));
 }
 
@@ -622,6 +623,8 @@ function zbDetailOpen(ieee) {
 function zbDetailClose() {
   const dl = document.getElementById("zbDlg");
   ZB.open = null;
+  clearTimeout(ZB.cntT);
+  ZB.cntT = 0;
   document.body.style.overflow = "";
   if (dl && dl.open) dl.close();
 }
@@ -677,6 +680,7 @@ async function zbDetailTab(d) {
   const t = ZB.tab, el = document.getElementById("zbDetailBody"), key = ZB.open + t, put = (h) => ZB.live && ZB.open + ZB.tab === key && ((el._h = null), $(el).html(h));
   zbDlgHead();
   try {
+    if (d.coord && t === "coord" && !ZB.cntT) zbCntLoad();
     if (d.coord) return put(t === "coord" ? zbCoordHtml() : "<pre class='small mb-0'>" + uiEsc(JSON.stringify(ZB.status, null, 1)) + "</pre>");
     if (t === "state" || t === "config") {
       put("");
@@ -848,6 +852,43 @@ async function zbOtaClick(t) {
 }
 
 
+// TX power in effect (read back from the radio); null = the radio does not tell
+function zbTxText(s) {
+  if (!s || s.state !== "up") return "";
+  const v = s.txPower === null || s.txPower === undefined ? zbT("cf.txpUnk") : (s.txPower > 0 ? "+" : "") + s.txPower + " dBm";
+  return zbT("cf.txpAct", { v: v }) + (s.txPowerError ? " · " + zbT("cf.txpErr." + s.txPowerError, { defaultValue: s.txPowerError }) : "");
+}
+
+// radio counters (GET /api/zigbee/counters): only the fields the radio delivers; polled while the coordinator tab is open
+const ZB_CNT = ["txOk", "txFail", "noAck", "ccaFail", "noRoute", "macTx", "macRx", "macTxFail", "macRetry", "apsRetry", "apsFail", "ashErr"];
+async function zbCntLoad() {
+  clearTimeout(ZB.cntT);
+  if (ZB.open !== "coord") return;
+  try {
+    ZB.cnt = await zbFetch("counters");
+  } catch (e) {
+    ZB.cnt = { err: e.status };
+  }
+  $("#zbCnt").html(zbCntHtml());
+  ZB.cntT = setTimeout(zbCntLoad, 20000);
+}
+function zbCntHtml() {
+  const c = ZB.cnt;
+  if (!c) return "";
+  if (c.err) return c.err === 404 ? "" : "<div class='small text-muted'>" + zbT("cnt.na") + "</div>";
+  const rows = ZB_CNT.filter((k) => typeof c[k] === "number").map((k) => [zbT("cnt." + k), String(c[k])]);
+  if (typeof c.since === "number") rows.push([zbT("cnt.since"), uiEsc(Math.round(c.since / 60) + " min")]);
+  return "<h6 class='mt-3'>" + zbT("cnt.t") + "</h6>" + uiKv(rows) + "<button type='button' class='btn btn-sm btn-outline-secondary mt-1' id='zbCntRst'>" + zbT("cnt.reset") + "</button>";
+}
+$(document).on("click", "#zbCntRst", async () => {
+  try {
+    await zbFetch("counters?reset=1", {});
+    setTimeout(zbCntLoad, 1500); // the reset is queued to the core task
+  } catch (e) {
+    zbError(e);
+  }
+});
+
 function zbCoordHtml() {
   const s = ZB.status || {};
   const tr = s.transport || {};
@@ -855,7 +896,8 @@ function zbCoordHtml() {
   return uiKv([[zbT("st.state"), uiEsc(s.state)], [zbT("st.adapter"), uiEsc((s.adapter || "") + " " + (s.fw || ""))], ["IEEE", uiEsc(s.ieee)],
     [zbT("st.net"), uiEsc(s.channel + " / " + s.panId)], [zbT("st.extPan"), uiEsc(s.extPanId)], [zbT("st.lib"), uiEsc(JSON.stringify(s.lib || {}))],
     [zbT("st.tr"), uiEsc(tr.type || "—")], [zbT("st.trb"), "↓ " + kb(tr.rx) + " kB · ↑ " + kb(tr.tx) + " kB"],
-    [zbT("st.trc"), zbT("st.trcn", { n: tr.connects ?? "—" }) + " · " + zbT("st.tren", { n: tr.errors ?? "—" })]]);
+    [zbT("st.trc"), zbT("st.trcn", { n: tr.connects ?? "—" }) + " · " + zbT("st.tren", { n: tr.errors ?? "—" })], [zbT("cf.txp"), uiEsc(zbTxText(s) || "—")]]) +
+    "<div id='zbCnt'>" + zbCntHtml() + "</div>";
 }
 
 function zbEpHtml(d) {
@@ -1321,7 +1363,13 @@ function zigbeeSse(es) {
 }
 
 // ---- settings (ZCFG of §6): read from GET /api/zigbee/settings, saved by the common form.saveParams (/saveParams) ----
+function zbTxOpts() { // dBm list; the radio accepts or refuses a value (read-back shown next to it)
+  const el = document.getElementById("zbTxPower");
+  if (!el || el.options.length > 1) return;
+  for (let v = 20; v >= -20; v--) el.add(new Option((v > 0 ? "+" : "") + v + " dBm", String(v)));
+}
 function zbFillForm(cfg) {
+  zbTxOpts();
   ZB.cfg = { ...ZB.cfg, ...cfg };
   ZB_DEV_FIELDS.forEach((k) => {
     if (ZB.cfg[k] === undefined) return; // a partial answer leaves the field as it is
