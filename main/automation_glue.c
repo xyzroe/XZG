@@ -431,9 +431,9 @@ static int p_ir_cmd(const char *name, const char *json, int len)
 // assumed state of IR virtual device `dev` (last command sent), one field as a JSON literal
 static bool p_ir_get(uint16_t dev, const char *key, char *out, size_t n)
 {
-    char q[24];
+    char q[8];
     ir_reply_t rep;
-    snprintf(q, sizeof q, "{\"id\":%u}", (unsigned)dev);
+    snprintf(q, sizeof q, "%u", (unsigned)dev);   // "device" takes the bare id (as GET /api/ir/device?id=), not {"id":N}
     if (xzg_ir_command("device", q, (int)strlen(q), &rep) != ESP_OK) return false;
     cJSON *o = !rep.reason && rep.json ? cJSON_Parse(rep.json) : NULL;
     xzg_ir_reply_free(&rep);
