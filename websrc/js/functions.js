@@ -91,6 +91,8 @@ const api = {
   commands: commands,
 };
 
+// login.html loads this file too: no page loading, SSE or API polling there (every request would be a 401)
+const onLogin = !!document.getElementById("loginForm");
 const apiParamUrl = apiLink + api.actions.API_GET_PARAM + "&param=";
 const apiCmdUrl = apiLink + api.actions.API_CMD + "&cmd=";
 
@@ -101,16 +103,6 @@ const IconsStatusCodes = {
 };
 
 let updateValues = {};
-
-let langFlagOnly = null;
-function setLangLabels(flagOnly) {
-  if (flagOnly === langFlagOnly) return;
-  langFlagOnly = flagOnly;
-  $("#langSel option").each(function () {
-    const l = languages.find((x) => x.value === this.value);
-    if (l) this.text = flagOnly ? l.text.split(" ")[0] : l.text;
-  });
-}
 
 const TAB_ICON = { "/uarts": "activity", "/network": "ethernet", "/vpn": "vpn", "/mqtt": "mqtt", "/general": "gear", "/hardware": "cpu", "/zigbee": "zigbee", "/tools": "systemControl", "/debug": "bug", "/logs": "terminal" };
 // Menu groups: one menu entry (data-pages on the <li>) = several pages shown as tabs above the page
@@ -149,7 +141,6 @@ function handleResize() {
   const narrow = window.innerWidth <= 767;
   $(".ui_set").toggleClass("vstack", narrow).toggleClass("hstack", !narrow);
   $("#pageName").toggle(!narrow);
-  setLangLabels(window.innerWidth <= 575);
 }
 
 window.addEventListener("resize", handleResize);
@@ -372,6 +363,7 @@ serial:
 }
 
 function loadPage(url) {
+  if (onLogin) return;
   if (typeof dashStop === "function") dashStop();
   if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   if (typeof irStop === "function") irStop();
@@ -590,6 +582,7 @@ function apiGetPage(page, doneCall, loader = true) {
             console.error("fetch:", error);
           });
 
+        langSelInit();
         updateLocalizedContent();
 
         $("[title]").each(function () {
@@ -798,7 +791,13 @@ function dataReplace(values, navOnly = false) {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
       if (roleCls) document.querySelectorAll(roleCls).forEach((card) => card.classList.add("selected"));
     }
-    if (property == "ghMirror") $("#ghMirrorPx").prop(chck, (ghMirror = values[property] || "").startsWith("https://"));
+    if (property == "ghMirror") {
+      $("#ghMirrorPx").prop(chck, (ghMirror = values[property] || "").startsWith("https://"));
+      if (ghMirror !== (localStorage.getItem("xzg-gh-mirror") || "")) {
+        localStorage.setItem("xzg-gh-mirror", ghMirror); // next fetch goes through the new mirror; retry a failed language now
+        if (i18nFailed && i18nFailed === i18next.language) i18next.reloadResources(i18nFailed).then(() => changeLanguage(i18nFailed));
+      }
+    }
     if (property == "deviceId" && values[property]) {
       hostName = values[property];
     }
@@ -1091,6 +1090,7 @@ function relayoutMasonry() {
 }
 
 function connectEvents() {
+  if (onLogin) return;
   if (window.location.pathname.startsWith("/login")) {
     return;
   }
@@ -1849,18 +1849,14 @@ function getWifiList() {
         } else {
           if (data.wifi.length > 0) {
             data.wifi.forEach((elem) => {
-              let $row = $("<tr class='ssidSelector' id='" + elem.ssid + "' >").appendTo("#wifiTable");
-              $("<td>" + elem.ssid + "</td>").appendTo($row);
-              const encryptType = _bWifiEnc[elem.secure] ?? "?";
-              $("<td>" + encryptType + "</td>").appendTo($row);
-
-              $("<td>" + elem.channel + "</td>").appendTo($row);
-              $("<td>" + elem.rssi + "</td>").appendTo($row);
+              // SSIDs come from any access point nearby: text only, never markup
+              const $row = $("<tr class='ssidSelector'>").attr("data-ssid", String(elem.ssid ?? "")).appendTo("#wifiTable");
+              [elem.ssid, _bWifiEnc[elem.secure] ?? "?", elem.channel, elem.rssi].forEach((v) => $("<td>").text(String(v ?? "")).appendTo($row));
             });
             $("#wifiScanPreloader").addClass(classHide);
             clearInterval(tmrUpdWifi);
             $(".ssidSelector").click(function (elem) {
-              $("#wifiSsid").val(elem.currentTarget.id);
+              $("#wifiSsid").val(elem.currentTarget.getAttribute("data-ssid"));
               $("#wifiPass").val("");
               $("#collapseWifiPass").collapse("show");
             });
@@ -2704,14 +2700,16 @@ if (selectedTheme === "dark") {
 }
 
 const themeButton = document.getElementById("toggleBtn");
-themeButton.addEventListener("change", () => {
+if (themeButton) themeButton.addEventListener("change", () => {
   document.body.classList.toggle(darkTheme);
   localStorage.setItem("selected-theme", getCurrentTheme());
   darkThemeSetUp();
 });
 
-// Not in the web FS image for now (4 MB littlefs is full), see FS_EXCLUDED_LANGS in tools/web/gulpfile.js
-const FS_EXCLUDED_LANGS = ["hu", "tr", "cz", "pl"];
+// Languages: only English is in the web FS; the others are fetched by the browser from GitHub (through the mirror, ghUrl) at the
+// git commit the firmware was built from (I18N_REF, set by tools/web/gulpfile.js), "main" when that commit is not published.
+// Fetched files are remote data: i18nSanitize keeps only strings whose HTML tags equal those of the English text.
+// Cached in localStorage per language and ref, so each language is fetched once per firmware version. docs/I18N.md
 let languages = [
   { value: "en", text: "🇬🇧 English" },
   { value: "uk", text: "🇺🇦 Українська" },
@@ -2727,28 +2725,123 @@ let languages = [
   { value: "pl", text: "🇵🇱 Polski" },
   { value: "cz", text: "🇨🇿 Čeština" },
   { value: "hu", text: "🇭🇺 Magyar" },
-].filter((l) => !FS_EXCLUDED_LANGS.includes(l.value));
+];
+const I18N_REF = /^[0-9a-f]{40}$/.test("__XZG_I18N_REF__") ? "__XZG_I18N_REF__" : "main";
+const I18N_RAW = window.xzgI18nRaw || "https://raw.githubusercontent.com/xyzroe/XZG/"; // xzgI18nRaw: tools/web/devserver.mjs only
+const I18N_MAIN_TTL = 86400000; // a "main" copy is fetched again after a day
+const I18N_MAX = 400000; // bytes
+// ghMirror is known only after the root data; remembered for the next page load (and the login page)
+if (!ghMirror) ghMirror = localStorage.getItem("xzg-gh-mirror") || "";
 
-$(document).ready(() => {
-  const $dropdown = $("#langSel");
-  $dropdown.empty();
+const i18nTags = (s) => (s.match(/<[^<>]*>/g) || []).sort().join("");
+// Remote JSON against English: same key tree, strings only, plural forms (_few, _many...) checked against the English base,
+// and the HTML tags must be exactly those of the English text (no other < or >), quotes outside tags made typographic.
+// Everything else is dropped (English is used)
+function i18nSanitize(r, en) {
+  const out = {};
+  if (!r || typeof r !== "object" || Array.isArray(r)) return out;
+  for (const k of Object.keys(r)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    const v = r[k];
+    let e = Object.prototype.hasOwnProperty.call(en, k) ? en[k] : undefined;
+    if (e === undefined && typeof v === "string") {
+      const b = k.replace(/_(zero|one|two|few|many|other)$/, "");
+      if (b !== k) e = en[b + "_other"] ?? en[b + "_one"] ?? en[b];
+    }
+    if (typeof e === "string" && typeof v === "string") {
+      // ASCII quotes outside tags become typographic ones: some texts are put into quoted HTML attributes unescaped
+      if (v && i18nTags(v) === i18nTags(e) && !/[<>]/.test(v.replace(/<[^<>]*>/g, ""))) out[k] = v.replace(/(<[^<>]*>)|"|'/g, (m, t) => t || (m === '"' ? "”" : "’"));
+    } else if (e && typeof e === "object" && v && typeof v === "object") {
+      const s = i18nSanitize(v, e);
+      if (Object.keys(s).length) out[k] = s;
+    }
+  }
+  return out;
+}
 
-  languages.forEach(({ text, value }) => $dropdown.append(new Option(text, value)));
-  langFlagOnly = null;
-  setLangLabels(window.innerWidth <= 575);
-
-  const savedLang = [localStorage.getItem("selected-lang")].find((v) => languages.some((l) => l.value === v));
-  const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
-  let preferredLang = savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"); // 'en' как fallback
-
-  $dropdown.val(preferredLang);
-
-  $dropdown.on("change", function () {
-    let selectedLang = $(this).val();
-    localStorage.setItem("selected-lang", selectedLang);
-    changeLanguage(selectedLang);
+let i18nEn = null;
+const i18nGetEn = () => (i18nEn = i18nEn || fetch("/json/en.json").then((x) => (x.ok ? x.json() : Promise.reject(x.status))));
+const i18nKey = (l) => "xzg-i18n-" + l;
+function i18nCached(l) {
+  try {
+    const c = JSON.parse(localStorage.getItem(i18nKey(l)) || "null");
+    if (c && c.ref === I18N_REF && c.data && (c.src !== "main" || Date.now() - c.t < I18N_MAIN_TTL)) return c;
+  } catch (e) {}
+  return null;
+}
+function i18nFetch(l, ref) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 10000);
+  return fetch(ghUrl(I18N_RAW + ref + "/websrc/json/" + l + ".json"), { signal: c.signal, credentials: "omit", referrerPolicy: "no-referrer" })
+    .then((x) => (x.ok ? x.text() : Promise.reject(x.status)))
+    .then((s) => (s.length > I18N_MAX ? Promise.reject("size") : JSON.parse(s)))
+    .finally(() => clearTimeout(t));
+}
+// Promise of the sanitized translation; a commit that is not on GitHub (local build) falls back to main
+function i18nLoad(l) {
+  const c = i18nCached(l);
+  if (c) return Promise.resolve(c.data);
+  return Promise.all([i18nGetEn(), i18nFetch(l, I18N_REF).then((d) => [d, I18N_REF], (e) => (I18N_REF !== "main" && e === 404 ? i18nFetch(l, "main").then((d) => [d, "main"]) : Promise.reject(e)))]).then(([en, [raw, src]]) => {
+    const data = i18nSanitize(raw, en);
+    try {
+      localStorage.setItem(i18nKey(l), JSON.stringify({ ref: I18N_REF, src: src, t: Date.now(), data: data }));
+    } catch (e) {} // quota: works, just not cached
+    return data;
   });
-});
+}
+
+let i18nFailed = null;
+const i18nBackend = {
+  type: "backend",
+  init() {},
+  read(l, ns, cb) {
+    (l === "en" ? i18nGetEn() : i18nLoad(l)).then(
+      (d) => cb(null, d),
+      (e) => {
+        if (l !== "en") i18nFailed = l;
+        console.warn("i18n: " + l + " not loaded", e);
+        cb(null, {}); // English (fallbackLng) fills every key
+      }
+    );
+  },
+};
+
+function i18nNotice() {
+  const id = "i18nNotice";
+  let n = document.getElementById(id);
+  if (!i18nFailed || i18nFailed !== i18next.language) return n && n.remove();
+  if (!n) {
+    n = document.createElement("div");
+    n.id = id;
+    n.className = "alert alert-warning alert-dismissible small py-2 position-fixed bottom-0 end-0 m-3";
+    n.style.zIndex = 1090;
+    n.setAttribute("role", "status");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-close py-2";
+    b.setAttribute("aria-label", "Close");
+    b.onclick = () => n.remove();
+    n.append(document.createElement("span"), b);
+    document.body.appendChild(n);
+  }
+  n.firstChild.textContent = "Translation could not be downloaded from GitHub (offline or blocked? see GitHub mirror in Settings). Showing English.";
+}
+
+// Language selector: Settings -> General (general.html); applied immediately, stored in this browser only
+function langSelInit() {
+  const s = document.getElementById("langSel");
+  if (!s || s.options.length) return;
+  languages.forEach(({ text, value }) => s.add(new Option(text, value)));
+  s.value = i18next.language || "en";
+  s.addEventListener("change", () => {
+    const l = s.value;
+    localStorage.setItem("selected-lang", l);
+    if (i18nFailed === l) {
+      i18nFailed = null; // try again (e.g. after the mirror was set)
+      i18next.reloadResources(l).then(() => changeLanguage(l));
+    } else changeLanguage(l);
+  });
+}
 
 function localize() {
   const elements = document.querySelectorAll("[data-i18n]");
@@ -2785,16 +2878,7 @@ function localize() {
   });
 }
 
-i18next.use(i18nextHttpBackend).init(
-  {
-    lng: "en",
-    fallbackLng: "en",
-    backend: {
-      loadPath: "/json/{{lng}}.json",
-    },
-  },
-  function () {}
-);
+i18next.use(i18nBackend).init({ lng: "en", fallbackLng: "en", load: "languageOnly" }, function () {});
 
 function updateLocalizedContent() {
   localizeTitle(window.location.pathname);
@@ -2803,7 +2887,11 @@ function updateLocalizedContent() {
 
 function changeLanguage(lng) {
   i18next.changeLanguage(lng, () => {
+    document.documentElement.lang = lng;
     updateLocalizedContent();
+    i18nNotice();
+    const s = document.getElementById("langSel");
+    if (s) s.value = lng;
   });
 }
 
@@ -2946,9 +3034,9 @@ function handleClicks() {
     }
   });
 
-  const clockButton = document.getElementById("clock");
+  const clockButton = document.getElementById("clock"); // absent on the login page
 
-  clockButton.addEventListener("click", function () {
+  if (clockButton) clockButton.addEventListener("click", function () {
     const currentFormat = localStorage.getItem("clock_format_12h");
     const is12HourFormat = currentFormat === "true";
     localStorage.setItem("clock_format_12h", !is12HourFormat);
@@ -3082,6 +3170,7 @@ function hardwarePageInit() {
 
 // Vendor logo/css and redirect to the hardware page while the board is not confirmed
 function applyHwState() {
+  if (onLogin) return;
   $.get(apiParamUrl + "hwState", function (st) {
     if (st.css) $("#vendorCss").attr("href", st.css).prop("disabled", false);
     if (st.logo) {

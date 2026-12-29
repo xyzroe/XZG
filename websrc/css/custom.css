@@ -670,19 +670,7 @@ body {
 .checkbox:checked + .theme-switch .ts-sun { opacity: 0.55; }
 .checkbox:checked + .theme-switch .ts-moon { opacity: 1; }
 
-.lang_select {
-  -webkit-appearance: none; appearance: none; width: auto !important; cursor: pointer;
-  height: 30px; padding: 0 1.8rem 0 0.85rem !important; font-size: 0.85rem !important; line-height: 28px;
-  color: #e9ecef !important; border: 1px solid rgba(255, 255, 255, 0.14) !important; border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23e9ecef' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 0.7rem !important;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.lang_select:hover { border-color: var(--link-color) !important; }
-.lang_select:focus { border-color: var(--link-color) !important; box-shadow: 0 0 0 0.15rem rgba(4, 124, 195, 0.35) !important; outline: 0; }
-.lang_select option { background: #262626; color: #eee; }
 @media (max-width: 575.98px) {
-  /* flags only: narrow control, no arrow */
-  .lang_select { width: 58px !important; padding: 0 !important; text-align: center; text-align-last: center; font-size: 1.1rem !important; background-image: none !important; }
   .nav-item.nav-active > a { box-shadow: none; }
 }
 
@@ -1018,3 +1006,9 @@ body.dash-full #credits { display: none; }
 .rsc-wf { position: absolute; height: 12px; font-size: 9px; line-height: 12px; text-align: center; overflow: hidden; white-space: nowrap;
   border-radius: 6px; background: rgba(13, 110, 253, .15); border: 1px solid rgba(13, 110, 253, .45); }
 .rsc-wf.rsc-own { background: rgba(255, 146, 0, .35); border-color: #ff9200; font-weight: bold; }
+
+/* login page: the theme switch sits on the page background, not on the dark side menu */
+.login_set { display: flex; justify-content: center; }
+.form-signin .theme-switch { background: rgba(108, 117, 125, 0.15); border-color: rgba(108, 117, 125, 0.45); }
+.form-signin .theme-switch .bi { color: var(--bs-body-color, #212529); }
+.form-signin .checkbox:not(:checked) + .theme-switch .ts-sun, .form-signin .checkbox:checked + .theme-switch .ts-moon { color: #fff; }

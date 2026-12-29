@@ -590,6 +590,8 @@
             }
         },
         "ge": {
+            "lang": "Interface language",
+            "langH": "Saved in this browser. Translations are downloaded from GitHub (through the GitHub mirror if set); English when offline.",
             "host": {
                 "n": "Device ID",
                 "ph": "Access device over network using this name.local",

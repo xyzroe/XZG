@@ -108,7 +108,9 @@ static const char *get_mapped_filepath(const char *uri)
     const size_t map_len = sizeof(uri_filepath_map) / sizeof(uri_filepath_map[0]);
     for (size_t i = 0; i < map_len; ++i)
     {
-        if (strcmp(uri, uri_filepath_map[i].uri) == 0)
+        size_t n = strlen(uri_filepath_map[i].uri);
+        // the query does not count: a failed login redirects to /login?e=1, which must still be the login form
+        if (strncmp(uri, uri_filepath_map[i].uri, n) == 0 && (uri[n] == '\0' || uri[n] == '?' || uri[n] == '#'))
         {
             return uri_filepath_map[i].filepath;
         }
@@ -166,6 +168,10 @@ static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filena
     // web UI files change between firmware releases; without this header browsers keep serving a
     // stale copy from their heuristic cache (dashboard updates only after a manual page reload)
     httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    // no MIME sniffing of uploaded/served files; the device URL is not leaked to GitHub or other links
+    // (no X-Frame-Options: the UI is embedded as an iframe panel in Home Assistant)
+    httpd_resp_set_hdr(req, "X-Content-Type-Options", "nosniff");
+    httpd_resp_set_hdr(req, "Referrer-Policy", "same-origin");
     free(base_filename);
     return is_gz ? httpd_resp_set_hdr(req, "Content-Encoding", "gzip") : ESP_OK;
 }
