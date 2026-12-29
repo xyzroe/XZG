@@ -1,5 +1,6 @@
 {
     "l": {
+        "zb": "Zigbee",
         "st": "Durum",
         "ge": "Genel",
         "ne": "Ağ",
@@ -9,7 +10,13 @@
         "to": "Aletler",
         "ab": "Hakkında",
         "lo": "Çıkış Yap",
-        "ua": "UART'lar"
+        "ua": "UART'lar",
+        "hw": "Donanım",
+        "lg": "Kayıtlar",
+        "bl": "Bluetooth",
+        "in": "Entegrasyonlar",
+        "sy": "Ayarlar",
+        "ir": "IR"
     },
     "p": {
         "zb": {
@@ -61,6 +68,7 @@
                 "end": "uç cihaz",
                 "coord": "koordinatör",
                 "mains": "şebeke",
+                "dc": "DC kaynağı",
                 "battery": "pil",
                 "pwrMains": "Şebekeden beslenir",
                 "pwrBattery": "Pil %{{n}}",
@@ -479,7 +487,8 @@
                     "423": "Bir OTA çalışıyor",
                     "412": "Dosya eşleşmiyor; zorlamak için onaylayın",
                     "404": "Dosya yok"
-                }
+                },
+                "ring": "Yazılım güncellemesi devam ediyor"
             }
         },
         "st": {
@@ -494,6 +503,10 @@
                 "psr": "PSRAM",
                 "mb": "MB",
                 "ehs": "Yığın",
+                "phs": "PSRAM yığını",
+                "hall": "Toplam yığın",
+                "hmin": "min serbest",
+                "hblk": "en büyük blok",
                 "kb": "KiB",
                 "efti": "dahili",
                 "efte": "harici",
@@ -502,9 +515,20 @@
                 "efss": "Dosya sistemi",
                 "du": "Cihaz Çalışma Süresi",
                 "lt": "Yerel zaman",
-                "et1": "1W Sıcaklık"
+                "et1": "1W Sıcaklık",
+                "idf": "ESP-IDF sürümü",
+                "gcc": "GCC sürümü",
+                "cpu": "CPU yükü",
+                "nops": "PSRAM yok",
+                "psrc": "{{c}} MB çip, {{u}} MB kullanılabilir"
             },
             "tw": "Wifi",
+            "tea": "Ethernet durumu",
+            "tap": "Erişim noktası durumu",
+            "mq": {
+                "since": "Bağlı kalma süresi:",
+                "traffic": "Gönderilen / alınan mesajlar"
+            },
             "wgc": {
                 "tt": "Tel Koruma",
                 "lip": "Yerel IP adresi",
@@ -524,6 +548,7 @@
             },
             "c": {
                 "fv": "Firmware revizyonu",
+                "lv": "Yükleme",
                 "hv": "Donanım sürümü"
             },
             "zr": {
@@ -533,6 +558,9 @@
             "fu": {
                 "a": "Update available: {{v}}",
                 "fs": "Web interface files are outdated"
+            },
+            "dash": {
+                "nodata": "Henüz veri yok"
             }
         },
         "ge": {
@@ -546,7 +574,9 @@
                 "dis": "Tam devre dışı bırakma",
                 "pwr": "Güç LED'i",
                 "mode": "Çalışma modu LED'i",
-                "night": "Gece modu - zamana dayalı LED kontrolü"
+                "night": "Gece modu - zamana dayalı LED kontrolü",
+                "idp": "Güç LED'ini tanımla",
+                "idm": "Çalışma modu LED'ini tanımla"
             },
             "ntp": {
                 "desc": "NTP yapılandırması",
@@ -558,9 +588,27 @@
                     "tt": "Geçerli alan adını girin"
                 }
             },
+            "auth": {
+                "desc": "Web oturumu",
+                "en": "Web arayüzü için oturum açma zorunlu",
+                "pass": "Yeni şifre (boş = koru)",
+                "hint": "Tarayıcı formu veya HTTP Basic (curl -u user:pass). Kaydetmek tüm oturumları sonlandırır."
+            },
+            "acl": {
+                "desc": "IP erişim listeleri",
+                "en": "Erişim listelerini etkinleştir",
+                "allow": "Beyaz liste (sadece bunlar bağlanabilir; boş = herkes)",
+                "deny": "Siyah liste (her zaman engellenir)",
+                "svc": "Uygulanan hizmetler:",
+                "web": "Web arayüzü, API, OTA",
+                "bridge": "TCP seri köprü portları",
+                "ble": "Bluetooth vekil API'si (ESPHome)",
+                "hintIp": "IPv4 veya IPv6 adresleri veya CIDR (192.168.1.0/24, 2001:db8::/64), virgülle ayrılmış. Siyah liste önceliklidir. Bu tarayıcıyı engelleseyse kaydetme reddedilir."
+            },
             "fu": {
                 "ac": "Automatic update check"
             },
+            "dev": "Cihaz",
             "u": {
                 "h": "Yeni ürün yazılımı kontrol zamanı",
                 "d": {
@@ -573,8 +621,10 @@
                     "fr": "Cuma",
                     "sa": "Cumartesi",
                     "su": "Pazar"
-                }
-            }
+                },
+                "ai": "Güncellemeleri otomatik yükle"
+            },
+            "upd": "Yazılım güncellemesi"
         },
         "ne": {
             "descEth": "Ethernet yapılandırması",
@@ -584,6 +634,16 @@
             "gw": "Geçit",
             "dns": "Dns sunucusu",
             "descWifi": "Wi-Fi yapılandırması",
+            "ap": "Erişim noktası",
+            "apMode": "Mod",
+            "apFb": "Yalnızca yedek (ağ yok)",
+            "apOn": "Her zaman açık, kendi ağı",
+            "apBr": "Her zaman açık, Ethernet'e köprülenmiş",
+            "apSsid": "Ağ adı (boş = cihaz kimliği)",
+            "apPass": "Şifre (8+ karakter, boş = açık)",
+            "apCh": "Kanal",
+            "apNote": "Köprü için Ethernet gerekli; istemciler adresleri yerel ağ yönlendiricinizden alır. Kaydetme cihazı yeniden başlatır.",
+            "apCli": "İstemciler",
             "wifi": {
                 "btn": {
                     "scan": "Wi-Fi ağlarını tarayın",
@@ -596,7 +656,20 @@
                 "nnf": "WiFi ağları bulunamadı",
                 "mode": "Mod"
             },
-            "ipv6": "IPv6"
+            "ipv6": "IPv6",
+            "v6": {
+                "en": "IPv6'yı etkinleştir",
+                "lan": "Yalnızca yerel IPv6 istemciler (diğer ağların küresel adreslerini engelle)",
+                "note": "Otomatik = yönlendiricinin duyurularından SLAAC, DNS RDNSS/DHCPv6'dan. Bağlantı-yerel (fe80::) aynı LAN'da her zaman çalışır. Kaydetme cihazı yeniden başlatır.",
+                "mode": "IPv6 modu",
+                "auto": "Otomatik (SLAAC + DHCPv6)",
+                "static": "Statik",
+                "ll": "Yalnızca bağlantı-yerel",
+                "addr": "Adres/ön ek",
+                "none": "IPv6 adresi yok",
+                "gwl": "Yönlendirici",
+                "bad": "Geçersiz IPv6 adresi"
+            }
         },
         "zi": {
             "cfg": {
@@ -639,21 +712,35 @@
                 "n": "Olanak vermek Auto Discovery",
                 "tt": "💡 Ev Asistanının MQTT keşif özelliği için bunu etkinleştirin"
             },
+            "hap": {
+                "n": "Keşif öneki",
+                "ph": "homeassistant",
+                "tt": "MQTT keşif konu öneki; varsayılan: homeassistant"
+            },
             "user": {
                 "ph": "MQTT kullanıcı adı",
-                "tt": "Brokerınızın kullanıcı adını girin"
+                "tt": "Brokerınızın kullanıcı adını girin",
+                "n": "Kullanıcı adı"
             },
             "pass": {
                 "ph": "MQTT şifresi",
-                "tt": "Brokerınızın şifresini girin"
+                "tt": "Brokerınızın şifresini girin",
+                "n": "Şifre"
             },
             "reconnect": {
                 "n": "Yeniden bağlan",
                 "ph": "Saniye cinsinden yeniden bağlanma aralığı",
                 "tt": "Hızlı bir şekilde girin ve komisyoncuya yeniden bağlanmayı deneyin (saniyeler içinde)"
             },
+            "hat": "Home Assistant",
+            "hdt": "HOMEd",
             "hd": {
                 "n": "Olanak vermek Auto Custom"
+            },
+            "hp": {
+                "n": "HOMEd konu öneki",
+                "ph": "homed",
+                "tt": "HOMEd konu öneki; varsayılan: homed"
             }
         },
         "vp": {
@@ -669,7 +756,11 @@
                 "am": "İzin Verilen Maske",
                 "md": "Varsayılan yap",
                 "psk": "Ön Paylaşımlı Anahtar",
-                "lp": "Yerel liman"
+                "lp": "Yerel liman",
+                "peer": "Eş (sunucu)",
+                "kp": "Canlı kalma süresi, sn",
+                "imp": ".conf içe aktar",
+                "iface": "Arayüz"
             }
         },
         "to": {
@@ -687,7 +778,35 @@
             "czc": "Zigbee bağlantısını kontrol edin",
             "czv": "Zigbee sürümünü kontrol edin",
             "fb": "Dosya tarayıcısı",
+            "fbu": "Yükle",
+            "fbn": "Yeni klasör",
+            "fbr": "Yenile",
+            "fbv": "Görüntüle",
+            "fbx": "Sil",
+            "fbd": "{{n}} silinsin mi?",
+            "fbw": "{{n}} web arayüzünün bir parçasıdır. Silinirse, dosya sistemi yeniden yazılana kadar arayüz bozulabilir. Yine de silinsin mi?",
+            "fbm": "Klasör adı",
+            "fbe": "Dosya işleminde hata",
+            "fbs": "{{u}} / {{t}} kullanıldı ({{f}} serbest)",
             "efu": "Dosya ESP32 güncellemesi",
+            "cs": "Cihaz yapılandırmasını seç",
+            "bk": "Ayarlar yedeği",
+            "bkd": "Yedeği indir",
+            "bkr": "Dosyadan geri yükle",
+            "bkh": "Tüm cihaz ayarları tek bir JSON dosyası olarak. Şifre ve anahtarlar içerir - gizli tutun. Geri yüklemeden sonra cihaz yeniden başlatılır.",
+            "bkf": "Geri yükleme başarısız",
+            "cd": "Çökme dökümü",
+            "cdn": "Kayıtlı çökme dökümü yok",
+            "cdp": "Çökme dökümü mevcut",
+            "cdt": "görev",
+            "cdl": "Son sıfırlama",
+            "cdd": "İndir",
+            "cdr": "Sorun bildir",
+            "cdc": "Temizle",
+            "cdq": "Kayıtlı çökme dökümü silinsin mi?",
+            "cdi": "Önce coredump.bin dosyasını indirin ve soruna ekleyin. Çözümleme: idf.py coredump-info -c coredump.bin",
+            "cdf": "Çökme dökümü isteğinde hata",
+            "ap": "Bölümler",
             "fu": {
                 "h": "Firmware update",
                 "cur": "Installed version",
@@ -710,9 +829,28 @@
                     "downloading_fw": "Downloading firmware…",
                     "downloading_fs": "Downloading web interface…",
                     "rebooting": "Restarting…",
-                    "error": "Error"
-                }
-            }
+                    "error": "Error",
+                    "downloading_loader": "Yükleme indiriliyor…"
+                },
+                "rel": "Yayınlar ve sürümler…",
+                "pre": "ön sürüm",
+                "nofw": "bu cihaz için yazılım yok",
+                "norel": "Sürüm bulunamadı",
+                "var": "Kart varyantı"
+            },
+            "pn": "Bölüm",
+            "pt": "Tür/alt",
+            "po": "Ofset",
+            "ps": "Boyut",
+            "pu": "Kullanılan / sürüm",
+            "pcor": "kalıcı depolama bozuk: Zigbee verisi kaydedilmedi",
+            "pst_corrupt": "bozuk",
+            "pst_missing": "eksik",
+            "ldr": "Yükleme",
+            "lh": "Uygulama yazılım dosyalarını almaz. Cihaz yükleyiciye yeniden başlatılır ve görsel yükleyicinin sayfasından yüklenir.",
+            "lq": "Yazılımı yüklemek için cihazı yükleyiciye yeniden başlatılsın mı?",
+            "lw": "Yükleyiciye yeniden başlatılıyor…",
+            "lf": "Başarısız"
         },
         "lo": {
             "pt": "Giriş - XZG",
@@ -757,7 +895,113 @@
                 "d": "Discord topluluğuna katılın"
             }
         },
+        "lg": {
+            "desc": "Sistem kaydı",
+            "stdout": {
+                "n": "UART0 konsolu",
+                "tt": "ESP_LOG çıktısını UART0 konsolunda tut"
+            },
+            "level": {
+                "n": "Seviye",
+                "tt": "Tüm etiketler için küresel esp_log_level seviyesi"
+            },
+            "l0": "Yok",
+            "l1": "Hata",
+            "l2": "Uyarı",
+            "l3": "Bilgi",
+            "l4": "Hata ayıklama",
+            "l5": "Ayrıntılı",
+            "udp": {
+                "n": "UDP"
+            },
+            "tcp": {
+                "n": "TCP (istemci)"
+            },
+            "http": {
+                "n": "HTTP POST"
+            },
+            "mqtt": {
+                "n": "MQTT"
+            },
+            "sse": {
+                "n": "SSE (tarayıcı akışı)"
+            },
+            "host": {
+                "n": "Ana bilgisayar",
+                "ph": "IP adresi veya ana bilgisayar adı",
+                "tt": "IPv4, yayın, çoklu yayın veya mDNS ana bilgisayar adı"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "Port numarası",
+                "tt": "TCP/UDP port numarası"
+            },
+            "url": {
+                "n": "URL",
+                "ph": "http://host:8000",
+                "tt": "HTTP POST uç noktası URL'si"
+            },
+            "topic": {
+                "n": "Konu",
+                "ph": "<base topic>/log",
+                "tt": "Boş = <base topic>/log"
+            },
+            "stat": "Durum",
+            "heap": "Serbest yığın",
+            "viewer": "Canlı kayıt görüntüleyici",
+            "start": "Başlat",
+            "stop": "Durdur",
+            "mqtthint": "Kayıt satırlarını cihazın MQTT bağlantısı üzerinden yayınlar (MQTT sayfası etkinleştirilmelidir). Boş konu = <base topic>/log.",
+            "ssehint": "Kaydı tarayıcılara akış olarak gönderir: Etkinleştir + Kaydet sonrası http://<device-ip>/log-stream adresinden erişilebilir (curl -N veya herhangi bir SSE istemcisi). Yukarıdaki canlı kayıt görüntüleyicisi bunu kullanır.",
+            "viewerhint": "Aşağıdaki SSE hedefinin etkinleştirilmesi ve kaydedilmesi gerekir. Sadece yeni kayıt satırları görünür; sakin bir cihaz bir süre için hiçbir şey göstermeyebilir.",
+            "sseconn": "Bağlanıyor...",
+            "sseoff": "Bağlanılamıyor: aşağıdaki SSE hedefini etkinleştirin ve Kaydet'e basın (aynı anda en fazla 2 görüntüleyici).",
+            "stopped": "Durduruldu",
+            "live": "Canlı",
+            "clear": "Temizle"
+        },
         "uart": {
+            "baud": "Baud hızı",
+            "usb": "Port",
+            "usb0": "Ağ",
+            "usb1": "USB",
+            "u1": "UART 1",
+            "u2": "UART 2",
+            "tcp": {
+                "n": "TCP portu",
+                "ph": "1..65535",
+                "tt": "UART köprüsünün TCP portu (1..65535)"
+            },
+            "same": "UART TCP portları farklı olmalı",
+            "traffic": "Trafik",
+            "rc": {
+                "role": "Rol",
+                "rtt": "Yazılımın bu UART'ta beklediği şey: Raw = düz köprü (yazılım trafiği yok), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Yerel Zigbee için Raw dışında bir rol gerekli",
+                "raw": "Ham (yalnızca köprü)",
+                "zs": "Z-Stack (TI)",
+                "ez": "EZSP (Silabs)",
+                "model": "Çip modeli",
+                "fw": "Yazılım",
+                "proto": "Protokol",
+                "ieee": "IEEE adresi",
+                "upd": "Güncellendi",
+                "boot": "başlangıçta",
+                "ago": "{{s}} sn önce",
+                "unk": "bilinmiyor",
+                "nd": "Algılanmadı",
+                "busy": "Meşgul: bir istemci radyoyu kullanıyor",
+                "wait": "Çalışıyor…",
+                "idf": "Çipi tanımla",
+                "idtt": "Çip modelini önyükleme programı üzerinden okur (radyo yeniden başlatılır)",
+                "idc": "Radyo, çip modelini önyükleme programı üzerinden okumak için yaklaşık 2 saniye yeniden başlatılır. Devam edilsin mi?",
+                "man": "Manuel denetim",
+                "pintt": "Bu hattı elle sür (açık = Yüksek, kapalı = Düşük); yalnızca çalışma zamanı",
+                "act": "etkin (aktif)",
+                "idle": "boşta (bırakılmış)",
+                "pbusy": "Hatlar meşgul: bir dizi veya yazma modu bunlara sahip",
+                "nsv": "Önce kaydet: cihaz hâlâ kayıtlı rolu kullanıyor",
+                "svid": "Tanımlamak için kaydet"
+            },
             "fw": {
                 "t": "Radio firmware",
                 "repo": "Repository",
@@ -780,6 +1024,13 @@
                 "ok": "Done: the radio runs the new firmware.",
                 "after": "The UART role is now {{role}} at {{baud}} baud.",
                 "again": "The radio stays in its bootloader: flash again (the same or another file).",
+                "retry": "Başka bir şey değişmedi; dosyayı kontrol edin ve tekrar deneyin.",
+                "e": {
+                    "nobl": "Radyonun önyükleme programı bu geçiş sisteminin UART'ında yanıt vermediğinden hiçbir şey yazılmadı ve radyo kendi yazılımını koruyor. Bazı kartlarda (ör. ZB-GW03) önyükleme programı UART'ı ESP32'ye bağlı değil: bu radyoyu bir SWD programlayıcı ile yazın.",
+                    "mem": "Geçiş sisteminin dosyayı indirmek için yeterince serbest belleği yok. Dosya sekmesini kullanın (önce dosyayı indirin) veya yazma işlemi için Bluetooth / Zigbee'yi kapatın.",
+                    "xfer": "İndirme yarıda kesildi (ağ hatası veya geçiş sisteminde bellek yetersizliği). Hiçbir şey yazılmadı; dosyayı indirin ve Dosya sekmesini kullanın.",
+                    "busy": "Başka bir radyo yazılımı işi çalışıyor; bitmesini bekleyin."
+                },
                 "ck": {
                     "syn": "Broken file (syntax or checksum)",
                     "ord": "HEX records are not in ascending order",
@@ -801,6 +1052,553 @@
                     "kind": "Unknown file type: use .hex, .gbl or .bin",
                     "type": "The firmware type changes (the UART role will be updated)"
                 }
+            }
+        },
+        "hw": {
+            "brd": "Kart",
+            "sel": "Listeden kart",
+            "apply": "Uygula",
+            "name": "Ad",
+            "vendor": "Üretici",
+            "logo": "Logo (dosya veya URL)",
+            "css": "Özel CSS (dosya veya URL)",
+            "det": "Otomatik algılamayı yeniden çalıştır",
+            "eth": "Ethernet",
+            "misc": "Butonlar, LED'ler, sensörler",
+            "uart": "UART pinleri",
+            "plr": "Etkin seviye",
+            "toff": "Sıcaklık ofseti",
+            "btn": "Buton",
+            "ledp": "Güç LED'i",
+            "ledm": "Mod LED'i",
+            "usel": "UART seçimi",
+            "confirm": "Bu donanımla eşleşen birkaç kart var. İlk kartı uygula — listeyi kontrol edin ve onaylayın veya başka birini seçin.",
+            "manual": "Kart tanınamadı. Listeden seçin veya pinleri elle ayarlayın ve kaydedin.",
+            "cand": "Eşleşen kartlar: {{list}}",
+            "irtx": "IR verici",
+            "irrx": "IR alıcı"
+        },
+        "ble": {
+            "desc": "Ayarlar",
+            "mode": {
+                "n": "Tarama modu",
+                "p": "Pasif",
+                "a": "Aktif"
+            },
+            "si": {
+                "n": "Tarama aralığı, ms",
+                "tt": "Bir taramanın ne sıklıkla başladığı, ms"
+            },
+            "sw": {
+                "n": "Tarama penceresi, ms",
+                "tt": "Her taramanın ne kadar dinlediği, ms. Aralıktan uzun olamaz"
+            },
+            "mc": {
+                "n": "Maks. bağlantı",
+                "tt": "BT bağlantıları 1..4"
+            },
+            "mcl": {
+                "n": "Maks. API istemcisi",
+                "tt": "API istemcileri 1..4"
+            },
+            "rssi": {
+                "n": "Min. RSSI, dBm",
+                "tt": "Daha zayıf sinyalle cihazları yok say, dBm"
+            },
+            "dd": {
+                "n": "Tekrarı atla, ms",
+                "tt": "Bu süre içinde aynı reklamı bastır"
+            },
+            "rate": {
+                "n": "Maks. hız",
+                "tt": "Saniyede en fazla reklam"
+            },
+            "bm": {
+                "n": "Toplu, ms",
+                "tt": "Toplu pencere; 0 = kapalı"
+            },
+            "allow": {
+                "n": "İzin listesi",
+                "tt": "MAC izin listesi, virgülle ayrılmış"
+            },
+            "deny": {
+                "n": "Engelleme listesi",
+                "tt": "MAC engelleme listesi, virgülle ayrılmış"
+            },
+            "key": {
+                "n": "Gürültü anahtarı",
+                "tt": "Gürültü anahtarı (base64), boş = düz metin",
+                "ph": "Boş = düz metin"
+            },
+            "st": {
+                "t": "Durum",
+                "advRate": "Saniyede reklam",
+                "advDropped": "Atlanan reklamlar",
+                "clients": "API istemcileri",
+                "connUsed": "Kullanılan bağlantılar",
+                "heapMin": "Min. serbest yığın"
+            },
+            "dev": {
+                "mac": "MAC",
+                "name": "Ad",
+                "age": "Yaş",
+                "none": "Cihaz yok"
+            },
+            "online": "Çevrimiçi cihazlar",
+            "role": {
+                "n": "Mod",
+                "0": "Kapalı",
+                "1": "Vekil",
+                "2": "Sensörleri oku"
+            },
+            "roleH": {
+                "0": "Bluetooth kapalı ve belleği serbest.",
+                "1": "Home Assistant, geçiş sisteminin duyduğu her şeyi alır (ESPHome Bluetooth vekili) ve kendisi çözer.",
+                "2": "Geçiş sistemi sensörleri, butonları, tartıları ve balonları kendisi çözer ve değerlerini MQTT üzerinden, Home Assistant ve HOMEd'e de gönderir."
+            },
+            "avail": {
+                "n": "Bu kadar süre sonra çevrimdışı, dk",
+                "tt": "Bu kadar süre hiçbir şey göndermeyen cihaz çevrimdışı sayılır, 1-1440 dk"
+            },
+            "pub": {
+                "n": "Değerleri en fazla şu aralıkla gönder, sn",
+                "tt": "Bir cihazın iki MQTT mesajı arasındaki en kısa süre, 0-3600 sn. Butonlar, kapılar ve hareket her zaman anında gönderilir"
+            },
+            "tab": {
+                "devices": "Cihazlar",
+                "nearby": "Yakınındakiler"
+            },
+            "s": {
+                "scan": "Dinleniyor",
+                "search": "Aranıyor",
+                "stop": "Çalışmıyor"
+            },
+            "sum": "Cihazlar: {{n}} · çevrimiçi: {{o}} · saniyede reklam: {{r}}",
+            "restart": "Mod kaydedildi. Sensörler, geçiş sisteminin yeniden başlatılmasından sonra okunur.",
+            "empty": "Henüz cihaz yok. Yakındaki sensörleri bulun ve ekleyin.",
+            "find": "Yakınında ara",
+            "nearH": "Bu sekme açıkken arama yapar. Birçok sensör ara sıra yalnızca bir kez gönderir; göndermesi için uzaktan komutun butonuna basın veya kapıyı açın.",
+            "searching": "Aranıyor…",
+            "noSearch": "Arama çalışmıyor",
+            "byMac": "Adresle ekle",
+            "add": "Ekle",
+            "addT": "Yeni cihaz",
+            "addH": "Şu anda listede olmayan cihazlar için",
+            "fmt": "Biçim",
+            "model": "Model",
+            "fmts": {
+                "generic": "Yalnızca varlık",
+                "std": "Standart sensör"
+            },
+            "nameH": "Boş = cihazın adı",
+            "pics": "GitHub'dan cihaz resimleri (bu tarayıcı yükler, internet gerekir)",
+            "bkey": "Şifreleme anahtarı",
+            "keyH": "32 veya 24 onaltılık haneli (bindkey)",
+            "keySet": "Anahtar saklandı. Boş = koru",
+            "keyDel": "Anahtarı kaldır",
+            "keyDelQ": "Anahtar kaldırılsın mı? Şifrelenmiş cihaz artık değer göndermez.",
+            "enc": {
+                "need": "Şifrelenmiş. Cihazın anahtarını girin.",
+                "bad": "Anahtar uymuyor.",
+                "yes": "Şifrelenmiş, anahtar gerekli"
+            },
+            "body": {
+                "h": "Tek bir kişinin vücut yağı için. Bunlar olmadan tartı yalnızca ağırlığı verir.",
+                "height": "Boy, cm",
+                "born": "Doğum yılı",
+                "sex": "Cinsiyet",
+                "m": "Erkek",
+                "f": "Kadın"
+            },
+            "del": "Sil",
+            "delQ": "\"{{n}}\" cihazı silinsin mi? Home Assistant ve HOMEd'den de kaybolur.",
+            "saved": "Kaydedildi",
+            "deleted": "Silindi",
+            "w": {
+                "unlocked": "Açıldı",
+                "locked": "Kilitli",
+                "here": "Burada",
+                "away": "Uzakta"
+            },
+            "err": {
+                "noMem": "Bluetooth için yeterince serbest bellek yok. Cihazlar yine de düzenlenebilir.",
+                "noMemProxy": "Bluetooth için yeterince serbest bellek yok. Vekil, sonraki yeniden başlatmaya kadar kapalı.",
+                "scan": "Bluetooth taraması başlatılamadı",
+                "noStorage": "Cihazlar için depolama kullanılamıyor",
+                "notFound": "Bu cihaz artık mevcut değil",
+                "unknownCmd": "Bilinmeyen komut",
+                "exists": "Bu cihaz zaten eklendi",
+                "full": "Daha fazla cihaz için yer yok",
+                "notRunning": "Geçiş sisteminin yeniden başlatılmasından sonra çalışır",
+                "tooLong": "Çok fazla veri",
+                "badJson": "Geçiş sistemi isteği anlayamadı",
+                "badMac": "Adres A4:C1:38:01:02:03 gibi görünmeli",
+                "badName": "Ad boş veya çok uzun",
+                "badKey": "Anahtar 32 veya 24 onaltılık haneli olmalı",
+                "badBody": "Üçünü de doldurun: boy 100-220 cm, doğum yılı, cinsiyet. Ya da hepsini boş bırakın."
+            },
+            "e": {
+                "press": "Bas",
+                "double_press": "Çift bas",
+                "triple_press": "Üçlü bas",
+                "long_press": "Uzun bas",
+                "long_double_press": "Uzun çift bas",
+                "long_triple_press": "Uzun üçlü bas",
+                "hold_press": "Basılı tut",
+                "hold_release": "Bırakıldı",
+                "rotate_left": "Sola çevrildi",
+                "rotate_right": "Sağa çevrildi",
+                "off": "Kapalı",
+                "on": "Açık",
+                "toggle": "Değiştir",
+                "step_up": "Adım artır",
+                "step_down": "Adım azalt",
+                "other": "Diğer"
+            },
+            "v": {
+                "conductivity": "İletkenlik",
+                "weight": "Ağırlık",
+                "impedance": "Empedans",
+                "body_fat": "Vücut yağı",
+                "dew_point": "Çiy noktası",
+                "count": "Sayaç",
+                "tvoc": "TVOC",
+                "rotation": "Dönüş",
+                "distance": "Uzaklık",
+                "duration": "Süre",
+                "speed": "Hız",
+                "acceleration": "İvme",
+                "gyroscope": "Jiroskop",
+                "uv_index": "UV indeksi",
+                "volume": "Hacim",
+                "volume_storage": "Depolanan hacim",
+                "volume_flow_rate": "Akış",
+                "water": "Su",
+                "direction": "Yön",
+                "precipitation": "Yağış",
+                "rotational_speed": "Dönme hızı",
+                "light_level": "Işık seviyesi",
+                "frequency": "Frekans",
+                "progress": "İlerleme",
+                "consumable": "Kalan tüketilebilir",
+                "channel": "Kanal",
+                "settings_revision": "Ayarlar revizyonu",
+                "device_type_id": "Cihaz tipi",
+                "tx_power": "TX gücü",
+                "uptime": "Çalışma süresi",
+                "adv_count": "Gönderilen reklam",
+                "generic": "Durum",
+                "power_on": "Güç",
+                "opening": "Açılma",
+                "battery_charging": "Şarj",
+                "cold": "Soğuk",
+                "connectivity": "Bağlı",
+                "door": "Kapı",
+                "garage_door": "Garaj kapısı",
+                "gas_detected": "Gaz",
+                "heat": "Isı",
+                "light": "Işık",
+                "unlocked": "Kilit",
+                "moving": "Hareket",
+                "occupancy": "Doluluk",
+                "plug": "Takılı",
+                "presence": "Mevcutluk",
+                "problem": "Sorun",
+                "running": "Çalışıyor",
+                "safety": "Tehlike",
+                "sound": "Ses",
+                "window": "Pencere",
+                "button": "Buton",
+                "dimmer": "Dimmer",
+                "command": "Komut",
+                "text": "Metin",
+                "raw": "Ham veri",
+                "url": "URL",
+                "uuid": "UUID",
+                "timestamp": "Zaman",
+                "firmware": "Yazılım"
+            }
+        },
+        "ir": {
+            "st": {
+                "t": "Kızılötesi",
+                "tx": "Verici",
+                "rx": "Alıcı",
+                "pr": "Depolama",
+                "err": "Son hata",
+                "last": "Son alınan kod",
+                "none": "Henüz bir şey alınmadı",
+                "rep": "Tekrar karesi",
+                "cnt": "Gönderilen / alınan / hatalar"
+            },
+            "s": {
+                "idle": "Boşta",
+                "learning": "Kod bekleniyor",
+                "learned": "Kod öğrenildi",
+                "sending": "Gönderiliyor",
+                "error": "Hata"
+            },
+            "yes": "Hazır",
+            "no": "Pin yok",
+            "listen": "Dinleniyor",
+            "rxoff": "Kapalı, yalnızca öğrenme sırasında çalışır",
+            "nopin": "IR pini ayarlı değil. Cihazlar burada düzenlenebilir, gönderme ve alma için bir pin gerekir.",
+            "hw": "Pinleri Donanım sayfasında ayarlayın",
+            "off": "Bu yazılım kızılötesi desteklemiyor.",
+            "copy": "Kopyala",
+            "again": "Tekrar gönder",
+            "asp": "Kodu kaydet",
+            "set": "Ayarlar",
+            "duty": {
+                "n": "Taşıyıcı doluluk oranı, %",
+                "tt": "Taşıyıcı periyodunda LED'in açık olduğu pay, % 25-50"
+            },
+            "idle": {
+                "n": "Kodun sonu, ms",
+                "tt": "Alınan kodu sonlandıran sessizlik, 5-32 ms"
+            },
+            "join": {
+                "n": "Birleştirme için en fazla duraklama, ms",
+                "tt": "Öğrenme sırasında, bu kadar kısa duraklamalı kod parçaları tek kod olarak saklanır (klima), 0-200 ms"
+            },
+            "mute": {
+                "n": "Gönderim sonrası alıcı duraklaması, ms",
+                "tt": "Alıcı, geçiş gönderirken ve sonrasında bu kadar süre kapalıdır, 0-1000 ms. 0: açık kalır ve kendi vericisini duyar"
+            },
+            "hz": {
+                "n": "Alınan kodların taşıyıcısı, Hz",
+                "tt": "Bir alıcı modülü taşıyıcıyı ölçemez. Bu değer alınan kodlarla birlikte saklanır: 38000 çoğu uzaktan kumandayla uyumludur, 36, 40 veya 56 kHz uzaktan kumanda için değiştirin"
+            },
+            "pub": {
+                "n": "Sürekli dinle",
+                "tt": "Açık: her alınan kod MQTT üzerinden yayınlanır ve Home Assistant bir alıcı varlık alır. Kapalı: alıcı durdurulur ve yalnızca bir kod öğrenilirken çalışır"
+            },
+            "pr": {
+                "t": "Kodlar",
+                "name": "Ad",
+                "none": "Henüz kod yok",
+                "send": "Gönder",
+                "edit": "Düzenle",
+                "del": "Sil",
+                "new": "Yeni kod",
+                "exp": "Dışa aktar",
+                "imp": "İçe aktar",
+                "delq": "\"{{n}}\" kodu silinsin mi?",
+                "impok": "İçe aktarılan kodlar: {{n}}",
+                "impf": "İçe aktarılmayanlar: {{list}}",
+                "impb": "Bu, kod içeren bir dosya değil",
+                "used": "Kullanıcıları",
+                "raw": "Ham, {{n}} zamanlama",
+                "delu": "\"{{n}}\" kodunu kullananlar: {{d}}. Tuşları çalışmayacak. Silinsin mi?"
+            },
+            "ed": {
+                "new": "Yeni kod",
+                "edit": "Kodu düzenle",
+                "raw": "Ham (zamanlamalar)",
+                "prot": "Tip",
+                "tim": "Zamanlamalar, µs",
+                "addr": "Adres (ondalıklı veya 0x..)",
+                "cmd": "Komut (ondalıklı veya 0x..)",
+                "data": "Veri, onaltılı",
+                "hz": "Taşıyıcı, Hz (0 = yok)",
+                "times": "Gönder, kez (boş = varsayılan)",
+                "code": "Kod",
+                "cap": "Öğren",
+                "capw": "Şimdi uzaktan kumandadaki tuşa basın ({{s}} sn)",
+                "sent": "Gönderildi",
+                "lib": "Kodlardan",
+                "addKey": "Tuş",
+                "addState": "Durum",
+                "keyN": "Tuş {{n}}",
+                "tpl": "Yerleşim",
+                "model": "Model",
+                "base": "Taranan kod",
+                "baseH": "İsteğe bağlı. Modeli seçer ve modelin bilmediği ayrıntıları verir.",
+                "noModel": "Bu koda uyan model yok",
+                "room": "Home Assistant'taki oda sıcaklığı",
+                "roomH": "Sıcaklık içeren herhangi bir MQTT konusu. Home Assistant bunu gösterir, geçiş bunu kullanmaz.",
+                "roomTopic": "Konu",
+                "roomTpl": "Şablon",
+                "slotH": "Kesikli çizgili tuşların kodu yok. Bir tuş seçin, ardından kodunu öğrenin veya girin.",
+                "stateH": "Her durum, uzaktan kumandanın bir kodudur: uzaktan kumandayı ekranında bu durumu gösterene kadar ayarlayın, ardından öğrenin.",
+                "twice": "Bu durum zaten var",
+                "pick": "Bir tuş seçin",
+                "noIcon": "Simge yok",
+                "rm": "Kaldır",
+                "clear": "Kodu kaldır",
+                "skip": "Bu tuşu atla",
+                "walk": "Eksik tuşları tek tek öğrenin ({{n}})",
+                "walkStop": "Öğrenmeyi durdur",
+                "leave": "Değişiklikler silinsin mi?",
+                "noKeys": "Önce en az bir kod öğrenin veya girin",
+                "acNeed": "Off dışında en az bir durum öğrenin",
+                "fanNeed": "Bir vantilatör için açma/kapama tuşu ve 1. hız gerekli",
+                "saved": "Cihaz kaydedildi",
+                "delq": "\"{{n}}\" cihazı silinsin mi?",
+                "delc": "Kodlarını listeden de silinsin mi ({{n}})? Başka hiçbir cihaz bunları kullanmıyor."
+            },
+            "err": {
+                "badJson": "Kod geçerli JSON değil",
+                "badTimings": "Zamanlamalar geçersiz: 1-1024 tam sayı, pozitif başlayarak, işaretler dönüşümlü, her biri 500000'e kadar",
+                "badCode": "Kod protokolle uyuşmuyor",
+                "noProtocols": "Bu yazılım IR protokolleri olmadan derlenmiş, yalnızca ham zamanlamalar çalışır",
+                "badName": "Ad 1-32 karakter olmalı",
+                "nameUsed": "Bu ad zaten kullanılıyor",
+                "notFound": "Bulunamadı",
+                "noLast": "Bir kod öğrenilmedi",
+                "busy": "Meşgul, tekrar deneyin",
+                "blocked": "Güncelleme sırasında veya flash modunda mümkün değil",
+                "noTx": "IR verici pini ayarlı değil",
+                "noRx": "IR alıcı pini ayarlı değil",
+                "noSpace": "Kod veya cihaz için yer yok",
+                "noStorage": "Ön ayar depolaması kullanılamıyor",
+                "tooLong": "Kod çok uzun",
+                "badValue": "Bir değer aralık dışında",
+                "timeout": "Kod alınmadı",
+                "noMem": "Yeterli bellek yok",
+                "unknownCmd": "Bilinmeyen komut",
+                "sendFailed": "Gönderme başarısız",
+                "webOnly": "Yalnızca web sayfasında değiştirilebilir",
+                "notLearned": "Bunun için kod yok",
+                "noModel": "Bu yazılım, bu cihazın modelini tanımıyor"
+            },
+            "add": "Cihaz ekle",
+            "asd": "Cihaz oluştur",
+            "stop": "Durdur",
+            "sum": "Cihazlar: {{d}} · kodlar: {{c}}",
+            "keys": "tuşlar: {{n}}",
+            "speeds": "hızlar: {{n}}",
+            "speedN": "Hız {{n}}",
+            "noKeys": "Henüz tuş yok",
+            "empty": "Henüz cihaz yok. Uzaktan kumanda, klima veya vantilatör ekleyin: gerçek uzaktan kumandasının tuşuna basın, gerisi koddan gelir.",
+            "tab": {
+                "devices": "Cihazlar",
+                "codes": "Kodlar",
+                "receiver": "Alıcı",
+                "use": "Kontrol",
+                "edit": "Ayarlar"
+            },
+            "cat": {
+                "all": "Tümü",
+                "remote": "Uzaktan kumandalar",
+                "ac": "Klimalar",
+                "fan": "Vantilatörler"
+            },
+            "kind": {
+                "remote": "Uzaktan kumanda",
+                "ac": "Klima",
+                "fan": "Vantilatör"
+            },
+            "tpl": {
+                "uni": "Evrensel",
+                "tv": "TV",
+                "box": "Setüstü kutu, oynatıcı",
+                "audio": "Ses",
+                "proj": "Projeksiyon",
+                "rgb": "LED şerit, 24 tuş",
+                "own": "Yalnızca kendi tuşları"
+            },
+            "mode": {
+                "off": "Kapalı",
+                "auto": "Otomatik",
+                "cool": "Soğutma",
+                "heat": "Isıtma",
+                "dry": "Kuru",
+                "fan_only": "Sadece vantilatör"
+            },
+            "fan": {
+                "auto": "Otomatik",
+                "quiet": "Sessiz",
+                "low": "Düşük",
+                "medium_low": "Orta düşük",
+                "medium": "Orta",
+                "medium_high": "Orta yüksek",
+                "high": "Yüksek",
+                "turbo": "Turbo"
+            },
+            "swing": {
+                "off": "Kapalı",
+                "vertical": "Dikey",
+                "horizontal": "Yatay",
+                "both": "Her ikisi"
+            },
+            "ac": {
+                "mode": "Mod",
+                "temp": "Sıcaklık, °C",
+                "fan": "Vantilatör",
+                "swing": "Salınım",
+                "warmer": "Isıtıcı",
+                "cooler": "Soğutucu",
+                "lrn": "öğrenildi",
+                "lrnL": "Model yok: her durumu öğrenin",
+                "beta": "henüz gerçek bir üniteyle denenmedi",
+                "assumed": "Durum varsayılıyor: son gönderilen. Kızılötesinin yanıtı yok.",
+                "learned": "Yalnızca öğrenilen durumlar gönderilebilir. Durum varsayılıyor: kızılötesinin yanıtı yok."
+            },
+            "fanc": {
+                "on": "Güç",
+                "osc": "Salınım"
+            },
+            "new": {
+                "t": "Yeni cihaz",
+                "sub": "Gerçek uzaktan kumandanın tuşuyla başlar",
+                "scan": "Uzaktan kumandayı geçişe doğru tutun ve güç tuşuna basın",
+                "scanH": "Kod, cihazın ne olabileceğini belirler. Her şeyi sonra değiştirebilirsiniz.",
+                "or": "Ya da kendiniz seçin",
+                "noRx": "IR alıcı pini ayarlı değil. Cihazı seçin ve kodlarını girin",
+                "model": "Tanındı: {{p}}. {{m}} komutları geçiş tarafından oluşturulur, öğrenilecek başka bir şey yok.",
+                "proto": "Tanındı: {{p}}. Kod işaretli tuşta.",
+                "raw": "Bilinen protokol yok, kod zamanlamalar olarak saklandı. İşaretli tuşta."
+            },
+            "k": {
+                "power": "Güç",
+                "on": "Açık",
+                "off": "Kapalı",
+                "source": "Kaynak",
+                "mute": "Sessize al",
+                "vol": "Ses",
+                "vol_up": "Sesi aç",
+                "vol_down": "Sesi kapat",
+                "ch": "Kanal",
+                "ch_up": "Kanalı aç",
+                "ch_down": "Kanalı kapat",
+                "br": "Parlaklık",
+                "br_up": "Parlaklığı aç",
+                "br_down": "Parlaklığı kapat",
+                "bass": "Bas",
+                "bass_up": "Bası aç",
+                "bass_down": "Bası kapat",
+                "zoom": "Yakınlaştırma",
+                "zoom_up": "Yakınlaştır",
+                "zoom_down": "Uzaklaştır",
+                "up": "Yukarı",
+                "down": "Aşağı",
+                "left": "Sol",
+                "right": "Sağ",
+                "ok": "OK",
+                "back": "Geri",
+                "home": "Ana",
+                "menu": "Menü",
+                "info": "Bilgi",
+                "guide": "Rehber",
+                "play": "Oynat",
+                "pause": "Duraklat",
+                "play_pause": "Oynat / duraklat",
+                "stop": "Durdur",
+                "prev": "Önceki",
+                "next": "Sonraki",
+                "rew": "Geri sarma",
+                "ff": "İleri sarma",
+                "osc": "Salınım",
+                "red": "Kırmızı",
+                "green": "Yeşil",
+                "yellow": "Sarı",
+                "blue": "Mavi",
+                "white": "Beyaz",
+                "flash": "Flaş",
+                "strobe": "Stroboskopik",
+                "fade": "Solma",
+                "smooth": "Yumuşak"
             }
         }
     },
@@ -838,7 +1636,9 @@
             "s": "Başlangıç ​​saati"
         },
         "cerp": "Etkinliklerin yeniden bağlanması için maksimum yeniden deneme sayısına ulaşıldı. \nDevam etmek için sayfayı yenileyin.",
-        "more": "Daha fazla bilgi"
+        "more": "Daha fazla bilgi",
+        "apply": "Uygula",
+        "unsaved": "Kaydedilmemiş değişiklikler"
     },
     "md": {
         "esp": {
@@ -890,6 +1690,12 @@
                 "st": "CC2652 flaş başlangıç...",
                 "er": "Silme tamamlandı"
             }
+        },
+        "dev": {
+            "by": "tarafından "
+        },
+        "devices": {
+            "gallery": "Cihazınızı seçin"
         }
     },
     "ts": {
@@ -917,6 +1723,26 @@
                 "msg": "RCP modülü için daha yeni bir ürün yazılımı sürümü bulundu"
             }
         }
+    },
+    "sb": {
+        "eth": "Ethernet",
+        "wifi": "Wi-Fi",
+        "ap": "Erişim noktası",
+        "mqtt": "MQTT",
+        "vpn": "VPN (WireGuard)",
+        "ble": "Bluetooth",
+        "u": "UART{{n}} köprüsü",
+        "log": "Uzak günlükler",
+        "upd": "Güncelleme hazır",
+        "updp": "Güncelleniyor",
+        "fs": "Web dosyaları eski",
+        "sys": "Sistem",
+        "heap": "Bellek",
+        "wait": "bağlanıyor…",
+        "flash": "yazılım yazılıyor",
+        "cl": "İstemciler: {{n}}",
+        "sinks": "{{on}} etkin, {{bad}} hata ile",
+        "on": "Çevrimiçi cihazlar: {{n}}"
     },
     "radioscan": {
         "t": "Kanal taraması",
