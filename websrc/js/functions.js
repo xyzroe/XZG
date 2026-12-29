@@ -2725,7 +2725,7 @@ let languages = [
   { value: "hu", text: "🇭🇺 Magyar" },
 ];
 const I18N_REF = /^[0-9a-f]{40}$/.test("__XZG_I18N_REF__") ? "__XZG_I18N_REF__" : "main";
-const I18N_RAW = "https://raw.githubusercontent.com/xyzroe/XZG/";
+const I18N_RAW = window.xzgI18nRaw || "https://raw.githubusercontent.com/xyzroe/XZG/"; // xzgI18nRaw: tools/web/devserver.mjs only
 const I18N_MAIN_TTL = 86400000; // a "main" copy is fetched again after a day
 const I18N_MAX = 400000; // bytes
 // ghMirror is known only after the root data; remembered for the next page load (and the login page)

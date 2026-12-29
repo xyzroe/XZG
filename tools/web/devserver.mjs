@@ -2,6 +2,8 @@
 //   node tools/web/devserver.mjs <device-ip> [port=3000]
 // Edit websrc/*, the page reloads itself. Flash the device only when C code changes.
 // Without hardware: "mock-<name>" instead of the IP (mock-full, mock-zigbee, ...) serves fixtures/mocks only.
+// Translations (docs/I18N.md): fetched from GitHub main like a dev build; XZG_I18N=local serves websrc/json/<lang>.json
+// in their place (/__raw/), XZG_I18N=offline makes that fetch fail (English + notice).
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -68,8 +70,12 @@ let timer;
 fs.watch(root, { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(() => reloaders.forEach((r) => r.write("data: reload\n\n")), 150); });
 const reloadSnippet = `<script>new EventSource("/__reload").onmessage=()=>location.reload()</script>` + devSnippet;
 
+const i18nMode = process.env.XZG_I18N || "github";
+const i18nSnippet = i18nMode === "github" ? "" : '<script>var xzgI18nRaw="/__raw/";</script>';
 function local(url) {
   const p = decodeURIComponent(url.split("?")[0]);
+  const raw = p.match(/^\/__raw\/[\w.\-]+\/websrc\/json\/([a-z]{2})\.json$/);
+  if (raw && i18nMode === "local" && fs.existsSync(path.join(root, "json", raw[1] + ".json"))) return [rd("json/" + raw[1] + ".json"), ".json"];
   if (p === "/css/style.css") return [Buffer.concat([rd("css/custom.css"), Buffer.from("\n"), rd("css/bootstrap.min.css")]), ".css"];
   if (p === "/boards.json") return [rd("boards/boards.json"), ".json"];
   const m = p.match(/^\/(js|img|html|json|img\/vendors|css\/vendors)\/([\w.\-]+)$/);
@@ -79,7 +85,7 @@ function local(url) {
   }
   // page routes of the firmware (/, /general, ...) all serve the loader
   if (/^\/([a-z]+)?$/.test(p) && !["/api", "/events", "/update", "/saveParams", "/logout", "/login", "/partinfo", "/backup", "/restore"].includes(p)) {
-    return [Buffer.from(rd("html/loader.html").toString().replace("</body>", reloadSnippet + "</body>")), ".html"];
+    return [Buffer.from(rd("html/loader.html").toString().replace("</body>", i18nSnippet + reloadSnippet + "</body>")), ".html"];
   }
   return null;
 }

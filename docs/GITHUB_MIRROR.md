@@ -64,6 +64,7 @@ ESP-IDF resolves against the mirror host) is not a GitHub host and stays as it i
 | Radio firmware files (HTTPS job) | gateway (`radio_flash.c`) | URL and redirects mapped |
 | Radio firmware lists and files checked in the browser (`XZG-MT/fw_files/...`), old `zb_fws` list and notes | browser (`radiofw.js`, `functions.js` `ghUrl`) | needs CORS on `raw.D` |
 | Device pictures on the Bluetooth cards (`xzg_ble_component`, `images` branch) | browser (`ble.js`, `ghUrl`) | needs `raw.D` |
+| Web UI translations other than English (`raw.githubusercontent.com/xyzroe/XZG/<build commit>/websrc/json/<lang>.json`, [I18N.md](I18N.md)) | browser (`functions.js` `i18nLoad`, `ghUrl`) | needs CORS on `raw.D`; the mirror value is remembered in the browser so the login page uses it too; on an error English is shown with a short notice |
 | All-releases window (`raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json`) | browser (`functions.js` `fetchReleaseData`) | needs CORS on `raw.D` (no `api.github.com`); on an error the window shows it with a link to the releases page, the update itself works |
 
 Stored URLs stay GitHub URLs (loader command, `last_url`), so clearing the mirror later needs nothing else.
@@ -105,7 +106,7 @@ Replace-domain mirrors:
 A mirror sees and serves everything listed above, so it can serve **different files**. The gateway checks size and
 SHA-256 of every release file against `manifest.json`, but that file comes through the mirror too: this catches broken
 downloads, not a hostile mirror. Releases are not signed and Secure Boot is not used. Radio firmware: format and CRC
-checks only. Device library: JSON descriptions only. Use a mirror you trust (ideally your own) and clear the setting when
+checks only. Device library: JSON descriptions only. Translations: only plain strings whose HTML tags equal the English text are used. Use a mirror you trust (ideally your own) and clear the setting when
 GitHub is reachable again.
 
 ## Running your own mirror
