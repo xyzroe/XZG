@@ -240,7 +240,7 @@ function makeGPIOs() {
 
 document.addEventListener("DOMContentLoaded", function () {
   setTimeout(connectEvents, 300);
-  const savedLang = localStorage.getItem("selected-lang");
+  const savedLang = [localStorage.getItem("selected-lang")].find((v) => languages.some((l) => l.value === v));
   const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
   changeLanguage(savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"));
 });
@@ -2708,6 +2708,8 @@ themeButton.addEventListener("change", () => {
   darkThemeSetUp();
 });
 
+// Not in the web FS image for now (4 MB littlefs is full), see FS_EXCLUDED_LANGS in tools/web/gulpfile.js
+const FS_EXCLUDED_LANGS = ["hu", "tr", "cz", "pl"];
 let languages = [
   { value: "en", text: "🇬🇧 English" },
   { value: "uk", text: "🇺🇦 Українська" },
@@ -2723,7 +2725,7 @@ let languages = [
   { value: "pl", text: "🇵🇱 Polski" },
   { value: "cz", text: "🇨🇿 Čeština" },
   { value: "hu", text: "🇭🇺 Magyar" },
-];
+].filter((l) => !FS_EXCLUDED_LANGS.includes(l.value));
 
 $(document).ready(() => {
   const $dropdown = $("#langSel");
@@ -2733,7 +2735,7 @@ $(document).ready(() => {
   langFlagOnly = null;
   setLangLabels(window.innerWidth <= 575);
 
-  const savedLang = localStorage.getItem("selected-lang");
+  const savedLang = [localStorage.getItem("selected-lang")].find((v) => languages.some((l) => l.value === v));
   const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
   let preferredLang = savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"); // 'en' как fallback
 
