@@ -917,5 +917,43 @@
                 "msg": "Újabb verziójú firmware elérhető az RCP modulhoz"
             }
         }
+    },
+    "radioscan": {
+        "t": "Csatornakeresés",
+        "dur": "Idő csatornánként",
+        "durtt": "Időtartam-kitevő: minden csatornát (2^n + 1) × 15 ms-ig figyel",
+        "rep": "Menetek",
+        "start": "Keresés indítása",
+        "abort": "Megszakítás",
+        "busy": {
+            "client": "Egy kliens (Zigbee2MQTT / ZHA) csatlakozik ehhez az UART-hoz: állítsa le vagy bontsa, majd keressen",
+            "flash": "A rádió flashelés alatt vagy flash módban van",
+            "scan": "Már fut egy keresés",
+            "pipe": "Az UART-ot egy böngészőeszköz használja (WebSerial)"
+        },
+        "why": {
+            "raw": "Nyers / ismeretlen protokoll: a keresés nem elérhető",
+            "off": "Az UART ki van kapcsolva",
+            "zboss_unknown": "ZBOSS rádió: a keresés még nem támogatott",
+            "zstack_no_network": "Z-Stack: a helyi koordinátornak még nincs futó hálózata",
+            "no_radio": "Nincs rádió ezen az UART-on"
+        },
+        "conf": "A helyi Zigbee-hálózat fut: a keresés alatt a rádió néhány másodpercre szünetelteti a forgalmat. Folytatja?",
+        "confzs": "Z-Stack: ha a chipen mentett, el nem indított hálózat van, a szkennelés idejére folytatódik: a koordinátor rövid ideig gazdagép nélkül sugároz (eszközök megszólíthatják), majd a chip visszaáll az előző állapotába. Hálózat nélküli chip nem kerül szkennelésre. Folytatja?",
+        "run": "Keresés…",
+        "done": "Keresés kész",
+        "aborted": "Keresés megszakítva",
+        "tmo": "a rádió nem válaszolt (időtúllépés)",
+        "nonet": "A Z-Stack chipen nem fut hálózat: csak futó hálózat mellett lehet szkennelni (indítsa el egyszer a Zigbee2MQTT / ZHA-t, vagy használja a helyi koordinátor módot)",
+        "nod": "{{ch}}. csatorna: nincs adat",
+        "lbl": "{{ch}}. csatorna: {{dbm}} dBm",
+        "pk": "(csúcs {{dbm}} dBm)",
+        "hint": "Alacsonyabb oszlop = csendesebb csatorna. A Zigbee 15, 20, 25 a Wi-Fi 1/6/11 között van.",
+        "rel": "A Z-Stack relatív energiát jelent: a dBm értékek becslések.",
+        "wf": "Wi-Fi {{ch}}. csatorna",
+        "own": "ennek az átjárónak a Wi-Fi-je",
+        "best": "Legjobb: {{ch}} ({{dbm}} dBm).",
+        "cur": "Jelenlegi: {{ch}}.",
+        "how": "A csatornát először a helyi koordinátorunk beállításaiban módosítsa (Zigbee oldal). Híd módban a Zigbee2MQTT / ZHA-ban állítsa be. Új csatornánál egyes eszközöket újra párosítani kell."
     }
 }

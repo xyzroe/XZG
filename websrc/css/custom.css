@@ -973,3 +973,19 @@ body.dash-full #credits { display: none; }
 #pageName { color: var(--sb-fg); }
 #sidenav .nav { --bs-nav-link-color: #d5dae0; --bs-nav-link-hover-color: #fff; }
 @media (max-width: 400px) { .icon-container { flex-wrap: wrap; } }
+
+/* channel scan card (radioscan.js): 16 bars ch11-26 with peak marks, Wi-Fi bands below (ported from XZG-MT energy chart) */
+.rsc-chart { display: flex; gap: 4px; align-items: flex-end; }
+.rsc-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.rsc-val { font-size: 10px; color: var(--bs-secondary-color, #6c757d); white-space: nowrap; }
+.rsc-wrap { position: relative; width: 100%; height: 140px; border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), var(--bs-border-color, #dee2e6) calc(25% - 1px), var(--bs-border-color, #dee2e6) 25%); }
+.rsc-bar { position: absolute; left: 15%; right: 15%; bottom: 0; height: 0; border-radius: 3px 3px 0 0; transition: height .3s; }
+.rsc-peak { position: absolute; left: 5%; right: 5%; height: 2px; background: currentColor; opacity: .7; display: none; }
+.rsc-ch { font-size: 12px; margin-top: 2px; }
+.rsc-cur .rsc-ch { font-weight: bold; border-bottom: 2px solid var(--bs-primary, #0d6efd); }
+.rsc-col[data-ch="15"] .rsc-ch, .rsc-col[data-ch="20"] .rsc-ch, .rsc-col[data-ch="25"] .rsc-ch { color: var(--bs-success, #198754); }
+.rsc-wifi { position: relative; height: 28px; margin-top: 3px; }
+.rsc-wf { position: absolute; height: 12px; font-size: 9px; line-height: 12px; text-align: center; overflow: hidden; white-space: nowrap;
+  border-radius: 6px; background: rgba(13, 110, 253, .15); border: 1px solid rgba(13, 110, 253, .45); }
+.rsc-wf.rsc-own { background: rgba(255, 146, 0, .35); border-color: #ff9200; font-weight: bold; }

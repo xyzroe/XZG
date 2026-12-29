@@ -917,5 +917,43 @@
                 "msg": "Byla nalezena novější verze firmwaru pro RCP"
             }
         }
+    },
+    "radioscan": {
+        "t": "Skenování kanálů",
+        "dur": "Čas na kanál",
+        "durtt": "Exponent doby: každý kanál se poslouchá (2^n + 1) × 15 ms",
+        "rep": "Průchody",
+        "start": "Spustit skenování",
+        "abort": "Přerušit",
+        "busy": {
+            "client": "K tomuto UART je připojen klient (Zigbee2MQTT / ZHA): zastavte ho nebo odpojte, pak skenujte",
+            "flash": "Rádio se flashuje nebo je v režimu flash",
+            "scan": "Skenování již probíhá",
+            "pipe": "UART používá nástroj prohlížeče (WebSerial)"
+        },
+        "why": {
+            "raw": "Raw / neznámý protokol: skenování není k dispozici",
+            "off": "UART je vypnutý",
+            "zboss_unknown": "Rádio ZBOSS: skenování zatím není podporováno",
+            "zstack_no_network": "Z-Stack: lokální koordinátor zatím nemá spuštěnou síť",
+            "no_radio": "Na tomto UART nebylo nalezeno rádio"
+        },
+        "conf": "Lokální síť Zigbee běží: během skenování rádio na několik sekund pozastaví provoz. Pokračovat?",
+        "confzs": "Z-Stack: pokud čip obsahuje uloženou, nespuštěnou síť, bude pro skenování obnovena: koordinátor bude krátce vysílat bez hostitele (zařízení s ním mohou komunikovat), poté se čip vrátí do předchozího stavu. Čip bez sítě se neskenuje. Pokračovat?",
+        "run": "Skenování…",
+        "done": "Skenování dokončeno",
+        "aborted": "Skenování přerušeno",
+        "tmo": "rádio neodpovědělo (časový limit)",
+        "nonet": "Čip Z-Stack neprovozuje síť: skenuje se jen při běžící síti (spusťte jednou Zigbee2MQTT / ZHA nebo použijte režim lokálního koordinátoru)",
+        "nod": "Kanál {{ch}}: žádná data",
+        "lbl": "Kanál {{ch}}: {{dbm}} dBm",
+        "pk": "(špička {{dbm}} dBm)",
+        "hint": "Nižší sloupec = klidnější kanál. Zigbee 15, 20, 25 leží mezi Wi-Fi 1/6/11.",
+        "rel": "Z-Stack hlásí relativní energii: hodnoty v dBm jsou odhad.",
+        "wf": "Kanál Wi-Fi {{ch}}",
+        "own": "Wi-Fi této brány",
+        "best": "Nejlepší: {{ch}} ({{dbm}} dBm).",
+        "cur": "Aktuální: {{ch}}.",
+        "how": "Kanál měňte nejprve v nastavení našeho lokálního koordinátoru (stránka Zigbee). V režimu mostu jej nastavte v Zigbee2MQTT / ZHA. Nový kanál u některých zařízení vyžaduje nové spárování."
     }
 }

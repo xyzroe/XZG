@@ -917,5 +917,43 @@
                 "msg": "Se ha encontrado una versión más reciente del firmware para el módulo RCP."
             }
         }
+    },
+    "radioscan": {
+        "t": "Escaneo de canales",
+        "dur": "Tiempo por canal",
+        "durtt": "Exponente de duración: cada canal se escucha (2^n + 1) × 15 ms",
+        "rep": "Pasadas",
+        "start": "Iniciar escaneo",
+        "abort": "Cancelar",
+        "busy": {
+            "client": "Hay un cliente (Zigbee2MQTT / ZHA) conectado a este UART: deténgalo o desconéctelo y luego escanee",
+            "flash": "La radio se está flasheando o está en modo flash",
+            "scan": "Ya hay un escaneo en curso",
+            "pipe": "El UART lo usa una herramienta del navegador (WebSerial)"
+        },
+        "why": {
+            "raw": "Protocolo raw / desconocido: escaneo no disponible",
+            "off": "UART apagado",
+            "zboss_unknown": "Radio ZBOSS: el escaneo aún no es compatible",
+            "zstack_no_network": "Z-Stack: el coordinador local aún no tiene una red activa",
+            "no_radio": "No se detectó radio en este UART"
+        },
+        "conf": "La red Zigbee local está activa: durante el escaneo la radio pausa el tráfico unos segundos. ¿Continuar?",
+        "confzs": "Z-Stack: si el chip guarda una red no iniciada, se reanuda para el escaneo: el coordinador emite brevemente sin host (los dispositivos pueden hablarle) y luego el chip vuelve a su estado anterior. Un chip sin red no se escanea. ¿Continuar?",
+        "run": "Escaneando…",
+        "done": "Escaneo terminado",
+        "aborted": "Escaneo cancelado",
+        "tmo": "la radio no respondió (tiempo agotado)",
+        "nonet": "El chip Z-Stack no ejecuta ninguna red: solo se escanea con su red activa (inicie Zigbee2MQTT / ZHA una vez o use el modo coordinador local)",
+        "nod": "Canal {{ch}}: sin datos",
+        "lbl": "Canal {{ch}}: {{dbm}} dBm",
+        "pk": "(pico {{dbm}} dBm)",
+        "hint": "Barra más baja = canal más tranquilo. Zigbee 15, 20, 25 están entre Wi-Fi 1/6/11.",
+        "rel": "Z-Stack informa energía relativa: los valores en dBm son estimados.",
+        "wf": "Canal Wi-Fi {{ch}}",
+        "own": "Wi-Fi de esta pasarela",
+        "best": "Mejor: {{ch}} ({{dbm}} dBm).",
+        "cur": "Actual: {{ch}}.",
+        "how": "Para cambiar el canal, use primero los ajustes de nuestro coordinador local (página Zigbee). En modo puente, ajústelo en Zigbee2MQTT / ZHA. Un canal nuevo obliga a volver a emparejar algunos dispositivos."
     }
 }

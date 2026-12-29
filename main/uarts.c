@@ -11,6 +11,9 @@
 #include "zigbee_glue.h"
 #endif
 
+#include "mt_tap.h"
+#include "mt.h"
+
 #define BUF_SIZE 1024
 #define MAX_CONN MAX_SOCKET_CLIENTS
 
@@ -21,6 +24,10 @@ typedef struct
     uart_link_t link;
     int clients[MAX_CONN];
     SemaphoreHandle_t lock;
+    mtap_t *tap;              // Z-Stack frame tap (uarts_znp_inject), fed from the start so it is always in sync
+    SemaphoreHandle_t tap_mx; // tap + host->radio writes
+    SemaphoreHandle_t tap_sem;
+    volatile int tap_st;      // status of our SRSP
     uint32_t connect_ms;
     uint32_t rx_bytes, tx_bytes;
 } bridge_t;
@@ -58,6 +65,15 @@ static void settle_flush(int slot)
     uart_flush_input(s_br[slot].uart);
 }
 
+// a host that leaves (or a new one) may stop mid-frame: the tap tracks frames from scratch
+static void tap_resync(bridge_t *b, bool tx, bool rx)
+{
+    xSemaphoreTake(b->tap_mx, portMAX_DELAY);
+    if (tx) { b->tap->tx = (mtp_t){0}; }
+    if (rx) { b->tap->rx = (mtp_t){0}; b->tap->hold = false; }
+    xSemaphoreGive(b->tap_mx);
+}
+
 bool uarts_probe_begin(int idx)
 {
     if ((idx = slot_of(idx)) < 0 || uarts_clients() > 0 || s_exclusive)
@@ -66,6 +82,7 @@ bool uarts_probe_begin(int idx)
     }
     s_probe_active = true;
     settle_flush(idx);
+    tap_resync(&s_br[idx], false, true); // the probe takes the radio's bytes
     return true;
 }
 
@@ -181,16 +198,26 @@ static void hexlog(const char *dir, const uint8_t *d, int len)
 
 static void drop_client(bridge_t *b, int i)
 {
+    tap_resync(b, true, false);
     close(b->clients[i]);
     b->clients[i] = -1;
     clients_changed();
 }
 
 // UART RX -> every TCP client (or UART0 in USB mode)
+// host -> radio bytes: one lock with uarts_znp_inject so an injected frame never lands inside a host frame
+static void host_write(bridge_t *b, const uint8_t *d, int n)
+{
+    xSemaphoreTake(b->tap_mx, portMAX_DELAY);
+    uart_write_bytes(b->uart, d, n);
+    mtap_tx(b->tap, d, (size_t)n);
+    xSemaphoreGive(b->tap_mx);
+}
+
 static void uart_rx_task(void *arg)
 {
     bridge_t *b = arg;
-    uint8_t *buf = malloc(BUF_SIZE);
+    uint8_t *raw = malloc(BUF_SIZE), *buf = malloc(BUF_SIZE + sizeof(b->tap->fb));
     for (;;)
     {
         if (s_probe_active) // a probe owns the radio; bytes stay in the driver ring
@@ -198,7 +225,20 @@ static void uart_rx_task(void *arg)
             vTaskDelay(pdMS_TO_TICKS(10));
             continue;
         }
-        int n = uart_read_bytes(b->uart, buf, BUF_SIZE, pdMS_TO_TICKS(20));
+        int n = uart_read_bytes(b->uart, raw, BUF_SIZE, pdMS_TO_TICKS(20));
+        if (n <= 0)
+        {
+            continue;
+        }
+        int st = -1;
+        xSemaphoreTake(b->tap_mx, portMAX_DELAY);
+        n = (int)mtap_rx(b->tap, raw, (size_t)n, buf, &st); // our injected SRSP taken out, the rest unchanged
+        xSemaphoreGive(b->tap_mx);
+        if (st >= 0)
+        {
+            b->tap_st = st;
+            xSemaphoreGive(b->tap_sem);
+        }
         if (n <= 0)
         {
             continue;
@@ -250,7 +290,7 @@ static void usb_rx_task(void *arg)
         int n = uart_read_bytes(UART_NUM_0, buf, BUF_SIZE, pdMS_TO_TICKS(20));
         if (n > 0)
         {
-            uart_write_bytes(b->uart, buf, n);
+            host_write(b, buf, n);
         }
     }
 }
@@ -358,6 +398,7 @@ static void tcp_task(void *arg)
                     setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &st, sizeof(st));
                     if (uarts_clients() == 0)
                         b->connect_ms = now_ms();
+                    tap_resync(b, true, false);
                     b->clients[slot] = s;
                     ESP_LOGI("bridge", "client %s :%d slot %d", ip, b->port, slot);
                     clients_changed();
@@ -390,7 +431,7 @@ static void tcp_task(void *arg)
                 hexlog("net->uart", buf, n);
                 b->tx_bytes += n;
                 s_last_rx_ms = now_ms();
-                uart_write_bytes(b->uart, buf, n);
+                host_write(b, buf, n);
             }
         }
     }
@@ -409,6 +450,14 @@ static bool start_one(const UartConfig *c, int uart_num)
     b->port = c->tcpPort ? c->tcpPort : 6638;
     b->link = uart_mode(c) == PORT_MODE_USB ? USB : LAN;
     b->lock = xSemaphoreCreateMutex();
+    b->tap = calloc(1, sizeof(mtap_t));
+    b->tap_mx = xSemaphoreCreateMutex();
+    b->tap_sem = xSemaphoreCreateBinary();
+    if (!b->tap || !b->tap_mx || !b->tap_sem)
+    {
+        return false;
+    }
+    mtap_init(b->tap, 0, 0);
     for (int i = 0; i < MAX_CONN; i++)
     {
         b->clients[i] = -1;
@@ -497,4 +546,42 @@ void uarts_start(const ThisConfigStruct *hw)
 #if SOC_UART_HP_NUM > 2
     start_one(&hw->uart2, UART_NUM_2);
 #endif
+}
+
+int uarts_znp_inject(int idx, uint8_t cmd0, uint8_t cmd1, const uint8_t *pl, uint8_t n, int timeout_ms)
+{
+    int slot = slot_of(idx);
+    if (slot < 0 || s_probe_active || s_exclusive)
+    {
+        return -1;
+    }
+    bridge_t *b = &s_br[slot];
+    uint8_t f[MT_MAX_DATA + 5];
+    size_t fl = mt_encode((uint16_t)(cmd0 << 8 | cmd1), pl, n, f, sizeof(f));
+    if (!fl)
+    {
+        return -1;
+    }
+    for (int w = 0;; w += 5) // between two host frames (a host frame is written in one go within a few ms)
+    {
+        xSemaphoreTake(b->tap_mx, portMAX_DELAY);
+        if (mtap_idle_tx(b->tap) && (b->tap->qn == 0 || (b->tap->cmd0 == cmd0 && b->tap->cmd1 == cmd1)))
+        {
+            break;
+        }
+        xSemaphoreGive(b->tap_mx);
+        if (w >= 500)
+        {
+            return -1;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+    b->tap->cmd0 = cmd0;
+    b->tap->cmd1 = cmd1;
+    xSemaphoreTake(b->tap_sem, 0); // drop a stale give
+    uart_write_bytes(b->uart, f, fl);
+    mtap_push(b->tap, true);
+    xSemaphoreGive(b->tap_mx);
+    // a late SRSP is still taken out (its FIFO slot stays), it only no longer reaches this caller
+    return xSemaphoreTake(b->tap_sem, pdMS_TO_TICKS(timeout_ms)) == pdTRUE ? b->tap_st : -1;
 }

@@ -917,5 +917,43 @@
                 "msg": "Znaleziono nowszą wersję oprogramowania modułu RCP"
             }
         }
+    },
+    "radioscan": {
+        "t": "Skanowanie kanałów",
+        "dur": "Czas na kanał",
+        "durtt": "Wykładnik czasu: każdy kanał jest nasłuchiwany (2^n + 1) × 15 ms",
+        "rep": "Przebiegi",
+        "start": "Rozpocznij skanowanie",
+        "abort": "Przerwij",
+        "busy": {
+            "client": "Do tego UART podłączony jest klient (Zigbee2MQTT / ZHA): zatrzymaj go lub rozłącz, potem skanuj",
+            "flash": "Radio jest flashowane lub w trybie flash",
+            "scan": "Skanowanie już trwa",
+            "pipe": "UART jest używany przez narzędzie przeglądarki (WebSerial)"
+        },
+        "why": {
+            "raw": "Protokół raw / nieznany: skanowanie niedostępne",
+            "off": "UART wyłączony",
+            "zboss_unknown": "Radio ZBOSS: skanowanie nie jest jeszcze obsługiwane",
+            "zstack_no_network": "Z-Stack: lokalny koordynator nie ma jeszcze uruchomionej sieci",
+            "no_radio": "Nie wykryto radia na tym UART"
+        },
+        "conf": "Lokalna sieć Zigbee działa: podczas skanowania radio wstrzyma ruch na kilka sekund. Kontynuować?",
+        "confzs": "Z-Stack: jeśli układ ma zapisaną, nieuruchomioną sieć, zostanie ona wznowiona na czas skanowania: koordynator na chwilę działa bez hosta (urządzenia mogą się z nim łączyć), potem układ wraca do poprzedniego stanu. Układ bez sieci nie jest skanowany. Kontynuować?",
+        "run": "Skanowanie…",
+        "done": "Skanowanie zakończone",
+        "aborted": "Skanowanie przerwane",
+        "tmo": "radio nie odpowiedziało (przekroczony czas)",
+        "nonet": "Układ Z-Stack nie prowadzi sieci: skanowanie działa tylko przy uruchomionej sieci (uruchom raz Zigbee2MQTT / ZHA lub użyj trybu lokalnego koordynatora)",
+        "nod": "Kanał {{ch}}: brak danych",
+        "lbl": "Kanał {{ch}}: {{dbm}} dBm",
+        "pk": "(szczyt {{dbm}} dBm)",
+        "hint": "Niższy słupek = cichszy kanał. Zigbee 15, 20, 25 leżą między Wi-Fi 1/6/11.",
+        "rel": "Z-Stack podaje energię względną: wartości dBm są szacunkowe.",
+        "wf": "Kanał Wi-Fi {{ch}}",
+        "own": "Wi-Fi tej bramki",
+        "best": "Najlepszy: {{ch}} ({{dbm}} dBm).",
+        "cur": "Obecny: {{ch}}.",
+        "how": "Kanał zmieniaj najpierw w ustawieniach naszego lokalnego koordynatora (strona Zigbee). W trybie mostu ustaw go w Zigbee2MQTT / ZHA. Nowy kanał wymaga ponownego parowania niektórych urządzeń."
     }
 }
