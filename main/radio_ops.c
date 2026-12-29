@@ -184,10 +184,16 @@ static int with_cmd(int idx, ro_mode_t mode, zb_radio_proto_t p, ro_cmd_fn fn, v
 
 // ---------- ops ----------
 
+static int ieee_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg);
+
 static int erase_io(const zb_radio_io_t *io, void *arg)
 {
     (void)arg;
-    return zb_nv_erase_uart(io, s.proto, (zb_nv_level_t)s.level, ZB_NV_CONFIRM_ERASE, on_progress, NULL);
+    int r = zb_nv_erase_uart(io, s.proto, (zb_nv_level_t)s.level, ZB_NV_CONFIRM_ERASE, on_progress, NULL);
+    // optional new IEEE (local mode): written in the same paused window, before the coordinator forms a network
+    // again (with the coordinator running the chip is never empty long enough for a separate IEEE write)
+    if (r == ZB_NV_OK && s.ieee.method == RO_M_NV) { r = zb_radio_session(io, s.proto, ieee_cmd, NULL); }
+    return r;
 }
 
 static int ieee_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg)
@@ -535,7 +541,7 @@ static esp_err_t start_job(httpd_req_t *req, int idx, const ro_caps_t *c, ro_op_
     return send_json(req, NULL, o);
 }
 
-// POST /api/radioops/erase {"uart":0,"level":"full|quick","confirm":"ERASE","clearDevices":false}
+// POST /api/radioops/erase {"uart":0,"level":"full|quick","confirm":"ERASE","clearDevices":false,"ieee":"<optional, local>"}
 static esp_err_t h_erase(httpd_req_t *req)
 {
     cJSON *j = read_body(req);
@@ -543,16 +549,24 @@ static esp_err_t h_erase(httpd_req_t *req)
     int idx, level = ro_level_parse(jstr(j, "level"));
     const char *cf = jstr(j, "confirm");
     bool ok_cf = cf && !strcmp(cf, "ERASE"), clr = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(j, "clearDevices"));
+    // "ieee" (optional, local mode, Z-Stack / EZSP NV override): set right after the erase, see erase_io()
+    const char *ie = jstr(j, "ieee");
+    uint8_t ieee_le[8];
+    bool new_ieee = ie && *ie, bad_ieee = new_ieee && (!ro_ieee_parse(ie, ieee_le) || ro_ieee_blank(ieee_le));
     ro_caps_t c;
     esp_err_t e = ESP_OK;
     int g = start_gate(req, j, &idx, &c, &e);
     cJSON_Delete(j);
     if (g) { return e; }
     if (level < 0) { return send_err(req, "400 Bad Request", "bad_param", "field", "level"); }
+    if (bad_ieee) { return send_err(req, "400 Bad Request", "bad_param", "field", "ieee"); }
+    if (new_ieee && c.mode != RO_MODE_LOCAL) { return send_err(req, "501 Not Implemented", "unsupported", "reason", "ieee"); }
     if (!ok_cf) { return send_err(req, "428 Precondition Required", "confirm_required", NULL, NULL); }
     lock();
     if (s.active) { unlock(); return send_err(req, "409 Conflict", "busy", "reason", "op"); }
     s.level = level;
+    memset(&s.ieee, 0, sizeof(s.ieee));
+    if (new_ieee) { s.ieee.method = RO_M_NV; memcpy(s.ieee.ieee, ieee_le, 8); }
     s.clear_devices = clr && c.mode == RO_MODE_LOCAL;
     ESP_LOGI(TAG, "uart%d nv erase %s%s", idx + 1, level ? "quick" : "full", s.clear_devices ? " + device list" : "");
     return start_job(req, idx, &c, RO_OP_ERASE);
