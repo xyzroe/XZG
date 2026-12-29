@@ -156,7 +156,17 @@
                 "autoB": "Auto (podle typu rádia)",
                 "auto": "Auto (11)",
                 "maxDev": "Limit zařízení",
-                "save": "Uložit"
+                "save": "Uložit",
+                "txp": "Výkon TX",
+                "txpDef": "Výchozí (firmware rádia)",
+                "txpAct": "Platí: {{v}}",
+                "txpUnk": "rádio nehlásí",
+                "txpHint": "Rádio přijímá jen hodnoty své verze firmwaru. Zákonný limit v EU: 10 dBm EIRP (včetně zisku antény).",
+                "txpErr": {
+                    "refused": "rádio tuto hodnotu odmítlo",
+                    "noAnswer": "rádio neodpovědělo",
+                    "resetNeeded": "výchozí hodnota se projeví po restartu"
+                }
             },
             "err": {
                 "disabled": "Lokální koordinátor je vypnutý. Zapněte jej v nastavení níže.",
@@ -486,6 +496,24 @@
                     "404": "Žádný soubor"
                 },
                 "ring": "Probíhá aktualizace firmwaru"
+            },
+            "cnt": {
+                "t": "Čítače rádia",
+                "na": "Čítače nejsou dostupné",
+                "reset": "Vynulovat čítače",
+                "since": "Počítá se od",
+                "txOk": "Odesláno",
+                "txFail": "Chyby odeslání",
+                "noAck": "Bez ACK",
+                "ccaFail": "Kanál obsazen (CCA)",
+                "noRoute": "Žádná trasa",
+                "macTx": "MAC odesláno",
+                "macRx": "MAC přijato",
+                "macTxFail": "Chyby odeslání MAC",
+                "macRetry": "Opakování MAC",
+                "apsRetry": "Opakování APS",
+                "apsFail": "Chyby APS",
+                "ashErr": "Chyby sériové linky (ASH)"
             }
         },
         "st": {
@@ -1780,7 +1808,10 @@
         "own": "Wi-Fi této brány",
         "best": "Nejlepší: {{ch}} ({{dbm}} dBm).",
         "cur": "Aktuální: {{ch}}.",
-        "how": "Kanál měňte nejprve v nastavení našeho lokálního koordinátoru (stránka Zigbee). V režimu mostu jej nastavte v Zigbee2MQTT / ZHA. Nový kanál u některých zařízení vyžaduje nové spárování."
+        "how": "Kanál měňte nejprve v nastavení našeho lokálního koordinátoru (stránka Zigbee). V režimu mostu jej nastavte v Zigbee2MQTT / ZHA. Nový kanál u některých zařízení vyžaduje nové spárování.",
+        "blank": "Prázdný čip TI: dočasná síť pro skenování",
+        "blanktt": "Čip TI bez sítě se skenuje s dočasnou sítí, která se poté odstraní",
+        "confblank": "Prázdný čip: pro skenování se vytvoří dočasná síť koordinátoru a poté se smaže. Čip, který obsahuje síť, se nemění."
     },
     "automation": {
         "title": "Automatizace",
@@ -2036,6 +2067,98 @@
             "var": "Proměnná",
             "varH": "Hodnota globální proměnné: NAME nahraďte jejím názvem.",
             "hint": "Kliknutím vložíte. Zástupný text se při běhu pravidla nahradí daty události, která ho spustila."
+        }
+    },
+    "radioops": {
+        "t": "Rádiové nástroje",
+        "local": "Režim lokálního koordinátoru: koordinátor je během operace pozastaven.",
+        "busy": {
+            "client": "K tomuto UART je připojen klient (Zigbee2MQTT / ZHA): nejprve jej odpojte",
+            "flash": "Rádio se právě flashuje nebo je v režimu flash",
+            "scan": "Probíhá skenování kanálů",
+            "pipe": "UART používá nástroj v prohlížeči (WebSerial)",
+            "op": "Probíhá jiná operace rádia"
+        },
+        "unsup": "Zde není podporováno ({{r}})",
+        "er": {
+            "t": "Smazat síť (NV)",
+            "hint": "Odstraní síť Zigbee uloženou v rádiovém čipu. Spárovaná zařízení bude nutné spárovat znovu. Pokud síť můžete potřebovat, nejprve si stáhněte zálohu.",
+            "go": "Smazat…",
+            "devs": "Vymazat také seznam zařízení koordinátoru",
+            "conf": {
+                "full": "Úplné smazání: všechny síťové položky v paměti čipu se smažou (až minuta).",
+                "quick": "Rychlé smazání: čip zahodí síť při dalším startu (klíče a čítače mohou zůstat)."
+            },
+            "confDevs": "Seznam zařízení koordinátoru se také vymaže. Poté zařízení restartujte: koordinátor vytvoří novou síť.",
+            "confKeep": "Seznam zařízení koordinátoru se zachová, ale tato zařízení už nejsou v síti čipu. Poté zařízení restartujte."
+        },
+        "Lv": {
+            "full": "Úplné (výchozí)",
+            "quick": "Rychlé"
+        },
+        "ie": {
+            "t": "Adresa IEEE",
+            "read": "Číst",
+            "readc": "Číst tovární / CCFG",
+            "ccfgtt": "Krátce spustí zavaděč TI ROM, aby přečetl tovární adresu a adresu CCFG",
+            "write": "Zapsat…",
+            "clear": "Odebrat přepsání",
+            "active": "Používá se",
+            "nv": "Přepsání (NV)",
+            "mfg": "Jednorázový zápis (MFG)",
+            "factory": "Tovární",
+            "ccfg": "CCFG sekundární",
+            "mfgUsed": "Jednorázově zapisovatelná adresa tohoto čipu je již použita",
+            "m": {
+                "nv": "Přepsání v NV (přepisovatelné)",
+                "mfg": "Jednorázový token MFG (PERMANENT!)",
+                "ccfg": "TI CCFG sekundární (zavaděč, riskantní)"
+            },
+            "warn": {
+                "mfg": "PERMANENT: jednorázově zapisovatelný token už na tomto čipu nelze nikdy změnit, ani flashováním.",
+                "ccfg": "RIZIKO: stránka CCFG se maže a přepisuje přes zavaděč ROM. Výpadek napájení nebo chyba při zápisu může čip zničit (obnova jen pomocí debuggeru)."
+            },
+            "bad": "Zadejte 16 hexadecimálních číslic, např. 00124b0012345678",
+            "conf": {
+                "nv": "Zapsat {{a}} jako přepsání adresy IEEE do paměti NV čipu.",
+                "mfg": "Zapsat {{a}} do jednorázového tokenu MFG. Je to trvalé.",
+                "ccfg": "Zapsat {{a}} do sekundární adresy TI CCFG přes zavaděč ROM.",
+                "clear": "Odebrat přepsání adresy IEEE: čip opět použije svou tovární adresu."
+            },
+            "confNet": "Zařízení spárovaná s touto sítí znají starou adresu a nemusí se znovu připojit. Čip, který obsahuje síť, změnu odmítne: nejprve smažte síť.",
+            "again": "Zadejte novou adresu znovu:"
+        },
+        "src": {
+            "factory": "tovární",
+            "nv": "přepsání NV",
+            "ccfg": "CCFG",
+            "mfg": "token MFG",
+            "unknown": "neznámé"
+        },
+        "type": "Pro pokračování zadejte {{w}}:",
+        "mism": "Text se neshoduje: zrušeno.",
+        "run": "Probíhá…",
+        "reading": "Čtení…",
+        "step": {
+            "start": "Spouští se"
+        },
+        "done": {
+            "erase": "Síť smazána",
+            "ieee": "Adresa IEEE změněna"
+        },
+        "restart": "Restartovat nyní",
+        "err": {
+            "unsupported": "firmware rádia to nepodporuje",
+            "timeout": "rádio neodpovědělo",
+            "io": "chyba komunikace",
+            "radio": "rádio příkaz odmítlo",
+            "has_network": "čip obsahuje síť: nejprve ji smažte",
+            "verify": "hotovo, ale následná kontrola selhala",
+            "no_network": "žádná síť",
+            "confirm_required": "chybí potvrzení",
+            "busy": "zaneprázdněno",
+            "aborted": "přerušeno",
+            "bad_param": "neplatná hodnota"
         }
     }
 }

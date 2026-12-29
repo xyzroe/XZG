@@ -156,7 +156,17 @@
                 "autoB": "Otomatik (telsiz türüne göre)",
                 "auto": "Otomatik (11)",
                 "maxDev": "Cihaz sınırı",
-                "save": "Kaydet"
+                "save": "Kaydet",
+                "txp": "TX gücü",
+                "txpDef": "Varsayılan (radyo bellenimi)",
+                "txpAct": "Geçerli: {{v}}",
+                "txpUnk": "radyo bildirmedi",
+                "txpHint": "Radyo yalnızca bellenim sürümünün değerlerini kabul eder. AB'de yasal sınır: 10 dBm EIRP (anten kazancı dahil).",
+                "txpErr": {
+                    "refused": "radyo bu değeri reddetti",
+                    "noAnswer": "radyo yanıt vermedi",
+                    "resetNeeded": "varsayılan değer yeniden başlatmadan sonra geçerli olur"
+                }
             },
             "err": {
                 "disabled": "Yerel koordinatör kapalı. Aşağıdaki ayarlardan açın.",
@@ -486,6 +496,24 @@
                     "404": "Dosya yok"
                 },
                 "ring": "Yazılım güncellemesi devam ediyor"
+            },
+            "cnt": {
+                "t": "Radyo sayaçları",
+                "na": "Sayaçlar kullanılamıyor",
+                "reset": "Sayaçları sıfırla",
+                "since": "Sayım süresi",
+                "txOk": "Gönderilen",
+                "txFail": "Gönderme hataları",
+                "noAck": "ACK yok",
+                "ccaFail": "Kanal meşgul (CCA)",
+                "noRoute": "Rota yok",
+                "macTx": "MAC gönderilen",
+                "macRx": "MAC alınan",
+                "macTxFail": "MAC gönderme hataları",
+                "macRetry": "MAC yeniden denemeleri",
+                "apsRetry": "APS yeniden denemeleri",
+                "apsFail": "APS hataları",
+                "ashErr": "Seri (ASH) hataları"
             }
         },
         "st": {
@@ -1780,7 +1808,10 @@
         "own": "bu ağ geçidinin Wi-Fi'si",
         "best": "En iyi: {{ch}} ({{dbm}} dBm).",
         "cur": "Mevcut: {{ch}}.",
-        "how": "Kanalı önce yerel koordinatörümüzün ayarlarından değiştirin (Zigbee sayfası). Köprü modunda Zigbee2MQTT / ZHA'da ayarlayın. Yeni kanalda bazı cihazların yeniden eşlenmesi gerekir."
+        "how": "Kanalı önce yerel koordinatörümüzün ayarlarından değiştirin (Zigbee sayfası). Köprü modunda Zigbee2MQTT / ZHA'da ayarlayın. Yeni kanalda bazı cihazların yeniden eşlenmesi gerekir.",
+        "blank": "Boş TI çipi: tarama için geçici ağ",
+        "blanktt": "Ağı olmayan bir TI çipi, sonradan kaldırılan geçici bir ağla taranır",
+        "confblank": "Boş çip: tarama için geçici bir koordinatör ağı oluşturulur ve sonra silinir. Ağ tutan bir çipe dokunulmaz."
     },
     "automation": {
         "title": "Otomasyonlar",
@@ -2036,6 +2067,98 @@
             "var": "Değişken",
             "varH": "Genel değişkenin değeri: NAME yerine adını yazın.",
             "hint": "Eklemek için tıklayın. Yer tutucu, kural çalışırken onu başlatan olayın verileriyle değiştirilir."
+        }
+    },
+    "radioops": {
+        "t": "Radyo araçları",
+        "local": "Yerel koordinatör modu: işlem sırasında koordinatör duraklatılır.",
+        "busy": {
+            "client": "Bu UART'a bir istemci (Zigbee2MQTT / ZHA) bağlı: önce bağlantısını kesin",
+            "flash": "Radyo flaşlanıyor veya flaş modunda",
+            "scan": "Kanal taraması çalışıyor",
+            "pipe": "UART bir tarayıcı aracı tarafından kullanılıyor (WebSerial kanalı)",
+            "op": "Başka bir radyo işlemi çalışıyor"
+        },
+        "unsup": "Burada desteklenmiyor ({{r}})",
+        "er": {
+            "t": "Ağı sil (NV)",
+            "hint": "Radyo çipinde saklanan Zigbee ağını kaldırır. Eşleştirilmiş cihazların yeniden eşleştirilmesi gerekir. Ağa ihtiyaç duyabilecekseniz önce yedek indirin.",
+            "go": "Sil…",
+            "devs": "Koordinatörün cihaz listesini de temizle",
+            "conf": {
+                "full": "Tam silme: çip belleğindeki tüm ağ öğeleri silinir (bir dakikaya kadar sürer).",
+                "quick": "Hızlı silme: çip ağını bir sonraki başlatmada bırakır (anahtarlar ve sayaçlar kalabilir)."
+            },
+            "confDevs": "Koordinatörün cihaz listesi de temizlenir. Sonrasında cihazı yeniden başlatın: koordinatör yeni bir ağ kurar.",
+            "confKeep": "Koordinatörün cihaz listesi korunur, ancak bu cihazlar artık çipin ağında değildir. Sonrasında cihazı yeniden başlatın."
+        },
+        "Lv": {
+            "full": "Tam (varsayılan)",
+            "quick": "Hızlı"
+        },
+        "ie": {
+            "t": "IEEE adresi",
+            "read": "Oku",
+            "readc": "Fabrika / CCFG oku",
+            "ccfgtt": "Fabrika ve CCFG adreslerini okumak için TI ROM önyükleyicisini kısa süre başlatır",
+            "write": "Yaz…",
+            "clear": "Geçersiz kılmayı kaldır",
+            "active": "Kullanımda",
+            "nv": "Geçersiz kılma (NV)",
+            "mfg": "Bir kez yazılabilir (MFG)",
+            "factory": "Fabrika",
+            "ccfg": "CCFG ikincil",
+            "mfgUsed": "Bu çipin bir kez yazılabilir adresi zaten kullanılmış",
+            "m": {
+                "nv": "NV'de geçersiz kılma (yeniden yazılabilir)",
+                "mfg": "Bir kez yazılabilir MFG belirteci (PERMANENT!)",
+                "ccfg": "TI CCFG ikincil (önyükleyici, riskli)"
+            },
+            "warn": {
+                "mfg": "PERMANENT: bir kez yazılabilir belirteç bu çipte bir daha asla değiştirilemez, flaşlayarak bile.",
+                "ccfg": "RİSK: CCFG sayfası ROM önyükleyici üzerinden silinip yeniden yazılır. Yazma sırasında elektrik kesintisi veya hata çipi bozabilir (kurtarma yalnızca hata ayıklayıcıyla)."
+            },
+            "bad": "16 onaltılık basamak girin, örn. 00124b0012345678",
+            "conf": {
+                "nv": "{{a}} adresini çipin NV belleğine IEEE adresi geçersiz kılması olarak yaz.",
+                "mfg": "{{a}} adresini bir kez yazılabilir MFG belirtecine yaz. Bu kalıcıdır.",
+                "ccfg": "{{a}} adresini ROM önyükleyici üzerinden TI CCFG ikincil adresine yaz.",
+                "clear": "IEEE adresi geçersiz kılmasını kaldır: çip yine fabrika adresini kullanır."
+            },
+            "confNet": "Bu ağa eşleştirilmiş cihazlar eski adresi bilir ve yeniden katılamayabilir. Ağ tutan bir çip değişikliği reddeder: önce ağı silin.",
+            "again": "Yeni adresi tekrar girin:"
+        },
+        "src": {
+            "factory": "fabrika",
+            "nv": "NV geçersiz kılma",
+            "ccfg": "CCFG",
+            "mfg": "MFG belirteci",
+            "unknown": "bilinmiyor"
+        },
+        "type": "Devam etmek için {{w}} yazın:",
+        "mism": "Metin eşleşmiyor: iptal edildi.",
+        "run": "Çalışıyor…",
+        "reading": "Okunuyor…",
+        "step": {
+            "start": "Başlatılıyor"
+        },
+        "done": {
+            "erase": "Ağ silindi",
+            "ieee": "IEEE adresi değiştirildi"
+        },
+        "restart": "Şimdi yeniden başlat",
+        "err": {
+            "unsupported": "radyo bellenimi bunu desteklemiyor",
+            "timeout": "radyo yanıt vermedi",
+            "io": "iletişim hatası",
+            "radio": "radyo komutu reddetti",
+            "has_network": "çip bir ağ tutuyor: önce silin",
+            "verify": "tamamlandı, ancak sonraki kontrol başarısız oldu",
+            "no_network": "ağ yok",
+            "confirm_required": "onay eksik",
+            "busy": "meşgul",
+            "aborted": "iptal edildi",
+            "bad_param": "geçersiz değer"
         }
     }
 }

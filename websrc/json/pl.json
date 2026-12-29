@@ -156,7 +156,17 @@
                 "autoB": "Auto (wg typu radia)",
                 "auto": "Auto (11)",
                 "maxDev": "Limit urządzeń",
-                "save": "Zapisz"
+                "save": "Zapisz",
+                "txp": "Moc TX",
+                "txpDef": "Domyślna (firmware radia)",
+                "txpAct": "Obowiązuje: {{v}}",
+                "txpUnk": "nie zgłoszona przez radio",
+                "txpHint": "Radio akceptuje tylko wartości swojej wersji firmware. Limit prawny w UE: 10 dBm EIRP (wraz ze wzmocnieniem anteny).",
+                "txpErr": {
+                    "refused": "radio odrzuciło tę wartość",
+                    "noAnswer": "radio nie odpowiedziało",
+                    "resetNeeded": "wartość domyślna zacznie działać po restarcie"
+                }
             },
             "err": {
                 "disabled": "Lokalny koordynator jest wyłączony. Włącz go w ustawieniach poniżej.",
@@ -486,6 +496,24 @@
                     "404": "Brak pliku"
                 },
                 "ring": "Trwa aktualizacja oprogramowania"
+            },
+            "cnt": {
+                "t": "Liczniki radia",
+                "na": "Liczniki niedostępne",
+                "reset": "Zeruj liczniki",
+                "since": "Liczenie od",
+                "txOk": "Wysłane",
+                "txFail": "Błędy wysyłania",
+                "noAck": "Brak ACK",
+                "ccaFail": "Kanał zajęty (CCA)",
+                "noRoute": "Brak trasy",
+                "macTx": "MAC wysłane",
+                "macRx": "MAC odebrane",
+                "macTxFail": "Błędy wysyłania MAC",
+                "macRetry": "Ponowienia MAC",
+                "apsRetry": "Ponowienia APS",
+                "apsFail": "Błędy APS",
+                "ashErr": "Błędy szeregowe (ASH)"
             }
         },
         "st": {
@@ -1780,7 +1808,10 @@
         "own": "Wi-Fi tej bramki",
         "best": "Najlepszy: {{ch}} ({{dbm}} dBm).",
         "cur": "Obecny: {{ch}}.",
-        "how": "Kanał zmieniaj najpierw w ustawieniach naszego lokalnego koordynatora (strona Zigbee). W trybie mostu ustaw go w Zigbee2MQTT / ZHA. Nowy kanał wymaga ponownego parowania niektórych urządzeń."
+        "how": "Kanał zmieniaj najpierw w ustawieniach naszego lokalnego koordynatora (strona Zigbee). W trybie mostu ustaw go w Zigbee2MQTT / ZHA. Nowy kanał wymaga ponownego parowania niektórych urządzeń.",
+        "blank": "Pusty układ TI: tymczasowa sieć do skanowania",
+        "blanktt": "Układ TI bez sieci jest skanowany z tymczasową siecią, która potem jest usuwana",
+        "confblank": "Pusty układ: do skanowania tworzona jest tymczasowa sieć koordynatora, którą potem się wymazuje. Układ zawierający sieć nie jest ruszany."
     },
     "automation": {
         "title": "Automatyzacje",
@@ -2036,6 +2067,98 @@
             "var": "Zmienna",
             "varH": "Wartość zmiennej globalnej: zastąp NAME jej nazwą.",
             "hint": "Kliknij, aby wstawić. Symbol zastępczy jest zamieniany przy wykonaniu reguły na dane zdarzenia, które ją uruchomiło."
+        }
+    },
+    "radioops": {
+        "t": "Narzędzia radiowe",
+        "local": "Tryb lokalnego koordynatora: na czas operacji koordynator jest wstrzymany.",
+        "busy": {
+            "client": "Do tego UART jest podłączony klient (Zigbee2MQTT / ZHA): najpierw go odłącz",
+            "flash": "Radio jest flashowane lub jest w trybie flash",
+            "scan": "Trwa skanowanie kanałów",
+            "pipe": "UART jest używany przez narzędzie w przeglądarce (potok WebSerial)",
+            "op": "Trwa inna operacja radia"
+        },
+        "unsup": "Nieobsługiwane tutaj ({{r}})",
+        "er": {
+            "t": "Wymaż sieć (NV)",
+            "hint": "Usuwa sieć Zigbee zapisaną w układzie radiowym. Sparowane urządzenia trzeba będzie sparować ponownie. Jeśli sieć może być potrzebna, najpierw pobierz kopię zapasową.",
+            "go": "Wymaż…",
+            "devs": "Wyczyść też listę urządzeń koordynatora",
+            "conf": {
+                "full": "Pełne wymazanie: wszystkie elementy sieci w pamięci układu są usuwane (do minuty).",
+                "quick": "Szybkie wymazanie: układ porzuci sieć przy następnym uruchomieniu (klucze i liczniki mogą pozostać)."
+            },
+            "confDevs": "Lista urządzeń koordynatora również zostanie wyczyszczona. Potem zrestartuj urządzenie: koordynator utworzy nową sieć.",
+            "confKeep": "Lista urządzeń koordynatora zostaje zachowana, ale tych urządzeń nie ma już w sieci układu. Potem zrestartuj urządzenie."
+        },
+        "Lv": {
+            "full": "Pełne (domyślne)",
+            "quick": "Szybkie"
+        },
+        "ie": {
+            "t": "Adres IEEE",
+            "read": "Odczytaj",
+            "readc": "Odczytaj fabryczny / CCFG",
+            "ccfgtt": "Na chwilę uruchamia bootloader TI ROM, aby odczytać adres fabryczny i adres CCFG",
+            "write": "Zapisz…",
+            "clear": "Usuń nadpisanie",
+            "active": "W użyciu",
+            "nv": "Nadpisanie (NV)",
+            "mfg": "Jednokrotny zapis (MFG)",
+            "factory": "Fabryczny",
+            "ccfg": "CCFG dodatkowy",
+            "mfgUsed": "Jednokrotnie zapisywalny adres tego układu jest już użyty",
+            "m": {
+                "nv": "Nadpisanie w NV (wielokrotnego zapisu)",
+                "mfg": "Token MFG jednokrotnego zapisu (PERMANENT!)",
+                "ccfg": "TI CCFG dodatkowy (bootloader, ryzykowne)"
+            },
+            "warn": {
+                "mfg": "PERMANENT: token jednokrotnego zapisu nigdy więcej nie może zostać zmieniony w tym układzie, nawet przez flashowanie.",
+                "ccfg": "RYZYKO: strona CCFG jest kasowana i zapisywana ponownie przez bootloader ROM. Utrata zasilania lub błąd podczas zapisu może uszkodzić układ (odzyskanie tylko za pomocą debuggera)."
+            },
+            "bad": "Wpisz 16 cyfr szesnastkowych, np. 00124b0012345678",
+            "conf": {
+                "nv": "Zapisać {{a}} jako nadpisanie adresu IEEE w pamięci NV układu.",
+                "mfg": "Zapisać {{a}} w tokenie MFG jednokrotnego zapisu. To jest trwałe.",
+                "ccfg": "Zapisać {{a}} w dodatkowym adresie TI CCFG przez bootloader ROM.",
+                "clear": "Usunąć nadpisanie adresu IEEE: układ znów użyje adresu fabrycznego."
+            },
+            "confNet": "Urządzenia sparowane z tą siecią znają stary adres i mogą się nie połączyć ponownie. Układ z siecią odrzuca zmianę: najpierw wymaż sieć.",
+            "again": "Wpisz nowy adres ponownie:"
+        },
+        "src": {
+            "factory": "fabryczny",
+            "nv": "nadpisanie NV",
+            "ccfg": "CCFG",
+            "mfg": "token MFG",
+            "unknown": "nieznany"
+        },
+        "type": "Wpisz {{w}}, aby kontynuować:",
+        "mism": "Tekst się nie zgadza: anulowano.",
+        "run": "Trwa…",
+        "reading": "Odczyt…",
+        "step": {
+            "start": "Uruchamianie"
+        },
+        "done": {
+            "erase": "Sieć wymazana",
+            "ieee": "Adres IEEE zmieniony"
+        },
+        "restart": "Uruchom ponownie teraz",
+        "err": {
+            "unsupported": "firmware radia tego nie obsługuje",
+            "timeout": "radio nie odpowiedziało",
+            "io": "błąd komunikacji",
+            "radio": "radio odrzuciło polecenie",
+            "has_network": "układ zawiera sieć: najpierw ją wymaż",
+            "verify": "gotowe, ale późniejsza weryfikacja się nie powiodła",
+            "no_network": "brak sieci",
+            "confirm_required": "brak potwierdzenia",
+            "busy": "zajęte",
+            "aborted": "przerwano",
+            "bad_param": "nieprawidłowa wartość"
         }
     }
 }
