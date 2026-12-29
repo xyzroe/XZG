@@ -67,6 +67,18 @@ BTHome v1 and v2, Xiaomi MiBeacon, ATC1441 and pvvx, Mi scales 1 and 2, iBeacon,
 - **Nearby** lists devices not yet added while the tab is open. Many sensors send rarely: press the remote's button or open the door. *Add by address* adds a device not in the list.
 - **Devices**: one card per added device (name, on/off, key, scale body data, delete). Only added devices are published, at most 32.
 
+### Pictures
+
+Cards of known models show a picture. The browser loads it from GitHub (it needs internet, the gateway itself downloads nothing). Switch: tab *Settings*, on by default.
+
+**No picture for your device?** [See the list of devices and pictures](https://github.com/xyzroe/xzg_ble_component/tree/images#devices). To add one:
+
+1. Take a picture with a transparent background and make it a 400 x 400 PNG, the device centred, about 368 px on its longer side.
+2. Name it as the model shown on the card, with `-` instead of spaces: `Mi-Scale.png`.
+3. Send a pull request to the [`images` branch](https://github.com/xyzroe/xzg_ble_component/tree/images#add-a-picture): the file goes to `devices/`, and update the line in the list.
+
+No firmware update is needed.
+
 ### Key
 
 Encrypted devices need their key ("bindkey", 32 hex digits, 24 for old Xiaomi devices). It is created when pairing with the vendor app and cannot be read over the air.
