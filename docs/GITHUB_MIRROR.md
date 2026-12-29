@@ -35,9 +35,18 @@ Rules (the firmware checks them, `main/ghmirror.h`; the page sends what the user
   are stored as `https://gh-proxy.com/` (scheme added, host lowercased, one trailing `/`);
 - both: at most 79 characters, no port, no `http://` (refused).
 
-TLS stays on: every mirror host needs a certificate from a public CA (the ESP-IDF bundle; the loader has its own roots in
-the `certs` partition: ISRG Root X1/X2 = Let's Encrypt, USERTrust ECC = Sectigo, GTS Root R1/R4 = Google Trust Services
-(gh-proxy.com, Cloudflare), which covers the usual mirrors; a mirror with another CA works for the app but not for the loader). Plain `http://` is never used.
+TLS stays on, and the app and the loader trust the same roots: those in the `certs` partition (no roots are built into
+either image; `main/tls_roots.c`, `tools/bridge/main/certs.c`). They are ISRG Root X1/X2 = Let's Encrypt, USERTrust ECC =
+Sectigo, GTS Root R1/R4 = Google Trust Services (gh-proxy.com, Cloudflare), which covers GitHub and the usual mirrors.
+Plain `http://` is never used.
+
+**A mirror with another CA** (DigiCert, ZeroSSL RSA, Amazon, a private CA ...) fails in the app *and* in the loader with
+"untrusted TLS certificate (its root CA is not in the certs partition)" (update card, radio firmware dialog, log). Check a
+host before using it: `openssl s_client -connect HOST:443 -servername HOST -CAfile tools/bridge/certs/loader_roots.pem`
+must end in `Verify return code: 0 (ok)`. Ways out: a mirror from the list above; or put the extra root into the
+partition (`tools/bridge/mkcerts.py roots.pem certs.bin <seq>` with `seq` above the current one, flash `certs.bin` at the
+`certs` offset, or send the PEM to the loader `POST /certs`); the next release certs replace it again (higher `seq`),
+so a root that is needed for good belongs in `loader_roots.pem` (8 KB per copy, about 1.7 KB still free).
 
 **Redirects.** A GitHub release download is a redirect to `release-assets.githubusercontent.com`. After every redirect the
 gateway and the loader apply the same rule to the new `Location` (`ghm_redirect`): a target on a GitHub host goes through
@@ -75,12 +84,13 @@ Prefix proxies, `curl` with the real gateway URLs (release `20261228`):
 | Release asset `xzg-esp32-4mb-20261228.bin` (1.9 MB) | 200 without redirect (the proxy follows it), SHA-256 matches, 0.5 s | 200 without redirect, SHA-256 matches, 2.3 s | - |
 | raw (`xzg_zigbee_coordinator/ddb/index.json`, `XZG-MT/fw_files/ti/manifest.json`) | 200 | 200 | - |
 | `api.github.com/repos/xyzroe/XZG/releases` (no longer used: the releases list is on raw) | 200 (JSON) | 403 ("only github.com releases / archive / ...") | - |
-| TLS chain (loader roots: ISRG, USERTrust ECC, GTS R1/R4) | Google Trust Services (GTS Root R4): app and loader (GTS roots in `certs` since this release; older certs: app only) | Let's Encrypt (ISRG): app and loader | - |
+| TLS chain (`certs` roots: ISRG, USERTrust ECC, GTS R1/R4) | Google Trust Services (GTS Root R4): app and loader (GTS roots in `certs` since this release; with older certs neither, see below) | Let's Encrypt (ISRG): app and loader | - |
 | CORS `Access-Control-Allow-Origin: *` (browser fetches) | yes, also on the redirect | yes on 200, not on the 302 (the browser does not fetch release downloads) | - |
 
-So with `gh-proxy.com` the app side works completely (updates, library, radio firmware, release list), but installs done
-by the loader (update hand-off, recovery) fail on its certificate as seen today (Cloudflare may switch the CA); with
-`ghproxy.net` everything works but the all-releases window.
+So with `gh-proxy.com` everything works once the device has the certs of this release (Cloudflare may switch the CA);
+with `ghproxy.net` everything works but the all-releases window. A device that still has older certs (no GTS roots) cannot
+reach `gh-proxy.com` at all, app or loader: take GitHub directly or `ghproxy.net` (Let's Encrypt) for that one update. The
+app then writes the new certs itself (45 s after start, `fwupdate.c` certs update) and uses them at once.
 
 Replace-domain mirrors:
 

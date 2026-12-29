@@ -96,7 +96,7 @@ jobs:
           cp fs_data/fsrev.txt out/
           grep -m1 project_version $B/project_description.json
       - name: Partition table check
-        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }}
+        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }} && (. "$IDF_PATH/export.sh" >/dev/null && python3 tools/test/app_roots_test.py build-${{ matrix.variant }})
       - uses: actions/upload-artifact@v7
         with:
           name: fw-${{ matrix.variant }}

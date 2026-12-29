@@ -10,6 +10,7 @@
 #include <time.h>
 #include "config.h"
 #include "esp_crt_bundle.h"
+#include "tls_roots.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
@@ -299,7 +300,7 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
     char mu[LDR_URL_MAX + GHM_MAX];
     esp_http_client_config_t cfg = {
         .url = ghm_url(systemCfg.ghMirror, url, mu, sizeof(mu)), // GitHub host -> mirror host (ghmirror.h)
-        .crt_bundle_attach = esp_crt_bundle_attach,
+        .crt_bundle_attach = esp_crt_bundle_attach, // roots of the certs partition (tls_roots.c), none in the image
         .timeout_ms = HTTP_TIMEOUT_MS,
         .buffer_size = 1024,
         .buffer_size_tx = 2048, // the CDN redirect target is ~1 KB long
@@ -320,10 +321,16 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
             snprintf(err, errSize, "low memory for TLS (%u free, %u block)", (unsigned)freeNow, (unsigned)block);
             break;
         }
-        esp_err_t e = esp_http_client_open(hc, 0);
+        esp_err_t e = tls_roots_ok() ? esp_http_client_open(hc, 0) : ESP_FAIL;
         if (e != ESP_OK)
         {
-            snprintf(err, errSize, "connect failed: %s", esp_err_to_name(e));
+            int tc = 0, tf = 0;
+            esp_http_client_get_and_clear_last_tls_error(hc, &tc, &tf);
+            const char *why = tls_roots_why(tc, tf); // no roots / untrusted certificate: say so (UI + log)
+            if (why)
+                snprintf(err, errSize, "%s", why);
+            else
+                snprintf(err, errSize, "connect failed: %s", esp_err_to_name(e));
             break;
         }
         *len = esp_http_client_fetch_headers(hc);
@@ -854,6 +861,12 @@ static res_t certs_update(const fwum_t *m, char *err, size_t errSize)
         {
             snprintf(err, errSize, "certs: %s", esp_err_to_name(e));
             r = e == ESP_ERR_INVALID_CRC || e == ESP_ERR_INVALID_SIZE ? RES_BAD : RES_RETRY;
+        }
+        else if (r == RES_OK)
+        {
+            free(buf);
+            tls_roots_reload(); // new roots (e.g. another mirror CA) count at once, not only after the next reboot
+            return r;
         }
     }
     free(buf);

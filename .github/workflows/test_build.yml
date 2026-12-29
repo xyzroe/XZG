@@ -98,7 +98,7 @@ jobs:
           . "$IDF_PATH/export.sh"
           tools/build_variant.sh esp32s3-8mb
       - name: Partition table check
-        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-esp32s3-8mb
+        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-esp32s3-8mb && (. "$IDF_PATH/export.sh" >/dev/null && python3 tools/test/app_roots_test.py build-esp32s3-8mb)
       - name: Host tests (GitHub mirror URLs, release notes Markdown, releases list)
         run: |
           cc -std=c11 -Wall -Wextra -I main -o /tmp/ghmirror_test tools/test/ghmirror_test.c && /tmp/ghmirror_test

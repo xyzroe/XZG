@@ -19,6 +19,7 @@
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
+#include "tls_roots.h"
 #include "api.h"
 #if CONFIG_XZG_ZIGBEE
 #include "driver/uart.h"
@@ -418,7 +419,7 @@ static esp_http_client_handle_t url_open(const char *url, uint32_t *len, char *e
     char gh[GHM_MAX + sizeof(s.url)];
     esp_http_client_config_t cfg = {
         .url = ghm_url(systemCfg.ghMirror, url, gh, sizeof(gh)), // GitHub mirror (ghmirror.h)
-        .crt_bundle_attach = esp_crt_bundle_attach,
+        .crt_bundle_attach = esp_crt_bundle_attach, // roots of the certs partition (tls_roots.c)
         .timeout_ms = RF_HTTP_TIMEOUT_MS,
         .buffer_size = 1024,
         .buffer_size_tx = 2048,
@@ -431,10 +432,16 @@ static esp_http_client_handle_t url_open(const char *url, uint32_t *len, char *e
     }
     for (int hop = 0; hop <= RF_MAX_REDIRECTS; hop++)
     {
-        esp_err_t e = esp_http_client_open(hc, 0);
+        esp_err_t e = tls_roots_ok() ? esp_http_client_open(hc, 0) : ESP_FAIL;
         if (e != ESP_OK)
         {
-            snprintf(err, esz, "connect failed: %s", esp_err_to_name(e));
+            int tc = 0, tf = 0;
+            esp_http_client_get_and_clear_last_tls_error(hc, &tc, &tf);
+            const char *why = tls_roots_why(tc, tf); // a host whose CA is not in the certs partition: say so
+            if (why)
+                snprintf(err, esz, "%s", why);
+            else
+                snprintf(err, esz, "connect failed: %s", esp_err_to_name(e));
             break;
         }
         int64_t cl = esp_http_client_fetch_headers(hc);
