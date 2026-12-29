@@ -53,7 +53,6 @@ async function automationInit() {
   $("#auTabs").on("click", "[data-tab]", (e) => uiTab("#auTabs", e.currentTarget.dataset.tab));
   $("#auLoc").on("click", auSaveCfg);
   $("#auTuneDef").on("click", () => { Object.entries(AU_TUNE_DEF).forEach(([k, v]) => $(`[data-tk=${k}]`).val(v)); });
-  $("#auGeo").on("click", auGeo);
   $("#auAdd").on("click", () => auEdit(null));
   $("#auCancel").on("click", () => auShowForm(false));
   $("#auSave").on("click", auSave);
@@ -82,14 +81,6 @@ function auSaveCfg() {
   $("[data-tk]").each(function () { const v = +this.value; if (this.value === "" || !Number.isInteger(v) || v < +this.min || v > +this.max) { bad = bad || this; this.classList.add("is-invalid"); } else { this.classList.remove("is-invalid"); b[this.dataset.tk] = v; } });
   if (bad || !(b.lat >= -90 && b.lat <= 90 && b.lon >= -180 && b.lon <= 180)) return errToast(auT("set.bad"));
   auReq("/cfg", b).then(() => uiSnack("auSnack", "", auT("set.saved"), false, 3000)).catch((e) => errToast(auErrText(e))).finally(auLoad);
-}
-// browser location: only in a secure context (https or localhost); the device page is plain http -> honest message
-function auGeo() {
-  const m = auEl("auGeoMsg"), say = (k, bad) => { m.hidden = false; m.className = "small mb-3 " + (bad ? "text-danger" : "text-success"); m.textContent = auT(k); };
-  if (!window.isSecureContext || !navigator.geolocation) return say("set.geoNo", true);
-  navigator.geolocation.getCurrentPosition((p) => {
-    $("#auLat").val(p.coords.latitude.toFixed(4)); $("#auLon").val(p.coords.longitude.toFixed(4)); say("set.geoOk");
-  }, () => say("set.geoErr", true), { timeout: 15000, maximumAge: 600000 });
 }
 function automationStop() { AU.live = false; }
 

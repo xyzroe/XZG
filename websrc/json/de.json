@@ -1446,10 +1446,6 @@
         "set": {
             "loc": "Standort",
             "locH": "Für Sonnenaufgang- und Sonnenuntergang-Auslöser und -Bedingungen. Leer oder 0/0 = unbekannt: Sonnenblöcke warten.",
-            "geo": "Standort vom Browser",
-            "geoNo": "Der Browser gibt den Standort nur an sichere Seiten (https oder localhost). Diese Seite läuft über http, bitte Koordinaten von Hand eingeben (z. B. aus einer Karten-App: lange auf das Haus tippen).",
-            "geoOk": "Standort vom Browser übernommen. Speichern drücken.",
-            "geoErr": "Der Browser hat keinen Standort geliefert (abgelehnt oder nicht verfügbar).",
             "prot": "Schutz",
             "protH": "Eine Regel, die öfter als erlaubt läuft, wird eine Zeit lang abgeschaltet (protokolliert, nicht gespeichert). Die globale Grenze zählt die Aktionen aller Regeln.",
             "rateN": "Läufe pro Regel",

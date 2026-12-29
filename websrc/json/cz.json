@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Poloha",
             "locH": "Pro spouštěče a podmínky východu a západu slunce. Prázdné nebo 0/0 = neznámá: sluneční bloky čekají.",
-            "geo": "Poloha z prohlížeče",
-            "geoNo": "Prohlížeč dává polohu jen zabezpečeným stránkám (https nebo localhost). Tato stránka běží přes http, zadejte souřadnice ručně (např. z mapové aplikace: dlouhý stisk na dům).",
-            "geoOk": "Poloha převzata z prohlížeče. Stiskněte Uložit.",
-            "geoErr": "Prohlížeč polohu neposkytl (odmítnuto nebo nedostupné).",
             "prot": "Ochrana",
             "protH": "Pravidlo spuštěné častěji, než je povoleno, se na chvíli vypne (zapíše se do logu, neukládá se). Globální limit počítá akce všech pravidel.",
             "rateN": "Spuštění pravidla",

@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Localização",
             "locH": "Para gatilhos e condições de nascer e pôr do sol. Vazio ou 0/0 = desconhecida: os blocos de sol aguardam.",
-            "geo": "Localização do navegador",
-            "geoNo": "O navegador só dá a localização a páginas seguras (https ou localhost). Esta página usa http: introduza as coordenadas à mão (p. ex. de uma app de mapas: toque longo na sua casa).",
-            "geoOk": "Localização obtida do navegador. Prima Guardar.",
-            "geoErr": "O navegador não deu a localização (negada ou indisponível).",
             "prot": "Proteção",
             "protH": "Uma regra executada mais vezes do que o permitido é desligada por um tempo (registado, não guardado). O limite global conta as ações de todas as regras.",
             "rateN": "Execuções por regra",

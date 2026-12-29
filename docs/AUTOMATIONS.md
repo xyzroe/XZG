@@ -7,8 +7,7 @@ The gateway runs simple rules by itself, without Home Assistant or a broker: *wh
 ## Turning it on
 **Automations** in the menu, tabs *Rules* and *Settings*. The switch at the top starts the engine. The engine starts 60 s after boot (*Settings* → start delay, 10-600 s). Without a set clock (no NTP yet) time triggers wait and the `time`/`days` conditions are false. The page shows this.
 
-Enter latitude and longitude on the *Settings* tab if you use `sunrise`/`sunset`. Polar day or night: no sun event that day. *Use browser location* works only when the page is opened over https or from localhost: browsers give the location only to secure pages, and the gateway serves plain http, so on `http://<ip>` the button says so and you type the coordinates (from any map app).
-
+Enter latitude and longitude on the *Settings* tab if you use `sunrise`/`sunset`. Polar day or night: no sun event that day. 
 Over MQTT: `<topic>/cmd/automation` with `ON` or `OFF`. The state is published retained to `<topic>/automation` as `{"on":true,"safe":false,"drops":0}`.
 
 ## Rules

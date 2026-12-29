@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Konum",
             "locH": "Gün doğumu ve gün batımı tetikleyicileri ve koşulları için. Boş veya 0/0 = bilinmiyor: güneş blokları bekler.",
-            "geo": "Tarayıcıdan konum al",
-            "geoNo": "Tarayıcı konumu yalnızca güvenli sayfalara verir (https veya localhost). Bu sayfa http ile açık, koordinatları elle girin (örneğin bir harita uygulamasından: evinize uzun basın).",
-            "geoOk": "Konum tarayıcıdan alındı. Kaydet'e basın.",
-            "geoErr": "Tarayıcı konumu vermedi (reddedildi veya yok).",
             "prot": "Koruma",
             "protH": "İzin verilenden sık çalışan kural bir süre kapatılır (günlüğe yazılır, kaydedilmez). Genel sınır tüm kuralların eylemlerini sayar.",
             "rateN": "Kural başına çalışma",

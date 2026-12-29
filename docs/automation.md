@@ -52,8 +52,6 @@ Triggers without a value (*Time*, *Every*, *Boot*) leave `{{val}}` empty. If you
 
 **Location** — latitude and longitude for *sunrise* / *sunset*. Empty or 0/0 = unknown, sun blocks then wait.
 
-*Use browser location* asks the browser. Browsers give the location **only to secure pages** (https or `localhost`); the gateway page is plain `http://<ip>`, so there the button shows a message instead. Enter the numbers by hand: in most map apps a long press on your home shows them (for example `50.4501, 30.5234`).
-
 **Protection** — stops a broken rule from flooding your network:
 
 | Setting | Default | Range | Meaning |

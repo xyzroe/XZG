@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Lokalizacja",
             "locH": "Dla wyzwalaczy i warunków wschodu i zachodu słońca. Puste lub 0/0 = nieznane: bloki słońca czekają.",
-            "geo": "Lokalizacja z przeglądarki",
-            "geoNo": "Przeglądarka podaje lokalizację tylko bezpiecznym stronom (https lub localhost). Ta strona działa po http, wpisz współrzędne ręcznie (np. z aplikacji map: długie naciśnięcie na dom).",
-            "geoOk": "Lokalizacja pobrana z przeglądarki. Naciśnij Zapisz.",
-            "geoErr": "Przeglądarka nie podała lokalizacji (odmowa lub brak).",
             "prot": "Ochrona",
             "protH": "Reguła uruchamiana częściej niż wolno jest na chwilę wyłączana (w dzienniku, bez zapisu). Limit globalny liczy akcje wszystkich reguł.",
             "rateN": "Uruchomień reguły",

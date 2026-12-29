@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Ubicación",
             "locH": "Para disparadores y condiciones de amanecer y atardecer. Vacío o 0/0 = desconocida: los bloques de sol esperan.",
-            "geo": "Ubicación del navegador",
-            "geoNo": "El navegador solo da la ubicación a páginas seguras (https o localhost). Esta página usa http: introduzca las coordenadas a mano (p. ej. de una app de mapas: pulsación larga en su casa).",
-            "geoOk": "Ubicación tomada del navegador. Pulse Guardar.",
-            "geoErr": "El navegador no dio la ubicación (denegada o no disponible).",
             "prot": "Protección",
             "protH": "Una regla que se ejecuta más de lo permitido se apaga un tiempo (se registra, no se guarda). El límite global cuenta las acciones de todas las reglas.",
             "rateN": "Ejecuciones por regla",

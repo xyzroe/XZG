@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Position",
             "locH": "Pour les déclencheurs et conditions de lever et coucher du soleil. Vide ou 0/0 = inconnue : les blocs soleil attendent.",
-            "geo": "Position du navigateur",
-            "geoNo": "Le navigateur ne donne la position qu'aux pages sécurisées (https ou localhost). Cette page est en http : saisissez les coordonnées à la main (par ex. depuis une appli de cartes : appui long sur votre maison).",
-            "geoOk": "Position reprise du navigateur. Appuyez sur Enregistrer.",
-            "geoErr": "Le navigateur n'a pas donné la position (refusée ou indisponible).",
             "prot": "Protection",
             "protH": "Une règle exécutée plus souvent que permis est coupée un moment (journalisé, non enregistré). La limite globale compte les actions de toutes les règles.",
             "rateN": "Exécutions par règle",

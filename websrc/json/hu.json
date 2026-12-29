@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Hely",
             "locH": "Napkelte és napnyugta indítókhoz és feltételekhez. Üres vagy 0/0 = ismeretlen: a nap-blokkok várnak.",
-            "geo": "Hely a böngészőből",
-            "geoNo": "A böngésző csak biztonságos oldalaknak adja meg a helyet (https vagy localhost). Ez az oldal http-n fut, ezért írja be kézzel a koordinátákat (pl. térkép-appból: hosszan nyomja meg az otthonát).",
-            "geoOk": "A hely a böngészőből jött. Nyomja meg a Mentést.",
-            "geoErr": "A böngésző nem adta meg a helyet (elutasítva vagy nem elérhető).",
             "prot": "Védelem",
             "protH": "A megengedettnél gyakrabban futó szabály egy időre kikapcsol (naplózva, nem mentve). A globális korlát az összes szabály műveleteit számolja.",
             "rateN": "Futás szabályonként",

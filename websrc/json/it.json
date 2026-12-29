@@ -1149,10 +1149,6 @@
         "set": {
             "loc": "Posizione",
             "locH": "Per trigger e condizioni di alba e tramonto. Vuoto o 0/0 = sconosciuta: i blocchi sole attendono.",
-            "geo": "Posizione dal browser",
-            "geoNo": "Il browser fornisce la posizione solo a pagine sicure (https o localhost). Questa pagina è in http: inserisci le coordinate a mano (ad es. da un'app di mappe: pressione lunga sulla casa).",
-            "geoOk": "Posizione presa dal browser. Premi Salva.",
-            "geoErr": "Il browser non ha fornito la posizione (negata o non disponibile).",
             "prot": "Protezione",
             "protH": "Una regola eseguita più spesso del consentito viene spenta per un po' (registrato, non salvato). Il limite globale conta le azioni di tutte le regole.",
             "rateN": "Esecuzioni per regola",

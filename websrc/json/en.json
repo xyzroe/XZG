@@ -1974,10 +1974,6 @@
         "set": {
             "loc": "Location",
             "locH": "For sunrise and sunset triggers and conditions. Empty or 0/0 = unknown: sun blocks wait.",
-            "geo": "Use browser location",
-            "geoNo": "The browser gives the location only to secure pages (https or localhost). This page is plain http, so enter the coordinates by hand (for example from a map app: long press on your home).",
-            "geoOk": "Location filled in from the browser. Press Save.",
-            "geoErr": "The browser did not give the location (denied or not available).",
             "prot": "Protection",
             "protH": "A rule that runs more often than allowed is switched off for a while (logged, not saved). The global cap counts actions of all rules.",
             "rateN": "Runs per rule",
