@@ -502,6 +502,7 @@
                 "na": "Sayaçlar kullanılamıyor",
                 "reset": "Sayaçları sıfırla",
                 "since": "Sayım süresi",
+                "zsNote": "Z-Stack yalnızca katılmış cihazlara gönderilen çerçevelerin (unicast) gönderim sonuçlarını sayar. Cihaz yoksa sayaçlar 0 kalır.",
                 "txOk": "Gönderilen",
                 "txFail": "Gönderme hataları",
                 "noAck": "ACK yok",

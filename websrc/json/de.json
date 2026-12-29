@@ -502,6 +502,7 @@
                 "na": "Zähler sind nicht verfügbar",
                 "reset": "Zähler zurücksetzen",
                 "since": "Zählung seit",
+                "zsNote": "Z-Stack zählt nur die Sendeergebnisse von Frames an angemeldete Geräte (Unicast). Ohne Geräte bleiben die Zähler bei 0.",
                 "txOk": "Gesendet",
                 "txFail": "Sendefehler",
                 "noAck": "Kein ACK",

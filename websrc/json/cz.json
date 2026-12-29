@@ -502,6 +502,7 @@
                 "na": "Čítače nejsou dostupné",
                 "reset": "Vynulovat čítače",
                 "since": "Počítá se od",
+                "zsNote": "Z-Stack počítá jen výsledky odeslání rámců připojeným zařízením (unicast). Bez zařízení zůstávají čítače na 0.",
                 "txOk": "Odesláno",
                 "txFail": "Chyby odeslání",
                 "noAck": "Bez ACK",

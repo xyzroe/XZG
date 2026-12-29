@@ -502,6 +502,7 @@
                 "na": "Contatori non disponibili",
                 "reset": "Azzera contatori",
                 "since": "Conteggio da",
+                "zsNote": "Z-Stack conta solo gli esiti di invio dei frame verso i dispositivi associati (unicast). Senza dispositivi i contatori restano a 0.",
                 "txOk": "Inviati",
                 "txFail": "Errori di invio",
                 "noAck": "Nessun ACK",

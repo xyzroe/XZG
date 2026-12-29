@@ -502,6 +502,7 @@
                 "na": "Counters are not available",
                 "reset": "Reset counters",
                 "since": "Counting for",
+                "zsNote": "Z-Stack counts only the send results of frames to joined devices (unicast). Without devices the counters stay at 0.",
                 "txOk": "Sent",
                 "txFail": "Send failures",
                 "noAck": "No ACK",

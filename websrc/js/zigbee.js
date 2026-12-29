@@ -878,7 +878,9 @@ function zbCntHtml() {
   if (c.err) return c.err === 404 ? "" : "<div class='small text-muted'>" + zbT("cnt.na") + "</div>";
   const rows = ZB_CNT.filter((k) => typeof c[k] === "number").map((k) => [zbT("cnt." + k), String(c[k])]);
   if (typeof c.since === "number") rows.push([zbT("cnt.since"), uiEsc(Math.round(c.since / 60) + " min")]);
-  return "<h6 class='mt-3'>" + zbT("cnt.t") + "</h6>" + uiKv(rows) + "<button type='button' class='btn btn-sm btn-outline-secondary mt-1' id='zbCntRst'>" + zbT("cnt.reset") + "</button>";
+  // Z-Stack (no chip MAC counters, noAck bucket present): only unicast send confirmations are counted
+  const zs = typeof c.noAck === "number" && typeof c.macTx !== "number";
+  return "<h6 class='mt-3'>" + zbT("cnt.t") + "</h6>" + uiKv(rows) + (zs ? "<div class='small text-muted'>" + zbT("cnt.zsNote") + "</div>" : "") + "<button type='button' class='btn btn-sm btn-outline-secondary mt-1' id='zbCntRst'>" + zbT("cnt.reset") + "</button>";
 }
 $(document).on("click", "#zbCntRst", async () => {
   try {

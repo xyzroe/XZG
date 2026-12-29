@@ -502,6 +502,7 @@
                 "na": "Compteurs indisponibles",
                 "reset": "Réinitialiser les compteurs",
                 "since": "Comptage depuis",
+                "zsNote": "Z-Stack ne compte que les résultats d’envoi des trames vers les appareils appairés (unicast). Sans appareils, les compteurs restent à 0.",
                 "txOk": "Envoyés",
                 "txFail": "Échecs d'envoi",
                 "noAck": "Sans ACK",

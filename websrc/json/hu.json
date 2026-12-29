@@ -502,6 +502,7 @@
                 "na": "A számlálók nem érhetők el",
                 "reset": "Számlálók nullázása",
                 "since": "Számlálás kezdete óta",
+                "zsNote": "A Z-Stack csak a csatlakozott eszközöknek küldött keretek (unicast) küldési eredményeit számolja. Eszközök nélkül a számlálók 0-n maradnak.",
                 "txOk": "Elküldve",
                 "txFail": "Küldési hibák",
                 "noAck": "Nincs ACK",

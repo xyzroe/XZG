@@ -502,6 +502,7 @@
                 "na": "Liczniki niedostępne",
                 "reset": "Zeruj liczniki",
                 "since": "Liczenie od",
+                "zsNote": "Z-Stack liczy tylko wyniki wysyłania ramek do dołączonych urządzeń (unicast). Bez urządzeń liczniki pozostają na 0.",
                 "txOk": "Wysłane",
                 "txFail": "Błędy wysyłania",
                 "noAck": "Brak ACK",

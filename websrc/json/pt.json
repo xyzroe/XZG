@@ -502,6 +502,7 @@
                 "na": "Contadores não disponíveis",
                 "reset": "Repor contadores",
                 "since": "A contar desde",
+                "zsNote": "O Z-Stack conta apenas os resultados de envio de quadros para dispositivos associados (unicast). Sem dispositivos os contadores ficam em 0.",
                 "txOk": "Enviados",
                 "txFail": "Falhas de envio",
                 "noAck": "Sem ACK",
