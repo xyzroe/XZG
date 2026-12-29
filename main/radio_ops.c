@@ -25,6 +25,8 @@
 #if CONFIG_XZG_ZIGBEE
 #include "zb_lend.h"
 #include "zb_core.h"
+#include "zb_autodetect.h"
+#include "driver/uart.h"
 #include "zigbee_glue.h"
 #define RO_LOCAL 1
 #else
@@ -182,11 +184,6 @@ static int with_cmd(int idx, ro_mode_t mode, zb_radio_proto_t p, ro_cmd_fn fn, v
 
 // ---------- ops ----------
 
-static int erase_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg)
-{
-    (void)arg;
-    return zb_nv_erase(p, t, (zb_nv_level_t)s.level, ZB_NV_CONFIRM_ERASE, on_progress, NULL);
-}
 static int erase_io(const zb_radio_io_t *io, void *arg)
 {
     (void)arg;
@@ -247,6 +244,36 @@ static void local_after_erase(void)
 }
 #endif
 
+#if RO_LOCAL
+// Local erase over the raw UART with the coordinator paused. A command loan does not work here: the erase resets the
+// chip, the adapter reports the network down and the core re-inits the adapter 2 s later, in the middle of the erase
+// (a full erase failed with "radio" at "clear state", the old network stayed). Resume = full re-init by the core.
+static int with_paused(int idx, ro_io_fn fn, void *arg, const char **busy)
+{
+    if (!zb_core_pause(true, 30000))
+    {
+        zb_core_pause(false, 0); // withdraw: the stack must not stop later with nobody to resume it
+        *busy = "coordinator";
+        return ZB_NV_ERR_BUSY;
+    }
+    UartConfig *u = ucfg(idx);
+    zb_radio_io_t lines, io;
+    zb_ctl_busy(idx, true);
+    zb_ctl_io(idx, &lines);
+    zb_raw_uart_t raw = {.lines = &lines, .port = idx ? UART_NUM_2 : UART_NUM_1, .tx = u->txPin, .rx = u->rxPin};
+    int r = ZB_NV_ERR_IO;
+    if (zb_raw_uart_open(&raw, &io, (int)zigbee_effective_baud(zigbee_adapter_for_role(u->uartRole))))
+    {
+        r = fn(&io, arg);
+        zb_raw_uart_close(&raw);
+    }
+    zb_ctl_busy(idx, false);
+    if (r == ZB_NV_OK || r == ZB_NV_ERR_VERIFY) { zb_core_forget_network(); } // before the resume: form a new network
+    zb_core_pause(false, 0);
+    return r;
+}
+#endif
+
 static void op_task(void *arg)
 {
     (void)arg;
@@ -254,7 +281,11 @@ static void op_task(void *arg)
     const char *busy = NULL;
     if (s.st.op == RO_OP_ERASE)
     {
-        r = s.mode == RO_MODE_LOCAL ? with_cmd(idx, s.mode, s.proto, erase_cmd, NULL, &busy) : with_bridge(idx, erase_io, NULL, &busy);
+        #if RO_LOCAL
+        r = s.mode == RO_MODE_LOCAL ? with_paused(idx, erase_io, NULL, &busy) : with_bridge(idx, erase_io, NULL, &busy);
+#else
+        r = with_bridge(idx, erase_io, NULL, &busy);
+#endif
 #if RO_LOCAL
         if (s.mode == RO_MODE_LOCAL && (r == ZB_NV_OK || r == ZB_NV_ERR_VERIFY))
         {
