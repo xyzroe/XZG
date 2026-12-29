@@ -141,7 +141,8 @@
                 "h": "Hora de verificación del nuevo firmware"
             },
             "gm": "Espejo de GitHub",
-            "gmh": "Vacío = GitHub directamente. Donde GitHub está bloqueado (p. ej. China): el dominio de un espejo que sustituye a github.com, p. ej. kkgithub.com. Así github.com pasa a kkgithub.com y raw/api/codeload/objects/release-assets a sus subdominios (raw.kkgithub.com ...). Se usa para actualizaciones, la lista de versiones, la biblioteca de dispositivos y el firmware de radio."
+            "gmh": "Vacío = GitHub directamente. Donde GitHub está bloqueado (p. ej. China). Reemplazar dominio: kkgithub.com, entonces github.com pasa a kkgithub.com y raw.githubusercontent.com a raw.kkgithub.com. Prefijo (interruptor activado): gh-proxy.com, entonces https://github.com/... pasa a https://gh-proxy.com/https://github.com/... Se usa para actualizaciones, la lista de versiones, la biblioteca de dispositivos y el firmware de radio.",
+            "gmp": "Prefijo: poner la dirección delante de la URL completa de GitHub"
         },
         "lo": {
             "btn": "Iniciar sesión",

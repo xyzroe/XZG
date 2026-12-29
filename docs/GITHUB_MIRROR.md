@@ -1,12 +1,23 @@
 # GitHub mirror
 
 Where GitHub is blocked or very slow (mainland China above all), the gateway, its loader and its web UI can reach GitHub
-through a **host-replacement mirror**. Setting: **General → Updates → GitHub mirror** (`ghMirror` of the system config,
-empty = GitHub directly).
+through a mirror. Setting: **General → Updates → GitHub mirror** (`ghMirror` of the system config, empty = GitHub
+directly) with the switch **Prefix**. One rule (`ghm_url` in `main/ghmirror.h`, `ghUrl` in `websrc/js/functions.js`) is used
+by the gateway, the loader and the browser; only these GitHub hosts are rewritten: `github.com`, `api.github.com`,
+`codeload.github.com`, `raw.` / `objects.` / `release-assets.` / `avatars.githubusercontent.com` (not `gist.github.com`,
+`*.github.io` or look-alikes).
 
-## Format: one domain, the GitHub hosts are replaced
+## Two styles
 
-The value is a domain, e.g. `kkgithub.com`. Every URL on a GitHub host keeps its path and query; only the host is replaced:
+| Switch | Field | Stored | `https://github.com/xyzroe/XZG/releases/latest/download/manifest.json` becomes |
+|---|---|---|---|
+| off: **replace domain** | `kkgithub.com` | `kkgithub.com` | `https://kkgithub.com/xyzroe/XZG/releases/latest/download/manifest.json` |
+| on: **prefix** | `gh-proxy.com` | `https://gh-proxy.com/` | `https://gh-proxy.com/https://github.com/xyzroe/XZG/releases/latest/download/manifest.json` |
+
+The stored value tells the style itself (a prefix starts with `https://`), so the loader gets the same one string
+(NVS `ldr/ghm`) and needs no extra key.
+
+**Replace domain** (host-replacement mirrors `kkgithub.com`, `bgithub.xyz`, ...): path and query stay, the host is replaced:
 
 | GitHub host | becomes (mirror `D`) |
 |---|---|
@@ -14,37 +25,32 @@ The value is a domain, e.g. `kkgithub.com`. Every URL on a GitHub host keeps its
 | `api.github.com`, `codeload.github.com` | `api.D`, `codeload.D` |
 | `raw.githubusercontent.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `avatars.githubusercontent.com` | `raw.D`, `objects.D`, `release-assets.D`, `avatars.D` |
 
-```
-ghMirror = kkgithub.com
-https://github.com/xyzroe/XZG/releases/latest/download/manifest.json -> https://kkgithub.com/xyzroe/XZG/releases/latest/download/manifest.json
-https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb  -> https://raw.kkgithub.com/xyzroe/xzg_zigbee_coordinator/ddb
-```
+**Prefix** (proxies `gh-proxy.com`, `ghproxy.net`, ...): the mirror address is put in front of the whole GitHub URL. The
+address may have a path (`https://example.org/gh/`).
 
-This is the naming of the host-replacement mirrors used in China (`kkgithub.com`, `bgithub.xyz` and similar: the user
-types `kkgithub.com` instead of `github.com`, `raw.kkgithub.com` instead of `raw.githubusercontent.com`). One field is
-enough because the subdomains follow the same rule. `gist.github.com`, `*.github.io` and other hosts are not rewritten.
+Rules (the firmware checks them, `main/ghmirror.h`; the page sends what the user typed plus the switch):
 
-Rules (the firmware checks them, `main/ghmirror.h`; the page sends what the user typed):
-
-- a domain only: lowercase letters, digits, `-`, `.`, at least one dot, at most 63 characters;
-- what users paste is cleaned: `https://KKGitHub.com/` is stored as `kkgithub.com`;
-- no path, port or IP prefix-proxies: those (`https://ghproxy.example/https://github.com/...`) are a different scheme and
-  are not supported.
+- replace: a domain only: lowercase letters, digits, `-`, `.`, at least one dot; `https://KKGitHub.com/` is stored as `kkgithub.com`;
+- prefix: `https://` + such a domain + an optional path (`A-Z a-z 0-9 - . _ ~ /`); `gh-proxy.com` and `HTTPS://Gh-Proxy.com`
+  are stored as `https://gh-proxy.com/` (scheme added, host lowercased, one trailing `/`);
+- both: at most 79 characters, no port, no `http://` (refused).
 
 TLS stays on: every mirror host needs a certificate from a public CA (the ESP-IDF bundle; the loader has its own roots in
 the `certs` partition: ISRG Root X1/X2 = Let's Encrypt and USERTrust ECC = Sectigo, which covers the usual mirrors;
 a mirror with another CA works for the app but not for the loader). Plain `http://` is never used.
 
-**Redirects.** A GitHub release download is a redirect to `release-assets.githubusercontent.com`. The gateway and the loader
-move a redirect target on a GitHub host to the mirror host as well (`ghm_redirect`), so the mirror may pass GitHub's
-`Location` on unchanged, but it must then serve `release-assets.D` too.
+**Redirects.** A GitHub release download is a redirect to `release-assets.githubusercontent.com`. After every redirect the
+gateway and the loader apply the same rule to the new `Location` (`ghm_redirect`): a target on a GitHub host goes through
+the mirror as well (replace: `release-assets.D`; prefix: `<prefix>https://release-assets...`), a target the mirror already
+rewrote (`https://gh-proxy.com/https://release-assets...`, or the relative `/https://github.com/...` of ghproxy.net, which
+ESP-IDF resolves against the mirror host) is not a GitHub host and stays as it is.
 
 ## What goes through the mirror
 
 | Download | Who | How |
 |---|---|---|
 | Firmware update: `manifest.json`, app, web FS, loader image | gateway (`fwupdate.c` `http_get`) | URL and every redirect mapped |
-| The same files installed by the loader (update hand-off, recovery, "last good release") | loader (`tools/bridge/main/http_open.c`) | the app writes the domain to NVS `ldr/ghm` at boot and on save; the loader maps URL and redirects |
+| The same files installed by the loader (update hand-off, recovery, "last good release") | loader (`tools/bridge/main/http_open.c`) | the app writes the value to NVS `ldr/ghm` at boot and on save; the loader maps URL and redirects |
 | Device description library (`raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb`) | gateway (`zigbee_glue.c`) | URL handed to the coordinator component, applied live after saving |
 | Radio firmware files (HTTPS job) | gateway (`radio_flash.c`) | URL and redirects mapped |
 | Radio firmware lists and files checked in the browser (`XZG-MT/fw_files/...`), old `zb_fws` list and notes | browser (`radiofw.js`, `functions.js` `ghUrl`) | needs CORS on `raw.D` |
@@ -57,16 +63,31 @@ Not routed: plain links the user clicks (issues, docs, About page, `@user`/`#123
 one-time migration **bridge** (it runs from legacy firmware that has no mirror setting) and the web installer pages.
 Full list: `screens/gh-mirror-2026-12-29/LINKS.md` in the working tree (not committed) and the PR description.
 
-## Public mirrors (checked 2026-12-29 from Germany)
+## Public mirrors (checked 2026-12-29 from Germany, plain requests without any credentials)
 
-Host-replacement mirrors are run by private people, come and go, and often answer only to Chinese IPs (403/404 abroad),
-so none is built in:
+None is built into the firmware: these are run by private people, come and go, and some answer only inside China.
+
+Prefix proxies, `curl` with the real gateway URLs (release `20261228`):
+
+| | `gh-proxy.com` | `ghproxy.net` | `ghfast.top` |
+|---|---|---|---|
+| Release `latest/download/manifest.json` | 302 to `https://gh-proxy.com/https://release-assets...` (already prefixed), then 200, correct file | 302 to the relative `/https://github.com/.../download/20261228/manifest.json`, then 200, correct file | no DNS answer (1.1.1.1, 8.8.8.8) |
+| Release asset `xzg-esp32-4mb-20261228.bin` (1.9 MB) | 200 without redirect (the proxy follows it), SHA-256 matches, 0.5 s | 200 without redirect, SHA-256 matches, 2.3 s | - |
+| raw (`xzg_zigbee_coordinator/ddb/index.json`, `XZG-MT/fw_files/ti/manifest.json`) | 200 | 200 | - |
+| `api.github.com/repos/xyzroe/XZG/releases` | 200 (JSON) | 403 ("only github.com releases / archive / ...") | - |
+| TLS chain (the loader has only ISRG and USERTrust ECC roots) | Google Trust Services (GTS Root R4): fine for the app, **the loader cannot verify it** | Let's Encrypt (ISRG): app and loader | - |
+| CORS `Access-Control-Allow-Origin: *` (browser fetches) | yes, also on the redirect | yes on 200, not on the 302 (the browser does not fetch release downloads) | - |
+
+So with `gh-proxy.com` the app side works completely (updates, library, radio firmware, release list), but installs done
+by the loader (update hand-off, recovery) fail on its certificate as seen today (Cloudflare may switch the CA); with
+`ghproxy.net` everything works but the all-releases window.
+
+Replace-domain mirrors:
 
 - `kkgithub.com`: the best known one (`raw.`, `api.`, ... subdomains); from Europe all hosts answered 404/were unreachable.
 - `bgithub.xyz`: `raw.bgithub.xyz` served files; `bgithub.xyz` and `api.` answered 403 abroad.
 - jsDelivr (`cdn.jsdelivr.net/gh/<owner>/<repo>@<branch>/<path>`) works world-wide and in China for raw files, but its URL
-  scheme is not a host replacement and it has no release assets: not usable for updates.
-- prefix proxies (`ghproxy.net`, `gh-proxy.com`, `ghfast.top`, ...) are popular, but are a different URL scheme.
+  scheme is neither style and it has no release assets: not usable for updates.
 
 ## Trust
 
@@ -78,7 +99,7 @@ GitHub is reachable again.
 
 ## Running your own mirror
 
-A server with a wildcard certificate for `D` and `*.D` (Let's Encrypt DNS-01) that proxies `D` to `github.com` and `X.D`
+Replace style: a server with a wildcard certificate for `D` and `*.D` (Let's Encrypt DNS-01) that proxies `D` to `github.com` and `X.D`
 to `X.github.com` / `X.githubusercontent.com`, nginx sketch:
 
 ```nginx
@@ -91,8 +112,9 @@ server {
 }
 ```
 
-Keep it limited to these hosts. `tools/web/devserver.mjs` mocks the setting (`XZG_GH_MIRROR=kkgithub.com` with a
-`mock-*` device).
+Prefix style needs no wildcard certificate: any proxy that answers `https://P/https://github.com/...` (for example the open
+source gh-proxy) works. Keep it limited to the GitHub hosts. `tools/web/devserver.mjs` mocks the setting
+(`XZG_GH_MIRROR=kkgithub.com` or `XZG_GH_MIRROR=https://gh-proxy.com/` with a `mock-*` device).
 
 ## Device library URL
 

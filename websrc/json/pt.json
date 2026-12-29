@@ -141,7 +141,8 @@
                 "h": "Tempo de verificação do novo firmware"
             },
             "gm": "Espelho do GitHub",
-            "gmh": "Vazio = GitHub diretamente. Onde o GitHub está bloqueado (ex.: China): o domínio de um espelho que substitui github.com, ex.: kkgithub.com. Então github.com passa a kkgithub.com e raw/api/codeload/objects/release-assets a subdomínios dele (raw.kkgithub.com ...). Usado para atualizações, lista de versões, biblioteca de dispositivos e firmware do rádio."
+            "gmh": "Vazio = GitHub diretamente. Onde o GitHub está bloqueado (ex. China). Substituir domínio: kkgithub.com, então github.com passa a kkgithub.com e raw.githubusercontent.com a raw.kkgithub.com. Prefixo (interruptor ligado): gh-proxy.com, então https://github.com/... passa a https://gh-proxy.com/https://github.com/... Usado para atualizações, lista de versões, biblioteca de dispositivos e firmware de rádio.",
+            "gmp": "Prefixo: colocar o endereço antes do URL completo do GitHub"
         },
         "lo": {
             "btn": "Cante",

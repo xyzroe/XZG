@@ -1,49 +1,85 @@
-// GitHub mirror by HOST REPLACEMENT (docs/GITHUB_MIRROR.md). systemCfg.ghMirror = a mirror domain such as "kkgithub.com"
-// (empty = GitHub directly). The GitHub hosts map to it the way the Chinese host-replacement mirrors (kkgithub.com,
-// bgithub.xyz, ...) name theirs:
-//   github.com -> D                 api.github.com, codeload.github.com -> api.D, codeload.D
-//   raw / objects / release-assets / avatars .githubusercontent.com -> raw.D, objects.D, release-assets.D, avatars.D
-// Path and query stay. Header-only, host test: tools/test/ghmirror_test.c; the web has the same table (functions.js ghUrl).
+// GitHub mirror (docs/GITHUB_MIRROR.md). systemCfg.ghMirror holds one of two styles, told apart by the scheme:
+//   "kkgithub.com"           REPLACE the GitHub host (host-replacement mirrors kkgithub.com, bgithub.xyz ...):
+//       github.com -> D, api./codeload.github.com -> api.D/codeload.D, raw./objects./release-assets./avatars.githubusercontent.com -> raw.D ...
+//   "https://gh-proxy.com/"  PREFIX: the mirror address is put in front of the full GitHub URL (gh-proxy.com, ghproxy.net ...)
+// Empty = GitHub directly. Path and query stay. Host test: tools/test/ghmirror_test.c; the web has the same rule (functions.js ghUrl).
 #pragma once
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
-#define GHM_MAX 64 // ghMirror[64]: a domain of up to 63 chars
+#define GHM_MAX 80 // ghMirror[80]: a domain or a prefix of up to 79 chars
+#define GHM_PX "https://"
 
-// empty (= GitHub directly) or a lowercase DNS name with at least one dot: letters, digits, '-', '.'
-static inline bool ghm_valid(const char *d)
+// n chars of s = a lowercase DNS name with at least one dot: letters, digits, '-', '.'
+static inline bool ghm_host(const char *s, size_t n)
 {
-    size_t n = d ? strlen(d) : 0;
-    if (!n) return d != NULL;
-    if (n >= GHM_MAX || d[0] == '.' || d[0] == '-' || d[n - 1] == '.' || d[n - 1] == '-' || !strchr(d, '.')) return false;
-    for (const char *c = d; *c; c++)
+    if (!n || s[0] == '.' || s[0] == '-' || s[n - 1] == '.' || s[n - 1] == '-' || !memchr(s, '.', n)) return false;
+    for (size_t i = 0; i < n; i++)
     {
-        if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '.')) return false;
-        if (*c == '.' && (c[1] == '.' || c[1] == '-' || c[-1] == '-')) return false;
+        char c = s[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.')) return false;
+        if (c == '.' && (s[i + 1] == '.' || s[i + 1] == '-' || s[i - 1] == '-')) return false;
     }
     return true;
 }
 
-// "https://kkgithub.com/", "HTTPS://KKGitHub.com" ... -> "kkgithub.com" in place (what a user pastes)
-static inline void ghm_normalize(char *d)
+static inline bool ghm_prefix(const char *m) { return m && !strncmp(m, GHM_PX, 8); }
+
+// empty (= GitHub directly), a domain (replace) or "https://<domain>/[path/]" (prefix, path: A-Z a-z 0-9 - . _ ~ /)
+static inline bool ghm_valid(const char *d)
 {
-    char *s = d;
-    while (*s == ' ') s++;
-    static const char *const schemes[] = {"https://", "http://"};
-    for (size_t k = 0; k < 2; k++)
-    {
-        size_t i = 0, l = strlen(schemes[k]);
-        while (i < l && (s[i] | 0x20) == schemes[k][i]) i++; // ':' and '/' are unchanged by | 0x20
-        if (i == l) { s += l; break; }
-    }
-    size_t n = strlen(s);
-    while (n && (s[n - 1] == '/' || s[n - 1] == ' ')) n--;
-    for (size_t i = 0; i < n; i++) d[i] = (s[i] >= 'A' && s[i] <= 'Z') ? s[i] + 32 : s[i];
-    d[n] = '\0';
+    size_t n = d ? strlen(d) : 0;
+    if (!n) return d != NULL;
+    if (n >= GHM_MAX) return false;
+    if (!ghm_prefix(d)) return ghm_host(d, n);
+    const char *h = d + 8, *sl = strchr(h, '/');
+    if (!sl || d[n - 1] != '/' || !ghm_host(h, (size_t)(sl - h))) return false;
+    for (const char *c = sl; *c; c++)
+        if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || strchr("-._~/", *c)) || (*c == '/' && c[1] == '/'))
+            return false;
+    return true;
 }
 
-// url on a GitHub host -> the same URL on the mirror host in buf; otherwise (or no mirror, or no room) url itself
+// what a user typed -> the stored form in out (check it with ghm_valid). prefix = the "prefix" switch.
+// replace: "https://KKGitHub.com/" -> "kkgithub.com"; prefix: "gh-proxy.com", "HTTPS://Gh-Proxy.com" -> "https://gh-proxy.com/"
+// ("http://..." stays and fails the check: the mirror is https only)
+static inline bool ghm_ci(const char *s, const char *lc) // s starts with lc, ASCII case-insensitive (':' '/' unchanged by | 0x20)
+{
+    for (; *lc; s++, lc++)
+        if (!*s || (*s | 0x20) != *lc) return false;
+    return true;
+}
+
+static inline void ghm_normalize(const char *in, bool prefix, char *out, size_t sz)
+{
+    while (*in == ' ') in++;
+    size_t n = strlen(in), k = 0, h = 0;
+    while (n && in[n - 1] == ' ') n--;
+    if (ghm_ci(in, "http://"))
+    {
+        snprintf(out, sz, "http://"); // refused by ghm_valid
+        return;
+    }
+    if (ghm_ci(in, "https://")) h = 8;
+    while (n > h && in[n - 1] == '/') n--;
+    if (n <= h)
+    {
+        if (sz) out[0] = '\0'; // empty = GitHub directly
+        return;
+    }
+    if (prefix)
+        k = (size_t)snprintf(out, sz, GHM_PX);
+    for (bool host = true; h < n; h++) // host lowercased; the path (prefix only, in a domain it stays invalid) as typed
+    {
+        host = host && in[h] != '/';
+        if (k + 1 < sz) out[k++] = (host && in[h] >= 'A' && in[h] <= 'Z') ? in[h] + 32 : in[h];
+    }
+    if (prefix && k + 1 < sz) out[k++] = '/'; // the trailing '/' (trimmed above) is always there
+    if (sz) out[k < sz ? k : sz - 1] = '\0';
+}
+
+// url on a GitHub host -> through the mirror in buf; otherwise (or no mirror, or no room) url itself
 static inline const char *ghm_url(const char *mirror, const char *url, char *buf, size_t sz)
 {
     static const char *const hosts[][2] = {
@@ -55,8 +91,10 @@ static inline const char *ghm_url(const char *mirror, const char *url, char *buf
     for (size_t i = 0; i < sizeof(hosts) / sizeof(hosts[0]); i++)
     {
         size_t l = strlen(hosts[i][0]);
-        if (!strncmp(h, hosts[i][0], l) && (h[l] == '/' || h[l] == '\0'))
-            return (size_t)snprintf(buf, sz, "https://%s%s%s", hosts[i][1], mirror, h + l) < sz ? buf : url;
+        if (strncmp(h, hosts[i][0], l) || (h[l] != '/' && h[l] != '\0' && h[l] != '?')) continue;
+        size_t r = ghm_prefix(mirror) ? (size_t)snprintf(buf, sz, "%s%s", mirror, url)
+                                      : (size_t)snprintf(buf, sz, "https://%s%s%s", hosts[i][1], mirror, h + l);
+        return r < sz ? buf : url;
     }
     return url;
 }
@@ -65,7 +103,8 @@ static inline const char *ghm_url(const char *mirror, const char *url, char *buf
 #include <stdlib.h>
 #include "esp_http_client.h"
 // After esp_http_client_set_redirection(): a redirect to a GitHub host (github.com -> release-assets.githubusercontent.com
-// ...) is moved to the mirror host too, so a mirror that passes GitHub's Location on unchanged still works.
+// ...) goes through the mirror too, so a mirror that passes GitHub's Location on unchanged still works. A Location the
+// mirror already rewrote ("https://gh-proxy.com/https://release-assets...", "/https://github.com/...") is not a GitHub host: kept.
 static inline void ghm_redirect(esp_http_client_handle_t hc, const char *mirror)
 {
     enum { N = 1536 }; // the CDN redirect target is ~1 KB long

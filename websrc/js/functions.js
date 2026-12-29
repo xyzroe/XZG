@@ -2,10 +2,10 @@ const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden d-none"; // d-none removes layout; visually-hidden kept for pages not yet migrated
 var hostName = "XZG"; // page title suffix, replaced by the Device ID once known
-var ghMirror = ""; // GitHub mirror domain that replaces github.com (General page, root data "ghMirror"), docs/GITHUB_MIRROR.md
-// GitHub URL -> the same URL on the mirror host (table as in main/ghmirror.h): github.com -> D, api./codeload.github.com and
-// raw./objects./release-assets./avatars.githubusercontent.com -> <sub>.D
-const ghUrl = (u) => (ghMirror ? u.replace(/^https:\/\/(?:(api|codeload)\.)?github\.com(?=\/|$)|^https:\/\/(raw|objects|release-assets|avatars)\.githubusercontent\.com(?=\/|$)/, (_, a, b) => "https://" + (a || b ? (a || b) + "." : "") + ghMirror) : u);
+var ghMirror = ""; // GitHub mirror (General page, root data "ghMirror"), docs/GITHUB_MIRROR.md: "kkgithub.com" or "https://gh-proxy.com/"
+// GitHub URL -> through the mirror, the rule of main/ghmirror.h ghm_url: a prefix ("https://...") goes in front of the whole URL;
+// a domain D replaces the host: github.com -> D, api./codeload.github.com and raw./objects./release-assets./avatars.githubusercontent.com -> <sub>.D
+const ghUrl = (u) => (ghMirror ? u.replace(/^https:\/\/(?:(api|codeload)\.)?github\.com(?=[/?]|$)|^https:\/\/(raw|objects|release-assets|avatars)\.githubusercontent\.com(?=[/?]|$)/, (m, a, b) => ghMirror.startsWith("https://") ? ghMirror + m : "https://" + (a || b ? (a || b) + "." : "") + ghMirror) : u);
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
 const apiLink = deviceIp + "/api?action=";
@@ -794,7 +794,7 @@ function dataReplace(values, navOnly = false) {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
       if (roleCls) document.querySelectorAll(roleCls).forEach((card) => card.classList.add("selected"));
     }
-    if (property == "ghMirror") ghMirror = values[property] || "";
+    if (property == "ghMirror") $("#ghMirrorPx").prop(chck, (ghMirror = values[property] || "").startsWith("https://"));
     if (property == "deviceId" && values[property]) {
       hostName = values[property];
     }

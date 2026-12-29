@@ -599,7 +599,8 @@
                 }
             },
             "gm": "Дзеркало GitHub",
-            "gmh": "Порожньо = напряму GitHub. Де GitHub заблоковано (наприклад, Китай): домен дзеркала, що замінює github.com, наприклад kkgithub.com. Тоді github.com замінюється на kkgithub.com, а raw/api/codeload/objects/release-assets на його піддомени (raw.kkgithub.com ...). Використовується для оновлень, списку релізів, бібліотеки пристроїв і прошивок радіо."
+            "gmh": "Порожньо = GitHub напряму. Там, де GitHub заблоковано (наприклад, у Китаї). Заміна домену: kkgithub.com, тоді github.com стає kkgithub.com, а raw.githubusercontent.com стає raw.kkgithub.com. Префікс (перемикач увімкнено): gh-proxy.com, тоді https://github.com/... стає https://gh-proxy.com/https://github.com/... Використовується для оновлень, списку релізів, бібліотеки пристроїв і прошивок радіо.",
+            "gmp": "Префікс: адреса ставиться перед повною адресою GitHub"
         },
         "ne": {
             "descEth": "Конфігурація Ethernet",

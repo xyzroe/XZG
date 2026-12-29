@@ -10,7 +10,7 @@
 #include "../../../main/ghmirror.h"
 
 const char *g_http_roots;
-char g_ghm[GHM_MAX];   /* GitHub mirror domain (ldr key "ghm", written by the app); "" = GitHub directly */
+char g_ghm[GHM_MAX];   /* GitHub mirror, domain or https prefix (ldr key "ghm", written by the app); "" = GitHub directly */
 
 #define SET_ERR(...) snprintf(err, errlen, __VA_ARGS__)
 

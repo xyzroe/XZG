@@ -141,7 +141,8 @@
                 "h": "Heure de vérification du nouveau firmware"
             },
             "gm": "Miroir GitHub",
-            "gmh": "Vide = GitHub directement. Là où GitHub est bloqué (p. ex. Chine) : le domaine d'un miroir qui remplace github.com, p. ex. kkgithub.com. github.com devient alors kkgithub.com et raw/api/codeload/objects/release-assets ses sous-domaines (raw.kkgithub.com ...). Utilisé pour les mises à jour, la liste des versions, la bibliothèque d'appareils et le firmware radio."
+            "gmh": "Vide = GitHub directement. Là où GitHub est bloqué (p. ex. en Chine). Remplacement du domaine : kkgithub.com, alors github.com devient kkgithub.com et raw.githubusercontent.com devient raw.kkgithub.com. Préfixe (interrupteur activé) : gh-proxy.com, alors https://github.com/... devient https://gh-proxy.com/https://github.com/... Utilisé pour les mises à jour, la liste des versions, la bibliothèque d'appareils et le firmware radio.",
+            "gmp": "Préfixe : placer l'adresse devant l'URL GitHub complète"
         },
         "lo": {
             "btn": "Chantez",

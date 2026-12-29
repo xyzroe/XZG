@@ -70,4 +70,10 @@ for (const [u, v] of [["https://api.github.com/repos/xyzroe/XZG/releases?per_pag
 for (const u of ["https://github.company.example/x", "https://github.com.evil.example/x", "https://gist.github.com/x", "https://mindy.cc/dev_list.json", "/api?action=1", "http://github.com/x", "https://kkgithub.com/x"])
   assert.equal(ghUrl(M, u), u);
 assert.equal(ghUrl("", "https://github.com/x"), "https://github.com/x");
+// prefix style: the mirror address goes in front of the whole GitHub URL
+const P = "https://gh-proxy.com/";
+for (const u of ["https://github.com/xyzroe/XZG/releases/latest/download/manifest.json", "https://api.github.com/repos/xyzroe/XZG/releases?per_page=30",
+  "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/manifest.json"])
+  assert.equal(ghUrl(P, u), P + u);
+for (const u of ["https://gh-proxy.com/https://github.com/x", "https://github.com.evil.example/x", "https://example.com/x"]) assert.equal(ghUrl(P, u), u);
 console.log("md_render_test: all passed");

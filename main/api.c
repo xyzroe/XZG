@@ -1525,12 +1525,15 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         if (cJSON_IsString(gm))
         {
             char p[GHM_MAX + 16];
-            strlcpy(p, gm->valuestring, sizeof(p));
-            ghm_normalize(p); // "https://kkgithub.com/" -> "kkgithub.com"
+            // the "prefix" switch (checkbox ghMirrorPx, absent = off): "gh-proxy.com" -> "https://gh-proxy.com/", else "kkgithub.com"
+            const cJSON *px = cJSON_GetObjectItem(form, "ghMirrorPx");
+            const char *pv = cJSON_IsString(px) ? px->valuestring : "0";
+            ghm_normalize(gm->valuestring, !strcmp(pv, "on") || !strcmp(pv, "true") || !strcmp(pv, "1"), p, sizeof(p));
             if (strlen(gm->valuestring) >= sizeof(p) || !ghm_valid(p))
             {
                 cJSON_Delete(form);
-                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "GitHub mirror: a domain such as kkgithub.com (max 63)");
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                           "GitHub mirror: a domain such as kkgithub.com, or with 'prefix' an https address such as gh-proxy.com (max 79)");
             }
             cJSON_ReplaceItemInObject(form, ghMirrorKey, cJSON_CreateString(p));
         }

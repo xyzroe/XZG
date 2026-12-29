@@ -106,7 +106,8 @@
                 "h": "Čas kontroly nového firmwaru"
             },
             "gm": "Zrcadlo GitHubu",
-            "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován (např. Čína): doména zrcadla, které nahrazuje github.com, např. kkgithub.com. github.com se pak nahradí kkgithub.com a raw/api/codeload/objects/release-assets jeho subdoménami (raw.kkgithub.com ...). Používá se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia."
+            "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován (např. Čína). Náhrada domény: kkgithub.com, pak se github.com změní na kkgithub.com a raw.githubusercontent.com na raw.kkgithub.com. Prefix (přepínač zapnut): gh-proxy.com, pak se https://github.com/... změní na https://gh-proxy.com/https://github.com/... Používá se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia.",
+            "gmp": "Prefix: adresa se vloží před celou adresu GitHub"
         },
         "ne": {
             "descEth": "Ethernet",

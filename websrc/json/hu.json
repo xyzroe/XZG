@@ -106,7 +106,8 @@
                 }
             },
             "gm": "GitHub tükör",
-            "gmh": "Üres = közvetlenül GitHub. Ahol a GitHub tiltva van (pl. Kína): a github.com-ot helyettesítő tükör domainje, pl. kkgithub.com. Ekkor a github.com helyett kkgithub.com, a raw/api/codeload/objects/release-assets helyett annak aldomainjei (raw.kkgithub.com ...) lesznek. Frissítésekhez, a kiadáslistához, az eszközkönyvtárhoz és a rádió firmware-hez."
+            "gmh": "Üres = közvetlenül GitHub. Ahol a GitHub tiltott (pl. Kína). Domain csere: kkgithub.com, ekkor a github.com helyett kkgithub.com, a raw.githubusercontent.com helyett raw.kkgithub.com lesz. Előtag (kapcsoló be): gh-proxy.com, ekkor a https://github.com/... helyett https://gh-proxy.com/https://github.com/... lesz. Frissítésekhez, a kiadáslistához, az eszközkönyvtárhoz és a rádió firmware-hez.",
+            "gmp": "Előtag: a cím a teljes GitHub URL elé kerül"
         },
         "ne": {
             "descEth": "Ethernet",

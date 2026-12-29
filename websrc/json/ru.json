@@ -612,7 +612,8 @@
                 }
             },
             "gm": "Зеркало GitHub",
-            "gmh": "Пусто = напрямую GitHub. Где GitHub заблокирован (например, Китай): домен зеркала, заменяющего github.com, например kkgithub.com. Тогда github.com заменяется на kkgithub.com, а raw/api/codeload/objects/release-assets на его поддомены (raw.kkgithub.com ...). Используется для обновлений, списка релизов, библиотеки устройств и прошивок радио."
+            "gmh": "Пусто = GitHub напрямую. Там, где GitHub заблокирован (например, в Китае). Замена домена: kkgithub.com, тогда github.com становится kkgithub.com, а raw.githubusercontent.com становится raw.kkgithub.com. Приставка (переключатель включён): gh-proxy.com, тогда https://github.com/... становится https://gh-proxy.com/https://github.com/... Используется для обновлений, списка релизов, библиотеки устройств и прошивок радио.",
+            "gmp": "Приставка: адрес ставится перед полным адресом GitHub"
         },
         "ne": {
             "descEth": "Конфигурация Ethernet",
