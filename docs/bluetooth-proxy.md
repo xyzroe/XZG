@@ -75,7 +75,7 @@ Cards of known models show a picture. The browser loads it from GitHub (it needs
 
 1. Take a picture with a transparent background and make it a 400 x 400 PNG, the device centred, about 368 px on its longer side.
 2. Name it as the model shown on the card, with `-` instead of spaces: `Mi-Scale.png`.
-3. Send a pull request to the [`images` branch](https://github.com/xyzroe/xzg_ble_component/tree/images#add-a-picture): the file goes to `devices/`, and update the line in the list.
+3. Send a pull request to the [`images` branch](https://github.com/xyzroe/xzg_ble_component/tree/images#add-a-picture): the file goes to `devices/`. The list updates itself.
 
 No firmware update is needed.
 
