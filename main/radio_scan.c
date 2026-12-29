@@ -143,6 +143,8 @@ static void on_result(uint8_t ch, int8_t dbm, uint8_t raw, void *ctx)
     (void)ctx;
     lock();
     bool ok = rs_put(&s.r, ch, dbm, s.r.relative ? raw : -1);
+    if (ok && s.done < s.total) { s.done++; }
+    s.r.progress = rs_progress(s.done, s.total);
     rs_ev_t e = {.ch = (int8_t)ch, .dbm = dbm, .pass = (int8_t)s.r.pass, .progress = (int8_t)s.r.progress};
     if (ok) { e.peak = s.r.ch[ch - RS_CH_MIN].peak; }
     unlock();
