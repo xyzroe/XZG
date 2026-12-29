@@ -159,7 +159,7 @@ dependencies:
     - esp32s3
     version: 807bf51f523a444c5e440008049fe91954f0946d
   xyzroe/xzg_zigbee_coordinator:
-    component_hash: cc4bbb1ce059cee43d5994bb925734fd474c74768c22ccb21b717a5b209ea2b5
+    component_hash: 5d752b36cb0c3fb12b75c7ba83132f4e6f261ddf880c3ba90d421b1addbe6284
     dependencies:
     - name: idf
       version: '>=6.1.0'
@@ -175,7 +175,7 @@ dependencies:
     targets:
     - esp32
     - esp32s3
-    version: 26277e2f7e5415b4ce15404eaae80dc5d3aa5fa8
+    version: a2d342d5608d42731970ab168cd6a9e3a151e58e
 direct_dependencies:
 - espressif/cjson
 - espressif/ds18b20
@@ -192,6 +192,6 @@ direct_dependencies:
 - xyzroe/xzg_ir_component
 - xyzroe/xzg_radio_component
 - xyzroe/xzg_zigbee_coordinator
-manifest_hash: 758f7e2994bdcf2d99c423b0858f411942f756847bc6e02d74133b1e4aeca737
+manifest_hash: f80a2fb6a5e19decb807c399f2648b99097c0fb204805841557ad78239ab7699
 target: esp32s3
 version: 3.0.0
