@@ -917,5 +917,43 @@
                 "msg": "Uma versão mais recente do firmware para o módulo RCP foi encontrada"
             }
         }
+    },
+    "radioscan": {
+        "t": "Varredura de canais",
+        "dur": "Tempo por canal",
+        "durtt": "Expoente de duração: cada canal é escutado (2^n + 1) × 15 ms",
+        "rep": "Passagens",
+        "start": "Iniciar varredura",
+        "abort": "Cancelar",
+        "busy": {
+            "client": "Um cliente (Zigbee2MQTT / ZHA) está ligado a esta UART: pare-o ou desligue-o e depois faça a varredura",
+            "flash": "O rádio está a ser gravado ou em modo flash",
+            "scan": "Já há uma varredura em curso",
+            "pipe": "A UART está a ser usada por uma ferramenta do navegador (WebSerial)"
+        },
+        "why": {
+            "raw": "Protocolo raw / desconhecido: varredura indisponível",
+            "off": "UART desligada",
+            "zboss_unknown": "Rádio ZBOSS: a varredura ainda não é suportada",
+            "zstack_no_network": "Z-Stack: o coordenador local ainda não tem rede ativa",
+            "no_radio": "Nenhum rádio detetado nesta UART"
+        },
+        "conf": "A rede Zigbee local está ativa: durante a varredura o rádio pausa o tráfego por alguns segundos. Continuar?",
+        "confzs": "Z-Stack: se o chip tiver uma rede salva não iniciada, ela é retomada para a varredura: o coordenador fica no ar por pouco tempo sem host (dispositivos podem falar com ele) e depois o chip volta ao estado anterior. Um chip sem rede não é varrido. Continuar?",
+        "run": "A varrer…",
+        "done": "Varredura concluída",
+        "aborted": "Varredura cancelada",
+        "tmo": "o rádio não respondeu (tempo esgotado)",
+        "nonet": "O chip Z-Stack não tem rede ativa: a varredura só funciona com a rede ativa (inicie o Zigbee2MQTT / ZHA uma vez ou use o modo coordenador local)",
+        "nod": "Canal {{ch}}: sem dados",
+        "lbl": "Canal {{ch}}: {{dbm}} dBm",
+        "pk": "(pico {{dbm}} dBm)",
+        "hint": "Barra mais baixa = canal mais calmo. Zigbee 15, 20, 25 ficam entre Wi-Fi 1/6/11.",
+        "rel": "O Z-Stack indica energia relativa: os valores em dBm são estimativas.",
+        "wf": "Canal Wi-Fi {{ch}}",
+        "own": "Wi-Fi deste gateway",
+        "best": "Melhor: {{ch}} ({{dbm}} dBm).",
+        "cur": "Atual: {{ch}}.",
+        "how": "Para mudar o canal, use primeiro as configurações do nosso coordenador local (página Zigbee). No modo ponte, defina-o no Zigbee2MQTT / ZHA. Um novo canal exige emparelhar de novo alguns dispositivos."
     }
 }
