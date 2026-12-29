@@ -26,6 +26,7 @@ jobs:
       pull-requests: read   # list the PR files
     outputs:
       build: ${{ steps.c.outputs.build }}
+      bridge: ${{ steps.c.outputs.bridge }}
     steps:
       - id: c
         env:
@@ -51,6 +52,8 @@ jobs:
           [ -s files.txt ] || build=true
           [ "$build" = true ] || echo "only documentation/translations/CI changed: firmware build skipped"
           echo "build=$build" >> "$GITHUB_OUTPUT"
+          # bridge/loader host tests (~20 min): only when the bridge or this check changes
+          if grep -qE '^(tools/bridge/|\.github/workflows/test_build\.yml$)' files.txt || [ ! -s files.txt ]; then echo "bridge=true"; else echo "bridge=false"; fi >> "$GITHUB_OUTPUT"
 
   i18n:
     name: i18n
@@ -62,6 +65,29 @@ jobs:
         run: python3 tools/i18n_sync.py check --coverage .
       - name: Sync script tests
         run: tools/test/i18n_sync_test.sh
+
+  bridge:
+    name: bridge host tests
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.bridge != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: espressif/idf:v6.1.1   # IDF_PATH (esp_rom CRC), gcc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: OpenSSL headers
+        run: apt-get update -qq && apt-get install -y -qq libssl-dev
+      - name: Fetch cJSON (same version as the espressif/cjson component)
+        run: git clone --depth 1 --branch v1.7.19 https://github.com/DaveGamble/cJSON.git /tmp/cJSON
+      - name: Bridge and loader host tests (tools/bridge/test/run.sh)
+        run: |
+          CJSON_DIR=/tmp/cJSON OPENSSL_DIR=/usr tools/bridge/test/run.sh > /tmp/bridge.log 2>&1 || { tail -200 /tmp/bridge.log; exit 1; }
+          grep -v '^fw: ' /tmp/bridge.log
 
   test_build:
     name: test_build

@@ -56,7 +56,9 @@ static void erase1(uint32_t a)
     if (!allowed(a)) printf("erase at 0x%x\n", a);
     CHECK(a % SEC == 0 && allowed(a));
     int cut = op(a);
-    if (!(protect_high && a >= (uint32_t)S->mb << 20)) for (uint32_t i = 0; i < SEC; i++) if (!cut || rnd() & 1) *at(a + i) = 0xFF;   /* a cut erase leaves noise */
+    if (protect_high && a >= (uint32_t)S->mb << 20) { /* write protected: nothing happens */ }
+    else if (!cut) memset(at(a), 0xFF, SEC);   /* sectors never straddle the mirror (real_size is a multiple of SEC) */
+    else for (uint32_t i = 0; i < SEC; i++) if (rnd() & 1) *at(a + i) = 0xFF;   /* a cut erase leaves noise */
     if (cut) longjmp(power, J_CUT);
 }
 static void prog(uint32_t a, const uint8_t *s, uint32_t n)
