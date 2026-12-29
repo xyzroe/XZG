@@ -40,7 +40,7 @@ function model(){
   if(ok(r.mqBroker)){const on=!!r.mqConnect;c.push({id:"mqtt",name:"MQTT",col:"--c-mqtt",s:on?"ok":"warn",
    sum:on?r.mqBroker:t("disc"),sum2:on?`↑${r.mqPublished||0}  ↓${r.mqReceived||0}`:r.mqBroker,rows:[row("broker",r.mqBroker),row("since",on&&r.mqConnectTime?dur(U-r.mqConnectTime):null),row("traffic",`${r.mqPublished||0} / ${r.mqReceived||0}`)]})}
   const roleN={zstack:"Z-Stack",ezsp:"EZSP",raw:"RAW",lora:"LoRa"};
-  [1,2].forEach(n=>{if(r.zbOn&&r.zbLine==="uart"+n){c.push(zbCard(r,{id:"u"+n,name:"Zigbee · UART "+n,uart:n}));return}/* the coordinator replaces the UART bridge on its line (like USB mode) */const ri=st.radio.find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;const usb=r.workMode===n;/* this UART is bridged to the USB port (no TCP clients then) */
+  [1,2].forEach(n=>{if(r.zbOn&&r.zbLine==="uart"+n){c.push(zbCard(r,{id:"u"+n,name:"Zigbee · UART "+n,uart:n}));return}/* the coordinator replaces the UART bridge on its line (like USB mode) */const ri=(Array.isArray(st.radio)?st.radio:[]).find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;const usb=r.workMode===n;/* this UART is bridged to the USB port (no TCP clients then) */
    const s=raw?(cl?"ok":"idle"):ri.busy?"warn":ri.ok?"ok":"err";
    c.push({id:"u"+n,name:"UART"+" "+n,col:"--c-u"+n,s,uart:n,radio:ri.model||"",
     sum:(usb?"USB · ":"")+(raw?t("raw")+(cl?` · ${cl}`:""):ri.ok?`${roleN[role]||role} · ${ri.model||""}`:t("err")),
@@ -131,7 +131,7 @@ function render(force){
 let timers=[];
 const onRes=()=>paint(),onLang=()=>paint();
 function poll(){if(!$("#dzStage"))return;
-  fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=j;paint()}).catch(()=>{});
+  fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=Array.isArray(j)?j:[];paint()}).catch(()=>{});
   if(st.root.bleOn&&st.root.bleRole!==2)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
 window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;const mg=$("#dzMsg");if(mg){mg.setAttribute("data-i18n","p.st.dash.nodata");mg.textContent=i18next.t("p.st.dash.nodata");mg.hidden=Object.keys(st.root).length>0}

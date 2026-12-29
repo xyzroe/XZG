@@ -1006,3 +1006,9 @@ body.dash-full #credits { display: none; }
 .rsc-wf { position: absolute; height: 12px; font-size: 9px; line-height: 12px; text-align: center; overflow: hidden; white-space: nowrap;
   border-radius: 6px; background: rgba(13, 110, 253, .15); border: 1px solid rgba(13, 110, 253, .45); }
 .rsc-wf.rsc-own { background: rgba(255, 146, 0, .35); border-color: #ff9200; font-weight: bold; }
+
+/* login page: the theme switch sits on the page background, not on the dark side menu */
+.login_set { display: flex; justify-content: center; }
+.form-signin .theme-switch { background: rgba(108, 117, 125, 0.15); border-color: rgba(108, 117, 125, 0.45); }
+.form-signin .theme-switch .bi { color: var(--bs-body-color, #212529); }
+.form-signin .checkbox:not(:checked) + .theme-switch .ts-sun, .form-signin .checkbox:checked + .theme-switch .ts-moon { color: #fff; }

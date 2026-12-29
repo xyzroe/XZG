@@ -2698,7 +2698,7 @@ if (selectedTheme === "dark") {
 }
 
 const themeButton = document.getElementById("toggleBtn");
-themeButton.addEventListener("change", () => {
+if (themeButton) themeButton.addEventListener("change", () => {
   document.body.classList.toggle(darkTheme);
   localStorage.setItem("selected-theme", getCurrentTheme());
   darkThemeSetUp();
@@ -3032,9 +3032,9 @@ function handleClicks() {
     }
   });
 
-  const clockButton = document.getElementById("clock");
+  const clockButton = document.getElementById("clock"); // absent on the login page
 
-  clockButton.addEventListener("click", function () {
+  if (clockButton) clockButton.addEventListener("click", function () {
     const currentFormat = localStorage.getItem("clock_format_12h");
     const is12HourFormat = currentFormat === "true";
     localStorage.setItem("clock_format_12h", !is12HourFormat);
