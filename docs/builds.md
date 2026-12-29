@@ -1,6 +1,6 @@
 # Builds & variants
 
-The XZG firmware is released in nine **variants** — combinations of chip and flash size — so every board gets a build that fits. This page explains which variant to install, what a release contains, how the flash is laid out, and what is tested on hardware.
+Each release has nine **variants** (chip + flash size).
 
 ## Variants
 
@@ -8,7 +8,7 @@ The XZG firmware is released in nine **variants** — combinations of chip and f
 |---|---|---|---|
 | `esp32-4mb` | ESP32 | 4 MB | :material-check: yes — most classic LAN gateways |
 | `esp32-8mb` | ESP32 | 8 MB | :material-close: built, not tested |
-| `esp32-16mb` | ESP32 | 16 MB | :material-check: yes — SONOFF Dongle Max (clean install of 20261224, Ethernet up) |
+| `esp32-16mb` | ESP32 | 16 MB | :material-check: yes — SONOFF Dongle Max (clean install) |
 | `esp32s3-4mb` | ESP32-S3 | 4 MB | :material-close: built, not tested |
 | `esp32s3-8mb` | ESP32-S3 | 8 MB | :material-check: yes |
 | `esp32s3-16mb` | ESP32-S3 | 16 MB | :material-close: built, not tested |
@@ -17,42 +17,40 @@ The XZG firmware is released in nine **variants** — combinations of chip and f
 | `esp32-4mb-solo` | ESP32 with **one CPU core** (ESP32-SOLO-1, ESP32-S0WD) | 4 MB | :material-close: not tested on a single-core chip; releases after 20261225 |
 
 !!! note "The variant follows the partition table, not the chip"
-    The name is built from the chip and the **installed partition table**: a 16 MB chip flashed with the 8 MB table is `*-8mb`. If unsure, the device web UI (Hardware page) or `esptool flash-id` shows the flash size.
+    A 16 MB chip flashed with the 8 MB table is `*-8mb`. The flash size is shown on the device's Hardware page or by `esptool flash-id`.
 
-**Which variant?** ESP32 boards with 4 MB flash (most LAN gateways) use `esp32-4mb`; ESP32 boards with 8 or 16 MB use `esp32-8mb` / `esp32-16mb`; ESP32-S3 boards use `esp32s3-<flash>mb`, with `-octal` for modules with octal PSRAM (N16R8, N8R8).
+**Which variant?** ESP32 with 4 MB flash (most LAN gateways): `esp32-4mb`; ESP32 with 8 / 16 MB: `esp32-8mb` / `esp32-16mb`; ESP32-S3: `esp32s3-<flash>mb`, with `-octal` for modules with octal PSRAM (N16R8, N8R8).
 
-**One CPU core?** A few gateways (known: part of the first UZG-01 batch) have an ESP32-SOLO-1. They need `esp32-4mb-solo`; every other ESP32 build stops at the start on them. The web installer reads the number of cores from the chip, and the built-in update and the migration bridge choose by it as well. In the old firmware look at the **number of cores** on the start page, not at the chip name.
+**One CPU core?** Some gateways (part of the first UZG-01 batch) have an ESP32-SOLO-1 and need `esp32-4mb-solo`; other ESP32 builds do not start on them. The web installer, built-in update and migration bridge choose it automatically. In the old firmware check the **number of cores** on the start page, not the chip name.
 
 ### Differences between the variants
 
-- The Zigbee coordinator is part of **every** released variant. When building from source, `tools/build_variant.sh <variant>-minimal` makes a build without it (UART bridge and radio flashing only).
-- Bluetooth (proxy and sensor reading) works on ESP32 and ESP32-S3; on ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap ([Bluetooth](bluetooth-proxy.md)).
-- ESP32-S3 boards have no internal Ethernet MAC: they use a W5500 PHY over SPI instead (see [Supported hardware](hardware.md)).
+- Every variant includes the Zigbee coordinator. (From source, `tools/build_variant.sh <variant>-minimal` builds without it.)
+- Bluetooth works on ESP32 and ESP32-S3; with PSRAM on ESP32-S3 it leaves much more internal heap ([Bluetooth](bluetooth-proxy.md)).
+- ESP32-S3 has no internal Ethernet MAC; it uses a W5500 over SPI (see [Supported hardware](hardware.md)).
 
 ## Release channels
 
 | Channel | What it is | Where it appears |
 |---|---|---|
 | **Stable** | tagged releases (`YYYYMMDD[.n]`), published as *Latest* | GitHub releases, the [web installer](install.md), the built-in updater |
-| **Nightly** | build of the last merge into `main`, in the branch [`nightly`](https://github.com/xyzroe/XZG/tree/nightly) — not a GitHub release, no tag | manual download only; never offered by the update check |
+| **Nightly** | last merge into `main`, branch [`nightly`](https://github.com/xyzroe/XZG/tree/nightly) | manual download only; never offered by the update check |
 
-Both channels contain the same set of assets. The version string is the build date plus the git commit (for example `20261224 (abc1234)`). A release counts as *newer* only when its build timestamp is later than that of the running firmware — the same tag shows *Up to date*.
+The version string is build date plus commit, e.g. `20261224 (abc1234)`. A release is *newer* only if its build timestamp is later; the same tag shows *Up to date*.
 
 ## Nightly builds
 
-Every merge into `main` (docs-only changes are skipped) rebuilds the orphan branch `nightly`: one commit with the release files of tag `nightly` and a README. There is no GitHub release and no tag for it, and the built-in update check never offers it. A device running a nightly reports *Up to date* until a stable release from a newer commit exists, then offers it.
+A device on a nightly shows *Up to date* until a stable release from a newer commit exists.
 
-The files are the same as a release with `nightly` in place of the date: `xzg-<variant>-nightly.bin`, `-fs.bin`, `-full.bin`, `-boot.bin`, `-ptable.bin` (nine variants), `xzg-loader-<chip>-nightly.bin`, `xzg-certs-nightly.bin`, `xzg-bridge-esp32-nightly.bin`, plus `manifest.json` and `flash.json`. There is no `XZG_*.ota.bin` for nightly (the legacy version comparison cannot order "nightly").
-
-- Permanent links, no login: `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`; file list: <https://github.com/xyzroe/XZG/tree/nightly>.
-- A nightly has no release of its own, so the loader/certs refresh is skipped silently: if you install the app image, upload `xzg-<variant>-nightly-fs.bin` as well (or flash with `flash.json`), or a stale web interface cannot be fetched (error `FS: HTTP 404`).
+- Files: same names as a release with `nightly` instead of the tag (no `XZG_*.ota.bin`). Links: `https://raw.githubusercontent.com/xyzroe/XZG/nightly/<file>`; list: <https://github.com/xyzroe/XZG/tree/nightly>.
+- Loader and certificates are not refreshed from a nightly. When you install the app image, also upload `xzg-<variant>-nightly-fs.bin` (or flash with `flash.json`); otherwise outdated web files fail with `FS: HTTP 404`.
 
 ## How many devices fit?
 
 !!! note "Rough estimates"
-    These numbers are **calculated** from memory measurements, not tested with real devices. Treat them as a guide.
+    **Calculated** from memory measurements, not tested with real devices.
 
-Every Zigbee or Bluetooth device the gateway handles itself takes memory. The table counts both together, for a mostly-Zigbee setup (about 4 of 5 devices Zigbee).
+Zigbee and Bluetooth devices handled by the gateway itself, counted together (about 4 of 5 Zigbee).
 
 | Board | Devices | With infrared in use |
 |---|---|---|
@@ -63,9 +61,9 @@ Every Zigbee or Bluetooth device the gateway handles itself takes memory. The ta
 | 8 or 16 MB flash with PSRAM | about 160 | about 160 |
 
 - At most **32 Bluetooth** devices can be added on any board.
-- Each extra service (Wi-Fi together with Ethernet, WireGuard, many MQTT clients) leaves less memory, so fewer devices fit.
-- The Zigbee device limit itself is set on the Zigbee page, see [Zigbee coordinator](zigbee.md).
-- These limits do not apply when the radio is used only through the serial bridge (Zigbee2MQTT, ZHA): then the devices live in your Zigbee software, not on the gateway.
+- Extra services (Wi-Fi with Ethernet, WireGuard, many MQTT clients) reduce this.
+- Zigbee device limit: see [Zigbee coordinator](zigbee.md).
+- No limit applies when the radio is only used through the serial bridge (Zigbee2MQTT, ZHA).
 
 ## What a release contains
 
@@ -81,10 +79,8 @@ For a variant `<v>` and a release tag `<tag>`:
 | `xzg-loader-<chip>-<tag>.bin` | The [loader](update.md#loader-and-recovery) (one per chip, for every flash size) |
 | `xzg-certs-<tag>.bin` | TLS root certificates used for downloads |
 | `xzg-bridge-esp32-<tag>.bin` | [Migration bridge](migration.md) for the old firmware |
-| `manifest.json` | Release information for the built-in update (schema 2) |
+| `manifest.json` | Release information for the built-in update |
 | `flash.json` | Offset of every file, for a USB flash that keeps the settings |
-
-Which of these you actually need is described in [Install](install.md) (web installer, USB flash) and [Update & recovery](update.md) (over-the-air update).
 
 ## Partition layout
 
@@ -107,8 +103,7 @@ The device shows its installed table on **Tools -> Debug -> Partitions** ([Tools
 
 ## What is tested on hardware
 
-- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, and a clean install of `esp32-16mb` (SONOFF Dongle Max, ESP32-D0WDR2-V3), including the update flow, the loader and the migration bridge (see [Update & recovery](update.md) and [Migration](migration.md)).
-- **Built and checked, but not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb` and both `-octal` variants. `esp32-4mb-solo` ran on a dual-core ESP32 only, not on a real ESP32-SOLO-1.
+- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, and a clean install of `esp32-16mb` (SONOFF Dongle Max); the update flow and the loader were tested too, the migration bridge (ESP32 only) as described in [Migration](migration.md).
+- **Built, not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb`, both `-octal`; `esp32-4mb-solo` only on a dual-core ESP32.
 
-!!! tip
-    Running an untested variant? Your reports help close the gaps — see [About](about.md) for where to report.
+Running an untested variant? Please report results ([About](about.md#report)).

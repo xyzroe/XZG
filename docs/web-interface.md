@@ -1,12 +1,8 @@
 # Web interface
 
-The XZG web interface is a single-page app served by the device itself on **port 80** (HTTP). Open the device IP address or hostname in a browser. Pages load inside a common shell: top bar, sidebar navigation and the page content.
-
-Login, IP access lists and other access controls have their own page: [Security & access](security.md).
+Open the device IP or `http://<device-id>.local` in a browser (HTTP, port 80). Login and access lists: [Security & access](security.md).
 
 ## Navigation
-
-The sidebar contains:
 
 | Item | Tabs on the page |
 |------|------------------|
@@ -21,18 +17,15 @@ The sidebar contains:
 | Tools | System, Logs, Debug |
 | About | – |
 
-At the bottom of the sidebar you find the dark/light theme switch and the language selector. Pages of a group appear as tabs above the content.
+The theme switch and language selector are at the bottom of the sidebar; theme, language and clock format are stored in the browser, not on the device.
 
-Page URLs: `/` (Status), `/zigbee`, `/ir`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/ble`, `/debug`. The old `/mt` page was removed with the XZG-MT bridge.
+Page URLs: `/` (Status), `/zigbee`, `/ir`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/ble`, `/debug`.
 
-!!! note
-    The sidebar "Logout" item is normally hidden. To sign out use the **Logout** link on the General page or open `/logout`.
-
-Theme, language and clock format are stored per browser (not on the device).
+To sign out, use **Logout** on the General page or open `/logout`.
 
 ## Status bar
 
-The top bar shows a clock and a row of icons. An icon is shown only when its feature is active; click it to open the related page, hover for details.
+Icons appear only for active features; click to open the page, hover for details.
 
 - Ethernet, Wi-Fi, Access point
 - MQTT, VPN (WireGuard), Bluetooth
@@ -45,15 +38,13 @@ The top bar shows a clock and a row of icons. An icon is shown only when its fea
 
 ![Top bar with clock and status icons](assets/images/wiki/status-bar-icons.png)
 
-The **clock** shows the device local time; the tooltip shows the operating time. Click it to switch between 12 h and 24 h format (saved in the browser).
+The **clock** shows device time (tooltip: uptime); click to switch 12 h / 24 h.
 
 ## Dashboard (Status)
 
 ![Status page with gateway in the centre, LAN/Wi-Fi/MQTT/UART cards and System card](assets/images/wiki/dashboard.png)
 
-The Status page draws a scene: the gateway in the centre, one line per active connection and one card per line. Click a card to expand its details; several cards can be open at once. The dashboard has no settings of its own – it reflects the device configuration and refreshes live (UART radio info every 10 s, display every second).
-
-Cards appear only for enabled features. An enabled link that is down is drawn dashed and shows "Disconnected" ("No connection" for a UART whose radio does not respond).
+One card per active connection; click a card to expand it. Updates live (UART radio info every 10 s). An enabled link that is down is dashed and shows "Disconnected" ("No connection" for a UART whose radio does not respond).
 
 | Card | Shown when | Rows |
 |------|-----------|------|
@@ -62,28 +53,23 @@ Cards appear only for enabled features. An enabled link that is down is drawn da
 | Access point | AP active | SSID, Channel, Security, Clients, IPv4 |
 | VPN | WireGuard enabled | Local IP address, Endpoint address |
 | MQTT | broker configured | MQTT broker, Connected for, Messages sent / received |
-| UART 1 / UART 2 | that UART enabled | USB (when bridged), Role (Z-Stack / EZSP / ZBOSS / RAW / LoRa), Chip model, Firmware, IEEE address, RTT (ms), Socket (clients), Connection time, TX / RX (KB) |
+| UART 1 / UART 2 | that UART enabled | USB (when bridged), Role (Z-Stack / EZSP / ZBOSS / RAW), Chip model, Firmware, IEEE address, RTT (ms), Socket (clients), Connection time, TX / RX (KB) |
 | Bluetooth | Bluetooth mode not *Off* | *Proxy*: API clients, Connections used (x/y), Advert rate (/s); *Read sensors*: devices online |
 | Zigbee · UART n / Zigbee · TCP | local coordinator on (it replaces the UART card of its line) | State, Adapter, Coordinator address (TCP), Channel / PAN, Devices, Permit join, RX / TX (KB) |
 | System | always | see below |
 
 ![Dashboard, System card expanded](assets/images/wiki/dashboard-system-card-expanded.png)
 
-**System card:** progress bars at the top for CPU load, Heap, File system and NV storage, then rows (each shown only when the device reports the value): Device ID (hostname), Hardware (board), Chip (model · cores × MHz), Flash (MB, "int." for internal), PSRAM (MB, only when present), Temperature, 1W Temperature (only with a 1-Wire sensor), Operating time, Firmware, ESP-IDF version, GCC version, Local time, and an "Update available" row when a newer firmware exists. The card turns amber when CPU load > 90 %, temperature > 80 °C or heap usage > 90 %.
+**System card:** CPU, heap, file system and NVS usage bars; device ID, board, chip, flash, PSRAM, temperature, uptime, firmware and ESP-IDF versions, local time, and "Update available" when there is one. It turns amber at CPU load > 90 %, temperature > 80 °C or heap usage > 90 %.
 
 ## Languages
 
 The interface is available in 14 languages: English, Ukrainian, Chinese, Spanish, Portuguese, Russian, French, German, Japanese, Turkish, Italian, Polish, Czech, Hungarian.
 
-Choose the language in the sidebar or on the login page (flags only on narrow screens). The first visit uses the browser language if supported, otherwise English; the choice is stored in the browser.
-
-!!! note
-    English is complete; Russian, Ukrainian and German are mostly translated, the other languages only partially. Missing texts fall back to English.
-
-Want to help? Translations happen on Weblate — see [Translate XZG](translate.md).
+Choose it in the sidebar or on the login page; the first visit uses the browser language, otherwise English. English is complete; Russian, Ukrainian and German mostly, others partially (missing texts fall back to English). Help on Weblate: [Translate XZG](translate.md).
 
 ## About page
 
-The **About** page shows the project description and links: Official Wiki, Telegram and Discord communities, issue tracker on GitHub, project repository, support options (GitHub Sponsors/profile, PayPal, Buy Me a Coffee) and a link to contact the author. Nothing is configurable there.
+Project links (wiki, Telegram, Discord, GitHub issues and repository) and support options.
 
 ![About page with project links and support options](assets/images/wiki/about-page.png)

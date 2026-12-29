@@ -1,10 +1,10 @@
 # HTTP API
 
-The device runs its own HTTP server on **port 80**. The web interface, scripts and home-automation systems all use the endpoints described on this page. Base URL: `http://<device-ip>` (or `http://<device-id>.local`, for example `http://XZG-1A2B.local`).
+The web interface, scripts and home-automation systems use the same HTTP server on **port 80**. Base URL: `http://<device-ip>` (or `http://<device-id>.local`, for example `http://XZG-1A2B.local`).
 
 ## Authentication
 
-Authentication is active only when login is enabled on the General settings page. With no password set, every endpoint is open. Two login methods are supported:
+Login is enabled on the General settings page; with no password set, every endpoint is open.
 
 | Method | Typical use | How |
 |---|---|---|
@@ -13,7 +13,7 @@ Authentication is active only when login is enabled on the General settings page
 
 Details:
 
-- Default user name is `admin`; with no password set, authentication is off. Password length 4–32 characters, stored as salted SHA-256 in NVS.
+- Default user name is `admin`. Password length 4–32 characters, stored as salted SHA-256 in NVS.
 - `POST /login`: success → `303` redirect to `/` plus `Set-Cookie: xzg_sid` (HttpOnly, SameSite=Strict, Path=/); failure → `303` redirect to `/login?e=1` after a 1 s delay.
 - `GET /logout` clears the session and the cookie.
 - Maximum 4 concurrent sessions; all sessions are dropped whenever access settings change.
@@ -21,12 +21,12 @@ Details:
 
 ### IP allow / deny lists
 
-Optional IPv4 / CIDR lists, edited on the General settings page:
+Optional IPv4 / CIDR lists on the General settings page:
 
 - Up to 16 entries per list, **deny always wins**; a non-empty allow list blocks every other address.
-- The lists apply only to the services ticked on the settings page: **WEB** (web UI, API, OTA, file manager, logs), **BRIDGE** (TCP serial bridge), **BLE** (Bluetooth proxy).
+- They apply only to the ticked services: **WEB** (web UI, API, OTA, file manager, logs), **BRIDGE** (TCP serial bridge), **BLE** (Bluetooth proxy).
 
-Every request is checked in this order: IP list first → `403 Forbidden`, then login → `401 Unauthorized`. Public routes (IP list only, no login): static files, captive-portal probes, `/login`, `/logout` and CORS `OPTIONS`.
+Check order: IP list → `403 Forbidden`, then login → `401 Unauthorized`. Public routes (IP list only, no login): static files, captive-portal probes, `/login`, `/logout` and CORS `OPTIONS`.
 
 ## GET /api
 
@@ -40,8 +40,7 @@ Every request is checked in this order: IP list first → `403 Forbidden`, then 
 | 3 | WiFi scan status | JSON `{scanDone, wifi[]}` |
 | 8 | cmd | Runs a command, requires `&cmd=N` |
 
-!!! warning
-    Any other action ID returns `501 Action not implemented`. The action IDs used by older firmware (4–7, 9–11) no longer work — see [Removed endpoints](#removed-endpoints).
+Any other action returns `501`; old IDs 4–7, 9–11: see [Removed endpoints](#removed-endpoints).
 
 ### action=0 — pages
 
@@ -181,7 +180,7 @@ The token is dropped by a power cycle.
 
 ## Zigbee coordinator (/api/zigbee/*)
 
-The local coordinator (see [Zigbee coordinator](zigbee.md)) has its own REST endpoints, used by the Zigbee page. Main ones:
+Used by the [Zigbee coordinator](zigbee.md) page. Main ones:
 
 | Endpoint | Method | Description |
 |---|---|---|
@@ -214,7 +213,7 @@ Firmware update of a Zigbee end device or router (`/api/zbota/*`). `ieee` = 16 h
 
 ## Radio firmware (/api/radiofw/*)
 
-The gateway flashes the radio's own firmware (the Zigbee / Thread chip). All endpoints are behind the web login and the IP lists; POSTs need the header `X-Confirm: radio`.
+Flashing the radio (Zigbee / Thread) chip. All endpoints are behind the web login and the IP lists; POSTs need the header `X-Confirm: radio`.
 
 | Request | Meaning |
 |---|---|
@@ -227,7 +226,7 @@ The gateway flashes the radio's own firmware (the Zigbee / Thread chip). All end
 
 ## Bluetooth (/api/ble/*)
 
-Used by the Bluetooth page in the *Read sensors* mode (see [Bluetooth](bluetooth-proxy.md#mqtt)); they need the web login if it is on.
+Used by the Bluetooth page in the *Read sensors* mode ([Bluetooth](bluetooth-proxy.md#mqtt)). Web login applies.
 
 | Endpoint | Method | Description |
 |---|---|---|
@@ -240,7 +239,7 @@ All formats and errors: [BLE_INTERFACES.md](https://github.com/xyzroe/xzg_ble_co
 
 ## Infrared (/api/ir/*)
 
-The Infrared page (see [Infrared](infrared.md)) uses these endpoints; they need the web login if it is on.
+Used by the [Infrared](infrared.md) page. Web login applies. Payloads and errors: [Infrared](infrared.md#code-format).
 
 | Endpoint | Method | Description |
 |---|---|---|
@@ -301,8 +300,7 @@ curl -u admin:PASSWORD --data-binary @xzg-esp32-4mb-<tag>-fs.bin http://XZG-XXXX
 
 ## Removed endpoints
 
-!!! warning "Old firmware / old wiki"
-    Endpoints documented in the old wiki for earlier XZG firmware no longer exist. Requests to removed action/cmd numbers return `501`. The old wiki also documented no authentication at all; this firmware has login and IP lists, and a corrected page-ID list (see above).
+Endpoints from the old wiki (earlier firmware) are gone; removed action/cmd numbers return `501`.
 
 | Old endpoint | Status in this firmware |
 |---|---|

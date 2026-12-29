@@ -9,9 +9,10 @@ description: Web Installer for XZG Firmware
 
 # XZG - Web Flasher
 
-The [web installer](#web-installer) below writes a release straight from the browser (Chrome or Edge on a desktop, Web Serial). New
-firmware releases need the **board variant** (chip + flash size — see [Builds & variants](builds.md)); the legacy Arduino releases have one
-ESP32 image. Every stable release can be installed. By default the web installer does a **clean install**: it erases the whole flash first, then writes bootloader, partition table, app, loader, web files and certificates (the same result as `-full.bin`), so settings and Zigbee data are lost. When the board already has the same partition layout, it can keep them instead (checkbox in step 3); otherwise update over the air.
+Flash any stable release from the browser (Chrome or Edge on a desktop, Web Serial, via <a href="https://github.com/espressif/esptool-js" target="_blank" rel="noopener">esptool-js</a>; nothing is uploaded). Pick the **board variant** of your board ([Builds & variants](builds.md)); legacy Arduino releases have one ESP32 image.
+
+!!! warning "Clean install by default"
+    The installer erases the whole flash (same as `-full.bin`): **settings and Zigbee data are lost**. To keep them, tick the checkbox in step 3 — possible only when the board already has the same partition layout. A device already running XZG is better updated over the air ([Update & recovery](update.md)).
 
 ## Web installer
 
@@ -89,22 +90,11 @@ ESP32 image. Every stable release can be installed. By default the web installer
 </ol>
 </div>
 
-**Which variant?** ESP32 boards with 4 MB flash (most LAN gateways) use `esp32-4mb`; ESP32
-boards with 8 or 16 MB use `esp32-8mb` / `esp32-16mb`; ESP32-S3 boards use `esp32s3-<flash>mb`, with `-octal` for octal PSRAM
-modules (N16R8, N8R8). ESP32 modules with one CPU core (ESP32-SOLO-1) need `esp32-4mb-solo`. If unsure, the device web UI (Hardware page) or esptool `flash-id` shows the flash size. Details: [Builds & variants](builds.md).
-
-Flashing runs in the browser with <a href="https://github.com/espressif/esptool-js" target="_blank" rel="noopener">esptool-js</a> (Web Serial); nothing is uploaded anywhere.
-
-## What a release contains
-
-The release assets (`xzg-<variant>-<tag>.bin`, `-fs.bin`, `-boot.bin`, `-ptable.bin`, `-full.bin`, the loader, certificates, the migration bridge, `manifest.json`, `flash.json`) and the partition layout are described in [Builds & variants](builds.md).
-
-!!! note "Not tested on hardware yet"
-    `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb`, `esp32-4mb-solo` and both `-octal` variants are built and checked, but have not run on a real board with the current partition table ([Builds & variants](builds.md#what-is-tested-on-hardware)).
+**Which variant?** See [Builds & variants](builds.md#variants) — for example `esp32-4mb` for most ESP32 LAN gateways, `esp32-4mb-solo` for single-core ESP32-SOLO-1. Only some variants are [tested on hardware](builds.md#what-is-tested-on-hardware).
 
 ## Flashing a device over USB
 
-**Clean install** (blank or foreign device, or a full reset): write `xzg-<v>-<tag>-full.bin` at offset 0x0. This erases the settings (NVS) and the Zigbee data:
+**Clean install** (blank or foreign device, full reset): write `xzg-<v>-<tag>-full.bin` at 0x0. Erases settings (NVS) and Zigbee data:
 
 ```
 esptool --chip esp32 write-flash 0x0 xzg-esp32-4mb-<tag>-full.bin
@@ -112,10 +102,11 @@ esptool --chip esp32 write-flash 0x0 xzg-esp32-4mb-<tag>-full.bin
 
 Use `--chip esp32s3` for ESP32-S3 boards. Boards without USB auto-reset (for example ZigStar LAN): hold the boot button and run esptool with `--before no-reset`.
 
-**Keep the settings and Zigbee data:** write each file listed for your variant in `flash.json` at its offset (bootloader, partition table, app, loader, web files, certs) and leave `nvs`, `otadata` and `persist` alone. This works only when the device already has the same partition table.
+**Keep settings and Zigbee data** (only with the same partition table already on the device): write each file of your variant from `flash.json` at its offset; leave `nvs`, `otadata` and `persist` alone.
 
-After the flash the bootloader starts the loader, which checks the app and the web files and starts the app. On the first start the board is detected again when the settings are empty.
+With empty settings the board is auto-detected again on first start.
 
 ## Already running XZG?
 
-Use OTA instead: see [Update & recovery](update.md). Moving from the old Arduino-based XZG firmware works over the air with the migration bridge on supported devices (ESP32, see the table on the migration page) and imports the settings; a USB flash is only the fallback for unsupported layouts or recovery. See [Migration](migration.md).
+- Current firmware: update over the air, see [Update & recovery](update.md).
+- Old Arduino-based XZG: the [migration bridge](migration.md) moves supported ESP32 devices over the air and imports the settings; USB is the fallback.

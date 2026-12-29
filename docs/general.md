@@ -1,19 +1,17 @@
 # General
 
-The **General** page (`/general`) holds the identity of the device and its behaviour: name, time zone, LEDs, update schedule, web login and IP access lists.
-
 ![General page, Device ID and Timezone fields](assets/images/wiki/general-device-id-timezone.png)
 
 ## Device card
 
 | Setting | Description | Default |
 |---|---|---|
-| Device ID | The one name the device uses everywhere: mDNS hostname (`<device-id>.local`), DHCP hostname, the fallback access point name and the MQTT/Home Assistant identifiers. 3 to 49 characters, Latin letters and numbers, no spaces. If it is empty on first boot, `XZG-XXXX` is used (the last two bytes of the Ethernet MAC). Changing it restarts the device. | `XZG-XXXX` |
-| Time zone | See [Time](time.md). Changing it applies immediately without a restart. | Europe/Berlin |
+| Device ID | Name used for mDNS (`<device-id>.local`), DHCP, the fallback AP and MQTT/Home Assistant. 3–49 Latin letters and digits, no spaces. `XXXX` = last two bytes of the Ethernet MAC. Changing it restarts the device. | `XZG-XXXX` |
+| Time zone | See [Time](time.md). Applies without a restart. | Europe/Berlin |
 
 ## Firmware update
 
-Schedule of the automatic update check — see [Update & recovery](update.md#scheduled-check) for what it does:
+Automatic update check — see [Update & recovery](update.md#scheduled-check).
 
 | Setting | Description | Default |
 |---|---|---|
@@ -30,15 +28,15 @@ Hidden if the device has no LEDs ([Supported hardware](hardware.md#led-indicator
 
 | Setting | Description | Default |
 |---|---|---|
-| Full disable → Power LED / Work mode LED | Switches the selected LED off permanently. Each has an identify link that flashes the LED. | off |
-| Night mode | Switches the LEDs off between a start and end time (HH:MM; the window may cross midnight). Requires valid time (NTP — see [Time](time.md)). | off |
+| Full disable → Power LED / Work mode LED | LED off permanently; the identify link flashes it. | off |
+| Night mode | LEDs off between start and end time (HH:MM, may cross midnight). Needs valid time ([Time](time.md)). | off |
 
-The same toggles exist over MQTT (`night`, `ledpwr`, `ledusb` commands — see [MQTT](mqtt.md#commands)) and through the button (click = LEDs off until reboot — see [Supported hardware](hardware.md#button)).
+Also via MQTT (`night`, `ledpwr`, `ledusb` — [MQTT](mqtt.md#commands)) and the button (click = LEDs off until reboot — [Supported hardware](hardware.md#button)).
 
 ## Web login
 
-Username and password for the web interface — see [Security & access](security.md#web-login).
+See [Security & access](security.md#web-login).
 
 ## IP access lists
 
-Whitelist/blacklist firewall — see [Security & access](security.md#ip-access-lists).
+See [Security & access](security.md#ip-access-lists).

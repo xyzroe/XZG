@@ -1,10 +1,8 @@
 # Security & access
 
-How to protect the web interface and the network services of the gateway: the web login, IP access lists, and what to keep in mind about backups and plain HTTP.
-
 ## Web login
 
-By default the web interface is **open** (login disabled, user `admin`, no password). With login enabled, opening any page redirects to the sign-in form:
+By default the web interface is **open** (no login). With login enabled, every page redirects to the sign-in form:
 
 ![Sign-in page](assets/images/wiki/login-page.png)
 
@@ -21,27 +19,22 @@ By default the web interface is **open** (login disabled, user `admin`, no passw
 | Username | Login name, max 32 characters | `admin` |
 | New password | 4–32 characters, empty keeps the stored one | none |
 
-Limits and rules:
-
-- A password must be set before login can be enabled ("Set a password before enabling the login"); length outside 4–32 is rejected.
-- The password is stored salted and hashed (SHA-256) and is never sent back to the browser.
+- Login cannot be enabled without a password.
+- The password is stored salted and hashed and never sent back to the browser.
 - **Saving signs all sessions out.**
 
 ### How it works
 
-- Browser: sign-in page with username and password ("Sign in"). On success a session cookie is set (`HttpOnly`, `SameSite=Strict`, valid until the browser session ends).
-- Scripts: HTTP Basic authentication works as well, e.g. `curl -u user:pass http://<ip>/api?...`.
-- Up to **4 sessions** at a time, kept in RAM only – they are lost on reboot. A fifth login replaces the oldest session.
-- A wrong password is answered after a 1 s delay and shows "Wrong credentials".
-- Without a valid login, API requests return `401 Unauthorized`; the page shell itself loads and redirects to `/login`.
+- Browser: a session cookie, valid until the browser is closed.
+- Scripts: HTTP Basic auth, e.g. `curl -u user:pass http://<ip>/api?...`.
+- Up to **4 sessions**, in RAM only (lost on reboot); a fifth login replaces the oldest.
+- A wrong password is answered after 1 s ("Wrong credentials").
+- Without login the API returns `401 Unauthorized`. Static page files stay public.
 - `/logout` ends the session.
-
-!!! note
-    The page files are public; only the API and device functions require login.
 
 ## IP access lists
 
-A simple firewall in **General** → card **IP access lists**. Rules are IPv4 or IPv6 addresses or CIDR ranges.
+**General** → card **IP access lists**.
 
 ![General page, Web login and IP access lists cards](assets/images/wiki/general-security.png)
 
@@ -52,7 +45,7 @@ A simple firewall in **General** → card **IP access lists**. Rules are IPv4 or
 | Blacklist | Always blocked | empty |
 | Applies to services | Which services the lists affect | Web only |
 
-Rule syntax: IPv4 `a.b.c.d` or `a.b.c.d/0-32`, or IPv6 (`2001:db8::/32`, `fe80::/10`, `fd00::/8`, single addresses), separated by space, comma, semicolon or new line; max 16 entries per list (about 255 characters). Example: `192.168.1.0/24, 10.0.0.5`.
+Rules: IPv4 or IPv6 addresses or CIDR ranges (`192.168.1.0/24`, `fe80::/10`), separated by space, comma, semicolon or new line; max 16 entries per list (about 255 characters).
 
 **Evaluation**
 
@@ -67,10 +60,10 @@ Rule syntax: IPv4 `a.b.c.d` or `a.b.c.d/0-32`, or IPv6 (`2001:db8::/32`, `fe80::
 | Bluetooth proxy API (ESPHome) | BT proxy API socket |
 
 - Blocked web requests get `403 Forbidden`; blocked TCP connections are dropped and logged.
-- IPv6: native IPv6 clients go through the same allow and deny lists as IPv4 ones. A whitelist that has only IPv4 entries therefore blocks every IPv6 client — add `fe80::/10` and your prefix if you want them in.
-- **Only local IPv6 clients** (the `ip6Lan` setting on the [Network](network.md#ipv6) page, on by default) applies to every service even when the lists are off: a client with a global IPv6 address is accepted only when it shares an on-link prefix with one of the device's own addresses (/64, or the static prefix). Link-local, ULA (`fc00::/7`) and IPv4 clients are not affected — so a device that gets a public IPv6 address from its router does not silently become reachable from the Internet. Turn it off only when you really reach the gateway from other networks (VPN, routed site), and set a login.
+- A whitelist with only IPv4 entries blocks every IPv6 client — add `fe80::/10` and your prefix if needed.
+- **Only local IPv6 clients** ([Network](network.md#ipv6), on by default) applies to every service even with the lists off: a global IPv6 client is accepted only if it shares an on-link prefix with the device. Link-local, ULA and IPv4 clients are not affected. This keeps a device with a public IPv6 address off the Internet; turn it off only if you reach it from other networks (VPN, routed site), and set a login.
 
-**Lockout protection:** saving is refused ("These lists would block your own address for the web interface") if the new rules would block the browser you are saving from. Saving also signs out all sessions. If you still lock yourself out from another address, you need physical or other-network access to the device.
+**Lockout protection:** saving is refused if the rules would block your own browser. Saving signs out all sessions. If you lock yourself out anyway, you need physical access or an allowed address.
 
 ## Other things to know
 
