@@ -8,6 +8,8 @@ idf_component_register(
         backup.c
         ldr_handoff.c
         ../tools/bridge/main/certs_fmt.c
+        ../tools/bridge/main/certs.c
+        tls_roots.c
         fsapi.c
         partmgr.c
         api.c
@@ -22,6 +24,7 @@ idf_component_register(
         radio_info.c
         radio_events.c
         radio_flash.c
+        radio_scan.c
         per.c
         timesync.c
         events.c

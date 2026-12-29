@@ -10,6 +10,7 @@
 #include <time.h>
 #include "config.h"
 #include "esp_crt_bundle.h"
+#include "tls_roots.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
@@ -296,13 +297,18 @@ static void parts_tries_set(uint8_t n) { tries_set("ptRev", "ptTry", XZG_COMMIT,
 static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *len, char *err, size_t errSize)
 {
     *out = NULL;
+    char mu[LDR_URL_MAX + GHM_MAX];
+    static ghm_rel_t rel; // one download at a time (the update task)
+    rel.loc[0] = '\0';
     esp_http_client_config_t cfg = {
-        .url = url,
-        .crt_bundle_attach = esp_crt_bundle_attach,
+        .url = ghm_url(systemCfg.ghMirror, url, mu, sizeof(mu)), // GitHub host -> mirror host (ghmirror.h)
+        .crt_bundle_attach = esp_crt_bundle_attach, // roots of the certs partition (tls_roots.c), none in the image
         .timeout_ms = HTTP_TIMEOUT_MS,
         .buffer_size = 1024,
         .buffer_size_tx = 2048, // the CDN redirect target is ~1 KB long
         .keep_alive_enable = true,
+        .event_handler = ghm_http_event, // keeps a relative Location (ghproxy.net) for ghm_follow
+        .user_data = &rel,
     };
     esp_http_client_handle_t hc = esp_http_client_init(&cfg);
     if (!hc)
@@ -319,10 +325,16 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
             snprintf(err, errSize, "low memory for TLS (%u free, %u block)", (unsigned)freeNow, (unsigned)block);
             break;
         }
-        esp_err_t e = esp_http_client_open(hc, 0);
+        esp_err_t e = tls_roots_ok() ? esp_http_client_open(hc, 0) : ESP_FAIL;
         if (e != ESP_OK)
         {
-            snprintf(err, errSize, "connect failed: %s", esp_err_to_name(e));
+            int tc = 0, tf = 0;
+            esp_http_client_get_and_clear_last_tls_error(hc, &tc, &tf);
+            const char *why = tls_roots_why(tc, tf); // no roots / untrusted certificate: say so (UI + log)
+            if (why)
+                snprintf(err, errSize, "%s", why);
+            else
+                snprintf(err, errSize, "connect failed: %s", esp_err_to_name(e));
             break;
         }
         *len = esp_http_client_fetch_headers(hc);
@@ -345,7 +357,7 @@ static res_t http_get(const char *url, esp_http_client_handle_t *out, int64_t *l
             break;
         }
         esp_http_client_flush_response(hc, NULL); // the parser must reach the end of the message before its reuse
-        e = esp_http_client_set_redirection(hc);
+        e = ghm_follow(hc, &rel, systemCfg.ghMirror); // relative Location kept; a GitHub CDN target goes to the mirror too
         esp_http_client_close(hc);
         if (e != ESP_OK)
         {
@@ -370,6 +382,8 @@ static const char *manifest_parse(const char *body, fwum_t *m)
     return fwum_parse(body, &b, m);
 }
 
+// GitHub URL of a release file. Stays a GitHub URL (also in the loader command and last_url); http_get and the loader move it
+// to the mirror host when one is set (ghmirror.h, ldr key "ghm"), so clearing the mirror later needs nothing else.
 static void release_url(char *out, size_t size, const char *tag, const char *file)
 {
     if (tag)
@@ -385,7 +399,7 @@ static void release_url(char *out, size_t size, const char *tag, const char *fil
 // tag NULL = latest release
 static res_t manifest_fetch(const char *tag, fwum_t *m, char *err, size_t errSize)
 {
-    char url[192];
+    char url[LDR_URL_MAX + 1];
     memset(m, 0, sizeof(*m));
     release_url(url, sizeof(url), tag, "manifest.json");
     esp_http_client_handle_t hc;
@@ -459,7 +473,7 @@ static bool flash_matches(const esp_partition_t *p, const fwum_asset_t *a, uint8
 // Streams one asset. IMG_UNKNOWN: hash only, with `ram` (a->size bytes) also a copy there; otherwise the flash is written.
 static res_t download(const char *tag, const fwum_asset_t *a, img_type_t type, uint8_t *ram, char *err, size_t errSize)
 {
-    char url[192];
+    char url[LDR_URL_MAX + 1];
     release_url(url, sizeof(url), tag, a->file);
     uint8_t *buf = malloc(IO_BUF);
     if (!buf)
@@ -850,6 +864,12 @@ static res_t certs_update(const fwum_t *m, char *err, size_t errSize)
         {
             snprintf(err, errSize, "certs: %s", esp_err_to_name(e));
             r = e == ESP_ERR_INVALID_CRC || e == ESP_ERR_INVALID_SIZE ? RES_BAD : RES_RETRY;
+        }
+        else if (r == RES_OK)
+        {
+            free(buf);
+            tls_roots_reload(); // new roots (e.g. another mirror CA) count at once, not only after the next reboot
+            return r;
         }
     }
     free(buf);

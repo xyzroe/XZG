@@ -34,7 +34,6 @@
                 },
                 "libBad": "Description library not available: {{u}} ({{e}}). New devices work without a description.",
                 "libNoAnswer": "no answer",
-                "libUseDef": "Use the default library",
                 "s": {
                     "up": "running",
                     "starting": "starting",
@@ -156,8 +155,6 @@
                 "channel": "Channel",
                 "autoB": "Auto (by radio type)",
                 "auto": "Auto (11)",
-                "libUrl": "Description library URL",
-                "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
                 "maxDev": "Device limit",
                 "save": "Save"
             },
@@ -603,7 +600,7 @@
                 "web": "Web interface, API, OTA",
                 "bridge": "TCP serial bridge ports",
                 "ble": "Bluetooth proxy API (ESPHome)",
-                "hint": "IPv4 addresses or CIDR (192.168.1.0/24), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
+                "hintIp": "IPv4 or IPv6 addresses or CIDR (192.168.1.0/24, 2001:db8::/64), separated by comma. Blacklist wins. Saving is refused if it would block this browser."
             },
             "fu": {
                 "ac": "Automatic update check"
@@ -624,7 +621,10 @@
                 },
                 "ai": "Install updates automatically"
             },
-            "upd": "Firmware update"
+            "upd": "Firmware update",
+            "gm": "GitHub mirror",
+            "gmh": "Empty = GitHub directly. Where GitHub is blocked (e.g. China). Replace domain: kkgithub.com, then github.com becomes kkgithub.com and raw.githubusercontent.com becomes raw.kkgithub.com. Prefix (switch on): gh-proxy.com, then https://github.com/... becomes https://gh-proxy.com/https://github.com/... Used for updates, the release list, the device library and radio firmware.",
+            "gmp": "Prefix: put the address in front of the full GitHub URL"
         },
         "ne": {
             "descEth": "Ethernet",
@@ -1191,6 +1191,7 @@
                 "std": "Standard sensor"
             },
             "nameH": "Empty = name of the device",
+            "pics": "Device pictures from GitHub (loaded by this browser, needs internet)",
             "bkey": "Encryption key",
             "keyH": "32 or 24 hex digits (bindkey)",
             "keySet": "Key is stored. Empty = keep it",
@@ -1742,6 +1743,44 @@
         "cl": "Clients: {{n}}",
         "sinks": "{{on}} active, {{bad}} with errors",
         "on": "Devices online: {{n}}"
+    },
+    "radioscan": {
+        "t": "Channel scan",
+        "dur": "Time per channel",
+        "durtt": "Scan duration exponent: each channel is listened to (2^n + 1) × 15 ms",
+        "rep": "Passes",
+        "start": "Start scan",
+        "abort": "Abort",
+        "busy": {
+            "client": "A client (Zigbee2MQTT / ZHA) is connected to this UART: stop it or disconnect, then scan",
+            "flash": "The radio is being flashed or is in flash mode",
+            "scan": "A scan is already running",
+            "pipe": "The UART is used by a browser tool (WebSerial pipe)"
+        },
+        "why": {
+            "raw": "Raw / unknown protocol: channel scan is not available",
+            "off": "UART is off",
+            "zboss_unknown": "ZBOSS radio: channel scan is not supported yet",
+            "zstack_no_network": "Z-Stack: the local coordinator has no running network yet",
+            "no_radio": "No radio detected on this UART"
+        },
+        "conf": "The local Zigbee network is running: during the scan the radio pauses traffic for a few seconds. Continue?",
+        "confzs": "Z-Stack: if the chip holds a saved network that is not started, it is resumed for the scan: the coordinator is briefly on air with no host (devices may try to talk to it), then the chip is reset to its previous state. A chip without a network is not scanned. Continue?",
+        "run": "Scanning…",
+        "done": "Scan finished",
+        "aborted": "Scan aborted",
+        "tmo": "the radio did not answer (timeout)",
+        "nonet": "The Z-Stack chip runs no network: it is scanned only while its network is running (start Zigbee2MQTT / ZHA once, or use the local coordinator mode)",
+        "nod": "Channel {{ch}}: no data",
+        "lbl": "Channel {{ch}}: {{dbm}} dBm",
+        "pk": "(peak {{dbm}} dBm)",
+        "hint": "Lower bar = quieter channel. Zigbee 15, 20, 25 sit between Wi-Fi 1/6/11.",
+        "rel": "Z-Stack reports relative energy: dBm values are an estimate.",
+        "wf": "Wi-Fi channel {{ch}}",
+        "own": "this gateway's Wi-Fi",
+        "best": "Best: {{ch}} ({{dbm}} dBm).",
+        "cur": "Current: {{ch}}.",
+        "how": "To change the channel, use the settings of our local coordinator first (Zigbee page). In bridge mode set it in Zigbee2MQTT / ZHA. A new channel needs re-pairing on some devices."
     },
     "automation": {
         "title": "Automations",

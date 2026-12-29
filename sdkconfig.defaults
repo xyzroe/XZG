@@ -116,9 +116,14 @@ CONFIG_MBEDTLS_CIPHER_MODE_CFB=n
 CONFIG_MBEDTLS_CIPHER_MODE_OFB=n
 CONFIG_MBEDTLS_CIPHER_MODE_XTS=n
 
-# Size: -Os (measured -142 KB vs -Og); asserts keep their text. Cert bundle: common roots only (full bundle is ~larger); odd brokers need their own CA.
+# Size: -Os (measured -142 KB vs -Og); asserts keep their text.
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
-CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+# TLS roots: NONE in the image. The bundle code stays (every https user, also the Zigbee library, attaches it), but the
+# build-time bundle is empty (main/no_roots.pem, 0 certs); main/tls_roots.c fills it at boot from the 'certs' partition,
+# the same roots the loader uses (docs/PARTITIONS.md). Check: tools/test/app_roots_test.py
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_NONE=y
+CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE_PATH="main/no_roots.pem"
 
 # GitHub updater (fwupdate.c): a new image that does not confirm itself is rolled back; TLS buffers only while a record
 # is in flight (the 16 KB RX buffer would not fit beside the handshake on this heap)

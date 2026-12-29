@@ -1,5 +1,6 @@
 {
     "l": {
+        "zb": "Zigbee",
         "st": "Stav",
         "ge": "Obecné",
         "ne": "Síť",
@@ -9,284 +10,15 @@
         "to": "Nástroje",
         "ab": "O XZG",
         "lo": "Odhlásit se",
-        "ua": "UARTy"
+        "ua": "UARTy",
+        "hw": "Hardware",
+        "lg": "Protokoly",
+        "bl": "Bluetooth",
+        "in": "Integrace",
+        "sy": "Nastavení",
+        "ir": "IR"
     },
     "p": {
-        "st": {
-            "dic": {
-                "tt": "Informace o zařízení",
-                "dm": "Model zařízení",
-                "et": "Teplota",
-                "ef": "Procesor",
-                "cs": "jádra",
-                "mhz": "MHz",
-                "efs": "Paměť",
-                "psr": "PSRAM",
-                "mb": "Mb",
-                "ehs": "Heap",
-                "kb": "KiB",
-                "efti": "vnitřní",
-                "efte": "externí",
-                "ens": "NV úložiště",
-                "ent": "záznamů",
-                "efss": "Souborový systém",
-                "du": "Doba běhu zařízení",
-                "lt": "Místní čas",
-                "et1": "Teplota 1W"
-            },
-            "tw": "WiFi",
-            "wgc": {
-                "tt": "WireGuard",
-                "lip": "Místní IP adresa",
-                "ed": "Adresa koncového bodu"
-            },
-            "wc": {
-                "mcl": "Klient",
-                "map": "AP"
-            },
-            "zbc": {
-                "opn": "Zigbee-síť",
-                "opu": "Zigbee-USB",
-                "scc": "Socket",
-                "sccn": "Žádné připojení",
-                "sccy": "Ano, klienti: {{count}}",
-                "su": "Doba připojení"
-            },
-            "c": {
-                "fv": "Firmware",
-                "hv": "Hardware"
-            },
-            "zr": {
-                "c": "Koordinátor",
-                "r": "Router"
-            },
-            "fu": {
-                "a": "Update available: {{v}}",
-                "fs": "Web interface files are outdated"
-            }
-        },
-        "ge": {
-            "host": {
-                "n": "Název hostitele",
-                "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",
-                "tt": "Písmena latinky a číslice bez mezer"
-            },
-            "led": {
-                "desc": "Konfigurace LED",
-                "dis": "Úplné zakázání",
-                "pwr": "LED napájení",
-                "mode": "LED pracovní režim",
-                "night": "Noční režim"
-            },
-            "ntp": {
-                "desc": "NTP",
-                "dhcp": "Získat NTP server z DHCP (automaticky)",
-                "zone": "Časové pásmo",
-                "server": {
-                    "n": "NTP server",
-                    "ph": "pool.ntp.org",
-                    "tt": "Zadejte platný název domény"
-                }
-            },
-            "fu": {
-                "ac": "Automatic update check"
-            },
-            "u": {
-                "d": {
-                    "ev": "Každý den",
-                    "fr": "Pátek",
-                    "mn": "Pondělí",
-                    "sa": "Sobota",
-                    "su": "Neděle",
-                    "th": "Čtvrtek",
-                    "tt": "Den v týdnu",
-                    "tu": "Čtvrtek",
-                    "wd": "Středa"
-                },
-                "h": "Čas kontroly nového firmwaru"
-            }
-        },
-        "ne": {
-            "descEth": "Ethernet",
-            "dhcp": "DHCP",
-            "ip": "IP",
-            "mask": "Maska",
-            "gw": "Brána",
-            "dns": "DNS",
-            "descWifi": "Wi-Fi",
-            "wifi": {
-                "btn": {
-                    "scan": "Vyhledat sítě Wi-Fi",
-                    "man": "Zadat ručně"
-                },
-                "rssi": "RSSI",
-                "ssid": "SSID",
-                "sc": "Zabezpečení",
-                "ch": "Kanál",
-                "nnf": "Sítě Wi-Fi nebyly nalezeny",
-                "mode": "Režim"
-            },
-            "ipv6": "IPv6"
-        },
-        "zi": {
-            "cfg": {
-                "tt": "Generátor konfigurace",
-                "sel": "Vygenerovat pro",
-                "alarm": "Zdá se, že XZG je v režimu přístupového bodu (IP 192.168.1.1). IP adresa se změní po připojení k ethernetu nebo Wi-Fi, poté je třeba znovu vygenerovat konfiguraci.",
-                "ss": "Sériová linka",
-                "lxzg": "Umístění XZG",
-                "dzl": "Zakázat Zigbee led?",
-                "sopm": "Nastavit výstupní výkon na max 20",
-                "ha": "Pro Home Assistant: Přejděte na \"Nastavení\"→\"Systém\"→\"Hardware\"→V pravém horním rohu vyberte nabídku se třemi tečkami→\"Veškerý hardware\"→Přejděte na ttyUSB a najděte svůj adaptér→Kopírovat cestu zařízení jako \"/dev/ttyUSB0\"",
-                "lin": "Seznam zařízení USB v systému Linux: ls /dev/ttyUSB*",
-                "dp": "INSERT_DEVICE_PATCH_HERE"
-            }
-        },
-        "mq": {
-            "enb": "Povolením aktivujete MQTT",
-            "desc": "Nastavení",
-            "broker": {
-                "n": "Server",
-                "ph": "Název domény nebo IP adresa",
-                "tt": "Zadejte platnou doménu nebo IP"
-            },
-            "port": {
-                "n": "Port",
-                "ph": "MQTT port",
-                "tt": "Zadejte číslo portu (obvykle 1883)"
-            },
-            "topic": {
-                "n": "Téma",
-                "ph": "MQTT téma",
-                "tt": "Zadejte téma MQTT zařízení X/Y/Z nebo X/Y nebo X. Bez mezer."
-            },
-            "interval": {
-                "n": "Interval",
-                "ph": "Interval aktualizace v sekundách",
-                "tt": "Zadejte jak často se mají odesílat aktualizace (v sekundách)"
-            },
-            "disc": {
-                "tt": "💡 Povolte to pro funkci zjišťování MQTT Home Assistentem",
-                "n": "Povolit Auto Discovery"
-            },
-            "user": {
-                "ph": "Uživatelské jméno",
-                "tt": "Zadejte uživatelské jméno vašeho brokera"
-            },
-            "pass": {
-                "ph": "Heslo",
-                "tt": "Zadejte heslo vašeho brokera"
-            },
-            "reconnect": {
-                "n": "Opětovné připojení",
-                "ph": "Interval opětovného připojení v sekundách",
-                "tt": "Zadejte rychlý pokus o opětovné připojení serveru MQTT (v sekundách)"
-            },
-            "hd": {
-                "n": "Povolit Auto Custom"
-            }
-        },
-        "vp": {
-            "wg": {
-                "tt": "Nastavení rozhraní WireGuard",
-                "lip": "IP adresa lokálního rozhraní",
-                "lpk": "Soukromý klíč lokálního rozhraní",
-                "ea": "Adresa peer koncového bodu",
-                "epk": "Veřejný klíč peeru koncového bodu",
-                "ep": "Port peeru koncového bodu",
-                "lsn": "Místní podsíť",
-                "aip": "Povolené IP adresy",
-                "am": "Povolená maska",
-                "md": "Nastavit jako výchozí",
-                "psk": "Předsdílený klíč",
-                "lp": "Místní port"
-            }
-        },
-        "to": {
-            "sc": "Systém",
-            "dt": "Nástroje pro ladění",
-            "rst": "Restart",
-            "fm": "Režim flashování",
-            "rr": "Znovu připojit router",
-            "fr": "Obnovit tovární nastavení",
-            "lt": "Přepínání LED diod",
-            "ls": "začíná..",
-            "lb": "flashování...",
-            "pwr": "Napájení",
-            "mode": "Režim",
-            "czc": "Zkontrolovat připojení Zigbee",
-            "czv": "Zkontrolovat verzi Zigbee",
-            "fb": "Prohlížeč souborů",
-            "efu": "Ruční flashování ESP32",
-            "fu": {
-                "h": "Firmware update",
-                "cur": "Installed version",
-                "lat": "Latest version",
-                "chk": "Last check",
-                "never": "never",
-                "bc": "Check",
-                "bi": "Install",
-                "rn": "Release notes",
-                "fsw": "Web interface files are outdated; they will be updated on the next start.",
-                "conf": "Install version {{v}}? The device will download it and restart.",
-                "rbt": "Device is restarting…",
-                "uptd": "Up to date",
-                "avail": "Update available",
-                "err": "Error",
-                "fail": "Request failed",
-                "st": {
-                    "idle": "Idle",
-                    "checking": "Checking…",
-                    "downloading_fw": "Downloading firmware…",
-                    "downloading_fs": "Downloading web interface…",
-                    "rebooting": "Restarting…",
-                    "error": "Error"
-                }
-            }
-        },
-        "lo": {
-            "pt": "Přihlášení - XZG",
-            "lbl": "Prosím přihlaste se",
-            "btn": "Přihlásit se",
-            "mnl": "Je potřeba se přihlásit",
-            "mwc": "Nesprávné přihlašovací údaje",
-            "mlo": "Úspěšné odhlášení"
-        },
-        "ab": {
-            "l1": "Firmware XZG sjednocuje nejlepší inovace z oblasti",
-            "l2": "předchozích projektů bran Zigbee do jediného komplexního řešení.",
-            "l3": "Zaměřením úsilí komunity na vylepšení jednoho produktu se XZG snaží zefektivnit vývoj a tím zlepšit schopnosti a efektivitu vašich bran Zigbee. 🌍",
-            "w": {
-                "t": "Wiki",
-                "m": "Chcete-li se dozvědět více o projektu firmwaru XZG, navštivte naše: 📘",
-                "l": "Oficiální Wiki"
-            },
-            "f": {
-                "t": "Zpětná vazba",
-                "m": "Pokud máte nějaké nápady, návrhy, nebo chcete pomoci jiným způsobem, neváhejte: 📬",
-                "l": "Kontaktovat autora"
-            },
-            "s": {
-                "m": "Podpořte tento projekt jedním z následujících způsobů: 💖",
-                "t": "Podpora"
-            },
-            "c": {
-                "t": "Přispět",
-                "m": "Přidejte se k nám při zlepšování překladů, vylepšování dokumentace, nebo kódování nových funkcí. 💻",
-                "l": "Repozitář projektu"
-            },
-            "r": {
-                "t": "Zpráva",
-                "m": "Chcete-li nahlásit chybu, nebo požádat o funkci, použijte prosím: 🐞",
-                "l": "Otevřít problém"
-            },
-            "cm": {
-                "m": "Vaše postřehy, zpětná vazba a spolupráce jsou pro nás neocenitelné 🤝",
-                "t": "Komunita",
-                "l": "Připojit se ke skupině Telegram",
-                "d": "Připojit se ke komunitě Discord"
-            }
-        },
         "zb": {
             "t": "Síť Zigbee",
             "st": {
@@ -302,7 +34,6 @@
                 },
                 "libBad": "Knihovna popisů není dostupná: {{u}} ({{e}}). Nová zařízení fungují bez popisu.",
                 "libNoAnswer": "bez odpovědi",
-                "libUseDef": "Použít výchozí knihovnu",
                 "s": {
                     "up": "běží",
                     "starting": "spouští se",
@@ -336,6 +67,7 @@
                 "end": "koncové zařízení",
                 "coord": "koordinátor",
                 "mains": "síť",
+                "dc": "Napájení DC",
                 "battery": "baterie",
                 "pwrMains": "Napájení ze sítě",
                 "pwrBattery": "Baterie {{n}} %",
@@ -423,8 +155,6 @@
                 "channel": "Kanál",
                 "autoB": "Auto (podle typu rádia)",
                 "auto": "Auto (11)",
-                "libUrl": "URL knihovny popisů",
-                "libUrlT": "Základní URL databáze popisů zařízení, např. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Prázdné = pouze obecná zařízení",
                 "maxDev": "Limit zařízení",
                 "save": "Uložit"
             },
@@ -754,10 +484,524 @@
                     "423": "Probíhá OTA",
                     "412": "Soubor neodpovídá; potvrďte pro vynucení",
                     "404": "Žádný soubor"
-                }
+                },
+                "ring": "Probíhá aktualizace firmwaru"
             }
         },
+        "st": {
+            "dic": {
+                "tt": "Informace o zařízení",
+                "dm": "Model zařízení",
+                "et": "Teplota",
+                "ef": "Procesor",
+                "cs": "jádra",
+                "mhz": "MHz",
+                "efs": "Paměť",
+                "psr": "PSRAM",
+                "mb": "Mb",
+                "ehs": "Heap",
+                "phs": "PSRAM zásobník",
+                "hall": "Celkový zásobník",
+                "hmin": "min. volné",
+                "hblk": "největší blok",
+                "kb": "KiB",
+                "efti": "vnitřní",
+                "efte": "externí",
+                "ens": "NV úložiště",
+                "ent": "záznamů",
+                "efss": "Souborový systém",
+                "du": "Doba běhu zařízení",
+                "lt": "Místní čas",
+                "et1": "Teplota 1W",
+                "idf": "Verze ESP-IDF",
+                "gcc": "Verze GCC",
+                "cpu": "Zatížení CPU",
+                "nops": "bez PSRAM",
+                "psrc": "{{c}} MB čip, {{u}} MB použitelných"
+            },
+            "tw": "WiFi",
+            "tea": "Stav Ethernetu",
+            "tap": "Stav přístupového bodu",
+            "mq": {
+                "since": "Připojeno po dobu",
+                "traffic": "Odeslané / přijaté zprávy"
+            },
+            "wgc": {
+                "tt": "WireGuard",
+                "lip": "Místní IP adresa",
+                "ed": "Adresa koncového bodu"
+            },
+            "wc": {
+                "mcl": "Klient",
+                "map": "AP"
+            },
+            "zbc": {
+                "opn": "Zigbee-síť",
+                "opu": "Zigbee-USB",
+                "scc": "Socket",
+                "sccn": "Žádné připojení",
+                "sccy": "Ano, klienti: {{count}}",
+                "su": "Doba připojení"
+            },
+            "c": {
+                "fv": "Firmware",
+                "lv": "Bootloader",
+                "hv": "Hardware"
+            },
+            "zr": {
+                "c": "Koordinátor",
+                "r": "Router"
+            },
+            "fu": {
+                "a": "Update available: {{v}}",
+                "fs": "Web interface files are outdated"
+            },
+            "dash": {
+                "nodata": "Zatím žádná data"
+            }
+        },
+        "ge": {
+            "host": {
+                "n": "Název hostitele",
+                "ph": "Přistupujte k zařízení přes síť pomocí tohoto name.local",
+                "tt": "Písmena latinky a číslice bez mezer"
+            },
+            "led": {
+                "desc": "Konfigurace LED",
+                "dis": "Úplné zakázání",
+                "pwr": "LED napájení",
+                "mode": "LED pracovní režim",
+                "night": "Noční režim",
+                "idp": "Identifikace napájecí LED",
+                "idm": "Identifikace LED pracovního režimu"
+            },
+            "ntp": {
+                "desc": "NTP",
+                "dhcp": "Získat NTP server z DHCP (automaticky)",
+                "zone": "Časové pásmo",
+                "server": {
+                    "n": "NTP server",
+                    "ph": "pool.ntp.org",
+                    "tt": "Zadejte platný název domény"
+                }
+            },
+            "auth": {
+                "desc": "Přihlášení k webu",
+                "en": "Vyžadovat přihlášení k webovému rozhraní",
+                "pass": "Nové heslo (prázdné = ponechat)",
+                "hint": "Formulář v prohlížeči nebo HTTP Basic (curl -u user:pass). Uložení odhlásí všechny relace."
+            },
+            "acl": {
+                "desc": "IP přístupové seznamy",
+                "en": "Povolit přístupové seznamy",
+                "allow": "Bílá listina (připojit se mohou pouze tyto; prázdné = všichni)",
+                "deny": "Černá listina (vždy blokováno)",
+                "svc": "Použít pro služby:",
+                "web": "Webové rozhraní, API, OTA",
+                "bridge": "Porty TCP sériového mostu",
+                "ble": "Bluetooth proxy API (ESPHome)",
+                "hintIp": "Adresy IPv4 nebo IPv6 nebo CIDR (192.168.1.0/24, 2001:db8::/64), oddělené čárkou. Černá listina má přednost. Uložení je zamítnuto, pokud by blokovalo tento prohlížeč."
+            },
+            "fu": {
+                "ac": "Automatic update check"
+            },
+            "dev": "Zařízení",
+            "u": {
+                "h": "Čas kontroly nového firmwaru",
+                "d": {
+                    "tt": "Den v týdnu",
+                    "ev": "Každý den",
+                    "mn": "Pondělí",
+                    "tu": "Čtvrtek",
+                    "wd": "Středa",
+                    "th": "Čtvrtek",
+                    "fr": "Pátek",
+                    "sa": "Sobota",
+                    "su": "Neděle"
+                },
+                "ai": "Instalovat aktualizace automaticky"
+            },
+            "upd": "Aktualizace firmwaru",
+            "gm": "Zrcadlo GitHubu",
+            "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován (např. Čína). Náhrada domény: kkgithub.com, pak se github.com změní na kkgithub.com a raw.githubusercontent.com na raw.kkgithub.com. Prefix (přepínač zapnut): gh-proxy.com, pak se https://github.com/... změní na https://gh-proxy.com/https://github.com/... Používá se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia.",
+            "gmp": "Prefix: adresa se vloží před celou adresu GitHub"
+        },
+        "ne": {
+            "descEth": "Ethernet",
+            "dhcp": "DHCP",
+            "ip": "IP",
+            "mask": "Maska",
+            "gw": "Brána",
+            "dns": "DNS",
+            "descWifi": "Wi-Fi",
+            "ap": "Přístupový bod",
+            "apMode": "Režim",
+            "apFb": "Pouze záložní (bez sítě)",
+            "apOn": "Vždy zapnuto, vlastní síť",
+            "apBr": "Vždy zapnuto, most do Ethernetu",
+            "apSsid": "Název sítě (prázdné = ID zařízení)",
+            "apPass": "Heslo (8+ znaků, prázdné = otevřená)",
+            "apCh": "Kanál",
+            "apNote": "Most vyžaduje Ethernet; klientská zařízení obdrží adresy od vašeho LAN routeru. Uložení zařízení restartuje.",
+            "apCli": "Klienti",
+            "wifi": {
+                "btn": {
+                    "scan": "Vyhledat sítě Wi-Fi",
+                    "man": "Zadat ručně"
+                },
+                "rssi": "RSSI",
+                "ssid": "SSID",
+                "sc": "Zabezpečení",
+                "ch": "Kanál",
+                "nnf": "Sítě Wi-Fi nebyly nalezeny",
+                "mode": "Režim"
+            },
+            "ipv6": "IPv6",
+            "v6": {
+                "en": "Povolit IPv6",
+                "lan": "Pouze lokální IPv6 klienti (blokovat globální adresy z jiných sítí)",
+                "note": "Automaticky = SLAAC z reklam routeru, DNS z RDNSS/DHCPv6. Link-local (fe80::) vždy funguje ve stejné LAN. Uložení zařízení restartuje.",
+                "mode": "Režim IPv6",
+                "auto": "Automaticky (SLAAC + DHCPv6)",
+                "static": "Staticky",
+                "ll": "Pouze link-local",
+                "addr": "Adresa/prefix",
+                "none": "Žádná IPv6 adresa",
+                "gwl": "Router",
+                "bad": "Neplatná IPv6 adresa"
+            }
+        },
+        "zi": {
+            "cfg": {
+                "tt": "Generátor konfigurace",
+                "sel": "Vygenerovat pro",
+                "alarm": "Zdá se, že XZG je v režimu přístupového bodu (IP 192.168.1.1). IP adresa se změní po připojení k ethernetu nebo Wi-Fi, poté je třeba znovu vygenerovat konfiguraci.",
+                "ss": "Sériová linka",
+                "lxzg": "Umístění XZG",
+                "dzl": "Zakázat Zigbee led?",
+                "sopm": "Nastavit výstupní výkon na max 20",
+                "ha": "Pro Home Assistant: Přejděte na \"Nastavení\"→\"Systém\"→\"Hardware\"→V pravém horním rohu vyberte nabídku se třemi tečkami→\"Veškerý hardware\"→Přejděte na ttyUSB a najděte svůj adaptér→Kopírovat cestu zařízení jako \"/dev/ttyUSB0\"",
+                "lin": "Seznam zařízení USB v systému Linux: ls /dev/ttyUSB*",
+                "dp": "INSERT_DEVICE_PATCH_HERE"
+            }
+        },
+        "mq": {
+            "enb": "Povolením aktivujete MQTT",
+            "desc": "Nastavení",
+            "broker": {
+                "n": "Server",
+                "ph": "Název domény nebo IP adresa",
+                "tt": "Zadejte platnou doménu nebo IP"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "MQTT port",
+                "tt": "Zadejte číslo portu (obvykle 1883)"
+            },
+            "topic": {
+                "n": "Téma",
+                "ph": "MQTT téma",
+                "tt": "Zadejte téma MQTT zařízení X/Y/Z nebo X/Y nebo X. Bez mezer."
+            },
+            "interval": {
+                "n": "Interval",
+                "ph": "Interval aktualizace v sekundách",
+                "tt": "Zadejte jak často se mají odesílat aktualizace (v sekundách)"
+            },
+            "disc": {
+                "n": "Povolit Auto Discovery",
+                "tt": "💡 Povolte to pro funkci zjišťování MQTT Home Assistentem"
+            },
+            "hap": {
+                "n": "Prefix objevování",
+                "ph": "homeassistant",
+                "tt": "Prefix tématu objevování MQTT; výchozí: homeassistant"
+            },
+            "user": {
+                "ph": "Uživatelské jméno",
+                "tt": "Zadejte uživatelské jméno vašeho brokera",
+                "n": "Uživatelské jméno"
+            },
+            "pass": {
+                "ph": "Heslo",
+                "tt": "Zadejte heslo vašeho brokera",
+                "n": "Heslo"
+            },
+            "reconnect": {
+                "n": "Opětovné připojení",
+                "ph": "Interval opětovného připojení v sekundách",
+                "tt": "Zadejte rychlý pokus o opětovné připojení serveru MQTT (v sekundách)"
+            },
+            "hat": "Home Assistant",
+            "hdt": "HOMEd",
+            "hd": {
+                "n": "Povolit Auto Custom"
+            },
+            "hp": {
+                "n": "Prefix tématu HOMEd",
+                "ph": "homed",
+                "tt": "Prefix tématu HOMEd; výchozí: homed"
+            }
+        },
+        "vp": {
+            "wg": {
+                "tt": "Nastavení rozhraní WireGuard",
+                "lip": "IP adresa lokálního rozhraní",
+                "lpk": "Soukromý klíč lokálního rozhraní",
+                "ea": "Adresa peer koncového bodu",
+                "epk": "Veřejný klíč peeru koncového bodu",
+                "ep": "Port peeru koncového bodu",
+                "lsn": "Místní podsíť",
+                "aip": "Povolené IP adresy",
+                "am": "Povolená maska",
+                "md": "Nastavit jako výchozí",
+                "psk": "Předsdílený klíč",
+                "lp": "Místní port",
+                "peer": "Peer (server)",
+                "kp": "Keepalive, s",
+                "imp": "Importovat .conf",
+                "iface": "Rozhraní"
+            }
+        },
+        "to": {
+            "sc": "Systém",
+            "dt": "Nástroje pro ladění",
+            "rst": "Restart",
+            "fm": "Režim flashování",
+            "rr": "Znovu připojit router",
+            "fr": "Obnovit tovární nastavení",
+            "lt": "Přepínání LED diod",
+            "ls": "začíná..",
+            "lb": "flashování...",
+            "pwr": "Napájení",
+            "mode": "Režim",
+            "czc": "Zkontrolovat připojení Zigbee",
+            "czv": "Zkontrolovat verzi Zigbee",
+            "fb": "Prohlížeč souborů",
+            "fbu": "Nahrát",
+            "fbn": "Nová složka",
+            "fbr": "Obnovit",
+            "fbv": "Zobrazit",
+            "fbx": "Smazat",
+            "fbd": "Smazat {{n}}?",
+            "fbw": "{{n}} je součástí webového rozhraní. Smazáním se může rozhraní poškodit, dokud se nezapíše znovu souborový systém. Smazat přesto?",
+            "fbm": "Název složky",
+            "fbe": "Operace se souborem se nezdařila",
+            "fbs": "{{u}} použito z {{t}} ({{f}} volné)",
+            "efu": "Ruční flashování ESP32",
+            "cs": "Vybrat konfiguraci zařízení",
+            "bk": "Záloha nastavení",
+            "bkd": "Stáhnout zálohu",
+            "bkr": "Obnovit ze souboru",
+            "bkh": "Všechna nastavení zařízení jako jeden soubor JSON. Obsahuje hesla a klíče – uchovejte v tajnosti. Po obnovení se zařízení restartuje.",
+            "bkf": "Obnovení se nezdařilo",
+            "cd": "Výpis pádu",
+            "cdn": "Neuložen žádný výpis pádu",
+            "cdp": "Výpis pádu je přítomen",
+            "cdt": "úloha",
+            "cdl": "Poslední reset",
+            "cdd": "Stáhnout",
+            "cdr": "Nahlásit problém",
+            "cdc": "Vymazat",
+            "cdq": "Smazat uložený výpis pádu?",
+            "cdi": "Nejprve stáhněte coredump.bin a připojte ho k problému. Dekódovat pomocí: idf.py coredump-info -c coredump.bin",
+            "cdf": "Požadavek na výpis pádu se nezdařil",
+            "ap": "Partice",
+            "fu": {
+                "h": "Firmware update",
+                "cur": "Installed version",
+                "lat": "Latest version",
+                "chk": "Last check",
+                "never": "never",
+                "bc": "Check",
+                "bi": "Install",
+                "rn": "Release notes",
+                "fsw": "Web interface files are outdated; they will be updated on the next start.",
+                "conf": "Install version {{v}}? The device will download it and restart.",
+                "rbt": "Device is restarting…",
+                "uptd": "Up to date",
+                "avail": "Update available",
+                "err": "Error",
+                "fail": "Request failed",
+                "st": {
+                    "idle": "Idle",
+                    "checking": "Checking…",
+                    "downloading_fw": "Downloading firmware…",
+                    "downloading_fs": "Downloading web interface…",
+                    "rebooting": "Restarting…",
+                    "error": "Error",
+                    "downloading_loader": "Stahuje se bootloader…"
+                },
+                "rel": "Vydání a verze…",
+                "pre": "předverze",
+                "nofw": "žádný firmware pro toto zařízení",
+                "norel": "Nenalezena žádná vydání",
+                "var": "Varianta desky"
+            },
+            "pn": "Partice",
+            "pt": "Typ/podtyp",
+            "po": "Offset",
+            "ps": "Velikost",
+            "pu": "Použito / verze",
+            "pcor": "Trvalé úložiště poškozeno: data Zigbee neuložena",
+            "pst_corrupt": "poškozeno",
+            "pst_missing": "chybí",
+            "ldr": "Bootloader",
+            "lh": "Aplikace nepřijímá soubory firmwaru. Zařízení se restartuje do bootloaderu, jehož stránka nahraje obraz.",
+            "lq": "Restartovat zařízení do bootloaderu pro nahrání firmwaru?",
+            "lw": "Restartuje se do bootloaderu…",
+            "lf": "Selhalo"
+        },
+        "lo": {
+            "pt": "Přihlášení - XZG",
+            "lbl": "Prosím přihlaste se",
+            "btn": "Přihlásit se",
+            "mnl": "Je potřeba se přihlásit",
+            "mwc": "Nesprávné přihlašovací údaje",
+            "mlo": "Úspěšné odhlášení"
+        },
+        "ab": {
+            "l1": "Firmware XZG sjednocuje nejlepší inovace z oblasti",
+            "l2": "předchozích projektů bran Zigbee do jediného komplexního řešení.",
+            "l3": "Zaměřením úsilí komunity na vylepšení jednoho produktu se XZG snaží zefektivnit vývoj a tím zlepšit schopnosti a efektivitu vašich bran Zigbee. 🌍",
+            "w": {
+                "t": "Wiki",
+                "m": "Chcete-li se dozvědět více o projektu firmwaru XZG, navštivte naše: 📘",
+                "l": "Oficiální Wiki"
+            },
+            "f": {
+                "t": "Zpětná vazba",
+                "m": "Pokud máte nějaké nápady, návrhy, nebo chcete pomoci jiným způsobem, neváhejte: 📬",
+                "l": "Kontaktovat autora"
+            },
+            "s": {
+                "m": "Podpořte tento projekt jedním z následujících způsobů: 💖",
+                "t": "Podpora"
+            },
+            "c": {
+                "t": "Přispět",
+                "m": "Přidejte se k nám při zlepšování překladů, vylepšování dokumentace, nebo kódování nových funkcí. 💻",
+                "l": "Repozitář projektu"
+            },
+            "r": {
+                "t": "Zpráva",
+                "m": "Chcete-li nahlásit chybu, nebo požádat o funkci, použijte prosím: 🐞",
+                "l": "Otevřít problém"
+            },
+            "cm": {
+                "m": "Vaše postřehy, zpětná vazba a spolupráce jsou pro nás neocenitelné 🤝",
+                "t": "Komunita",
+                "l": "Připojit se ke skupině Telegram",
+                "d": "Připojit se ke komunitě Discord"
+            }
+        },
+        "lg": {
+            "desc": "Systémový protokol",
+            "stdout": {
+                "n": "Konzole UART0",
+                "tt": "Ponechat výstup ESP_LOG na konzole UART0"
+            },
+            "level": {
+                "n": "Úroveň",
+                "tt": "Globální úroveň esp_log_level pro všechny tagy"
+            },
+            "l0": "Žádná",
+            "l1": "Chyba",
+            "l2": "Varování",
+            "l3": "Info",
+            "l4": "Ladění",
+            "l5": "Podrobné",
+            "udp": {
+                "n": "UDP"
+            },
+            "tcp": {
+                "n": "TCP (klient)"
+            },
+            "http": {
+                "n": "HTTP POST"
+            },
+            "mqtt": {
+                "n": "MQTT"
+            },
+            "sse": {
+                "n": "SSE (přenos prohlížeče)"
+            },
+            "host": {
+                "n": "Hostitel",
+                "ph": "IP adresa nebo název hostitele",
+                "tt": "IPv4, broadcast, multicast nebo název hostitele mDNS"
+            },
+            "port": {
+                "n": "Port",
+                "ph": "Číslo portu",
+                "tt": "Číslo portu TCP/UDP"
+            },
+            "url": {
+                "n": "URL",
+                "ph": "http://host:8000",
+                "tt": "URL koncového bodu HTTP POST"
+            },
+            "topic": {
+                "n": "Téma",
+                "ph": "<base topic>/log",
+                "tt": "Prázdné = <base topic>/log"
+            },
+            "stat": "Stav",
+            "heap": "Volný zásobník",
+            "viewer": "Prohlížeč živého protokolu",
+            "start": "Spustit",
+            "stop": "Zastavit",
+            "mqtthint": "Publikuje řádky protokolu přes MQTT spojení zařízení (stránka MQTT musí být povolena). Prázdné téma = <base topic>/log.",
+            "ssehint": "Přenáší protokol do prohlížečů: po Povolení + Uložení je dostupný na http://<device-ip>/log-stream (curl -N nebo libovolný SSE klient). Prohlížeč živého protokolu výše ho používá.",
+            "viewerhint": "Vyžaduje povolený a uložený výstup SSE níže. Zobrazí se pouze nové řádky protokolu; tiché zařízení může chvíli nic nezobrazit.",
+            "sseconn": "Připojuji se...",
+            "sseoff": "Nelze připojit: povolette výstup SSE níže a stiskněte Uložit (max. 2 prohlížeče najednou).",
+            "stopped": "Zastaveno",
+            "live": "Živě",
+            "clear": "Vymazat"
+        },
         "uart": {
+            "baud": "Rychlost přenosu",
+            "usb": "Port",
+            "usb0": "Síť",
+            "usb1": "USB",
+            "u1": "UART 1",
+            "u2": "UART 2",
+            "tcp": {
+                "n": "TCP port",
+                "ph": "1..65535",
+                "tt": "TCP port mostu UART (1..65535)"
+            },
+            "same": "Porty UART TCP se musí lišit",
+            "traffic": "Provoz",
+            "rc": {
+                "role": "Role",
+                "rtt": "Co firmware očekává na tomto UART: Raw = prostý most (bez provozu firmwaru), Z-Stack = TI ZNP, EZSP = Silabs NCP, ZBOSS = ZBOSS NCP. Lokální Zigbee vyžaduje roli jinou než Raw",
+                "raw": "Raw (pouze most)",
+                "zs": "Z-Stack (TI)",
+                "ez": "EZSP (Silabs)",
+                "model": "Model čipu",
+                "fw": "Firmware",
+                "proto": "Protokol",
+                "ieee": "IEEE adresa",
+                "upd": "Aktualizováno",
+                "boot": "při spuštění",
+                "ago": "před {{s}} s",
+                "unk": "neznámé",
+                "nd": "Nedetekováno",
+                "busy": "Zaneprázdněno: klient používá radio",
+                "wait": "Pracuji…",
+                "idf": "Identifikovat čip",
+                "idtt": "Čte model čipu přes bootloader (radio se restartuje)",
+                "idc": "Radio se restartuje po dobu přibližně 2 sekund, aby se mohl číst model čipu přes bootloader. Pokračovat?",
+                "man": "Ruční ovládání",
+                "pintt": "Ovládejte tento řádek ručně (zapnuto = High, vypnuto = Low); pouze v běhu",
+                "act": "aktivní (asserted)",
+                "idle": "nečinný (released)",
+                "pbusy": "Řádky zaneprázdněny: je vlastní sekvence nebo režim zápisu",
+                "nsv": "Nejprve uložte: zařízení stále používá uloženou roli",
+                "svid": "Uložit pro identifikaci"
+            },
             "fw": {
                 "t": "Radio firmware",
                 "repo": "Repository",
@@ -780,6 +1024,13 @@
                 "ok": "Done: the radio runs the new firmware.",
                 "after": "The UART role is now {{role}} at {{baud}} baud.",
                 "again": "The radio stays in its bootloader: flash again (the same or another file).",
+                "retry": "Nic jiného se nezměnilo; zkontrolujte soubor a zkuste to znovu.",
+                "e": {
+                    "nobl": "bootloader radia neodpovídá na UART této brány, takže se nic nezapsalo a radio si ponechá svůj firmware. Na některých deskách (např. ZB-GW03) není UART bootloaderu propojeno s ESP32: zapíšte toto radio pomocí SWD programátoru.",
+                    "mem": "brána má málo volné paměti na stažení souboru samotného. Použijte kartu Soubor (nejprve stáhněte soubor) nebo pro zápis vypněte Bluetooth / Zigbee.",
+                    "xfer": "stažení bylo přerušeno (síť nebo málo paměti v bráně). Nic se nezapsalo; stáhněte soubor a použijte kartu Soubor.",
+                    "busy": "probíhá jiná úloha firmwaru radia; počkejte, dokud neskončí."
+                },
                 "ck": {
                     "syn": "Broken file (syntax or checksum)",
                     "ord": "HEX records are not in ascending order",
@@ -801,6 +1052,553 @@
                     "kind": "Unknown file type: use .hex, .gbl or .bin",
                     "type": "The firmware type changes (the UART role will be updated)"
                 }
+            }
+        },
+        "hw": {
+            "brd": "Deska",
+            "sel": "Deska ze seznamu",
+            "apply": "Použít",
+            "name": "Název",
+            "vendor": "Výrobce",
+            "logo": "Logo (soubor nebo URL)",
+            "css": "Vlastní CSS (soubor nebo URL)",
+            "det": "Spustit autodetekci znovu",
+            "eth": "Ethernet",
+            "misc": "Tlačítka, LED, senzory",
+            "uart": "Piny UART",
+            "plr": "Aktivní úroveň",
+            "toff": "Offset teploty",
+            "btn": "Tlačítko",
+            "ledp": "Napájecí LED",
+            "ledm": "LED režimu",
+            "usel": "Výběr UART",
+            "confirm": "Toto hardware odpovídá více deskám. Použije se první – zkontrolujte seznam a potvrďte nebo vyberte jinou.",
+            "manual": "Deska nebyla rozpoznána. Vyberte ji ze seznamu nebo nastavte piny ručně a uložte.",
+            "cand": "Odpovídající desky: {{list}}",
+            "irtx": "IR vysílač",
+            "irrx": "IR přijímač"
+        },
+        "ble": {
+            "desc": "Nastavení",
+            "mode": {
+                "n": "Režim skenování",
+                "p": "Pasivní",
+                "a": "Aktivní"
+            },
+            "si": {
+                "n": "Interval skenování, ms",
+                "tt": "Jak často se spouští skenování, ms"
+            },
+            "sw": {
+                "n": "Okno skenování, ms",
+                "tt": "Jak dlouho každý sken naslouchá, ms. Ne déle než interval"
+            },
+            "mc": {
+                "n": "Max. spojení",
+                "tt": "BT spojení 1..4"
+            },
+            "mcl": {
+                "n": "Max. klienti API",
+                "tt": "Klienti API 1..4"
+            },
+            "rssi": {
+                "n": "Min. RSSI, dBm",
+                "tt": "Ignorovat zařízení se slabším signálem, dBm"
+            },
+            "dd": {
+                "n": "Deduplikace, ms",
+                "tt": "Potlačit totožné inzeráty v tomto čase"
+            },
+            "rate": {
+                "n": "Max. rychlost",
+                "tt": "Max. inzeráty za sekundu"
+            },
+            "bm": {
+                "n": "Dálové odesílání, ms",
+                "tt": "Okno dálového odesílání; 0 = vypnuto"
+            },
+            "allow": {
+                "n": "Povolený seznam",
+                "tt": "MAC povolený seznam, odděleno čárkou"
+            },
+            "deny": {
+                "n": "Zakázaný seznam",
+                "tt": "MAC zakázaný seznam, odděleno čárkou"
+            },
+            "key": {
+                "n": "Šumový klíč",
+                "tt": "Šumový klíč (base64), prázdné = čistý text",
+                "ph": "Prázdné = čistý text"
+            },
+            "st": {
+                "t": "Stav",
+                "advRate": "Inzeráty za sekundu",
+                "advDropped": "Zahozené inzeráty",
+                "clients": "Klienti API",
+                "connUsed": "Použitá spojení",
+                "heapMin": "Min. volný zásobník"
+            },
+            "dev": {
+                "mac": "MAC",
+                "name": "Název",
+                "age": "Věk",
+                "none": "Žádná zařízení"
+            },
+            "online": "Zařízení online",
+            "role": {
+                "n": "Režim",
+                "0": "Vypnuto",
+                "1": "Proxy",
+                "2": "Číst senzory"
+            },
+            "roleH": {
+                "0": "Bluetooth je vypnutý a jeho paměť je volná.",
+                "1": "Home Assistant přijímá vše, co brána slyší (ESPHome Bluetooth proxy), a dekóduje to sám.",
+                "2": "Brána sama dekóduje senzory, tlačítka, váhy a majáky a odesílá jejich hodnoty přes MQTT, také do Home Assistant a HOMEd."
+            },
+            "avail": {
+                "n": "Offline po, min",
+                "tt": "Zařízení, které po tuto dobu nic neposílá, je offline, 1–1440 min"
+            },
+            "pub": {
+                "n": "Posílat hodnoty nejvýce každých, s",
+                "tt": "Nejkraší čas mezi dvěma zprávami MQTT zařízení, 0–3600 s. Tlačítka, dveře a pohyby se vždy odesílají okamžitě"
+            },
+            "tab": {
+                "devices": "Zařízení",
+                "nearby": "V blízkosti"
+            },
+            "s": {
+                "scan": "Nasluchám",
+                "search": "Hledám",
+                "stop": "Neběží"
+            },
+            "sum": "Zařízení: {{n}} · online: {{o}} · inzeráty za sekundu: {{r}}",
+            "restart": "Režim je uložen. Senzory se načtou po restartu brány.",
+            "empty": "Zatím žádná zařízení. Najeďte senzory v blízkosti a přidejte je.",
+            "find": "Hledat v blízkosti",
+            "nearH": "Hledá, dokud je tato karta otevřená. Mnoho senzorů posílá jen občas; stiskněte tlačítko na dálkovém ovládání nebo otevřete dveře, aby poslal.",
+            "searching": "Hledám…",
+            "noSearch": "Hledání neběží",
+            "byMac": "Přidat podle adresy",
+            "add": "Přidat",
+            "addT": "Nové zařízení",
+            "addH": "Pro zařízení, které není v seznamu právě teď",
+            "fmt": "Formát",
+            "model": "Model",
+            "fmts": {
+                "generic": "Pouze přítomnost",
+                "std": "Standardní senzor"
+            },
+            "nameH": "Prázdné = název zařízení",
+            "pics": "Obrázky zařízení z GitHubu (načítá tento prohlížeč, vyžaduje internet)",
+            "bkey": "Klíč šifrování",
+            "keyH": "32 nebo 24 hexa číslic (bindkey)",
+            "keySet": "Klíč je uložen. Prázdné = ponechat",
+            "keyDel": "Odebrat klíč",
+            "keyDelQ": "Odebrat klíč? Zařízení šifrované už neposílá žádné hodnoty.",
+            "enc": {
+                "need": "Šifrované. Zadejte klíč zařízení.",
+                "bad": "Klíč nesedí.",
+                "yes": "Šifrované, vyžaduje klíč"
+            },
+            "body": {
+                "h": "Pro tělesný tuk jedné osoby. Bez nich váha udává pouze hmotnost.",
+                "height": "Výška, cm",
+                "born": "Rok narození",
+                "sex": "Pohlaví",
+                "m": "Muž",
+                "f": "Žena"
+            },
+            "del": "Smazat",
+            "delQ": "Smazat zařízení \"{{n}}\"? Zmizí také z Home Assistant a HOMEd.",
+            "saved": "Uloženo",
+            "deleted": "Smazáno",
+            "w": {
+                "unlocked": "Odemčeno",
+                "locked": "Zamčeno",
+                "here": "Zde",
+                "away": "Pryč"
+            },
+            "err": {
+                "noMem": "Nedostatek volné paměti pro Bluetooth. Zařízení se stále dají upravovat.",
+                "noMemProxy": "Nedostatek volné paměti pro Bluetooth. Proxy je vypnuto do dalšího restartu.",
+                "scan": "Skenování Bluetooth se nepodařilo spustit",
+                "noStorage": "Úložiště pro zařízení není k dispozici",
+                "notFound": "Toto zařízení již neexistuje",
+                "unknownCmd": "Neznámý příkaz",
+                "exists": "Toto zařízení je již přidáno",
+                "full": "Žádný prostor pro další zařízení",
+                "notRunning": "Funguje po restartu brány",
+                "tooLong": "Příliš mnoho dat",
+                "badJson": "Brána nepochopila požadavek",
+                "badMac": "Adresa musí mít podobu A4:C1:38:01:02:03",
+                "badName": "Název je prázdný nebo příliš dlouhý",
+                "badKey": "Klíč musí mít 32 nebo 24 hexa číslic",
+                "badBody": "Vyplňte všechny tři: výška 100–220 cm, rok narození, pohlaví. Nebo nechte vše prázdné."
+            },
+            "e": {
+                "press": "Stisk",
+                "double_press": "Dvojstisk",
+                "triple_press": "Trojitý stisk",
+                "long_press": "Dlouhý stisk",
+                "long_double_press": "Dlouhý dvojstisk",
+                "long_triple_press": "Dlouhý trojitý stisk",
+                "hold_press": "Držen",
+                "hold_release": "Pouštěno",
+                "rotate_left": "Otočeno doleva",
+                "rotate_right": "Otočeno doprava",
+                "off": "Vypnuto",
+                "on": "Zapnuto",
+                "toggle": "Přepnout",
+                "step_up": "Krok nahoru",
+                "step_down": "Krok dolů",
+                "other": "Jiné"
+            },
+            "v": {
+                "conductivity": "Vodivost",
+                "weight": "Hmotnost",
+                "impedance": "Impedance",
+                "body_fat": "Tělesný tuk",
+                "dew_point": "Rosa",
+                "count": "Počet",
+                "tvoc": "TVOC",
+                "rotation": "Rotace",
+                "distance": "Vzdálenost",
+                "duration": "Doba",
+                "speed": "Rychlost",
+                "acceleration": "Zrychlení",
+                "gyroscope": "Gyroskop",
+                "uv_index": "UV index",
+                "volume": "Objem",
+                "volume_storage": "Uložený objem",
+                "volume_flow_rate": "Přítok",
+                "water": "Voda",
+                "direction": "Směr",
+                "precipitation": "Srážky",
+                "rotational_speed": "Rotační rychlost",
+                "light_level": "Úroveň světla",
+                "frequency": "Kmitočet",
+                "progress": "Průběh",
+                "consumable": "Zbývající spotřební materiál",
+                "channel": "Kanál",
+                "settings_revision": "Revize nastavení",
+                "device_type_id": "Typ zařízení",
+                "tx_power": "Výkon TX",
+                "uptime": "Doba provozu",
+                "adv_count": "Odeslané inzeráty",
+                "generic": "Stav",
+                "power_on": "Napájení",
+                "opening": "Otevírání",
+                "battery_charging": "Nabíjení",
+                "cold": "Chlad",
+                "connectivity": "Připojeno",
+                "door": "Dveře",
+                "garage_door": "Vratná vrata",
+                "gas_detected": "Plyn",
+                "heat": "Teplo",
+                "light": "Světlo",
+                "unlocked": "Zámek",
+                "moving": "Pohyb",
+                "occupancy": "Přítomnost",
+                "plug": "Připojeno zásuvkou",
+                "presence": "Přítomnost",
+                "problem": "Problém",
+                "running": "Probíhá",
+                "safety": "Nebezpečí",
+                "sound": "Zvuk",
+                "window": "Okno",
+                "button": "Tlačítko",
+                "dimmer": "Dimmer",
+                "command": "Příkaz",
+                "text": "Text",
+                "raw": "Surová data",
+                "url": "URL",
+                "uuid": "UUID",
+                "timestamp": "Čas",
+                "firmware": "Firmware"
+            }
+        },
+        "ir": {
+            "st": {
+                "t": "Infrarozvod",
+                "tx": "Vysílač",
+                "rx": "Přijímač",
+                "pr": "Úložiště",
+                "err": "Poslední chyba",
+                "last": "Poslední přijatý kód",
+                "none": "Zatím nic nepřijato",
+                "rep": "opakovací snímek",
+                "cnt": "Odesláno / přijato / chyby"
+            },
+            "s": {
+                "idle": "Nečinný",
+                "learning": "Čeká na kód",
+                "learned": "Kód naučen",
+                "sending": "Odesílám",
+                "error": "Chyba"
+            },
+            "yes": "Připraveno",
+            "no": "Žádný pin",
+            "listen": "Naslouchám",
+            "rxoff": "Vypnuto, běží jen při učení",
+            "nopin": "Není nastaven žádný IR pin. Zařízení se dají zde upravovat, odesílání a přijímání vyžaduje pin.",
+            "hw": "Nastavte piny na stránce Hardware",
+            "off": "Tento firmware nepodporuje infračervené záření.",
+            "copy": "Zkopírovat",
+            "again": "Odeslat znovu",
+            "asp": "Uložit kód",
+            "set": "Nastavení",
+            "duty": {
+                "n": "Cyklus nosné, %",
+                "tt": "Podíl periody nosné, kdy je LED zapnuta, 25–50 %"
+            },
+            "idle": {
+                "n": "Konec kódu, ms",
+                "tt": "Ticho, které končí přijatý kód, 5–32 ms"
+            },
+            "join": {
+                "n": "Slučování pauz do, ms",
+                "tt": "Při učení se části kódu s pauzou do této hodnoty ukládají jako jeden kód (klimatizace), 0–200 ms"
+            },
+            "mute": {
+                "n": "Pauza přijímače po odeslání, ms",
+                "tt": "Přijímač je vypnutý, zatímco brána odesílá a po tuto dobu po něm, 0–1000 ms. 0: zůstává zapnutý a slyší vlastní vysílač"
+            },
+            "hz": {
+                "n": "Nosná přijatých kódů, Hz",
+                "tt": "Přijímačový modul nemůže měřit nosnou. Tato hodnota se ukládá s přijatými kódy: 38000 sedí většině dálkových ovladačů, změňte pro dálkový ovladač 36, 40 nebo 56 kHz"
+            },
+            "pub": {
+                "n": "Naslouchat neustále",
+                "tt": "Zapnuto: každý přijatý kód je publikován přes MQTT a Home Assistant dostane entitu přijímače. Vypnuto: přijímač je zastaven a běží jen, když se učí kód"
+            },
+            "pr": {
+                "t": "Kódy",
+                "name": "Název",
+                "none": "Zatím žádné kódy",
+                "send": "Odeslat",
+                "edit": "Upravit",
+                "del": "Smazat",
+                "new": "Nový kód",
+                "exp": "Exportovat",
+                "imp": "Importovat",
+                "delq": "Smazat kód \"{{n}}\"?",
+                "impok": "Importované kódy: {{n}}",
+                "impf": "Neeimportováno: {{list}}",
+                "impb": "Toto není soubor s kódy",
+                "used": "Používá",
+                "raw": "Surové, {{n}} načasování",
+                "delu": "Kód \"{{n}}\" používá: {{d}}. Jeho kláče přestanou fungovat. Smazat?"
+            },
+            "ed": {
+                "new": "Nový kód",
+                "edit": "Upravit kód",
+                "raw": "Surové (načasování)",
+                "prot": "Typ",
+                "tim": "Načasování, µs",
+                "addr": "Adresa (desetinné nebo 0x..)",
+                "cmd": "Příkaz (desetinné nebo 0x..)",
+                "data": "Data, hex",
+                "hz": "Nosná, Hz (0 = žádné)",
+                "times": "Odeslat, počet (prázdné = výchozí)",
+                "code": "Kód",
+                "cap": "Naučit",
+                "capw": "Nyní stiskněte klávesu na dálkovém ovládání ({{s}} s)",
+                "sent": "Odesláno",
+                "lib": "Z kódů",
+                "addKey": "Klávesa",
+                "addState": "Stav",
+                "keyN": "Klávesa {{n}}",
+                "tpl": "Rozvrh",
+                "model": "Model",
+                "base": "Naskenovaný kód",
+                "baseH": "Volitelné. Vybere model a dodá podrobnosti, které model nezná.",
+                "noModel": "Žádný model neodpovídá tomuto kódu",
+                "room": "Teplota místnosti v Home Assistant",
+                "roomH": "Jakékoliv téma MQTT s teplotou. Home Assistant ho zobrazuje, brána ho nepoužívá.",
+                "roomTopic": "Téma",
+                "roomTpl": "Šablona",
+                "slotH": "Klávesy s čárkami nemají kód. Vyberte klávesu, poté se naučte nebo zadejte její kód.",
+                "stateH": "Každý stav je jeden kód dálkového ovladače: nastavte dálkový ovladač tak, aby jeho displej zobrazoval tento stav, poté se naučte.",
+                "twice": "Tento stav již existuje",
+                "pick": "Vyberte klávesu",
+                "noIcon": "Žádná ikona",
+                "rm": "Odebrat",
+                "clear": "Odebrat kód",
+                "skip": "Přeskočit tuto klávesu",
+                "walk": "Naučit chybějící klávesy po jednom ({{n}})",
+                "walkStop": "Zastavit učení",
+                "leave": "Zahodit změny?",
+                "noKeys": "Nejprve se naučte nebo zadejte alespoň jeden kód",
+                "acNeed": "Naučte alespoň jeden stav kromě Vypnuto",
+                "fanNeed": "Ventilátor vyžaduje klávesu napájení nebo vypnutí a rychlost 1",
+                "saved": "Zařízení uloženo",
+                "delq": "Smazat zařízení \"{{n}}\"?",
+                "delc": "Smazat také jeho kódy ze seznamu ({{n}})? Žádné jiné zařízení je nepoužívá."
+            },
+            "err": {
+                "badJson": "Kód není platný JSON",
+                "badTimings": "Načasování nejsou platná: 1–1024 celá čísla, začínající kladně, střídavé znaménka, každé do 500000",
+                "badCode": "Kód neodpovídá protokolu",
+                "noProtocols": "Tento firmware je sestaven bez IR protokolů, fungují jen surové načasování",
+                "badName": "Název musí mít 1–32 znaků",
+                "nameUsed": "Tento název je již použit",
+                "notFound": "Nenalezeno",
+                "noLast": "Nenaučen žádný kód",
+                "busy": "Zaneprázdněno, zkuste to znovu",
+                "blocked": "Není možné během aktualizace nebo v režimu zápisu",
+                "noTx": "Není nastaven žádný pin IR vysílače",
+                "noRx": "Není nastaven žádný pin IR přijímače",
+                "noSpace": "Žádný prostor pro další kódy nebo zařízení",
+                "noStorage": "Přednastavené úložiště není k dispozici",
+                "tooLong": "Kód je příliš dlouhý",
+                "badValue": "Hodnota je mimo rozsah",
+                "timeout": "Žádný kód nepřijat",
+                "noMem": "Nedostatek paměti",
+                "unknownCmd": "Neznámý příkaz",
+                "sendFailed": "Odesílání se nezdařilo",
+                "webOnly": "Lze změnit pouze na webové stránce",
+                "notLearned": "Pro toto neexistuje žádný kód",
+                "noModel": "Tento firmware nezná model tohoto zařízení"
+            },
+            "add": "Přidat zařízení",
+            "asd": "Vytvořit zařízení",
+            "stop": "Zastavit",
+            "sum": "Zařízení: {{d}} · kódy: {{c}}",
+            "keys": "klávesy: {{n}}",
+            "speeds": "rychlosti: {{n}}",
+            "speedN": "Rychlost {{n}}",
+            "noKeys": "Zatím žádné klávesy",
+            "empty": "Zatím žádná zařízení. Přidejte dálkový ovladač, klimatizaci nebo ventilátor: stiskněte klávesu jeho skutečného dálkového ovladače a zbytek plyne z kódu.",
+            "tab": {
+                "devices": "Zařízení",
+                "codes": "Kódy",
+                "receiver": "Přijímač",
+                "use": "Ovládání",
+                "edit": "Nastavení"
+            },
+            "cat": {
+                "all": "Vše",
+                "remote": "Dálkové ovladače",
+                "ac": "Klimatizace",
+                "fan": "Ventilátory"
+            },
+            "kind": {
+                "remote": "Dálkový ovladač",
+                "ac": "Klimatizace",
+                "fan": "Ventilátor"
+            },
+            "tpl": {
+                "uni": "Univerzální",
+                "tv": "TV",
+                "box": "Set-top box, přehrávač",
+                "audio": "Audio",
+                "proj": "Projektor",
+                "rgb": "LED pásek, 24 kláves",
+                "own": "Pouze vlastní klávesy"
+            },
+            "mode": {
+                "off": "Vypnuto",
+                "auto": "Auto",
+                "cool": "Chlazení",
+                "heat": "Vytápění",
+                "dry": "Odvlhčování",
+                "fan_only": "Pouze ventilátor"
+            },
+            "fan": {
+                "auto": "Auto",
+                "quiet": "Tichý",
+                "low": "Nízká",
+                "medium_low": "Střední nízká",
+                "medium": "Střední",
+                "medium_high": "Střední vysoká",
+                "high": "Vysoká",
+                "turbo": "Turbo"
+            },
+            "swing": {
+                "off": "Vypnuto",
+                "vertical": "Vertikální",
+                "horizontal": "Horizontální",
+                "both": "Obojí"
+            },
+            "ac": {
+                "mode": "Režim",
+                "temp": "Teplota, °C",
+                "fan": "Ventilátor",
+                "swing": "Kmitání",
+                "warmer": "Tepleji",
+                "cooler": "Chladněji",
+                "lrn": "naučeno",
+                "lrnL": "Žádný model: naučte každý stav",
+                "beta": "zatím neprověřeno se skutečnou jednotkou",
+                "assumed": "Stav je předpokládán: co bylo naposledy odesláno. Infrarozvod nemá odpověď.",
+                "learned": "Odeslat lze jen naučené stavy. Stav je předpokládán: infrarozvod nemá odpověď."
+            },
+            "fanc": {
+                "on": "Napájení",
+                "osc": "Kmitání"
+            },
+            "new": {
+                "t": "Nové zařízení",
+                "sub": "Začíná klávesou skutečného dálkového ovladače",
+                "scan": "Namiřte dálkový ovladač na bránu a stiskněte jeho klávesu napájení",
+                "scanH": "Kód rozhoduje, čím může zařízení být. Vše můžete později změnit.",
+                "or": "Nebo si vyberte sami",
+                "noRx": "Není nastaven žádný pin IR přijímače. Vyberte zařízení a zadejte jeho kódy",
+                "model": "Rozpoznáno: {{p}}. Příkazy pro {{m}} sestaví brána, nic dalšího se neučí.",
+                "proto": "Rozpoznáno: {{p}}. Kód je na označené klávese.",
+                "raw": "Neznámý protokol, kód se uloží jako načasování. Je na označené klávese."
+            },
+            "k": {
+                "power": "Napájení",
+                "on": "Zapnout",
+                "off": "Vypnout",
+                "source": "Zdroj",
+                "mute": "Ztlumit",
+                "vol": "Hlasitost",
+                "vol_up": "Hlasitost nahoru",
+                "vol_down": "Hlasitost dolů",
+                "ch": "Kanál",
+                "ch_up": "Kanál nahoru",
+                "ch_down": "Kanál dolů",
+                "br": "Jasnota",
+                "br_up": "Jasnota nahoru",
+                "br_down": "Jasnota dolů",
+                "bass": "Bas",
+                "bass_up": "Bas nahoru",
+                "bass_down": "Bas dolů",
+                "zoom": "Zoom",
+                "zoom_up": "Přiblížit",
+                "zoom_down": "Oddálit",
+                "up": "Nahoru",
+                "down": "Dolů",
+                "left": "Doleva",
+                "right": "Doprava",
+                "ok": "OK",
+                "back": "Zpět",
+                "home": "Úvodní",
+                "menu": "Menu",
+                "info": "Info",
+                "guide": "Průvodce",
+                "play": "Přehrát",
+                "pause": "Pozastavit",
+                "play_pause": "Přehrát / pozastavit",
+                "stop": "Zastavit",
+                "prev": "Předchozí",
+                "next": "Další",
+                "rew": "Přetočit zpět",
+                "ff": "Přetočit vpřed",
+                "osc": "Kmitání",
+                "red": "Červená",
+                "green": "Zelená",
+                "yellow": "Žlutá",
+                "blue": "Modrá",
+                "white": "Bílá",
+                "flash": "Blesk",
+                "strobe": "Strobo",
+                "fade": "Ztmavování",
+                "smooth": "Plynulé"
             }
         }
     },
@@ -838,7 +1636,9 @@
             "s": "Čas spuštění"
         },
         "cerp": "Bylo dosaženo maximálního počtu pokusů o opětovné připojení událostí. Chcete-li pokračovat, obnovte stránku",
-        "more": "Více informací"
+        "more": "Více informací",
+        "apply": "Použít",
+        "unsaved": "Neuložené změny"
     },
     "md": {
         "esp": {
@@ -890,6 +1690,12 @@
                 "st": "Flash CC2652 se spouští...",
                 "er": "Vymazání dokončeno"
             }
+        },
+        "dev": {
+            "by": "od "
+        },
+        "devices": {
+            "gallery": "Vyberte své zařízení"
         }
     },
     "ts": {
@@ -917,6 +1723,64 @@
                 "msg": "Byla nalezena novější verze firmwaru pro RCP"
             }
         }
+    },
+    "sb": {
+        "eth": "Ethernet",
+        "wifi": "Wi-Fi",
+        "ap": "Přístupový bod",
+        "mqtt": "MQTT",
+        "vpn": "VPN (WireGuard)",
+        "ble": "Bluetooth",
+        "u": "Most UART{{n}}",
+        "log": "Vzdálené protokoly",
+        "upd": "K dispozici aktualizace",
+        "updp": "Aktualizuji",
+        "fs": "Soubory webu zastaralé",
+        "sys": "Systém",
+        "heap": "Paměť",
+        "wait": "připojuji…",
+        "flash": "zápis firmwaru",
+        "cl": "Klienti: {{n}}",
+        "sinks": "{{on}} aktivní, {{bad}} s chybami",
+        "on": "Zařízení online: {{n}}"
+    },
+    "radioscan": {
+        "t": "Skenování kanálů",
+        "dur": "Čas na kanál",
+        "durtt": "Exponent doby: každý kanál se poslouchá (2^n + 1) × 15 ms",
+        "rep": "Průchody",
+        "start": "Spustit skenování",
+        "abort": "Přerušit",
+        "busy": {
+            "client": "K tomuto UART je připojen klient (Zigbee2MQTT / ZHA): zastavte ho nebo odpojte, pak skenujte",
+            "flash": "Rádio se flashuje nebo je v režimu flash",
+            "scan": "Skenování již probíhá",
+            "pipe": "UART používá nástroj prohlížeče (WebSerial)"
+        },
+        "why": {
+            "raw": "Raw / neznámý protokol: skenování není k dispozici",
+            "off": "UART je vypnutý",
+            "zboss_unknown": "Rádio ZBOSS: skenování zatím není podporováno",
+            "zstack_no_network": "Z-Stack: lokální koordinátor zatím nemá spuštěnou síť",
+            "no_radio": "Na tomto UART nebylo nalezeno rádio"
+        },
+        "conf": "Lokální síť Zigbee běží: během skenování rádio na několik sekund pozastaví provoz. Pokračovat?",
+        "confzs": "Z-Stack: pokud čip obsahuje uloženou, nespuštěnou síť, bude pro skenování obnovena: koordinátor bude krátce vysílat bez hostitele (zařízení s ním mohou komunikovat), poté se čip vrátí do předchozího stavu. Čip bez sítě se neskenuje. Pokračovat?",
+        "run": "Skenování…",
+        "done": "Skenování dokončeno",
+        "aborted": "Skenování přerušeno",
+        "tmo": "rádio neodpovědělo (časový limit)",
+        "nonet": "Čip Z-Stack neprovozuje síť: skenuje se jen při běžící síti (spusťte jednou Zigbee2MQTT / ZHA nebo použijte režim lokálního koordinátoru)",
+        "nod": "Kanál {{ch}}: žádná data",
+        "lbl": "Kanál {{ch}}: {{dbm}} dBm",
+        "pk": "(špička {{dbm}} dBm)",
+        "hint": "Nižší sloupec = klidnější kanál. Zigbee 15, 20, 25 leží mezi Wi-Fi 1/6/11.",
+        "rel": "Z-Stack hlásí relativní energii: hodnoty v dBm jsou odhad.",
+        "wf": "Kanál Wi-Fi {{ch}}",
+        "own": "Wi-Fi této brány",
+        "best": "Nejlepší: {{ch}} ({{dbm}} dBm).",
+        "cur": "Aktuální: {{ch}}.",
+        "how": "Kanál měňte nejprve v nastavení našeho lokálního koordinátoru (stránka Zigbee). V režimu mostu jej nastavte v Zigbee2MQTT / ZHA. Nový kanál u některých zařízení vyžaduje nové spárování."
     },
     "automation": {
         "title": "Automatizace",

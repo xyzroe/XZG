@@ -156,7 +156,13 @@ Every pull request runs the `test_build` check. Releases are built by the `relea
 
 ## 🌍 Translations
 
-The web UI speaks 14 languages: 🇬🇧 🇺🇦 🇨🇳 🇪🇸 🇵🇹 🇷🇺 🇫🇷 🇩🇪 🇯🇵 🇹🇷 🇮🇹 🇵🇱 🇨🇿 🇭🇺. Most are partly translated; missing texts fall back to English.
+The web UI speaks 14 languages: 🇬🇧 🇺🇦 🇨🇳 🇪🇸 🇵🇹 🇷🇺 🇫🇷 🇩🇪 🇯🇵 🇹🇷 🇮🇹 🇵🇱 🇨🇿 🇭🇺. Missing texts fall back to English.
+
+> 🤖 **Machine-translated, waiting for review by meatbags.** In December 2026 all missing strings in the 13 non-English languages were filled in with AI models:
+> - **Qwen 3.8 27B** (run locally): the bulk of the translations;
+> - **Claude Sonnet 5.6**: one label (device pictures) in every language.
+>
+> Expect mistakes. If you speak one of these languages, please check it on Weblate.
 
 <a href="https://hosted.weblate.org/engage/xzg-fw/"><img src="https://hosted.weblate.org/widget/xzg-fw/multi-auto.svg" alt="Translation status per language"></a>
 

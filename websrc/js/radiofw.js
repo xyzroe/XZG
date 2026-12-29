@@ -236,7 +236,7 @@ function rfwRepo(n, then) {
   const c = sessionStorage.getItem(key);
   if (c) return go(JSON.parse(c));
   $h.text(rfwT("p.uart.rc.wait"));
-  fetch(RFW_BASE + fam + "/manifest.json").then((r) => r.json()).then((m) => {
+  fetch(ghUrl(RFW_BASE + fam + "/manifest.json")).then((r) => r.json()).then((m) => {
     sessionStorage.setItem(key, JSON.stringify(m));
     go(m);
   }).catch(() => $h.text(rfwT("c.err")));
@@ -291,7 +291,7 @@ function rfwSrc(n) {
     rfwBtn();
   };
   if (src.file) return src.file.arrayBuffer().then(got);
-  fetch(src.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then(got).catch(() => {
+  fetch(ghUrl(src.url)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then(got).catch(() => {
     if (s.src === src) $c.text(rfwT("p.uart.fw.nochk")), rfwBtn();
   });
 }

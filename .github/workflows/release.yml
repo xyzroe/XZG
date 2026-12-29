@@ -96,7 +96,7 @@ jobs:
           cp fs_data/fsrev.txt out/
           grep -m1 project_version $B/project_description.json
       - name: Partition table check
-        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }}
+        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }} && (. "$IDF_PATH/export.sh" >/dev/null && python3 tools/test/app_roots_test.py build-${{ matrix.variant }})
       - uses: actions/upload-artifact@v7
         with:
           name: fw-${{ matrix.variant }}
@@ -125,6 +125,8 @@ jobs:
           cc -std=c11 -Wall -Wextra -I main -o /tmp/ldr_logic_test tools/test/ldr_logic_test.c && /tmp/ldr_logic_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/fwupdate_logic_test tools/test/fwupdate_logic_test.c && /tmp/fwupdate_logic_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/radio_flash_test tools/test/radio_flash_test.c && /tmp/radio_flash_test
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/radio_scan_test tools/test/radio_scan_test.c && /tmp/radio_scan_test
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/mt_tap_test tools/test/mt_tap_test.c && /tmp/mt_tap_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/mqtt_join_test tools/test/mqtt_join_test.c && /tmp/mqtt_join_test
           cc -std=c11 -Wall -Wextra -I main -I $CJ -o /tmp/fwum_test tools/test/fwupdate_manifest_test.c $CJ/cJSON.c && /tmp/fwum_test
       - name: Bridge and loader host tests (tools/bridge/test/run.sh)
@@ -327,6 +329,12 @@ jobs:
     uses: ./.github/workflows/installer.yml
     with:
       tag: ${{ github.ref_name }}
+    secrets: inherit
+
+  releases-list:  # releases.json on the data branch `releases-list` for the web UI's all-releases window (releases_list.yml)
+    needs: release
+    if: github.ref_type == 'tag' && needs.release.result == 'success'
+    uses: ./.github/workflows/releases_list.yml
     secrets: inherit
 
   notify:  # Telegram + Discord, only for a published stable release

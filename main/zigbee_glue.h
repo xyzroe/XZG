@@ -14,7 +14,6 @@ typedef struct
   char zbUrl[64];     // tcp://host:port; used (= coordinator on over TCP) only while no UART is in local mode
   uint32_t zbBaud;
   uint8_t zbChannel;  // 11..26, 0 = auto
-  char zbLibUrl[128]; // library base URL, empty = generic only
   uint16_t zbMaxDev;  // 1..400, default 150
   uint8_t zbTxPower;
 } ZigbeeConfigStruct;
@@ -39,3 +38,5 @@ void zigbee_root_status(cJSON *root); // zb* fields of the root status (status b
 void zigbee_mqtt_connected(void);                                              // main/mqtt.c on connect
 bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen); // true = consumed
 cJSON *zigbee_status_json(void);
+const char *zigbee_lib_url(void); // ZB_LIB_URL_DEFAULT through the GitHub mirror (systemCfg.ghMirror)
+void zigbee_lib_apply(void);       // live: after a change of the mirror

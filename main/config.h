@@ -5,6 +5,7 @@
 #include "utils/json.h"
 #include "utils/logic.h"
 #include "settings.h"
+#include "ghmirror.h"
 
 #define MAX_DEV_ID_LONG 50
 
@@ -430,6 +431,7 @@ typedef struct
   bool updAutoCheck; // daily release check (fwupdate.c)
   // Device ID: name of the device everywhere (mDNS, DHCP, AP, MQTT, HA, ...). Empty = XZG-XXXX from the MAC at boot
   char deviceId[MAX_DEV_ID_LONG];
+  char ghMirror[GHM_MAX]; // GitHub mirror: domain replacing github.com or "https://..." prefix (ghmirror.h), empty = GitHub directly
 } SystemConfigStruct;
 
 // load/save of all groups: generated from the table in settings.c

@@ -89,6 +89,13 @@ Name = chip + flash size: `esp32-4mb`, `esp32-8mb`, `esp32-16mb`, `esp32s3-4mb`,
 - IDF would flash the app into the factory slot; the top-level `CMakeLists.txt` moves it to app0 for `flash`, `app-flash`, `merge-bin` and `flasher_args.json`.
 - `idf.py flash` does not write the loader or the certs. With a blank otadata the bootloader tries the factory slot first and
   falls back to app0, so a board without a loader still starts.
+- **TLS roots only in `certs`.** The app image has no roots (empty ESP-IDF bundle, `main/no_roots.pem`); at boot
+  `main/tls_roots.c` reads the partition (`tools/bridge/main/certs.c`, shared with the loader) and hands the roots to the
+  bundle, so every https user (updates, radio firmware, Zigbee library) trusts exactly the loader's roots. Every way onto
+  the new layout writes valid certs: `-full.bin`, `flash.json`, the migration bridge (it keeps its own built-in roots), and
+  an install by the loader needs them already. Only a bare `idf.py flash` on a blank chip leaves `certs` empty: https then
+  fails with "no TLS roots (certs partition empty)"; flash `xzg-certs-<tag>.bin` (or `tools/bridge/mkcerts.py
+  tools/bridge/certs/loader_roots.pem certs.bin 1`) at the `certs` offset. Check of the images: `tools/test/app_roots_test.py`.
 
 ### S3 octal PSRAM variants (`esp32s3-8mb-octal`, `esp32s3-16mb-octal`) - UNTESTED on hardware
 Build: `tools/build_variant.sh esp32s3-16mb-octal` = the plain S3 config + `sdkconfig.defaults.s3octal` (`SPIRAM_MODE_OCT`, 80 MHz,

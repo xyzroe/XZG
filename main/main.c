@@ -24,6 +24,7 @@
 #include "webserver.h"
 #include "fwupdate.h"
 #include "ldr_handoff.h"
+#include "tls_roots.h"
 #include "net_mdns.h"
 #include "ble_glue.h"
 #if CONFIG_XZG_ZIGBEE
@@ -125,6 +126,7 @@ void app_main(void)
     heapdiag_step("start");
     initNVS();
     ldr_crash_guard(); // an app that keeps crashing goes to the loader
+    tls_roots_init(); // https roots from the certs partition, before the heap fragments (no roots in the image)
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     net6_init();
@@ -168,6 +170,7 @@ void app_main(void)
     webserver_start();
     heapdiag_step("httpd");
     ldr_handoff_init(); // loader result (if any) -> log + /api/loader/status
+    ldr_set_mirror(systemCfg.ghMirror); // the loader downloads through the same GitHub mirror
     fwu_init(); // release check, forced FS update, app rollback confirmation
     net_mdns_start();
     heapdiag_step("mdns");

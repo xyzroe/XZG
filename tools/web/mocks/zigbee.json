@@ -8,7 +8,6 @@
     "zbUrl": "tcp://192.168.168.87:6638",
     "zbBaud": 115200,
     "zbChannel": 11,
-    "zbLibUrl": "http://192.168.168.91:8099/v1",
     "zbMaxDev": 150,
     "zbTxPower": 0
   },

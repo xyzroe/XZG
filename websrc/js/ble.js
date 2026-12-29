@@ -62,9 +62,35 @@ const BLE_FMT = { generic: "", bthome: "BTHome", bthome1: "BTHome v1", mibeacon:
 const bleFmt = (d) => (d.fmt in BLE_FMT ? BLE_FMT[d.fmt] || bleT("fmts.generic") : bleT("fmts." + d.fmt, { defaultValue: d.fmt || "—" }));
 const bleSub = (d) => [d.model, bleFmt(d)].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ");
 const bleSeen = (d) => '<span class="dev-seen" data-ts="' + (d.ts || 0) + '">' + uiAgo(d.ts) + "</span>";
+// pictures: branch `images` of the component repository, zigbee2mqtt format, loaded by the browser (never through the gateway)
+const BLE_PIC = "https://raw.githubusercontent.com/xyzroe/xzg_ble_component/images/devices/";
+const BLE_NOPIC = new Set(); // no such picture or no internet, until the next reload
+const blePicsOn = () => { try { return localStorage.getItem("blePics") !== "0"; } catch { return true; } };
+const blePicName = (d) => {
+  const n = blePicsOn() && d.model ? d.model.replace(/[^\w.-]+/g, "-") : "";
+  return BLE_NOPIC.has(n) ? "" : n;
+};
+function blePicFill(root) {
+  root.querySelectorAll(".dev-pic[data-img]:not([data-done])").forEach((el) => {
+    el.dataset.done = 1;
+    const n = el.dataset.img;
+    if (!n) return;
+    const im = new Image();
+    im.alt = "";
+    im.decoding = "async";
+    im.loading = "lazy";
+    im.referrerPolicy = "no-referrer";
+    im.onload = () => el.classList.add("ok");
+    im.onerror = () => (BLE_NOPIC.add(n), im.remove());
+    im.src = ghUrl(BLE_PIC + encodeURIComponent(n) + ".png");
+    el.appendChild(im);
+  });
+}
+const bleSetHtml = (el, h) => uiSetHtml(el, h) && blePicFill(el);
 const blePic = (d) => {
   const v = bleVals(d).find((x) => x.p !== "presence" && !BLE_DIAG.includes(x.p) && !/^battery/.test(x.p));
-  return '<span class="dev-pic">' + uiIcon(/^scale/.test(d.fmt) ? "scale" : v && !/^(ibeacon|eddystone|itag|generic)$/.test(d.fmt) ? (/^(temperature|humidity)$/.test(v.p) ? "climateS" : bleIcon(v.p)) : "sensor") + "</span>";
+  const n = blePicName(d);
+  return '<span class="dev-pic" data-keep="ble|' + uiEsc(n) + '" data-img="' + uiEsc(n) + '">' + uiIcon(/^scale/.test(d.fmt) ? "scale" : v && !/^(ibeacon|eddystone|itag|generic)$/.test(d.fmt) ? (/^(temperature|humidity)$/.test(v.p) ? "climateS" : bleIcon(v.p)) : "sensor") + "</span>";
 };
 const bleBadge = (d) => (!d.enabled ? '<span class="badge rounded-pill text-bg-secondary">' + i18next.t("c.dis") + "</span>" : d.online ? "" : '<span class="badge rounded-pill text-bg-danger">' + i18next.t("p.zb.av.offline") + "</span>");
 const bleEnc = (d) => (d.enc === "need" || d.enc === "bad" ? '<div class="dev-note bad">' + bleT("enc." + d.enc) + "</div>" : "");
@@ -80,7 +106,7 @@ function bleCard(d, near) {
 function bleRender() {
   if (!bleOnPage() || BLE.role !== 2) return;
   const all = [...BLE.devs.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  uiSetHtml(bleEl("bleGrid"), all.map((d) => '<div class="dev-w">' + bleCard(d) + "</div>").join(""));
+  bleSetHtml(bleEl("bleGrid"), all.map((d) => '<div class="dev-w">' + bleCard(d) + "</div>").join(""));
   $("#bleEmpty").prop("hidden", !BLE.ready || all.length > 0);
   bleHead();
 }
@@ -151,7 +177,7 @@ function bleSse(es) {
 
 // ---- nearby: every request keeps the search running ----
 function bleNearRender() {
-  uiSetHtml(bleEl("bleNear"), [...BLE.near.values()].map((d) => '<div class="dev-w">' + bleCard(d, true) + "</div>").join("") || '<p class="dev-note">' + bleT(BLE.st.running ? "searching" : "noSearch") + "</p>");
+  bleSetHtml(bleEl("bleNear"), [...BLE.near.values()].map((d) => '<div class="dev-w">' + bleCard(d, true) + "</div>").join("") || '<p class="dev-note">' + bleT(BLE.st.running ? "searching" : "noSearch") + "</p>");
 }
 async function bleNearPoll() {
   clearTimeout(BLE.nearT);
@@ -186,7 +212,7 @@ function bleClose() {
 }
 function bleDlgHead() {
   const d = bleDev(), tab = (t) => devTab(t, bleUi("tab." + t), BLE.tab === t);
-  uiSetHtml(bleEl("bleDlgHead"), '<div class="devd-h">' + blePic(d) + '<div class="dev-n"><h5>' + uiEsc(BLE.add ? bleT("addT") : d.name) + '</h5><div class="dev-sub">' + uiEsc(BLE.add && !d.fmt ? bleT("addH") : bleSub(d)) + "</div>" +
+  bleSetHtml(bleEl("bleDlgHead"), '<div class="devd-h">' + blePic(d) + '<div class="dev-n"><h5>' + uiEsc(BLE.add ? bleT("addT") : d.name) + '</h5><div class="dev-sub">' + uiEsc(BLE.add && !d.fmt ? bleT("addH") : bleSub(d)) + "</div>" +
     (BLE.add ? "" : '<div class="dev-f">' + bleSeen(d) + bleBadge(d) + bleBat(d) + bleSig(d.rssi) + "</div>") + '</div><button type="button" class="dev-b devd-x" data-x="1" aria-label="' + i18next.t("c.cl") + '">' + uiIcon("x") + "</button></div>" +
     (BLE.add ? "" : '<div class="devd-tabs" role="tablist">' + tab("state") + tab("device") + "</div>"));
 }
@@ -294,6 +320,7 @@ function bleFields() {
     $(tr).find("input,select,textarea").prop("disabled", tr.hidden);
   });
   $("#bleRoleH").text(bleT("roleH." + role));
+  $("#blePics").closest("label").prop("hidden", role !== "2");
 }
 // the settings have come (functions.js): the saved mode decides what the page shows
 function blePage(cfg) {
@@ -316,6 +343,12 @@ function bleInit() {
   Object.assign(BLE, { live: true, ready: false, role: 0, st: {}, pane: "", open: null, add: null, devs: new Map(), near: new Map() });
   $("#bleTabs").on("click", "[data-tab]", (e) => bleTab(e.currentTarget.dataset.tab));
   $("#bleRole").on("change", bleFields);
+  $("#blePics").prop("checked", blePicsOn()).on("change", (e) => {
+    try { localStorage.setItem("blePics", e.target.checked ? "1" : "0"); } catch { /* private mode: stays on */ }
+    BLE_NOPIC.clear();
+    bleRender();
+    bleNearRender();
+  });
   $("#bleFind").on("click", () => bleTab("nearby"));
   $("#bleByMac").on("click", () => bleOpen(null, {}));
   $("#bleNear").on("click", ".dev", (e) => { const d = BLE.near.get(e.currentTarget.dataset.mac); if (d) bleOpen(null, d); });
