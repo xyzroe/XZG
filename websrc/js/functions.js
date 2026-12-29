@@ -91,6 +91,8 @@ const api = {
   commands: commands,
 };
 
+// login.html loads this file too: no page loading, SSE or API polling there (every request would be a 401)
+const onLogin = !!document.getElementById("loginForm");
 const apiParamUrl = apiLink + api.actions.API_GET_PARAM + "&param=";
 const apiCmdUrl = apiLink + api.actions.API_CMD + "&cmd=";
 
@@ -361,6 +363,7 @@ serial:
 }
 
 function loadPage(url) {
+  if (onLogin) return;
   if (typeof dashStop === "function") dashStop();
   if (typeof zigbeeStop === "function") zigbeeStop(); // /zigbee timers (zigbee.js)
   if (typeof irStop === "function") irStop();
@@ -1087,6 +1090,7 @@ function relayoutMasonry() {
 }
 
 function connectEvents() {
+  if (onLogin) return;
   if (window.location.pathname.startsWith("/login")) {
     return;
   }
@@ -3164,6 +3168,7 @@ function hardwarePageInit() {
 
 // Vendor logo/css and redirect to the hardware page while the board is not confirmed
 function applyHwState() {
+  if (onLogin) return;
   $.get(apiParamUrl + "hwState", function (st) {
     if (st.css) $("#vendorCss").attr("href", st.css).prop("disabled", false);
     if (st.logo) {

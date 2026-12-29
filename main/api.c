@@ -107,7 +107,9 @@ static const char *get_mapped_filepath(const char *uri)
     const size_t map_len = sizeof(uri_filepath_map) / sizeof(uri_filepath_map[0]);
     for (size_t i = 0; i < map_len; ++i)
     {
-        if (strcmp(uri, uri_filepath_map[i].uri) == 0)
+        size_t n = strlen(uri_filepath_map[i].uri);
+        // the query does not count: a failed login redirects to /login?e=1, which must still be the login form
+        if (strncmp(uri, uri_filepath_map[i].uri, n) == 0 && (uri[n] == '\0' || uri[n] == '?' || uri[n] == '#'))
         {
             return uri_filepath_map[i].filepath;
         }
