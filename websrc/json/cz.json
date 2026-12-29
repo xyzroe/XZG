@@ -34,7 +34,6 @@
                 },
                 "libBad": "Knihovna popisů není dostupná: {{u}} ({{e}}). Nová zařízení fungují bez popisu.",
                 "libNoAnswer": "bez odpovědi",
-                "libUseDef": "Použít výchozí knihovnu",
                 "s": {
                     "up": "běží",
                     "starting": "spouští se",
@@ -156,8 +155,6 @@
                 "channel": "Kanál",
                 "autoB": "Auto (podle typu rádia)",
                 "auto": "Auto (11)",
-                "libUrl": "URL knihovny popisů",
-                "libUrlT": "Základní URL databáze popisů zařízení, např. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Prázdné = pouze obecná zařízení",
                 "maxDev": "Limit zařízení",
                 "save": "Uložit"
             },
@@ -624,7 +621,10 @@
                 },
                 "ai": "Instalovat aktualizace automaticky"
             },
-            "upd": "Aktualizace firmwaru"
+            "upd": "Aktualizace firmwaru",
+            "gm": "Zrcadlo GitHubu",
+            "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován (např. Čína). Náhrada domény: kkgithub.com, pak se github.com změní na kkgithub.com a raw.githubusercontent.com na raw.kkgithub.com. Prefix (přepínač zapnut): gh-proxy.com, pak se https://github.com/... změní na https://gh-proxy.com/https://github.com/... Používá se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia.",
+            "gmp": "Prefix: adresa se vloží před celou adresu GitHub"
         },
         "ne": {
             "descEth": "Ethernet",

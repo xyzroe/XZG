@@ -22,6 +22,7 @@ void ldr_learn_release(const char *url, uint32_t size, const uint8_t sha[32]);
 esp_err_t ldr_good_build(const char *ver);
 const char *ldr_version(void);            // factory loader app version, "none"/"unsupported"
 uint8_t ldr_proto(void);                  // protocol of the installed loader, 0 = unknown
+void ldr_set_mirror(const char *domain); // GitHub mirror for the loader (ldr key "ghm"), "" = GitHub directly
 void ldr_updated(uint8_t proto);          // a new loader image was written
 esp_err_t ldr_certs_install(uint8_t *img, size_t len);   // certs partition image of a release; no-op with the same roots
 esp_err_t ldr_handoff_register(httpd_handle_t server);   // GET /api/loader/status

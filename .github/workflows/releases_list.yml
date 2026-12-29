@@ -1,0 +1,40 @@
+name: Releases list
+
+# releases.json (tools/release/releases_list.py) for the web UI's all-releases window, published to the data branch
+# `releases-list` (one commit, force-pushed: the branch holds only this file; main, tags and release assets are never touched).
+# The UI reads it through raw.githubusercontent.com (and the GitHub mirror), so neither the browser nor the device needs
+# api.github.com (docs/GITHUB_MIRROR.md). Runs:
+#  - from release.yml after a release was published (GITHUB_TOKEN releases do not raise `release` events)
+#  - when a person publishes, edits (notes), deletes or (un)publishes a release
+#  - by hand
+on:
+  workflow_call:
+  release:
+    types: [published, edited, deleted, unpublished, prereleased, released]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: releases-list
+  cancel-in-progress: false
+
+jobs:
+  releases-list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/release
+      - name: Generate and publish releases.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR_NAME: ${{ vars.RELEASE_AUTHOR_NAME || 'xyzroe' }}
+          AUTHOR_EMAIL: ${{ vars.RELEASE_AUTHOR_EMAIL || 'i@xyzroe.cc' }}
+        run: |
+          python3 tools/release/releases_list.py --repo "$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/releases.json"
+          tools/release/releases_list_publish.sh "$RUNNER_TEMP/releases.json" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          echo "releases.json: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/releases-list/releases.json" >> "$GITHUB_STEP_SUMMARY"

@@ -2,6 +2,10 @@ const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden d-none"; // d-none removes layout; visually-hidden kept for pages not yet migrated
 var hostName = "XZG"; // page title suffix, replaced by the Device ID once known
+var ghMirror = ""; // GitHub mirror (General page, root data "ghMirror"), docs/GITHUB_MIRROR.md: "kkgithub.com" or "https://gh-proxy.com/"
+// GitHub URL -> through the mirror, the rule of main/ghmirror.h ghm_url: a prefix ("https://...") goes in front of the whole URL;
+// a domain D replaces the host: github.com -> D, api./codeload.github.com and raw./objects./release-assets./avatars.githubusercontent.com -> <sub>.D
+const ghUrl = (u) => (ghMirror ? u.replace(/^https:\/\/(?:(api|codeload)\.)?github\.com(?=[/?]|$)|^https:\/\/(raw|objects|release-assets|avatars)\.githubusercontent\.com(?=[/?]|$)/, (m, a, b) => ghMirror.startsWith("https://") ? ghMirror + m : "https://" + (a || b ? (a || b) + "." : "") + ghMirror) : u);
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
 const apiLink = deviceIp + "/api?action=";
@@ -790,6 +794,7 @@ function dataReplace(values, navOnly = false) {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
       if (roleCls) document.querySelectorAll(roleCls).forEach((card) => card.classList.add("selected"));
     }
+    if (property == "ghMirror") $("#ghMirrorPx").prop(chck, (ghMirror = values[property] || "").startsWith("https://"));
     if (property == "deviceId" && values[property]) {
       hostName = values[property];
     }
@@ -1406,10 +1411,10 @@ function createReleaseBlock(file, deviceType) {
   setTitleAndActivateTooltip(button[0], file.link);
 
   const addDesc = (md) => {
-    $("<div>", { id: uniqueId + "-description", class: "mt-2 release-description", html: marked.parse(md), style: "display: none;" }).appendTo(releaseBlock);
+    $("<div>", { id: uniqueId + "-description", class: "mt-2 release-description", html: mdHtml(md), style: "display: none;" }).appendTo(releaseBlock);
     $("<hr>").appendTo(releaseBlock);
   };
-  if (file.notes.endsWith(".md")) $.get(file.notes, addDesc);
+  if (file.notes.endsWith(".md")) $.get(ghUrl(file.notes), addDesc);
   else addDesc(file.notes);
 
   $(document).on("click", `#${uniqueId}-header`, function () {
@@ -1454,6 +1459,11 @@ function modalConstructor(type, params) {
         })
         .catch((t) => {
           console.error("release:", t);
+          $(modalBody).empty();
+          $(modalBtns).empty();
+          $("<div>", { class: "text-danger", text: i18next.t("p.to.fu.fail") + ": " + (t && t.message ? t.message : t) }).appendTo(modalBody);
+          $("<a>", { href: "https://github.com/xyzroe/XZG/releases", target: "_blank", rel: "noopener", text: "github.com/xyzroe/XZG/releases" }).appendTo($("<div>", { class: "mt-2" }).appendTo(modalBody));
+          modalAddClose();
         });
       break;
     case "multiCfg":
@@ -1532,6 +1542,11 @@ function modalConstructor(type, params) {
         })
         .catch((t) => {
           console.error("release:", t);
+          $(modalBody).empty();
+          $(modalBtns).empty();
+          $("<div>", { class: "text-danger", text: i18next.t("p.to.fu.fail") + ": " + (t && t.message ? t.message : t) }).appendTo(modalBody);
+          $("<a>", { href: "https://github.com/xyzroe/XZG/releases", target: "_blank", rel: "noopener", text: "github.com/xyzroe/XZG/releases" }).appendTo($("<div>", { class: "mt-2" }).appendTo(modalBody));
+          modalAddClose();
         });
       break;
     case "flashZBM":
@@ -1544,7 +1559,7 @@ function modalConstructor(type, params) {
       $(modalBody).html(i18next.t("md.zb.rfm"));
       modalAddSpiner();
 
-      $.get(zbFwInfoUrl)
+      $.get(ghUrl(zbFwInfoUrl))
         .then((data) => {
           const json = JSON.parse(data);
           return $.get(apiParamUrl + "zbHwVer").then((chip) => {
@@ -1741,7 +1756,7 @@ function modalConstructor(type, params) {
         const body = release.body || "";
         $("<div>", {
           class: "mt-2 release-description",
-          html: typeof marked !== "undefined" ? marked.parse(body) : $("<pre>").text(body),
+          html: mdHtml(body),
         }).appendTo(releaseBlock);
         $("<hr>").appendTo(releaseBlock);
         releaseBlock.appendTo("#modal .modal-body");
@@ -2852,10 +2867,15 @@ function sub_esp(t) {
 }
 
 
+// Release list for the all-releases window: a file on the data branch `releases-list` (tools/release/releases_list.py,
+// .github/workflows/releases_list.yml), read through raw.githubusercontent.com (and the GitHub mirror) instead of api.github.com
+const RELEASES_URL = "https://raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json";
 async function fetchReleaseData() {
-  var t = await fetch("https://api.github.com/repos/xyzroe/XZG/releases?per_page=30");
-  if (t.ok) return await t.json();
-  throw new Error("GitHub API request failed: " + t.statusText);
+  var t = await fetch(ghUrl(RELEASES_URL), { cache: "no-cache" });
+  if (!t.ok) throw new Error("HTTP " + t.status + " " + t.statusText);
+  var d = await t.json();
+  if (!d || !Array.isArray(d.releases)) throw new Error("bad releases.json");
+  return d.releases.map((r) => ({ tag_name: r.tag, published_at: r.date, prerelease: !!r.pre, body: r.body || "", assets: (r.assets || []).map((n) => ({ name: n })) }));
 }
 
 async function fetchDevicesList() {

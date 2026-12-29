@@ -34,7 +34,6 @@
                 },
                 "libBad": "Biblioteca de descripciones no disponible: {{u}} ({{e}}). Los dispositivos nuevos funcionan sin descripción.",
                 "libNoAnswer": "sin respuesta",
-                "libUseDef": "Usar la biblioteca predeterminada",
                 "s": {
                     "up": "en marcha",
                     "starting": "iniciando",
@@ -156,8 +155,6 @@
                 "channel": "Canal",
                 "autoB": "Auto (según la radio)",
                 "auto": "Auto (11)",
-                "libUrl": "URL de la biblioteca de descripciones",
-                "libUrlT": "URL base de la base de datos de descripciones de dispositivos, p. ej. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Vacío = solo dispositivos genéricos",
                 "maxDev": "Límite de dispositivos",
                 "save": "Guardar"
             },
@@ -624,7 +621,10 @@
                 },
                 "ai": "Instalar actualizaciones automáticamente"
             },
-            "upd": "Actualización de firmware"
+            "upd": "Actualización de firmware",
+            "gm": "Espejo de GitHub",
+            "gmh": "Vacío = GitHub directamente. Donde GitHub está bloqueado (p. ej. China). Reemplazar dominio: kkgithub.com, entonces github.com pasa a kkgithub.com y raw.githubusercontent.com a raw.kkgithub.com. Prefijo (interruptor activado): gh-proxy.com, entonces https://github.com/... pasa a https://gh-proxy.com/https://github.com/... Se usa para actualizaciones, la lista de versiones, la biblioteca de dispositivos y el firmware de radio.",
+            "gmp": "Prefijo: poner la dirección delante de la URL completa de GitHub"
         },
         "ne": {
             "descEth": "Configuración de Ethernet",

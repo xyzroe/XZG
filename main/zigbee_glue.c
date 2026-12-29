@@ -10,6 +10,7 @@
 #include "esp_heap_caps.h"
 #include "utils/fs.h"
 #include "xzg_zigbee.h"
+#include "zb_lib.h"
 #include "xzg_zigbee_port.h"
 #include "zb_mqtt.h"
 #include "zb_disc.h"
@@ -58,10 +59,20 @@ bool zigbee_mqtt_data(const char *topic, int tlen, const char *data, int dlen)
 
 #define TAG "zb_glue"
 
-// Old name of the database branch (default of earlier firmware, saved in NVS and backups): dead.
-#define ZB_LIB_URL_OLD ZB_LIB_REPO "zigbee-db"
 
 ZigbeeConfigStruct zbCfg;
+extern SystemConfigStruct systemCfg;
+
+const char *zigbee_lib_url(void)
+{
+    static char buf[GHM_MAX + sizeof(ZB_LIB_URL_DEFAULT)];
+    return ghm_url(systemCfg.ghMirror, ZB_LIB_URL_DEFAULT, buf, sizeof(buf));
+}
+
+void zigbee_lib_apply(void)
+{
+    if (zigbee_glue_line()) zb_lib_set_url(zigbee_lib_url()); // no-op before the coordinator started
+}
 extern MqttConfigStruct mqttCfg; // mqttCfg.homedPrefix: the HOMEd prefix (as in main/mqtt.c)
 
 void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
@@ -70,7 +81,6 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
     cJSON_AddStringToObject(o, "zbUrl", c->zbUrl);
     cJSON_AddNumberToObject(o, "zbBaud", c->zbBaud);
     cJSON_AddNumberToObject(o, "zbChannel", c->zbChannel);
-    cJSON_AddStringToObject(o, "zbLibUrl", c->zbLibUrl);
     cJSON_AddNumberToObject(o, "zbMaxDev", c->zbMaxDev);
     cJSON_AddNumberToObject(o, "zbTxPower", c->zbTxPower);
 }
@@ -94,10 +104,10 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     str(o, "zbUrl", c->zbUrl, sizeof(c->zbUrl), "");
     c->zbBaud = num(o, "zbBaud", 0, 9600, 4000000); // 0 = auto: by adapter, see zigbee_effective_baud()
     c->zbChannel = num(o, "zbChannel", 0, 0, 26);
-    str(o, "zbLibUrl", c->zbLibUrl, sizeof(c->zbLibUrl), ZB_LIB_URL_DEFAULT);
-    const char *rest = c->zbLibUrl + strlen(ZB_LIB_URL_OLD); // only the project's own URL; a fork or a local server stays
-    if (!strncmp(c->zbLibUrl, ZB_LIB_URL_OLD, strlen(ZB_LIB_URL_OLD)) && (!*rest || *rest == '/'))
-        strlcpy(c->zbLibUrl, ZB_LIB_URL_DEFAULT, sizeof(c->zbLibUrl)); // the next save stores it
+    // zbLibUrl of older configs is no longer used: the library is always ZB_LIB_URL_DEFAULT, through the GitHub mirror if set
+    const cJSON *lu = cJSON_GetObjectItem(o, "zbLibUrl");
+    if (cJSON_IsString(lu) && *lu->valuestring && !strstr(lu->valuestring, "/xzg_zigbee_coordinator/"))
+        ESP_LOGW(TAG, "own library URL %s ignored, see docs/GITHUB_MIRROR.md", lu->valuestring);
     c->zbMaxDev = num(o, "zbMaxDev", 150, 1, 400);
     c->zbTxPower = num(o, "zbTxPower", 0, 0, 30);
     // zbHaDisc/zbHomedDisc/zbHaPrefix/zbHomedPrefix of older configs are ignored: the MQTT page owns discovery
@@ -194,7 +204,7 @@ void zigbee_glue_start(void)
                                                          .hw_reset = !zb_ctl_can_reset(line - 1) ? NULL : line == ZB_LINE_UART2 ? glue_reset2 : glue_reset1}
                                   : (zb_transport_cfg_t){.url = zbCfg.zbUrl, .baud = zigbee_effective_baud(zbCfg.zbAdapter), .tx_pin = -1, .rx_pin = -1},
         .channel = zbCfg.zbChannel,
-        .lib_url = zbCfg.zbLibUrl,
+        .lib_url = zigbee_lib_url(),
         .fs_root = persist_zb_root(),
         .fs_free = fs_free,
         .on_network = on_network,

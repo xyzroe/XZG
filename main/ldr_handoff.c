@@ -1,6 +1,7 @@
 // App side of the app <-> loader handoff (docs/PARTITIONS.md): write the NVS "ldr" command, boot the factory loader, and
 // after the next boot publish the loader's result (log + GET /api/loader/status), then clear it (keeping last_*).
 #include "ldr_handoff.h"
+#include "ghmirror.h"
 #include "access.h"
 #include "../tools/bridge/main/certs_fmt.h"
 #include "esp_app_desc.h"
@@ -181,6 +182,24 @@ esp_err_t ldr_handoff_arm(const ldr_cmd_t *c, const char **why)
     }
     nvs_close(h);
     return e;
+}
+
+// The GitHub mirror for the loader's own downloads (key "ghm", ldr_proto.h): written only when it changed
+void ldr_set_mirror(const char *d)
+{
+    nvs_handle_t h;
+    if (!ldr_supported() || !d || nvs_open(LDR_NS, NVS_READWRITE, &h) != ESP_OK)
+        return;
+    char cur[GHM_MAX] = "";
+    size_t l = sizeof cur;
+    if (nvs_get_str(h, LDR_K_GHM, cur, &l) != ESP_OK)
+        cur[0] = 0;
+    if (strcmp(cur, d))
+    {
+        *d ? nvs_set_str(h, LDR_K_GHM, d) : nvs_erase_key(h, LDR_K_GHM);
+        nvs_commit(h);
+    }
+    nvs_close(h);
 }
 
 // ---------- Last good release ----------

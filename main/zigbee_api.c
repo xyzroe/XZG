@@ -32,7 +32,6 @@ static cJSON *cfg_get(void)
     cJSON_AddNumberToObject(j, "zbMode", zigbee_glue_line() != ZB_LINE_OFF ? 1 : 0);
     cJSON_AddNumberToObject(j, "zbAdp1", zigbee_adapter_for_role(hwConfig.uart1.uartRole)); // read-only: a UART line
     cJSON_AddNumberToObject(j, "zbAdp2", zigbee_adapter_for_role(hwConfig.uart2.uartRole)); // takes the UART role
-    cJSON_AddStringToObject(j, "zbLibDef", ZB_LIB_URL_DEFAULT); // read-only: offered when zbLibUrl does not work
     return j;
 }
 
@@ -46,7 +45,6 @@ static bool needs_restart(const char *key)
 static size_t field_capacity(const char *key)
 {
     if (!strcmp(key, "zbUrl")) return sizeof(zbCfg.zbUrl);
-    if (!strcmp(key, "zbLibUrl")) return sizeof(zbCfg.zbLibUrl);
     return 0; // number or switch
 }
 
@@ -139,8 +137,6 @@ static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *re
     // Restart only matters while the coordinator runs (or is about to); /saveParams schedules it after the answer
     *restart = (changed_restart_key || request) && (old_line || line);
     if (old_line && !*restart) { // live keys (§6)
-        if (strcmp(old.zbLibUrl, n.zbLibUrl))
-            zb_lib_set_url(n.zbLibUrl);
         if (old.zbMaxDev != n.zbMaxDev)
             zb_core_set_max_devices(zigbee_max_devices(n.zbMaxDev));
     }

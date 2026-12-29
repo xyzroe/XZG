@@ -96,7 +96,7 @@ jobs:
           cp fs_data/fsrev.txt out/
           grep -m1 project_version $B/project_description.json
       - name: Partition table check
-        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }}
+        run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }} && (. "$IDF_PATH/export.sh" >/dev/null && python3 tools/test/app_roots_test.py build-${{ matrix.variant }})
       - uses: actions/upload-artifact@v7
         with:
           name: fw-${{ matrix.variant }}
@@ -329,6 +329,12 @@ jobs:
     uses: ./.github/workflows/installer.yml
     with:
       tag: ${{ github.ref_name }}
+    secrets: inherit
+
+  releases-list:  # releases.json on the data branch `releases-list` for the web UI's all-releases window (releases_list.yml)
+    needs: release
+    if: github.ref_type == 'tag' && needs.release.result == 'success'
+    uses: ./.github/workflows/releases_list.yml
     secrets: inherit
 
   notify:  # Telegram + Discord, only for a published stable release

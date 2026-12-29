@@ -62,3 +62,10 @@ unsigned certs_seq(void)
     if (s_buf && s_active >= 0) memcpy(&q, s_buf + s_active * CERTS_COPY + 8, 4);
     return q;
 }
+
+void certs_unload(void)
+{
+    free(s_buf);
+    s_buf = NULL;
+    s_active = -1;
+}

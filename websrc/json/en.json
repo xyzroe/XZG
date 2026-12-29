@@ -34,7 +34,6 @@
                 },
                 "libBad": "Description library not available: {{u}} ({{e}}). New devices work without a description.",
                 "libNoAnswer": "no answer",
-                "libUseDef": "Use the default library",
                 "s": {
                     "up": "running",
                     "starting": "starting",
@@ -156,8 +155,6 @@
                 "channel": "Channel",
                 "autoB": "Auto (by radio type)",
                 "auto": "Auto (11)",
-                "libUrl": "Description library URL",
-                "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
                 "maxDev": "Device limit",
                 "save": "Save"
             },
@@ -624,7 +621,10 @@
                 },
                 "ai": "Install updates automatically"
             },
-            "upd": "Firmware update"
+            "upd": "Firmware update",
+            "gm": "GitHub mirror",
+            "gmh": "Empty = GitHub directly. Where GitHub is blocked (e.g. China). Replace domain: kkgithub.com, then github.com becomes kkgithub.com and raw.githubusercontent.com becomes raw.kkgithub.com. Prefix (switch on): gh-proxy.com, then https://github.com/... becomes https://gh-proxy.com/https://github.com/... Used for updates, the release list, the device library and radio firmware.",
+            "gmp": "Prefix: put the address in front of the full GitHub URL"
         },
         "ne": {
             "descEth": "Ethernet",

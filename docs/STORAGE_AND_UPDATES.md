@@ -126,7 +126,8 @@ from and compares the loader (flash vs. file) and the certs with it.
 | loader | download and hash only | erase, write, verify; the app then learns the new loader protocol | harmless: `otadata` still points to the app, the half-written loader does not verify, the job runs again after the next start |
 | certs | download to RAM, check (16 KB = two copies of 8 KB, each with a header, roots and SHA-256) | `ldr_certs_install()`: only the **copy not in use** is written, with a higher sequence number, then checked as active; a wrong size or CRC = give up, other errors = retry | harmless: the old roots stay active, the job runs again |
 
-At most 3 loader writes per build; a manual check does not reset the counter. A board without a loader gets one this way.
+The app has no roots of its own (docs/PARTITIONS.md): after a certs write it reloads them at once (`tls_roots_reload()`),
+so a new root (another mirror CA) counts without a restart. At most 3 loader writes per build; a manual check does not reset the counter. A board without a loader gets one this way.
 
 ## 6. Release manifest (schema 2) and variants
 

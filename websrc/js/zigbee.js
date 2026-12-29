@@ -3,7 +3,7 @@
 // zigbeeSse. Mock without hardware: node tools/web/devserver.mjs mock-zigbee 3000  ->  http://localhost:3000/zigbee
 
 const ZB_API = "/api/zigbee/";
-const ZB_DEV_FIELDS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel", "zbLibUrl", "zbMaxDev"];
+const ZB_DEV_FIELDS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel", "zbMaxDev"];
 const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "state", cat: "", listAt: 0, vis: new Set(), drag: 0,
   permit: { left: 0, at: 0, total: 1 }, map: null, mapPos: {}, mapSim: null };
 const zbT = (k, opt) => i18next.t("p.zb." + k, opt);
@@ -48,16 +48,10 @@ function zbNotice(text) {
   if (text) $("#zbNoticeText").text(text);
 }
 
-// library URL without a usable index.json (twice or more in a row): say so and offer the default library
+// library without a usable index.json (twice or more in a row): say so (the URL follows the GitHub mirror, General page)
 function zbLibNotice(lib) {
   if (!(lib.fails > 1)) return;
-  const def = (ZB.cfg || {}).zbLibDef, url = lib.url || (ZB.cfg || {}).zbLibUrl || "";
-  zbNotice(zbT("st.libBad", { u: url, e: lib.http ? "HTTP " + lib.http : zbT("st.libNoAnswer"), interpolation: { escapeValue: false } })); // set as text
-  if (!def || def === url) return;
-  $("<button type='button' class='btn btn-sm btn-warning ms-2'></button>").text(zbT("st.libUseDef")).on("click", () => {
-    $("#zbLibUrl").val(def);
-    $("#zbCfgForm").trigger("submit");
-  }).appendTo("#zbNoticeText");
+  zbNotice(zbT("st.libBad", { u: lib.url || "", e: lib.http ? "HTTP " + lib.http : zbT("st.libNoAnswer"), interpolation: { escapeValue: false } })); // set as text
 }
 
 function zbPaintStatus() {
@@ -1340,7 +1334,6 @@ function zbFillForm(cfg) {
   });
   zbFormDep();
   if (typeof dirtyInit === "function") dirtyInit(); // shared unsaved marker: baseline = the loaded values
-  if (ZB.cfg.zbLibDef) zbPaintStatus(); // the library warning needs the default URL
 }
 
 // zbPort: 0 off, 1|2 = that UART in local mode (its radio type follows the UART role, Hardware page), 3 = remote TCP

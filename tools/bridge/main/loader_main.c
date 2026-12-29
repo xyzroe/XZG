@@ -16,6 +16,7 @@
 #include "cJSON.h"
 #include "net.h"
 #include "http_open.h"
+#include "../../../main/ghmirror.h"
 #include "certs.h"
 #include "loader_logic.h"
 #include "loader_manifest.h"
@@ -372,6 +373,8 @@ void app_main(void)
         esp_err_t e = nvs_get_str(s_nvs, LDR_K_TOKEN, g_ldr.tok, &l);
         if (e == ESP_ERR_NVS_NOT_FOUND) g_ldr.tok[0] = 0;
         else if (e != ESP_OK || !ldr_token_valid(g_ldr.tok)) strcpy(g_ldr.tok, "-");   /* damaged: nothing matches */
+        l = GHM_MAX;   /* GitHub mirror of the app (General page): every download goes to the mirror host */
+        if (nvs_get_str(s_nvs, LDR_K_GHM, g_ghm, &l) != ESP_OK || !ghm_valid(g_ghm)) g_ghm[0] = 0;
         get_img(&s_cmd, LDR_K_URL, LDR_K_SIZE, LDR_K_SHA);
         get_img(&s_cmdfs, LDR_K_FS_URL, LDR_K_FS_SIZE, LDR_K_FS_SHA);
         g_ldr.last = get_img(&s_last, LDR_K_LAST_URL, LDR_K_LAST_SIZE, LDR_K_LAST_SHA) && s_last.has_sha;

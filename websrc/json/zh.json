@@ -34,7 +34,6 @@
                 },
                 "libBad": "描述库不可用：{{u}}（{{e}}）。新设备将在没有描述的情况下工作。",
                 "libNoAnswer": "无响应",
-                "libUseDef": "使用默认库",
                 "s": {
                     "up": "运行中",
                     "starting": "启动中",
@@ -156,8 +155,6 @@
                 "channel": "信道",
                 "autoB": "自动（按射频类型）",
                 "auto": "自动 (11)",
-                "libUrl": "描述库 URL",
-                "libUrlT": "设备描述数据库的基础 URL，例如 https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb。留空 = 仅通用设备",
                 "maxDev": "设备数量上限",
                 "save": "保存"
             },
@@ -624,7 +621,10 @@
                 },
                 "ai": "自动安装更新"
             },
-            "upd": "固件升级"
+            "upd": "固件升级",
+            "gm": "GitHub 镜像",
+            "gmh": "留空 = 直接访问 GitHub。用于 GitHub 被屏蔽的地区（如中国）。替换域名：kkgithub.com，则 github.com 变为 kkgithub.com，raw.githubusercontent.com 变为 raw.kkgithub.com。前缀（开关打开）：gh-proxy.com，则 https://github.com/... 变为 https://gh-proxy.com/https://github.com/...。用于固件更新、版本列表、设备库和无线电固件。",
+            "gmp": "前缀：将地址放在完整 GitHub 网址之前"
         },
         "ne": {
             "descEth": "以太网配置",
