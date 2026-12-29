@@ -53,7 +53,7 @@ One card per active connection; click a card to expand it. Updates live (UART ra
 | Access point | AP active | SSID, Channel, Security, Clients, IPv4 |
 | VPN | WireGuard enabled | Local IP address, Endpoint address |
 | MQTT | broker configured | MQTT broker, Connected for, Messages sent / received |
-| UART 1 / UART 2 | that UART enabled | USB (when bridged), Role (Z-Stack / EZSP / ZBOSS / RAW / LoRa), Chip model, Firmware, IEEE address, RTT (ms), Socket (clients), Connection time, TX / RX (KB) |
+| UART 1 / UART 2 | that UART enabled | USB (when bridged), Role (Z-Stack / EZSP / ZBOSS / RAW), Chip model, Firmware, IEEE address, RTT (ms), Socket (clients), Connection time, TX / RX (KB) |
 | Bluetooth | Bluetooth mode not *Off* | *Proxy*: API clients, Connections used (x/y), Advert rate (/s); *Read sensors*: devices online |
 | Zigbee · UART n / Zigbee · TCP | local coordinator on (it replaces the UART card of its line) | State, Adapter, Coordinator address (TCP), Channel / PAN, Devices, Permit join, RX / TX (KB) |
 | System | always | see below |
