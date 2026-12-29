@@ -193,6 +193,14 @@ static int erase_io(const zb_radio_io_t *io, void *arg)
 static int ieee_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg)
 {
     (void)arg;
+    // report "unsupported" before the network guard: a chip without the method (e.g. EZSP NCP without the token
+    // interface) answered "has_network" while the write could never work anyway
+    zb_ieee_info_t o;
+    memset(&o, 0, sizeof(o));
+    int e = zb_ieee_read(p, t, &o);
+    if (e == ZB_NV_ERR_UNSUPPORTED) { return e; }
+    if (!e && (s.ieee.method == RO_M_NV || s.ieee.method == RO_M_CLEAR) && !o.can_nv) { return ZB_NV_ERR_UNSUPPORTED; }
+    if (!e && s.ieee.method == RO_M_MFG && !o.can_mfg) { return ZB_NV_ERR_UNSUPPORTED; }
     if (s.ieee.method == RO_M_CLEAR) { return zb_ieee_clear(p, t, ZB_IEEE_CONFIRM, 0); }
     return zb_ieee_write(p, t, (zb_ieee_method_t)s.ieee.method, s.ieee.ieee, s.ieee.method == RO_M_MFG ? s.ieee.again : NULL, ZB_IEEE_CONFIRM,
                          s.ieee.method == RO_M_MFG ? ZB_IEEE_CONFIRM_PERMANENT : 0, 0);
