@@ -1191,6 +1191,7 @@
                 "std": "Capteur standard"
             },
             "nameH": "Vide = nom de l'appareil",
+            "pics": "Images des appareils depuis GitHub (chargées par ce navigateur, nécessite Internet)",
             "bkey": "Clé de chiffrement",
             "keyH": "32 ou 24 chiffres hexadécimaux (bindkey)",
             "keySet": "La clé est stockée. Vide = la conserver",

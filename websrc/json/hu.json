@@ -1191,6 +1191,7 @@
                 "std": "Szabvány érzékelő"
             },
             "nameH": "Üres = az eszköz neve",
+            "pics": "Eszközképek a GitHubról (ez a böngésző tölti be, internet szükséges)",
             "bkey": "Titkosítás kulcs",
             "keyH": "32 vagy 24 hex számjegy (bindkey)",
             "keySet": "A kulcs mentve. Üres = megtartani",

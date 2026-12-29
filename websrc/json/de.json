@@ -1191,6 +1191,7 @@
                 "std": "Standardsensor"
             },
             "nameH": "Leer = Name des Geräts",
+            "pics": "Gerätebilder von GitHub (von diesem Browser geladen, benötigt Internet)",
             "bkey": "Schlüssel",
             "keyH": "32 oder 24 Hex-Ziffern (Bindkey)",
             "keySet": "Schlüssel gespeichert. Leer = behalten",

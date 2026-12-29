@@ -1191,6 +1191,7 @@
                 "std": "Sensore standard"
             },
             "nameH": "Vuoto = nome del dispositivo",
+            "pics": "Immagini dei dispositivi da GitHub (caricate da questo browser, richiede internet)",
             "bkey": "Chiave di cifratura",
             "keyH": "32 o 24 cifre esadecimali (bindkey)",
             "keySet": "La chiave è memorizzata. Vuota = mantienila",

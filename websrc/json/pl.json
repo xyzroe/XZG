@@ -1191,6 +1191,7 @@
                 "std": "Standardowy czujnik"
             },
             "nameH": "Pusty = nazwa urządzenia",
+            "pics": "Zdjęcia urządzeń z GitHuba (ładowane przez tę przeglądarkę, wymaga internetu)",
             "bkey": "Klucz szyfrowania",
             "keyH": "32 lub 24 cyfry szesnastkowe (bindkey)",
             "keySet": "Klucz jest przechowywany. Pusty = zachowaj",

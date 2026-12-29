@@ -1191,6 +1191,7 @@
                 "std": "Standardní senzor"
             },
             "nameH": "Prázdné = název zařízení",
+            "pics": "Obrázky zařízení z GitHubu (načítá tento prohlížeč, vyžaduje internet)",
             "bkey": "Klíč šifrování",
             "keyH": "32 nebo 24 hexa číslic (bindkey)",
             "keySet": "Klíč je uložen. Prázdné = ponechat",

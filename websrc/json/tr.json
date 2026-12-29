@@ -1191,6 +1191,7 @@
                 "std": "Standart sensör"
             },
             "nameH": "Boş = cihazın adı",
+            "pics": "GitHub'dan cihaz resimleri (bu tarayıcı yükler, internet gerekir)",
             "bkey": "Şifreleme anahtarı",
             "keyH": "32 veya 24 onaltılık haneli (bindkey)",
             "keySet": "Anahtar saklandı. Boş = koru",
