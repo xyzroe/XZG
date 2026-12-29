@@ -161,6 +161,11 @@ int au_rules_read(char **buf, size_t *n)
 {
     fs_lock();
     int r = file_read(AU_RULES_PATH, buf, n);
+    if (r == -1 && file_read(AU_RULES_PATH ".bak", buf, n) == 0) {   // lost between the two renames of a save: the previous file
+        ESP_LOGW(TAG, "rules file missing, using %s.bak", AU_RULES_PATH);
+        rename(AU_RULES_PATH ".bak", AU_RULES_PATH);
+        r = 0;
+    }
     fs_unlock();
     if (r == 0) return 0;
     *buf = strdup(s_empty);

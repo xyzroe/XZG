@@ -19,7 +19,7 @@ A rule has an `id` (1-255), an optional `name`, `on` (default `true`), a `mode`,
 - `do`: actions, run in order, 1-8;
 - `else`: actions when a condition fails, 0-4.
 
-`mode`: `restart` (default, a new trigger stops a running `wait` and starts again), `single` (ignored while running), `queued` (at most 2 waiting runs).
+`mode`: `restart` (default, a new trigger stops a running `wait` and starts again), `single` (ignored while running), `queued` (at most 2 waiting runs, each with its own trigger value; more are dropped).
 
 Edit the rules in the form editor or as JSON (*JSON* tab). *Check* validates without saving. An invalid file is never saved: the error names the field, for example `rules[2].when[0].dev`.
 
@@ -31,7 +31,7 @@ Edit the rules in the form editor or as JSON (*JSON* tab). *Check* validates wit
         {"a":"zb","dev":"0x00124b0000000002","set":{"state":"OFF"}}]}]}
 ```
 
-Limits (whole file): 16 rules on boards without PSRAM, more with PSRAM (`GET /api/automation` → `limits`), file ≤ 8192 bytes, MQTT topic ≤ 96, payload ≤ 128 bytes, 8 variables.
+Limits: without PSRAM 16 rules, file ≤ 8192 bytes, MQTT topic ≤ 96, payload ≤ 128 bytes; with PSRAM 48 rules, 24576 bytes, 128 and 256 (`GET /api/automation` → `limits`). 8 variables.
 
 ## Zigbee only in local coordinator mode
 The `zb`, `zb_action`, `zb_avail`, `zb_net` triggers, the `zb`/`zb_online` conditions and the `zb` action work only while the gateway itself is the Zigbee coordinator (**Zigbee** page, local mode). In LAN bridge mode (Zigbee2MQTT, ZHA ... over TCP) the gateway does not see device values: the page marks these blocks, and the rules stay saved. The `-minimal` firmware has no coordinator: these blocks are refused with `unsupported`.
@@ -45,7 +45,9 @@ One comparator per block: `eq`, `ne`, `lt`, `gt`, `le`, `ge`, `chg` (any change;
 
 Devices: Zigbee `"0x"` + 16 hex digits (the pickers fill it in), for actions also `"group_N"`; BLE `"aa:bb:cc:dd:ee:ff"`.
 
-Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev}}` `{{key}}` `{{var.NAME}}`.
+Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev}}` `{{key}}` `{{var.NAME}}`. `{{old}}` is the previous Zigbee or BLE value; MQTT messages have none.
+
+BLE `prop` is a number: the position of the value name in `bleProps` of `GET /api/automation` (1 = `temperature`, 2 = `humidity` ...); the editor fills it in. A whole MQTT payload without `key` that is plain text (`ON`) compares as a string: `"eq":"ON"`.
 
 ## Block reference
 ### Triggers (`"t"`)
@@ -57,7 +59,7 @@ Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev
 | `zb_net` | | the Zigbee network state changes |
 | `ble` | `mac`, `prop`, `inst`, comparator, `for` | a BLE sensor value changes |
 | `ir` | `preset` **or** `proto` + `code` | an IR code is received (`code`: `"0x"` + data hex, or `"0x"` + hex of address·65536 + command, e.g. NEC 4/8 = `"0x40008"`) |
-| `radio` | `uart` 0-2 (0 = any), `ev` `info`/`fw` | radio info / firmware read |
+| `radio` | `uart` 0-2 (0 = any), `ev` `info`/`fw` | the radio was read again (after a reset, also the `radio_reset` action) / firmware update state |
 | `mqtt` | `topic` (`+`/`#`), `key`, comparator | a message arrives (not for the IR topics `<topic>/ir/...`) |
 | `mqtt_conn` | `state` `up`/`down` | broker connection changes |
 | `time` | `at` `HH:MM`/`sunrise`/`sunset`, `off` minutes, `days` | at that minute |
@@ -98,8 +100,8 @@ Templates in `payload`, `set` texts, `log` and `var`: `{{val}}` `{{old}}` `{{dev
 The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.2.0/SCHEMA.md).
 
 ## Protection
-- A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second.
-- A value set by a rule does not trigger the same rule again (loop guard). Rules cannot publish to `<topic>/cmd/...`.
+- A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second; actions over that are skipped (logged, result `err:limit`).
+- A value set by a rule does not trigger the rule that set it again (loop guard); other rules see it. A message a rule publishes does not trigger any rule on that topic for 3 s. Rules cannot publish to `<topic>/cmd/...`.
 - Events are queued; when the queue is full they are dropped and counted (`drops`). While the radio is in flash mode or an OTA update is written, nothing runs.
 - **Safe mode:** two crashes while the same rule runs disable that rule; three crash resets within 10 min turn the engine off. The page shows it; *Leave safe mode* turns it back on.
 
