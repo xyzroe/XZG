@@ -732,15 +732,33 @@ void au_glue_zb_change(const zb_change_t *c)
 #endif
 
 #if CONFIG_XZG_BLE_PARSE
+// last value per (device, value) for {{old}} and `cross` (the BLE component reports only the new value); events are not kept
+#define AU_BLE_OLD_N 24
+static struct { uint64_t dev; uint8_t prop, inst; char v[sizeof(((au_event_t *)0)->old)]; } s_ble_old[AU_BLE_OLD_N];
+static uint8_t s_ble_old_next;
+
 void au_glue_ble_change(const ble_change_t *c)
 {
     if (!s_run || !(s_mask & (1u << AU_K_VALUE)) || !c->mac) return;
     au_event_t e = {.src = AU_SRC_BLE, .kind = AU_K_VALUE, .prop = c->prop, .inst = c->inst};
     for (int i = 0; i < 6; i++) e.dev = e.dev << 8 | c->mac[i];
     const ble_prop_info_t *pi = ble_prop(c->prop);
+    const uint8_t kind = pi ? pi->kind : BLE_K_NUM;
+    // JSON literals like the Zigbee values: an event is its word ("press"), on/off is true/false (the editor offers these)
     if (c->text) snprintf(e.val, sizeof e.val, "\"%.29s\"", c->text);
+    else if (kind == BLE_K_EVENT) { const char *w = ble_event_name(c->raw); snprintf(e.val, sizeof e.val, "\"%.29s\"", w ? w : ""); }
+    else if (kind == BLE_K_BIN) cpy(e.val, sizeof e.val, c->raw ? "true" : "false");
     else snprintf(e.val, sizeof e.val, "%g", (double)((float)c->raw / dec_div(pi ? pi->dec : 0)));
     if (pi && pi->name) cpy(e.key, sizeof e.key, pi->name);
+    if (kind != BLE_K_EVENT) {   // called from the one BLE worker task only: no lock needed
+        int f = -1;
+        for (int i = 0; i < AU_BLE_OLD_N && f < 0; i++)
+            if (s_ble_old[i].dev == e.dev && s_ble_old[i].prop == c->prop && s_ble_old[i].inst == c->inst) f = i;
+        if (f < 0) { f = s_ble_old_next; s_ble_old_next = (uint8_t)((s_ble_old_next + 1) % AU_BLE_OLD_N); s_ble_old[f].v[0] = 0; }
+        else cpy(e.old, sizeof e.old, s_ble_old[f].v);
+        s_ble_old[f].dev = e.dev; s_ble_old[f].prop = c->prop; s_ble_old[f].inst = c->inst;
+        cpy(s_ble_old[f].v, sizeof s_ble_old[f].v, e.val);
+    }
     au_post(&e);
 }
 #endif

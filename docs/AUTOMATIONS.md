@@ -57,7 +57,7 @@ Templates in `payload`, `set` texts, `log` and `var` are replaced when the rule 
 
 Example: a remote `toggle` → `{"a":"mqtt","topic":"~/remote","payload":"{{val}}"}` publishes `toggle`. In triggers without a value (`time`, `every`, `boot` ...) `{{val}}` is empty. User guide with examples: [automation.md](automation.md).
 
-BLE `prop` is a number: the position of the value name in `bleProps` of `GET /api/automation` (1 = `temperature`, 2 = `humidity` ...); the editor fills it in. A whole MQTT payload without `key` that is plain text (`ON`) compares as a string: `"eq":"ON"`.
+BLE values compare like Zigbee values: a button or dimmer event is its word (`"eq":"press"`, `"double_press"` ...), an on/off value is `true`/`false`, numbers as numbers; `{{old}}` and `cross` use the previous value seen since the engine started. BLE `prop` is a number: the position of the value name in `bleProps` of `GET /api/automation` (1 = `temperature`, 2 = `humidity` ...); the editor fills it in. A whole MQTT payload without `key` that is plain text (`ON`) compares as a string: `"eq":"ON"`.
 
 ## Block reference
 ### Triggers (`"t"`)
@@ -108,7 +108,7 @@ BLE `prop` is a number: the position of the value name in `bleProps` of `GET /ap
 | `radio_reset` | `uart` 1-2 (at most once per 10 min per radio) |
 | `restart` | (at most once per hour, not in the first 10 min) |
 
-The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.4.1/SCHEMA.md).
+The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.4.2/SCHEMA.md).
 
 ## Protection
 - A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second; actions over that are skipped (logged, result `err:limit`). All four numbers are on the *Settings* tab (runs 1-100, window 1-255 s, pause 1-3600 s, cap 1-100/s; *Defaults* restores them); they apply at once, without a restart.
