@@ -83,7 +83,10 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *o)
     cJSON_AddNumberToObject(o, "zbBaud", c->zbBaud);
     cJSON_AddNumberToObject(o, "zbChannel", c->zbChannel);
     cJSON_AddNumberToObject(o, "zbMaxDev", c->zbMaxDev);
-    cJSON_AddNumberToObject(o, "zbTxPower", c->zbTxPower);
+    // stored as a string ("default" or signed dBm): a JSON number is the old 0..30 value that was never applied
+    char tp[8] = "default";
+    if (c->zbTxPowerSet) snprintf(tp, sizeof(tp), "%d", c->zbTxPower);
+    cJSON_AddStringToObject(o, "zbTxPower", tp);
 }
 
 static int num(const cJSON *o, const char *k, int def, int lo, int hi)
@@ -91,6 +94,19 @@ static int num(const cJSON *o, const char *k, int def, int lo, int hi)
     const cJSON *v = cJSON_GetObjectItem(o, k);
     int n = cJSON_IsNumber(v) ? v->valueint : (cJSON_IsString(v) ? atoi(v->valuestring) : def);
     return n < lo || n > hi ? def : n;
+}
+
+void zigbee_tx_power_parse(const cJSON *v, bool *set, int8_t *dbm)
+{
+    // old configs: a number 0..30 that no radio ever got -> default; new: "default" or "-30".."30" (the radio decides)
+    *set = false;
+    *dbm = 0;
+    if (!cJSON_IsString(v) || !*v->valuestring || !strcmp(v->valuestring, "default")) return;
+    char *end;
+    long n = strtol(v->valuestring, &end, 10);
+    if (*end || n < -30 || n > 30) return;
+    *set = true;
+    *dbm = (int8_t)n;
 }
 
 static void str(const cJSON *o, const char *k, char *dst, size_t sz, const char *def)
@@ -110,7 +126,7 @@ void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *o)
     if (cJSON_IsString(lu) && *lu->valuestring && !strstr(lu->valuestring, "/xzg_zigbee_coordinator/"))
         ESP_LOGW(TAG, "own library URL %s ignored, see docs/GITHUB_MIRROR.md", lu->valuestring);
     c->zbMaxDev = num(o, "zbMaxDev", 150, 1, 400);
-    c->zbTxPower = num(o, "zbTxPower", 0, 0, 30);
+    zigbee_tx_power_parse(cJSON_GetObjectItem(o, "zbTxPower"), &c->zbTxPowerSet, &c->zbTxPower);
     // zbHaDisc/zbHomedDisc/zbHaPrefix/zbHomedPrefix of older configs are ignored: the MQTT page owns discovery
 }
 
@@ -210,6 +226,8 @@ void zigbee_glue_start(void)
         .fs_free = fs_free,
         .on_network = on_network,
         .max_devices = zigbee_max_devices(zbCfg.zbMaxDev),
+        .tx_power_set = zbCfg.zbTxPowerSet,
+        .tx_power = zbCfg.zbTxPower,
 #if CONFIG_XZG_AUTOMATION
         .change = au_glue_zb_change,
 #endif
