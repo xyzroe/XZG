@@ -34,7 +34,6 @@
                 },
                 "libBad": "Biblioteka opisów niedostępna: {{u}} ({{e}}). Nowe urządzenia działają bez opisu.",
                 "libNoAnswer": "brak odpowiedzi",
-                "libUseDef": "Użyj biblioteki domyślnej",
                 "s": {
                     "up": "działa",
                     "starting": "uruchamianie",
@@ -156,8 +155,6 @@
                 "channel": "Kanał",
                 "autoB": "Auto (wg typu radia)",
                 "auto": "Auto (11)",
-                "libUrl": "URL biblioteki opisów",
-                "libUrlT": "Bazowy URL bazy opisów urządzeń, np. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Puste = tylko urządzenia ogólne",
                 "maxDev": "Limit urządzeń",
                 "save": "Zapisz"
             },
@@ -624,7 +621,10 @@
                 },
                 "ai": "Automatycznie instaluj aktualizacje"
             },
-            "upd": "Aktualizacja oprogramowania"
+            "upd": "Aktualizacja oprogramowania",
+            "gm": "Mirror GitHub",
+            "gmh": "Puste = bezpośrednio GitHub. Tam, gdzie GitHub jest zablokowany (np. Chiny). Zamiana domeny: kkgithub.com, wtedy github.com staje się kkgithub.com, a raw.githubusercontent.com staje się raw.kkgithub.com. Prefiks (przełącznik włączony): gh-proxy.com, wtedy https://github.com/... staje się https://gh-proxy.com/https://github.com/... Używane do aktualizacji, listy wydań, biblioteki urządzeń i firmware radia.",
+            "gmp": "Prefiks: adres przed pełnym adresem URL GitHub"
         },
         "ne": {
             "descEth": "Konfiguracja Ethernetu",

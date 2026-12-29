@@ -34,7 +34,6 @@
                 },
                 "libBad": "記述ライブラリを利用できません: {{u}} ({{e}})。新しいデバイスは記述なしで動作します。",
                 "libNoAnswer": "応答なし",
-                "libUseDef": "デフォルトのライブラリを使用",
                 "s": {
                     "up": "稼働中",
                     "starting": "起動中",
@@ -156,8 +155,6 @@
                 "channel": "チャンネル",
                 "autoB": "自動（ラジオタイプによる）",
                 "auto": "自動 (11)",
-                "libUrl": "記述ライブラリURL",
-                "libUrlT": "デバイス記述データベースのベースURL（例: https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb）。空欄 = 汎用デバイスのみ",
                 "maxDev": "デバイス数の上限",
                 "save": "保存"
             },
@@ -624,7 +621,10 @@
                 },
                 "ai": "更新を自動インストール"
             },
-            "upd": "ファームウェア更新"
+            "upd": "ファームウェア更新",
+            "gm": "GitHub ミラー",
+            "gmh": "空 = GitHub に直接接続。GitHub がブロックされている地域 (例: 中国) 向け。ドメイン置換: kkgithub.com の場合、github.com は kkgithub.com に、raw.githubusercontent.com は raw.kkgithub.com になります。プレフィックス (スイッチ オン): gh-proxy.com の場合、https://github.com/... は https://gh-proxy.com/https://github.com/... になります。更新、リリース一覧、デバイスライブラリ、無線ファームウェアに使用されます。",
+            "gmp": "プレフィックス: GitHub の完全な URL の前にアドレスを付ける"
         },
         "ne": {
             "descEth": "イーサネット構成",
