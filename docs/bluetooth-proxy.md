@@ -1,36 +1,31 @@
 # Bluetooth
 
-The gateway can use its Bluetooth radio in one of three ways:
+The Bluetooth radio has three modes:
 
 | Mode | What it does |
 |---|---|
-| **Off** (default) | Bluetooth is off and its memory is free |
+| **Off** (default) | Bluetooth off; its controller memory (about 100 KB) is released at boot |
 | **Proxy** | Everything the gateway hears goes to Home Assistant, which decodes it ([ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy.html), port 6053). Connections to devices are possible |
-| **Read sensors** | The gateway decodes sensors, buttons, scales and beacons itself and sends their values over MQTT, also to Home Assistant and HOMEd. It only listens and never connects to a device |
+| **Read sensors** | The gateway decodes sensors, buttons, scales and beacons itself and publishes them over MQTT (with Home Assistant and HOMEd discovery). Listen only, never connects |
 
-The mode is chosen on the **Bluetooth** page in the menu, below Zigbee. The gateway restarts after saving.
+The mode is set on the **Bluetooth** page; the gateway restarts after saving.
 
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`), `<id>` = address of the device in lower case without colons (e.g. `a4c138010203`).
 
-## Off
-
-Bluetooth is off by default. While it is off, the Bluetooth controller memory (about 100 KB) is released at boot.
-
 ## Proxy
 
-The gateway acts as an **ESPHome Bluetooth proxy**: it forwards raw BLE advertisements and GATT operations (connect, services, read, write, notify) to Home Assistant.
+Forwards raw BLE advertisements and GATT operations (connect, services, read, write, notify) to Home Assistant.
 
 ### Requirements
 
-- ESP32 (classic) or ESP32-S3. On the ESP32 classic (BLE 4.2) only legacy advertising works, no Coded/2M PHY; it behaves the same on all boards with that chip. On ESP32-S3 boards with PSRAM the BLE host memory is taken from PSRAM, which leaves much more internal heap.
-- The Bluetooth radio is shared with Wi-Fi, so Ethernet is preferred.
+- ESP32 (classic) or ESP32-S3. ESP32 classic (BLE 4.2): legacy advertising only, no Coded/2M PHY. ESP32-S3 with PSRAM keeps the BLE host in PSRAM, leaving much more internal heap.
+- Bluetooth shares the radio with Wi-Fi: prefer Ethernet.
 
 ### Who connects
 
-- **Home Assistant** through the ESPHome integration, over the ESPHome Native API on **TCP 6053**. Discovery is automatic through mDNS (`_esphomelib._tcp`, registered only while the proxy is enabled).
-- Several API clients may connect at once.
-- The device identifies itself with its Ethernet MAC, so its identity in Home Assistant stays stable.
-- The IP allow/deny lists apply to this port (row "Bluetooth proxy API (ESPHome)" on the access page).
+- **Home Assistant** (ESPHome integration) over the Native API on **TCP 6053**, discovered via mDNS (`_esphomelib._tcp`, only while the proxy is on). Several clients may connect.
+- The device identifies itself with its Ethernet MAC, so it stays the same device in Home Assistant.
+- The IP access lists apply (service "Bluetooth proxy API (ESPHome)").
 
 ### Settings
 
@@ -38,8 +33,8 @@ The gateway acts as an **ESPHome Bluetooth proxy**: it forwards raw BLE advertis
 |---|---|---|
 | Noise key | Base64 32-byte key; enables encrypted API (Noise_NNpsk0_25519_ChaChaPoly_SHA256). Empty = plaintext API, use only on a trusted LAN | Empty |
 | Scan mode | Passive or active scanning (Home Assistant can switch it) | Passive |
-| Scan interval | BLE scan interval | 100 |
-| Scan window | Scan window, limited to the interval | 50 |
+| Scan interval | BLE scan interval (the UI hint and the firmware disagree on the unit) | 100 |
+| Scan window | Limited to the interval | 50 |
 | Max connections | Simultaneous GATT connections | 2 (1-3) |
 | Max API clients | Simultaneous Home Assistant connections | 2 (1-4) |
 | Min RSSI | Drop advertisements weaker than this | -95 dBm |
@@ -48,41 +43,37 @@ The gateway acts as an **ESPHome Bluetooth proxy**: it forwards raw BLE advertis
 | Batch, ms | Batch adverts before sending; 0 = off (0-5000) | 100 |
 | Allow list / Deny list | Comma-separated MAC addresses | Empty |
 
-While the proxy is enabled, the page also shows live status: advertisement rate, dropped adverts, clients, connections used/max, heap (min, free, largest) and a table of the last 20 devices (MAC, RSSI, age).
+While the proxy is on, the page shows live status: advert rate, drops, clients, connections, heap and the last 20 devices.
 
-### Proxy status
+### Limits
 
-- Scanning works (about 12-18 adverts/s measured). GATT connects work but are not fully reliable: in a 20-connect test 13 succeeded, 6 hit radio errors, 1 timed out.
-- Pair, unpair and clear-cache are implemented, but pairing is untested on real peripherals.
-- Noise encryption on the board and Home Assistant connect tuning are still open items.
-
-!!! note "Known quirks"
-    Some UI hints differ from the code: the connection limit is clamped to 1-3 although the hint says 1-4, and the scan interval unit is not consistent between the hint and the code.
+- Scanning works (about 12-18 adverts/s measured).
+- GATT connections are not fully reliable (13 of 20 in a test).
+- Pairing is untested on real devices; Noise encryption is not finished.
+- Max connections is clamped to 1-3 although the UI hint says 1-4.
 
 ## Read sensors
-
-The gateway decodes BLE sensors, buttons, scales and beacons itself and sends their values over MQTT. It only listens and never connects to a device.
 
 ### Formats
 
 BTHome v1 and v2, Xiaomi MiBeacon, ATC1441 and pvvx, Mi scales 1 and 2, iBeacon, Eddystone, iTAG, standard services (temperature, humidity, battery), Espruino. Any other device with a fixed address can be added for presence. Details and models: [BLE_PROTOCOLS.md](https://github.com/xyzroe/xzg_ble_component/blob/main/docs/BLE_PROTOCOLS.md).
 
-> The formats were checked with the published examples and with a simulator over the air (53 devices, all values), **not with real sensors**.
+> Tested with published examples and an over-the-air simulator, **not with real sensors**.
 
 ### Devices
 
 ![Bluetooth page in the mode Read sensors, tab Devices: a card per added device](assets/images/wiki/ble-page.png)
 
-- **Nearby** searches while the tab is open and lists devices that are not added yet. Many sensors send only once in a while: press the button of a remote or open the door. *Add by address* adds a device that is not in the list now.
-- **Devices** has a card for each added device. A click opens it: name, on/off, key, body data of a scale, delete. Only added devices are sent over MQTT, at most 32.
+- **Nearby** lists devices not yet added while the tab is open. Many sensors send rarely: press the remote's button or open the door. *Add by address* adds a device not in the list.
+- **Devices**: one card per added device (name, on/off, key, scale body data, delete). Only added devices are published, at most 32.
 
 ### Key
 
-Encrypted devices need their key ("bindkey", 32 hex digits, 24 for old Xiaomi devices). It is made when the device is paired with its app and cannot be read over the air. The page shows only that a key is stored.
+Encrypted devices need their key ("bindkey", 32 hex digits, 24 for old Xiaomi devices). It is created when pairing with the vendor app and cannot be read over the air.
 
 ### Scale
 
-The body fat needs height, year of birth and sex of one person and a Mi scale 2. It is an estimate, not a medical value, and differs from the Mi app.
+Body fat needs a Mi scale 2 and the height, year of birth and sex of one person. It is an estimate and differs from the Mi app.
 
 ### Settings
 
@@ -94,7 +85,7 @@ The body fat needs height, year of birth and sex of one person and a Mi scale 2.
 | `bleAvail` | 30 | Minutes without a packet until a device is offline (beacons: away) |
 | `blePubInt` | 10 | Shortest time between two messages of a device, s. Buttons, doors and motion are sent at once |
 
-The other `ble...` keys belong to the proxy. A gateway that had the proxy on before the update keeps it.
+Other `ble...` keys belong to the proxy.
 
 ## MQTT
 
@@ -104,9 +95,9 @@ The other `ble...` keys belong to the proxy. A gateway that had the proxy on bef
 | `<topic>/ble/<id>/event/<key>` | A button or dimmer: `{"event_type":"press"}`; `<key>` = `button`, `button_2`, `dimmer` … |
 | `<topic>/ble/<id>/avail` | Retained `online` / `offline` |
 
-Nothing is received over MQTT. Devices are changed on the web page or over HTTP: `GET /api/ble/status`, `/devices`, `/nearby`, `POST /api/ble/add`, `/set`, `/delete`. All formats and errors: [BLE_INTERFACES.md](https://github.com/xyzroe/xzg_ble_component/blob/main/docs/BLE_INTERFACES.md). They need the web login if it is on.
+There are no MQTT commands. Devices are managed on the web page or over HTTP: `GET /api/ble/status`, `/devices`, `/nearby`, `POST /api/ble/add`, `/set`, `/delete`. All formats and errors: [BLE_INTERFACES.md](https://github.com/xyzroe/xzg_ble_component/blob/main/docs/BLE_INTERFACES.md). The web login applies.
 
-**Home Assistant** and **HOMEd** discovery follow the switches on the MQTT page. Every Bluetooth device becomes a device of its own with the matching entities: sensors with class and unit, on/off sensors, `event` entities for buttons, `presence` for beacons. HOMEd shows a button as `action` and needs its Custom service 2.2.0 or newer.
+**Home Assistant** and **HOMEd** discovery follow the MQTT page switches. Each Bluetooth device becomes its own device: sensors, binary sensors, `event` entities for buttons, `presence` for beacons. HOMEd shows a button as `action` and needs its Custom service 2.2.0 or newer.
 
 - Renaming keeps topics, entities and history. HOMEd keeps the first name.
 - Deleting removes the device from both. In the modes *Off* and *Proxy* the devices stay, but are `offline`.
@@ -114,11 +105,11 @@ Nothing is received over MQTT. Devices are changed on the web page or over HTTP:
 
 ## Storage and backup
 
-Devices are stored in `/persist/ble/devices.json`. They survive updates, but not a clean install with the `-full.bin` file. The backup on the Tools page contains them **with their keys in plain text**: keep the file private.
+Devices are stored in `/persist/ble/devices.json`; they survive updates, not a clean `-full.bin` install. The backup on the Tools page contains them **with their keys in plain text**: keep the file private.
 
 ## Memory and size
 
-Bluetooth starts only with 40000 bytes of free internal memory. From one minute after the start it also stops when less than 10 KB, or no single block of 6 KB, stays free for 10 seconds: the rest of the gateway needs the memory more. The page then says so, Bluetooth stays off until the next restart, and the devices can still be edited.
+Bluetooth starts only with 40000 bytes of free internal memory. From one minute after start it stops when less than 10 KB free, or no 6 KB block, lasts 10 s; it then stays off until restart (the page says so; devices can still be edited).
 
 Free internal memory while pages load, now / lowest since the start (component v0.3.0):
 
@@ -127,16 +118,14 @@ Free internal memory while pages load, now / lowest since the start (component v
 | T-ETH-Lite with PSRAM: Ethernet, Zigbee, MQTT, IR | 132 / 116 KB | 69 / 55 KB | 66 / 51 KB |
 | The same with PSRAM switched off | 118 / 77 KB | 33 / 4 KB | 42 / 3 KB |
 
-The lowest value without PSRAM is a short moment of the start. With 32 devices, 16 of them encrypted, 35 KB stayed free there.
-
-`CONFIG_XZG_BLE_PARSE=n` in `sdkconfig.defaults` builds the firmware without *Read sensors*: the proxy stays, the page hides the mode.
+The lowest value without PSRAM is a short moment during start. With 32 devices (16 encrypted), 35 KB stayed free.
 
 ## Troubleshooting
 
 | Problem | Check |
 |---|---|
-| Home Assistant does not find the proxy | **Proxy** mode is on and the device was restarted after saving; the browser shows the status card with a live advertisement rate; Home Assistant is on the same network (discovery goes over mDNS, which does not cross networks); the address of Home Assistant is not blocked by the access lists for the *Bluetooth proxy API (ESPHome)* service |
-| No advertisements arrive | No BLE devices nearby are sending; **Min RSSI** is not too high; the device is not in the **Deny list** (or is missing in the **Allow list**, when one is set); **Max rate** is not set too low |
+| Home Assistant does not find the proxy | **Proxy** is on and the device restarted; the status card shows an advert rate; Home Assistant is in the same network (mDNS does not cross networks); the access lists do not block it |
+| No advertisements arrive | Devices nearby are sending; **Min RSSI** and **Max rate** are sensible; Allow / Deny lists |
 | Web server or MQTT stops, device reboots with the proxy on | Not enough free heap: switch off Wi-Fi, WireGuard or the proxy itself; watch the heap bars on the dashboard and the status card |
-| A device cannot be read over GATT | Known limit: GATT connections work but are not fully reliable; bring the device closer and retry. Noise encryption is not finished either |
-| A sensor is not showing up in Read sensors | The device is not added yet (use **Nearby** or *Add by address*); encrypted devices need their key; **Min RSSI** is not too high; the device sends only occasionally (press the button of a remote or open the door) |
+| A device cannot be read over GATT | Known limit; bring it closer and retry |
+| A sensor does not show up in Read sensors | It is added (**Nearby** / *Add by address*); encrypted devices have their key; **Min RSSI**; the device may send rarely |
