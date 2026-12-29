@@ -296,7 +296,7 @@ curl -u admin:PASSWORD --data-binary @x.bin "http://<device-ip>/fs/put?path=/fs_
 curl -u admin:PASSWORD --data-binary @xzg-esp32-4mb-<tag>-fs.bin http://XZG-XXXX.local/update
 ```
 
-`/fs/put` and `/update` need a `Content-Length` header (curl sends it automatically).
+`/fs/put` and `/update` need a `Content-Length` header (curl sends it automatically); the `saveParams` body must stay under 4096 bytes.
 
 ## Removed endpoints
 

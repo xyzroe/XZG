@@ -186,7 +186,7 @@ With HOMEd discovery on, the gateway creates a separate device *`<name>` IR* in 
 
 ## Build without protocols
 
-For own builds only: `CONFIG_XZG_IR_PROTOCOLS=n` (saves about 18 KB flash) removes all protocols: only raw timings work, protocol codes answer `noProtocols`. `CONFIG_XZG_IR_CLIMATE=n` removes only the air-conditioner models: learned states still work, a device with a model answers `noModel`.
+For own builds only: `CONFIG_XZG_IR_PROTOCOLS=n` (saves about 20 KB flash) removes all protocols: only raw timings work, protocol codes answer `noProtocols`. `CONFIG_XZG_IR_CLIMATE=n` removes only the air-conditioner models: learned states still work, a device with a model answers `noModel`.
 
 ## Errors
 

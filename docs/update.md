@@ -72,7 +72,7 @@ The **loader** is a small permanent firmware in its own partition. It installs t
 The loader page can upload an app or `-fs.bin`, install the last good or newest release, start the app anyway, and set Wi-Fi. If it gets no network address within 60 s it opens an access point `XZG-LOADER-XXXX` (http://192.168.4.1).
 
 !!! tip "Keep your `.bin` files"
-    After a crash loop the loader can reinstall only a **release** by itself; builds you flashed or uploaded are not kept on the device.
+    After a crash loop the loader can reinstall only a **release** by itself; builds you flashed or uploaded are not kept on the device, so keep your `.bin` files.
 
 A loader command applies to one start only: after a reset, power cycle or USB flash a complete app starts normally, so a lost loader page never locks you out.
 

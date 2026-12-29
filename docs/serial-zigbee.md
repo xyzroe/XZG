@@ -54,7 +54,7 @@ Set per UART on the Hardware page; applies after Save without a restart. The loc
 | EZSP (Silabs) | Silicon Labs NCP with EZSP |
 | ZBOSS | ZBOSS NCP (for example the ESP32-H2 of the ESP-Thread-BR-S3); default baud 460800 |
 
-Thread/Spinel, CPC, Z-Wave and BLE radios have no role; use Raw.
+Thread (Spinel), multipan (CPC), Z-Wave and BLE radios have no role of their own; use Raw. On Raw (or when the role probe gets no answer) a Spinel / CPC probe can still identify the radio firmware.
 
 ## Radio card
 

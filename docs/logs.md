@@ -115,6 +115,7 @@ Stream at `http://<device-ip>/log-stream` (web viewer, `curl -N`, any SSE client
 | ---- | ----- |
 | Maximum line length | 255 characters (longer lines are cut) |
 | Buffer per sink | 2048 bytes; overflow = lines dropped |
+| Field lengths | host and topic 64 bytes each, URL 128 bytes |
 | Live viewer history | 300 lines |
 | Concurrent SSE clients | 2 |
 

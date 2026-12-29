@@ -45,7 +45,7 @@ The status card shows link state, speed (10/100 Mbps), addresses, MAC and IPv6.
 
 - The client runs only if Wi-Fi is enabled **and** the SSID is set; otherwise the Wi-Fi driver is not started (saves about 36 KB of heap).
 - **Scan for Wi-Fi networks** lists up to 20 networks; or use **Enter manually**. A scan briefly interrupts a connection attempt.
-- 2.4 GHz only. WPA2 and WPA3-Personal (SAE, also transition mode) work; Enterprise (802.1X) does not.
+- 2.4 GHz only. Personal networks from WPA-PSK up to WPA3 (SAE, also WPA2/WPA3 transition mode) work; Enterprise (802.1X) does not.
 - The device reconnects automatically.
 - The "Mode" selector (11B/11G/11N/LR) has no effect; ignore it.
 
@@ -67,9 +67,9 @@ Up to 4 clients.
 
 ### Modes
 
-- **Fallback only:** the AP starts when neither Ethernet nor Wi-Fi has been connected for 60 s (after boot or a link loss) and stays up until reboot.
+- **Fallback only:** the AP starts when neither Ethernet nor Wi-Fi has been connected for 60 s (after boot or a link loss). It switches off again once the network is back and no client is connected to it.
 - **Always on, own network:** AP alongside the Wi-Fi client; device address `192.168.4.1`.
-- **Always on, bridged to Ethernet:** Ethernet and AP are bridged; AP clients get addresses from your LAN router. Without working Ethernet a standalone AP is used.
+- **Always on, bridged to Ethernet:** Ethernet and AP are bridged; the bridge takes the device IP (DHCP or the Ethernet static IP) and AP clients get addresses from your LAN router. Without working Ethernet a standalone AP is used.
 
 ### Captive portal
 
@@ -98,14 +98,14 @@ IPv6 works on Ethernet, the Wi-Fi client and the Ethernet+AP bridge; on the own 
 
 IPv6 only on an interface: DHCP off and IPv4 address `0.0.0.0`.
 
-The Network page lists every address with its state (`dad` = duplicate check running, `old` = deprecated), routers and DNS servers. The same data is `ip6` in `GET /api?action=0&page=2` and in the MQTT state.
+The Network page lists every address with its state (`dad` = duplicate check running, `old` = deprecated), routers and DNS servers; the DNS fields of the Ethernet and Wi-Fi status cards show IPv6 servers too. The same data is `ip6` in `GET /api?action=0&page=2` and in the MQTT state.
 
 ### What uses IPv6
 
 - **Web UI, API, OTA, file manager** — open `http://[address]/`. Link-local: `http://[fe80::...%en0]/` (zone = your computer's interface; some browsers reject zones — use curl or a ULA/global address).
 - **Serial bridge TCP ports**.
 - **mDNS** — AAAA records (`xzg.local` resolves to IPv6 too).
-- **NTP**, **MQTT broker** and **network log targets** — IPv6 literals or AAAA names.
+- **NTP**, **MQTT broker** and **network log targets** — IPv6 literals or AAAA names. Time sync restarts and MQTT reconnects when a new routable IPv6 address arrives.
 - **Firmware update check** — only if the server has AAAA records. GitHub downloads do not, so on IPv6-only networks without NAT64 the update check fails.
 - **Access lists** accept IPv6 entries.
 
@@ -143,4 +143,5 @@ Zigbee2MQTT can find the gateway via `mdns://` — see [Lifehacks](lifehacks.md)
 | Wi-Fi does not connect | Enabled, SSID set, 2.4 GHz, password 8+ characters. |
 | AP `XZG-XXXX` appeared | No link for 60 s. Connect to it, open `http://192.168.4.1/`, fix the settings. |
 | AP has no password | Set 8+ characters. |
+| Wrong time | See [Time](time.md) |
 | Device offline after saving | It restarts; reconnect, possibly on a new IP. |

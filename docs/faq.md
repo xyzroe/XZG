@@ -32,7 +32,7 @@ Setup steps: [Quick start](./quick-start.md). Zigbee tricks: [Lifehacks](./lifeh
     Yes, IPv6-only works (nothing waits for an IPv4 lease). Web UI, API and serial bridge ports are dual-stack: open `http://[address]/`, or link-local `http://[fe80::...%en0]/` (some browsers reject the zone - use curl or the ULA/global address). WireGuard and the AP captive-portal DNS are IPv4 only. Details: [Network](./network.md#ipv6).
 
 ??? question "The device does not reconnect after a power loss, or an access point named after the device appeared. Why?"
-    Ethernet and Wi-Fi reconnect by themselves. If **neither** is up for about **60 s** (at boot or later), the fallback AP starts (SSID = Device ID, open unless you set an 8+ character password, `192.168.4.1`, captive portal) and stays up until the next reboot.
+    Ethernet and Wi-Fi reconnect by themselves. If **neither** is up for about **60 s** (at boot or later), the fallback AP starts (SSID = Device ID, open unless you set an 8+ character password, `192.168.4.1`, captive portal); it switches off again once the network is back and no client uses it.
 
     So this AP means the uplink is down: check cable, PoE or Wi-Fi credentials, then reboot. The AP can also be configured *always on* or *bridged to Ethernet*: [Network](./network.md).
 

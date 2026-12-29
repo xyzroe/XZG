@@ -134,8 +134,8 @@ The single `/api` endpoint remains, but the old action tables are obsolete. Page
 ## Not yet available
 
 - Husarnet (dropped).
-- Ethernet-to-Wi-Fi failover at runtime and the Wi-Fi TX power setting.
-- Spinel / CPC / Z-Wave probes.
+- The Wi-Fi TX power setting.
+- Z-Wave probe.
 - mDNS serial services (`_zigstar_gw`).
 - Restoring old backup files (settings come over via the bridge instead).
 

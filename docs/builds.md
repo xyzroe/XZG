@@ -19,7 +19,7 @@ Each release has nine **variants** (chip + flash size).
 !!! note "The variant follows the partition table, not the chip"
     A 16 MB chip flashed with the 8 MB table is `*-8mb`. The flash size is shown on the device's Hardware page or by `esptool flash-id`.
 
-**Which variant?** Pick by chip and flash size; `-octal` is for ESP32-S3 modules with octal PSRAM (N16R8, N8R8).
+**Which variant?** ESP32 with 4 MB flash (most LAN gateways): `esp32-4mb`; ESP32 with 8 / 16 MB: `esp32-8mb` / `esp32-16mb`; ESP32-S3: `esp32s3-<flash>mb`, with `-octal` for modules with octal PSRAM (N16R8, N8R8).
 
 **One CPU core?** Some gateways (part of the first UZG-01 batch) have an ESP32-SOLO-1 and need `esp32-4mb-solo`; other ESP32 builds do not start on them. The web installer, built-in update and migration bridge choose it automatically. In the old firmware check the **number of cores** on the start page, not the chip name.
 
@@ -103,7 +103,7 @@ The device shows its installed table on **Tools -> Debug -> Partitions** ([Tools
 
 ## What is tested on hardware
 
-- **Tested:** `esp32-4mb`, `esp32s3-8mb` (incl. update, loader, migration bridge) and a clean install of `esp32-16mb` (SONOFF Dongle Max).
+- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, and a clean install of `esp32-16mb` (SONOFF Dongle Max); the update flow and the loader were tested too, the migration bridge (ESP32 only) as described in [Migration](migration.md).
 - **Built, not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb`, both `-octal`; `esp32-4mb-solo` only on a dual-core ESP32.
 
 Running an untested variant? Please report results ([About](about.md#report)).
