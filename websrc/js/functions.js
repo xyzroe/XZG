@@ -2791,7 +2791,7 @@ function i18nNotice() {
     n.append(document.createElement("span"), b);
     document.body.appendChild(n);
   }
-  const name = (languages.find((l) => l.value === i18nDev.want) || {}).text || i18nDev.want;
+  const name = ((languages.find((l) => l.value === i18nDev.want) || {}).text || i18nDev.want).replace(/^\S+ /, "");
   n.firstChild.textContent =
     i18nDev.state === "fail"
       ? i18nDev.want === i18nDev.lang
