@@ -139,7 +139,9 @@
                     "wd": "星期三"
                 },
                 "h": "新固件检查时间"
-            }
+            },
+            "gm": "GitHub 镜像",
+            "gmh": "留空 = 直连 GitHub。GitHub 被封锁时：填写 GitHub 代理的地址前缀，例如 https://ghproxy.example/。用于固件更新、版本列表、设备库和无线固件；固件哈希仍会校验。"
         },
         "lo": {
             "btn": "登录",
@@ -390,7 +392,6 @@
                 },
                 "libBad": "描述库不可用：{{u}}（{{e}}）。新设备将在没有描述的情况下工作。",
                 "libNoAnswer": "无响应",
-                "libUseDef": "使用默认库",
                 "s": {
                     "up": "运行中",
                     "starting": "启动中",
@@ -511,8 +512,6 @@
                 "channel": "信道",
                 "autoB": "自动（按射频类型）",
                 "auto": "自动 (11)",
-                "libUrl": "描述库 URL",
-                "libUrlT": "设备描述数据库的基础 URL，例如 https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb。留空 = 仅通用设备",
                 "maxDev": "设备数量上限",
                 "save": "保存"
             },

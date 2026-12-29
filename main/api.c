@@ -568,6 +568,7 @@ cJSON *getRootData(bool update_only)
     cJSON_AddStringToObject(json, "ldrVersion", ldr_version());
     fwu_add_root(json);
     cJSON_AddStringToObject(json, deviceIdKey, systemCfg.deviceId);
+    cJSON_AddStringToObject(json, ghMirrorKey, systemCfg.ghMirror); // the web takes GitHub through it too (ghUrl)
     cJSON_AddStringToObject(json, "idfVersion", chip_idf_info());
     cJSON_AddStringToObject(json, "gccVersion", chip_gcc_version());
     cJSON_AddBoolToObject(json, "mqConnect", vars.mqttConn);
@@ -1520,6 +1521,19 @@ static esp_err_t save_params_handler(httpd_req_t *req)
             cJSON_Delete(form);
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, accErr);
         }
+        const cJSON *gm = cJSON_GetObjectItem(form, ghMirrorKey);
+        if (cJSON_IsString(gm))
+        {
+            char p[GHM_MAX + 1];
+            size_t n = strlcpy(p, gm->valuestring, sizeof(p) - 1);
+            if (n && n < GHM_MAX && p[n - 1] != '/') p[n] = '/', p[n + 1] = '\0'; // "https://proxy.example" is meant as a prefix
+            if (!ghm_valid(p))
+            {
+                cJSON_Delete(form);
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "GitHub mirror: https://host/ or https://host/path/ (max 63)");
+            }
+            cJSON_ReplaceItemInObject(form, ghMirrorKey, cJSON_CreateString(p));
+        }
         cJSON *cfg = cJSON_CreateObject();
         serializeSystemConfigToJson(&systemCfg, cfg);
         // the page names the zone field timeZoneName; unchecked checkboxes are absent from the form
@@ -1536,6 +1550,9 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         saveSystemConfig(&systemCfg);
         per_apply_config();
         timesync_apply();
+#if CONFIG_XZG_ZIGBEE
+        zigbee_lib_apply(); // the library URL follows the GitHub mirror
+#endif
         break;
     }
     case API_PAGE_NETWORK:

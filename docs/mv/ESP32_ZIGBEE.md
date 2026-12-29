@@ -70,6 +70,6 @@ https://github.com/xyzroe/xzg_zigbee_coordinator/blob/main/docs/memory.md
 
 Recommendations for ESP32 without PSRAM:
 - Keep BLE proxy off (BT controller RAM ~40-100 KB) and WireGuard off; MQTT without TLS (TLS buffers 16+4 KB).
-- Keep the library URL (`zbLibUrl`) reachable or empty: new devices get no description otherwise. The Zigbee page warns after two failed attempts and offers the default.
+- The description library is always the project's `ddb` branch (through the GitHub mirror of the General page when set, see [GITHUB_MIRROR.md](../GITHUB_MIRROR.md)); new devices get no description while it is unreachable. The Zigbee page warns after two failed attempts.
 - maxDevices 64 stays the default; per-device RAM is a few KB of JSON, so ~20-30 real devices are realistic.
 - Not changed (not needed after the fix): diag cache (cJSON), JSON printing of /device|/diag|/map, httpd/file buffers, zigbee task stacks.

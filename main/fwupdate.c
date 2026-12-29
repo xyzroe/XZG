@@ -370,22 +370,26 @@ static const char *manifest_parse(const char *body, fwum_t *m)
     return fwum_parse(body, &b, m);
 }
 
+// through the GitHub mirror when one is set (ghmirror.h); the loader gets the same URL
 static void release_url(char *out, size_t size, const char *tag, const char *file)
 {
+    char gh[LDR_URL_MAX + 1];
     if (tag)
     {
-        snprintf(out, size, XZG_RELEASE_BASE "/download/%s/%s", tag, file);
+        snprintf(gh, sizeof(gh), XZG_RELEASE_BASE "/download/%s/%s", tag, file);
     }
     else
     {
-        snprintf(out, size, XZG_RELEASE_BASE "/latest/download/%s", file);
+        snprintf(gh, sizeof(gh), XZG_RELEASE_BASE "/latest/download/%s", file);
     }
+    const char *u = ghm_url(systemCfg.ghMirror, gh, out, size);
+    if (u != out) strlcpy(out, u, size);
 }
 
 // tag NULL = latest release
 static res_t manifest_fetch(const char *tag, fwum_t *m, char *err, size_t errSize)
 {
-    char url[192];
+    char url[LDR_URL_MAX + 1]; // mirror prefix + GitHub URL
     memset(m, 0, sizeof(*m));
     release_url(url, sizeof(url), tag, "manifest.json");
     esp_http_client_handle_t hc;
@@ -459,7 +463,7 @@ static bool flash_matches(const esp_partition_t *p, const fwum_asset_t *a, uint8
 // Streams one asset. IMG_UNKNOWN: hash only, with `ram` (a->size bytes) also a copy there; otherwise the flash is written.
 static res_t download(const char *tag, const fwum_asset_t *a, img_type_t type, uint8_t *ram, char *err, size_t errSize)
 {
-    char url[192];
+    char url[LDR_URL_MAX + 1]; // mirror prefix + GitHub URL
     release_url(url, sizeof(url), tag, a->file);
     uint8_t *buf = malloc(IO_BUF);
     if (!buf)

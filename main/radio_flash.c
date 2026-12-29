@@ -1,5 +1,6 @@
 // Radio firmware flashing: job, HTTPS / upload source, UART takeover, status + SSE (owner: task-D), see radio_flash.h.
 #include "radio_flash.h"
+#include "config.h"
 #if CONFIG_XZG_ZIGBEE_RADIO_FLASH
 #include <stdlib.h>
 #include <string.h>
@@ -410,10 +411,13 @@ static int url_read(void *ctx, uint8_t *buf, size_t n)
 }
 
 // GET with redirects (https only); returns the client positioned at the body, or NULL with err.
+extern SystemConfigStruct systemCfg;
+
 static esp_http_client_handle_t url_open(const char *url, uint32_t *len, char *err, size_t esz)
 {
+    char gh[GHM_MAX + sizeof(s.url)];
     esp_http_client_config_t cfg = {
-        .url = url,
+        .url = ghm_url(systemCfg.ghMirror, url, gh, sizeof(gh)), // GitHub mirror (ghmirror.h)
         .crt_bundle_attach = esp_crt_bundle_attach,
         .timeout_ms = RF_HTTP_TIMEOUT_MS,
         .buffer_size = 1024,

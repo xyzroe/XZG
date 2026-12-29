@@ -139,7 +139,9 @@
                     "wd": "Miércoles"
                 },
                 "h": "Hora de verificación del nuevo firmware"
-            }
+            },
+            "gm": "Espejo de GitHub",
+            "gmh": "Vacío = GitHub directamente. Donde GitHub está bloqueado: prefijo de dirección de un proxy de GitHub, p. ej. https://ghproxy.example/. Se usa para actualizaciones, la lista de versiones, la biblioteca de dispositivos y el firmware de radio; los hashes del firmware se siguen comprobando."
         },
         "lo": {
             "btn": "Iniciar sesión",
@@ -390,7 +392,6 @@
                 },
                 "libBad": "Biblioteca de descripciones no disponible: {{u}} ({{e}}). Los dispositivos nuevos funcionan sin descripción.",
                 "libNoAnswer": "sin respuesta",
-                "libUseDef": "Usar la biblioteca predeterminada",
                 "s": {
                     "up": "en marcha",
                     "starting": "iniciando",
@@ -511,8 +512,6 @@
                 "channel": "Canal",
                 "autoB": "Auto (según la radio)",
                 "auto": "Auto (11)",
-                "libUrl": "URL de la biblioteca de descripciones",
-                "libUrlT": "URL base de la base de datos de descripciones de dispositivos, p. ej. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Vacío = solo dispositivos genéricos",
                 "maxDev": "Límite de dispositivos",
                 "save": "Guardar"
             },

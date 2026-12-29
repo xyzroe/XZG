@@ -104,7 +104,9 @@
                     "sa": "Szombat",
                     "su": "Vasárnap"
                 }
-            }
+            },
+            "gm": "GitHub tükör",
+            "gmh": "Üres = közvetlenül GitHub. Ahol a GitHub tiltott: egy GitHub proxy címelőtagja, pl. https://ghproxy.example/. Frissítésekhez, a kiadáslistához, az eszközkönyvtárhoz és a rádió firmware-hez; a firmware hash-ek ellenőrzése megmarad."
         },
         "ne": {
             "descEth": "Ethernet",
@@ -302,7 +304,6 @@
                 },
                 "libBad": "A leírástár nem érhető el: {{u}} ({{e}}). Az új eszközök leírás nélkül működnek.",
                 "libNoAnswer": "nincs válasz",
-                "libUseDef": "Alapértelmezett könyvtár használata",
                 "s": {
                     "up": "fut",
                     "starting": "indul",
@@ -423,8 +424,6 @@
                 "channel": "Csatorna",
                 "autoB": "Auto (rádiótípus szerint)",
                 "auto": "Auto (11)",
-                "libUrl": "Leírástár URL",
-                "libUrlT": "Az eszközleíró adatbázis alap URL-je, pl. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Üres = csak általános eszközök",
                 "maxDev": "Eszközkorlát",
                 "save": "Mentés"
             },

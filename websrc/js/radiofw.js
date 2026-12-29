@@ -236,7 +236,7 @@ function rfwRepo(n, then) {
   const c = sessionStorage.getItem(key);
   if (c) return go(JSON.parse(c));
   $h.text(rfwT("p.uart.rc.wait"));
-  fetch(RFW_BASE + fam + "/manifest.json").then((r) => r.json()).then((m) => {
+  fetch(ghUrl(RFW_BASE + fam + "/manifest.json")).then((r) => r.json()).then((m) => {
     sessionStorage.setItem(key, JSON.stringify(m));
     go(m);
   }).catch(() => $h.text(rfwT("c.err")));

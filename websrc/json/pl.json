@@ -139,7 +139,9 @@
                     "wd": "Środa"
                 },
                 "h": "Czas sprawdzania nowego oprogramowania sprzętowego"
-            }
+            },
+            "gm": "Mirror GitHub",
+            "gmh": "Puste = bezpośrednio GitHub. Gdy GitHub jest zablokowany: prefiks adresu proxy GitHub, np. https://ghproxy.example/. Dotyczy aktualizacji, listy wydań, biblioteki urządzeń i firmware radia; skróty firmware są nadal sprawdzane."
         },
         "lo": {
             "btn": "Witać śpiewem",
@@ -390,7 +392,6 @@
                 },
                 "libBad": "Biblioteka opisów niedostępna: {{u}} ({{e}}). Nowe urządzenia działają bez opisu.",
                 "libNoAnswer": "brak odpowiedzi",
-                "libUseDef": "Użyj biblioteki domyślnej",
                 "s": {
                     "up": "działa",
                     "starting": "uruchamianie",
@@ -511,8 +512,6 @@
                 "channel": "Kanał",
                 "autoB": "Auto (wg typu radia)",
                 "auto": "Auto (11)",
-                "libUrl": "URL biblioteki opisów",
-                "libUrlT": "Bazowy URL bazy opisów urządzeń, np. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Puste = tylko urządzenia ogólne",
                 "maxDev": "Limit urządzeń",
                 "save": "Zapisz"
             },

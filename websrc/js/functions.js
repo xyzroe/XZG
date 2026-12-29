@@ -2,6 +2,9 @@ const disbl = "disabled";
 const chck = "checked";
 const classHide = "visually-hidden d-none"; // d-none removes layout; visually-hidden kept for pages not yet migrated
 var hostName = "XZG"; // page title suffix, replaced by the Device ID once known
+var ghMirror = ""; // GitHub mirror prefix (General page, root data "ghMirror"), docs/GITHUB_MIRROR.md
+// GitHub URL -> through the mirror when one is set (same hosts as main/ghmirror.h)
+const ghUrl = (u) => (ghMirror && /^https:\/\/((raw|objects|release-assets)\.githubusercontent|(codeload\.|api\.)?github)\.com\//.test(u) ? ghMirror + u : u);
 // Empty = same origin. For the gulp dev server set localStorage.xzgDeviceIp = "http://<device-ip>"
 const deviceIp = localStorage.getItem("xzgDeviceIp") || "";
 const apiLink = deviceIp + "/api?action=";
@@ -790,6 +793,7 @@ function dataReplace(values, navOnly = false) {
       const roleCls = { 1: ".zfs_coordinator", 2: ".zfs_router", 3: ".zfs_thread" }[values[property]];
       if (roleCls) document.querySelectorAll(roleCls).forEach((card) => card.classList.add("selected"));
     }
+    if (property == "ghMirror") ghMirror = values[property] || "";
     if (property == "deviceId" && values[property]) {
       hostName = values[property];
     }
@@ -1405,10 +1409,10 @@ function createReleaseBlock(file, deviceType) {
   setTitleAndActivateTooltip(button[0], file.link);
 
   const addDesc = (md) => {
-    $("<div>", { id: uniqueId + "-description", class: "mt-2 release-description", html: marked.parse(md), style: "display: none;" }).appendTo(releaseBlock);
+    $("<div>", { id: uniqueId + "-description", class: "mt-2 release-description", html: mdHtml(md), style: "display: none;" }).appendTo(releaseBlock);
     $("<hr>").appendTo(releaseBlock);
   };
-  if (file.notes.endsWith(".md")) $.get(file.notes, addDesc);
+  if (file.notes.endsWith(".md")) $.get(ghUrl(file.notes), addDesc);
   else addDesc(file.notes);
 
   $(document).on("click", `#${uniqueId}-header`, function () {
@@ -1543,7 +1547,7 @@ function modalConstructor(type, params) {
       $(modalBody).html(i18next.t("md.zb.rfm"));
       modalAddSpiner();
 
-      $.get(zbFwInfoUrl)
+      $.get(ghUrl(zbFwInfoUrl))
         .then((data) => {
           const json = JSON.parse(data);
           return $.get(apiParamUrl + "zbHwVer").then((chip) => {
@@ -1740,7 +1744,7 @@ function modalConstructor(type, params) {
         const body = release.body || "";
         $("<div>", {
           class: "mt-2 release-description",
-          html: typeof marked !== "undefined" ? marked.parse(body) : $("<pre>").text(body),
+          html: mdHtml(body),
         }).appendTo(releaseBlock);
         $("<hr>").appendTo(releaseBlock);
         releaseBlock.appendTo("#modal .modal-body");
@@ -2851,7 +2855,7 @@ function sub_esp(t) {
 
 
 async function fetchReleaseData() {
-  var t = await fetch("https://api.github.com/repos/xyzroe/XZG/releases?per_page=30");
+  var t = await fetch(ghUrl("https://api.github.com/repos/xyzroe/XZG/releases?per_page=30"));
   if (t.ok) return await t.json();
   throw new Error("GitHub API request failed: " + t.statusText);
 }

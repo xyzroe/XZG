@@ -41,6 +41,8 @@ The LittleFS image carries `fsrev.txt` (root of `fs_data`, content = `XZG_FS_REV
 - `POST /update` takes only a LittleFS image. An app image gets 409: send it to the loader (docs/PARTITIONS.md, "Restart into the loader"). One lock (`ota_busy()`) for upload and updater.
 - Details: an FS attempt is counted when the release is missing/invalid or the erase starts; network/memory errors before that retry with backoff (1..60 min) uncounted. A manual check (web/MQTT) resets the counter and retries the FS. NVS `fwu/fsBad` marks an unfinished FS write (also an interrupted upload) as stale. Development builds (`-dirty`/`nogit` FS rev) report `fsStale` but never fetch. Any deliberate restart confirms the running app. Needs ~32 KB free heap (18 KB block) beside the 10 KB task (`CONFIG_MBEDTLS_DYNAMIC_BUFFER`).
 
+Where GitHub is blocked, every download above can go through a prefix proxy: [GITHUB_MIRROR.md](GITHUB_MIRROR.md).
+
 ## API (additive; existing numbering/shape untouched)
 - `GET /api?action=1&param=update` → `fwu_json()`:
   `{"state":"idle","progress":0,"available":false,"checked":0,"current":"<VERSION>","latest":"","tag":"","url":"","notes":"","fsStale":false,"fsRev":"<XZG_FS_REV>","fsCur":"<file or ''>","error":"","auto":false,"repo":"xyzroe/XZG_esp-idf"}`

@@ -104,7 +104,9 @@
                     "wd": "Středa"
                 },
                 "h": "Čas kontroly nového firmwaru"
-            }
+            },
+            "gm": "Zrcadlo GitHubu",
+            "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován: předpona adresy proxy GitHubu, např. https://ghproxy.example/. Použije se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia; hashe firmwaru se stále kontrolují."
         },
         "ne": {
             "descEth": "Ethernet",
@@ -302,7 +304,6 @@
                 },
                 "libBad": "Knihovna popisů není dostupná: {{u}} ({{e}}). Nová zařízení fungují bez popisu.",
                 "libNoAnswer": "bez odpovědi",
-                "libUseDef": "Použít výchozí knihovnu",
                 "s": {
                     "up": "běží",
                     "starting": "spouští se",
@@ -423,8 +424,6 @@
                 "channel": "Kanál",
                 "autoB": "Auto (podle typu rádia)",
                 "auto": "Auto (11)",
-                "libUrl": "URL knihovny popisů",
-                "libUrlT": "Základní URL databáze popisů zařízení, např. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Prázdné = pouze obecná zařízení",
                 "maxDev": "Limit zařízení",
                 "save": "Uložit"
             },

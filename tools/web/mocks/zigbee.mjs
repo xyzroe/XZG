@@ -130,11 +130,8 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
       next[k] = v;
     }
     if (typeof b.zbUrl === "string" && b.zbUrl.length >= 64) return { error: "badRequest" };
-    if (typeof b.zbLibUrl === "string" && b.zbLibUrl.length >= 128) return { error: "badRequest" };
     if (b.zbUrl !== undefined && typeof b.zbUrl !== "string") return { error: "badRequest" };
-    if (b.zbLibUrl !== undefined && typeof b.zbLibUrl !== "string") return { error: "badRequest" };
     if (b.zbUrl !== undefined) next.zbUrl = b.zbUrl;
-    if (b.zbLibUrl !== undefined) next.zbLibUrl = b.zbLibUrl;
     if (next.zbChannel > 0 && next.zbChannel < 11) return { error: "badRequest" };
     if (next.zbPort === 3 && !/^tcp:\/\/\S/.test(next.zbUrl)) return { error: "badRequest" };
     if ((next.zbPort === 1 || next.zbPort === 2) && next["zbAdp" + next.zbPort] < 0) return { error: "uartBusy" }; // raw role
@@ -144,8 +141,6 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     s.status.mode = next.zbPort > 0 ? 1 : 0;
     s.status.state = next.zbPort > 0 ? "up" : "down";
     s.status.maxDevices = next.zbMaxDev;
-    s.status.lib.url = next.zbLibUrl;
-    s.status.lib.state = next.zbLibUrl ? "ok" : "off";
     emit("zb_status", s.status);
     return { restart };
   };

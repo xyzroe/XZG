@@ -34,7 +34,6 @@
                 },
                 "libBad": "Description library not available: {{u}} ({{e}}). New devices work without a description.",
                 "libNoAnswer": "no answer",
-                "libUseDef": "Use the default library",
                 "s": {
                     "up": "running",
                     "starting": "starting",
@@ -156,8 +155,6 @@
                 "channel": "Channel",
                 "autoB": "Auto (by radio type)",
                 "auto": "Auto (11)",
-                "libUrl": "Description library URL",
-                "libUrlT": "Base URL of the device description database, e.g. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Empty = generic devices only",
                 "maxDev": "Device limit",
                 "save": "Save"
             },
@@ -624,7 +621,9 @@
                 },
                 "ai": "Install updates automatically"
             },
-            "upd": "Firmware update"
+            "upd": "Firmware update",
+            "gm": "GitHub mirror",
+            "gmh": "Empty = GitHub directly. Where GitHub is blocked: the address prefix of a GitHub proxy, e.g. https://ghproxy.example/. Used for updates, the release list, the device library and radio firmware; firmware hashes are still checked."
         },
         "ne": {
             "descEth": "Ethernet",

@@ -139,7 +139,9 @@
                     "wd": "Çarşamba"
                 },
                 "h": "Yeni ürün yazılımı kontrol zamanı"
-            }
+            },
+            "gm": "GitHub yansısı",
+            "gmh": "Boş = doğrudan GitHub. GitHub'ın engellendiği yerlerde: bir GitHub proxy'sinin adres öneki, ör. https://ghproxy.example/. Güncellemeler, sürüm listesi, cihaz kütüphanesi ve radyo yazılımı için kullanılır; yazılım hash'leri yine denetlenir."
         },
         "lo": {
             "btn": "Şarkı söyle",
@@ -390,7 +392,6 @@
                 },
                 "libBad": "Açıklama kütüphanesi kullanılamıyor: {{u}} ({{e}}). Yeni cihazlar açıklama olmadan çalışır.",
                 "libNoAnswer": "yanıt yok",
-                "libUseDef": "Varsayılan kütüphaneyi kullan",
                 "s": {
                     "up": "çalışıyor",
                     "starting": "başlıyor",
@@ -511,8 +512,6 @@
                 "channel": "Kanal",
                 "autoB": "Otomatik (telsiz türüne göre)",
                 "auto": "Otomatik (11)",
-                "libUrl": "Açıklama kütüphanesi URL'si",
-                "libUrlT": "Cihaz açıklama veritabanının temel URL'si, örn. https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb. Boş = yalnızca genel cihazlar",
                 "maxDev": "Cihaz sınırı",
                 "save": "Kaydet"
             },
