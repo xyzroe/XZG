@@ -10,6 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import webinstall_test as wt  # noqa: E402
 
 job = yaml.safe_load(open(os.path.join(root, ".github/workflows/release.yml")))["jobs"]["webinstall"]
+if "uses" in job:  # release.yml calls the reusable workflow (./.github/workflows/installer.yml): test its job
+    job = yaml.safe_load(open(os.path.join(root, job["uses"].removeprefix("./"))))["jobs"]["webinstall"]
 runs = [s["run"] for s in job["steps"] if "run" in s]
 T = tempfile.mkdtemp()
 bare = os.path.join(T, "origin.git")

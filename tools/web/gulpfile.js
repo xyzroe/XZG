@@ -55,9 +55,34 @@ function vendorCss() {
     .pipe(gulp.dest("../../fs_data/css/vendors/"));
 }
 
+// Git commit the translations are fetched at (functions.js I18N_REF): the build's commit, published by the release / nightly.
+// "main" when the translations differ from that commit (uncommitted websrc/json changes) or there is no git; XZG_I18N_REF overrides
+function i18nRefValue() {
+  if (process.env.XZG_I18N_REF) return process.env.XZG_I18N_REF;
+  const { execSync } = require("node:child_process");
+  try {
+    const o = { cwd: "../..", encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] };
+    const sha = execSync("git rev-parse HEAD", o).trim();
+    return execSync("git status --porcelain -- websrc/json", o).trim() ? "main" : sha;
+  } catch (e) {
+    return "main";
+  }
+}
+function i18nRef() {
+  const ref = i18nRefValue();
+  return new Transform({
+    objectMode: true,
+    transform(f, enc, cb) {
+      if (f.basename === "functions.js") f.contents = Buffer.from(f.contents.toString().split("__XZG_I18N_REF__").join(ref));
+      cb(null, f);
+    },
+  });
+}
+
 function scriptsgz() {
   return gulp
     .src("../../websrc/js/*.js")
+    .pipe(i18nRef())
     .pipe(uglify({ output: { comments: /@license/ } })) // keep vendor license headers marked @license
     .pipe(gulp.dest("../../websrc/min/js/"))
     .pipe(gzip({ append: true }))
@@ -84,14 +109,9 @@ function htmlgz() {
     .pipe(gulp.dest("../../fs_data/html/"));
 }
 
-// Temporary (4 MB littlefs partition is full since the complete translations, PR #299): these languages are not put
-// into the web FS image. Sources stay in websrc/json/ and in the i18n checks; keep in sync with FS_EXCLUDED_LANGS in
-// websrc/js/functions.js. Remove both lists when the FS has room again.
-const FS_EXCLUDED_LANGS = ["hu", "tr", "cz", "pl"];
-
 function jsongz() {
   return gulp
-    .src(["../../websrc/json/*.json", ...FS_EXCLUDED_LANGS.map((l) => `!../../websrc/json/${l}.json`)])
+    .src("../../websrc/json/en.json") // only English in the FS; the browser fetches the others from GitHub (docs/I18N.md)
     .pipe(jsonminify())
     .pipe(gulp.dest("../../websrc/min/json/"))
     .pipe(gzip({ append: true }))
