@@ -1,20 +1,20 @@
 # FAQ
 
-The questions we hear most often. For step-by-step setup see the [Quick start](./quick-start.md) guide; for Zigbee-specific tricks see [Lifehacks](./lifehacks.md).
+Setup steps: [Quick start](./quick-start.md). Zigbee tricks: [Lifehacks](./lifehacks.md).
 
 ??? question "Is the XZG compatible with Home Assistant without additional setup?"
-    Indeed, it is. Connect an XZG-flashed [device](./features.md) to your LAN (Ethernet or Wi-Fi) or use it over USB, and point your Zigbee software at the serial bridge:
+    Yes. Connect the device to your LAN (or USB) and point your Zigbee software at the serial bridge:
 
     - **Zigbee2MQTT**: serial port `tcp://<device-ip>:6638`, adapter `zstack` (TI Z-Stack radios) or `ember` (Silabs EZSP radios);
     - **ZHA**: serial port `socket://<device-ip>:6638`, radio type `ZNP` (TI) or `EZSP` (Silabs).
 
-    The default bridge port is **6638** (a second UART uses 6639). If you prefer MQTT, the device publishes its Home Assistant discovery entities automatically - sensors, control buttons and a firmware update entity - and HOMEd is supported as well. Details: [UARTs & serial bridge](./serial-zigbee.md) and [MQTT & Home Assistant](./mqtt.md).
+    A second UART uses 6639. Over MQTT the device publishes Home Assistant (and HOMEd) discovery entities automatically. Details: [UARTs & serial bridge](./serial-zigbee.md) and [MQTT & Home Assistant](./mqtt.md).
 
 ??? question "Do I need Zigbee2MQTT or ZHA at all?"
-    No. XZG can run the Zigbee network itself: devices are paired and controlled on the **Zigbee** page and published over MQTT with Home Assistant / HOMEd discovery. Without PSRAM a board takes about 24 devices; boards with PSRAM take more. See [Zigbee coordinator](./zigbee.md). For large networks or devices the built-in library does not know yet, Zigbee2MQTT or ZHA through the serial bridge remain the better choice.
+    No. XZG can run the Zigbee network itself: pair and control devices on the **Zigbee** page; they are published over MQTT with Home Assistant / HOMEd discovery. Without PSRAM about 24 devices fit, more with PSRAM ([Zigbee coordinator](./zigbee.md), [Builds](./builds.md#how-many-devices-fit)). For large networks or devices the built-in library does not know, use Zigbee2MQTT or ZHA.
 
 ??? question "Is it possible to run more than one coordinator with a single Home Assistant instance?"
-    Certainly. Run a separate Zigbee2MQTT instance for each coordinator. According to user reports, about 6-8 LAN devices have been used alongside a single Home Assistant setup. Coordinators beyond your LAN (another building, another country) can be reached over the internet or through the built-in [WireGuard VPN](./VPN.md).
+    Yes: one Zigbee2MQTT instance per coordinator. Users report 6-8 coordinators on one Home Assistant. Remote coordinators can be reached through the built-in [WireGuard VPN](./VPN.md).
 
 ??? question "Zigbee2MQTT or ZHA cannot connect to the coordinator. What should I check?"
     - **Bridge port**: UART1 listens on TCP `6638` by default, UART2 on `6639` (see the *UARTs* page).
@@ -26,44 +26,42 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     Zigbee-level errors such as *Network Commissioning Timeout* are handled in [Lifehacks](./lifehacks.md).
 
 ??? question "How do I find my device on the network?"
-    The device is reachable under its Device ID as an mDNS hostname: open `http://<device-id>.local`, for example `http://XZG-XXXX.local`. The default ID is derived from the device's MAC address; set your own on the *General* page. Alternatively, look up the DHCP lease in your router. If the device has no network at all, it opens a fallback access point after about 60 seconds - see the next question. Details: [Network](./network.md).
+    Open `http://<device-id>.local` (default `XZG-XXXX`, from the MAC; change it on *General*) or find the DHCP lease in your router. Without any network it opens a fallback AP after about 60 s (see below). Details: [Network](./network.md).
 
 ??? question "Does the device work on an IPv6-only network, and how do I reach it over IPv6?"
-    Yes. XZG speaks IPv6 on Ethernet, the Wi-Fi client, the Ethernet+AP bridge and - link-local only - on its own access point. IPv4 and IPv6 run side by side, and IPv6-only networks work too: nothing waits for an IPv4 lease. The web UI, API, SSE, WebSocket, file manager, OTA upload and the serial bridge ports are all dual-stack - open `http://[address]/`, or over link-local from a computer on the same LAN `http://[fe80::...%en0]/` (some browsers do not accept the zone - use curl, or the ULA/global address). WireGuard and the captive-portal DNS on the own AP are not over IPv6. Details and limits: [Network](./network.md#ipv6).
+    Yes, IPv6-only works (nothing waits for an IPv4 lease). Web UI, API and serial bridge ports are dual-stack: open `http://[address]/`, or link-local `http://[fe80::...%en0]/` (some browsers reject the zone - use curl or the ULA/global address). WireGuard and the AP captive-portal DNS are IPv4 only. Details: [Network](./network.md#ipv6).
 
 ??? question "The device does not reconnect after a power loss, or an access point named after the device appeared. Why?"
-    On every boot Ethernet starts first (when enabled), then Wi-Fi; both reconnect on their own after a link loss. If **neither** interface comes up within about **60 seconds** (after boot, or after losing the network at runtime), the firmware starts its fallback access point: SSID = Device ID (e.g. `XZG-XXXX`), open by default (set a password of 8+ characters to protect it), address `192.168.4.1`, with a captive portal that opens the web UI. Once started, the fallback AP stays up until the next reboot.
+    Ethernet and Wi-Fi reconnect by themselves. If **neither** is up for about **60 s** (at boot or later), the fallback AP starts (SSID = Device ID, open unless you set an 8+ character password, `192.168.4.1`, captive portal) and stays up until the next reboot.
 
-    So an access point named after your device is a hint that the uplink is down - check the cable, PoE or Wi-Fi credentials, then reboot the device. The AP can also be configured *always on* or *bridged to Ethernet*: [Network](./network.md).
+    So this AP means the uplink is down: check cable, PoE or Wi-Fi credentials, then reboot. The AP can also be configured *always on* or *bridged to Ethernet*: [Network](./network.md).
 
 ??? question "What is USB mode and how do I switch to it?"
-    In USB mode one radio UART is routed to the device's USB port, so the coordinator behaves like an ordinary USB stick - handy for ZHA/Zigbee2MQTT over USB or for flashing with desktop tools. Two ways to switch:
+    One radio UART is routed to the USB port, so the device acts as a USB stick (ZHA/Zigbee2MQTT over USB, desktop flash tools). To switch:
 
     - *UARTs* page: set the UART's `Port` select to `USB` and save - the device restarts;
     - hardware button (boards that have one): hold for **3-5 s** - the Mode LED starts flashing at 3 s (1 Hz) - then release; the device restarts.
 
-    While a UART is in USB mode its TCP port is closed and serial console output is suppressed; collect logs over the network instead ([Logs & debugging](./logs.md)). Only one UART can be USB at a time, and not every board has the required USB-bridge hardware ([Supported hardware](./hardware.md#button)).
+    Its TCP port is then closed and serial console output is suppressed; collect logs over the network ([Logs & debugging](./logs.md)). Only one UART can be USB at a time, and not every board has the required USB-bridge hardware ([Supported hardware](./hardware.md#button)).
 
 ??? question "Why is my MQTT password rejected?"
-    MQTT username and password can be up to **128 characters** each (from 20261225; older versions cut a password after 49 characters and a username after 29, so update first). Note also that the device always connects with plain `mqtt://`; TLS is not available in this firmware. All settings: [MQTT & Home Assistant](./mqtt.md).
+    Up to **128 characters** each since 20261225 (older versions cut the password at 49 and username at 29 characters - update). TLS is not supported; the device uses plain `mqtt://`. All settings: [MQTT & Home Assistant](./mqtt.md).
 
 ??? question "Why does WireGuard accept only one Allowed IP?"
-    The built-in WireGuard client is intentionally minimal: exactly **one server peer** and **one Allowed IP + subnet mask**, IPv4 only. Lists such as `10.0.0.0/8, 192.168.2.0/24` are not supported - importing a `.conf` file takes only the first IPv4 entry, the rest is ignored. For a full tunnel use Allowed IPs `0.0.0.0` with subnet `0.0.0.0` and `Make default` enabled; to cover several ranges, use one supernet that includes them all. Setup guide: [VPN](./VPN.md).
+    The client supports **one peer** and **one Allowed IP + mask**, IPv4 only; a `.conf` import takes only the first IPv4 entry. For a full tunnel use Allowed IPs `0.0.0.0` with subnet `0.0.0.0` and `Make default` enabled; to cover several ranges, use one supernet that includes them all. Setup guide: [VPN](./VPN.md).
 
 ??? question "Can I update the firmware remotely, without physical access to the device?"
-    Yes. The **ESP32 firmware** updates over the network: *Tools -> System tab -> Firmware update -> Check / Install* downloads the release from GitHub - or use the Home Assistant update entity or the MQTT `update` command. Enable *Automatic update check* on the *General* page and the device checks GitHub by itself every 24 hours. The **Zigbee radio firmware** is flashed by the gateway itself from the *UARTs* page (**Radio firmware** card): pick a Repository, URL or file and the gateway writes the radio. Both work without physical access on boards whose BSL lines are wired. Details: [UARTs & serial bridge](./serial-zigbee.md#radio-firmware).
+    Yes. **ESP32 firmware**: *Tools -> Firmware update -> Check / Install*, the Home Assistant update entity or the MQTT `update` command; optional scheduled check ([Update & recovery](./update.md)). **Radio firmware**: *UARTs* page, **Radio firmware** card (Repository, URL or file) - remote only on boards with wired BSL lines ([UARTs & serial bridge](./serial-zigbee.md#radio-firmware)).
 
     ![Tools page, Firmware update card with Installed version, Latest version, Check, Install and Releases and versions buttons](assets/images/wiki/tools-firmware-update-card.png)
 
 ??? question "The update check says 'Up to date' or the install is refused. What is wrong?"
-    - The device must be able to reach `github.com` over HTTPS (the repository is fixed to `xyzroe/XZG`).
-    - A release only counts as newer when it was built **after** the firmware you are running; the same or an older tag shows *Up to date*. The *Releases and versions...* list lets you pick another tag.
-    - Installs are refused while another update is running, while the radio is in flash mode, or when memory is low: the updater needs at least 32 KB of free heap (largest block >= 18 KB). Switch Bluetooth off or disable other services and retry.
-    - A release without assets for your device is listed as *no firmware for this device*.
+    - The device must reach `github.com` over HTTPS.
+    - Only a release built **after** the running firmware is newer; pick another tag in *Releases and versions...*.
+    - Refusal reasons (another update, flash mode, no loader, low memory): see [Update & recovery](./update.md#how-an-update-works).
+    - *no firmware for this device*: the release has no files for your variant.
 
-    - Installs are also refused when the device has no loader (for example a board flashed by USB with the app only); the app installs a loader from the release by itself after about 45 s of network uptime.
-
-    As a fallback, *Tools -> ESP32 update: local file -> Upload via loader* restarts into the loader, whose page takes an app `.bin` or a web files `-fs.bin`. There is only one app slot: if a new build keeps crashing, the loader reinstalls the last good release by itself. See [Update & recovery](./update.md#loader-and-recovery).
+    Fallback: *Upload via loader* with a local file ([Update & recovery](./update.md#update-from-a-local-file)).
 
 ??? question "How do I factory reset the device - or recover a lost web password?"
     Two ways to erase all settings:
@@ -71,17 +69,17 @@ The questions we hear most often. For step-by-step setup see the [Quick start](.
     - Web UI: *Tools -> System -> Factory reset* and confirm `I'm sure`.
     - Hardware button (boards that have one): hold the button **while powering the device on** and keep it held for 2 seconds.
 
-    Both erase the whole NVS storage - **all settings**: Wi-Fi, MQTT, VPN, web login, hardware config (the board is re-detected on the next boot) - and restart the device. Web interface files are not touched. The web login is not part of a settings backup, so on boards with a button the boot-time reset is the way out of a lost password; boards without one need an erase and re-flash over USB. See [Tools](./tools.md) and [Security & access](./security.md#web-login).
+    Both erase **all settings** (Wi-Fi, MQTT, VPN, web login, hardware config - the board is re-detected) and restart; web files stay. The web login is not in a backup, so a lost password needs the button reset, or a USB erase and re-flash on boards without a button. See [Tools](./tools.md) and [Security & access](./security.md#web-login).
 
     ![Tools page, System card with Restart, Factory reset and Select device config buttons](assets/images/wiki/tools-system-card.png)
 
 ??? question "How do I capture logs for a bug report?"
-    Open the **Logs** page, enable the `SSE (browser stream)` sink, save, then press `Start` in the *Live log viewer* (login required, max 2 viewers, only new lines are shown). Raise the log *Level* to *Debug* or *Verbose* first - the change applies immediately, without a reboot.
+    **Logs** page: set *Level* to *Debug*/*Verbose* (applies at once), enable the `SSE (browser stream)` sink, save, press `Start` in the *Live log viewer* (login required, max 2 viewers, new lines only).
 
-    Longer captures can go to UDP (default: broadcast, port 6789 - listen with `nc -ul 6789`), to a TCP listener the device dials itself (`nc -l 8080`), to an HTTP POST URL, or to MQTT on `<base topic>/log`. After a crash, the *Debug* page holds a crash dump: download `coredump.bin` and attach it via the prefilled `Report issue` form. Details: [Logs & debugging](./logs.md).
+    Longer captures: UDP (default broadcast, port 6789 - `nc -ul 6789`), TCP (`nc -l 8080`), HTTP POST or MQTT `<base topic>/log`. After a crash download `coredump.bin` from *Debug* and attach it via `Report issue`. Details: [Logs & debugging](./logs.md).
 
 ??? question "Why does Bluetooth run out of memory or switch itself off?"
-    Bluetooth (proxy or sensor reading) needs roughly 35-45 KB of heap. It starts only with at least **40 KB** of free internal memory, and from one minute after the start it stops itself when less than 10 KB — or no single block of 6 KB — stays free for 10 seconds, because the rest of the gateway needs the memory more: the page says so, and Bluetooth stays off until the next restart (the device no longer reboots, and the devices can still be edited). Prefer Ethernet boards, keep other services off while Bluetooth is on, and watch the `Heap` bar on the dashboard. With the mode *Off*, its ~100 KB of controller memory is released after the restart that follows the change. See [Bluetooth](./bluetooth-proxy.md#memory-and-size).
+    Bluetooth needs about 35-45 KB of heap and starts only with **40 KB** free. It stops itself (until the next restart, without rebooting the device) when less than 10 KB, or no 6 KB block, stays free for 10 s. Prefer Ethernet, keep other services off, watch the dashboard `Heap` bar. Mode *Off* frees ~100 KB after a restart. See [Bluetooth](./bluetooth-proxy.md#memory-and-size).
 
 ??? question "I am migrating from the old (Arduino-based) XZG firmware. Do my settings carry over?"
-    Mostly yes, on supported devices. A migration bridge updates a device running the old XZG firmware over the air and imports Wi-Fi/Ethernet, static IP, time zone, MQTT, VPN, hardware config and web login (tested on Olizig and UZG-01; 4 MB boards only). The hostname / Device ID is not carried over, and old backup files are still rejected by *Restore*. Check the settings after the migration. Details and limits: [Migration from the old XZG firmware](./migration.md). The bridge is available now: devices on the old firmware are offered it as a normal update.
+    Mostly. The migration bridge (offered to old devices as a normal update) moves supported ESP32 devices over the air and imports network, MQTT, VPN, hardware and web login settings. Not carried over: hostname / Device ID; old backup files are rejected by *Restore*. Details: [Migration](./migration.md).
