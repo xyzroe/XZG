@@ -38,7 +38,6 @@ extern MqttConfigStruct mqttCfg;
 extern ThisConfigStruct hwConfig;
 
 static esp_mqtt_client_handle_t s_client;
-static volatile bool s_force_rc; // set by mqtt_reconnect_now(): reconnect at once after the disconnect
 static bool s_suspended; // flash mode: publishes are dropped
 static TaskHandle_t s_pub_task;
 
@@ -483,12 +482,6 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     case MQTT_EVENT_DISCONNECTED:
         vars.mqttConn = false;
         ESP_LOGI(TAG, "disconnected");
-        if (s_force_rc)
-        {
-            // mqtt_reconnect_now(): the client is now in WAIT_RECONNECT; skip reconnect_timeout_ms
-            s_force_rc = false;
-            esp_mqtt_client_reconnect(s_client);
-        }
 #if CONFIG_XZG_IR
         ir_glue_mqtt_disconnected();
 #endif
@@ -852,24 +845,6 @@ static void mqtt_got_ip(void *arg, esp_event_base_t base, int32_t id, void *data
     (void)data;
     if (s_client && !vars.mqttConn)
         esp_mqtt_client_reconnect(s_client);
-}
-
-int mqtt_reconnect_now(void)
-{
-    if (!s_client)
-        return -1;
-    // Disconnect is asynchronous (the MQTT task handles DISCONNECT_BIT), so reconnect cannot be
-    // requested here: the state is still CONNECTED and esp_mqtt_client_reconnect() would return
-    // ESP_FAIL although the connection does drop. Ask the DISCONNECTED handler to reconnect at once.
-    if (vars.mqttConn)
-    {
-        s_force_rc = true;
-        return esp_mqtt_client_disconnect(s_client) == ESP_OK ? 0 : (s_force_rc = false, -1);
-    }
-    // Not connected: hurry a client that waits for its reconnect timer, but report failure,
-    // because nothing was reconnected (the caller must not count it).
-    esp_mqtt_client_reconnect(s_client);
-    return -1;
 }
 
 void mqtt_start(void)

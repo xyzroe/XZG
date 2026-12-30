@@ -26,7 +26,7 @@ dependencies:
   # automations rule engine (CONFIG_XZG_AUTOMATION; Zigbee blocks follow XZG_NO_COORDINATOR)
   xyzroe/xzg_automation_component:
     git: https://github.com/xyzroe/xzg_automation_component.git
-    version: v0.5.0
+    version: c02414f99551a11882fba0fa59973415b9196cc9 # TEMP: PR xzg_automation_component#11, replace by v0.5.0 after its re-release
   espressif/mqtt: "^1.1.0"
   espressif/cjson: "^1.7.19"
   espressif/lan87xx:
