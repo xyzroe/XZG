@@ -103,3 +103,5 @@ and a `README.md` with the links. A newer merge cancels the running build. Manua
   (`releases/download/nightly/`) does not exist: the loader/certs refresh is skipped silently, and a web filesystem left stale (app uploaded
   without its `-fs.bin`) cannot be fetched (error "FS: HTTP 404"): upload `xzg-<variant>-nightly-fs.bin` too, or flash with `flash.json`.
 - Local check: `python3 tools/test/nightly_branch_test.py` (synthetic builds, local bare repository).
+
+Core dumps: ELF files of every release and nightly build are kept as workflow artifacts, see [docs/COREDUMP.md](docs/COREDUMP.md).

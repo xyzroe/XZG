@@ -95,6 +95,8 @@ jobs:
           python3 tools/release/size_report.py emit $B out/$B/size.json --fs-dir fs_data
           cp fs_data/fsrev.txt out/
           grep -m1 project_version $B/project_description.json
+          mkdir -p elf/$B/bootloader
+          cp $B/XZG_esp-idf.elf elf/$B/ && cp $B/bootloader/bootloader.elf elf/$B/bootloader/
       - name: Partition table check
         run: IDF_PATH="$IDF_PATH" python3 tools/test/ptable_test.py build-${{ matrix.variant }} && (. "$IDF_PATH/export.sh" >/dev/null && python3 tools/test/app_roots_test.py build-${{ matrix.variant }})
       - uses: actions/upload-artifact@v7
@@ -102,6 +104,14 @@ jobs:
           name: fw-${{ matrix.variant }}
           path: out/
           retention-days: 14
+      - name: ELF artifact name
+        id: elf
+        run: echo "id=$(echo "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//')-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7  # ELF files for core dump decoding (docs/COREDUMP.md); not release assets
+        with:
+          name: elf-${{ matrix.variant }}-${{ steps.elf.outputs.id }}
+          path: elf/
+          retention-days: 90
 
   host-tests:
     name: host unit tests
@@ -177,11 +187,20 @@ jobs:
           mkdir -p out/$B
           cp $B/xzg_loader.bin $B/project_description.json out/$B/
           python3 tools/release/size_report.py emit-loader $B out/$B/size.json --name ${{ matrix.chip }}
+          mkdir -p elf/$B && cp $B/xzg_loader.elf elf/$B/
       - uses: actions/upload-artifact@v7
         with:
           name: ldr-${{ matrix.chip }}
           path: out/
           retention-days: 14
+      - name: ELF artifact name
+        id: elf
+        run: echo "id=$(echo "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//')-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7  # ELF files for core dump decoding (docs/COREDUMP.md); not release assets
+        with:
+          name: elf-loader-${{ matrix.chip }}-${{ steps.elf.outputs.id }}
+          path: elf/
+          retention-days: 90
 
   bridge:
     name: bridge esp32
@@ -225,11 +244,20 @@ jobs:
           cd ../..
           mkdir -p out/build-bridge
           cp build-bridge/xzg_bridge.bin out/build-bridge/
+          mkdir -p elf/build-bridge && cp build-bridge/xzg_bridge.elf elf/build-bridge/
       - uses: actions/upload-artifact@v7
         with:
           name: bridge-esp32
           path: out/
           retention-days: 14
+      - name: ELF artifact name
+        id: elf
+        run: echo "id=$(echo "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//')-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7  # ELF files for core dump decoding (docs/COREDUMP.md); not release assets
+        with:
+          name: elf-bridge-esp32-${{ steps.elf.outputs.id }}
+          path: elf/
+          retention-days: 90
 
   release:  # always assembles dist/ (checked on every run); publishes only from tags (release) or main (branch nightly)
     needs: [plan, build, loader, bridge, host-tests]
