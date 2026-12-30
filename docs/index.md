@@ -38,6 +38,6 @@ XZG is **firmware for Zigbee gateways**, built on ESP-IDF for ESP32 and ESP32-S3
 
 ## Project status
 
-Active development: an **ESP-IDF rewrite** of the Arduino-based XZG, with stable and nightly builds ([Builds & variants](builds.md)). Hardware-tested: `esp32-4mb`, `esp32s3-8mb` and a clean install of `esp32-16mb`; the other variants are built but not tested ([Builds & variants](builds.md)).
+Active development: an **ESP-IDF rewrite** of the Arduino-based XZG, with stable and nightly builds ([Builds & variants](builds.md)). Hardware-tested: `esp32-4mb`, `esp32s3-8mb`, `esp32-4mb-solo` (user report) and a clean install of `esp32-16mb`; the other variants are built but not tested ([Builds & variants](builds.md)).
 
 XZG is developed, built and tested with AI assistance.

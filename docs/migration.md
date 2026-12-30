@@ -26,7 +26,7 @@ The app format and partition table changed, so a direct OTA update is impossible
 
 The new layout matches the real flash size. Arduino path tested on Olizig and UZG-01 (releases 20240914, 20261115; ESP32 4 MB, Ethernet).
 
-Not tested: other versions and boards, Wi-Fi-only boards, a real ESP32-SOLO-1 (the bridge takes `esp32-4mb-solo`, or refuses before writing if the release has none). Secure boot / flash encryption is refused.
+Not tested: other versions and boards, Wi-Fi-only boards, the bridge on a real single-core chip (it takes `esp32-4mb-solo`, or refuses before writing if the release has none). Secure boot / flash encryption is refused.
 
 ## Prerequisites
 
