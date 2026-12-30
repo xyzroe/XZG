@@ -6,7 +6,7 @@
       "chipFamily": "XZG-OTA",
       "parts": [
         {
-          "path": "https://github.com/xyzroe/XZG/releases/download/20261228/XZG_20261228.ota.bin",
+          "path": "https://github.com/xyzroe/XZG/releases/download/20261230/XZG_20261230.ota.bin",
           "offset": 0
         }
       ]
