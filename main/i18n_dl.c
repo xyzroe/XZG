@@ -218,7 +218,11 @@ static bool sync_once(void)
     if (strcmp(want, systemCfg.lang)) { remove(I18N_TMP); return false; } // changed meanwhile: next round
     snprintf(tag, sizeof(tag), "?%s@%s", want, XZG_COMMIT);
     meta_set(tag);
-    if (rename(I18N_TMP, I18N_PATH) != 0) // LittleFS replaces the old file in one step
+    // LittleFS replaces the old file in one step, but esp_littlefs refuses (EBUSY) while the old file is open: a page
+    // polling /json/lang.json (i18n_serve) holds it for a moment, so try again for up to 3 s
+    int rn = -1;
+    for (int t = 0; t < 30 && (rn = rename(I18N_TMP, I18N_PATH)) != 0; t++) vTaskDelay(pdMS_TO_TICKS(100));
+    if (rn != 0)
     {
         strlcpy(s_err, "rename failed", sizeof(s_err));
         remove(I18N_TMP);
