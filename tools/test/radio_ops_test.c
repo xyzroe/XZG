@@ -54,6 +54,17 @@ int main(void)
     ro_status_fmt(o, sizeof(o), &s);
     assert(strstr(o, "\"error\":\"unsupported\""));
     assert(!ro_status_fmt(o, 10, &s));
+    { // TI source: factory / CCFG from a CCFG read, own override, else unknown
+        uint8_t act[8] = {1, 2, 3, 4, 5, 6, 7, 8}, fac[8] = {9, 9, 9, 9, 9, 9, 9, 9}, ff[8], own[8];
+        memset(ff, 0xFF, 8);
+        memcpy(own, act, 8);
+        assert(!ro_ti_source(act, NULL, NULL, NULL));
+        assert(!strcmp(ro_ti_source(act, NULL, NULL, own), "nv"));
+        assert(!strcmp(ro_ti_source(act, act, ff, NULL), "factory"));
+        assert(!strcmp(ro_ti_source(act, fac, act, NULL), "ccfg"));
+        assert(!strcmp(ro_ti_source(act, fac, ff, NULL), "nv"));
+        assert(!ro_ti_source(ff, fac, ff, own));
+    }
     puts("radio_ops_test: ok");
     return 0;
 }

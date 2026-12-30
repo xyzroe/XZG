@@ -21,6 +21,7 @@
 #endif
 #include "zb_nv.h"
 #include "zb_ieee.h"
+#include "nvs.h"
 #include "zb_radio.h"
 #if CONFIG_XZG_ZIGBEE
 #include "zb_lend.h"
@@ -182,6 +183,52 @@ static int with_cmd(int idx, ro_mode_t mode, zb_radio_proto_t p, ro_cmd_fn fn, v
     return with_bridge(idx, sess_io, &x, busy);
 }
 
+// ---------- per-UART IEEE knowledge (NVS "radioops"/"ieN"): TI factory + CCFG from the last CCFG read, own NV override ----------
+typedef struct { uint8_t fac[8], ccfg[8], own[8]; } ro_iek_t;
+static ro_iek_t s_iek[2];
+static bool s_iek_loaded;
+
+static void iek_load(void)
+{
+    if (s_iek_loaded) { return; }
+    s_iek_loaded = true;
+    nvs_handle_t h;
+    if (nvs_open("radioops", NVS_READONLY, &h) != ESP_OK) { return; }
+    for (int i = 0; i < 2; i++)
+    {
+        char k[4] = {'i', 'e', (char)('1' + i), 0};
+        size_t n = sizeof(ro_iek_t);
+        if (nvs_get_blob(h, k, &s_iek[i], &n) != ESP_OK || n != sizeof(ro_iek_t)) { memset(&s_iek[i], 0, sizeof(ro_iek_t)); }
+    }
+    nvs_close(h);
+}
+
+static void iek_save(int idx)
+{
+    nvs_handle_t h;
+    if (nvs_open("radioops", NVS_READWRITE, &h) != ESP_OK) { return; }
+    char k[4] = {'i', 'e', (char)('1' + idx), 0};
+    nvs_set_blob(h, k, &s_iek[idx], sizeof(ro_iek_t));
+    nvs_commit(h);
+    nvs_close(h);
+}
+
+// address in use read right after a change (same transport), for the radio info cache
+static uint8_t s_after[8];
+static bool s_after_ok;
+static int after_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg)
+{
+    (void)arg;
+    zb_ieee_info_t o;
+    memset(&o, 0, sizeof(o));
+    if (zb_ieee_read(p, t, &o) == ZB_NV_OK && !ro_ieee_blank(o.active))
+    {
+        memcpy(s_after, o.active, 8);
+        s_after_ok = true;
+    }
+    return ZB_NV_OK;
+}
+
 // ---------- ops ----------
 
 static int ieee_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg);
@@ -193,6 +240,7 @@ static int erase_io(const zb_radio_io_t *io, void *arg)
     // optional new IEEE (local mode): written in the same paused window, before the coordinator forms a network
     // again (with the coordinator running the chip is never empty long enough for a separate IEEE write)
     if (r == ZB_NV_OK && s.ieee.method == RO_M_NV) { r = zb_radio_session(io, s.proto, ieee_cmd, NULL); }
+    else if (r == ZB_NV_OK) { zb_radio_session(io, s.proto, after_cmd, NULL); } // best effort: the address in use now
     return r;
 }
 
@@ -207,9 +255,11 @@ static int ieee_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg)
     if (e == ZB_NV_ERR_UNSUPPORTED) { return e; }
     if (!e && (s.ieee.method == RO_M_NV || s.ieee.method == RO_M_CLEAR) && !o.can_nv) { return ZB_NV_ERR_UNSUPPORTED; }
     if (!e && s.ieee.method == RO_M_MFG && !o.can_mfg) { return ZB_NV_ERR_UNSUPPORTED; }
-    if (s.ieee.method == RO_M_CLEAR) { return zb_ieee_clear(p, t, ZB_IEEE_CONFIRM, 0); }
-    return zb_ieee_write(p, t, (zb_ieee_method_t)s.ieee.method, s.ieee.ieee, s.ieee.method == RO_M_MFG ? s.ieee.again : NULL, ZB_IEEE_CONFIRM,
-                         s.ieee.method == RO_M_MFG ? ZB_IEEE_CONFIRM_PERMANENT : 0, 0);
+    int r = s.ieee.method == RO_M_CLEAR ? zb_ieee_clear(p, t, ZB_IEEE_CONFIRM, 0)
+            : zb_ieee_write(p, t, (zb_ieee_method_t)s.ieee.method, s.ieee.ieee, s.ieee.method == RO_M_MFG ? s.ieee.again : NULL,
+                            ZB_IEEE_CONFIRM, s.ieee.method == RO_M_MFG ? ZB_IEEE_CONFIRM_PERMANENT : 0, 0);
+    if (r == ZB_NV_OK || r == ZB_NV_ERR_VERIFY) { after_cmd(p, t, NULL); }
+    return r;
 }
 
 #if CONFIG_XZG_ZIGBEE_RADIO_FLASH
@@ -293,6 +343,10 @@ static void op_task(void *arg)
     (void)arg;
     int idx = s.st.uart, r;
     const char *busy = NULL;
+    int ie_method = s.ieee.method;
+    uint8_t ie_new[8];
+    memcpy(ie_new, s.ieee.ieee, 8);
+    s_after_ok = false;
     if (s.st.op == RO_OP_ERASE)
     {
         #if RO_LOCAL
@@ -314,6 +368,15 @@ static void op_task(void *arg)
     else if (s.ieee.method == RO_M_CCFG) { r = ZB_NV_ERR_UNSUPPORTED; }
     else { r = with_cmd(idx, s.mode, s.proto, ieee_cmd, NULL, &busy); }
     memset(&s.ieee, 0, sizeof(s.ieee));
+    if (r == ZB_NV_OK && s.proto == ZB_RADIO_ZSTACK && (ie_method == RO_M_NV || ie_method == RO_M_CLEAR || (s.st.op == RO_OP_ERASE && s.level == 0)))
+    {
+        // own override: written (NV / erase + new address) or gone (clear, full erase deletes NV 0x0001)
+        iek_load();
+        if (ie_method == RO_M_NV) { memcpy(s_iek[idx].own, ie_new, 8); }
+        else { memset(s_iek[idx].own, 0, 8); }
+        iek_save(idx);
+    }
+    if (s_after_ok) { radio_info_set_ieee(idx, s_after); } // the cached radio info showed the old address until a reboot
     const char *err = r == ZB_NV_OK ? NULL : busy ? "busy" : zb_nv_err_str(r);
     ESP_LOGI(TAG, "uart%d %s id %d: %s%s%s", idx + 1, ro_op_name(s.st.op), s.st.id, err ? "error " : "ok", err ? err : "", busy ? busy : "");
     lock();
@@ -444,6 +507,10 @@ static esp_err_t h_ieee_get(httpd_req_t *req)
         rc = with_bridge(idx, ccfg_read_io, NULL, &busy);
         if (rc == ZB_NV_OK)
         {
+            iek_load();
+            memcpy(s_iek[idx].fac, s_fac, 8);
+            memcpy(s_iek[idx].ccfg, s_ccfg, 8);
+            iek_save(idx);
             put_ieee(o, "factory", s_fac);
             put_ieee(o, "ccfg", s_ccfg);
         }
@@ -462,7 +529,17 @@ static esp_err_t h_ieee_get(httpd_req_t *req)
     cJSON_AddNumberToObject(o, "uart", idx);
     cJSON_AddStringToObject(o, "proto", proto_name(c.proto));
     put_ieee(o, "active", s_info.active);
-    cJSON_AddStringToObject(o, "source", zb_ieee_src_str(s_info.source));
+    const char *src = zb_ieee_src_str(s_info.source);
+    if (c.proto == ZB_RADIO_ZSTACK && s_info.source == ZB_IEEE_SRC_UNKNOWN)
+    {
+        // TI: NV 0x0001 always holds the address in use; the source needs the factory / CCFG addresses (cached
+        // from the last CCFG read) or the override this firmware wrote
+        iek_load();
+        const ro_iek_t *k = &s_iek[idx];
+        const char *t = ro_ti_source(s_info.active, k->fac, k->ccfg, k->own);
+        if (t) { src = t; }
+    }
+    cJSON_AddStringToObject(o, "source", src);
     if (s_info.has_nv) { put_ieee(o, "nv", s_info.nv); }
     if (s_info.has_mfg) { put_ieee(o, "mfg", s_info.mfg); }
     cJSON_AddBoolToObject(o, "canNv", s_info.can_nv);

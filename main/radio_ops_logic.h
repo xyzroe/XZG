@@ -49,6 +49,21 @@ static inline bool ro_ieee_blank(const uint8_t le[8])
     return z || f;
 }
 
+// Source of the TI Z-Stack address in use ("factory" "ccfg" "nv" or NULL = not provable). Z-Stack copies the CCFG /
+// factory address into NV 0x0001 at first init, so NV alone is no override: fac/ccfg come from a CCFG read (cached),
+// own = the override this firmware wrote itself (NULL when none). Blank arguments = unknown.
+static inline const char *ro_ti_source(const uint8_t act[8], const uint8_t *fac, const uint8_t *ccfg, const uint8_t *own)
+{
+    bool b = true;
+    for (int i = 0; i < 8; i++) { b = b && (act[i] == 0 || act[i] == 0xFF); }
+    if (b) { return NULL; }
+    if (ccfg && !ro_ieee_blank(ccfg) && !memcmp(act, ccfg, 8)) { return "ccfg"; }
+    if (fac && !ro_ieee_blank(fac) && !memcmp(act, fac, 8)) { return "factory"; }
+    if (own && !ro_ieee_blank(own) && !memcmp(act, own, 8)) { return "nv"; }
+    if (fac && !ro_ieee_blank(fac)) { return "nv"; } // known factory / CCFG differ: the NV item overrides them
+    return NULL;
+}
+
 static inline int ro_method_parse(const char *s)
 {
     return !s ? 0 : !strcmp(s, "nv") ? RO_M_NV : !strcmp(s, "mfg") ? RO_M_MFG : !strcmp(s, "ccfg") ? RO_M_CCFG : !strcmp(s, "clear") ? RO_M_CLEAR : 0;
