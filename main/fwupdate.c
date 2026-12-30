@@ -1008,10 +1008,7 @@ static const char *start(job_t job)
             st->error[0] = '\0';
         }
         s_job = job;
-        // Idle priority: the mbedTLS ECDHE math is pure CPU for seconds at 160 MHz and
-        // at any higher priority it starves IDLE1 (task watchdog, #331). At priority 0 it
-        // time-slices with the idle task; every other task still preempts it.
-        if (xTaskCreate(worker, "fwu", TASK_STACK, (void *)(intptr_t)job, tskIDLE_PRIORITY, NULL) != pdPASS)
+        if (xTaskCreate(worker, "fwu", TASK_STACK, (void *)(intptr_t)job, 4, NULL) != pdPASS)
         {
             why = "low memory";
             s_job = JOB_NONE;
