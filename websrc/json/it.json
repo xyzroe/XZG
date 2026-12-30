@@ -974,16 +974,16 @@
             },
             "topic": {
                 "n": "Topic",
-                "ph": "‹base topic›/log",
-                "tt": "Vuoto = ‹base topic›/log"
+                "ph": "<base topic>/log",
+                "tt": "Vuoto = <base topic>/log"
             },
             "stat": "Stato",
             "heap": "Heap libera",
             "viewer": "Visualizzatore log in tempo reale",
             "start": "Avvia",
             "stop": "Ferma",
-            "mqtthint": "Pubblica le righe di log tramite la connessione MQTT del dispositivo (la pagina MQTT deve essere abilitata). Topic vuoto = ‹base topic›/log.",
-            "ssehint": "Trasmette il log ai browser: dopo Abilita + Salva è disponibile su http://‹device-ip›/log-stream (curl -N o qualsiasi client SSE). Il visualizzatore log in tempo reale sopra lo usa.",
+            "mqtthint": "Pubblica le righe di log tramite la connessione MQTT del dispositivo (la pagina MQTT deve essere abilitata). Topic vuoto = <base topic>/log.",
+            "ssehint": "Trasmette il log ai browser: dopo Abilita + Salva è disponibile su http://<device-ip>/log-stream (curl -N o qualsiasi client SSE). Il visualizzatore log in tempo reale sopra lo usa.",
             "viewerhint": "Richiede la sink SSE abilitata e salvata qui sotto. Appaiono solo le nuove righe di log; un dispositivo inattivo potrebbe non mostrare nulla per un po'.",
             "sseconn": "Connessione...",
             "sseoff": "Impossibile connettersi: abilita la sink SSE qui sotto e premi Salva (max 2 visualizzatori alla volta).",

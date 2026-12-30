@@ -974,16 +974,16 @@
             },
             "topic": {
                 "n": "Konu",
-                "ph": "‹base topic›/log",
-                "tt": "Boş = ‹base topic›/log"
+                "ph": "<base topic>/log",
+                "tt": "Boş = <base topic>/log"
             },
             "stat": "Durum",
             "heap": "Serbest yığın",
             "viewer": "Canlı kayıt görüntüleyici",
             "start": "Başlat",
             "stop": "Durdur",
-            "mqtthint": "Kayıt satırlarını cihazın MQTT bağlantısı üzerinden yayınlar (MQTT sayfası etkinleştirilmelidir). Boş konu = ‹base topic›/log.",
-            "ssehint": "Kaydı tarayıcılara akış olarak gönderir: Etkinleştir + Kaydet sonrası http://‹device-ip›/log-stream adresinden erişilebilir (curl -N veya herhangi bir SSE istemcisi). Yukarıdaki canlı kayıt görüntüleyicisi bunu kullanır.",
+            "mqtthint": "Kayıt satırlarını cihazın MQTT bağlantısı üzerinden yayınlar (MQTT sayfası etkinleştirilmelidir). Boş konu = <base topic>/log.",
+            "ssehint": "Kaydı tarayıcılara akış olarak gönderir: Etkinleştir + Kaydet sonrası http://<device-ip>/log-stream adresinden erişilebilir (curl -N veya herhangi bir SSE istemcisi). Yukarıdaki canlı kayıt görüntüleyicisi bunu kullanır.",
             "viewerhint": "Aşağıdaki SSE hedefinin etkinleştirilmesi ve kaydedilmesi gerekir. Sadece yeni kayıt satırları görünür; sakin bir cihaz bir süre için hiçbir şey göstermeyebilir.",
             "sseconn": "Bağlanıyor...",
             "sseoff": "Bağlanılamıyor: aşağıdaki SSE hedefini etkinleştirin ve Kaydet'e basın (aynı anda en fazla 2 görüntüleyici).",

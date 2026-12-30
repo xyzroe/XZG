@@ -974,16 +974,16 @@
             },
             "topic": {
                 "n": "Topic",
-                "ph": "‹base topic›/log",
-                "tt": "Leer = ‹base topic›/log"
+                "ph": "<base topic>/log",
+                "tt": "Leer = <base topic>/log"
             },
             "stat": "Status",
             "heap": "Heap frei",
             "viewer": "Live-Protokoll-Ansicht",
             "start": "Starten",
             "stop": "Stoppen",
-            "mqtthint": "Veröffentlicht Protokollzeilen über die MQTT-Verbindung des Geräts (MQTT-Seite muss aktiviert sein). Leeres Topic = ‹base topic›/log.",
-            "ssehint": "Streamt das Protokoll an Browser: nach Aktivieren + Speichern verfügbar unter http://‹device-ip›/log-stream (curl -N oder jeder SSE-Client). Die Live-Protokoll-Ansicht oben nutzt dies.",
+            "mqtthint": "Veröffentlicht Protokollzeilen über die MQTT-Verbindung des Geräts (MQTT-Seite muss aktiviert sein). Leeres Topic = <base topic>/log.",
+            "ssehint": "Streamt das Protokoll an Browser: nach Aktivieren + Speichern verfügbar unter http://<device-ip>/log-stream (curl -N oder jeder SSE-Client). Die Live-Protokoll-Ansicht oben nutzt dies.",
             "viewerhint": "Benötigt den unten aktivierten und gespeicherten SSE-Sink. Nur neue Protokollzeilen erscheinen; ein ruhiges Gerät zeigt möglicherweise eine Weile nichts.",
             "sseconn": "Verbinde…",
             "sseoff": "Keine Verbindung: SSE-Sink unten aktivieren und Speichern drücken (max. 2 Ansichten gleichzeitig).",

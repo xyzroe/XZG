@@ -974,16 +974,16 @@
             },
             "topic": {
                 "n": "Topic",
-                "ph": "‹base topic›/log",
-                "tt": "Vacío = ‹base topic›/log"
+                "ph": "<base topic>/log",
+                "tt": "Vacío = <base topic>/log"
             },
             "stat": "Estado",
             "heap": "Heap libre",
             "viewer": "Visor de registros en vivo",
             "start": "Iniciar",
             "stop": "Detener",
-            "mqtthint": "Publica las líneas de registro a través de la conexión MQTT del dispositivo (debe estar habilitada la página MQTT). Topic vacío = ‹base topic›/log.",
-            "ssehint": "Transmite el registro a los navegadores: tras Habilitar + Guardar está disponible en http://‹device-ip›/log-stream (curl -N o cualquier cliente SSE). El visor de registros en vivo de arriba lo usa.",
+            "mqtthint": "Publica las líneas de registro a través de la conexión MQTT del dispositivo (debe estar habilitada la página MQTT). Topic vacío = <base topic>/log.",
+            "ssehint": "Transmite el registro a los navegadores: tras Habilitar + Guardar está disponible en http://<device-ip>/log-stream (curl -N o cualquier cliente SSE). El visor de registros en vivo de arriba lo usa.",
             "viewerhint": "Necesita el destino SSE habilitado y guardado abajo. Solo aparecen las líneas nuevas; un dispositivo en silencio puede no mostrar nada durante un tiempo.",
             "sseconn": "Conectando...",
             "sseoff": "No se puede conectar: habilite el destino SSE abajo y pulse Guardar (máx. 2 visores a la vez).",
