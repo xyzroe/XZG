@@ -34,6 +34,14 @@
                 },
                 "libBad": "Description library not available: {{u}} ({{e}}). New devices work without a description.",
                 "libNoAnswer": "no answer",
+                "libS": {
+                    "ok": "ok",
+                    "off": "off",
+                    "error": "no answer or server error",
+                    "noIndex": "no index.json at this address"
+                },
+                "libCached": "cached: {{n}}",
+                "libFails": "failed attempts: {{n}}",
                 "s": {
                     "up": "running",
                     "starting": "starting",
