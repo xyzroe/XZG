@@ -1464,6 +1464,7 @@
                 "pick": "Billentyű kiválasztása",
                 "noIcon": "Nincs ikon",
                 "rm": "Eltávolítás",
+                "move": "Mozgatás",
                 "clear": "Kód eltávolítása",
                 "skip": "Ez a billentyű kihagyása",
                 "walk": "A hiányzó billentyűk tanuld meg egyenként ({{n}})",
@@ -1474,7 +1475,14 @@
                 "fanNeed": "A ventilátorhoz kell egy be- vagy kikapcsoló billentyű és 1-es sebesség",
                 "saved": "Eszköz mentve",
                 "delq": "Törlése a(z) \"{{n}}\" eszköznek?",
-                "delc": "Törli a kódjait a listából is ({{n}})? Egyéb eszköz nem használja őket."
+                "delc": "Törli a kódjait a listából is ({{n}})? Egyéb eszköz nem használja őket.",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "A kód nem érvényes JSON",
@@ -1521,12 +1529,14 @@
                 "all": "Összes",
                 "remote": "Távirányítók",
                 "ac": "Klímaberendezések",
-                "fan": "Ventilátorok"
+                "fan": "Ventilátorok",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "Távirányító",
                 "ac": "Klímaberendezés",
-                "fan": "Ventilátor"
+                "fan": "Ventilátor",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "Univerzális",
@@ -1535,7 +1545,8 @@
                 "audio": "Hang",
                 "proj": "Projektor",
                 "rgb": "LED szalag, 24 billentyű",
-                "own": "Csak saját billentyűk"
+                "own": "Csak saját billentyűk",
+                "free": "Szabad elrendezés"
             },
             "mode": {
                 "off": "Ki",
@@ -1637,8 +1648,12 @@
                 "flash": "Villanás",
                 "strobe": "Strobo",
                 "fade": "Halványodás",
-                "smooth": "Simítás"
-            }
+                "smooth": "Simítás",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {

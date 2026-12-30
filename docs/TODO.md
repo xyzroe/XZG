@@ -2,45 +2,54 @@
 
 Checked against `main` on 2026-12-30 (code search; UI items were not re-tested in a browser).
 
-## Web UI and device ([#307](https://github.com/xyzroe/XZG/issues/307))
-- Horizontal scroll at 375 px on `/vpn`, `/hardware`, `/tools`, `/logs`, `/debug`
-- GitHub mirror `gh-proxy.com` fails on the device (root GTS Root R4 missing from the certs partition)
-- `kkgithub.com` mirror was unreachable during tests; re-check
-- No way to clear the stored web login/password
+## Migration from the old firmware (user report, UZG-01)
+- The migration took about 8 minutes (the release notes say about 3) and looked stalled: show progress, state a realistic time
+- Zigbee2MQTT got "connection refused" after the update until it was restarted: find the cause or say so in the migration guide
+- No way back to the old (Arduino) firmware from the web UI: say it explicitly in the guide and release notes (flashing over cable should still work, verify)
+
+## Web UI
+- "Select device config" on the System page does not work on UZG-01 (reported, not reproduced yet)
+- Unfit for mobile screens; horizontal scroll at 375 px on `/vpn`, `/hardware`, `/tools`, `/logs`, `/debug`
+- Dark mode glitches: numbers on the bars are hard to read
+- Zigbee page is confusing: say that it is a built-in coordinator (like Zigbee2MQTT on a small chip), that it suits small networks only, and that an external Zigbee2MQTT / ZHA needs nothing set there
+- No migration from an existing Zigbee2MQTT installation to the built-in coordinator
+- No way to clear the stored web login/password (unchecking the login only disables it)
 - Loader page and web installer not reviewed after the language rework; language screenshots not reviewed
 - Machine translations await human review
 
-## Release notes to write
-- A language chosen in the browser before is not migrated: select it once in Settings -> General
-- Switching back to English also needs a download
+## Network and security
+- GitHub mirrors on a real device: check `gh-proxy.com` (GTS roots added in 20261230) and `kkgithub.com` (was unreachable in tests)
+- CSP, CORS restrictions (the API sends `Access-Control-Allow-Origin: *`), login rate limiting, CSRF protection for `/login`
+- Wi-Fi TX power setting; Ethernet to Wi-Fi failover at runtime
 
-## Security
-- CSP, CORS restrictions, login rate limiting, CSRF protection for `/login`
+## Bluetooth
+- The Bluetooth proxy slows the Zigbee network down noticeably (user report). It depends on the hardware (distance between the ESP and radio antennas): document it, check what coexistence tuning can do
+- BLE proxy pairing is not tested on real peripherals
 
 ## Issues
 - [#266](https://github.com/xyzroe/XZG/issues/266) automations: the rule engine is merged (#291); Lua scripts (8/16 MB) are not done
 - [#253](https://github.com/xyzroe/XZG/issues/253) ESP32-SOLO-1: the `esp32-4mb-solo` variant is built, untested on a real single-core chip
 - [#226](https://github.com/xyzroe/XZG/issues/226) vendor logos and web UI style (waiting for vendors)
+- [#327](https://github.com/xyzroe/XZG/issues/327) update check and language download fail on boards without PSRAM; [#328](https://github.com/xyzroe/XZG/issues/328) empty timezone list; [#329](https://github.com/xyzroe/XZG/issues/329) heap bar turns red too early
 
 ## Radio ([RADIO_SUPPORT_PLAN.md](mv/RADIO_SUPPORT_PLAN.md))
 - Radio firmware URL stored on the gateway and an update check (upload and one-off URL flashing exist)
 - Z-Wave probe (Spinel / CPC probes exist); radio info in mDNS (Home Assistant sensor exists); mDNS `_zigstar_gw`
-- Radio tools follow-ups after #303 (stage 2 leftovers):
-  - Z-Stack radio counters not checked with real devices (the bench radio has none); the UI only notes that Z-Stack counts unicast sends
-  - One-time IEEE writes (Silabs MFG token, TI CCFG secondary) never tested on real chips (owner ban); only NV methods are verified
-  - Local-mode IEEE `source` is unknown until a factory/CCFG read was done once in bridge mode
-  - Silabs `.86` NV IEEE write / full erase unsupported by the NCP firmware (no token library); `unsupported` vs `has_network` priority not tested with a network up
-- Radio stage 3 (in progress): network backup and restore in open-coordinator-backup format (see radio-scan PLAN2 section 6); stage 4 optional: OCB import details, CCFG IEEE
+- Not verified on real chips:
+  - Z-Stack radio counters (the bench radio has none); the UI only notes that Z-Stack counts unicast sends
+  - One-time IEEE writes (Silabs MFG token, TI CCFG secondary), owner ban; only NV methods are verified
+  - Z-Stack network backup and restore (only EZSP was tested on hardware)
+  - `unsupported` vs `has_network` priority with a network up
+- Limits: local-mode IEEE `source` is unknown until a factory/CCFG read was done once in bridge mode; NCP firmware without the token library (ZB-GW03) cannot write the NV IEEE or do a full erase; on EZSP v13 the restored frame counter is rounded down to a 4096 step
+- Optional stage 4: OCB import details, CCFG IEEE
 - RFC 2217
 - ZiGate adapter and built-in ESP32-H2 radio without an NCP
-- Zigbee OTA Image Page Request switch: no Zigbee OTA code in this repository, decide whether the item still applies
+- Zigbee OTA Image Page Request: the component supports it (default off), the gateway has no switch
 
 ## Memory and size
 - Remaining heap candidates: [HEAP.md](mv/HEAP.md)
 - Flash size: silent asserts, unused mbedTLS options, WPA3/SAE-PK: [SIZE_ANALYSIS.md](mv/SIZE_ANALYSIS.md)
 
-## Other
-- Wi-Fi TX power setting; Ethernet to Wi-Fi failover at runtime
-- Log: ring buffer for early boot lines, HTTPS for the HTTP sink, debug/verbose levels
+## Logs
+- Ring buffer for early boot lines, HTTPS for the HTTP sink, debug/verbose levels
 - UART traffic sniffer as a log sink; outbound UART mode
-- BLE proxy pairing is not tested on real peripherals

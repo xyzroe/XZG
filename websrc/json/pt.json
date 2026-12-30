@@ -1464,6 +1464,7 @@
                 "pick": "Escolha uma tecla",
                 "noIcon": "Sem ícone",
                 "rm": "Remover",
+                "move": "Mover",
                 "clear": "Remover o código",
                 "skip": "Pular esta tecla",
                 "walk": "Aprender as teclas faltantes uma a uma ({{n}})",
@@ -1474,7 +1475,14 @@
                 "fanNeed": "Um ventilador precisa de uma tecla de ligar/desligar e velocidade 1",
                 "saved": "Dispositivo salvo",
                 "delq": "Excluir o dispositivo \"{{n}}\"?",
-                "delc": "Excluir também seus códigos da lista ({{n}})? Nenhum outro dispositivo os usa."
+                "delc": "Excluir também seus códigos da lista ({{n}})? Nenhum outro dispositivo os usa.",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "O código não é um JSON válido",
@@ -1521,12 +1529,14 @@
                 "all": "Todos",
                 "remote": "Controles remotos",
                 "ac": "Ar-condicionados",
-                "fan": "Ventiladores"
+                "fan": "Ventiladores",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "Controle remoto",
                 "ac": "Ar-condicionado",
-                "fan": "Ventilador"
+                "fan": "Ventilador",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "Universal",
@@ -1535,7 +1545,8 @@
                 "audio": "Áudio",
                 "proj": "Projetor",
                 "rgb": "Faixa LED, 24 teclas",
-                "own": "Somente teclas próprias"
+                "own": "Somente teclas próprias",
+                "free": "Layout livre"
             },
             "mode": {
                 "off": "Off",
@@ -1637,8 +1648,12 @@
                 "flash": "Flash",
                 "strobe": "Strobe",
                 "fade": "Fade",
-                "smooth": "Suave"
-            }
+                "smooth": "Suave",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {
