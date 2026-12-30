@@ -44,6 +44,15 @@ Setup steps: [Quick start](./quick-start.md). Zigbee tricks: [Lifehacks](./lifeh
 
     Its TCP port is then closed and serial console output is suppressed; collect logs over the network ([Logs & debugging](./logs.md)). Only one UART can be USB at a time, and not every board has the required USB-bridge hardware ([Supported hardware](./hardware.md#button)).
 
+??? question "The web interface is in English after the update. Where did my language go?"
+    Since 20261230 the language is a device setting, not a browser one, and the old browser choice is not carried over. Choose it again in *Settings -> General*. The gateway downloads the language file itself, so it needs internet (also to switch back to English). Details: [Web interface](web-interface.md), [General](general.md).
+
+??? question "GitHub is blocked or slow in my country. Can updates still work?"
+    Yes. Use a **GitHub mirror** (*General -> Updates -> GitHub mirror*): firmware updates, device library, radio firmware and languages then download through it. Setup: [General](general.md), [Update & recovery](update.md).
+
+??? question "Can the gateway run rules without Home Assistant?"
+    Yes, with [Automations](automations.md): when / if / do rules run on the gateway itself. Zigbee blocks work only while the gateway is the Zigbee coordinator, not in serial bridge mode.
+
 ??? question "Why is my MQTT password rejected?"
     Up to **128 characters** each since 20261225 (older versions cut the password at 49 and username at 29 characters - update). TLS is not supported; the device uses plain `mqtt://`. All settings: [MQTT & Home Assistant](./mqtt.md).
 

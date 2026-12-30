@@ -9,11 +9,12 @@ XZG is **firmware for Zigbee gateways**, built on ESP-IDF for ESP32 and ESP32-S3
 
 | Area | Highlights | Details |
 |---|---|---|
-| :material-zigbee: Zigbee | Transparent **serial bridge** for Zigbee2MQTT, ZHA and any other software — or a **local Zigbee coordinator** with device cards, network map, groups and OTA updates for end devices | [UARTs & serial bridge](serial-zigbee.md), [Zigbee coordinator](zigbee.md) |
+| :material-zigbee: Zigbee | Transparent **serial bridge** for Zigbee2MQTT, ZHA and any other software — or a **local Zigbee coordinator** with device cards, network map, groups and OTA updates for end devices. **Radio tools**: channel energy scan, TX power, packet counters, NV erase, IEEE address | [UARTs & serial bridge](serial-zigbee.md), [Zigbee coordinator](zigbee.md) |
+| :material-robot: Automations | Simple **when / if / do** rules run by the gateway itself, without Home Assistant or a broker | [Automations](automations.md) |
 | :simple-homeassistant: Integrations | MQTT client with **Home Assistant discovery** and HOMEd support; **Bluetooth** (proxy and sensor reading) | [MQTT & Home Assistant](mqtt.md), [Bluetooth proxy](bluetooth-proxy.md) |
 | :material-ethernet: Network | Ethernet **and** Wi-Fi at the same time, fallback access point with captive portal, mDNS, **WireGuard** VPN client | [Network](network.md), [VPN](VPN.md) |
 | :material-chip: Hardware | **21 ready-made board profiles** with autodetect — and every pin (Ethernet PHY, UART, RST/BSL, button, LEDs) configurable in the web UI | [Supported hardware](hardware.md) |
-| :material-wrench: Maintenance | Over-the-air updates from GitHub with a rescue **loader**, backup/restore, crash dumps, network logging, factory reset | [Update & recovery](update.md), [Tools](tools.md) |
+| :material-wrench: Maintenance | Over-the-air updates from GitHub (optionally through a **GitHub mirror**) with a rescue **loader**, backup/restore, crash dumps, network logging, factory reset | [Update & recovery](update.md), [General](general.md), [Tools](tools.md) |
 | :material-web: Web interface | Live dashboard, settings and device pages, 14 languages, light and dark theme, optional login and IP access lists | [Web interface](web-interface.md), [Security & access](security.md) |
 
 !!! note
