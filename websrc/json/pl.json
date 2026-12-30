@@ -211,7 +211,7 @@
                     "options": "Opcje",
                     "groups": "Grupy"
                 },
-                "optHint": "Opcje użytkownika tego urządzenia (JSON, semantyka homed options.json: mają pierwszeństwo przed opisem). Przykłady: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Usunięcie klucza kasuje go.",
+                "optHint": "Opcje użytkownika tego urządzenia (JSON, semantyka homed options.json: mają pierwszeństwo przed opisem). Przykłady: {{ex}}. Usunięcie klucza kasuje go.",
                 "optSave": "Zapisz opcje",
                 "optDesc": "Opcje opisu (tylko do odczytu)",
                 "optUser": "Opcje urządzenia",
@@ -972,16 +972,16 @@
             },
             "topic": {
                 "n": "Temat",
-                "ph": "<base topic>/log",
-                "tt": "Pusty = <base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "Pusty = ‹base topic›/log"
             },
             "stat": "Status",
             "heap": "Wolna sterta",
             "viewer": "Podgląd logów na żywo",
             "start": "Start",
             "stop": "Stop",
-            "mqtthint": "Publikuje linie logów przez połączenie MQTT urządzenia (strona MQTT musi być włączona). Pusty temat = <base topic>/log.",
-            "ssehint": "Strumieniuje logi do przeglądarek: po Włącz + Zapis jest dostępny pod adresem http://<device-ip>/log-stream (curl -N lub dowolny klient SSE). Podgląd logów na żywo powyżej z tego korzysta.",
+            "mqtthint": "Publikuje linie logów przez połączenie MQTT urządzenia (strona MQTT musi być włączona). Pusty temat = ‹base topic›/log.",
+            "ssehint": "Strumieniuje logi do przeglądarek: po Włącz + Zapis jest dostępny pod adresem http://‹device-ip›/log-stream (curl -N lub dowolny klient SSE). Podgląd logów na żywo powyżej z tego korzysta.",
             "viewerhint": "Wymaga włączonego i zapisanego zlewu SSE poniżej. Pojawiają się tylko nowe linie logów; ciche urządzenie może przez chwilę nic nie pokazywać.",
             "sseconn": "Łączenie...",
             "sseoff": "Nie można połączyć: włącz zlew SSE poniżej i naciśnij Zapis (maks. 2 podglądy naraz).",

@@ -211,7 +211,7 @@
                     "options": "Opções",
                     "groups": "Grupos"
                 },
-                "optHint": "Opções do utilizador deste dispositivo (JSON, semântica do options.json do homed: prevalecem sobre a descrição). Exemplos: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Remover uma chave apaga-a.",
+                "optHint": "Opções do utilizador deste dispositivo (JSON, semântica do options.json do homed: prevalecem sobre a descrição). Exemplos: {{ex}}. Remover uma chave apaga-a.",
                 "optSave": "Guardar opções",
                 "optDesc": "Opções da descrição (só de leitura)",
                 "optUser": "Opções do dispositivo",
@@ -972,16 +972,16 @@
             },
             "topic": {
                 "n": "Tópico",
-                "ph": "<base topic>/log",
-                "tt": "Vazio = <base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "Vazio = ‹base topic›/log"
             },
             "stat": "Status",
             "heap": "Heap livre",
             "viewer": "Visualizador de log ao vivo",
             "start": "Iniciar",
             "stop": "Parar",
-            "mqtthint": "Publica linhas de log pela conexão MQTT do dispositivo (a página MQTT deve estar habilitada). Tópico vazio = <base topic>/log.",
-            "ssehint": "Transmite o log para navegadores: após Habilitar + Salvar, está disponível em http://<device-ip>/log-stream (curl -N ou qualquer cliente SSE). O visualizador de log ao vivo acima usa isso.",
+            "mqtthint": "Publica linhas de log pela conexão MQTT do dispositivo (a página MQTT deve estar habilitada). Tópico vazio = ‹base topic›/log.",
+            "ssehint": "Transmite o log para navegadores: após Habilitar + Salvar, está disponível em http://‹device-ip›/log-stream (curl -N ou qualquer cliente SSE). O visualizador de log ao vivo acima usa isso.",
             "viewerhint": "Exige o sink SSE habilitado e salvo abaixo. Apenas linhas novas de log aparecem; um dispositivo inativo pode não mostrar nada por um tempo.",
             "sseconn": "Conectando...",
             "sseoff": "Não é possível conectar: habilite o sink SSE abaixo e pressione Salvar (máx. 2 visualizadores por vez).",

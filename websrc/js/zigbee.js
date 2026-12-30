@@ -976,9 +976,12 @@ function zbAttrsHtml(d, g) {
 }
 
 // ---- Options tab: user device options (homed options.json), merged on the device; removed keys are sent as null ----
+// JSON stays out of the translations: i18nSanitize makes quotes in them typographic
+const ZB_OPT_EX = ['{"occupancyResetTimeout": 90}', '{"acVoltageDivider": 10}', '{"vibrationResetTimeout_2": 5}'].join(", ");
+
 function zbOptionsHtml(d) {
   const o = d.options || {};
-  return "<div class='small text-body-secondary mb-2'>" + uiEsc(zbT("d.optHint")) + "</div>" +
+  return "<div class='small text-body-secondary mb-2'>" + uiEsc(zbT("d.optHint", { ex: ZB_OPT_EX, interpolation: { escapeValue: false } })) + "</div>" +
     "<label class='form-label small mb-1'>" + zbT("d.optUser") + "</label>" +
     "<textarea id='zbOptText' class='form-control form-control-sm font-monospace' rows='8' spellcheck='false'>" + uiEsc(JSON.stringify(o, null, 1)) + "</textarea>" +
     "<div class='mt-2 mb-3'><button class='btn btn-sm btn-primary zb-optsave'>" + zbT("d.optSave") + "</button> <span id='zbOptMsg' class='small ms-2'></span></div>" +

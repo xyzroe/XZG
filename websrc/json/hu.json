@@ -211,7 +211,7 @@
                     "options": "Opciók",
                     "groups": "Csoportok"
                 },
-                "optHint": "Az eszköz felhasználói opciói (JSON, homed options.json szemantika: felülírják a leírást). Példák: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. A kulcs eltávolítása törli azt.",
+                "optHint": "Az eszköz felhasználói opciói (JSON, homed options.json szemantika: felülírják a leírást). Példák: {{ex}}. A kulcs eltávolítása törli azt.",
                 "optSave": "Opciók mentése",
                 "optDesc": "Leírás opciói (csak olvasható)",
                 "optUser": "Eszköz opciói",
@@ -972,16 +972,16 @@
             },
             "topic": {
                 "n": "Téma",
-                "ph": "<base topic>/log",
-                "tt": "Üres = <base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "Üres = ‹base topic›/log"
             },
             "stat": "Állapot",
             "heap": "Szabad heap",
             "viewer": "Élő napló néző",
             "start": "Indítás",
             "stop": "Leállítás",
-            "mqtthint": "A naplósorokat az eszköz MQTT kapcsolatán keresztül publikálja (az MQTT-oldalnak engedélyezetten kell lennie). Üres téma = <base topic>/log.",
-            "ssehint": "A naplót a böngészőkbe áramolja: Engedélyezés + Mentés után elérhető a http://<device-ip>/log-stream címen (curl -N vagy bármilyen SSE kliens). A fenti Élő napló néző ezt használja.",
+            "mqtthint": "A naplósorokat az eszköz MQTT kapcsolatán keresztül publikálja (az MQTT-oldalnak engedélyezetten kell lennie). Üres téma = ‹base topic›/log.",
+            "ssehint": "A naplót a böngészőkbe áramolja: Engedélyezés + Mentés után elérhető a http://‹device-ip›/log-stream címen (curl -N vagy bármilyen SSE kliens). A fenti Élő napló néző ezt használja.",
             "viewerhint": "Az SSE kimenet engedélyezése és mentése szükséges lentebb. Csak az új naplósorok jelennek meg; egy csendes eszköz egy ideig semmit sem mutat.",
             "sseconn": "Csatlakozás…",
             "sseoff": "Csatlakozás nem lehetséges: engedélyezze az SSE kimenetet lentebb, és nyomja meg a Mentés gombot (legfeljebb 2 néző egyszerre).",

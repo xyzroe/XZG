@@ -31,8 +31,10 @@ const count = (o) => Object.values(o).reduce((n, v) => n + (typeof v === "object
 for (const f of fs.readdirSync(path.join(root, "websrc/json")).filter((f) => f !== "en.json")) {
   const j = JSON.parse(fs.readFileSync(path.join(root, "websrc/json", f), "utf8"));
   const a = count(j), b = count(S(j, E));
-  ok(a - b <= 3, `${f}: ${b}/${a} strings pass the sanitizer`);
+  ok(a === b, `${f}: ${b}/${a} strings pass the sanitizer`);
+  ok(/\{\{ex\}\}/.test(j.p.zb.d.optHint), `${f}: optHint takes the JSON examples from the code`);
 }
+ok(/\{\{ex\}\}/.test(E.p.zb.d.optHint) && /zbT\("d\.optHint", \{ ex: ZB_OPT_EX/.test(fs.readFileSync(path.join(root, "websrc/js/zigbee.js"), "utf8")), "optHint examples passed by zigbee.js");
 const g = fs.readFileSync(path.join(root, "tools/web/gulpfile.js"), "utf8");
 ok(/src\("\.\.\/\.\.\/websrc\/json\/en\.json"\)/.test(g) && g.includes("__XZG_I18N_REF__"), "gulp: FS gets en.json only, ref injected");
 ok(src.includes('"__XZG_I18N_REF__"') && !fs.existsSync(path.join(root, "websrc/js/i18nextHttp.min.js")), "functions.js placeholder, no http backend");

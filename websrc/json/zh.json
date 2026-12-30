@@ -211,7 +211,7 @@
                     "options": "选项",
                     "groups": "分组"
                 },
-                "optHint": "此设备的用户选项（JSON，遵循 homed options.json 语义：优先于描述）。示例：{\"occupancyResetTimeout\": 90}、{\"acVoltageDivider\": 10}、{\"vibrationResetTimeout_2\": 5}。删除某个键即移除该设置。",
+                "optHint": "此设备的用户选项（JSON，遵循 homed options.json 语义：优先于描述）。示例：{{ex}}。删除某个键即移除该设置。",
                 "optSave": "保存选项",
                 "optDesc": "描述选项（只读）",
                 "optUser": "设备选项",
@@ -972,16 +972,16 @@
             },
             "topic": {
                 "n": "主题",
-                "ph": "<base topic>/log",
-                "tt": "留空 = <base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "留空 = ‹base topic›/log"
             },
             "stat": "状态",
             "heap": "堆空闲",
             "viewer": "实时日志查看器",
             "start": "启动",
             "stop": "停止",
-            "mqtthint": "通过设备 MQTT 连接发布日志行（必须启用 MQTT 页面）。留空主题 = <base topic>/log。",
-            "ssehint": "将日志流式传输到浏览器：启用 + 保存后可在 http://<device-ip>/log-stream 访问（curl -N 或任意 SSE 客户端）。上方的实时日志查看器使用它。",
+            "mqtthint": "通过设备 MQTT 连接发布日志行（必须启用 MQTT 页面）。留空主题 = ‹base topic›/log。",
+            "ssehint": "将日志流式传输到浏览器：启用 + 保存后可在 http://‹device-ip›/log-stream 访问（curl -N 或任意 SSE 客户端）。上方的实时日志查看器使用它。",
             "viewerhint": "需要在下方启用并保存 SSE 接收器。仅显示新的日志行；安静的设备可能暂时不显示任何内容。",
             "sseconn": "连接中...",
             "sseoff": "无法连接：请在下方启用 SSE 接收器并按保存（最多同时 2 个查看器）。",
