@@ -3,10 +3,10 @@
   size_report.py emit <build_dir> <out.json> [--fs-dir fs_data]   (build job)
   size_report.py emit-loader <loader_build_dir> <out.json> [--name esp32]       (loader job; slot = partition "loader")
   size_report.py report <dir_with_build-*_dirs> [--summary FILE] [--md FILE] [--threshold 90] [--fs-threshold 85] [--warn-only]
-Gate (release job): app > 90 % of app0, loader > 90 % of its slot, web files > 85 % of littlefs = exit 1 (::error::), --warn-only = warning.
-App usage = XZG_esp-idf.bin size vs the app0 partition; FS usage = bytes of files in fs_data
-(fallback: non-0xFF 4K blocks of littlefs.bin) vs the littlefs partition. Partition table from
-sdkconfig CONFIG_PARTITION_TABLE_CUSTOM_FILENAME (CSV in repo root)."""
+Gate (release job): app > 90 % of app0, loader > 90 % of its slot, LittleFS > 85 % of partition = exit 1 (::error::), --warn-only = warning.
+App usage = XZG_esp-idf.bin size vs the app0 partition; FS usage = non-0xFF 4K blocks of littlefs.bin
+(matches on-device esp_littlefs_info(); fallback: bytes of files in --fs-dir when littlefs.bin is absent)
+vs the littlefs partition. Partition table from sdkconfig CONFIG_PARTITION_TABLE_CUSTOM_FILENAME (CSV in repo root)."""
 import argparse, glob, json, os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -33,11 +33,14 @@ def emit(bd, outp, fsdir):
     app_p = p.get("app0") or next(v for v in p.values() if v["type"] == "app")
     fs_p = next(v for v in p.values() if v["sub"] == "littlefs")
     app = os.path.getsize(os.path.join(bd, "XZG_esp-idf.bin"))
-    if fsdir and os.path.isdir(fsdir):
+    fs_bin = os.path.join(bd, "littlefs.bin")
+    if os.path.isfile(fs_bin):
+        data = open(fs_bin, "rb").read()
+        fs = sum(4096 for i in range(0, len(data), 4096) if data[i:i+4096].count(255) != len(data[i:i+4096])); how = "blocks"
+    elif fsdir and os.path.isdir(fsdir):
         fs = sum(os.path.getsize(os.path.join(d, f)) for d, _, fl in os.walk(fsdir) for f in fl); how = "files"
     else:
-        data = open(os.path.join(bd, "littlefs.bin"), "rb").read()
-        fs = sum(4096 for i in range(0, len(data), 4096) if data[i:i+4096].count(255) != len(data[i:i+4096])); how = "blocks"
+        raise FileNotFoundError(f"neither {fs_bin} nor --fs-dir found")
     json.dump({"variant": os.path.basename(bd.rstrip("/")).removeprefix("build-"), "partition_table": csv,
                "app": {"used": app, "size": app_p["size"]}, "fs": {"used": fs, "size": fs_p["size"], "how": how}},
               open(outp, "w"), indent=1)
