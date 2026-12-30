@@ -299,6 +299,47 @@ static void publish_discovery(esp_mqtt_client_handle_t c)
     cJSON_Delete(o);
 }
 
+// Arduino firmware (<= 20241001) published retained HA configs as homeassistant/<comp>/<mqtt topic>/<id>/config with
+// state on <topic>/state, which now carries other keys: HA then logs template warnings (wlanSsid, lanIp, zbhw, ...).
+// Clear them once per boot (also with discovery off); never touch a topic this firmware publishes itself.
+static bool s_legacy_cleared;
+static void clear_legacy_discovery(esp_mqtt_client_handle_t c)
+{
+    static const char *const ids[] = {"button/rst_esp", "button/rst_zig", "button/enbl_bsl", "binary_sensor/socket", "sensor/uptime",
+                                      "sensor/wlanIp", "sensor/wlanSsid", "sensor/wlanRssi", "sensor/lanIp", "sensor/temperature",
+                                      "sensor/temperature1w", "sensor/hostname", "sensor/connections", "sensor/mode", "sensor/zbhw",
+                                      "sensor/zbrl", "sensor/zbfw", "update/upd_esp", "update/upd_zb"};
+    const char *pfx[] = {"homeassistant", mqttCfg.haPrefix};
+    char topic[MAX_DEV_ID_LONG + 160], cur[MAX_DEV_ID_LONG + 160];
+    if (s_legacy_cleared || !mqttCfg.topic[0])
+    {
+        return;
+    }
+    for (size_t p = 0; p < 2; p++)
+    {
+        if (p == 1 && (!pfx[1][0] || strcmp(pfx[0], pfx[1]) == 0))
+        {
+            break;
+        }
+        for (size_t i = 0; i < sizeof(ids) / sizeof(ids[0]); i++)
+        {
+            const char *id = strchr(ids[i], '/') + 1;
+            snprintf(topic, sizeof(topic), "%s/%.*s/%s/%s/config", pfx[p], (int)(id - ids[i] - 1), ids[i], mqttCfg.topic, id);
+            bool ours = false;
+            for (size_t k = 0; k < N_ENTS && !ours; k++)
+            {
+                snprintf(cur, sizeof(cur), "%s/%s/%s/%s/config", mqttCfg.haPrefix, s_ents[k].comp, systemCfg.deviceId, s_ents[k].id);
+                ours = strcmp(cur, topic) == 0;
+            }
+            if (!ours)
+            {
+                esp_mqtt_client_enqueue(c, topic, "", 0, 1, 1, true);
+            }
+        }
+    }
+    s_legacy_cleared = true;
+}
+
 static bool payload_on(const esp_mqtt_event_handle_t ev)
 {
     return (ev->data_len == 2 && strncasecmp(ev->data, "on", 2) == 0) || (ev->data_len == 4 && strncasecmp(ev->data, "true", 4) == 0) ||
@@ -423,6 +464,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             esp_mqtt_client_subscribe(client, s_topic_hastatus, 0); // HA birth message
         }
         mqtt_discovery_apply(); // HA/HOMEd configs of the gateway: retained, once per boot
+        clear_legacy_discovery(client);
         publish_update(true);
 #if CONFIG_XZG_ZIGBEE
         zigbee_mqtt_connected(); // T/zigbee/... (xzg_zigbee_coordinator)
