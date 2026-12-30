@@ -87,6 +87,10 @@ async function aucFill() {
       while (keys.some((x) => x.k === "s" + (n + 1))) n++;
       caps = { speeds: n, osc: keys.some((x) => x.k === "osc"), power: keys.some((x) => x.k === "off" || x.k === "power") };
     }
+    else if (d.kind === "lamp") { // lamp set: power, brightness and colour temperature 1..N (the fields of the device)
+      const h = (k) => keys.some((x) => x.k === k);
+      caps = { br: d.br || 0, ct: d.ct || 0, power: h("power") || (h("on") && h("off")) };
+    }
     const ok = d.kind === "ac" ? !!(caps && caps.modes && caps.modes.length) : keys.length > 0;
     A.irDev.push({ id: d.id, name: d.name || "#" + d.id, kind: d.kind, keys: d.kind === "ac" ? [] : keys, caps, ok });
   }

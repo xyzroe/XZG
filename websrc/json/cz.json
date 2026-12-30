@@ -1464,6 +1464,7 @@
                 "pick": "Vyberte klávesu",
                 "noIcon": "Žádná ikona",
                 "rm": "Odebrat",
+                "move": "Posunout",
                 "clear": "Odebrat kód",
                 "skip": "Přeskočit tuto klávesu",
                 "walk": "Naučit chybějící klávesy po jednom ({{n}})",
@@ -1474,7 +1475,14 @@
                 "fanNeed": "Ventilátor vyžaduje klávesu napájení nebo vypnutí a rychlost 1",
                 "saved": "Zařízení uloženo",
                 "delq": "Smazat zařízení \"{{n}}\"?",
-                "delc": "Smazat také jeho kódy ze seznamu ({{n}})? Žádné jiné zařízení je nepoužívá."
+                "delc": "Smazat také jeho kódy ze seznamu ({{n}})? Žádné jiné zařízení je nepoužívá.",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "Kód není platný JSON",
@@ -1521,12 +1529,14 @@
                 "all": "Vše",
                 "remote": "Dálkové ovladače",
                 "ac": "Klimatizace",
-                "fan": "Ventilátory"
+                "fan": "Ventilátory",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "Dálkový ovladač",
                 "ac": "Klimatizace",
-                "fan": "Ventilátor"
+                "fan": "Ventilátor",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "Univerzální",
@@ -1535,7 +1545,8 @@
                 "audio": "Audio",
                 "proj": "Projektor",
                 "rgb": "LED pásek, 24 kláves",
-                "own": "Pouze vlastní klávesy"
+                "own": "Pouze vlastní klávesy",
+                "free": "Volné rozložení"
             },
             "mode": {
                 "off": "Vypnuto",
@@ -1637,8 +1648,12 @@
                 "flash": "Blesk",
                 "strobe": "Strobo",
                 "fade": "Ztmavování",
-                "smooth": "Plynulé"
-            }
+                "smooth": "Plynulé",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {

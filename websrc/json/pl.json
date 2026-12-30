@@ -1464,6 +1464,7 @@
                 "pick": "Wybierz klawisz",
                 "noIcon": "Brak ikony",
                 "rm": "Usuń",
+                "move": "Przesuń",
                 "clear": "Usuń kod",
                 "skip": "Pomiń ten klawisz",
                 "walk": "Nauka brakujących klawiszy po kolei ({{n}})",
@@ -1474,7 +1475,14 @@
                 "fanNeed": "Wentylator wymaga klawisza zasilania lub off oraz prędkości 1",
                 "saved": "Urządzenie zapisane",
                 "delq": "Usunąć urządzenie \"{{n}}\"?",
-                "delc": "Usunąć również jego kody z listy ({{n}})? Żadne inne urządzenie ich nie używa."
+                "delc": "Usunąć również jego kody z listy ({{n}})? Żadne inne urządzenie ich nie używa.",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "Kod nie jest poprawnym JSON",
@@ -1521,12 +1529,14 @@
                 "all": "Wszystkie",
                 "remote": "Pilote",
                 "ac": "Klimatyzatory",
-                "fan": "Wentylatory"
+                "fan": "Wentylatory",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "Pilot",
                 "ac": "Klimatyzator",
-                "fan": "Wentylator"
+                "fan": "Wentylator",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "Uniwersalny",
@@ -1535,7 +1545,8 @@
                 "audio": "Audio",
                 "proj": "Projektor",
                 "rgb": "Taśma LED, 24 klawisze",
-                "own": "Tylko własne klawisze"
+                "own": "Tylko własne klawisze",
+                "free": "Dowolny układ"
             },
             "mode": {
                 "off": "Wył.",
@@ -1637,8 +1648,12 @@
                 "flash": "Błyszenie",
                 "strobe": "Stroboskop",
                 "fade": "Przyciemnianie",
-                "smooth": "Płynny"
-            }
+                "smooth": "Płynny",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {

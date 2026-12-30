@@ -21,9 +21,11 @@ export function createIrMock() {
   const key = (k, command, o) => ({ k, ...o, ...(PROTOCOLS.length ? { code: { protocol: "NEC", address: 4, command } } : { preset: 2 }) });
   const devices = process.env.XZG_IR_EMPTY ? [] : [
     { id: 31, kind: "remote", name: "Living room TV", tpl: "tv", keys: ["power", "source", "up", "down", "left", "right", "ok", "back", "home", "menu", "vol_up", "vol_down", "mute", "ch_up", "ch_down", ..."1234567890"].map((k, i) => key(k, i + 8)).concat({ k: "c1", name: "Netflix", ic: "star", preset: 1 }) },
+    { id: 36, kind: "remote", name: "Free remote", tpl: "free", keys: ["vol_up", "power", "c1", "mute", "red", "vol_down", "ok"].map((k, i) => key(k, i + 70, k === "c1" ? { name: "Netflix", ic: "star" } : {})) },
     { id: 32, kind: "ac", name: "Bedroom", model: "Coolix", base: { protocol: "Coolix", data: "B21FC8" }, roomTopic: "zigbee2mqtt/bedroom", roomTpl: "{{ value_json.temperature }}", state: { mode: "cool", last: "cool", temp: 23, fan: "auto" } },
     { id: 33, kind: "ac", name: "Office", keys: ["off", "cool/22/auto/-", "cool/24/auto/-", "cool/26/low/-", "heat/21/auto/-"].map((k) => ({ k, preset: 2 })), state: { mode: "off", last: "cool", temp: 22, fan: "auto" } },
-    { id: 34, kind: "fan", name: "Pedestal fan", keys: [key("power", 60), key("s1", 61), key("s2", 62), key("s3", 63), key("osc", 64), key("c1", 65, { name: "Timer", ic: "timer" })], state: { on: true, speed: 2, osc: false } }];
+    { id: 34, kind: "fan", name: "Pedestal fan", keys: [key("power", 60), key("s1", 61), key("s2", 62), key("s3", 63), key("osc", 64), key("c1", 65, { name: "Timer", ic: "timer" })], state: { on: true, speed: 2, osc: false } },
+    { id: 35, kind: "lamp", name: "Ceiling lamp", br: 5, brDir: "up", ct: 3, keys: [key("power", 70), key("br", 71), key("ct_up", 72), key("ct_down", 73), key("c1", 74, { name: "Night", ic: "star" })], state: { on: false, br: 5, ct: 1 } }];
   const tv = devices.find((d) => d.id === 31); // a key learned as a preset: the automation editor offers keys that point to a preset
   if (tv) tv.keys = tv.keys.map((x) => (x.k === "power" ? { k: "power", preset: 1 } : x));
   let next = 40, last = null, timer, turn = 0;
@@ -42,21 +44,40 @@ export function createIrMock() {
       if (!near) return "notLearned";
       if (s.mode !== "off") Object.assign(s, { temp: +near[1][1], fan: near[1][2] });
     }
-    if (s.mode !== "off" || was !== "off") st.sent++;
+    if (!b.sync && (s.mode !== "off" || was !== "off")) st.sent++;
     d.state = s;
   };
   const fanSet = (d, b) => {
     const s = { ...d.state, ...b };
     delete s.dev;
+    delete s.sync;
     if (b.speed === 0) Object.assign(s, { on: false, speed: d.state.speed });
     if (!d.keys.some((k) => k.k === "s" + s.speed) || ("osc" in b && !d.keys.some((k) => k.k === "osc"))) return "notLearned";
-    st.sent++;
+    if (!b.sync) st.sent++; // sync: only the assumed state
     d.state = s;
+  };
+  // lamp: a level turns it on; off with a level is refused; "sync" stores without sending
+  const lampSet = (d, b) => {
+    const s = { ...d.state, ...b }, lv = ["br", "ct"].filter((f) => f in b);
+    delete s.dev;
+    delete s.sync;
+    if (lv.length && b.on === false) return "badValue";
+    if (lv.some((f) => !d[f] || !(b[f] >= 1 && b[f] <= d[f]))) return "badValue";
+    if (lv.length) s.on = true;
+    if (!b.sync) st.sent++;
+    d.state = s;
+  };
+  const lampPress = (d, k) => { // the state a key moves to (docs/IR_INTERFACES.md, lamp)
+    const s = { ...d.state }, f = k.split("_")[0], n = d[f];
+    if (k === "power") s.on = !s.on;
+    else if (k === "on" || k === "off") s.on = k === "on";
+    else if (n && s.on) s[f] = k === f ? ((s[f] - 1 + (d[f + "Dir"] === "down" ? n - 1 : 1)) % n) + 1 : Math.max(1, Math.min(n, s[f] + (k.endsWith("_up") ? 1 : -1)));
+    return s;
   };
   // docs/IR_INTERFACES.md, "Virtual devices"
   const badDev = (b) => {
     const keys = b.keys || [], ids = keys.map((k) => k.k);
-    if (!["remote", "ac", "fan"].includes(b.kind)) return "badValue";
+    if (!["remote", "ac", "fan", "lamp"].includes(b.kind)) return "badValue";
     if (!b.name || [...b.name].length > 32) return "badName";
     if (keys.length > 64 || new Set(ids).size !== ids.length || (b.kind !== "ac" && ids.some((k) => !/^[a-z0-9_]{1,16}$/.test(k)))) return "badValue";
     if (b.kind === "ac" && !b.model && ids.some((k) => k !== "off" && !(/^(auto|cool|heat|dry|fan_only)\/(-|\d+(\.5)?)\/[a-z_-]+\/(-|off|vertical|horizontal|both)$/.test(k) && ["-", ...FANS].includes(k.split("/")[2])))) return "badValue";
@@ -64,12 +85,21 @@ export function createIrMock() {
     if (b.base && MODELS.find((m) => m.model === b.model)?.protocol !== b.base.protocol) return "badCode";
     if (b.kind === "ac" && !b.model && !ids.some((k) => k !== "off")) return "badValue";
     if (b.kind === "fan" && !(ids.includes("s1") && (ids.includes("off") || ids.includes("power")))) return "badValue";
+    if (b.kind === "lamp") {
+      if (!ids.includes("power") && !(ids.includes("on") && ids.includes("off"))) return "badValue";
+      for (const f of ["br", "ct"]) {
+        const one = ids.includes(f), two = ids.includes(f + "_up") && ids.includes(f + "_down");
+        if (!b[f] !== !(one || two) || (b[f] && !(b[f] >= 2 && b[f] <= 16))) return "badValue";
+        if (!!b[f + "Dir"] !== (one && !two && b[f] > 2) || (b[f + "Dir"] && !["up", "down"].includes(b[f + "Dir"]))) return "badValue";
+      }
+    }
     for (const k of keys) if (!k.code === !k.preset) return "badValue"; else if (k.code && (k.code.timings || badCode(k.code))) return badCode(k.code) || "badCode";
     return JSON.stringify(b).length > 8192 ? "tooLong" : "";
   };
   const devState = (b) => {
     const s = b.keys?.find((k) => k.k !== "off")?.k.split("/"), c = MODELS.find((m) => m.model === b.model)?.caps;
     if (b.kind === "fan") return { on: false, speed: 1, osc: false };
+    if (b.kind === "lamp") return { on: false, ...(b.br && { br: b.br }), ...(b.ct && { ct: 1 }) };
     if (b.kind !== "ac") return;
     return c ? { mode: "off", last: "cool", temp: c.tmin, fan: c.fans[0], ...(c.swings[0] && { swing: c.swings[0] }) } : { mode: "off", last: s?.[0] || "cool", temp: +(s?.[1] ?? 24), fan: s?.[2] };
   };
@@ -118,13 +148,14 @@ export function createIrMock() {
         if (!k) return fail("notFound");
         if (k.preset && !presets.some((x) => x.id === k.preset)) return fail("notFound");
         st.sent++;
+        if (d.kind === "lamp" && /^(power|on|off|(br|ct)(_up|_down)?)$/.test(b.k)) return (d.state = lampPress(d, b.k)), ok({ event: "state", dev: d.id, state: d.state });
         if (d.kind !== "fan" || !/^(off|power|osc|s\d+)$/.test(b.k)) return ok({ event: "sending", dev: d.id, k: b.k });
         d.state = { ...d.state, ...(b.k === "osc" ? { osc: !d.state.osc } : b.k[0] === "s" ? { on: true, speed: +b.k.slice(1) } : { on: b.k === "power" && !d.state.on }) };
         return ok({ event: "state", dev: d.id, state: d.state });
       }
       case "set":
         if (!d || d.kind === "remote") return fail("notFound");
-        if ((bad = (d.kind === "ac" ? acSet : fanSet)(d, b))) return fail(bad);
+        if ((bad = ({ ac: acSet, lamp: lampSet }[d.kind] || fanSet)(d, b))) return fail(bad);
         return ok({ event: "state", dev: d.id, state: d.state });
       case "dev_save": {
         if (b?.id && !d) return fail("notFound");

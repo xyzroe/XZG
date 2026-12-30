@@ -174,19 +174,22 @@ function auIrAc(c, set) {
   return h;
 }
 // label of an IR state field in the words of the IR page
-const auIrL = (k) => { const t = (x) => (typeof irT === "function" ? irT(x) : x); return k === "on" ? t("fanc.on") : k === "osc" ? t("fanc.osc") : k === "speed" ? auT("f.speed") : t("ac." + k); };
+const auIrL = (k) => { const t = (x) => (typeof irT === "function" ? irT(x) : x); return k === "on" ? t("fanc.on") : k === "osc" ? t("fanc.osc") : k === "speed" ? auT("f.speed") : k === "br" || k === "ct" ? t("k." + k) : t("ac." + k); };
 // IR fan action: power, speed 1..N, oscillation (what the learned keys allow). "" = unchanged
 function auIrFan(c, set) {
   const seg = (k, f) => auSeg(k, [["", auT("irkeep")], [true, auT("on")], [false, auT("off")]], set[f] === undefined ? "" : set[f]);
   let h = auRow(auIrL("on"), seg("ifp", "on"));
-  if (c.speeds) h += auRow(auIrL("speed"), auSel("ifs", [["", auT("irkeep")], ...[...Array(c.speeds).keys()].map((i) => [i + 1, String(i + 1)])], set.speed === undefined ? "" : set.speed, "n"));
+  [["speeds", "speed", "ifs"], ["br", "br", "ifb"], ["ct", "ct", "ifc"]].forEach(([n, f, id]) => { // fan speed, lamp brightness and colour temperature: 1..N
+    if (c[n]) h += auRow(auIrL(f), auSel(id, [["", auT("irkeep")], ...[...Array(c[n]).keys()].map((i) => [i + 1, String(i + 1)])], set[f] === undefined ? "" : set[f], "n"));
+  });
   if (c.osc) h += auRow(auIrL("osc"), seg("ifo", "osc"));
   return h;
 }
 // IR state condition: fields of an air conditioner / fan and the value control of each
 function auIrFields(d) {
   const c = d.caps || {}, w = (g) => (x) => (typeof irWord === "function" ? irWord(g, x) : x), bool = { kind: "bool", opts: [true, false], words: { true: auT("on"), false: auT("off") } };
-  if (d.kind === "fan") return { on: bool, ...(c.speeds ? { speed: { kind: "num", min: 1, max: c.speeds, step: 1 } } : {}), ...(c.osc ? { osc: bool } : {}) };
+  const lvl = (f, n) => (c[n] ? { [f]: { kind: "num", min: 1, max: c[n], step: 1 } } : {});
+  if (d.kind === "fan" || d.kind === "lamp") return { on: bool, ...lvl("speed", "speeds"), ...(c.osc ? { osc: bool } : {}), ...lvl("br", "br"), ...lvl("ct", "ct") };
   const en = (g, l) => ({ kind: "enum", opts: l, words: Object.fromEntries(l.map((x) => [x, w(g)(x)])) });
   const temps = c.temps && c.temps.length ? c.temps : c.tmax > 0 ? [c.tmin, c.tmax] : [];
   return { on: bool, ...(c.modes && c.modes.length ? { mode: en("mode", c.modes) } : {}), ...(temps.length ? { temp: { kind: "num", min: Math.min(...temps), max: Math.max(...temps), step: c.step || 0.5, unit: "°C" } } : {}),
@@ -232,14 +235,14 @@ function auSet(p, k, v) {
   }
   else if (k === "irk") { if (v) b.k = v; else delete b.k; }
   else if (k === "irfm") { AU.cu[p + "f"] = v; if (v === "set") { delete b.k; b.set = { on: true }; } else delete b.set; } // fan: press a key / control
-  else if (/^if[pso]$/.test(k)) { // fan fields; "" = leave unchanged
-    const f = { ifp: "on", ifs: "speed", ifo: "osc" }[k], set = Object.assign({}, b.set);
-    if (v === "" || v === undefined || v === null) delete set[f]; else set[f] = k === "ifs" ? +v : v;
+  else if (/^if[psobc]$/.test(k)) { // fan and lamp fields; "" = leave unchanged
+    const f = { ifp: "on", ifs: "speed", ifo: "osc", ifb: "br", ifc: "ct" }[k], set = Object.assign({}, b.set);
+    if (v === "" || v === undefined || v === null) delete set[f]; else set[f] = /^if[sbc]$/.test(k) ? +v : v;
     b.set = set;
   }
   else if (k === "icDev") { // IR state condition: device, then a field with its comparator
     AU_OPS.forEach((x) => delete b[x]);
-    const d = (auCat().irDev || []).find((x) => String(x.id) === String(v) && (x.kind === "ac" || x.kind === "fan"));
+    const d = (auCat().irDev || []).find((x) => String(x.id) === String(v) && (x.kind === "ac" || x.kind === "fan" || x.kind === "lamp"));
     if (!d) { delete b.dev; delete b.key; return; }
     b.dev = d.id; b.key = "on"; b.eq = true;
   }
@@ -398,7 +401,7 @@ function auBody(p, b, s) {
       return h + (free.length ? R("", `<button type="button" class="btn btn-sm btn-link p-0" data-k="sadd" data-v="${uiEsc(JSON.stringify(free[0].key))}">${uiEsc(auT("addv"))}</button>`) : "");
     }
     case "if:ir": { // assumed state of an air conditioner / fan (condition only: no state trigger)
-      const kinds = (x) => (typeof irT === "function" ? irT("kind." + x.kind) : x.kind), l = (C.irDev || []).filter((x) => x.kind === "ac" || x.kind === "fan");
+      const kinds = (x) => (typeof irT === "function" ? irT("kind." + x.kind) : x.kind), l = (C.irDev || []).filter((x) => x.kind === "ac" || x.kind === "fan" || x.kind === "lamp");
       const d = l.find((x) => String(x.id) === String(b.dev));
       let h = R(auT("f.dev"), auSel("icDev", l.map((x) => [x.id, x.name + " · " + kinds(x)]), b.dev, "s"));
       if (d) {
@@ -416,7 +419,7 @@ function auBody(p, b, s) {
       const kinds = (x) => (typeof irT === "function" ? irT("kind." + x.kind) : x.kind);
       h += R(auT("f.dev"), auSel("irDev", (C.irDev || []).map((x) => [x.id, x.name + " · " + kinds(x) + (x.ok === false ? " (" + auT("irna") + ")" : ""), x.ok === false]), b.dev, "s"));
       if (!d) return h;
-      if (d.kind === "fan" && d.caps && (d.caps.speeds || d.caps.osc)) {
+      if (d.kind === "lamp" || d.kind === "fan" && d.caps && (d.caps.speeds || d.caps.osc)) {
         const fm = AU.cu[p + "f"] || (b.set ? "set" : "k");
         h += R(auT("f.type"), auSeg("irfm", [["k", auT("irfm.k")], ["set", auT("irfm.set")]], fm));
         if (fm === "set") return h + auIrFan(d.caps, b.set && typeof b.set === "object" ? b.set : {});
