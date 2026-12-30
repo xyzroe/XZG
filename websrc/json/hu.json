@@ -2091,7 +2091,10 @@
                 "quick": "Gyors törlés: a csip a következő indításkor eldobja a hálózatát (a kulcsok és számlálók megmaradhatnak)."
             },
             "confDevs": "A koordinátor eszközlistája is törlődik. Utána indítsa újra az eszközt: a koordinátor új hálózatot hoz létre.",
-            "confKeep": "A koordinátor eszközlistája megmarad, de ezek az eszközök már nincsenek a csip hálózatában. Utána indítsa újra az eszközt."
+            "confKeep": "A koordinátor eszközlistája megmarad, de ezek az eszközök már nincsenek a csip hálózatában. Utána indítsa újra az eszközt.",
+            "ieee": "Új IEEE-cím (nem kötelező)",
+            "ieeeHint": "Ugyanabban a lépésben állítódik be, mielőtt a koordinátor létrehozza az új hálózatot. Hagyja üresen a jelenlegi cím megtartásához.",
+            "confIeee": "Az új {{a}} IEEE-cím közvetlenül a törlés után íródik be."
         },
         "Lv": {
             "full": "Teljes (alapértelmezett)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "{{a}} írása a TI CCFG másodlagos címébe a ROM bootloaderen keresztül.",
                 "clear": "Az IEEE-cím felülírásának eltávolítása: a csip ismét a gyári címét használja."
             },
-            "confNet": "A hálózathoz párosított eszközök a régi címet ismerik, és előfordulhat, hogy nem csatlakoznak újra. A hálózatot tároló csip elutasítja a módosítást: előbb törölje a hálózatot.",
+            "confNet": "A hálózat eszközei a régi címet ismerik, és lehet, hogy nem csatlakoznak újra. Hálózatot tartalmazó chip elutasítja a módosítást: használja inkább a „Törlés…” gombot új címmel.",
             "again": "Adja meg újra az új címet:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "hiányzó megerősítés",
             "busy": "foglalt",
             "aborted": "megszakítva",
-            "bad_param": "érvénytelen érték"
+            "bad_param": "érvénytelen érték",
+            "ieeeNet": "a chip hálózatot tartalmaz: az IEEE-cím csak a hálózat törlésével együtt módosítható. Használja a „Törlés…” gombot, és ott adja meg az új címet."
         }
     }
 }

@@ -2091,7 +2091,10 @@
                 "quick": "Hızlı silme: çip ağını bir sonraki başlatmada bırakır (anahtarlar ve sayaçlar kalabilir)."
             },
             "confDevs": "Koordinatörün cihaz listesi de temizlenir. Sonrasında cihazı yeniden başlatın: koordinatör yeni bir ağ kurar.",
-            "confKeep": "Koordinatörün cihaz listesi korunur, ancak bu cihazlar artık çipin ağında değildir. Sonrasında cihazı yeniden başlatın."
+            "confKeep": "Koordinatörün cihaz listesi korunur, ancak bu cihazlar artık çipin ağında değildir. Sonrasında cihazı yeniden başlatın.",
+            "ieee": "Yeni IEEE adresi (isteğe bağlı)",
+            "ieeeHint": "Koordinatör yeni ağı kurmadan önce aynı adımda ayarlanır. Geçerli adresi korumak için boş bırakın.",
+            "confIeee": "Yeni IEEE adresi {{a}} silmeden hemen sonra yazılır."
         },
         "Lv": {
             "full": "Tam (varsayılan)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "{{a}} adresini ROM önyükleyici üzerinden TI CCFG ikincil adresine yaz.",
                 "clear": "IEEE adresi geçersiz kılmasını kaldır: çip yine fabrika adresini kullanır."
             },
-            "confNet": "Bu ağa eşleştirilmiş cihazlar eski adresi bilir ve yeniden katılamayabilir. Ağ tutan bir çip değişikliği reddeder: önce ağı silin.",
+            "confNet": "Bu ağdaki cihazlar eski adresi bilir ve yeniden katılmayabilir. Ağ içeren bir çip değişikliği reddeder: bunun yerine yeni adresle \"Sil…\" kullanın.",
             "again": "Yeni adresi tekrar girin:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "onay eksik",
             "busy": "meşgul",
             "aborted": "iptal edildi",
-            "bad_param": "geçersiz değer"
+            "bad_param": "geçersiz değer",
+            "ieeeNet": "çipte bir ağ var: IEEE adresi yalnızca ağ silme ile birlikte değiştirilebilir. \"Sil…\" seçeneğini kullanın ve yeni adresi orada girin."
         }
     }
 }

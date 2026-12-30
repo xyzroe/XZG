@@ -2091,7 +2091,10 @@
                 "quick": "Schnelles Löschen: Der Chip verwirft sein Netzwerk beim nächsten Start (Schlüssel und Zähler können bleiben)."
             },
             "confDevs": "Die Geräteliste des Koordinators wird ebenfalls geleert. Starten Sie das Gerät danach neu: Der Koordinator bildet ein neues Netzwerk.",
-            "confKeep": "Die Geräteliste des Koordinators bleibt erhalten, aber diese Geräte gehören nicht mehr zum Netzwerk des Chips. Starten Sie das Gerät danach neu."
+            "confKeep": "Die Geräteliste des Koordinators bleibt erhalten, aber diese Geräte gehören nicht mehr zum Netzwerk des Chips. Starten Sie das Gerät danach neu.",
+            "ieee": "Neue IEEE-Adresse (optional)",
+            "ieeeHint": "Wird im selben Schritt gesetzt, bevor der Koordinator das neue Netz bildet. Leer lassen, um die aktuelle Adresse zu behalten.",
+            "confIeee": "Die neue IEEE-Adresse {{a}} wird direkt nach dem Löschen geschrieben."
         },
         "Lv": {
             "full": "Vollständig (Standard)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "{{a}} über den ROM-Bootloader in die sekundäre TI-CCFG-Adresse schreiben.",
                 "clear": "IEEE-Adressüberschreibung entfernen: Der Chip verwendet wieder seine Werksadresse."
             },
-            "confNet": "Mit diesem Netzwerk gekoppelte Geräte kennen die alte Adresse und treten eventuell nicht erneut bei. Ein Chip mit Netzwerk lehnt die Änderung ab: Löschen Sie zuerst das Netzwerk.",
+            "confNet": "Geräte in diesem Netz kennen die alte Adresse und treten eventuell nicht wieder bei. Ein Chip mit Netz lehnt die Änderung ab: stattdessen „Löschen…“ mit neuer Adresse verwenden.",
             "again": "Geben Sie die neue Adresse erneut ein:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "Bestätigung fehlt",
             "busy": "beschäftigt",
             "aborted": "abgebrochen",
-            "bad_param": "ungültiger Wert"
+            "bad_param": "ungültiger Wert",
+            "ieeeNet": "der Chip enthält ein Netz: die IEEE-Adresse lässt sich nur zusammen mit dem Löschen des Netzes ändern. „Löschen…“ verwenden und dort die neue Adresse eingeben."
         }
     }
 }

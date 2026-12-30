@@ -2091,7 +2091,10 @@
                 "quick": "Apagamento rápido: o chip descarta a rede no próximo arranque (chaves e contadores podem permanecer)."
             },
             "confDevs": "A lista de dispositivos do coordenador também é limpa. Reinicie o dispositivo depois: o coordenador cria uma nova rede.",
-            "confKeep": "A lista de dispositivos do coordenador é mantida, mas esses dispositivos já não estão na rede do chip. Reinicie o dispositivo depois."
+            "confKeep": "A lista de dispositivos do coordenador é mantida, mas esses dispositivos já não estão na rede do chip. Reinicie o dispositivo depois.",
+            "ieee": "Novo endereço IEEE (opcional)",
+            "ieeeHint": "Definido no mesmo passo, antes de o coordenador formar a nova rede. Deixe vazio para manter o endereço atual.",
+            "confIeee": "O novo endereço IEEE {{a}} é escrito logo após o apagamento."
         },
         "Lv": {
             "full": "Completo (predefinição)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "Escrever {{a}} no endereço secundário TI CCFG através do bootloader ROM.",
                 "clear": "Remover a substituição do endereço IEEE: o chip volta a usar o endereço de fábrica."
             },
-            "confNet": "Os dispositivos emparelhados com esta rede conhecem o endereço antigo e podem não voltar a ligar-se. Um chip com rede recusa a alteração: apague primeiro a rede.",
+            "confNet": "Os dispositivos desta rede conhecem o endereço antigo e podem não voltar a ligar-se. Um chip com rede recusa a alteração: use \"Apagar…\" com um novo endereço.",
             "again": "Introduza novamente o novo endereço:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "confirmação em falta",
             "busy": "ocupado",
             "aborted": "abortado",
-            "bad_param": "valor inválido"
+            "bad_param": "valor inválido",
+            "ieeeNet": "o chip contém uma rede: o endereço IEEE só pode mudar junto com o apagamento da rede. Use \"Apagar…\" e introduza aí o novo endereço."
         }
     }
 }

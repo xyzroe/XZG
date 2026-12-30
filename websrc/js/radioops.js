@@ -23,6 +23,7 @@ function rotCaps(n, c) {
   if (!rotE(n, "Er").length) rotBuild(n);
   rotE(n, "Cd").prop("hidden", c.mode !== "local");
   rotE(n, "Loc").prop("hidden", c.mode !== "local");
+  rotE(n, "EI").prop("hidden", c.mode !== "local"); // local: a new address only together with the erase (the coordinator forms at once)
   rotE(n, "B").prop("hidden", !c.busy).text(c.busy ? rotT("busy." + c.busy, { defaultValue: c.busyReason || "" }) : "");
   rotE(n, "Er").prop("disabled", !!c.busy);
   rotE(n, "Rd").prop("disabled", !!c.busy);
@@ -41,6 +42,9 @@ function rotBuild(n) {
       '<button type="button" class="btn btn-outline-danger btn-sm" id="rot' + n + 'Er">' + rotT("er.go") + "</button></div>" +
     '<div class="form-check small mb-2" id="rot' + n + 'Cd" hidden><input class="form-check-input" type="checkbox" id="rot' + n + 'CdX">' +
       '<label class="form-check-label" for="rot' + n + 'CdX">' + rotT("er.devs") + "</label></div>" +
+    '<div class="mb-2" id="rot' + n + 'EI" hidden><label class="form-label small mb-0" for="rot' + n + 'EIX">' + rotT("er.ieee") + "</label>" +
+      '<input class="form-control form-control-sm w-auto font-monospace" id="rot' + n + 'EIX" maxlength="23" placeholder="00124b0012345678">' +
+      '<div class="small text-muted">' + rotT("er.ieeeHint") + "</div></div>" +
     '<h6 class="mb-1 mt-3">' + rotT("ie.t") + "</h6>" +
     '<div class="d-flex flex-wrap gap-2 mb-1"><button type="button" class="btn btn-outline-primary btn-sm" id="rot' + n + 'Rd">' + rotT("ie.read") + "</button>" +
       '<button type="button" class="btn btn-outline-secondary btn-sm" id="rot' + n + 'RdC" hidden title="' + rotT("ie.ccfgtt") + '">' + rotT("ie.readc") + "</button></div>" +
@@ -82,9 +86,13 @@ function rotType(word, text) { // typed confirmation: the word must be entered e
 
 function rotErase(n) {
   const s = rotS[n], c = s.caps || {}, lv = rotE(n, "Lv").val(), devs = c.mode === "local" && rotE(n, "CdX").prop("checked");
-  const txt = rotT("er.conf." + lv) + (c.mode === "local" ? "\n\n" + rotT(devs ? "er.confDevs" : "er.confKeep") : "");
+  const ad = c.mode === "local" ? (rotE(n, "EIX").val() || "").replace(/:/g, "").trim().toLowerCase() : "";
+  if (ad && !/^[0-9a-f]{16}$/.test(ad)) return rotMsg(n, rotT("ie.bad"), "text-danger");
+  const txt = rotT("er.conf." + lv) + (c.mode === "local" ? "\n\n" + rotT(devs ? "er.confDevs" : "er.confKeep") : "") + (ad ? "\n\n" + rotT("er.confIeee", { a: ad }) : "");
   if (!rotType("ERASE", txt)) return;
-  rotStart(n, "erase", { uart: n - 1, level: lv, confirm: "ERASE", clearDevices: devs });
+  const body = { uart: n - 1, level: lv, confirm: "ERASE", clearDevices: devs };
+  if (ad) body.ieee = ad;
+  rotStart(n, "erase", body);
 }
 
 function rotStart(n, p, body) {
@@ -110,7 +118,12 @@ function rotEnd(n, st) {
     rotMsg(n, rotT("done." + st.op) + (st.restart ? ' <button type="button" class="btn btn-warning btn-sm ms-2" id="rot' + n + 'Rs">' + rotT("restart") + "</button>" : ""), "text-success");
     rotE(n, "Rs").on("click", () => $.get(apiCmdUrl + api.commands.CMD_ESP_RES, restartWait));
     if (st.op === "ieee") rotRead(n, false);
-  } else rotMsg(n, i18next.t("c.err") + ": " + uiEsc(rotT("err." + st.error, { defaultValue: st.error || "" })), "text-danger");
+  } else {
+    // a chip with a network refuses a plain IEEE change: it only works together with the erase (erase + new address)
+    const k = st.op === "ieee" && st.error === "has_network" ? "err.ieeeNet" : "err." + st.error;
+    rotMsg(n, i18next.t("c.err") + ": " + uiEsc(rotT(k, { defaultValue: st.error || "" })), "text-danger");
+  }
+  if (st.state === "done" && st.op === "erase") rotE(n, "EIX").val("");
   radioOpsRender(n);
 }
 

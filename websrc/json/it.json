@@ -2091,7 +2091,10 @@
                 "quick": "Cancellazione rapida: il chip scarta la rete al prossimo avvio (chiavi e contatori possono restare)."
             },
             "confDevs": "Anche l'elenco dei dispositivi del coordinatore viene svuotato. Riavvia poi il dispositivo: il coordinatore crea una nuova rete.",
-            "confKeep": "L'elenco dei dispositivi del coordinatore viene mantenuto, ma quei dispositivi non sono più nella rete del chip. Riavvia poi il dispositivo."
+            "confKeep": "L'elenco dei dispositivi del coordinatore viene mantenuto, ma quei dispositivi non sono più nella rete del chip. Riavvia poi il dispositivo.",
+            "ieee": "Nuovo indirizzo IEEE (facoltativo)",
+            "ieeeHint": "Impostato nello stesso passo, prima che il coordinatore formi la nuova rete. Lasciare vuoto per mantenere l'indirizzo attuale.",
+            "confIeee": "Il nuovo indirizzo IEEE {{a}} viene scritto subito dopo la cancellazione."
         },
         "Lv": {
             "full": "Completa (predefinita)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "Scrivere {{a}} nell'indirizzo secondario TI CCFG tramite il bootloader ROM.",
                 "clear": "Rimuovere la sovrascrittura dell'indirizzo IEEE: il chip usa di nuovo l'indirizzo di fabbrica."
             },
-            "confNet": "I dispositivi associati a questa rete conoscono il vecchio indirizzo e potrebbero non riconnettersi. Un chip con una rete rifiuta la modifica: cancella prima la rete.",
+            "confNet": "I dispositivi di questa rete conoscono il vecchio indirizzo e potrebbero non riconnettersi. Un chip con una rete rifiuta la modifica: usare invece «Cancella…» con un nuovo indirizzo.",
             "again": "Inserisci di nuovo il nuovo indirizzo:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "conferma mancante",
             "busy": "occupato",
             "aborted": "interrotto",
-            "bad_param": "valore non valido"
+            "bad_param": "valore non valido",
+            "ieeeNet": "il chip contiene una rete: l'indirizzo IEEE può cambiare solo insieme alla cancellazione della rete. Usare «Cancella…» e inserire lì il nuovo indirizzo."
         }
     }
 }

@@ -2091,7 +2091,10 @@
                 "quick": "Effacement rapide : la puce abandonne son réseau au prochain démarrage (clés et compteurs peuvent subsister)."
             },
             "confDevs": "La liste d'appareils du coordinateur est aussi vidée. Redémarrez ensuite l'appareil : le coordinateur crée un nouveau réseau.",
-            "confKeep": "La liste d'appareils du coordinateur est conservée, mais ces appareils ne sont plus dans le réseau de la puce. Redémarrez ensuite l'appareil."
+            "confKeep": "La liste d'appareils du coordinateur est conservée, mais ces appareils ne sont plus dans le réseau de la puce. Redémarrez ensuite l'appareil.",
+            "ieee": "Nouvelle adresse IEEE (facultatif)",
+            "ieeeHint": "Définie dans la même étape, avant que le coordinateur ne forme le nouveau réseau. Laisser vide pour garder l'adresse actuelle.",
+            "confIeee": "La nouvelle adresse IEEE {{a}} est écrite juste après l'effacement."
         },
         "Lv": {
             "full": "Complet (par défaut)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "Écrire {{a}} dans l'adresse secondaire TI CCFG via le bootloader ROM.",
                 "clear": "Supprimer le remplacement de l'adresse IEEE : la puce utilise de nouveau son adresse d'usine."
             },
-            "confNet": "Les appareils appairés à ce réseau connaissent l'ancienne adresse et peuvent ne pas se reconnecter. Une puce qui contient un réseau refuse le changement : effacez d'abord le réseau.",
+            "confNet": "Les appareils de ce réseau connaissent l'ancienne adresse et pourraient ne pas se reconnecter. Une puce avec un réseau refuse le changement : utilisez plutôt « Effacer… » avec une nouvelle adresse.",
             "again": "Saisissez à nouveau la nouvelle adresse :"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "confirmation manquante",
             "busy": "occupé",
             "aborted": "interrompu",
-            "bad_param": "valeur invalide"
+            "bad_param": "valeur invalide",
+            "ieeeNet": "la puce contient un réseau : l'adresse IEEE ne peut changer qu'avec un effacement du réseau. Utilisez « Effacer… » et saisissez-y la nouvelle adresse."
         }
     }
 }

@@ -2091,7 +2091,10 @@
                 "quick": "Szybkie wymazanie: układ porzuci sieć przy następnym uruchomieniu (klucze i liczniki mogą pozostać)."
             },
             "confDevs": "Lista urządzeń koordynatora również zostanie wyczyszczona. Potem zrestartuj urządzenie: koordynator utworzy nową sieć.",
-            "confKeep": "Lista urządzeń koordynatora zostaje zachowana, ale tych urządzeń nie ma już w sieci układu. Potem zrestartuj urządzenie."
+            "confKeep": "Lista urządzeń koordynatora zostaje zachowana, ale tych urządzeń nie ma już w sieci układu. Potem zrestartuj urządzenie.",
+            "ieee": "Nowy adres IEEE (opcjonalnie)",
+            "ieeeHint": "Ustawiany w tym samym kroku, zanim koordynator utworzy nową sieć. Zostaw puste, aby zachować obecny adres.",
+            "confIeee": "Nowy adres IEEE {{a}} zostanie zapisany zaraz po wymazaniu."
         },
         "Lv": {
             "full": "Pełne (domyślne)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "Zapisać {{a}} w dodatkowym adresie TI CCFG przez bootloader ROM.",
                 "clear": "Usunąć nadpisanie adresu IEEE: układ znów użyje adresu fabrycznego."
             },
-            "confNet": "Urządzenia sparowane z tą siecią znają stary adres i mogą się nie połączyć ponownie. Układ z siecią odrzuca zmianę: najpierw wymaż sieć.",
+            "confNet": "Urządzenia tej sieci znają stary adres i mogą nie dołączyć ponownie. Układ z siecią odrzuca zmianę: użyj „Wymaż…” z nowym adresem.",
             "again": "Wpisz nowy adres ponownie:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "brak potwierdzenia",
             "busy": "zajęte",
             "aborted": "przerwano",
-            "bad_param": "nieprawidłowa wartość"
+            "bad_param": "nieprawidłowa wartość",
+            "ieeeNet": "układ zawiera sieć: adres IEEE można zmienić tylko razem z wymazaniem sieci. Użyj „Wymaż…” i wpisz tam nowy adres."
         }
     }
 }

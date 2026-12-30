@@ -2091,7 +2091,10 @@
                 "quick": "Rychlé smazání: čip zahodí síť při dalším startu (klíče a čítače mohou zůstat)."
             },
             "confDevs": "Seznam zařízení koordinátoru se také vymaže. Poté zařízení restartujte: koordinátor vytvoří novou síť.",
-            "confKeep": "Seznam zařízení koordinátoru se zachová, ale tato zařízení už nejsou v síti čipu. Poté zařízení restartujte."
+            "confKeep": "Seznam zařízení koordinátoru se zachová, ale tato zařízení už nejsou v síti čipu. Poté zařízení restartujte.",
+            "ieee": "Nová adresa IEEE (volitelné)",
+            "ieeeHint": "Nastaví se ve stejném kroku, než koordinátor vytvoří novou síť. Ponechte prázdné pro zachování aktuální adresy.",
+            "confIeee": "Nová adresa IEEE {{a}} se zapíše hned po vymazání."
         },
         "Lv": {
             "full": "Úplné (výchozí)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "Zapsat {{a}} do sekundární adresy TI CCFG přes zavaděč ROM.",
                 "clear": "Odebrat přepsání adresy IEEE: čip opět použije svou tovární adresu."
             },
-            "confNet": "Zařízení spárovaná s touto sítí znají starou adresu a nemusí se znovu připojit. Čip, který obsahuje síť, změnu odmítne: nejprve smažte síť.",
+            "confNet": "Zařízení v této síti znají starou adresu a nemusí se znovu připojit. Čip se sítí změnu odmítne: použijte „Vymazat…“ s novou adresou.",
             "again": "Zadejte novou adresu znovu:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "chybí potvrzení",
             "busy": "zaneprázdněno",
             "aborted": "přerušeno",
-            "bad_param": "neplatná hodnota"
+            "bad_param": "neplatná hodnota",
+            "ieeeNet": "čip obsahuje síť: adresu IEEE lze změnit jen spolu s vymazáním sítě. Použijte „Vymazat…“ a zadejte tam novou adresu."
         }
     }
 }

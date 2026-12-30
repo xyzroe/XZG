@@ -2091,7 +2091,10 @@
                 "quick": "Borrado rápido: el chip descarta su red en el siguiente arranque (pueden quedar claves y contadores)."
             },
             "confDevs": "También se borra la lista de dispositivos del coordinador. Reinicie el dispositivo después: el coordinador crea una red nueva.",
-            "confKeep": "Se conserva la lista de dispositivos del coordinador, pero esos dispositivos ya no están en la red del chip. Reinicie el dispositivo después."
+            "confKeep": "Se conserva la lista de dispositivos del coordinador, pero esos dispositivos ya no están en la red del chip. Reinicie el dispositivo después.",
+            "ieee": "Nueva dirección IEEE (opcional)",
+            "ieeeHint": "Se fija en el mismo paso, antes de que el coordinador forme la nueva red. Déjelo vacío para mantener la dirección actual.",
+            "confIeee": "La nueva dirección IEEE {{a}} se escribe justo después del borrado."
         },
         "Lv": {
             "full": "Completo (predeterminado)",
@@ -2126,7 +2129,7 @@
                 "ccfg": "Escribir {{a}} en la dirección secundaria TI CCFG mediante el bootloader ROM.",
                 "clear": "Quitar la anulación de la dirección IEEE: el chip vuelve a usar su dirección de fábrica."
             },
-            "confNet": "Los dispositivos emparejados con esta red conocen la dirección anterior y puede que no se reconecten. Un chip con red rechaza el cambio: borre primero la red.",
+            "confNet": "Los dispositivos de esta red conocen la dirección antigua y puede que no se reconecten. Un chip con red rechaza el cambio: use «Borrar…» con una nueva dirección.",
             "again": "Introduzca de nuevo la nueva dirección:"
         },
         "src": {
@@ -2159,7 +2162,8 @@
             "confirm_required": "falta confirmación",
             "busy": "ocupado",
             "aborted": "abortado",
-            "bad_param": "valor no válido"
+            "bad_param": "valor no válido",
+            "ieeeNet": "el chip contiene una red: la dirección IEEE solo puede cambiar junto con un borrado de la red. Use «Borrar…» e introduzca allí la nueva dirección."
         }
     }
 }

@@ -2093,7 +2093,10 @@
                 "quick": "Quick erase: the chip drops its network on the next start (keys and counters may remain)."
             },
             "confDevs": "The coordinator's device list is cleared too. Restart the device afterwards: the coordinator forms a new network.",
-            "confKeep": "The coordinator's device list is kept, but those devices are no longer in the chip's network. Restart the device afterwards."
+            "confKeep": "The coordinator's device list is kept, but those devices are no longer in the chip's network. Restart the device afterwards.",
+            "ieee": "New IEEE address (optional)",
+            "ieeeHint": "Set in the same step, before the coordinator forms the new network. Leave empty to keep the current address.",
+            "confIeee": "New IEEE address {{a}} is written right after the erase."
         },
         "Lv": {
             "full": "Full (default)",
@@ -2128,7 +2131,7 @@
                 "ccfg": "Write {{a}} into the TI CCFG secondary address through the ROM bootloader.",
                 "clear": "Remove the IEEE address override: the chip uses its factory address again."
             },
-            "confNet": "Devices paired to this network know the old address and may not rejoin. A chip holding a network refuses the change: erase the network first.",
+            "confNet": "Devices paired to this network know the old address and may not rejoin. A chip holding a network refuses the change: use \"Erase…\" with a new address instead.",
             "again": "Type the new address again:"
         },
         "src": {
@@ -2161,7 +2164,8 @@
             "confirm_required": "confirmation missing",
             "busy": "busy",
             "aborted": "aborted",
-            "bad_param": "invalid value"
+            "bad_param": "invalid value",
+            "ieeeNet": "the chip holds a network: the IEEE address can only change together with a network erase. Use \"Erase…\" and enter the new address there."
         }
     }
 }
