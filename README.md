@@ -160,7 +160,7 @@ Every pull request runs the `test_build` check. Releases are built by the `relea
 
 ## 🌍 Translations
 
-The web UI speaks 14 languages: 🇬🇧 🇺🇦 🇨🇳 🇪🇸 🇵🇹 🇷🇺 🇫🇷 🇩🇪 🇯🇵 🇹🇷 🇮🇹 🇵🇱 🇨🇿 🇭🇺. Missing texts fall back to English. Only English is stored on the gateway; the browser downloads the other languages from GitHub (or the [GitHub mirror](docs/GITHUB_MIRROR.md)) once per firmware version, see [docs/I18N.md](docs/I18N.md). Pick the language in **Settings → General**.
+The web UI speaks 14 languages: 🇬🇧 🇺🇦 🇨🇳 🇪🇸 🇵🇹 🇷🇺 🇫🇷 🇩🇪 🇯🇵 🇹🇷 🇮🇹 🇵🇱 🇨🇿 🇭🇺. Untranslated texts are shown in English. The gateway stores one language file: English comes with the firmware; when you choose another language in *Settings → General*, the gateway itself downloads it from GitHub (or the [GitHub mirror](docs/GITHUB_MIRROR.md)) and replaces the file, and after a web file system update it downloads it again. This needs internet access, also to switch back to English. Details: [docs/I18N.md](docs/I18N.md).
 
 > 🤖 **Machine-translated, waiting for review by meatbags.** In December 2026 all missing strings in the 13 non-English languages were filled in with AI models:
 > - **Qwen 3.8 27B** (run locally): the bulk of the translations;
