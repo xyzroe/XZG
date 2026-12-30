@@ -17,51 +17,40 @@ const googleTranslateConfig = {
 	domain: "xyzroe.cc"
 };
 
-document.addEventListener("DOMContentLoaded", (event) => {
-	/* Подключаем виджет google translate */
-	/* Connecting the google translate widget */
-	let script = document.createElement("script");
-	script.src = `//translate.google.com/translate_a/element.js?cb=TranslateWidgetIsLoaded`;
-	document.getElementsByTagName("head")[0].appendChild(script);
-});
-
-function TranslateWidgetIsLoaded() {
-	TranslateInit(googleTranslateConfig);
-}
-
-function TranslateInit(config) {
+document.addEventListener("DOMContentLoaded", () => {
+	const config = googleTranslateConfig;
 	if (config.langFirstVisit && !Cookies.get("googtrans")) {
-		/* Если установлен язык перевода для первого посещения и куки не назначены */
 		/* If the translation language is installed for the first visit and cookies are not assigned */
 		TranslateCookieHandler("/auto/" + config.langFirstVisit);
 	}
 
-	let code = TranslateGetCode(config);
-
+	const code = TranslateGetCode(config);
 	TranslateHtmlHandler(code);
 
-	if (code == config.lang) {
-		/* Если язык по умолчанию, совпадает с языком на который переводим, то очищаем куки */
-		/* If the default language is the same as the language we are translating into, then we clear the cookies */
-		TranslateCookieHandler(null, config.domain);
-	}
-
-	/* Инициализируем виджет с языком по умолчанию */
-	/* Initialize the widget with the default language */
-	new google.translate.TranslateElement({
-		pageLanguage: config.lang,
-	});
-
-	/* Вешаем событие  клик на флаги */
 	/* Assigning a handler to the flags */
 	TranslateEventHandler("click", "[data-google-lang]", function (e) {
 		TranslateCookieHandler(
 			"/" + config.lang + "/" + e.getAttribute("data-google-lang"),
 			config.domain
 		);
-		/* Перезагружаем страницу */
-		/* Reloading the page */
 		window.location.reload();
+	});
+
+	if (code == config.lang) {
+		/* Original language: clear the cookie and do not load Google Translate at all
+		   (its widget adds elements to <body> that leave an empty strip below the footer) */
+		TranslateCookieHandler(null, config.domain);
+		return;
+	}
+
+	const script = document.createElement("script");
+	script.src = "//translate.google.com/translate_a/element.js?cb=TranslateWidgetIsLoaded";
+	document.head.appendChild(script);
+});
+
+function TranslateWidgetIsLoaded() {
+	new google.translate.TranslateElement({
+		pageLanguage: googleTranslateConfig.lang,
 	});
 }
 
