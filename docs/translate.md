@@ -24,7 +24,7 @@ Details: **[hosted.weblate.org/projects/xzg-fw/](https://hosted.weblate.org/proj
 4. Not sure? Use **Suggest** instead of **Save** so others can vote.
 
 !!! tip "Good translations"
-    - Keep placeholders such as `{{n}}` or `{{v}}` unchanged.
+    - Keep placeholders such as <code>&#123;&#123;n&#125;&#125;</code> or <code>&#123;&#123;v&#125;&#125;</code> unchanged.
     - Keep product names: XZG, UZG, Zigbee2MQTT, ZHA, Home Assistant, WireGuard.
     - Texts sit on small cards and narrow fields: short and clear beats long and exact.
     - Use the English text and screenshot next to the string for context.

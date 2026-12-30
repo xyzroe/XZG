@@ -30,7 +30,7 @@ Automatic update check — see [Update & recovery](update.md#scheduled-check).
 
 | Setting | Description | Default |
 |---|---|---|
-| GitHub mirror | Empty = GitHub directly. For places where GitHub is blocked (e.g. China). **Replace domain** (switch off): `kkgithub.com`, so `github.com` becomes `kkgithub.com`. **Prefix** (switch on): `gh-proxy.com`, so the address is put in front of the full GitHub URL. Used for updates, the release list, the radio firmware and the language file. | empty |
+| GitHub mirror | Empty = GitHub directly. For places where GitHub is blocked or slow (e.g. China): a domain (replace domain) or a prefix (**Prefix** switch). Full description, examples and what goes through it: [Update & recovery](update.md#github-mirror). | empty |
 
 Details and the full list of what goes through the mirror: [GitHub mirror](https://github.com/xyzroe/XZG/blob/main/docs/GITHUB_MIRROR.md).
 
