@@ -6,6 +6,8 @@ name: Notify about release
 #  - by hand (default tag = /releases/latest; nightly and prereleases are refused)
 # Own text for a release: .github/announcements/<tag>.md (else the release notes are sent).
 # Timeouts, 429 and 5xx are retried by tools/release/notify_send.py (up to about 19 minutes).
+# Telegram: topic vars.TELEGRAM_THREAD_ID, Russian machine translation (secrets.DEEPL_API_KEY; English if it fails).
+# Discord: one message with embeds. Offline test: tools/test/notify_send_test.py.
 on:
   workflow_call:
     inputs:
@@ -20,6 +22,11 @@ on:
         description: "Release tag (empty = the Latest release; nightly and prereleases are refused)"
         required: false
         default: ""
+      target:
+        description: "Where to send (a test run can send to one messenger only)"
+        type: choice
+        options: [both, telegram, discord]
+        default: both
 
 permissions:
   contents: read
@@ -35,17 +42,20 @@ jobs:
     strategy:
       fail-fast: false  # one messenger failing must not stop (or resend) the other
       matrix:
-        target: [telegram, discord]
+        target: ${{ fromJSON(inputs.target == 'telegram' && '["telegram"]' || inputs.target == 'discord' && '["discord"]' || '["telegram","discord"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          # by hand: the dispatched ref (test a branch with --ref); release triggers: the default branch
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || github.event.repository.default_branch }}
       - name: Send ${{ matrix.target }} notification
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_THREAD_ID: ${{ vars.TELEGRAM_THREAD_ID }}
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           TAG=$(tools/release/notify_tag.sh "$GITHUB_REPOSITORY" "$TAG")
