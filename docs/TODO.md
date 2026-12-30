@@ -25,6 +25,12 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 ## Radio ([RADIO_SUPPORT_PLAN.md](mv/RADIO_SUPPORT_PLAN.md))
 - Radio firmware URL stored on the gateway and an update check (upload and one-off URL flashing exist)
 - Z-Wave probe (Spinel / CPC probes exist); radio info in mDNS (Home Assistant sensor exists); mDNS `_zigstar_gw`
+- Radio tools follow-ups after #303 (stage 2 leftovers):
+  - Z-Stack radio counters not checked with real devices (the bench radio has none); the UI only notes that Z-Stack counts unicast sends
+  - One-time IEEE writes (Silabs MFG token, TI CCFG secondary) never tested on real chips (owner ban); only NV methods are verified
+  - Local-mode IEEE `source` is unknown until a factory/CCFG read was done once in bridge mode
+  - Silabs `.86` NV IEEE write / full erase unsupported by the NCP firmware (no token library); `unsupported` vs `has_network` priority not tested with a network up
+- Radio stage 3 (in progress): network backup and restore in open-coordinator-backup format (see radio-scan PLAN2 section 6); stage 4 optional: OCB import details, CCFG IEEE
 - RFC 2217
 - ZiGate adapter and built-in ESP32-H2 radio without an NCP
 - Zigbee OTA Image Page Request switch: no Zigbee OTA code in this repository, decide whether the item still applies
