@@ -1464,6 +1464,7 @@
                 "pick": "Billentyű kiválasztása",
                 "noIcon": "Nincs ikon",
                 "rm": "Eltávolítás",
+                "move": "Mozgatás",
                 "clear": "Kód eltávolítása",
                 "skip": "Ez a billentyű kihagyása",
                 "walk": "A hiányzó billentyűk tanuld meg egyenként ({{n}})",
@@ -1535,7 +1536,8 @@
                 "audio": "Hang",
                 "proj": "Projektor",
                 "rgb": "LED szalag, 24 billentyű",
-                "own": "Csak saját billentyűk"
+                "own": "Csak saját billentyűk",
+                "free": "Szabad elrendezés"
             },
             "mode": {
                 "off": "Ki",

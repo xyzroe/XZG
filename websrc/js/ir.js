@@ -73,7 +73,14 @@ const IR_TPL = {
   proj: ["on power off", "@", "back menu source", "^vol mute ^zoom"],
   rgb: ["br_up br_down off on", "red green blue white", "red1 green1 blue1 flash", "red2 green2 blue2 strobe", "red3 green3 blue3 fade", "red4 green4 blue4 smooth"],
   own: [],
+  free: [], // any keys in the order of keys[]
 };
+// to free layout: the filled keys in the order of the old layout, own keys after
+function irFree(d) {
+  const o = irRows(d, true).flatMap(irRowKeys), at = (x) => (o.includes(x.k) ? o.indexOf(x.k) : o.length);
+  d.keys = d.keys.filter(irFilled).sort((a, b) => at(a) - at(b));
+  d.tpl = "free";
+}
 const irCap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const irKeyName = (d, k) => {
   const own = (d.keys || []).find((x) => x.k === k);
@@ -621,7 +628,7 @@ function irEdDraw() {
   if (ed.isNew) $b.append(irKinds(d.kind));
   if (ed.isNew && ed.scan) $("<p>", { class: "dev-note", text: irT(d.model ? "new.model" : ed.scan.protocol ? "new.proto" : "new.raw", { p: ed.scan.protocol, m: d.model, interpolation: { escapeValue: false } }) }).appendTo($b);
   row("irDevName", irT("pr.name"), $("<input>", { type: "text", class: "form-control", maxlength: 64, autocomplete: "off", value: d.name }).on("input", function () { d.name = this.value; irTouch(); irDlgHead(); }));
-  if (d.kind === "remote") row("irDevTpl", irT("ed.tpl"), $("<select>", { class: "form-select" }).append(Object.keys(IR_TPL).map((t) => $("<option>", { value: t, text: irT("tpl." + t), selected: t === (d.tpl || "own") }))).on("change", function () { d.tpl = this.value; irTouch(); irSlots(); }));
+  if (d.kind === "remote") row("irDevTpl", irT("ed.tpl"), $("<select>", { class: "form-select" }).append(Object.keys(IR_TPL).map((t) => $("<option>", { value: t, text: irT("tpl." + t), selected: t === (d.tpl || "own") }))).on("change", function () { this.value === "free" ? irFree(d) : (d.tpl = this.value); irTouch(); irSlots(); irKeyDraw(); }));
   if (d.kind === "ac") {
     const first = ed.found.map((m) => m.model), list = [...IR.models].sort((a, b) => first.includes(b.model) - first.includes(a.model));
     if (list.length || d.model) row("irDevModel", irT("ed.model"), $("<select>", { class: "form-select" }).append($("<option>", { value: "", text: irT("ac.lrnL") }), (list.some((m) => m.model === d.model) || !d.model ? list : [{ model: d.model }, ...list]).map((m) => $("<option>", { value: m.model, text: m.model + (first.includes(m.model) ? " ✓" : "") + (m.beta ? " (beta)" : ""), selected: m.model === d.model }))).on("change", function () {
@@ -732,13 +739,28 @@ function irKeyDraw() {
     const $i = $("<div>", { class: "ir-icons mb-2" }).appendTo($p);
     ["", ...IR_ICONS].forEach((n) => $("<button>", { type: "button", class: "dev-b" + ((o.ic || "") === n ? " on" : ""), html: n ? uiIcon(n) : "<small>Aa</small>", "aria-label": n || irT("ed.noIcon"), click() { o.ic = n || undefined; irTouch(); $i.children().removeClass("on"); $(this).addClass("on"); irSlots(); } }).appendTo($i));
   }
-  const cur = irKeyOf(k);
+  const cur = irKeyOf(k), free = d.tpl === "free" && d.kind === "remote", i = d.keys.indexOf(cur);
+  if (free && own && cur && cur.v == null) { // a new key of a free remote: own or one of the template keys
+    const ids = [...new Set(Object.values(IR_TPL).flat().flatMap(irRowKeys))].filter((x) => !irKeyOf(x));
+    $("<select>", { class: "form-select mb-2", "aria-label": irT("ed.addKey") }).append($("<option>", { value: "", text: irKeyName(d, k) }), ids.map((x) => $("<option>", { value: x, text: irKeyName(d, x) }))).on("change", function () {
+      if (!this.value) return;
+      Object.assign(cur, { k: (ed.sel = this.value), name: undefined });
+      irSlots();
+      irKeyDraw();
+    }).insertAfter("#irKeyT");
+  }
+  if (free && i >= 0) [[-1, "\u25C0"], [1, "\u25B6"]].forEach(([s, t]) => $("<button>", { type: "button", class: "btn btn-sm btn-outline-secondary me-2 mb-2", text: t, title: irT("ed.move"), "aria-label": irT("ed.move"), disabled: !d.keys[i + s], click() {
+    [d.keys[i], d.keys[i + s]] = [d.keys[i + s], d.keys[i]];
+    irTouch();
+    irSlots();
+    irKeyDraw();
+  } }).insertAfter($p.children().last()));
   const f = (ed.form = irCodeForm($p, { v: cur && cur.v, lib: true, change: (c) => {
     key().v = c;
     irTouch();
     irSlots();
   }, done: (c) => ed.walk && irNext(c) }));
-  if (cur && !(own && cur.v == null)) $("<button>", { type: "button", class: "btn btn-sm btn-link text-danger px-0", text: irT(own || d.kind === "ac" ? "ed.rm" : "ed.clear"), click: irDrop }).appendTo($p);
+  if (cur && !(own && cur.v == null)) $("<button>", { type: "button", class: "btn btn-sm btn-link text-danger px-0", text: irT(own || free || d.kind === "ac" ? "ed.rm" : "ed.clear"), click: irDrop }).appendTo($p);
   else if (own) $("<button>", { type: "button", class: "btn btn-sm btn-link text-danger px-0", text: irT("ed.rm"), click: irDrop }).appendTo($p);
   if (ed.walk) $("<button>", { type: "button", class: "btn btn-sm btn-link", text: irT("ed.skip"), click: () => irLearnStop().then(() => irNext()) }).appendTo($p);
 }
@@ -747,7 +769,7 @@ function irDrop() {
   irLearnStop();
   ed.dev.keys = ed.dev.keys.filter((x) => x.k !== ed.sel);
   ed.walk = false;
-  if (/^c\d+$/.test(ed.sel) || ed.dev.kind === "ac") ed.sel = null;
+  if (/^c\d+$/.test(ed.sel) || ed.dev.kind === "ac" || ed.dev.tpl === "free") ed.sel = null;
   irTouch();
   irSlots();
   irKeyDraw();

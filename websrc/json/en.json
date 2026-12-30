@@ -1464,6 +1464,7 @@
                 "pick": "Choose a key",
                 "noIcon": "No icon",
                 "rm": "Remove",
+                "move": "Move",
                 "clear": "Remove the code",
                 "skip": "Skip this key",
                 "walk": "Learn the missing keys one by one ({{n}})",
@@ -1535,7 +1536,8 @@
                 "audio": "Audio",
                 "proj": "Projector",
                 "rgb": "LED strip, 24 keys",
-                "own": "Own keys only"
+                "own": "Own keys only",
+                "free": "Free layout"
             },
             "mode": {
                 "off": "Off",

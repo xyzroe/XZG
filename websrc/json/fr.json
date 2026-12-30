@@ -1464,6 +1464,7 @@
                 "pick": "Choisir une touche",
                 "noIcon": "Pas d'icône",
                 "rm": "Retirer",
+                "move": "Déplacer",
                 "clear": "Supprimer le code",
                 "skip": "Passer cette touche",
                 "walk": "Apprendre les touches manquantes une par une ({{n}})",
@@ -1535,7 +1536,8 @@
                 "audio": "Audio",
                 "proj": "Vidéoprojecteur",
                 "rgb": "Ruban LED, 24 touches",
-                "own": "Touches propres uniquement"
+                "own": "Touches propres uniquement",
+                "free": "Disposition libre"
             },
             "mode": {
                 "off": "Désactivé",

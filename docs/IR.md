@@ -38,6 +38,7 @@ The page works without MQTT, and devices and codes can be edited without IR pins
 Without a receiver choose the kind yourself and enter the codes.
 
 - **Remote:** choose a *Layout* (universal, TV, set-top box, audio, projector, LED strip, own keys only). Dashed keys have no code yet. Choose a key, then *Learn*, or use *Learn the missing keys one by one*. *+ Key* adds an own key with a name and an icon. *Control* shows only the keys with a code.
+- **Free layout:** keeps the learned keys in the order of the old layout, without gaps. Choose a key, then ◀ ▶ moves it, *Remove* deletes it (template keys too). *+ Key* adds an own key or, from its list, a template key (power, vol_up, ...) with its icon. The order is the order of `keys[]`, so the gateway keeps it as is.
 - **Air conditioner with a model:** nothing to learn. Another model can be chosen from the list; *beta* models were never checked against a real unit. *Scanned code* gives the details that the model does not know, so scan with timer, sleep and turbo **off**. The codes of Panasonic and Hitachi are too long for the receiver of a classic ESP32 (*too long*): choose the model from the list.
 - **Air conditioner without a model:** each state (mode, temperature, fan, swing) is one code. Set the remote so that its display shows the state, then learn it. *+ State* proposes the next temperature. Only learned states can be sent.
 - **Fan:** power (or off), speeds without gaps, oscillation, and own keys.
