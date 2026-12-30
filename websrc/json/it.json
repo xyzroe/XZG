@@ -1464,6 +1464,7 @@
                 "pick": "Scegli un pulsante",
                 "noIcon": "Nessuna icona",
                 "rm": "Rimuovi",
+                "move": "Sposta",
                 "clear": "Rimuovi il codice",
                 "skip": "Salta questo pulsante",
                 "walk": "Impara i pulsanti mancanti uno per uno ({{n}})",
@@ -1535,7 +1536,8 @@
                 "audio": "Audio",
                 "proj": "Proiettore",
                 "rgb": "Striscia LED, 24 pulsanti",
-                "own": "Solo pulsanti propri"
+                "own": "Solo pulsanti propri",
+                "free": "Disposizione libera"
             },
             "mode": {
                 "off": "Off",

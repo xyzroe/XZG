@@ -21,6 +21,7 @@ export function createIrMock() {
   const key = (k, command, o) => ({ k, ...o, ...(PROTOCOLS.length ? { code: { protocol: "NEC", address: 4, command } } : { preset: 2 }) });
   const devices = process.env.XZG_IR_EMPTY ? [] : [
     { id: 31, kind: "remote", name: "Living room TV", tpl: "tv", keys: ["power", "source", "up", "down", "left", "right", "ok", "back", "home", "menu", "vol_up", "vol_down", "mute", "ch_up", "ch_down", ..."1234567890"].map((k, i) => key(k, i + 8)).concat({ k: "c1", name: "Netflix", ic: "star", preset: 1 }) },
+    { id: 36, kind: "remote", name: "Free remote", tpl: "free", keys: ["vol_up", "power", "c1", "mute", "red", "vol_down", "ok"].map((k, i) => key(k, i + 70, k === "c1" ? { name: "Netflix", ic: "star" } : {})) },
     { id: 32, kind: "ac", name: "Bedroom", model: "Coolix", base: { protocol: "Coolix", data: "B21FC8" }, roomTopic: "zigbee2mqtt/bedroom", roomTpl: "{{ value_json.temperature }}", state: { mode: "cool", last: "cool", temp: 23, fan: "auto" } },
     { id: 33, kind: "ac", name: "Office", keys: ["off", "cool/22/auto/-", "cool/24/auto/-", "cool/26/low/-", "heat/21/auto/-"].map((k) => ({ k, preset: 2 })), state: { mode: "off", last: "cool", temp: 22, fan: "auto" } },
     { id: 34, kind: "fan", name: "Pedestal fan", keys: [key("power", 60), key("s1", 61), key("s2", 62), key("s3", 63), key("osc", 64), key("c1", 65, { name: "Timer", ic: "timer" })], state: { on: true, speed: 2, osc: false } }];
