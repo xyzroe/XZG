@@ -17,7 +17,7 @@ Open the device IP or `http://<device-id>.local` in a browser (HTTP, port 80). L
 | Tools | System, Logs, Debug |
 | About | – |
 
-The theme switch and language selector are at the bottom of the sidebar; theme, language and clock format are stored in the browser, not on the device.
+The theme switch is at the bottom of the sidebar; theme and clock format are stored in the browser, not on the device. The interface language is a device setting: [Languages](#languages).
 
 Page URLs: `/` (Status), `/zigbee`, `/ir`, `/general`, `/network`, `/uarts`, `/tools`, `/about`, `/mqtt`, `/vpn`, `/hardware`, `/logs`, `/ble`, `/debug`.
 
@@ -66,7 +66,10 @@ One card per active connection; click a card to expand it. Updates live (UART ra
 
 The interface is available in 14 languages: English, Ukrainian, Chinese, Spanish, Portuguese, Russian, French, German, Japanese, Turkish, Italian, Polish, Czech, Hungarian.
 
-Choose it in the sidebar or on the login page; the first visit uses the browser language, otherwise English. English is complete; Russian, Ukrainian and German mostly, others partially (missing texts fall back to English). Help on Weblate: [Translate XZG](translate.md).
+The language is a device setting: **Settings → General → Interface language**. It is the same for every browser. The gateway downloads the translation file from GitHub (through the [GitHub mirror](update.md#github-mirror) if one is set), so it needs internet access; until the download finishes, or if it fails, the page shows English and a short notice. Choosing English again also downloads the English file. The gateway keeps one language file at a time. All 14 languages are complete; part of the texts is machine-translated and awaits review ([Translate XZG](translate.md)).
+
+!!! note "After updating to 20261230"
+    The old per-browser language choice is no longer used. After the update every browser shows English until you choose the language once in **Settings → General**.
 
 ## About page
 

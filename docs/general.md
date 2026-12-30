@@ -9,6 +9,12 @@
 | Device ID | Name used for mDNS (`<device-id>.local`), DHCP, the fallback AP and MQTT/Home Assistant. 3–49 Latin letters and digits, no spaces. `XXXX` = last two bytes of the Ethernet MAC. Changing it restarts the device. | `XZG-XXXX` |
 | Time zone | See [Time](time.md). Applies without a restart. | Europe/Berlin |
 
+## Interface language
+
+| Setting | Description | Default |
+|---|---|---|
+| Interface language | Language of the web interface. Saved on the device, the same for every browser. The gateway downloads the translation from GitHub (through the GitHub mirror if set); English until then or if that fails. After updating to 20261230 choose it again. See [Languages](web-interface.md#languages). | English |
+
 ## Firmware update
 
 Automatic update check — see [Update & recovery](update.md#scheduled-check).
@@ -19,6 +25,14 @@ Automatic update check — see [Update & recovery](update.md#scheduled-check).
 | New firmware check time | Time of day (HH:MM, local time) | 01:00 |
 | Day of week | Every day, Mon … Sun | Every day |
 | Install updates automatically | Install an available release right after the check | Off |
+
+## GitHub mirror
+
+| Setting | Description | Default |
+|---|---|---|
+| GitHub mirror | Empty = GitHub directly. For places where GitHub is blocked (e.g. China). **Replace domain** (switch off): `kkgithub.com`, so `github.com` becomes `kkgithub.com`. **Prefix** (switch on): `gh-proxy.com`, so the address is put in front of the full GitHub URL. Used for updates, the release list, the radio firmware and the language file. | empty |
+
+Details and the full list of what goes through the mirror: [Update & recovery](update.md#github-mirror).
 
 ## LED configuration
 
