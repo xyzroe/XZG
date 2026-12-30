@@ -7,10 +7,9 @@ dependencies:
   joltwallet/littlefs: "^1.23.1"
   espressif/zlib: "^1.4.0"
 
-  # TEMP (#327 part 2): xzg_ble_component PR #9 (xzg_ble_pause), back to its release tag before merge
   xyzroe/xzg_ble_component:
     git: https://github.com/xyzroe/xzg_ble_component.git
-    version: 83ee1e81c45499dea40d17e43a77b82d5dd35974
+    version: v0.4.0
   # radio chip detection, reset / BSL sequences and radio firmware flashing (every build)
   xyzroe/xzg_radio_component:
     git: https://github.com/xyzroe/xzg_radio_component.git
