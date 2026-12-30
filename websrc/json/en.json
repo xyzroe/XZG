@@ -2150,7 +2150,9 @@
         },
         "done": {
             "erase": "Network erased",
-            "ieee": "IEEE address changed"
+            "ieee": "IEEE address changed",
+            "backup": "Backup ready, download started",
+            "restore": "Network restored"
         },
         "restart": "Restart now",
         "err": {
@@ -2165,7 +2167,30 @@
             "busy": "busy",
             "aborted": "aborted",
             "bad_param": "invalid value",
-            "ieeeNet": "the chip holds a network: the IEEE address can only change together with a network erase. Use \"Erase…\" and enter the new address there."
+            "ieeeNet": "the chip holds a network: the IEEE address can only change together with a network erase. Use \"Erase…\" and enter the new address there.",
+            "mismatch": "the file is for another chip or firmware family",
+            "too_big": "the file is too large",
+            "no_memory": "not enough memory on the gateway",
+            "format": "the file has an invalid format",
+            "expired": "the backup is no longer held: run it again"
+        },
+        "bk": {
+            "t": "Backup and restore",
+            "hint": "Saves the Zigbee network of the radio chip (open coordinator backup JSON, also usable in Zigbee2MQTT / ZHA / XZG-MT) or writes such a file back.",
+            "secret": "The file contains your network key: keep it private.",
+            "go": "Download backup",
+            "first": "No backup was downloaded on this page. Erase without a backup?",
+            "ok": "Backup downloaded.",
+            "none": "The chip holds no network: nothing to back up.",
+            "need": "Download a backup first: restore stays locked until then."
+        },
+        "rs": {
+            "go": "Restore…",
+            "hint": "Erases the chip and writes the network from the file. The chip family must match.",
+            "nofile": "Choose a backup file first",
+            "big": "The file is too large (max 64 KB)",
+            "bad": "Not an open coordinator backup file",
+            "conf": "Restore the network from the file (PAN {{pan}}, channel {{ch}}, {{d}} devices). The chip's current network is erased first."
         }
     }
 }

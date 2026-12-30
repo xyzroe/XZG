@@ -1,5 +1,7 @@
 // UARTs page: "Radio tools" card per UART: NV erase (network reset) and IEEE address (read / change).
-// API: /api/radioops/caps|status|erase|ieee + SSE "radioops" (radio-scan PLAN2 §8). Page UART 1/2 = API uart 0/1.
+// Backup (download, zigpy/open-coordinator-backup JSON) and restore (upload + typed RESTORE); erase and restore are
+// gated on a backup downloaded in this page session (PLAN2 §10 rule 4).
+// API: /api/radioops/caps|status|erase|ieee|backup|backup/file|restore + SSE "radioops" (radio-scan PLAN2 §8). Page UART 1/2 = API uart 0/1.
 // Destructive actions need a typed word (ERASE / IEEE, write-once and CCFG also the address again + PERMANENT / CCFG).
 const rotS = { 1: {}, 2: {} };
 const rotT = (k, o) => i18next.t("radioops." + k, o);
@@ -26,6 +28,10 @@ function rotCaps(n, c) {
   rotE(n, "EI").prop("hidden", c.mode !== "local"); // local: a new address only together with the erase (the coordinator forms at once)
   rotE(n, "B").prop("hidden", !c.busy).text(c.busy ? rotT("busy." + c.busy, { defaultValue: c.busyReason || "" }) : "");
   rotE(n, "Er").prop("disabled", !!c.busy);
+  rotE(n, "BkS").prop("hidden", !c.backup && !c.restore);
+  rotE(n, "Bk").prop("disabled", !!c.busy).prop("hidden", !c.backup);
+  rotE(n, "RsW").prop("hidden", !c.restore);
+  rotGate(n);
   rotE(n, "Rd").prop("disabled", !!c.busy);
   rotE(n, "RdC").prop("hidden", !(c.ieee && c.ieee.ccfg));
   if (!s.polled) (s.polled = 1), rotPoll(n);
@@ -36,7 +42,16 @@ function rotBuild(n) {
   $("#rot" + n + "Body").html(
     '<div class="small text-warning mb-2" id="rot' + n + 'Loc" hidden>' + rotT("local") + "</div>" +
     '<div class="small text-danger mb-2" id="rot' + n + 'B" hidden></div>' +
-    '<h6 class="mb-1">' + rotT("er.t") + "</h6>" +
+    '<div id="rot' + n + 'BkS" hidden><h6 class="mb-1">' + rotT("bk.t") + "</h6>" +
+    '<div class="small text-muted mb-1">' + rotT("bk.hint") + "</div>" +
+    '<div class="small text-warning mb-1">' + rotT("bk.secret") + "</div>" +
+    '<button type="button" class="btn btn-outline-primary btn-sm mb-2" id="rot' + n + 'Bk">' + rotT("bk.go") + "</button>" +
+    '<div class="small mb-2" id="rot' + n + 'BkOk"></div>' +
+    '<div id="rot' + n + 'RsW"><div class="d-flex flex-wrap gap-2 align-items-center mb-1">' +
+      '<input type="file" class="form-control form-control-sm w-auto" id="rot' + n + 'RsF" accept=".json,application/json">' +
+      '<button type="button" class="btn btn-outline-danger btn-sm" id="rot' + n + 'RsG">' + rotT("rs.go") + "</button></div>" +
+      '<div class="small text-muted mb-2">' + rotT("rs.hint") + "</div></div></div>" +
+    '<h6 class="mb-1 mt-3">' + rotT("er.t") + "</h6>" +
     '<div class="small text-muted mb-1">' + rotT("er.hint") + "</div>" +
     '<div class="d-flex flex-wrap gap-2 align-items-center mb-1">' + sel("Lv", ["full", "quick"]) +
       '<button type="button" class="btn btn-outline-danger btn-sm" id="rot' + n + 'Er">' + rotT("er.go") + "</button></div>" +
@@ -59,6 +74,8 @@ function rotBuild(n) {
     '<div class="small mt-1" id="rot' + n + 'M"></div>'
   );
   rotE(n, "Er").on("click", () => rotErase(n));
+  rotE(n, "Bk").on("click", () => rotStart(n, "backup", null));
+  rotE(n, "RsG").on("click", () => rotRestore(n));
   rotE(n, "Rd").on("click", () => rotRead(n, false));
   rotE(n, "RdC").on("click", () => rotRead(n, true));
   rotE(n, "Wr").on("click", () => rotWrite(n, rotE(n, "Me").val()));
@@ -89,15 +106,41 @@ function rotErase(n) {
   const ad = c.mode === "local" ? (rotE(n, "EIX").val() || "").replace(/:/g, "").trim().toLowerCase() : "";
   if (ad && !/^[0-9a-f]{16}$/.test(ad)) return rotMsg(n, rotT("ie.bad"), "text-danger");
   const txt = rotT("er.conf." + lv) + (c.mode === "local" ? "\n\n" + rotT(devs ? "er.confDevs" : "er.confKeep") : "") + (ad ? "\n\n" + rotT("er.confIeee", { a: ad }) : "");
+  if (!rotS[n].bk && rotS[n].caps.backup && !confirm(rotT("bk.first"))) return;
   if (!rotType("ERASE", txt)) return;
   const body = { uart: n - 1, level: lv, confirm: "ERASE", clearDevices: devs };
   if (ad) body.ieee = ad;
   rotStart(n, "erase", body);
 }
 
+// restore / erase only after a backup was downloaded here (or the chip had no network to back up)
+function rotGate(n) {
+  const s = rotS[n];
+  rotE(n, "RsG").prop("disabled", !!(s.caps && s.caps.busy) || s.run || !s.bk);
+  rotE(n, "BkOk").attr("class", "small mb-2 " + (s.bk ? "text-success" : "text-muted")).text(s.bk ? rotT(s.bk === "none" ? "bk.none" : "bk.ok") : rotT("bk.need"));
+}
+
+function rotRestore(n) {
+  const f = (rotE(n, "RsF")[0].files || [])[0];
+  if (!f) return rotMsg(n, rotT("rs.nofile"), "text-danger");
+  if (f.size > 65536) return rotMsg(n, rotT("rs.big"), "text-danger");
+  f.text().then((t) => {
+    let j;
+    try { j = JSON.parse(t); } catch (x) { return rotMsg(n, rotT("rs.bad"), "text-danger"); }
+    const m = (j && j.metadata) || {};
+    if (m.format !== "zigpy/open-coordinator-backup") return rotMsg(n, rotT("rs.bad"), "text-danger");
+    const txt = rotT("rs.conf", { pan: j.pan_id || "?", ch: j.channel || "?", d: (j.devices || []).length });
+    if (!rotType("RESTORE", txt)) return;
+    rotMsg(n, "");
+    $.ajax({ url: rotApi("restore") + "?uart=" + (n - 1) + "&confirm=RESTORE", method: "POST", data: t, contentType: "application/json", processData: false })
+      .done((r) => { rotS[n].id = rotJ(r).id; rotRun(n, true, 0, rotT("run")); })
+      .fail((x) => rotFail(n, x));
+  });
+}
+
 function rotStart(n, p, body) {
   rotMsg(n, "");
-  rotPost(p, body).done((r) => {
+  (body ? rotPost(p, body) : $.get(rotApi(p) + "?uart=" + (n - 1))).done((r) => {
     rotS[n].id = rotJ(r).id;
     rotRun(n, true, 0, rotT("run"));
   }).fail((x) => rotFail(n, x));
@@ -107,13 +150,21 @@ function rotRun(n, on, pct, step) {
   const s = rotS[n];
   s.run = on;
   rotE(n, "P").prop("hidden", !on).find(".progress-bar").css("width", (pct || 0) + "%");
-  ["Er", "Rd", "RdC", "Wr", "Cl"].forEach((k) => rotE(n, k).prop("disabled", on));
+  ["Er", "Rd", "RdC", "Wr", "Cl", "Bk", "RsG"].forEach((k) => rotE(n, k).prop("disabled", on));
+  if (!on) rotGate(n);
   if (on) rotMsg(n, uiEsc(rotT("step." + step, { defaultValue: step || "" })) + (pct ? " " + pct + "%" : ""));
 }
 
 function rotEnd(n, st) {
   rotRun(n, false);
   rotS[n].t = 0;
+  if (st.op === "backup" && st.state === "done") {
+    rotS[n].bk = true;
+    rotDownload(st.id);
+  } else if (st.op === "backup" && st.error === "no_network") {
+    rotS[n].bk = "none"; // nothing to lose: restore onto an empty chip is allowed
+  }
+  rotGate(n);
   if (st.state === "done") {
     rotMsg(n, rotT("done." + st.op) + (st.restart ? ' <button type="button" class="btn btn-warning btn-sm ms-2" id="rot' + n + 'Rs">' + rotT("restart") + "</button>" : ""), "text-success");
     rotE(n, "Rs").on("click", () => $.get(apiCmdUrl + api.commands.CMD_ESP_RES, restartWait));
@@ -125,6 +176,15 @@ function rotEnd(n, st) {
   }
   if (st.state === "done" && st.op === "erase") rotE(n, "EIX").val("");
   radioOpsRender(n);
+}
+
+function rotDownload(id) { // the file is held in the gateway's RAM until this download (nothing is stored on its flash)
+  const a = document.createElement("a");
+  a.href = rotApi("backup/file") + "?id=" + id;
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 function rotPoll(n) { // after a reload: a running op of this UART shows its progress again

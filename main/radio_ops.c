@@ -23,6 +23,16 @@
 #include "zb_ieee.h"
 #include "nvs.h"
 #include "zb_radio.h"
+#if CONFIG_XZG_ZIGBEE_RADIO_BACKUP
+#include "zb_backup.h"
+#include <time.h>
+#include "esp_app_desc.h"
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#define RO_BACKUP 1
+#else
+#define RO_BACKUP 0
+#endif
 #if CONFIG_XZG_ZIGBEE
 #include "zb_lend.h"
 #include "zb_core.h"
@@ -51,6 +61,10 @@ static struct
     bool clear_devices; // erase, local mode
     ro_ieee_req_t ieee; // ieee write
     int last_id;
+    ro_buf_t bk;        // backup: the file until its download; restore: the upload until the job read it
+    int bk_id;          // job id the backup file belongs to (0: none)
+    int64_t bk_t;       // when it was made (dropped after RO_BK_TTL_US unread)
+    char bk_ieee[17];
 } s;
 
 static void lock(void) { xSemaphoreTake(s_mtx, portMAX_DELAY); }
@@ -338,6 +352,50 @@ static int with_paused(int idx, ro_io_fn fn, void *arg, const char **busy)
 }
 #endif
 
+#if RO_BACKUP
+#define RO_BK_TTL_US (10LL * 60 * 1000000) // an unread backup is dropped after 10 min (the key must not linger in RAM)
+
+static int bk_w(void *ctx, const char *d, size_t n) { return ro_buf_add((ro_buf_t *)ctx, d, n) ? -1 : 0; }
+
+static zb_backup_info_t s_bki;
+static int bk_rc; // ZB_BK_ERR_TOO_BIG when the file outgrew RO_BK_MAX (bk_w fails, the component reports "write")
+
+static void bk_opts(zb_backup_opts_t *o)
+{
+    static char src[32];
+    snprintf(src, sizeof(src), "XZG %s", esp_app_get_description()->version);
+    o->source = src;
+    time_t now = time(NULL);
+    o->created = now > 1700000000 ? (uint32_t)now : 0; // no SNTP yet: omit the date
+}
+
+static int backup_cmd(zb_radio_proto_t p, const zb_radio_cmd_t *t, void *arg)
+{
+    (void)arg;
+    zb_backup_opts_t o = {0};
+    bk_opts(&o);
+    return zb_backup_read(p, t, &o, bk_w, &s.bk, on_progress, NULL, &s_bki);
+}
+
+static int backup_io(const zb_radio_io_t *io, void *arg)
+{
+    (void)arg;
+    zb_backup_opts_t o = {0};
+    bk_opts(&o);
+    return zb_backup_read_uart(io, s.proto, &o, bk_w, &s.bk, on_progress, NULL, &s_bki);
+}
+
+static int restore_io(const zb_radio_io_t *io, void *arg)
+{
+    (void)arg;
+    ro_rd_t rd = {.b = &s.bk};
+    zb_restore_opts_t o = {0};
+    return zb_backup_restore_uart(io, s.proto, &o, ro_rd, &rd, ZB_BACKUP_CONFIRM_RESTORE, on_progress, NULL, &s_bki);
+}
+
+static const char *bk_err(int r) { return r == ZB_BK_ERR_WRITE && s.bk.n + 512 > RO_BK_MAX ? "too_big" : zb_backup_err_str(r); }
+#endif
+
 static void op_task(void *arg)
 {
     (void)arg;
@@ -347,6 +405,47 @@ static void op_task(void *arg)
     uint8_t ie_new[8];
     memcpy(ie_new, s.ieee.ieee, 8);
     s_after_ok = false;
+#if RO_BACKUP
+    if (s.st.op == RO_OP_BACKUP || s.st.op == RO_OP_RESTORE)
+    {
+        memset(&s_bki, 0, sizeof(s_bki));
+        if (s.st.op == RO_OP_BACKUP)
+        {
+            r = with_cmd(idx, s.mode, s.proto, backup_cmd, NULL, &busy); // read-only: a command loan in local mode
+        }
+#if RO_LOCAL
+        else if (s.mode == RO_MODE_LOCAL)
+        {
+            // the chip is reset: coordinator paused (no auto re-init), on success it forgets its network data and
+            // adopts the restored network from the chip on resume (never forms a new one)
+            r = with_paused(idx, restore_io, NULL, &busy);
+            if (r == ZB_NV_OK || r == ZB_NV_ERR_VERIFY) { s.st.restart = true; }
+        }
+#endif
+        else { r = with_bridge(idx, restore_io, NULL, &busy); }
+        const char *err = r == ZB_NV_OK ? NULL : busy ? "busy" : bk_err(r);
+        // only counts, never key material
+        ESP_LOGI(TAG, "uart%d %s id %d: %s%s %u devices, %u link keys, %u bytes", idx + 1, ro_op_name(s.st.op), s.st.id, err ? "error " : "ok",
+                 err ? err : "", s_bki.devices, s_bki.link_keys, (unsigned)s.bk.n);
+        lock();
+        if (s.st.op == RO_OP_RESTORE || err) { ro_buf_free(&s.bk); } // the upload is consumed; a failed backup is dropped
+        else
+        {
+            s.bk_id = s.st.id;
+            s.bk_t = esp_timer_get_time();
+        }
+        s.st.state = err ? RO_ERROR : RO_DONE;
+        if (err) { strlcpy(s.st.error, err, sizeof(s.st.error)); }
+        else { s.st.progress = 100; }
+        unlock();
+        emit(err ? "error" : "done");
+        lock();
+        s.active = false;
+        unlock();
+        vTaskDelete(NULL);
+        return;
+    }
+#endif
     if (s.st.op == RO_OP_ERASE)
     {
         #if RO_LOCAL
@@ -434,12 +533,14 @@ static esp_err_t h_caps(httpd_req_t *req)
     if (idx < 0) { return send_err(req, "400 Bad Request", "bad_param", "field", "uart"); }
     ro_caps_t c = caps_of(idx);
     bool chip = c.mode != RO_MODE_OFF && (c.proto == ZB_RADIO_ZSTACK || c.proto == ZB_RADIO_EZSP);
-    char busy[16] = "null", b[300];
+    bool bk = chip && RO_BACKUP;
+    char busy[16] = "null", b[340];
     if (c.busy) { snprintf(busy, sizeof(busy), "\"%s\"", c.busy); }
     snprintf(b, sizeof(b), "{\"uart\":%d,\"proto\":\"%s\",\"mode\":\"%s\",\"supported\":%s,\"erase\":%s,\"ieee\":{\"read\":%s,\"ccfg\":%s},"
-             "\"busy\":%s,\"busyReason\":%s}",
+             "\"backup\":%s,\"restore\":%s,\"busy\":%s,\"busyReason\":%s}",
              idx, proto_name(c.proto), c.mode == RO_MODE_LOCAL ? "local" : c.mode == RO_MODE_BRIDGE ? "bridge" : "off", chip ? "true" : "false",
-             chip ? "[\"full\",\"quick\"]" : "[]", chip ? "true" : "false", ccfg_possible(&c) ? "true" : "false", c.busy ? "true" : "false", busy);
+             chip ? "[\"full\",\"quick\"]" : "[]", chip ? "true" : "false", ccfg_possible(&c) ? "true" : "false", bk ? "true" : "false", bk ? "true" : "false",
+             c.busy ? "true" : "false", busy);
     return send_json(req, NULL, b);
 }
 
@@ -596,6 +697,8 @@ static esp_err_t start_job(httpd_req_t *req, int idx, const ro_caps_t *c, ro_op_
     s.mode = c->mode;
     s.proto = c->proto;
     memset(&s.st, 0, sizeof(s.st));
+    if (op != RO_OP_RESTORE) { ro_buf_free(&s.bk); } // a new op drops an unread backup (restore: s.bk is the upload)
+    s.bk_id = 0;
     s.st.id = ++s.last_id;
     s.st.uart = idx;
     s.st.op = op;
@@ -603,13 +706,14 @@ static esp_err_t start_job(httpd_req_t *req, int idx, const ro_caps_t *c, ro_op_
     strlcpy(s.st.step, "start", sizeof(s.st.step));
     int id = s.st.id;
     unlock();
-    if (xTaskCreate(op_task, "radioops", 6144, NULL, 5, NULL) != pdPASS)
+    if (xTaskCreate(op_task, "radioops", op == RO_OP_BACKUP || op == RO_OP_RESTORE ? 8192 : 6144, NULL, 5, NULL) != pdPASS)
     {
         lock();
         s.active = false;
         s.st.state = RO_ERROR;
         strlcpy(s.st.error, "no_memory", sizeof(s.st.error));
         memset(&s.ieee, 0, sizeof(s.ieee));
+        ro_buf_free(&s.bk);
         unlock();
         return send_err(req, "500 Internal Server Error", "no_memory", NULL, NULL);
     }
@@ -675,6 +779,110 @@ static esp_err_t h_ieee_post(httpd_req_t *req)
     return start_job(req, idx, &c, RO_OP_IEEE);
 }
 
+#if RO_BACKUP
+// GET /api/radioops/backup?uart=0 -> {"ok":true,"id":N}; the file is then GET /api/radioops/backup/file?id=N (once)
+static esp_err_t h_backup(httpd_req_t *req)
+{
+    int idx = q_uart(req, NULL);
+    if (idx < 0) { return send_err(req, "400 Bad Request", "bad_param", "field", "uart"); }
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddNumberToObject(j, "uart", idx);
+    ro_caps_t c;
+    esp_err_t e = ESP_OK;
+    int g = start_gate(req, j, &idx, &c, &e);
+    cJSON_Delete(j);
+    if (g) { return e; }
+    lock();
+    if (s.active) { unlock(); return send_err(req, "409 Conflict", "busy", "reason", "op"); }
+    ESP_LOGI(TAG, "uart%d backup", idx + 1);
+    return start_job(req, idx, &c, RO_OP_BACKUP);
+}
+
+static esp_err_t h_backup_file(httpd_req_t *req)
+{
+    char q[24] = "", v[12] = "";
+    httpd_req_get_url_query_str(req, q, sizeof(q));
+    int id = httpd_query_key_value(q, "id", v, sizeof(v)) == ESP_OK ? atoi(v) : 0;
+    lock();
+    if (s.bk_id && esp_timer_get_time() - s.bk_t > RO_BK_TTL_US) { ro_buf_free(&s.bk); s.bk_id = 0; }
+    if (!id || id != s.bk_id || !s.bk.d || s.active)
+    {
+        unlock();
+        return send_err(req, "404 Not Found", "expired", NULL, NULL);
+    }
+    ro_buf_t b = s.bk; // taken over: one download, then wiped
+    memset(&s.bk, 0, sizeof(s.bk));
+    s.bk_id = 0;
+    int uart = s.st.uart;
+    unlock();
+    char name[64], cd[96];
+    ro_bk_name(name, sizeof(name), uart, NULL);
+    snprintf(cd, sizeof(cd), "attachment; filename=\"%s\"", name);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(req, "Content-Disposition", cd);
+    esp_err_t e = ESP_OK;
+    for (size_t o = 0; o < b.n && e == ESP_OK; o += 2048) { e = httpd_resp_send_chunk(req, b.d + o, b.n - o > 2048 ? 2048 : b.n - o); }
+    if (e == ESP_OK) { e = httpd_resp_send_chunk(req, NULL, 0); }
+    ro_buf_free(&b);
+    return e;
+}
+
+// POST /api/radioops/restore?uart=0&confirm=RESTORE, body = the OCB file (max 64 KB, held in RAM for the job only)
+static esp_err_t h_restore(httpd_req_t *req)
+{
+    char q[48] = "", v[12] = "";
+    httpd_req_get_url_query_str(req, q, sizeof(q));
+    bool ok_cf = httpd_query_key_value(q, "confirm", v, sizeof(v)) == ESP_OK && !strcmp(v, "RESTORE");
+    int idx = q_uart(req, NULL);
+    if (idx < 0) { return send_err(req, "400 Bad Request", "bad_param", "field", "uart"); }
+    if (!ro_upload_len_ok(req->content_len))
+    {
+        return req->content_len ? send_err(req, "413 Payload Too Large", "too_big", NULL, NULL) : send_err(req, "400 Bad Request", "bad_param", "field", "body");
+    }
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddNumberToObject(j, "uart", idx);
+    ro_caps_t c;
+    esp_err_t e = ESP_OK;
+    int g = start_gate(req, j, &idx, &c, &e);
+    cJSON_Delete(j);
+    if (g) { return e; }
+    if (!ok_cf) { return send_err(req, "428 Precondition Required", "confirm_required", NULL, NULL); }
+    if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < req->content_len + 24 * 1024)
+    {
+        return send_err(req, "507 Insufficient Storage", "no_memory", NULL, NULL);
+    }
+    lock();
+    if (s.active) { unlock(); return send_err(req, "409 Conflict", "busy", "reason", "op"); }
+    s.active = true; // slot taken while the upload arrives
+    ro_buf_free(&s.bk);
+    s.bk_id = 0;
+    unlock();
+    ro_buf_t b = {0};
+    char *chunk = malloc(1024);
+    bool ok = chunk != NULL;
+    for (size_t got = 0; ok && got < req->content_len;)
+    {
+        int n = httpd_req_recv(req, chunk, req->content_len - got > 1024 ? 1024 : req->content_len - got);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) { continue; }
+        ok = n > 0 && !ro_buf_add(&b, chunk, (size_t)n);
+        got += n > 0 ? (size_t)n : 0;
+    }
+    if (chunk) { memset(chunk, 0, 1024); free(chunk); }
+    lock();
+    if (!ok)
+    {
+        ro_buf_free(&b);
+        s.active = false;
+        unlock();
+        return send_err(req, "400 Bad Request", "bad_param", "field", "body");
+    }
+    s.bk = b;
+    ESP_LOGI(TAG, "uart%d restore, %u bytes", idx + 1, (unsigned)b.n);
+    return start_job(req, idx, &c, RO_OP_RESTORE); // start_job sets s.active again
+}
+#endif
+
 esp_err_t radio_ops_register(httpd_handle_t server)
 {
     if (!s_mtx && !(s_mtx = xSemaphoreCreateMutex())) { return ESP_ERR_NO_MEM; }
@@ -689,6 +897,11 @@ esp_err_t radio_ops_register(httpd_handle_t server)
         {"/api/radioops/erase", HTTP_POST, h_erase},
         {"/api/radioops/ieee", HTTP_GET, h_ieee_get},
         {"/api/radioops/ieee", HTTP_POST, h_ieee_post},
+#if RO_BACKUP
+        {"/api/radioops/backup", HTTP_GET, h_backup},
+        {"/api/radioops/backup/file", HTTP_GET, h_backup_file},
+        {"/api/radioops/restore", HTTP_POST, h_restore},
+#endif
     };
     for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++)
     {

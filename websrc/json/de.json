@@ -2150,7 +2150,9 @@
         },
         "done": {
             "erase": "Netzwerk gelöscht",
-            "ieee": "IEEE-Adresse geändert"
+            "ieee": "IEEE-Adresse geändert",
+            "backup": "Backup bereit, Download gestartet",
+            "restore": "Netzwerk wiederhergestellt"
         },
         "restart": "Jetzt neu starten",
         "err": {
@@ -2165,7 +2167,30 @@
             "busy": "beschäftigt",
             "aborted": "abgebrochen",
             "bad_param": "ungültiger Wert",
-            "ieeeNet": "der Chip enthält ein Netz: die IEEE-Adresse lässt sich nur zusammen mit dem Löschen des Netzes ändern. „Löschen…“ verwenden und dort die neue Adresse eingeben."
+            "ieeeNet": "der Chip enthält ein Netz: die IEEE-Adresse lässt sich nur zusammen mit dem Löschen des Netzes ändern. „Löschen…“ verwenden und dort die neue Adresse eingeben.",
+            "mismatch": "die Datei gehört zu einer anderen Chip- oder Firmwarefamilie",
+            "too_big": "die Datei ist zu groß",
+            "no_memory": "zu wenig Speicher im Gateway",
+            "format": "die Datei hat ein ungültiges Format",
+            "expired": "das Backup wird nicht mehr gehalten: erneut ausführen"
+        },
+        "bk": {
+            "t": "Sichern und wiederherstellen",
+            "hint": "Sichert das Zigbee-Netzwerk des Funkchips (Open-Coordinator-Backup-JSON, auch in Zigbee2MQTT / ZHA / XZG-MT nutzbar) oder schreibt eine solche Datei zurück.",
+            "secret": "Die Datei enthält Ihren Netzwerkschlüssel: halten Sie sie privat.",
+            "go": "Backup herunterladen",
+            "first": "Auf dieser Seite wurde kein Backup heruntergeladen. Ohne Backup löschen?",
+            "ok": "Backup heruntergeladen.",
+            "none": "Der Chip hat kein Netzwerk: nichts zu sichern.",
+            "need": "Laden Sie zuerst ein Backup herunter: bis dahin bleibt die Wiederherstellung gesperrt."
+        },
+        "rs": {
+            "go": "Wiederherstellen…",
+            "hint": "Löscht den Chip und schreibt das Netzwerk aus der Datei. Die Chipfamilie muss passen.",
+            "nofile": "Wählen Sie zuerst eine Backup-Datei",
+            "big": "Die Datei ist zu groß (max. 64 KB)",
+            "bad": "Keine Open-Coordinator-Backup-Datei",
+            "conf": "Netzwerk aus der Datei wiederherstellen (PAN {{pan}}, Kanal {{ch}}, {{d}} Geräte). Das aktuelle Netzwerk des Chips wird zuerst gelöscht."
         }
     }
 }
