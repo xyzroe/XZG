@@ -66,7 +66,7 @@ One card per active connection; click a card to expand it. Updates live (UART ra
 
 The interface is available in 14 languages: English, Ukrainian, Chinese, Spanish, Portuguese, Russian, French, German, Japanese, Turkish, Italian, Polish, Czech, Hungarian.
 
-The language is a device setting: **Settings → General → Interface language**. It is the same for every browser. The gateway downloads the translation file from GitHub (through the [GitHub mirror](update.md#github-mirror) if one is set), so it needs internet access; until the download finishes, or if it fails, the page shows English and a short notice. Choosing English again also downloads the English file. The gateway keeps one language file at a time. All 14 languages are complete; part of the texts is machine-translated and awaits review ([Translate XZG](translate.md)).
+The language is a device setting: **Settings → General → Interface language**. It is the same for every browser. The gateway downloads the translation file from GitHub (through the [GitHub mirror](general.md#github-mirror) if one is set), so it needs internet access; until the download finishes, or if it fails, the page shows English and a short notice. Choosing English again also downloads the English file. The gateway keeps one language file at a time. All 14 languages are complete; part of the texts is machine-translated and awaits review ([Translate XZG](translate.md)).
 
 !!! note "After updating to 20261230"
     The old per-browser language choice is no longer used. After the update every browser shows English until you choose the language once in **Settings → General**.

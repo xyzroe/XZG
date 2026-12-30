@@ -32,7 +32,7 @@ Automatic update check — see [Update & recovery](update.md#scheduled-check).
 |---|---|---|
 | GitHub mirror | Empty = GitHub directly. For places where GitHub is blocked (e.g. China). **Replace domain** (switch off): `kkgithub.com`, so `github.com` becomes `kkgithub.com`. **Prefix** (switch on): `gh-proxy.com`, so the address is put in front of the full GitHub URL. Used for updates, the release list, the radio firmware and the language file. | empty |
 
-Details and the full list of what goes through the mirror: [Update & recovery](update.md#github-mirror).
+Details and the full list of what goes through the mirror: [GitHub mirror](https://github.com/xyzroe/XZG/blob/main/docs/GITHUB_MIRROR.md).
 
 ## LED configuration
 
