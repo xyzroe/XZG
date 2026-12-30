@@ -86,6 +86,22 @@ Lines are active low unless the board says otherwise. A button is refused if a l
 | Z-Stack | RST low 50 ms, release 500 ms | RST low, BSL low 50 ms, RST release 500 ms, BSL release 500 ms |
 | EZSP | BSL released, RST low 300 ms, release 500 ms | BSL released, RST low 300 ms, BSL low 300 ms, RST release 600 ms, BSL release 300 ms |
 
+## Radio tools
+
+On the **UARTs** page, for a UART with a radio role. They work in bridge mode and with the local coordinator (the coordinator pauses during the operation). They are refused while a client (Zigbee2MQTT / ZHA) is connected to the UART, the radio is being flashed, or another radio operation or scan runs: disconnect the client first. Some radios do not support them (the card says "Not supported here").
+
+### Channel scan
+
+Card **Channel scan**: set **Time per channel** and **Passes**, press **Start scan** (**Abort** stops it). The result shows energy on channels 11-26, the best channel and the Wi-Fi channels. Z-Stack reports relative energy, so dBm values are an estimate. A Z-Stack chip is scanned only while its network runs; with **Blank TI chip: temporary network for the scan** a chip without a network is scanned with a temporary network, which is removed afterwards (a chip that holds a network is not touched). Not available for Raw/unknown protocol or ZBOSS. To change the channel, use the Zigbee page (local coordinator) or Zigbee2MQTT / ZHA (bridge).
+
+### Erase network (NV)
+
+Card **Radio tools**, **Erase network (NV)** with button **Erase…**: removes the Zigbee network stored in the radio chip; paired devices must be paired again. Download a backup first. Levels: *Full (default)* deletes every network item (up to a minute); *Quick* drops the network on the next start (keys and counters may remain). Optionally **Also clear the coordinator's device list**, and a **New IEEE address (optional)** written before the new network is formed. Restart the device afterwards.
+
+### IEEE address
+
+**IEEE address** shows the address in use and its source (*Override (NV)*, *Write-once (MFG)*, *Factory*, *CCFG secondary*). **Read**, **Read factory / CCFG** (starts the TI ROM bootloader for a moment), **Write…** and **Remove override** (back to the factory address). Write targets: *Override in NV (rewritable)*; *Write-once MFG token* is **permanent**; *TI CCFG secondary* is risky (a power loss can brick the chip). Enter 16 hex digits. A chip that holds a network refuses the change: use **Erase…** with a new address. Paired devices may not rejoin after the address changes.
+
 ## Radio firmware
 
 ![Radio firmware card with Repository, URL and File sources](assets/images/wiki/uarts-radio-fw-card.png)
