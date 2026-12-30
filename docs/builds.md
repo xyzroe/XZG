@@ -14,7 +14,7 @@ Each release has nine **variants** (chip + flash size).
 | `esp32s3-16mb` | ESP32-S3 | 16 MB | :material-close: built, not tested |
 | `esp32s3-8mb-octal` | ESP32-S3, octal PSRAM | 8 MB | :material-close: built, not tested |
 | `esp32s3-16mb-octal` | ESP32-S3, octal PSRAM | 16 MB | :material-close: built, not tested |
-| `esp32-4mb-solo` | ESP32 with **one CPU core** (ESP32-SOLO-1, ESP32-S0WD) | 4 MB | :material-close: not tested on a single-core chip; releases after 20261225 |
+| `esp32-4mb-solo` | ESP32 with **one CPU core** (ESP32-SOLO-1, ESP32-S0WD) | 4 MB | :material-check: user report: UZG-01 (ESP32-S0WD); releases after 20261225 |
 
 !!! note "The variant follows the partition table, not the chip"
     A 16 MB chip flashed with the 8 MB table is `*-8mb`. The flash size is shown on the device's Hardware page or by `esptool flash-id`.
@@ -103,7 +103,7 @@ The device shows its installed table on **Tools -> Debug -> Partitions** ([Tools
 
 ## What is tested on hardware
 
-- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, and a clean install of `esp32-16mb` (SONOFF Dongle Max); the update flow and the loader were tested too, the migration bridge (ESP32 only) as described in [Migration](migration.md).
-- **Built, not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb`, both `-octal`; `esp32-4mb-solo` only on a dual-core ESP32.
+- **Tested on hardware:** `esp32-4mb` and `esp32s3-8mb`, and a clean install of `esp32-16mb` (SONOFF Dongle Max); `esp32-4mb-solo` on a UZG-01 with ESP32-S0WD ([user report](https://github.com/xyzroe/XZG/issues/253): web installer over USB, ZHA over the serial bridge, update to 20261230; MQTT, the local coordinator and the migration bridge were not tested on a single-core chip); the update flow and the loader were tested too, the migration bridge (ESP32 only) as described in [Migration](migration.md).
+- **Built, not tested on hardware:** `esp32-8mb`, `esp32s3-4mb`, `esp32s3-16mb`, both `-octal`.
 
 Running an untested variant? Please report results ([About](about.md#report)).
