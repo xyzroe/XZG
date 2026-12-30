@@ -1035,6 +1035,13 @@ screen and (max-width:600px) {
   opacity: .8;
 }
 
+.language__img img {
+  display: block;
+  width: 1em;
+  height: .75em;
+  border-radius: 2px;
+}
+
 .language__img:hover,
 .language__img_active {
   opacity: 1;

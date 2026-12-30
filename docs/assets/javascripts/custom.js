@@ -6,17 +6,17 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="language-selector">
                 <div class="flag-icon">🌍</div>
                 <div class="language-list" style="display: none;">
-                    <a href="#" alt="EN" data-google-lang="en" class="language__img">🇬🇧</a>
-                    <a href="#" alt="UA" data-google-lang="uk" class="language__img">🇺🇦</a>
-                    <a href="#" alt="PL" data-google-lang="pl" class="language__img">🇵🇱</a>
-                    <a href="#" alt="IL" data-google-lang="iw" class="language__img">🇮🇱</a>
-                    <a href="#" alt="DE" data-google-lang="de" class="language__img">🇩🇪</a>
-                    <a href="#" alt="FR" data-google-lang="fr" class="language__img">🇫🇷</a>
-                    <a href="#" alt="ES" data-google-lang="es" class="language__img">🇪🇸</a>
-                    <a href="#" alt="IT" data-google-lang="it" class="language__img">🇮🇹</a>
-                    <a href="#" alt="NL" data-google-lang="nl" class="language__img">🇳🇱</a>
-                    <a href="#" alt="RU" data-google-lang="ru" class="language__img">🇷🇺</a>
-                    <a href="#" alt="ZH" data-google-lang="zh-CN" class="language__img">🇨🇳</a>
+                    <a href="#" title="EN" data-google-lang="en" class="language__img"><img src="/assets/images/flags/gb.svg" alt="EN" width="20" height="15"></a>
+                    <a href="#" title="UA" data-google-lang="uk" class="language__img"><img src="/assets/images/flags/ua.svg" alt="UA" width="20" height="15"></a>
+                    <a href="#" title="PL" data-google-lang="pl" class="language__img"><img src="/assets/images/flags/pl.svg" alt="PL" width="20" height="15"></a>
+                    <a href="#" title="IL" data-google-lang="iw" class="language__img"><img src="/assets/images/flags/il.svg" alt="IL" width="20" height="15"></a>
+                    <a href="#" title="DE" data-google-lang="de" class="language__img"><img src="/assets/images/flags/de.svg" alt="DE" width="20" height="15"></a>
+                    <a href="#" title="FR" data-google-lang="fr" class="language__img"><img src="/assets/images/flags/fr.svg" alt="FR" width="20" height="15"></a>
+                    <a href="#" title="ES" data-google-lang="es" class="language__img"><img src="/assets/images/flags/es.svg" alt="ES" width="20" height="15"></a>
+                    <a href="#" title="IT" data-google-lang="it" class="language__img"><img src="/assets/images/flags/it.svg" alt="IT" width="20" height="15"></a>
+                    <a href="#" title="NL" data-google-lang="nl" class="language__img"><img src="/assets/images/flags/nl.svg" alt="NL" width="20" height="15"></a>
+                    <a href="#" title="RU" data-google-lang="ru" class="language__img"><img src="/assets/images/flags/ru.svg" alt="RU" width="20" height="15"></a>
+                    <a href="#" title="ZH" data-google-lang="zh-CN" class="language__img"><img src="/assets/images/flags/cn.svg" alt="ZH" width="20" height="15"></a>
                 </div>
             </div>`;
         customBlock.className = 'language';
