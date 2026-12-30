@@ -13,6 +13,7 @@
 #include "net6.h"
 #include "sdkconfig.h"
 #include "utils/bootgate_logic.h"
+#include "xzg_ble.h"
 #if CONFIG_XZG_ZIGBEE
 #include "zigbee_glue.h"
 #endif
@@ -21,6 +22,7 @@ static const char *TAG = "bootgate";
 static volatile bool s_open;
 static volatile int s_tls_running;
 static SemaphoreHandle_t s_tls;
+static bool s_ble_paused; // this TLS session paused BLE (guarded by s_tls)
 
 void bootgate_heap(const char *step)
 {
@@ -42,6 +44,18 @@ void bootgate_tls_begin(const char *what)
     char step[48];
     snprintf(step, sizeof(step), "tls %s begin", what);
     bootgate_heap(step);
+    // short of heap (no PSRAM, BLE on): pause BLE for the session; it starts again in bootgate_tls_end() or by itself
+    // after BOOTGATE_BLE_PAUSE_MAX_MS. INVALID_STATE = BLE does not run: nothing to resume
+    const uint32_t f = heap_caps_get_free_size(MALLOC_CAP_8BIT), b = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+    s_ble_paused = false;
+    if (bootgate_ble_pause_wanted(ble_glue_needs_stack() && bootgate_open(), f, b))
+    {
+        const esp_err_t e = xzg_ble_pause(BOOTGATE_BLE_PAUSE_MAX_MS, 5000);
+        s_ble_paused = e == ESP_OK || e == ESP_ERR_TIMEOUT; // a timeout still holds a pause request
+        ESP_LOGW(TAG, "tls %s: BLE pause %s (8-bit free %u block %u)", what, esp_err_to_name(e), (unsigned)f, (unsigned)b);
+        if (e == ESP_OK)
+            bootgate_heap("ble paused");
+    }
 }
 
 void bootgate_tls_end(const char *what)
@@ -49,6 +63,12 @@ void bootgate_tls_end(const char *what)
     char step[48];
     snprintf(step, sizeof(step), "tls %s end", what);
     bootgate_heap(step);
+    if (s_ble_paused)
+    {
+        s_ble_paused = false;
+        xzg_ble_resume();
+        ESP_LOGI(TAG, "tls %s: BLE resumed", what);
+    }
     s_tls_running--;
     if (s_tls)
         xSemaphoreGive(s_tls);

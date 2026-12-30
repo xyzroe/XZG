@@ -13,4 +13,6 @@ void bootgate_heap(const char *step); // log line "bootgate: <step> free=.. bloc
 // One TLS session at a time (the heap of a board without PSRAM holds one). Blocks until the slot is free.
 void bootgate_tls_begin(const char *what);
 void bootgate_tls_end(const char *what);
+// Short of heap (bootgate_ble_pause_wanted(), no PSRAM): begin pauses BLE (proxy/parser) and end resumes it; BLE also
+// resumes by itself after BOOTGATE_BLE_PAUSE_MAX_MS. Every begin needs its end on every path.
 #endif

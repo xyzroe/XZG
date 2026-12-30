@@ -116,7 +116,7 @@ dependencies:
     - esp32s3
     version: 2e122c6ebd9f080477e196f0e1518d7c2a3cb5d8
   xyzroe/xzg_ble_component:
-    component_hash: 3482c0692b230911c769f4494c86b33d7604c5c0f60ff5a2499ca3a03ae7d2df
+    component_hash: cabb3ea4a673ca1ab4d71016def32431ad1283bdd7826d0f88185fb7eca8a43f
     dependencies:
     - name: idf
       version: '>=6.1'
@@ -131,7 +131,7 @@ dependencies:
     targets:
     - esp32
     - esp32s3
-    version: ca7f77979085a3f4587b23d88c7e345c723691cf
+    version: 83ee1e81c45499dea40d17e43a77b82d5dd35974
   xyzroe/xzg_ir_component:
     component_hash: 96a79b59671987f6c344eae4e73cca2337ea5b3fd860db519657998ef854a65d
     dependencies:

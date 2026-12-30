@@ -22,6 +22,13 @@ int main(void)
     assert(BOOTGATE_NONET_S < BOOTGATE_SOFT_S && BOOTGATE_SOFT_S < BOOTGATE_HARD_S);
     for (int w = BG_WAIT; w <= BG_HARD; w++)
         assert(bootgate_why_str((bootgate_why_t)w)[0] != '?');
+    // BLE pause: only when BLE runs and the heap is short; a PSRAM board (large 8-bit heap) never pauses
+    assert(!bootgate_ble_pause_wanted(false, 1000, 1000));
+    assert(bootgate_ble_pause_wanted(true, 25 * 1024, 20 * 1024));       // no-PSRAM ESP32 with the proxy on
+    assert(bootgate_ble_pause_wanted(true, 60 * 1024, 16 * 1024));       // enough in total, block too small
+    assert(!bootgate_ble_pause_wanted(true, 60 * 1024, 30 * 1024));      // no-PSRAM with room: no pause
+    assert(!bootgate_ble_pause_wanted(true, 4000 * 1024, 4000 * 1024));  // PSRAM
+    assert(BOOTGATE_TLS_FREE > 32 * 1024 && BOOTGATE_TLS_BLOCK > 18 * 1024);
     puts("bootgate_test: ok");
     return 0;
 }

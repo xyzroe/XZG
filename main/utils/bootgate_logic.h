@@ -8,6 +8,18 @@
 #define BOOTGATE_SOFT_S 90   // TLS work still pending but none running (e.g. no SNTP): start
 #define BOOTGATE_HARD_S 150  // always start by then, even while a download runs
 
+// BLE pause around a TLS session (#327 part 2). A TLS session needs TLS_MIN_FREE / TLS_MIN_BLOCK (fwupdate.c, i18n_dl.c:
+// 32 KB free, 18 KB block of MALLOC_CAP_8BIT); with less than that plus a margin for the rest of the firmware, BLE is paused.
+// Boards with PSRAM have far more 8-bit heap and never pause.
+#define BOOTGATE_TLS_FREE (32 * 1024 + 8 * 1024)
+#define BOOTGATE_TLS_BLOCK (18 * 1024 + 4 * 1024)
+#define BOOTGATE_BLE_PAUSE_MAX_MS 300000u // BLE starts again by itself by then, whatever happens to the session
+
+static inline bool bootgate_ble_pause_wanted(bool ble_runs, uint32_t free_8bit, uint32_t block_8bit)
+{
+    return ble_runs && (free_8bit < BOOTGATE_TLS_FREE || block_8bit < BOOTGATE_TLS_BLOCK);
+}
+
 typedef enum
 {
     BG_WAIT = 0,
