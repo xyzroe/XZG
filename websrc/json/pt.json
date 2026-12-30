@@ -34,6 +34,14 @@
                 },
                 "libBad": "Biblioteca de descrições indisponível: {{u}} ({{e}}). Os novos dispositivos funcionam sem descrição.",
                 "libNoAnswer": "sem resposta",
+                "libS": {
+                    "ok": "ok",
+                    "off": "off",
+                    "error": "no answer or server error",
+                    "noIndex": "no index.json at this address"
+                },
+                "libCached": "cached: {{n}}",
+                "libFails": "failed attempts: {{n}}",
                 "s": {
                     "up": "em execução",
                     "starting": "a iniciar",
@@ -843,7 +851,7 @@
                 "cur": "Installed version",
                 "lat": "Latest version",
                 "chk": "Last check",
-                "never": "never",
+                "never": "nunca",
                 "bc": "Check",
                 "bi": "Install",
                 "rn": "Release notes",
