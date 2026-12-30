@@ -1,4 +1,4 @@
-// Infrared page (/ir): virtual devices (remote, air conditioner, fan), the library of codes, the receiver and the settings.
+// Infrared page (/ir): virtual devices (remote, air conditioner, fan, lamp), the library of codes, the receiver and the settings.
 // Data: /api/ir/* and the SSE events ir_status, ir_event. Look and helpers (uiEsc, uiIcon, uiSetHtml, dev-* classes) are those of zigbee.js.
 // The settings are a plain form.saveParams (page 14).
 const IR = { live: false, st: {}, presets: [], devs: new Map(), models: [], last: null, learn: null, cat: "", open: null, tab: "use", ed: null };
@@ -55,12 +55,13 @@ Object.assign(UI_ICONS, {
   osc: '<path d="M4 12h16M7 8l-4 4 4 4M17 8l4 4-4 4"/>', timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9 2.5h6"/>', star: '<path d="m12 4 2.5 5.1 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z"/>', heart: '<path d="M12 20C5 15.5 3.5 12 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3-1.5 6.5-8.5 11z"/>',
   music: '<circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/>', tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', cool: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
   fan: '<circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C9 7 10 3 13 3s3.5 4 .7 7.5M13.6 12.9c4.3-1 7.3 1.8 5.8 4.4s-5.7 1-7.3-3.2M10.5 13c-1.3 4.2-5.2 5.5-6.7 2.9s2-5.4 6.5-4.7"/>', auto: '<path d="M20 12a8 8 0 0 1-14.5 4.6M4 12a8 8 0 0 1 14.5-4.6M18.5 3v4.4H14M5.5 21v-4.4H10"/>',
+  ct: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 1 0-17z" fill="currentColor"/>',
 });
-const IR_KIND = { remote: "remote", ac: "climate", fan: "fan" }; // -> icon
+const IR_KIND = { remote: "remote", ac: "climate", fan: "fan", lamp: "light" }; // -> icon
 // icon of a key; the others show their text
-const IR_KI = { power: "pwr", source: "src", mute: "mute", vol_up: "plus", vol_down: "minus", ch_up: "up", ch_down: "down", br_up: "plus", br_down: "minus", bass_up: "plus", bass_down: "minus", zoom_up: "plus", zoom_down: "minus", up: "up", down: "down", left: "left", right: "right",
+const IR_KI = { power: "pwr", source: "src", mute: "mute", vol_up: "plus", vol_down: "minus", ch_up: "up", ch_down: "down", br: "sun", br_up: "plus", br_down: "minus", ct: "ct", ct_up: "plus", ct_down: "minus", bass_up: "plus", bass_down: "minus", zoom_up: "plus", zoom_down: "minus", up: "up", down: "down", left: "left", right: "right",
   back: "back", home: "home", menu: "menu", info: "info", guide: "guide", play: "play", pause: "pause", play_pause: "pp", stop: "stop", prev: "prev", next: "next", rew: "rew", ff: "ff", rec: "rec", osc: "osc", timer: "timer" };
-const IR_ROCK = { vol: "vol", ch: "ch", br: "sun", bass: "bass", zoom: "zoom" };
+const IR_ROCK = { vol: "vol", ch: "ch", br: "sun", ct: "ct", bass: "bass", zoom: "zoom" };
 const IR_COLOR = { red: "#e53935", green: "#43a047", yellow: "#fdd835", blue: "#1e88e5", white: "#fff", red1: "#f4511e", green1: "#66bb6a", blue1: "#5c6bc0", red2: "#fb8c00", green2: "#26c6da", blue2: "#7e57c2", red3: "#ffb300", green3: "#00acc1", blue3: "#ab47bc", red4: "#ffee58", green4: "#00838f", blue4: "#ec407a" };
 const IR_ICONS = ["star", "heart", "tv", "music", "play", "home", "sun", "light", "timer", "fan", "src", "power"]; // choice for own keys
 // one text = one row; ^x = rocker x_up / x_down, @ = cursor keys, . = free place
@@ -96,6 +97,7 @@ const irStateName = (k) => {
 };
 const irSpeeds = (d) => (d.keys || []).filter((x) => /^s\d+$/.test(x.k) && irFilled(x)).length;
 function irRows(d, edit) {
+  if (d.kind === "lamp") return ["power on off", "br ^br", "ct ^ct"];
   if (d.kind !== "fan") return IR_TPL[d.tpl] || [];
   const n = Math.min(12, irSpeeds(d) + (edit ? 1 : 0)), rows = ["power off osc"];
   for (let i = 1; i <= n; i += 3) rows.push([0, 1, 2].map((j) => (i + j <= n ? "s" + (i + j) : ".")).join(" "));
@@ -145,18 +147,23 @@ function irAcPanel(d) {
   const c = irCaps(d);
   return c ? devClimatePanel(irClim(d, c)) : '<div class="dev-note bad">' + irReason("noModel") + "</div>";
 }
+// fan and lamp: on/off state, levels 1..N; a lamp level (br, ct) has as many steps as its field says
+const irOnOff = (d) => d.kind === "fan" || d.kind === "lamp";
+const irLevel = (d, f, n, label) => '<div class="dev-row">' + uiIcon(f === "speed" ? "fan" : IR_ROCK[f], "dim") + devSeg({ items: Array.from({ length: n }, (x, i) => ({ v: i + 1, t: i + 1, label: label(i + 1), on: (d.state || {}).on && d.state[f] === i + 1 })), on: (r, v) => ({ a: ' data-lv="' + f + '" data-v="' + v + '"' }) }) + "</div>";
 function irFanRows(d) {
+  if (d.kind === "lamp") return ["br", "ct"].filter((f) => d[f] > 1).map((f) => irLevel(d, f, d[f], (n) => irT("k." + f) + " " + n)).join("");
   const s = d.state || {}, n = irSpeeds(d), k = (d.keys || []).map((x) => x.k);
-  return (n > 1 ? '<div class="dev-row">' + uiIcon("fan", "dim") + devSeg({ items: Array.from({ length: n }, (x, i) => ({ v: i + 1, t: i + 1, label: irT("speedN", { n: i + 1 }), on: s.on && s.speed === i + 1 })), on: (r, v) => ({ a: ' data-speed="' + v + '"' }) }) + "</div>" : "") +
+  return (n > 1 ? irLevel(d, "speed", n, (i) => irT("speedN", { n: i })) : "") +
     (k.includes("osc") ? '<div class="dev-row">' + uiIcon("osc", "dim") + '<span class="dev-l">' + irT("fanc.osc") + "</span>" + devSwitch({ on: s.osc, label: irT("fanc.osc"), a: ' data-set="osc"' }) + "</div>" : "");
 }
-const irFanOwn = (d) => ({ ...d, kind: "remote", tpl: "own", keys: (d.keys || []).filter((x) => !/^(s\d+|power|off|osc)$/.test(x.k)) });
+const IR_OWNX = { fan: /^(s\d+|power|off|osc)$/, lamp: /^(power|on|off|(br|ct)(_up|_down)?)$/ }; // keys drawn as controls
+const irFanOwn = (d) => ({ ...d, kind: "remote", tpl: "own", keys: (d.keys || []).filter((x) => !IR_OWNX[d.kind].test(x.k)) });
 
 // commands: shown at once, the answer has the state that was taken
 function irSet(d, patch) {
   d.state = { ...d.state, ...patch };
   irPaint(d);
-  return irCmd("set", { dev: d.id, ...patch }).then((r) => irTake(r), (r) => {
+  return irCmd("set", { dev: d.id, ...patch, ...(IR.sync && { sync: true }) }).then((r) => irTake(r), (r) => {
     irFail(r);
     irGet("device?id=" + d.id).done((x) => irTake({ dev: d.id, state: x.state }));
   });
@@ -189,22 +196,23 @@ function irClick(e) {
     t.classList.add("ir-hit");
   } else if (x.temp) irStep(d, +x.temp);
   else if (x.mode) irSet(d, { mode: x.mode });
-  else if (x.speed) irSet(d, { on: true, speed: +x.speed });
+  else if (x.lv) irSet(d, { on: true, [x.lv]: +x.v });
   else return false;
   return true;
 }
 function irChange(e) {
   const t = e.target, k = t.dataset.set, d = k && irDevOf(t);
+  if (t.dataset.sync) return void (IR.sync = t.checked);
   if (d) irSet(d, { [k]: t.type === "checkbox" ? t.checked : t.value });
 }
 
 // ---- cards ----
 const irDevSub = (d) => irT("kind." + d.kind) + (d.kind === "remote" ? " · " + irT("keys", { n: (d.keys || []).filter(irFilled).length }) : d.kind === "ac" ? " · " + (d.model || irT("ac.lrn")) : irSpeeds(d) ? " · " + irT("speeds", { n: irSpeeds(d) }) : "");
 function irCard(d) {
-  const s = d.state || {}, on = d.kind === "fan" ? s.on : d.kind === "ac" && s.mode && s.mode !== "off";
+  const s = d.state || {}, on = irOnOff(d) ? s.on : d.kind === "ac" && s.mode && s.mode !== "off";
   let b = "";
   if (d.kind === "ac") b = irAcCard(d);
-  else if (d.kind === "fan") b = irFanRows(d);
+  else if (irOnOff(d)) b = irFanRows(d);
   else {
     const k = (d.keys || []).map((x) => x.k), q = ["power", "on", "off", "vol_down", "vol_up", "mute", "play_pause", "ch_down", "ch_up", ...k].filter((x, i, a) => k.includes(x) && a.indexOf(x) === i).slice(0, 4);
     b = q.length ? '<div class="dev-row dev-bs">' + q.map((x) => {
@@ -213,7 +221,7 @@ function irCard(d) {
     }).join("") + "</div>" : '<div class="dev-note">' + irT("noKeys") + "</div>";
   }
   return '<div class="dev' + (on ? " on" : "") + '" data-id="' + d.id + '"><div class="dev-h"><span class="dev-pic">' + uiIcon(IR_KIND[d.kind]) + '</span><div class="dev-n"><button type="button" class="dev-name">' + uiEsc(d.name) + '</button><div class="dev-sub">' + uiEsc(irDevSub(d)) + "</div></div>" +
-    (d.kind === "fan" ? '<span class="form-check form-switch dev-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + uiEsc(d.name) + '"' + (s.on ? " checked" : "") + "></span>" : "") + '</div><div class="dev-body">' + b + "</div></div>";
+    (irOnOff(d) ? '<span class="form-check form-switch dev-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + uiEsc(d.name) + '"' + (s.on ? " checked" : "") + "></span>" : "") + '</div><div class="dev-body">' + b + "</div></div>";
 }
 function irRender() {
   if (!irOnPage()) return;
@@ -525,6 +533,7 @@ function irClose(force) {
   if (!force && !irLeave()) return;
   if (dl && dl.open) irLearnStop();
   IR.open = IR.ed = null;
+  IR.sync = false;
   document.body.style.overflow = "";
   if (dl && dl.open) dl.close();
 }
@@ -548,7 +557,7 @@ function irDlgDraw() {
 }
 function irDlgUse(d) {
   irDlgHead();
-  uiSetHtml(irEl("irDlgBody"), d.kind === "ac" ? irAcPanel(d) : d.kind === "fan" ? '<div class="devd-ctl">' + '<div class="dev-row"><span class="dev-l">' + irT("fanc.on") + '</span><span class="form-check form-switch dev-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + irT("fanc.on") + '"' + ((d.state || {}).on ? " checked" : "") + "></span></div>" + irFanRows(d) + "</div>" + (irFanOwn(d).keys.length ? irRemote(irFanOwn(d)) : "") + '<p class="dev-note">' + irT("ac.assumed") + "</p>"
+  uiSetHtml(irEl("irDlgBody"), d.kind === "ac" ? irAcPanel(d) : irOnOff(d) ? '<div class="devd-ctl">' + '<div class="dev-row"><span class="dev-l">' + irT("fanc.on") + '</span><span class="form-check form-switch dev-sw"><input class="form-check-input" type="checkbox" role="switch" data-set="on" aria-label="' + irT("fanc.on") + '"' + ((d.state || {}).on ? " checked" : "") + "></span></div>" + irFanRows(d) + '<div class="dev-row"><span class="dev-l">' + irT("sync") + "</span>" + devSwitch({ on: IR.sync, label: irT("sync"), a: ' data-sync="1"' }) + "</div></div>" + (irFanOwn(d).keys.length ? irRemote(irFanOwn(d)) : "") + '<p class="dev-note">' + irT("ac.assumed") + "</p>"
     : (d.keys || []).length ? irRemote(d) : '<p class="dev-note">' + irT("noKeys") + "</p>");
 }
 function irDlgClick(e) {
@@ -629,6 +638,8 @@ function irEdDraw() {
   if (ed.isNew && ed.scan) $("<p>", { class: "dev-note", text: irT(d.model ? "new.model" : ed.scan.protocol ? "new.proto" : "new.raw", { p: ed.scan.protocol, m: d.model, interpolation: { escapeValue: false } }) }).appendTo($b);
   row("irDevName", irT("pr.name"), $("<input>", { type: "text", class: "form-control", maxlength: 64, autocomplete: "off", value: d.name }).on("input", function () { d.name = this.value; irTouch(); irDlgHead(); }));
   if (d.kind === "remote") row("irDevTpl", irT("ed.tpl"), $("<select>", { class: "form-select" }).append(Object.keys(IR_TPL).map((t) => $("<option>", { value: t, text: irT("tpl." + t), selected: t === (d.tpl || "own") }))).on("change", function () { this.value === "free" ? irFree(d) : (d.tpl = this.value); irTouch(); irSlots(); irKeyDraw(); }));
+  if (d.kind === "lamp") ["br", "ct"].forEach((f) => row("irDev" + f, irT("k." + f), $("<select>", { class: "form-select" }).append([0, ...Array.from({ length: 15 }, (x, i) => i + 2)].map((n) => $("<option>", { value: n, text: n ? irT("ed.steps", { n }) : irT("ed.noLvl"), selected: n === (d[f] || 0) }))).on("change", function () { d[f] = +this.value || undefined; irTouch(); irLampDir(); })));
+  if (d.kind === "lamp") $("<div>", { id: "irLampDir" }).appendTo($b);
   if (d.kind === "ac") {
     const first = ed.found.map((m) => m.model), list = [...IR.models].sort((a, b) => first.includes(b.model) - first.includes(a.model));
     if (list.length || d.model) row("irDevModel", irT("ed.model"), $("<select>", { class: "form-select" }).append($("<option>", { value: "", text: irT("ac.lrnL") }), (list.some((m) => m.model === d.model) || !d.model ? list : [{ model: d.model }, ...list]).map((m) => $("<option>", { value: m.model, text: m.model + (first.includes(m.model) ? " ✓" : "") + (m.beta ? " (beta)" : ""), selected: m.model === d.model }))).on("change", function () {
@@ -670,8 +681,22 @@ function irBase($b) {
   } });
 }
 
+// lamp: one cycling key with more than 2 steps needs the direction of a press; two keys or 2 steps: none
+const irOneKey = (d, f, has) => d[f] > 2 && has(f) && !(has(f + "_up") && has(f + "_down"));
+function irLampDir() {
+  const d = IR.ed.dev, el = irEl("irLampDir"), has = (k) => irKeyOf(k) && irFilled(irKeyOf(k));
+  if (!el) return;
+  $(el).empty();
+  ["br", "ct"].forEach((f) => {
+    const k = f + "Dir";
+    if (!irOneKey(d, f, has)) return delete d[k];
+    d[k] = d[k] || "up";
+    irField($(el), "irDev" + k, irT("ed.dir", { k: irT("k." + f) }), $("<select>", { class: "form-select" }).append(["up", "down"].map((v) => $("<option>", { value: v, text: irT("ed.dir_" + v), selected: v === d[k] }))).on("change", function () { d[k] = this.value; irTouch(); }));
+  });
+}
 function irSlots() {
   const d = IR.ed.dev, el = irEl("irSlots");
+  if (d.kind === "lamp") irLampDir();
   if (!el) return;
   if (d.kind !== "ac") {
     const miss = irMissing();
@@ -826,6 +851,15 @@ async function irDevSave() {
   if (d.kind === "fan") { // speeds without gaps
     keys.filter((k) => /^s\d+$/.test(k.k)).sort((a, b) => a.k.slice(1) - b.k.slice(1)).forEach((k, i) => (k.k = "s" + (i + 1)));
     if (!keys.some((k) => k.k === "s1") || !keys.some((k) => /^(off|power)$/.test(k.k))) return stop(irT("ed.fanNeed"));
+  }
+  if (d.kind === "lamp") { // power or on+off; a level field and its keys go together
+    const has = (k) => keys.some((x) => x.k === k);
+    if (!has("power") && !(has("on") && has("off"))) return stop(irT("ed.lampNeed"));
+    for (const f of ["br", "ct"]) {
+      if (!d[f] !== !(has(f) || (has(f + "_up") && has(f + "_down")))) return stop(irT("ed.lampLvl", { k: irT("k." + f) }));
+      if (d[f]) out[f] = d[f];
+      if (irOneKey(d, f, has)) out[f + "Dir"] = d[f + "Dir"] || "up";
+    }
   }
   $("#irDevSave").prop("disabled", true);
   try {

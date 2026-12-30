@@ -1475,7 +1475,14 @@
                 "fanNeed": "风扇需要一个电源或关闭按键以及速度 1",
                 "saved": "设备已保存",
                 "delq": "删除设备\"{{n}}\"？",
-                "delc": "同时从列表中删除其代码（{{n}}）？没有其他设备使用它们。"
+                "delc": "同时从列表中删除其代码（{{n}}）？没有其他设备使用它们。",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "代码不是有效的 JSON",
@@ -1522,12 +1529,14 @@
                 "all": "全部",
                 "remote": "遥控器",
                 "ac": "空调",
-                "fan": "风扇"
+                "fan": "风扇",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "遥控器",
                 "ac": "空调",
-                "fan": "风扇"
+                "fan": "风扇",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "通用",
@@ -1639,8 +1648,12 @@
                 "flash": "闪烁",
                 "strobe": "频闪",
                 "fade": "渐变",
-                "smooth": "平滑"
-            }
+                "smooth": "平滑",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {
