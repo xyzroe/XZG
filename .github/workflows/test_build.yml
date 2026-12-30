@@ -78,6 +78,8 @@ jobs:
         with: { persist-credentials: false }
       - name: Release notification (offline, network mocked)
         run: python3 tools/test/notify_send_test.py
+      - name: Component dependency consistency (pins vs lock, sibling requirements, TEMP markers)
+        run: python3 tools/test/deps_consistency_test.py --self-test && python3 tools/test/deps_consistency_test.py --online --gh
 
   bridge:
     name: bridge host tests
