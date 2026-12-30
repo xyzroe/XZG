@@ -4,6 +4,7 @@
 // A 5 s esp_timer tick decides what is due; the work runs in a short-lived task (its stack is only needed then).
 #include "net6.h"
 #include "fwupdate.h"
+#include "bootgate.h"
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -86,6 +87,12 @@ static char s_fs_cur[48];
 static void (*volatile s_listener)(void);
 
 // Schedule, uptime seconds
+// Boot TLS work the boot gate waits for (#327): bits of the jobs that have not had their first attempt yet
+#define BOOT_CHECK 1
+#define BOOT_FS 2
+#define BOOT_PARTS 4
+static volatile bool s_boot_known; // the network came up and the bits below are set
+static volatile uint8_t s_boot_left;
 static volatile int64_t s_next_check = INT64_MAX, s_next_fs = INT64_MAX, s_next_parts = INT64_MAX, s_next_good;
 static volatile bool s_fs_reset; // manual check: forget the failed FS attempts
 static bool s_fs_want;
@@ -927,9 +934,22 @@ static void job_good(void)
     s_next_good = e == ESP_OK ? INT64_MAX : up_s() + 600;
 }
 
+static const char *job_name(job_t job)
+{
+    return job == JOB_CHECK ? "check" : job == JOB_PARTS ? "parts" : job == JOB_FS ? "fs" : job == JOB_INSTALL ? "install" : "good";
+}
+
+bool fwu_boot_tls_pending(void)
+{
+    return !s_boot_known || s_boot_left;
+}
+
 static void worker(void *arg)
 {
     job_t job = (job_t)(intptr_t)arg;
+    const bool tls = job != JOB_GOOD; // the "last good build" note is local
+    if (tls)
+        bootgate_tls_begin(job_name(job));
     fwum_t *m = job == JOB_INSTALL || job == JOB_GOOD ? NULL : malloc(sizeof(*m));
     if (job == JOB_INSTALL)
     {
@@ -958,6 +978,9 @@ static void worker(void *arg)
         job_fs(m);
     }
     free(m);
+    if (tls)
+        bootgate_tls_end(job_name(job));
+    s_boot_left &= ~(job == JOB_CHECK ? BOOT_CHECK : job == JOB_FS ? BOOT_FS : job == JOB_PARTS ? BOOT_PARTS : 0);
     lock();
     s_job = JOB_NONE;
     unlock();
@@ -1193,9 +1216,15 @@ static void tick(void *arg)
     if (!netSeen)
     {
         netSeen = true;
-        s_next_check = now + CHECK_DELAY_S + esp_random() % 60; // check at start (and retry after a failure)
-        s_next_fs = s_fs_want ? now + FS_DELAY_S : INT64_MAX;
-        s_next_parts = parts_wanted() ? now + PARTS_DELAY_S : INT64_MAX;
+        // BLE/Zigbee waiting (boot gate, #327): the TLS work first, while the heap is still free; else as before
+        const bool gate = !bootgate_open();
+        s_next_check = now + (gate ? esp_random() % 10 : CHECK_DELAY_S + esp_random() % 60); // check at start (and retry after a failure)
+        s_next_fs = s_fs_want ? now + (gate ? 0 : FS_DELAY_S) : INT64_MAX;
+        s_next_parts = parts_wanted() ? now + (gate ? 0 : PARTS_DELAY_S) : INT64_MAX;
+        s_boot_left = (systemCfg.updAutoCheck ? BOOT_CHECK : 0) | (s_fs_want ? BOOT_FS : 0) | (s_next_parts != INT64_MAX ? BOOT_PARTS : 0);
+        s_boot_known = true;
+        ESP_LOGI(TAG, "boot tls work: %s%s%s%s", s_boot_left & BOOT_CHECK ? "check " : "", s_boot_left & BOOT_FS ? "fs " : "",
+                 s_boot_left & BOOT_PARTS ? "parts " : "", s_boot_left ? "" : "none");
     }
     if (fwu_busy() || ota_busy())
     {

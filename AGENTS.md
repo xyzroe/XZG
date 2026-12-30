@@ -49,6 +49,7 @@ New page routes: the devserver serves the loader for any `/[a-z]+` path; paths w
 Briefs for web subagents must say this explicitly (a free-model child cannot flash, but must use the devserver + screenshots, and must verify the i18n key nesting in en.json, e.g. `p.lg`, not `p.hw.lg`).
 - Host unit test for the pure logic: `cc -I main -o /tmp/logic_test tools/test/logic_test.c && /tmp/logic_test`.
 - Host test of the pin table and pin check (`main/pins.c`, ASan, every profile of `websrc/boards/boards.json`): `tools/test/board_pins_test.sh`.
+- Host unit test for the boot gate decision (`main/utils/bootgate_logic.h`): `cc -I main -o /tmp/bootgate_test tools/test/bootgate_test.c && /tmp/bootgate_test`.
 - Host unit test for the radio protocol helpers (ZNP / TI BSL / ASH): `cc -I main -o /tmp/radio_test tools/test/radio_test.c && /tmp/radio_test`.
 - Radio identity: `curl -s 'http://<ip>/api?action=1&param=radioInfo'` (role per UART on the UARTs page; Raw = no firmware traffic).
   Control lines: `curl -s 'http://<ip>/api?action=1&param=pinState'`; sequences come from the role table in `main/zb_ctl.c`.
@@ -82,6 +83,7 @@ Briefs for web subagents must say this explicitly (a free-model child cannot fla
   `main/mqtt_join.h` joins IR messages longer than the MQTT buffer (host test `tools/test/mqtt_join_test.c`). User docs: `docs/IR.md`. Page without hardware: `node tools/web/devserver.mjs mock-full 3000` -> `/ir`.
 - `main/ota.c` — `POST /update` raw body, app or LittleFS image detected by content. `main/net_mdns.c`, `main/temp1w.c`.
 - Device name: only `systemCfg.deviceId` (Device ID card on General). It is used by mDNS, DHCP hostname, AP SSID, MQTT/HA, BLE proxy node name. No `hostname` field exists. JSON keys come from the config serializers (no hand-written copies); no legacy/compat code: devices are re-flashed constantly.
+- `main/bootgate.{c,h}` — boot gate (#327): BLE proxy/parser and the Zigbee coordinator start after the boot TLS work (release check, loader/certs, language) or at a hard deadline (150 s); one TLS session at a time (`bootgate_tls_begin/end`); log lines `bootgate: <step> free= block= min=`.
 - `main/ble_glue.{c,h}` + external component `xyzroe/xzg_ble_component` — Bluetooth (NimBLE), one role at a time (`bleRole` in NVS `bleCfg`, page 12 `/ble`, a change restarts): off (memory given back), ESPHome-compatible proxy (API server :6053 plaintext or Noise, GATT client), or parser (`CONFIG_XZG_BLE_PARSE`: sensors, buttons, scales, beacons to MQTT; `/api/ble/*`, devices with their keys in `/persist/ble`, also in the backup as `bleDevices`). `bleEnbl` is the old switch, only read. User page: `docs/BLE.md`; contract, host tests and the test advertiser are in the component (`docs/BLE_INTERFACES.md`, `host_test`, `py_test`, `tools/advertiser`).
 - `new-dash/` — dashboard prototypes (not built into the firmware).
 - `main/config.{c,h}` — config structs (hw/system/network/mqtt/vpn) stored as JSON blobs in NVS.

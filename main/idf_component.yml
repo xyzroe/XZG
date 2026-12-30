@@ -9,7 +9,7 @@ dependencies:
 
   xyzroe/xzg_ble_component:
     git: https://github.com/xyzroe/xzg_ble_component.git
-    version: v0.3.0
+    version: v0.4.0
   # radio chip detection, reset / BSL sequences and radio firmware flashing (every build)
   xyzroe/xzg_radio_component:
     git: https://github.com/xyzroe/xzg_radio_component.git

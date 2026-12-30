@@ -24,6 +24,7 @@
 #include "wg.h"
 #include "webserver.h"
 #include "fwupdate.h"
+#include "bootgate.h"
 #include "ldr_handoff.h"
 #include "tls_roots.h"
 #include "net_mdns.h"
@@ -141,7 +142,10 @@ void app_main(void)
     settings_load_all();
     heapdiag_step("config");
     make_device_id(); // before BLE: the ESPHome node name comes from it
-    ble_glue_start(); // frees (BLE off) or claims (proxy, parser) the BT DRAM before the heap fragments
+    // BLE off: give the BT DRAM back now. Proxy/parser start after the boot TLS work (bootgate.c, #327): the
+    // controller's reserved DRAM is not part of the heap until released, so a later start loses nothing
+    if (!ble_glue_needs_stack())
+        ble_glue_start();
     heapdiag_step("ble");
     netlog_init(); // log level + hook; sinks wait for the network themselves
     heapdiag_step("netlog");
@@ -185,11 +189,9 @@ void app_main(void)
     heapdiag_step("radioinfo");
     mqtt_start(); // no-op unless mqttCfg.enable; own reconnect/backoff
     heapdiag_step("mqtt");
-#if CONFIG_XZG_ZIGBEE
-    zigbee_glue_start(); // no-op unless a UART is local or zbUrl is set
-#endif
     au_glue_start(); // automations: crash/safe-mode check now, engine task 60 s after boot (when switched on)
     wg_start();   // no-op unless vpnCfg.wgEnable; waits for IP + SNTP in its own task
+    bootgate_start(); // BLE proxy/parser + Zigbee coordinator: after the boot TLS work, hard deadline
     heapdiag_step("end");
 
     ESP_LOGW(TAG, "%s started", systemCfg.deviceId);

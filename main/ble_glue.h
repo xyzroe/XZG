@@ -37,7 +37,8 @@ void ble_cfg_from_json(BleConfigStruct *c, const cJSON *obj); // absent keys = d
 void loadBleConfig(BleConfigStruct *c);
 void saveBleConfig(const BleConfigStruct *c);
 
-void ble_glue_start(void);                // once at boot, after /persist is mounted and before the heap fragments
+bool ble_glue_needs_stack(void);         // proxy or parser: NimBLE runs (bootgate.c starts it)
+void ble_glue_start(void);                // once: BLE off at boot (frees the BT DRAM); proxy/parser from bootgate.c
 void ble_glue_mdns(void);                 // proxy: _esphomelib._tcp :6053; call after mdns_init
 void ble_glue_page_json(cJSON *obj);      // settings + bleParse (parser built in), GET /api?action=0&page=12
 void ble_glue_root_status(cJSON *obj);    // bleOn, bleRole, bleCln (proxy) or bleDev (parser: devices online)
