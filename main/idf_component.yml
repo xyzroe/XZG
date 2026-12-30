@@ -17,7 +17,7 @@ dependencies:
   # local Zigbee coordinator; skipped in the minimal build (XZG_NO_COORDINATOR=1, tools/build_variant.sh <variant>-minimal)
   xyzroe/xzg_zigbee_coordinator:
     git: https://github.com/xyzroe/xzg_zigbee_coordinator.git
-    version: v0.11.1
+    version: v0.11.2
     rules:
       - if: "$XZG_NO_COORDINATOR != 1"
   xyzroe/xzg_ir_component:
