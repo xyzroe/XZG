@@ -553,6 +553,10 @@ body {
   width: 25% !important; 
 }
 
+.cfgTable td .form-text {
+  white-space: normal; /* hints wrap, or they widen the whole table */
+}
+
 .zfs_thread {
   background-color: rgba(var(--thread-color), var(--default-opacity)) !important; 
 }

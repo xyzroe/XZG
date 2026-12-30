@@ -3,6 +3,8 @@
  "pages": {
   "1": {
    "deviceId": "XZG-1A2B",
+   "ghMirror": "",
+   "lang": "en",
    "disableLedUSB": false,
    "disableLedPwr": false,
    "timeZone": "Europe/Berlin",

@@ -34,6 +34,14 @@
                 },
                 "libBad": "Beschreibungsbibliothek nicht verfügbar: {{u}} ({{e}}). Neue Geräte funktionieren ohne Beschreibung.",
                 "libNoAnswer": "keine Antwort",
+                "libS": {
+                    "ok": "ok",
+                    "off": "aus",
+                    "error": "keine Antwort oder Serverfehler",
+                    "noIndex": "keine index.json unter dieser Adresse"
+                },
+                "libCached": "im Cache: {{n}}",
+                "libFails": "Fehlversuche: {{n}}",
                 "s": {
                     "up": "läuft",
                     "starting": "startet",
