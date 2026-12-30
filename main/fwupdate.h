@@ -33,6 +33,7 @@ typedef struct
 } fwu_status_t;
 
 void fwu_init(void);                       // from app_main, after the web server: starts the worker task
+bool fwu_boot_tls_pending(void);           // boot gate (#327): a boot TLS job has not had its first attempt yet
 void fwu_check(void);                      // async check now (latest release)
 void fwu_check_tag(const char *tag);       // async check of that release (any tag; installable = differs from the running build)
 // async install of the available release: restarts into the loader, which installs it; false + *why (static string) when refused

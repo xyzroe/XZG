@@ -43,6 +43,7 @@ idf_component_register(
         fwupdate.c
         heapdiag.c
         ble_glue.c
+        bootgate.c
         ir_glue.c
         zigbee_glue.c
         zigbee_api.c

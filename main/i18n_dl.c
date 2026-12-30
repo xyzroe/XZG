@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include "bootgate.h"
 #include "config.h"
 #include "esp_crt_bundle.h"
 #include "esp_heap_caps.h"
@@ -179,6 +180,10 @@ static void file_lang(char *lang, bool *ok)
 }
 
 // one attempt for systemCfg.lang: true = done
+static volatile bool s_boot_done; // the first attempt with the network up (or nothing to fetch) is over: boot gate, #327
+
+bool i18n_boot_pending(void) { return !s_boot_done; }
+
 static bool sync_once(void)
 {
     char want[I18N_LANG_MAX], have[I18N_LANG_MAX], tag[I18N_LANG_MAX + 48];
@@ -198,7 +203,9 @@ static bool sync_once(void)
         if (i == 1 && (r == 0 || !strcmp(XZG_COMMIT, "main"))) break; // only a 404 at the commit (not published) goes to main
         snprintf(url, sizeof(url), I18N_RAW "%s/websrc/json/%s.json", refs[i], want);
         ESP_LOGI(TAG, "download %s%s", url, systemCfg.ghMirror[0] ? " (mirror)" : "");
+        bootgate_tls_begin("lang");
         r = fetch(url, jv);
+        bootgate_tls_end("lang");
     }
     free(jv);
     if (r <= 0) return false; // the current file stays
@@ -223,7 +230,10 @@ static void task(void *arg)
     for (;;)
     {
         if (s_st != ST_FAIL) s_st = ST_WAIT; // a failure is reported until an attempt succeeds
-        if (sync_once())
+        bool ok = sync_once();
+        if (ok || net_up())
+            s_boot_done = true;
+        if (ok)
         {
             s_st = ST_OK;
             s_err[0] = '\0';

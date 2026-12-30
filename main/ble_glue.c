@@ -189,6 +189,8 @@ char *ble_glue_export(void) { return NULL; }
 esp_err_t ble_glue_import(const char *json) { return ESP_OK; }
 #endif
 
+bool ble_glue_needs_stack(void) { return bleCfg.bleRole == BLE_ROLE_PROXY || bleCfg.bleRole == BLE_ROLE_PARSE; }
+
 void ble_glue_start(void)
 {
     if (bleCfg.bleRole == BLE_ROLE_PROXY)
