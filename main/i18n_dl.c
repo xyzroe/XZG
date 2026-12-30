@@ -256,7 +256,7 @@ void i18n_start(void)
     remove(I18N_TMP); // a download cut by a restart
     bool fresh;
     file_lang(s_have, &fresh); // served right away, before the task looks at it
-    if (!s_task && xTaskCreate(task, "i18n", STACK, NULL, 2, &s_task) != pdPASS) ESP_LOGE(TAG, "no task");
+    if (!s_task && xTaskCreate(task, "i18n", STACK, NULL, tskIDLE_PRIORITY /* TLS math must not starve IDLE (#331) */, &s_task) != pdPASS) ESP_LOGE(TAG, "no task");
 }
 
 void i18n_changed(void)
