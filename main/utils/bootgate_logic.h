@@ -15,9 +15,14 @@
 #define BOOTGATE_TLS_BLOCK (18 * 1024 + 4 * 1024)
 #define BOOTGATE_BLE_PAUSE_MAX_MS 300000u // BLE starts again by itself by then, whatever happens to the session
 
-static inline bool bootgate_ble_pause_wanted(bool ble_runs, uint32_t free_8bit, uint32_t block_8bit)
+// always_no_psram: sessions that peak far above TLS_MIN (language download, ~100 KB JSON parsed in RAM; hardware run
+// 2026-12-30: 48 KB free / 43 KB block before, 10 KB min free during) pause on every board without PSRAM.
+static inline bool bootgate_ble_pause_wanted(bool ble_runs, bool has_psram, bool always_no_psram, uint32_t free_8bit,
+                                             uint32_t block_8bit)
 {
-    return ble_runs && (free_8bit < BOOTGATE_TLS_FREE || block_8bit < BOOTGATE_TLS_BLOCK);
+    if (!ble_runs || has_psram)
+        return false;
+    return always_no_psram || free_8bit < BOOTGATE_TLS_FREE || block_8bit < BOOTGATE_TLS_BLOCK;
 }
 
 typedef enum
