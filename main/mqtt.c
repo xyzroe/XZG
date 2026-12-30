@@ -847,6 +847,14 @@ static void mqtt_got_ip(void *arg, esp_event_base_t base, int32_t id, void *data
         esp_mqtt_client_reconnect(s_client);
 }
 
+int mqtt_reconnect_now(void)
+{
+    if (!s_client)
+        return -1;
+    esp_mqtt_client_disconnect(s_client);
+    return esp_mqtt_client_reconnect(s_client) == ESP_OK ? 0 : -1;
+}
+
 void mqtt_start(void)
 {
     if (!mqttCfg.enable)

@@ -77,6 +77,9 @@ BLE values compare like Zigbee values: a button or dimmer event is its word (`"e
 | `net` | `state` `up`/`down` | network changes |
 | `heap` | `lt` bytes | free heap falls below |
 | `rule` | `id` | another rule finished OK (chaining depth ≤ 2) |
+| `button` | `press` `click` (default) / `double` / `long` | the device button is released: click < 1 s, long = 1-3 s; the 3 s / 5 s / boot holds keep their meaning. A click still toggles the LEDs unless the board setting `btnClickLeds` is 0; a long press toggles them too. With a `double` rule loaded a single click waits 400 ms for the second one; a double click does not toggle the LEDs |
+| `temp` | `src` `board` (default, chip sensor + `tempOffset`) / `1w` (DS18B20), one of `gt`/`lt` °C, `hyst` 0.1-10 (default 1), `for` | the value crosses the limit (sampled every 10 s, posted on a change ≥ 0.1 °C; fires again only after it went back past limit ∓ `hyst`) |
+| `link` | `to` `eth`/`wifi` | the interface that carries the traffic changes (Ethernet wins while it has an IP) |
 
 ### Conditions (`"c"`)
 | Block | Fields |
@@ -92,6 +95,7 @@ BLE values compare like Zigbee values: a button or dimmer event is its word (`"e
 | `ir` | `dev` (an air conditioner or fan), `key` (`on` `mode` `temp` `fan` `swing` of an air conditioner, `on` `speed` `osc` of a fan), comparator. Example: `{"c":"ir","dev":32,"key":"mode","eq":"cool"}`. **The state is assumed** from the last command sent: presses on the original remote are seen only with *Listen continuously* on (IR page), and the appliance gives no real feedback. A condition only: there is no trigger on an IR state change |
 | `any` | `of`: 1-4 conditions, one must hold |
 | `not` | `of`: one condition |
+| `temp` | `src` `board`/`1w`, one of `gt` `lt` `ge` `le` °C; false without a sensor |
 
 ### Actions (`"a"`)
 | Block | Fields |
@@ -106,8 +110,11 @@ BLE values compare like Zigbee values: a button or dimmer event is its word (`"e
 | `log` | `text` (≤ 96) |
 | `radio_reset` | `uart` 1-2 (at most once per 10 min per radio) |
 | `restart` | (at most once per hour, not in the first 10 min) |
+| `led` | `led` `all` (default) / `pwr` / `mode`, `on` `true`/`false`/`"toggle"`; runtime only (a saved LED setting or a reboot restores it); no such LED = `err:refused` |
+| `night` | `on` bool: night mode (all LEDs off) now; the night schedule is not changed |
+| `mqtt_reconnect` | drop the broker connection and connect again (at most once per 60 s) |
 
-The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.4.2/SCHEMA.md).
+The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzroe/xzg_automation_component/blob/v0.5.0/SCHEMA.md).
 
 ## Protection
 - A rule that runs more than 10 times in 10 s is paused for 60 s (logged). All rules together: at most 20 actions per second; actions over that are skipped (logged, result `err:limit`). All four numbers are on the *Settings* tab (runs 1-100, window 1-255 s, pause 1-3600 s, cap 1-100/s; *Defaults* restores them); they apply at once, without a restart.
@@ -116,4 +123,8 @@ The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzro
 - **Safe mode:** two crashes while the same rule runs disable that rule; three crash resets within 10 min turn the engine off. The page shows it; *Leave safe mode* turns it back on.
 
 ## HTTP API
-`GET /api/automation` (state), `GET|POST /api/automation/rules`, `POST /api/automation/check`, `/run` `{"id":1}`, `/rule` `{"id":1,"on":false}`, `/cfg` `{"on":true,"lat":50.45,"lon":30.52,"rateN":10,"rateWin":10,"rateOff":60,"cap":20,"delay":60}` (every key optional, absent = unchanged; the state has them under `tune`), `/safe` `{"off":true}`, `GET /api/automation/log`. Every POST needs the header `X-XZG: 1`. Answers: 400 with `{"err":..,"path":..}`, 403 forbidden, 404 unknown rule, 409 engine off, 500 file write failed.
+`GET /api/automation` (state), `GET|POST /api/automation/rules`, `POST /api/automation/check`, `/run` `{"id":1}`, `/rule` `{"id":1,"on":false}`, `/cfg` `{"on":true,"lat":50.45,"lon":30.52,"rateN":10,"rateWin":10,"rateOff":60,"cap":20,"delay":60}` (every key optional, absent = unchanged; the state has them under `tune`), `/safe` `{"off":true}`, `GET /api/automation/log`, `GET /api/automation/check?id=N` (conditions of rule N evaluated now, nothing runs: `{"id":N,"c":[{"i":0,"ok":true,"v":"21.5"},{"i":1,"ok":false,"of":[...]}]}`, `of` = children of `any`/`not`, `v` = the value read). Every POST needs the header `X-XZG: 1`. Answers: 400 with `{"err":..,"path":..}`, 403 forbidden, 404 unknown rule, 409 engine off, 500 file write failed.
+
+### Trace and hardware in the state
+- Each rule in `GET /api/automation` `rules` has `tt` (index of the trigger in `when` that started the last run) and `tc` (index of the first false condition in `if`) when they are known; a manual run has no `tt`, a run where all conditions held has no `tc`. The SSE event `automation_state` `{"id":1,"res":"cond","tt":0,"tc":1}` carries the same fields.
+- `blocks` lists `hw` (button, temperature, LED, night blocks). `hw` `{"btn":true,"ledPwr":true,"ledMode":false,"t1w":false,"tBoard":true}` tells which hardware this board has, so the editor can grey out blocks; an action on missing hardware gives `err:refused`.

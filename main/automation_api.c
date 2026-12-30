@@ -4,6 +4,7 @@
 #include "automation_api.h"
 #include "automation_glue.h"
 #include "access.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -201,6 +202,31 @@ static esp_err_t h_run(httpd_req_t *req)
     return id_result(req, au_glue_run((uint8_t)id));
 }
 
+// GET /api/automation/check?id=N: conditions of rule N evaluated now, nothing runs.
+// 200 {"id":N,"c":[{"i":0,"ok":true,"v":"21.5"},..]}; 404 no such rule; 409 engine off / safe mode / busy
+static esp_err_t h_check_rule(httpd_req_t *req)
+{
+    char q[24], v[8];
+    int id = 0;
+    if (httpd_req_get_url_query_str(req, q, sizeof q) == ESP_OK && httpd_query_key_value(q, "id", v, sizeof v) == ESP_OK)
+    {
+        id = atoi(v);
+    }
+    if (id < 1 || id > 255) { return send_err(req, "400 Bad Request", "field", "id", "id 1..255 required"); }
+    char *c = NULL;
+    int r = au_glue_check_rule((uint8_t)id, &c);
+    if (r == -3) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
+    if (r != 0) { return id_result(req, r); }
+    size_t n = strlen(c) + 24;
+    char *o = malloc(n);
+    if (o) { snprintf(o, n, "{\"id\":%d,\"c\":%s}", id, c[0] ? c : "[]"); }
+    free(c);
+    if (!o) { return send_err(req, "500 Internal Server Error", "nomem", NULL, NULL); }
+    esp_err_t e = send_json(req, "200 OK", o);
+    free(o);
+    return e;
+}
+
 static esp_err_t h_rule(httpd_req_t *req)
 {
     GUARD(req);
@@ -279,7 +305,7 @@ esp_err_t au_api_register(httpd_handle_t server)
         {"/api/automation/rules", HTTP_POST, h_rules_post}, {"/api/automation/check", HTTP_POST, h_check},
         {"/api/automation/run", HTTP_POST, h_run},          {"/api/automation/rule", HTTP_POST, h_rule},
         {"/api/automation/cfg", HTTP_POST, h_cfg},          {"/api/automation/safe", HTTP_POST, h_safe},
-        {"/api/automation/log", HTTP_GET, h_log},
+        {"/api/automation/log", HTTP_GET, h_log},          {"/api/automation/check", HTTP_GET, h_check_rule},
     };
     for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++)
     {

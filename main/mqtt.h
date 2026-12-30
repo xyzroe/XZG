@@ -7,6 +7,7 @@
 
 void mqtt_start(void);
 void mqtt_suspend(bool on); // pause/resume all publishes (flash mode)
+int mqtt_reconnect_now(void); // drop the connection and connect again (automation action); -1 = no client
 
 typedef struct
 {

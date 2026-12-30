@@ -26,7 +26,8 @@ typedef enum
   BTN_NONE,
   BTN_CLICK,
   BTN_HOLD3,
-  BTN_HOLD5
+  BTN_HOLD5,
+  BTN_LONG // 1 s .. 3 s: automation trigger press "long" (the built-in LED toggle treats it like a click)
 } btn_event_t;
 
 // What a button release means after being held held_ms.
@@ -36,6 +37,8 @@ static inline btn_event_t btn_classify_release(uint32_t held_ms)
     return BTN_HOLD5;
   if (held_ms >= 3000)
     return BTN_HOLD3;
+  if (held_ms >= 1000)
+    return BTN_LONG;
   if (held_ms >= 50)
     return BTN_CLICK;
   return BTN_NONE;
