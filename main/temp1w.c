@@ -62,3 +62,10 @@ void temp1w_start(gpio_num_t pin)
     xTaskCreate(temp1w_task, "temp1w", 3072, bus, 2, NULL);
     ESP_LOGI(TAG, "1-Wire bus on GPIO%d", pin);
 }
+
+bool temp1w_get(float *c)
+{
+    if (!vars.oneWireIs) return false;
+    *c = vars.temp1w;
+    return true;
+}
