@@ -65,6 +65,34 @@ int main(void)
         assert(!strcmp(ro_ti_source(act, fac, ff, NULL), "nv"));
         assert(!ro_ti_source(ff, fac, ff, own));
     }
+    // backup / restore buffer
+    assert(!strcmp(ro_op_name(RO_OP_BACKUP), "backup") && !strcmp(ro_op_name(RO_OP_RESTORE), "restore"));
+    ro_buf_t bf = {0};
+    assert(!ro_buf_add(&bf, "{\"a\":1}", 7) && bf.n == 7 && bf.cap == 4096);
+    static char big[RO_BK_MAX];
+    memset(big, 'x', sizeof(big));
+    assert(ro_buf_add(&bf, big, RO_BK_MAX - 6) == -1 && bf.n == 7); // would exceed 64 KB: refused, nothing appended
+    assert(!ro_buf_add(&bf, big, RO_BK_MAX - 7) && bf.n == RO_BK_MAX && bf.cap == RO_BK_MAX);
+    assert(ro_buf_add(&bf, "x", 1) == -1);
+    ro_rd_t rd = {.b = &bf};
+    char c4[4];
+    assert(ro_rd(&rd, c4, 4) == 4 && !memcmp(c4, "{\"a\"", 4));
+    size_t tot = 4;
+    int k;
+    while ((k = ro_rd(&rd, big, 1000)) > 0) { tot += (size_t)k; }
+    assert(k == 0 && tot == RO_BK_MAX);
+    ro_buf_free(&bf);
+    assert(!bf.d && !bf.n && !bf.cap);
+    assert(!ro_upload_len_ok(0) && ro_upload_len_ok(1) && ro_upload_len_ok(RO_BK_MAX) && !ro_upload_len_ok(RO_BK_MAX + 1));
+    char nm[64];
+    ro_bk_name(nm, sizeof(nm), 0, NULL);
+    assert(!strcmp(nm, "xzg-backup-uart1.json"));
+    ro_bk_name(nm, sizeof(nm), 1, "00124b0012345678");
+    assert(!strcmp(nm, "xzg-backup-uart2-00124b0012345678.json"));
+    ro_status_t st = {.id = 4, .uart = 1, .op = RO_OP_RESTORE, .state = RO_ERROR, .error = "mismatch"};
+    char sb[220];
+    assert(ro_status_fmt(sb, sizeof(sb), &st) && strstr(sb, "\"op\":\"restore\"") && strstr(sb, "\"error\":\"mismatch\""));
+
     puts("radio_ops_test: ok");
     return 0;
 }
