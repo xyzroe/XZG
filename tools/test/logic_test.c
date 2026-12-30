@@ -49,6 +49,9 @@ int main(void)
     assert(!tz_in_window(450, s, e) && !tz_in_window(12 * 60, s, e) && !tz_in_window(1319, s, e) && tz_in_window(1320, s, e));
     assert(tz_in_window(600, 540, 1020) && !tz_in_window(1020, 540, 1020) && !tz_in_window(100, 540, 1020));
     assert(!tz_in_window(100, 600, 600));
+    // Wi-Fi TX power: a missing key (old config / backup) stays at the driver default
+    assert(wifi_pwr_norm(false, 8) == 0 && wifi_pwr_norm(true, 0) == 0 && wifi_pwr_norm(true, 8) == 8);
+    assert(wifi_pwr_norm(true, 2) == 2 && wifi_pwr_norm(true, 20) == 20 && wifi_pwr_norm(true, 1) == 0 && wifi_pwr_norm(true, 21) == 0 && wifi_pwr_norm(true, -5) == 0);
     puts("logic_test: all passed");
     return 0;
 }

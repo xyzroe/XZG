@@ -36,6 +36,7 @@
 #include "radio_scan.h"
 #include "radio_ops.h"
 #include "esp_wifi.h" // wifiCh (esp_wifi_sta_get_ap_info)
+#include "wifi.h"     // wifi_apply_tx_power, wifi_get_tx_power
 #include "radio_flash.h" // also without the coordinator (CONFIG_XZG_ZIGBEE_RADIO_FLASH)
 #include "driver/gpio.h"
 
@@ -463,6 +464,7 @@ cJSON *getRootData(bool update_only)
         if (vars.connectedWifi)
         {
             cJSON_AddNumberToObject(json, "wifiRssi", wifi_get_rssi());
+            cJSON_AddNumberToObject(json, "wifiTxp", wifi_get_tx_power()); // 0.25 dBm units (32 = 8 dBm)
             wifi_ap_record_t apr;
             if (esp_wifi_sta_get_ap_info(&apr) == ESP_OK) { cJSON_AddNumberToObject(json, "wifiCh", apr.primary); } // channel scan: Wi-Fi overlap
 
@@ -1618,10 +1620,16 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         const char *e6 = NULL;
         if (nc)
         {
-            *nc = networkCfg;
+            memcpy(nc, &networkCfg, sizeof(*nc));
             deserializeNetworkConfigFromJson(nc, cfg);
             if (!(e6 = net6_validate(nc)))
-                networkCfg = *nc;
+            {
+                NetworkConfigStruct old;
+                memcpy(&old, &networkCfg, sizeof(old)); // memcpy: padding and string tails compare too
+                memcpy(&networkCfg, nc, sizeof(old));
+                old.wifiPwr = nc->wifiPwr;
+                restart = memcmp(&old, nc, sizeof(old)) != 0; // only the TX power changed -> live, no reboot
+            }
             free(nc);
         }
         cJSON_Delete(cfg);
@@ -1631,7 +1639,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, e6 ? e6 : "no memory");
         }
         saveNetworkConfig(&networkCfg);
-        restart = true;
+        wifi_apply_tx_power();
         break;
     }
     case API_PAGE_HARDWARE:

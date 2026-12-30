@@ -115,4 +115,10 @@ static inline bool board_keep_old(bool had, bool found, bool newPhy, bool oldPhy
   return had && (!found || (!newPhy && oldPhy));
 }
 
+// Wi-Fi TX power (networkCfg.wifiPwr, dBm): 0 = driver default; 2..20 kept, anything else (missing key, junk) = 0.
+static inline int wifi_pwr_norm(bool present, int dbm)
+{
+  return present && dbm >= 2 && dbm <= 20 ? dbm : 0;
+}
+
 #endif // LOGIC_H

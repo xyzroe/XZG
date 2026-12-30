@@ -708,7 +708,11 @@
                 "none": "Pas d'adresse IPv6",
                 "gwl": "Routeur",
                 "bad": "Adresse IPv6 invalide"
-            }
+            },
+            "wpwr": "Puissance d'émission Wi-Fi",
+            "wpwrDef": "Par défaut",
+            "wpwrNow": "Puissance d'émission",
+            "wpwrHint": "Plus bas = moins d'interférences avec la radio Zigbee de la même carte ; trop bas = coupures Wi-Fi. Appliqué sans redémarrage."
         },
         "zi": {
             "cfg": {
