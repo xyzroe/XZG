@@ -124,7 +124,7 @@ static int fetch(const char *url, i18n_jv_t *jv)
             if (!f || !buf)
             {
                 strlcpy(s_err, f ? "no memory" : "cannot write the FS", sizeof(s_err));
-                if (f) fclose(f);
+                if (f) { fclose(f); remove(I18N_TMP); } // no 0-byte lang.tmp left behind
                 free(buf);
                 break;
             }
@@ -203,6 +203,7 @@ static bool sync_once(void)
     if (!jv) return false;
     char url[160];
     int r = 0;
+    remove(I18N_TMP); // a leftover of an earlier attempt takes room the new file needs
     const char *refs[] = {XZG_COMMIT, "main"};
     for (int i = 0; i < 2 && r <= 0; i++)
     {
@@ -228,7 +229,13 @@ static bool sync_once(void)
         remove(I18N_TMP);
         return false;
     }
-    remove(I18N_GZ); // one language file on the FS
+    // one language file on the FS; lang.json exists now, so no new request opens the image file; wait for one still reading it
+    for (int t = 0; t < 100 && remove(I18N_GZ) != 0; t++)
+    {
+        struct stat st;
+        if (stat(I18N_GZ, &st) != 0) break; // already gone
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
     meta_set(tag + 1);
     strlcpy(s_have, want, sizeof(s_have));
     return true;
