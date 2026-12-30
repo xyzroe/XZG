@@ -1454,6 +1454,7 @@
                 "pick": "Escolha uma tecla",
                 "noIcon": "Sem ícone",
                 "rm": "Remover",
+                "move": "Mover",
                 "clear": "Remover o código",
                 "skip": "Pular esta tecla",
                 "walk": "Aprender as teclas faltantes uma a uma ({{n}})",
@@ -1525,7 +1526,8 @@
                 "audio": "Áudio",
                 "proj": "Projetor",
                 "rgb": "Faixa LED, 24 teclas",
-                "own": "Somente teclas próprias"
+                "own": "Somente teclas próprias",
+                "free": "Layout livre"
             },
             "mode": {
                 "off": "Off",

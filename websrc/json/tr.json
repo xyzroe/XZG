@@ -1454,6 +1454,7 @@
                 "pick": "Bir tuş seçin",
                 "noIcon": "Simge yok",
                 "rm": "Kaldır",
+                "move": "Taşı",
                 "clear": "Kodu kaldır",
                 "skip": "Bu tuşu atla",
                 "walk": "Eksik tuşları tek tek öğrenin ({{n}})",
@@ -1525,7 +1526,8 @@
                 "audio": "Ses",
                 "proj": "Projeksiyon",
                 "rgb": "LED şerit, 24 tuş",
-                "own": "Yalnızca kendi tuşları"
+                "own": "Yalnızca kendi tuşları",
+                "free": "Serbest düzen"
             },
             "mode": {
                 "off": "Kapalı",

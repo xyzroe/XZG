@@ -1461,6 +1461,7 @@
                 "pick": "Taste wählen",
                 "noIcon": "Kein Icon",
                 "rm": "Entfernen",
+                "move": "Verschieben",
                 "clear": "Code entfernen",
                 "skip": "Diese Taste überspringen",
                 "walk": "Fehlende Tasten nacheinander lernen ({{n}})",
@@ -1532,7 +1533,8 @@
                 "audio": "Audio",
                 "proj": "Beamer",
                 "rgb": "LED-Streifen, 24 Tasten",
-                "own": "Nur eigene Tasten"
+                "own": "Nur eigene Tasten",
+                "free": "Freie Anordnung"
             },
             "mode": {
                 "off": "Aus",

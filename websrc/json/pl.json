@@ -1454,6 +1454,7 @@
                 "pick": "Wybierz klawisz",
                 "noIcon": "Brak ikony",
                 "rm": "Usuń",
+                "move": "Przesuń",
                 "clear": "Usuń kod",
                 "skip": "Pomiń ten klawisz",
                 "walk": "Nauka brakujących klawiszy po kolei ({{n}})",
@@ -1525,7 +1526,8 @@
                 "audio": "Audio",
                 "proj": "Projektor",
                 "rgb": "Taśma LED, 24 klawisze",
-                "own": "Tylko własne klawisze"
+                "own": "Tylko własne klawisze",
+                "free": "Dowolny układ"
             },
             "mode": {
                 "off": "Wył.",

@@ -1454,6 +1454,7 @@
                 "pick": "Vyberte klávesu",
                 "noIcon": "Žádná ikona",
                 "rm": "Odebrat",
+                "move": "Posunout",
                 "clear": "Odebrat kód",
                 "skip": "Přeskočit tuto klávesu",
                 "walk": "Naučit chybějící klávesy po jednom ({{n}})",
@@ -1525,7 +1526,8 @@
                 "audio": "Audio",
                 "proj": "Projektor",
                 "rgb": "LED pásek, 24 kláves",
-                "own": "Pouze vlastní klávesy"
+                "own": "Pouze vlastní klávesy",
+                "free": "Volné rozložení"
             },
             "mode": {
                 "off": "Vypnuto",
