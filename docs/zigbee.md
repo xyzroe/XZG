@@ -123,6 +123,8 @@ Home Assistant and HOMEd discovery follow the switches and prefixes of the [MQTT
 | **Channel scan** | Listens on channels 11-26 and shows the energy per channel (lower bar = quieter channel; Wi-Fi channels are marked). Choose the quietest channel in **Channel** under Settings. Start it on the **UARTs** page, card **Channel scan**; see [Serial bridge](serial-zigbee.md#radio-tools) |
 | **Erase network (NV)**, **IEEE address** | On the **UARTs** page, card **Radio tools**; see [Serial bridge](serial-zigbee.md#radio-tools) |
 
+![Coordinator dialog with radio counters](assets/images/wiki/zigbee-counters.png)
+
 A new channel may need re-pairing on some devices. While the local network runs, a scan pauses its traffic for a few seconds.
 
 ## Memory

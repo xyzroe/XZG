@@ -94,9 +94,13 @@ On the **UARTs** page, for a UART with a radio role. They work in bridge mode an
 
 Card **Channel scan**: set **Time per channel** and **Passes**, press **Start scan** (**Abort** stops it). The result shows energy on channels 11-26, the best channel and the Wi-Fi channels. Z-Stack reports relative energy, so dBm values are an estimate. A Z-Stack chip is scanned only while its network runs; with **Blank TI chip: temporary network for the scan** a chip without a network is scanned with a temporary network, which is removed afterwards (a chip that holds a network is not touched). Not available for Raw/unknown protocol or ZBOSS. To change the channel, use the Zigbee page (local coordinator) or Zigbee2MQTT / ZHA (bridge).
 
+![Channel scan card with the result](assets/images/wiki/uarts-channel-scan.png)
+
 ### Erase network (NV)
 
 Card **Radio tools**, **Erase network (NV)** with button **Erase…**: removes the Zigbee network stored in the radio chip; paired devices must be paired again. Download a backup first. Levels: *Full (default)* deletes every network item (up to a minute); *Quick* drops the network on the next start (keys and counters may remain). Optionally **Also clear the coordinator's device list**, and a **New IEEE address (optional)** written before the new network is formed. Restart the device afterwards.
+
+![Radio tools card](assets/images/wiki/uarts-radio-tools.png)
 
 ### IEEE address
 

@@ -8,6 +8,8 @@ Full reference of every block and field: [automation.md](https://github.com/xyzr
 
 Open **Automations** in the menu. The page has two tabs:
 
+![Automations page with the list of rules](assets/images/wiki/automations-page.png)
+
 - **Rules:** the list of rules, *Add rule*, *Export* / *Import* (one JSON file) and *JSON* (edit the whole file by hand).
 - **Settings:** location and protection limits.
 
@@ -41,6 +43,8 @@ The *Engine* switch at the top starts the rule engine. After a reboot it starts 
 4. **Do** → *+ Add* → *Zigbee*: choose the device, then the property (for example *state*) and click its value (*ON*, *OFF*, *TOGGLE*). *+ value* adds another property (brightness ...).
 5. *Save*. An incomplete rule is not saved: the message names the missing field.
 
+![Rule editor with When, If and Then blocks](assets/images/wiki/automations-editor.png)
+
 *Mode* decides what a new trigger does while the rule is still running (for example during a *Wait*): **restart** starts again, **single** ignores it, **queued** runs it afterwards.
 
 The ▶ button in the list runs the actions of a rule at once (conditions are skipped), handy for testing. *Export* and *Import* move all rules as one JSON file.
@@ -64,6 +68,8 @@ Triggers without a value (time, interval, boot) leave <code>&#123;&#123;val&#125
 **Location**: latitude and longitude for *sunrise* / *sunset*. Empty or 0/0 means unknown; sun blocks then wait.
 
 **Protection** stops a broken rule from flooding your network:
+
+![Automations settings tab](assets/images/wiki/automations-settings.png)
 
 | Setting | Default | Meaning |
 |---|---|---|
