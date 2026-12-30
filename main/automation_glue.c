@@ -541,8 +541,10 @@ static int p_mqtt_reconnect(void)
 {
     uint32_t now = now_ms();
     if (s_mq_rc_ms && now - s_mq_rc_ms < 60000) { glog(0, "mqtt_reconnect: once per 60 s"); return -1; }
-    s_mq_rc_ms = now ? now : 1;
-    return mqtt_reconnect_now();
+    int rc = mqtt_reconnect_now();
+    if (rc == 0)
+        s_mq_rc_ms = now ? now : 1; // the 60 s window starts only on a real reconnect
+    return rc;
 }
 
 static void p_save_enabled(uint8_t rule, bool on)
