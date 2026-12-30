@@ -4,13 +4,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-typedef enum { RO_OP_NONE = 0, RO_OP_ERASE, RO_OP_IEEE } ro_op_t;
+typedef enum { RO_OP_NONE = 0, RO_OP_ERASE, RO_OP_IEEE, RO_OP_BACKUP, RO_OP_RESTORE } ro_op_t;
 typedef enum { RO_IDLE = 0, RO_RUNNING, RO_DONE, RO_ERROR } ro_state_t;
 typedef enum { RO_M_NV = 1, RO_M_MFG = 2, RO_M_CCFG = 3, RO_M_CLEAR = 4 } ro_method_t; // NV/MFG/CCFG = zb_ieee_method_t
 
-static inline const char *ro_op_name(ro_op_t o) { return o == RO_OP_ERASE ? "erase" : o == RO_OP_IEEE ? "ieee" : "none"; }
+static inline const char *ro_op_name(ro_op_t o)
+{
+    return o == RO_OP_ERASE ? "erase" : o == RO_OP_IEEE ? "ieee" : o == RO_OP_BACKUP ? "backup" : o == RO_OP_RESTORE ? "restore" : "none";
+}
 static inline const char *ro_state_name(ro_state_t s)
 {
     return s == RO_RUNNING ? "running" : s == RO_DONE ? "done" : s == RO_ERROR ? "error" : "idle";
@@ -108,4 +112,56 @@ static inline size_t ro_status_fmt(char *b, size_t n, const ro_status_t *s)
     int w = snprintf(b, n, "{\"id\":%d,\"uart\":%d,\"op\":\"%s\",\"state\":\"%s\",\"progress\":%d,\"step\":\"%s\",\"error\":%s,\"restart\":%s}",
                      s->id, s->uart, ro_op_name(s->op), ro_state_name(s->state), s->progress, s->step, err, s->restart ? "true" : "false");
     return w > 0 && (size_t)w < n ? (size_t)w : 0;
+}
+
+// ---------- backup / restore buffer (RAM only, never on flash; wiped before free) ----------
+#define RO_BK_MAX 65536 // PLAN2 section 8: backup file and restore upload max 64 KB
+
+typedef struct { char *d; size_t n, cap; } ro_buf_t;
+
+// append (grows in 4 KB steps up to RO_BK_MAX); -1 when it would not fit or realloc failed
+static inline int ro_buf_add(ro_buf_t *b, const char *d, size_t n)
+{
+    if (n > RO_BK_MAX - b->n) { return -1; }
+    if (b->n + n > b->cap)
+    {
+        size_t c = (b->n + n + 4095) & ~(size_t)4095;
+        if (c > RO_BK_MAX) { c = RO_BK_MAX; }
+        char *x = (char *)malloc(c);
+        if (!x) { return -1; }
+        if (b->d) { memcpy(x, b->d, b->n); memset(b->d, 0, b->cap); free(b->d); } // no realloc: the old copy would keep the key
+        b->d = x;
+        b->cap = c;
+    }
+    memcpy(b->d + b->n, d, n);
+    b->n += n;
+    return 0;
+}
+
+static inline void ro_buf_free(ro_buf_t *b)
+{
+    if (b->d) { memset(b->d, 0, b->cap); free(b->d); }
+    b->d = NULL;
+    b->n = b->cap = 0;
+}
+
+// sequential reader over a buffer (zb_backup_read_t shape)
+typedef struct { const ro_buf_t *b; size_t pos; } ro_rd_t;
+static inline int ro_rd(void *ctx, char *d, size_t max)
+{
+    ro_rd_t *r = (ro_rd_t *)ctx;
+    size_t n = r->b->n - r->pos;
+    if (n > max) { n = max; }
+    memcpy(d, r->b->d + r->pos, n);
+    r->pos += n;
+    return (int)n;
+}
+
+// restore upload: length must be 1..RO_BK_MAX (chunked uploads have content_len 0 in esp_http_server: refused)
+static inline bool ro_upload_len_ok(size_t n) { return n > 0 && n <= RO_BK_MAX; }
+
+// download name: xzg-backup-uart1-<ieee or chip>.json (file name only, no secrets)
+static inline void ro_bk_name(char *o, size_t n, int uart, const char *ieee)
+{
+    snprintf(o, n, "xzg-backup-uart%d%s%s.json", uart + 1, ieee && *ieee ? "-" : "", ieee && *ieee ? ieee : "");
 }

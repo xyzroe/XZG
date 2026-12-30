@@ -3,7 +3,7 @@
 // Env XZG_RADIOOPS_BUSY=client -> caps busy + POST 409.
 export function createRadioOpsMock() {
   const clients = new Set();
-  let id = 0, tmr = null, st = { id: 0, uart: 0, op: "none", state: "idle", progress: 0, step: "", error: null, restart: false };
+  let id = 0, tmr = null, bk = null, st = { id: 0, uart: 0, op: "none", state: "idle", progress: 0, step: "", error: null, restart: false };
   const chip = [
     { proto: "ezsp", mode: "bridge", active: "0c4314fffe12ab01", source: "factory", nv: null, mfg: null, canNv: true, canMfg: true, mfgUsed: false },
     { proto: "zstack", mode: "local", active: "00124b0029aa5501", source: "factory", nv: null, canNv: true, canMfg: false, mfgUsed: false },
@@ -12,7 +12,7 @@ export function createRadioOpsMock() {
   const json = (res, code, o) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
   const caps = (u) => {
     const busy = process.env.XZG_RADIOOPS_BUSY || (st.state === "running" ? "op" : null);
-    return { uart: u, proto: chip[u].proto, mode: chip[u].mode, supported: true, erase: ["full", "quick"], ieee: { read: true, ccfg: false }, busy: !!busy, busyReason: busy };
+    return { uart: u, proto: chip[u].proto, mode: chip[u].mode, supported: true, erase: ["full", "quick"], ieee: { read: true, ccfg: false }, backup: true, restore: true, busy: !!busy, busyReason: busy };
   };
   function run(u, op, steps, after) {
     st = { id: ++id, uart: u, op, state: "running", progress: 0, step: steps[0], error: null, restart: false };
@@ -33,6 +33,21 @@ export function createRadioOpsMock() {
       const cmd = p.slice(14), q = +u.searchParams.get("uart") === 1 ? 1 : 0;
       if (cmd === "caps" && req.method === "GET") return json(res, 200, caps(q)), true;
       if (cmd === "status" && req.method === "GET") return json(res, 200, st), true;
+      if (cmd === "backup" && req.method === "GET") {
+        const c = caps(q);
+        if (c.busy) return json(res, 409, { ok: false, error: "busy", reason: c.busyReason });
+        run(q, "backup", ["nib", "keys", "devices"], () => { bk = { id: st.id, uart: q }; });
+        return json(res, 200, { ok: true, id: st.id }), true;
+      }
+      if (cmd === "backup/file" && req.method === "GET") {
+        if (!bk || +u.searchParams.get("id") !== bk.id) return json(res, 404, { ok: false, error: "expired" }), true;
+        const f = { metadata: { format: "zigpy/open-coordinator-backup", version: 1, source: "XZG mock", internal: { xzg: { chip: chip[bk.uart].proto === "ezsp" ? "silabs" : "ti" } } },
+          coordinator_ieee: chip[bk.uart].active, pan_id: "1a62", extended_pan_id: "dddddddddddddddd", nwk_update_id: 0, security_level: 5, channel: 11, channel_mask: [11],
+          network_key: { key: "01030507090b0d0f00020406080a0c0d", sequence_number: 0, frame_counter: 12345 }, devices: [] };
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store", "Content-Disposition": `attachment; filename="xzg-backup-uart${bk.uart + 1}.json"` });
+        bk = null;
+        return res.end(JSON.stringify(f, null, 2)), true;
+      }
       if (cmd === "ieee" && req.method === "GET") {
         const c = chip[q], o = { uart: q, proto: c.proto, active: c.active, source: c.source, canNv: c.canNv, canMfg: c.canMfg, mfgUsed: c.mfgUsed, canCcfg: false };
         if (c.nv) o.nv = c.nv;
@@ -45,10 +60,19 @@ export function createRadioOpsMock() {
       req.on("end", () => {
         let b = {};
         try { b = JSON.parse(Buffer.concat(body).toString() || "{}"); } catch { return json(res, 400, { ok: false, error: "bad_param", field: "body" }); }
-        const n = b.uart ?? 0;
+        const n = cmd === "restore" ? q : b.uart ?? 0;
         if (n !== 0 && n !== 1) return json(res, 400, { ok: false, error: "bad_param", field: "uart" });
         const c = caps(n), ch = chip[n];
         if (c.busy) return json(res, 409, { ok: false, error: "busy", reason: c.busyReason });
+        if (cmd === "restore") {
+          if (u.searchParams.get("confirm") !== "RESTORE") return json(res, 428, { ok: false, error: "confirm_required" });
+          if (!b.metadata || b.metadata.format !== "zigpy/open-coordinator-backup") return json(res, 400, { ok: false, error: "bad_param", field: "body" });
+          const fam = (b.metadata.internal && b.metadata.internal.xzg && b.metadata.internal.xzg.chip) || null;
+          const mism = fam && fam !== (ch.proto === "ezsp" ? "silabs" : "ti");
+          run(n, "restore", ["parse", "erasing", "writing", "verifying"], () => { st.restart = ch.mode === "local"; });
+          if (mism) { clearInterval(tmr); st.state = "error"; st.error = "mismatch"; ev({ id: st.id, op: "restore", t: "error", progress: 0, step: "parse", error: "mismatch" }); }
+          return json(res, 200, { ok: true, id: st.id });
+        }
         if (cmd === "erase") {
           if (b.level && b.level !== "full" && b.level !== "quick") return json(res, 400, { ok: false, error: "bad_param", field: "level" });
           if (b.confirm !== "ERASE") return json(res, 428, { ok: false, error: "confirm_required" });
