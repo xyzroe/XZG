@@ -1,7 +1,12 @@
 {% extends "main.html" %}
 {% block tabs %}
   {{ super() }}
-  <style>.md-header{position:initial}.md-main__inner{margin-top:1.2rem}</style>
+  <style>
+    /* "relative", not "initial": the hidden theme radio must stay inside the header, or focusing it scrolls the page.
+       :has() keeps the rule to the home page (this style survives instant navigation). */
+    body:has(.mdx-hero) .md-header{position:relative}
+    body:has(.mdx-hero) .md-main__inner{margin-top:1.2rem}
+  </style>
   <section class="mdx-container">
     <div class="md-grid md-typeset">
       <div class="mdx-hero">
