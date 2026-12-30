@@ -1475,7 +1475,14 @@
                 "fanNeed": "Un ventilador necesita una tecla de encendido o apagado y velocidad 1",
                 "saved": "Dispositivo guardado",
                 "delq": "¿Eliminar el dispositivo \"{{n}}\"?",
-                "delc": "¿Eliminar también sus códigos de la lista ({{n}})? Ningún otro dispositivo los usa."
+                "delc": "¿Eliminar también sus códigos de la lista ({{n}})? Ningún otro dispositivo los usa.",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "El código no es JSON válido",
@@ -1522,12 +1529,14 @@
                 "all": "Todos",
                 "remote": "Mandos",
                 "ac": "Aires acondicionados",
-                "fan": "Ventiladores"
+                "fan": "Ventiladores",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "Mando",
                 "ac": "Aire acondicionado",
-                "fan": "Ventilador"
+                "fan": "Ventilador",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "Universal",
@@ -1639,8 +1648,12 @@
                 "flash": "Flash",
                 "strobe": "Strobe",
                 "fade": "Fundido",
-                "smooth": "Suave"
-            }
+                "smooth": "Suave",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {

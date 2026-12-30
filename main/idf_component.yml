@@ -22,7 +22,7 @@ dependencies:
       - if: "$XZG_NO_COORDINATOR != 1"
   xyzroe/xzg_ir_component:
     git: https://github.com/xyzroe/xzg_ir_component.git
-    version: v0.3.1
+    version: d83e30fbb59f20d475d0dcb6f2279b24ee09b650 # TEMP: feat/ir-lamp (xzg_ir_component PR #7), replace with the release tag before merge
   # automations rule engine (CONFIG_XZG_AUTOMATION; Zigbee blocks follow XZG_NO_COORDINATOR)
   xyzroe/xzg_automation_component:
     git: https://github.com/xyzroe/xzg_automation_component.git

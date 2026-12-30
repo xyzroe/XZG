@@ -1475,7 +1475,14 @@
                 "fanNeed": "Un ventilateur nécessite une touche d'alimentation ou de désactivation et la vitesse 1",
                 "saved": "Appareil enregistré",
                 "delq": "Supprimer l'appareil \"{{n}}\" ?",
-                "delc": "Supprimer aussi ses codes de la liste ({{n}}) ? Aucun autre appareil ne les utilise."
+                "delc": "Supprimer aussi ses codes de la liste ({{n}}) ? Aucun autre appareil ne les utilise.",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "Le code n'est pas un JSON valide",
@@ -1522,12 +1529,14 @@
                 "all": "Tous",
                 "remote": "Télécommandes",
                 "ac": "Climatiseurs",
-                "fan": "Ventilateurs"
+                "fan": "Ventilateurs",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "Télécommande",
                 "ac": "Climatiseur",
-                "fan": "Ventilateur"
+                "fan": "Ventilateur",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "Universel",
@@ -1639,8 +1648,12 @@
                 "flash": "Flash",
                 "strobe": "Stroboscope",
                 "fade": "Fondu",
-                "smooth": "Doux"
-            }
+                "smooth": "Doux",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {

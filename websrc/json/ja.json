@@ -1475,7 +1475,14 @@
                 "fanNeed": "ファンには電源またはオフのキーと速度1が必要です",
                 "saved": "デバイスを保存しました",
                 "delq": "デバイス \"{{n}}\" を削除しますか?",
-                "delc": "リストからそのコードも削除しますか({{n}})? 他のデバイスでは使用されていません。"
+                "delc": "リストからそのコードも削除しますか({{n}})? 他のデバイスでは使用されていません。",
+                "steps": "{{n}} steps",
+                "noLvl": "None",
+                "dir": "{{k}}: a press goes",
+                "dir_up": "Up (after the last: the first)",
+                "dir_down": "Down (after the first: the last)",
+                "lampNeed": "A lamp needs a power key or on and off",
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
             },
             "err": {
                 "badJson": "コードは有効なJSONではありません",
@@ -1522,12 +1529,14 @@
                 "all": "すべて",
                 "remote": "リモコン",
                 "ac": "エアコン",
-                "fan": "ファン"
+                "fan": "ファン",
+                "lamp": "Lamps"
             },
             "kind": {
                 "remote": "リモコン",
                 "ac": "エアコン",
-                "fan": "ファン"
+                "fan": "ファン",
+                "lamp": "Lamp"
             },
             "tpl": {
                 "uni": "ユニバーサル",
@@ -1639,8 +1648,12 @@
                 "flash": "フラッシュ",
                 "strobe": "ストローブ",
                 "fade": "フェード",
-                "smooth": "スムース"
-            }
+                "smooth": "スムース",
+                "ct": "Colour temperature",
+                "ct_up": "Warmer",
+                "ct_down": "Cooler"
+            },
+            "sync": "Only correct the state, send nothing"
         }
     },
     "c": {

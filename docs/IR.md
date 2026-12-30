@@ -1,6 +1,6 @@
 # Infrared (IR)
 
-The gateway sends and receives infrared codes, keeps them by name and makes devices of them: a remote, an air conditioner or a fan. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 ... with address and command, or the bytes of an air conditioner). Home Assistant (HA), HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
+The gateway sends and receives infrared codes, keeps them by name and makes devices of them: a remote, an air conditioner, a fan or a lamp. A code is either **raw** (a list of times) or a **protocol** code (NEC, Samsung, Sony, RC5 ... with address and command, or the bytes of an air conditioner). Home Assistant (HA), HOMEd, the web page and your own scripts use the same commands. Component: [xzg_ir_component](https://github.com/xyzroe/xzg_ir_component).
 
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`), `<ha>` = Home Assistant discovery prefix, `<homed>` = HOMEd prefix.
 
@@ -42,6 +42,7 @@ Without a receiver choose the kind yourself and enter the codes.
 - **Air conditioner with a model:** nothing to learn. Another model can be chosen from the list; *beta* models were never checked against a real unit. *Scanned code* gives the details that the model does not know, so scan with timer, sleep and turbo **off**. The codes of Panasonic and Hitachi are too long for the receiver of a classic ESP32 (*too long*): choose the model from the list.
 - **Air conditioner without a model:** each state (mode, temperature, fan, swing) is one code. Set the remote so that its display shows the state, then learn it. *+ State* proposes the next temperature. Only learned states can be sent.
 - **Fan:** power (or off), speeds without gaps, oscillation, and own keys.
+- **Lamp:** power (or on and off); brightness and colour temperature are optional, each with its number of steps (2..16) and either up and down keys or one key that cycles. Only one cycling key with more than 2 steps asks which way a press goes. The gateway presses as often as needed to reach the chosen step; a step also switches the lamp on.
 - *Room temperature in Home Assistant* (air conditioner): any MQTT topic, only shown by HA.
 
 ### Code of a key
@@ -49,7 +50,7 @@ Without a receiver choose the kind yourself and enter the codes.
 
 Protocol codes are stored in the device. Raw codes are stored in *Codes* as `<device> <key>` when the device is saved.
 
-**The state of an air conditioner or a fan is assumed:** it is what was sent last. With *Listen continuously* on, an air conditioner with a model also follows its real remote, if its code arrives in one piece (see `irIdle` below; not Daikin, Panasonic, Hitachi).
+**The state of an air conditioner, a fan or a lamp is assumed:** it is what was sent last. With *Listen continuously* on, an air conditioner with a model also follows its real remote, if its code arrives in one piece (see `irIdle` below; not Daikin, Panasonic, Hitachi). In the dialog of a fan or a lamp, *Only correct the state, send nothing* makes the controls fix the assumed state when the real device went its own way.
 
 ## Code format
 The same format is used for sending, presets, export and import, over MQTT and HTTP. A code with `protocol` is a protocol code, any other is raw; a preset with both `protocol` and `timings` is refused (`badCode`).
@@ -97,9 +98,9 @@ A received code always has `timings` and `modulation`, so Home Assistant can use
 | `<topic>/ir/presets` | out, retained | list of the presets without the timings |
 | `<topic>/ir/devices` | out, retained | list of the devices: `id`, `kind`, `name`, and the ids of the keys |
 | `<topic>/ir/dev/<id>/press` | in | id of a key: `vol_up` |
-| `<topic>/ir/dev/<id>/set` | in | air conditioner `{"mode":"cool","temp":23,"fan":"auto","swing":"off"}`, fan `{"on":true,"speed":2,"osc":true}`; only the fields to change |
+| `<topic>/ir/dev/<id>/set` | in | air conditioner `{"mode":"cool","temp":23,"fan":"auto","swing":"off"}`, fan `{"on":true,"speed":2,"osc":true}`, lamp `{"on":true,"br":3,"ct":1}`; `"sync":true` only corrects the state and sends nothing; only the fields to change |
 | `<topic>/ir/dev/<id>/set/<field>` | in | one field as plain text: `cool`, `23.5`, `true` |
-| `<topic>/ir/dev/<id>/state` | out, retained | state of an air conditioner or a fan |
+| `<topic>/ir/dev/<id>/state` | out, retained | state of an air conditioner, a fan or a lamp |
 
 Messages may be up to 8 KB; a longer one is answered with the error `tooLong`. **Retained commands are ignored**, otherwise a code would be sent again after every reconnect.
 
@@ -108,8 +109,8 @@ Messages may be up to 8 KB; a longer one is answered with the error `tooLong`. *
 | `run` | `3`, `{"id":3}` or `{"name":"TV power"}` | send a preset |
 | `learn` | any, `false` stops | wait up to 30 s for a code |
 | `get` | `{"id":3}` or `{"last":true}` | the full code on `<topic>/ir/event` |
-| `press` | `{"dev":31,"k":"power"}` | send a key of a remote or a fan |
-| `set` | `{"dev":32,"mode":"cool"}` | change an air conditioner or a fan |
+| `press` | `{"dev":31,"k":"power"}` | send a key of a remote, a fan or a lamp |
+| `set` | `{"dev":32,"mode":"cool"}` | change an air conditioner, a fan or a lamp (`"sync":true`: state only, nothing sent) |
 | `settings` | JSON with the keys below | change settings |
 
 Codes and devices are **changed only on the web page** (or over HTTP); such commands over MQTT are answered with `webOnly`.
