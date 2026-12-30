@@ -13,7 +13,6 @@
     "gulp-gzip": "^1.4.2",
     "gulp-jsonminify": "^1.1.0",
     "gulp-uglify": "^3.0.2",
-    "html-minifier-terser": "^7.2.0",
     "postcss": "^8.5.35"
   }
 }

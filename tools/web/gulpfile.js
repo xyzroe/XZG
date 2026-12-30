@@ -7,7 +7,6 @@ const jsonminify = require("gulp-jsonminify");
 const { Transform } = require("node:stream");
 const postcss = require("postcss");
 const cssnanoPreset = require("cssnano");
-const { minify: minifyHtml } = require("html-minifier-terser");
 
 // Minifiers used directly: the gulp-cssnano / gulp-htmlmin wrappers are unmaintained and pull vulnerable packages
 function textTransform(fn) {
@@ -23,7 +22,14 @@ function textTransform(fn) {
 }
 const cssnano = () =>
   textTransform(async (css, from) => (await postcss([cssnanoPreset()]).process(css, { from })).css);
-const htmlmin = (options) => textTransform((html) => minifyHtml(html, options));
+// No HTML minifier package: gzip does the work, we only drop comments and indentation (not inside pre/textarea/script/style)
+const htmlmin = () =>
+  textTransform((html) =>
+    html
+      .split(/(<(?:pre|textarea|script|style)\b[\s\S]*?<\/(?:pre|textarea|script|style)>)/i)
+      .map((part, i) => (i % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, "").replace(/\s*\n\s*/g, "\n")))
+      .join("")
+  );
 
 function stylesConcat() {
   return gulp
@@ -89,7 +95,7 @@ function imggz() {
 function htmlgz() {
   return gulp
     .src("../../websrc/html/*.html")
-    .pipe(htmlmin({ collapseWhitespace: true, removeComments: true, removeRedundantAttributes: true }))
+    .pipe(htmlmin())
     .pipe(gulp.dest("../../websrc/min/html/"))
     .pipe(gzip({ append: true }))
     .pipe(gulp.dest("../../fs_data/html/"));
