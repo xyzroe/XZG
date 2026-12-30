@@ -24,3 +24,9 @@ body {
     box-shadow: none;
     box-sizing: inherit;
 }
+
+/* Google's loading spinner is appended to <body> in the normal flow and adds a strip below the footer */
+
+body > [class^="VIpgJd-"] {
+    position: fixed !important;
+}
