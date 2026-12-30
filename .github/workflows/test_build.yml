@@ -70,6 +70,15 @@ jobs:
           node tools/test/i18n_device_test.mjs
           cc -std=c11 -Wall -Wextra -I main -o /tmp/i18n_dev_test tools/test/i18n_dev_test.c && /tmp/i18n_dev_test websrc/json/*.json
 
+  release_tools:
+    name: release tools tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Release notification (offline, network mocked)
+        run: python3 tools/test/notify_send_test.py
+
   bridge:
     name: bridge host tests
     needs: [changes]
