@@ -26,11 +26,19 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 - The Bluetooth proxy slows the Zigbee network down noticeably (user report). It depends on the hardware (distance between the ESP and radio antennas): document it, check what coexistence tuning can do
 - BLE proxy pairing is not tested on real peripherals
 
+## Automations (rule engine; user scripts in Lua or Berry will not be done, see [#266](https://github.com/xyzroe/XZG/issues/266))
+From the #266 plan, not implemented yet:
+- HTTP(S) request action, with Telegram and Discord message templates and a separate store for tokens (not in logs, API or backup)
+- Webhook trigger (today a rule can only be started with `POST /api/automation/run`)
+- Triggers: device button, board and 1-Wire temperature
+- More system actions (for example LEDs on/off)
+- Trace in the editor: which trigger matched, which condition was false
+- Block editor (Blockly) as an optional tool
+- Commands to the gateway from Telegram (PSRAM boards)
+
 ## Issues
-- [#266](https://github.com/xyzroe/XZG/issues/266) automations: the rule engine is merged (#291); Lua scripts (8/16 MB) are not done
 - [#253](https://github.com/xyzroe/XZG/issues/253) ESP32-SOLO-1: a user confirmed `esp32-4mb-solo` over USB on a UZG-01; migration bridge, MQTT and local coordinator on a single-core chip are untested
 - [#226](https://github.com/xyzroe/XZG/issues/226) vendor logos and web UI style (waiting for vendors)
-- [#327](https://github.com/xyzroe/XZG/issues/327) update check and language download fail on boards without PSRAM; [#328](https://github.com/xyzroe/XZG/issues/328) empty timezone list; [#329](https://github.com/xyzroe/XZG/issues/329) heap bar turns red too early
 
 ## Radio ([RADIO_SUPPORT_PLAN.md](mv/RADIO_SUPPORT_PLAN.md))
 - Radio firmware URL stored on the gateway and an update check (upload and one-off URL flashing exist)
