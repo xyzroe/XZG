@@ -30,9 +30,8 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 From the #266 plan, not implemented yet:
 - HTTP(S) request action, with Telegram and Discord message templates and a separate store for tokens (not in logs, API or backup)
 - Webhook trigger (today a rule can only be started with `POST /api/automation/run`)
-- Triggers: device button, board and 1-Wire temperature
-- More system actions (for example LEDs on/off)
-- Trace in the editor: which trigger matched, which condition was false
+- Hardware check by hand of the button, temperature and LED blocks: button presses, a real 1-Wire sensor, how the LEDs look, the network link trigger (needs failover)
+- Trace in the editor: which trigger matched, which condition was false (the data is in the API; the editor part is PR #354)
 - Block editor (Blockly) as an optional tool
 - Commands to the gateway from Telegram (PSRAM boards)
 
