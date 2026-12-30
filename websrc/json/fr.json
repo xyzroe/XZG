@@ -2148,7 +2148,9 @@
         },
         "done": {
             "erase": "Réseau effacé",
-            "ieee": "Adresse IEEE modifiée"
+            "ieee": "Adresse IEEE modifiée",
+            "backup": "Sauvegarde prête, téléchargement lancé",
+            "restore": "Réseau restauré"
         },
         "restart": "Redémarrer maintenant",
         "err": {
@@ -2163,7 +2165,32 @@
             "busy": "occupé",
             "aborted": "interrompu",
             "bad_param": "valeur invalide",
-            "ieeeNet": "la puce contient un réseau : l'adresse IEEE ne peut changer qu'avec un effacement du réseau. Utilisez « Effacer… » et saisissez-y la nouvelle adresse."
+            "ieeeNet": "la puce contient un réseau : l'adresse IEEE ne peut changer qu'avec un effacement du réseau. Utilisez « Effacer… » et saisissez-y la nouvelle adresse.",
+            "mismatch": "le fichier est pour une autre famille de puce ou de firmware",
+            "too_big": "le fichier est trop grand",
+            "no_memory": "mémoire insuffisante sur la passerelle",
+            "format": "format de fichier invalide",
+            "expired": "la sauvegarde n'est plus conservée : relancez-la"
+        },
+        "bk": {
+            "t": "Sauvegarde et restauration",
+            "hint": "Enregistre le réseau Zigbee de la puce radio (JSON open coordinator backup, utilisable aussi dans Zigbee2MQTT / ZHA / XZG-MT) ou réécrit un tel fichier.",
+            "secret": "Le fichier contient la clé de votre réseau : gardez-le privé.",
+            "go": "Télécharger la sauvegarde",
+            "first": "Aucune sauvegarde n'a été téléchargée sur cette page. Effacer sans sauvegarde ?",
+            "ok": "Sauvegarde téléchargée.",
+            "none": "La puce n'a pas de réseau : rien à sauvegarder.",
+            "need": "Téléchargez d'abord une sauvegarde : la restauration reste bloquée jusque-là."
+        },
+        "rs": {
+            "go": "Restaurer…",
+            "hint": "Efface la puce et écrit le réseau du fichier. La famille de puce doit correspondre.",
+            "nofile": "Choisissez d'abord un fichier de sauvegarde",
+            "big": "Le fichier est trop grand (64 Ko max.)",
+            "bad": "Ce n'est pas un fichier open coordinator backup",
+            "conf": "Restaurer le réseau du fichier (PAN {{pan}}, canal {{ch}}, {{d}} appareils) ? Le réseau actuel de la puce est d'abord effacé.",
+            "limTi": "TI Z-Stack 3.x : tout est restauré (réseau, clé, compteur de trames, IEEE du coordinateur, clés de lien des appareils, enfants). Z-Stack 3.0.x n'est pas pris en charge.",
+            "limEzsp": "Silabs EmberZNet : réseau, clé, compteur de trames et clés de lien des appareils sont restaurés. Sans interface de jetons (p. ex. 7.4.5 sur ZB-GW03), l'IEEE du coordinateur, le masque de canaux et l'update id restent ceux de la puce ; les appareils finaux se reconnectent seuls."
         }
     }
 }

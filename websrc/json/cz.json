@@ -2148,7 +2148,9 @@
         },
         "done": {
             "erase": "Síť smazána",
-            "ieee": "Adresa IEEE změněna"
+            "ieee": "Adresa IEEE změněna",
+            "backup": "Záloha připravena, stahování zahájeno",
+            "restore": "Síť obnovena"
         },
         "restart": "Restartovat nyní",
         "err": {
@@ -2163,7 +2165,32 @@
             "busy": "zaneprázdněno",
             "aborted": "přerušeno",
             "bad_param": "neplatná hodnota",
-            "ieeeNet": "čip obsahuje síť: adresu IEEE lze změnit jen spolu s vymazáním sítě. Použijte „Vymazat…“ a zadejte tam novou adresu."
+            "ieeeNet": "čip obsahuje síť: adresu IEEE lze změnit jen spolu s vymazáním sítě. Použijte „Vymazat…“ a zadejte tam novou adresu.",
+            "mismatch": "soubor je pro jinou rodinu čipu nebo firmwaru",
+            "too_big": "soubor je příliš velký",
+            "no_memory": "málo paměti v bráně",
+            "format": "neplatný formát souboru",
+            "expired": "záloha už není uložena: spusťte ji znovu"
+        },
+        "bk": {
+            "t": "Záloha a obnovení",
+            "hint": "Uloží síť Zigbee rádiového čipu (JSON open coordinator backup, použitelný i v Zigbee2MQTT / ZHA / XZG-MT) nebo takový soubor zapíše zpět.",
+            "secret": "Soubor obsahuje klíč vaší sítě: nesdílejte jej.",
+            "go": "Stáhnout zálohu",
+            "first": "Na této stránce nebyla stažena záloha. Smazat bez zálohy?",
+            "ok": "Záloha stažena.",
+            "none": "Čip nemá žádnou síť: není co zálohovat.",
+            "need": "Nejprve stáhněte zálohu: do té doby je obnovení zamčené."
+        },
+        "rs": {
+            "go": "Obnovit…",
+            "hint": "Smaže čip a zapíše síť ze souboru. Rodina čipu se musí shodovat.",
+            "nofile": "Nejprve vyberte soubor zálohy",
+            "big": "Soubor je příliš velký (max. 64 KB)",
+            "bad": "Toto není soubor open coordinator backup",
+            "conf": "Obnovit síť ze souboru (PAN {{pan}}, kanál {{ch}}, zařízení: {{d}})? Současná síť čipu bude nejprve smazána.",
+            "limTi": "TI Z-Stack 3.x: obnoví se vše (síť, klíč, čítač rámců, IEEE koordinátoru, klíče spojení zařízení, potomci). Z-Stack 3.0.x není podporován.",
+            "limEzsp": "Silabs EmberZNet: obnoví se síť, klíč, čítač rámců a klíče spojení zařízení. Bez rozhraní tokenů (např. 7.4.5 na ZB-GW03) zůstanou IEEE koordinátoru, maska kanálů a update id vlastní čipu; koncová zařízení se připojí sama."
         }
     }
 }

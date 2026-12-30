@@ -2148,7 +2148,9 @@
         },
         "done": {
             "erase": "Sieć wymazana",
-            "ieee": "Adres IEEE zmieniony"
+            "ieee": "Adres IEEE zmieniony",
+            "backup": "Kopia gotowa, pobieranie rozpoczęte",
+            "restore": "Sieć przywrócona"
         },
         "restart": "Uruchom ponownie teraz",
         "err": {
@@ -2163,7 +2165,32 @@
             "busy": "zajęte",
             "aborted": "przerwano",
             "bad_param": "nieprawidłowa wartość",
-            "ieeeNet": "układ zawiera sieć: adres IEEE można zmienić tylko razem z wymazaniem sieci. Użyj „Wymaż…” i wpisz tam nowy adres."
+            "ieeeNet": "układ zawiera sieć: adres IEEE można zmienić tylko razem z wymazaniem sieci. Użyj „Wymaż…” i wpisz tam nowy adres.",
+            "mismatch": "plik jest dla innej rodziny układu lub firmware",
+            "too_big": "plik jest za duży",
+            "no_memory": "za mało pamięci w bramce",
+            "format": "nieprawidłowy format pliku",
+            "expired": "kopia nie jest już przechowywana: uruchom ponownie"
+        },
+        "bk": {
+            "t": "Kopia zapasowa i przywracanie",
+            "hint": "Zapisuje sieć Zigbee układu radiowego (JSON open coordinator backup, działa też w Zigbee2MQTT / ZHA / XZG-MT) lub zapisuje taki plik z powrotem.",
+            "secret": "Plik zawiera klucz Twojej sieci: nie udostępniaj go.",
+            "go": "Pobierz kopię zapasową",
+            "first": "Na tej stronie nie pobrano kopii zapasowej. Wymazać bez kopii?",
+            "ok": "Kopia zapasowa pobrana.",
+            "none": "Układ nie ma sieci: nie ma czego zapisać.",
+            "need": "Najpierw pobierz kopię zapasową: do tego czasu przywracanie jest zablokowane."
+        },
+        "rs": {
+            "go": "Przywróć…",
+            "hint": "Wymazuje układ i zapisuje sieć z pliku. Rodzina układu musi się zgadzać.",
+            "nofile": "Najpierw wybierz plik kopii",
+            "big": "Plik jest za duży (maks. 64 KB)",
+            "bad": "To nie jest plik open coordinator backup",
+            "conf": "Przywrócić sieć z pliku (PAN {{pan}}, kanał {{ch}}, urządzeń: {{d}})? Obecna sieć układu zostanie najpierw wymazana.",
+            "limTi": "TI Z-Stack 3.x: przywracane jest wszystko (sieć, klucz, licznik ramek, IEEE koordynatora, klucze łącza urządzeń, dzieci). Z-Stack 3.0.x nie jest obsługiwany.",
+            "limEzsp": "Silabs EmberZNet: przywracane są sieć, klucz, licznik ramek i klucze łącza urządzeń. Bez interfejsu tokenów (np. 7.4.5 na ZB-GW03) IEEE koordynatora, maska kanałów i update id pozostają własne układu; urządzenia końcowe połączą się same."
         }
     }
 }

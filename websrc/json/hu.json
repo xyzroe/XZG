@@ -2148,7 +2148,9 @@
         },
         "done": {
             "erase": "Hálózat törölve",
-            "ieee": "IEEE-cím módosítva"
+            "ieee": "IEEE-cím módosítva",
+            "backup": "A mentés kész, a letöltés elindult",
+            "restore": "Hálózat visszaállítva"
         },
         "restart": "Újraindítás most",
         "err": {
@@ -2163,7 +2165,32 @@
             "busy": "foglalt",
             "aborted": "megszakítva",
             "bad_param": "érvénytelen érték",
-            "ieeeNet": "a chip hálózatot tartalmaz: az IEEE-cím csak a hálózat törlésével együtt módosítható. Használja a „Törlés…” gombot, és ott adja meg az új címet."
+            "ieeeNet": "a chip hálózatot tartalmaz: az IEEE-cím csak a hálózat törlésével együtt módosítható. Használja a „Törlés…” gombot, és ott adja meg az új címet.",
+            "mismatch": "a fájl más csip- vagy firmware-családhoz tartozik",
+            "too_big": "a fájl túl nagy",
+            "no_memory": "kevés a memória az átjárón",
+            "format": "érvénytelen fájlformátum",
+            "expired": "a mentés már nincs tárolva: futtassa újra"
+        },
+        "bk": {
+            "t": "Mentés és visszaállítás",
+            "hint": "Elmenti a rádiócsip Zigbee-hálózatát (open coordinator backup JSON, a Zigbee2MQTT / ZHA / XZG-MT is használja), vagy visszaír egy ilyen fájlt.",
+            "secret": "A fájl tartalmazza a hálózati kulcsot: ne ossza meg.",
+            "go": "Mentés letöltése",
+            "first": "Ezen az oldalon nem töltött le mentést. Törli mentés nélkül?",
+            "ok": "Mentés letöltve.",
+            "none": "A csipen nincs hálózat: nincs mit menteni.",
+            "need": "Először töltsön le egy mentést: addig a visszaállítás zárolva marad."
+        },
+        "rs": {
+            "go": "Visszaállítás…",
+            "hint": "Törli a csipet, és a fájlból írja a hálózatot. A csipcsaládnak egyeznie kell.",
+            "nofile": "Először válasszon mentésfájlt",
+            "big": "A fájl túl nagy (max. 64 KB)",
+            "bad": "Ez nem open coordinator backup fájl",
+            "conf": "Visszaállítja a hálózatot a fájlból (PAN {{pan}}, csatorna {{ch}}, {{d}} eszköz)? A csip jelenlegi hálózata előbb törlődik.",
+            "limTi": "TI Z-Stack 3.x: minden visszaáll (hálózat, kulcs, keretszámláló, koordinátor IEEE, eszköz link kulcsok, gyermekek). A Z-Stack 3.0.x nem támogatott.",
+            "limEzsp": "Silabs EmberZNet: a hálózat, a kulcs, a keretszámláló és az eszköz link kulcsok visszaállnak. Token-interfész nélkül (pl. 7.4.5 a ZB-GW03-on) a koordinátor IEEE, a csatornamaszk és az update id a csip sajátja marad; a végeszközök maguktól csatlakoznak újra."
         }
     }
 }

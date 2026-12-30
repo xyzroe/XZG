@@ -2148,7 +2148,9 @@
         },
         "done": {
             "erase": "Rete cancellata",
-            "ieee": "Indirizzo IEEE modificato"
+            "ieee": "Indirizzo IEEE modificato",
+            "backup": "Backup pronto, download avviato",
+            "restore": "Rete ripristinata"
         },
         "restart": "Riavvia ora",
         "err": {
@@ -2163,7 +2165,32 @@
             "busy": "occupato",
             "aborted": "interrotto",
             "bad_param": "valore non valido",
-            "ieeeNet": "il chip contiene una rete: l'indirizzo IEEE può cambiare solo insieme alla cancellazione della rete. Usare «Cancella…» e inserire lì il nuovo indirizzo."
+            "ieeeNet": "il chip contiene una rete: l'indirizzo IEEE può cambiare solo insieme alla cancellazione della rete. Usare «Cancella…» e inserire lì il nuovo indirizzo.",
+            "mismatch": "il file è per un'altra famiglia di chip o firmware",
+            "too_big": "il file è troppo grande",
+            "no_memory": "memoria insufficiente nel gateway",
+            "format": "formato del file non valido",
+            "expired": "il backup non è più conservato: eseguilo di nuovo"
+        },
+        "bk": {
+            "t": "Backup e ripristino",
+            "hint": "Salva la rete Zigbee del chip radio (JSON open coordinator backup, utilizzabile anche in Zigbee2MQTT / ZHA / XZG-MT) o riscrive un file simile.",
+            "secret": "Il file contiene la chiave della tua rete: tienilo privato.",
+            "go": "Scarica backup",
+            "first": "In questa pagina non è stato scaricato alcun backup. Cancellare senza backup?",
+            "ok": "Backup scaricato.",
+            "none": "Il chip non ha una rete: niente da salvare.",
+            "need": "Scarica prima un backup: fino ad allora il ripristino resta bloccato."
+        },
+        "rs": {
+            "go": "Ripristina…",
+            "hint": "Cancella il chip e scrive la rete dal file. La famiglia del chip deve corrispondere.",
+            "nofile": "Scegli prima un file di backup",
+            "big": "Il file è troppo grande (max 64 KB)",
+            "bad": "Non è un file open coordinator backup",
+            "conf": "Ripristinare la rete dal file (PAN {{pan}}, canale {{ch}}, {{d}} dispositivi)? La rete attuale del chip viene prima cancellata.",
+            "limTi": "TI Z-Stack 3.x: viene ripristinato tutto (rete, chiave, contatore frame, IEEE del coordinatore, chiavi di collegamento dei dispositivi, figli). Z-Stack 3.0.x non è supportato.",
+            "limEzsp": "Silabs EmberZNet: vengono ripristinati rete, chiave, contatore frame e chiavi di collegamento. Senza interfaccia token (es. 7.4.5 su ZB-GW03) IEEE del coordinatore, maschera canali e update id restano quelli del chip; i dispositivi finali si ricollegano da soli."
         }
     }
 }
