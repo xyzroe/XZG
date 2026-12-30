@@ -28,6 +28,8 @@ void wifi_network_up(void); // link/IP is back: the fallback AP goes off when no
 esp_err_t wifi_scan_start(void);
 cJSON *wifi_scan_results(void);
 int wifi_get_rssi(void);
+void wifi_apply_tx_power(void); // networkCfg.wifiPwr now (Wi-Fi running) or at the next start
+int wifi_get_tx_power(void);    // esp_wifi_get_max_tx_power in 0.25 dBm units, -1 = Wi-Fi off
 // Access point state for the status page; false while the AP is off.
 bool wifi_ap_status(char *ssid, size_t ssid_len, uint8_t *channel, int *clients, bool *secured, bool *bridged);
 

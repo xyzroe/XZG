@@ -708,7 +708,11 @@
                 "none": "Keine IPv6-Adresse",
                 "gwl": "Router",
                 "bad": "Ungültige IPv6-Adresse"
-            }
+            },
+            "wpwr": "WLAN-Sendeleistung",
+            "wpwrDef": "Standard",
+            "wpwrNow": "Sendeleistung",
+            "wpwrHint": "Niedriger = weniger Störung des Zigbee-Funks auf derselben Platine; zu niedrig = WLAN-Abbrüche. Wird ohne Neustart übernommen."
         },
         "zi": {
             "cfg": {

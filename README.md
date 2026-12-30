@@ -136,6 +136,7 @@ A device with the old Arduino XZG cannot take the new firmware as a normal OTA (
 | Radio firmware update (TI, Silicon Labs, ESP32-H2) | [docs/RADIO_FIRMWARE.md](docs/RADIO_FIRMWARE.md) |
 | Bluetooth: sensors, proxy, MQTT | [docs/BLE.md](docs/BLE.md) |
 | Infrared: wiring, presets, MQTT | [docs/IR.md](docs/IR.md) |
+| Network: Wi-Fi TX power | [docs/NETWORK.md](docs/NETWORK.md) |
 | IPv6: settings, status, services | [docs/IPV6.md](docs/IPV6.md) |
 | Migration from legacy XZG | [docs/MIGRATION_FROM_LEGACY_XZG.md](docs/MIGRATION_FROM_LEGACY_XZG.md) |
 | Releasing | [RELEASING.md](RELEASING.md) |

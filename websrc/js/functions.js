@@ -497,7 +497,7 @@ function apiGetPage(page, doneCall, loader = true) {
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
-          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_NETWORK.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
+          const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
           $.ajax({
             type: "POST",
             url: e.currentTarget.action,
@@ -893,6 +893,9 @@ function dataReplace(values, navOnly = false) {
         case "1wTemp":
           $("#1wBar").removeAttr("hidden");
           updateProgressBar("prgTemp1w", valueToSet, 0, 100);
+          break;
+        case "wifiTxp": // 0.25 dBm units, -1 = Wi-Fi off
+          valueToSet = valueToSet < 0 ? "-" : valueToSet / 4 + " dBm";
           break;
         case "wifiRssi":
           updateProgressBar("prgRssi", valueToSet, -105, 0);

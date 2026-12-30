@@ -29,6 +29,7 @@ static SemaphoreHandle_t s_lock = NULL; // driver load/unload against scan and A
 
 static void wifi_schedule_off(void);
 static esp_err_t start_ap(void);
+void wifi_apply_tx_power(void);
 
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
@@ -146,8 +147,31 @@ static esp_err_t wifi_ensure_started(void)
             return err;
         }
         wifi_started = true;
+        wifi_apply_tx_power();
     }
     return ESP_OK;
+}
+
+// Max TX power after every esp_wifi_start() and live from /saveParams. 0 = leave the driver default (only set when a
+// value was set before in this boot, so going back to Default needs no reboot).
+static int8_t pwr_set; // what we last forced, 0 = untouched
+void wifi_apply_tx_power(void)
+{
+    if (!wifi_started)
+        return;
+    int8_t want = networkCfg.wifiPwr ? networkCfg.wifiPwr * 4 : (pwr_set ? 80 : 0); // 80 = 20 dBm, the driver default
+    if (!want)
+        return;
+    esp_err_t err = esp_wifi_set_max_tx_power(want);
+    if (err != ESP_OK)
+        ESP_LOGW(__func__, "set %d: %s", want, esp_err_to_name(err));
+    pwr_set = networkCfg.wifiPwr ? want : 0;
+}
+
+int wifi_get_tx_power(void)
+{
+    int8_t p = 0;
+    return wifi_started && esp_wifi_get_max_tx_power(&p) == ESP_OK ? p : -1;
 }
 
 bool start_wifi(void)

@@ -20,7 +20,7 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 ## Network and security
 - GitHub mirrors on a real device: `kkgithub.com` is still unreachable in tests (2026-12-30: manifest 404, `raw.kkgithub.com` no connection); `gh-proxy.com` verified
 - CSP, CORS restrictions (the API sends `Access-Control-Allow-Origin: *`), login rate limiting, CSRF protection for `/login`
-- Wi-Fi TX power setting; Ethernet to Wi-Fi failover at runtime
+- Ethernet to Wi-Fi failover at runtime
 
 ## Bluetooth
 - The Bluetooth proxy slows the Zigbee network down noticeably (user report). It depends on the hardware (distance between the ESP and radio antennas): document it, check what coexistence tuning can do

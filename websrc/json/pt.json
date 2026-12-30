@@ -708,7 +708,11 @@
                 "none": "Sem endereço IPv6",
                 "gwl": "Roteador",
                 "bad": "Endereço IPv6 inválido"
-            }
+            },
+            "wpwr": "Potência de transmissão Wi-Fi",
+            "wpwrDef": "Padrão",
+            "wpwrNow": "Potência de transmissão",
+            "wpwrHint": "Mais baixa = menos interferência com o rádio Zigbee na mesma placa; baixa demais = quedas do Wi-Fi. Aplicada sem reiniciar."
         },
         "zi": {
             "cfg": {

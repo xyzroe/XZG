@@ -312,6 +312,7 @@ typedef struct
   ip4_addr_t wifiGate;
   ip4_addr_t wifiDns1;
   ip4_addr_t wifiDns2;
+  int8_t wifiPwr; // max TX power, dBm (2..20); 0 = driver default
   // Access point: 0 = only as a fallback, 1 = always on (own network), 2 = always on, bridged to Ethernet
   uint8_t apMode;
   char apSsid[33]; // empty = device id
