@@ -4,6 +4,8 @@
   i18n_sync.py merge --main <dir> --i18n <dir> --target i18n|main [--prefer i18n|main] [--report FILE]
   i18n_sync.py check <dir>              # JSON validity, key parity and placeholders against en.json
   i18n_sync.py check --coverage <dir>   # ... and every key used by the code exists in en.json
+  i18n_sync.py check --complete <dir>   # ... and every language has every key (main, PRs)
+  i18n_sync.py fill <dir>               # add the English text for keys a language lacks
 
 <dir> is a checkout root that contains websrc/json/*.json.
 
@@ -11,7 +13,10 @@ Ownership:
   en.json        code-owned: edited in code PRs on main, copied verbatim to i18n (Weblate's source file).
   <lang>.json    Weblate-owned: for every key of main's en.json the value is taken from i18n if it is a
                  non-empty string with the same {{placeholders}} as English, otherwise from main (same
-                 rules), otherwise the key is left out (i18next falls back to en). Keys that are not in
+                 rules), otherwise: target main gets the English text (the device serves one language file
+                 without English fallback), target i18n leaves the key out (untranslated in Weblate; an
+                 English copy taken from main is not sent back as a translation). `fill <dir>` adds the
+                 English texts locally after a code PR added keys; `check` fails on a missing key. Keys that are not in
                  en.json are dropped (removed/renamed source strings). Key order follows en.json.
   --prefer main  swaps the precedence (one-time bootstrap when main holds newer translations).
 
@@ -69,11 +74,26 @@ def usable(v, src):
     return isinstance(v, str) and v.strip() != "" and placeholders(v) == placeholders(src)
 
 
-def merge_lang(en, first, second):
-    out, stats = [], {"first": 0, "second": 0, "missing": 0, "bad_placeholders": 0}
+PLURAL = re.compile(r"_(zero|one|two|few|many|other)$")
+
+
+def has_key(d, k):
+    """k (or, for a plural form, any form of the same base) is in the flat language dict d"""
+    if k in d:
+        return True
+    b = PLURAL.sub("", k)
+    return b != k and any(x != k and PLURAL.sub("", x) == b for x in d)
+
+
+def merge_lang(en, first, second, fill=False, skip_en=None):
+    """fill: a key that neither side has gets the English text (main: the device serves one language file, no English
+    fallback, docs/I18N.md). skip_en: the side whose English copies are not taken (target i18n: Weblate keeps them untranslated)"""
+    out, stats = [], {"first": 0, "second": 0, "missing": 0, "bad_placeholders": 0, "filled": 0}
     for k, src in en.items():
         for name, d in (("first", first), ("second", second)):
             v = d.get(k)
+            if d is skip_en and v == src:
+                continue
             if usable(v, src):
                 out.append((k, v)); stats[name] += 1
                 break
@@ -81,6 +101,8 @@ def merge_lang(en, first, second):
                 stats["bad_placeholders"] += 1
         else:
             stats["missing"] += 1
+            if fill and not has_key(dict(out), k):
+                out.append((k, src)); stats["filled"] += 1
     return unflat(out), stats
 
 
@@ -109,12 +131,13 @@ def cmd_merge(a):
         side = lambda r: flat(load(os.path.join(r, JDIR, lang + ".json"))) if os.path.exists(os.path.join(r, JDIR, lang + ".json")) else {}
         m, i = side(mdir), side(idir)
         first, second = (m, i) if a.prefer == "main" else (i, m)
-        data, st = merge_lang(en, first, second)
+        tm = a.target == "main"
+        data, st = merge_lang(en, first, second, fill=tm, skip_en=None if tm else m)
         p = os.path.join(tgt, JDIR, lang + ".json")
         old = load(p) if os.path.exists(p) else None
         if old != data:
             dump(p, data); changed.append(lang + ".json")
-        n = len(en) - st["missing"]
+        n = len(en) - st["missing"]  # English copies (filled) do not count as translated
         report.append(f"| {lang} | {n}/{len(en)} | {100*n/len(en):.0f}% | {st['bad_placeholders']} |")
     print("\n".join(changed) if changed else "no changes")
     if a.report:
@@ -357,6 +380,11 @@ def cmd_check(a):
         except ValueError as e:
             print(f"::error::{lang}.json: invalid JSON: {e}"); bad += 1; continue
         extra = sorted(set(d) - set(en))
+        miss = [k for k in en if not has_key(d, k)] if a.complete else []
+        if miss:
+            bad += 1
+            print(f"::error::{lang}.json: {len(miss)} keys missing (the device serves one language file without English fallback;"
+                  f" run: python3 tools/i18n_sync.py fill .), e.g. {', '.join(k.replace(chr(0), '.') for k in miss[:3])}")
         wrong = [k for k in d if k in en and not usable(d[k], en[k])]
         if extra or wrong:
             bad += 1
@@ -375,6 +403,18 @@ def cmd_check(a):
     return 1 if bad else 0
 
 
+def cmd_fill(a):
+    """every language gets the English text for the keys it lacks (after a code PR added keys to en.json)"""
+    en = flat(load(os.path.join(a.dir, JDIR, "en.json")))
+    for lang in sorted(langs(a.dir) - {"en"}):
+        p = os.path.join(a.dir, JDIR, lang + ".json")
+        d = flat(load(p))
+        data, st = merge_lang(en, d, {}, fill=True)
+        if load(p) != data:
+            dump(p, data); print(f"{lang}.json: {st['filled']} English text(s) added")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -383,8 +423,10 @@ def main():
     m.add_argument("--prefer", choices=["i18n", "main"], default="i18n"); m.add_argument("--report")
     c = sp.add_parser("check"); c.add_argument("dir")
     c.add_argument("--coverage", action="store_true", help="also fail if a key used by the code is missing in en.json")
+    c.add_argument("--complete", action="store_true", help="also fail if a language lacks a key of en.json (main: one file on the device)")
+    f = sp.add_parser("fill"); f.add_argument("dir")
     a = ap.parse_args()
-    sys.exit(cmd_merge(a) if a.cmd == "merge" else cmd_check(a))
+    sys.exit(cmd_merge(a) if a.cmd == "merge" else cmd_fill(a) if a.cmd == "fill" else cmd_check(a))
 
 
 if __name__ == "__main__":

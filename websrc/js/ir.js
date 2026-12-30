@@ -247,7 +247,7 @@ function irReload() {
 }
 
 function irInit() {
-  if (!i18next.hasResourceBundle("en", "translation")) { // first page after a reload: the texts are not there yet
+  if (!i18nLoaded) { // first page after a reload: the texts are not there yet
     const later = () => { i18next.off("loaded", later); if (irEl("irGrid")) irInit(); };
     return i18next.on("loaded", later);
   }

@@ -231,9 +231,7 @@ function makeGPIOs() {
 
 document.addEventListener("DOMContentLoaded", function () {
   setTimeout(connectEvents, 300);
-  const savedLang = [localStorage.getItem("selected-lang")].find((v) => languages.some((l) => l.value === v));
-  const browserLang = navigator.language ? navigator.language.substring(0, 2) : navigator.userLanguage;
-  changeLanguage(savedLang || (languages.some((lang) => lang.value === browserLang) ? browserLang : "en"));
+  i18nApply();
 });
 
 // Ethernet rows: PHY "None" hides everything, W5500 shows the SPI rows, other PHYs the EMAC rows. Chips without
@@ -793,10 +791,6 @@ function dataReplace(values, navOnly = false) {
     }
     if (property == "ghMirror") {
       $("#ghMirrorPx").prop(chck, (ghMirror = values[property] || "").startsWith("https://"));
-      if (ghMirror !== (localStorage.getItem("xzg-gh-mirror") || "")) {
-        localStorage.setItem("xzg-gh-mirror", ghMirror); // next fetch goes through the new mirror; retry a failed language now
-        if (i18nFailed && i18nFailed === i18next.language) i18next.reloadResources(i18nFailed).then(() => changeLanguage(i18nFailed));
-      }
     }
     if (property == "deviceId" && values[property]) {
       hostName = values[property];
@@ -1037,9 +1031,9 @@ function errToast(text) {
 }
 
 function toastConstructor(params, text) {
-  if (!i18next.hasResourceBundle("en", "translation")) {
-    // an API error before the translations are loaded would show raw keys (c.err, c.cl); isInitialized is not
-    // enough: it turns true before en.json arrives because changeLanguage() runs during init
+  if (!i18nLoaded) {
+    // an API error before the language file is loaded would show raw keys (c.err, c.cl); isInitialized is not
+    // enough: it turns true before /json/lang.json arrives
     const later = () => { i18next.off("loaded", later); toastConstructor(params, text); };
     return i18next.on("loaded", later);
   }
@@ -2706,10 +2700,11 @@ if (themeButton) themeButton.addEventListener("change", () => {
   darkThemeSetUp();
 });
 
-// Languages: only English is in the web FS; the others are fetched by the browser from GitHub (through the mirror, ghUrl) at the
-// git commit the firmware was built from (I18N_REF, set by tools/web/gulpfile.js), "main" when that commit is not published.
-// Fetched files are remote data: i18nSanitize keeps only strings whose HTML tags equal those of the English text.
-// Cached in localStorage per language and ref, so each language is fetched once per firmware version. docs/I18N.md
+// Languages (docs/I18N.md): the device keeps ONE language file and serves it as /json/lang.json: English in the FS image,
+// replaced by the chosen language (Settings -> General, a device setting in NVS) that the firmware downloads from GitHub
+// (main/i18n_dl.c). Headers: X-Lang (language of the file), X-Lang-Want (chosen), X-Lang-State (ok | wait | fail), X-Lang-Err.
+// No switching in the browser. The file is remote data (a mirror can serve anything): i18nSanitize keeps strings only, the
+// one tag <br>, no other < > and no ASCII quotes. Same list as main/i18n_logic.h
 let languages = [
   { value: "en", text: "🇬🇧 English" },
   { value: "uk", text: "🇺🇦 Українська" },
@@ -2726,90 +2721,64 @@ let languages = [
   { value: "cz", text: "🇨🇿 Čeština" },
   { value: "hu", text: "🇭🇺 Magyar" },
 ];
-const I18N_REF = /^[0-9a-f]{40}$/.test("__XZG_I18N_REF__") ? "__XZG_I18N_REF__" : "main";
-const I18N_RAW = window.xzgI18nRaw || "https://raw.githubusercontent.com/xyzroe/XZG/"; // xzgI18nRaw: tools/web/devserver.mjs only
-const I18N_MAIN_TTL = 86400000; // a "main" copy is fetched again after a day
-const I18N_MAX = 400000; // bytes
-// ghMirror is known only after the root data; remembered for the next page load (and the login page)
-if (!ghMirror) ghMirror = localStorage.getItem("xzg-gh-mirror") || "";
+const I18N_MAX = 400000; // bytes, as the firmware limit
 
-const i18nTags = (s) => (s.match(/<[^<>]*>/g) || []).sort().join("");
-// Remote JSON against English: same key tree, strings only, plural forms (_few, _many...) checked against the English base,
-// and the HTML tags must be exactly those of the English text (no other < or >), quotes outside tags made typographic.
-// Everything else is dropped (English is used)
-function i18nSanitize(r, en) {
+// Texts go into innerHTML / jQuery .html() and into attributes: only the tag "<br>" stays, any other < > becomes ‹ ›,
+// ASCII quotes become typographic ones (no way out of a quoted attribute). Strings and objects only, at most 16 levels,
+// no prototype keys
+const i18nText = (v) => v.replace(/<br>|[<>"']/g, (m) => ({ "<": "‹", ">": "›", '"': "”", "'": "’" })[m] || m);
+function i18nSanitize(r, depth = 0) {
   const out = {};
-  if (!r || typeof r !== "object" || Array.isArray(r)) return out;
+  if (!r || typeof r !== "object" || Array.isArray(r) || depth > 16) return out;
   for (const k of Object.keys(r)) {
-    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    if (k === "__proto__" || k === "constructor" || k === "prototype" || !/^[\w.\-]+$/.test(k)) continue;
     const v = r[k];
-    let e = Object.prototype.hasOwnProperty.call(en, k) ? en[k] : undefined;
-    if (e === undefined && typeof v === "string") {
-      const b = k.replace(/_(zero|one|two|few|many|other)$/, "");
-      if (b !== k) e = en[b + "_other"] ?? en[b + "_one"] ?? en[b];
-    }
-    if (typeof e === "string" && typeof v === "string") {
-      // ASCII quotes outside tags become typographic ones: some texts are put into quoted HTML attributes unescaped
-      if (v && i18nTags(v) === i18nTags(e) && !/[<>]/.test(v.replace(/<[^<>]*>/g, ""))) out[k] = v.replace(/(<[^<>]*>)|"|'/g, (m, t) => t || (m === '"' ? "”" : "’"));
-    } else if (e && typeof e === "object" && v && typeof v === "object") {
-      const s = i18nSanitize(v, e);
+    if (typeof v === "string") out[k] = i18nText(v);
+    else if (v && typeof v === "object" && !Array.isArray(v)) {
+      const s = i18nSanitize(v, depth + 1);
       if (Object.keys(s).length) out[k] = s;
     }
   }
   return out;
 }
 
-let i18nEn = null;
-const i18nGetEn = () => (i18nEn = i18nEn || fetch("/json/en.json").then((x) => (x.ok ? x.json() : Promise.reject(x.status))));
-const i18nKey = (l) => "xzg-i18n-" + l;
-function i18nCached(l) {
-  try {
-    const c = JSON.parse(localStorage.getItem(i18nKey(l)) || "null");
-    if (c && c.ref === I18N_REF && c.data && (c.src !== "main" || Date.now() - c.t < I18N_MAIN_TTL)) return c;
-  } catch (e) {}
-  return null;
+// what the device serves -> {lang, want, state, err, data}
+function i18nDevice() {
+  return fetch("/json/lang.json", { cache: "no-store", credentials: "same-origin" })
+    .then((x) => (x.ok ? x.text().then((t) => [x.headers, t]) : Promise.reject(x.status)))
+    .then(([h, t]) => {
+      const known = (v) => (languages.some((l) => l.value === v) ? v : "en");
+      let raw = null;
+      try {
+        raw = t.length <= I18N_MAX ? JSON.parse(t) : null;
+      } catch (e) {}
+      return { lang: known(h.get("X-Lang")), want: known(h.get("X-Lang-Want") || h.get("X-Lang")), state: h.get("X-Lang-State") || "ok", err: h.get("X-Lang-Err") || "", data: i18nSanitize(raw) };
+    })
+    .catch((e) => (console.warn("i18n:", e), { lang: "en", want: "en", state: "fail", err: String(e), data: {} }));
 }
-function i18nFetch(l, ref) {
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), 10000);
-  return fetch(ghUrl(I18N_RAW + ref + "/websrc/json/" + l + ".json"), { signal: c.signal, credentials: "omit", referrerPolicy: "no-referrer" })
-    .then((x) => (x.ok ? x.text() : Promise.reject(x.status)))
-    .then((s) => (s.length > I18N_MAX ? Promise.reject("size") : JSON.parse(s)))
-    .finally(() => clearTimeout(t));
-}
-// Promise of the sanitized translation; a commit that is not on GitHub (local build) falls back to main
-function i18nLoad(l) {
-  const c = i18nCached(l);
-  if (c) return Promise.resolve(c.data);
-  return Promise.all([i18nGetEn(), i18nFetch(l, I18N_REF).then((d) => [d, I18N_REF], (e) => (I18N_REF !== "main" && e === 404 ? i18nFetch(l, "main").then((d) => [d, "main"]) : Promise.reject(e)))]).then(([en, [raw, src]]) => {
-    const data = i18nSanitize(raw, en);
-    try {
-      localStorage.setItem(i18nKey(l), JSON.stringify({ ref: I18N_REF, src: src, t: Date.now(), data: data }));
-    } catch (e) {} // quota: works, just not cached
-    return data;
+
+var i18nLoaded = false; // the language file is in i18next (ble.js, ir.js wait for it too)
+let i18nDev = { lang: "en", want: "en", state: "ok", err: "" };
+let i18nPoll = 0;
+// load what the device serves and show it; while the device is still downloading, look again every 3 s (up to 3 min)
+function i18nApply(tries = 0) {
+  clearTimeout(i18nPoll);
+  return i18nDevice().then((d) => {
+    const old = i18nDev.lang;
+    i18nDev = d;
+    if (old !== d.lang) i18next.removeResourceBundle(old, "translation");
+    i18next.addResourceBundle(d.lang, "translation", d.data, true, true); // the one file replaces the texts
+    changeLanguage(d.lang);
+    if (!i18nLoaded) (i18nLoaded = true), i18next.emit("loaded", { [d.lang]: ["translation"] }); // toasts, BLE, IR pages wait for it
+    if (d.state === "wait" && d.want !== d.lang && tries < 60) i18nPoll = setTimeout(() => i18nApply(tries + 1), 3000);
   });
 }
 
-let i18nFailed = null;
-const i18nBackend = {
-  type: "backend",
-  init() {},
-  read(l, ns, cb) {
-    (l === "en" ? i18nGetEn() : i18nLoad(l)).then(
-      (d) => cb(null, d),
-      (e) => {
-        if (l !== "en") i18nFailed = l;
-        console.warn("i18n: " + l + " not loaded", e);
-        cb(null, {}); // English (fallbackLng) fills every key
-      }
-    );
-  },
-};
-
+const i18nCur = () => ((languages.find((l) => l.value === i18nDev.lang) || {}).text || i18nDev.lang).replace(/^\S+ /, "");
 function i18nNotice() {
   const id = "i18nNotice";
   let n = document.getElementById(id);
-  if (!i18nFailed || i18nFailed !== i18next.language) return n && n.remove();
+  if (i18nDev.want === i18nDev.lang && i18nDev.state !== "fail") return n && n.remove();
   if (!n) {
     n = document.createElement("div");
     n.id = id;
@@ -2824,23 +2793,22 @@ function i18nNotice() {
     n.append(document.createElement("span"), b);
     document.body.appendChild(n);
   }
-  n.firstChild.textContent = "Translation could not be downloaded from GitHub (offline or blocked? see GitHub mirror in Settings). Showing English.";
+  const name = ((languages.find((l) => l.value === i18nDev.want) || {}).text || i18nDev.want).replace(/^\S+ /, "");
+  n.firstChild.textContent =
+    i18nDev.state === "fail"
+      ? i18nDev.want === i18nDev.lang
+        ? `Translations could not be loaded from the device (${i18nDev.err}).`
+        : `The device could not download the language file (${name}${i18nDev.err ? ": " + i18nDev.err : ""}). Offline or blocked? See GitHub mirror in Settings. Showing ${i18nCur()}.`
+      : `The device is downloading the language file (${name}). Showing ${i18nCur()} for now.`;
 }
 
-// Language selector: Settings -> General (general.html); applied immediately, stored in this browser only
+// Language selector: Settings -> General (general.html), saved with the page into the device settings
 function langSelInit() {
-  const s = document.getElementById("langSel");
+  const s = document.getElementById("lang");
   if (!s || s.options.length) return;
   languages.forEach(({ text, value }) => s.add(new Option(text, value)));
-  s.value = i18next.language || "en";
-  s.addEventListener("change", () => {
-    const l = s.value;
-    localStorage.setItem("selected-lang", l);
-    if (i18nFailed === l) {
-      i18nFailed = null; // try again (e.g. after the mirror was set)
-      i18next.reloadResources(l).then(() => changeLanguage(l));
-    } else changeLanguage(l);
-  });
+  s.value = i18nDev.want;
+  if (s.form) $(s.form).on("submit", () => setTimeout(() => i18nApply(), 1500)); // the device starts the download on save
 }
 
 function localize() {
@@ -2878,7 +2846,7 @@ function localize() {
   });
 }
 
-i18next.use(i18nBackend).init({ lng: "en", fallbackLng: "en", load: "languageOnly" }, function () {});
+i18next.init({ lng: "en", fallbackLng: false, load: "languageOnly", resources: {} }, function () {}); // texts: i18nApply
 
 function updateLocalizedContent() {
   localizeTitle(window.location.pathname);
@@ -2890,8 +2858,6 @@ function changeLanguage(lng) {
     document.documentElement.lang = lng;
     updateLocalizedContent();
     i18nNotice();
-    const s = document.getElementById("langSel");
-    if (s) s.value = lng;
   });
 }
 

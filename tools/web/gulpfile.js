@@ -55,25 +55,12 @@ function vendorCss() {
     .pipe(gulp.dest("../../fs_data/css/vendors/"));
 }
 
-// Git commit the translations are fetched at (functions.js I18N_REF): the build's commit, published by the release / nightly.
-// "main" when the translations differ from that commit (uncommitted websrc/json changes) or there is no git; XZG_I18N_REF overrides
-function i18nRefValue() {
-  if (process.env.XZG_I18N_REF) return process.env.XZG_I18N_REF;
-  const { execSync } = require("node:child_process");
-  try {
-    const o = { cwd: "../..", encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] };
-    const sha = execSync("git rev-parse HEAD", o).trim();
-    return execSync("git status --porcelain -- websrc/json", o).trim() ? "main" : sha;
-  } catch (e) {
-    return "main";
-  }
-}
-function i18nRef() {
-  const ref = i18nRefValue();
+// The FS image has one language file, json/lang.json.gz = English; the firmware replaces it with the chosen language (docs/I18N.md)
+function asLangFile() {
   return new Transform({
     objectMode: true,
     transform(f, enc, cb) {
-      if (f.basename === "functions.js") f.contents = Buffer.from(f.contents.toString().split("__XZG_I18N_REF__").join(ref));
+      f.basename = "lang.json";
       cb(null, f);
     },
   });
@@ -82,7 +69,6 @@ function i18nRef() {
 function scriptsgz() {
   return gulp
     .src("../../websrc/js/*.js")
-    .pipe(i18nRef())
     .pipe(uglify({ output: { comments: /@license/ } })) // keep vendor license headers marked @license
     .pipe(gulp.dest("../../websrc/min/js/"))
     .pipe(gzip({ append: true }))
@@ -111,8 +97,9 @@ function htmlgz() {
 
 function jsongz() {
   return gulp
-    .src("../../websrc/json/en.json") // only English in the FS; the browser fetches the others from GitHub (docs/I18N.md)
+    .src("../../websrc/json/en.json") // English only, as json/lang.json (the firmware downloads the chosen language over it)
     .pipe(jsonminify())
+    .pipe(asLangFile())
     .pipe(gulp.dest("../../websrc/min/json/"))
     .pipe(gzip({ append: true }))
     .pipe(gulp.dest("../../fs_data/json/"));

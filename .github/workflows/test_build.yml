@@ -62,11 +62,13 @@ jobs:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - name: Translation and coverage check
-        run: python3 tools/i18n_sync.py check --coverage .
+        run: python3 tools/i18n_sync.py check --coverage --complete .
       - name: Sync script tests
         run: tools/test/i18n_sync_test.sh
-      - name: Remote translations (sanitizer, FS has English only)
-        run: node tools/test/i18n_remote_test.mjs
+      - name: Device translations (sanitizer, one language file)
+        run: |
+          node tools/test/i18n_device_test.mjs
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/i18n_dev_test tools/test/i18n_dev_test.c && /tmp/i18n_dev_test websrc/json/*.json
 
   bridge:
     name: bridge host tests

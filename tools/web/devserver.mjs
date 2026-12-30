@@ -2,8 +2,9 @@
 //   node tools/web/devserver.mjs <device-ip> [port=3000]
 // Edit websrc/*, the page reloads itself. Flash the device only when C code changes.
 // Without hardware: "mock-<name>" instead of the IP (mock-full, mock-zigbee, ...) serves fixtures/mocks only.
-// Translations (docs/I18N.md): fetched from GitHub main like a dev build; XZG_I18N=local serves websrc/json/<lang>.json
-// in their place (/__raw/), XZG_I18N=offline makes that fetch fail (English + notice).
+// Language file (docs/I18N.md): /json/lang.json comes from the device (real download state). Without a device, or to try a
+// state: XZG_LANG=<lang>[:wait|:fail] serves websrc/json/<lang>.json with the firmware headers (wait/fail: English file,
+// X-Lang-Want=<lang>, the notice). mock-* without XZG_LANG: English.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ const zigbeeMock = createZigbeeMock();
 const irMock = createIrMock(); // /api/ir/* + ir_* events (every mock)
 const bleMock = createBleMock(); // the /ble page: /api/ble/*, ble_* events, settings (every mock)
 const automationMock = createAutomationMock(); // the /automation page: /api/automation*, automation_* events (every mock)
-const ghMirrorMock = createGhMirrorMock(); // General page ghMirror (docs/GITHUB_MIRROR.md)
+const ghMirrorMock = createGhMirrorMock({ get: () => langCtl.get(), set: (l) => langCtl.set(l) }); // General page ghMirror (docs/GITHUB_MIRROR.md)
 const radioOpsMock = createRadioOpsMock(); // radio tools card: /api/radioops/*, radioops events (every mock)
 const radioScanMock = createRadioScanMock(); // channel scan card: /api/radioscan/*, radioscan events (every mock)
 const radioFwMock = createRadioFwMock(); // radio firmware card: /api/radiofw/*, radio_fw events (every mock), radioInfo of mock-full
@@ -73,12 +74,25 @@ let timer;
 fs.watch(root, { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(() => reloaders.forEach((r) => r.write("data: reload\n\n")), 150); });
 const reloadSnippet = `<script>new EventSource("/__reload").onmessage=()=>location.reload()</script>` + devSnippet;
 
-const i18nMode = process.env.XZG_I18N || "github";
-const i18nSnippet = i18nMode === "github" ? "" : '<script>var xzgI18nRaw="/__raw/";</script>';
+const langMock = (process.env.XZG_LANG || "").match(/^([a-z]{2})(?::(wait|fail))?$/);
+// the device language state like main/i18n_dl.c: want = setting, have = language of the file, st = ok | wait | fail
+const langSt = { want: langMock ? langMock[1] : "en", have: langMock && !langMock[2] ? langMock[1] : "en", st: langMock ? langMock[2] || "ok" : "ok" };
+const langCtl = {
+  get: () => langSt.want,
+  set(l) { // saved on the General page: "download" for 3 s, then done (XZG_LANG=..:fail: fails)
+    if (l === langSt.want && langSt.st !== "fail") return;
+    Object.assign(langSt, { want: l, st: langSt.have === l ? "ok" : "wait" });
+    if (langSt.st === "wait") setTimeout(() => (langMock && langMock[2] === "fail" ? (langSt.st = "fail") : Object.assign(langSt, { have: l, st: "ok" })), 3000);
+  },
+};
+// [body, headers] of the firmware's GET /json/lang.json (i18n_serve)
+function langFile(force) {
+  if (!langMock && !force) return null;
+  const h = { "X-Lang": langSt.have, "X-Lang-Want": langSt.want, "X-Lang-State": langSt.have === langSt.want ? "ok" : langSt.st, ...(langSt.st === "fail" && langSt.have !== langSt.want && { "X-Lang-Err": "HTTP 404 (devserver mock)" }) };
+  return [rd("json/" + langSt.have + ".json"), h];
+}
 function local(url) {
   const p = decodeURIComponent(url.split("?")[0]);
-  const raw = p.match(/^\/__raw\/[\w.\-]+\/websrc\/json\/([a-z]{2})\.json$/);
-  if (raw && i18nMode === "local" && fs.existsSync(path.join(root, "json", raw[1] + ".json"))) return [rd("json/" + raw[1] + ".json"), ".json"];
   if (p === "/css/style.css") return [Buffer.concat([rd("css/custom.css"), Buffer.from("\n"), rd("css/bootstrap.min.css")]), ".css"];
   if (p === "/boards.json") return [rd("boards/boards.json"), ".json"];
   const m = p.match(/^\/(js|img|html|json|img\/vendors|css\/vendors)\/([\w.\-]+)$/);
@@ -88,7 +102,7 @@ function local(url) {
   }
   // page routes of the firmware (/, /general, ...) all serve the loader
   if (/^\/([a-z]+)?$/.test(p) && !["/api", "/events", "/update", "/saveParams", "/logout", "/login", "/partinfo", "/backup", "/restore"].includes(p)) {
-    return [Buffer.from(rd("html/loader.html").toString().replace("</body>", i18nSnippet + reloadSnippet + "</body>")), ".html"];
+    return [Buffer.from(rd("html/loader.html").toString().replace("</body>", reloadSnippet + "</body>")), ".html"];
   }
   return null;
 }
@@ -109,6 +123,8 @@ http.createServer((req, res) => {
     return res.end();
   }
   const sel = pick(req);
+  const lf = req.method === "GET" && u.pathname === "/json/lang.json" ? langFile(!!sel.mock) : null;
+  if (lf) { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store", ...lf[1] }); return res.end(lf[0]); }
   if (ghMirrorMock.handle(req, res, u, sel.mock)) return;
   if (sel.mock && irMock.handle(req, res, u)) return;
   if (sel.mock && bleMock.handle(req, res, u)) return;
