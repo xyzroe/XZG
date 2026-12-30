@@ -866,8 +866,10 @@ int mqtt_reconnect_now(void)
         s_force_rc = true;
         return esp_mqtt_client_disconnect(s_client) == ESP_OK ? 0 : (s_force_rc = false, -1);
     }
-    // Not connected: only a client waiting for its reconnect timer can be hurried along.
-    return esp_mqtt_client_reconnect(s_client) == ESP_OK ? 0 : -1;
+    // Not connected: hurry a client that waits for its reconnect timer, but report failure,
+    // because nothing was reconnected (the caller must not count it).
+    esp_mqtt_client_reconnect(s_client);
+    return -1;
 }
 
 void mqtt_start(void)
