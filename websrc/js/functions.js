@@ -2857,6 +2857,7 @@ function changeLanguage(lng) {
   i18next.changeLanguage(lng, () => {
     document.documentElement.lang = lng;
     updateLocalizedContent();
+    $(document).trigger("xzg:lang"); // repaint JS-set texts painted before the language file arrived
     i18nNotice();
   });
 }
@@ -3179,8 +3180,11 @@ function updNoticeSet(key, val) {
 // ---- Tools page: firmware update from GitHub (/api?action=1&param=update, cmd 21 = check, 22 = install) ----
 let fwuTimer = null;
 let fwuRebooting = false;
+let fwuLast = null; // last update state, for the repaint on xzg:lang
+$(document).on("xzg:lang", () => fwuLast && $("#fwuCard").length && fwuRender(fwuLast));
 const fwuSt = (s) => i18next.t("p.to.fu.st." + s, { defaultValue: s });
 function fwuRender(u) {
+  fwuLast = u;
   const busy = !["idle", "error"].includes(u.state);
   $("#fwuCur").text(u.current);
   $("#fwuLat").text(u.latest || "-");

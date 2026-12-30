@@ -43,6 +43,7 @@ async function zigbeeNavProbe() {
 }
 
 // ---- status card ----
+$(document).on("xzg:lang", () => ZB.status && $("#zbTxAct").length && zbPaintStatus());
 function zbNotice(text) {
   $("#zbNotice").prop("hidden", !text);
   if (text) $("#zbNoticeText").text(text);
@@ -859,6 +860,15 @@ function zbTxText(s) {
   return zbT("cf.txpAct", { v: v }) + (s.txPowerError ? " · " + zbT("cf.txpErr." + s.txPowerError, { defaultValue: s.txPowerError }) : "");
 }
 
+// description library (status.lib): state, cached files, URL; failed attempts while index.json is not usable
+function zbLibHtml(lib) {
+  if (!lib || !lib.state) return "—";
+  const p = [zbT("st.libS." + lib.state, { defaultValue: lib.state })];
+  if (typeof lib.cached === "number") p.push(zbT("st.libCached", { n: lib.cached }));
+  if (lib.fails > 0) p.push(zbT("st.libFails", { n: lib.fails }) + " (" + (lib.http ? "HTTP " + lib.http : zbT("st.libNoAnswer")) + ")");
+  return uiEsc(p.join(" · ")) + (lib.url ? "<div class='small text-body-secondary text-break'>" + uiEsc(lib.url) + "</div>" : "");
+}
+
 // radio counters (GET /api/zigbee/counters): only the fields the radio delivers; polled while the coordinator tab is open
 const ZB_CNT = ["txOk", "txFail", "noAck", "ccaFail", "noRoute", "macTx", "macRx", "macTxFail", "macRetry", "apsRetry", "apsFail", "ashErr"];
 async function zbCntLoad() {
@@ -896,7 +906,7 @@ function zbCoordHtml() {
   const tr = s.transport || {};
   const kb = (n) => (typeof n === "number" ? (n / 1024).toFixed(1) : "—");
   return uiKv([[zbT("st.state"), uiEsc(s.state)], [zbT("st.adapter"), uiEsc((s.adapter || "") + " " + (s.fw || ""))], ["IEEE", uiEsc(s.ieee)],
-    [zbT("st.net"), uiEsc(s.channel + " / " + s.panId)], [zbT("st.extPan"), uiEsc(s.extPanId)], [zbT("st.lib"), uiEsc(JSON.stringify(s.lib || {}))],
+    [zbT("st.net"), uiEsc(s.channel + " / " + s.panId)], [zbT("st.extPan"), uiEsc(s.extPanId)], [zbT("st.lib"), zbLibHtml(s.lib)],
     [zbT("st.tr"), uiEsc(tr.type || "—")], [zbT("st.trb"), "↓ " + kb(tr.rx) + " kB · ↑ " + kb(tr.tx) + " kB"],
     [zbT("st.trc"), zbT("st.trcn", { n: tr.connects ?? "—" }) + " · " + zbT("st.tren", { n: tr.errors ?? "—" })], [zbT("cf.txp"), uiEsc(zbTxText(s) || "—")]]) +
     "<div id='zbCnt'>" + zbCntHtml() + "</div>";
