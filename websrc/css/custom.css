@@ -988,6 +988,13 @@ body.dash-full #credits { display: none; }
 .au-c > .dev-seg button, #auModeSeg .dev-seg button { padding: 4px 12px; white-space: nowrap; }
 .au-dur { width: auto; max-width: 14rem; }
 .au-sub { border-left: 2px dashed var(--ui-line); padding-left: 10px; margin: 4px 0; }
+.au-blk.au-tt { border-color: #0d6efd; box-shadow: 0 0 0 2px rgba(13,110,253,.35); }
+.au-blk.au-tc { border-color: #dc3545; box-shadow: 0 0 0 2px rgba(220,53,69,.35); }
+.au-nohw { opacity: .55; }
+.au-tr { font-weight: 500; }
+.badge.au-tr-t { background: rgba(13,110,253,.18); color: #0a58ca; }
+.badge.au-tr-c { background: rgba(220,53,69,.18); color: #b02a37; }
+.au-ck { font-weight: 500; margin-left: 4px; }
 .au-pick { padding: 6px 0; border-bottom: 1px solid var(--ui-line); margin-bottom: 4px; }
 .au-pick .dev-chips, .au-days, .au-tpl { display: flex; flex-wrap: wrap; gap: 4px; }
 .au-pick .dev-chip .dev-i { width: 16px; height: 16px; vertical-align: -3px; }

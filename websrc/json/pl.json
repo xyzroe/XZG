@@ -1917,7 +1917,10 @@
             "net": "Sieć",
             "mqtt_conn": "Połączenie MQTT",
             "heap": "Mało pamięci",
-            "rule": "Reguła zakończona"
+            "rule": "Reguła zakończona",
+            "button": "Przycisk",
+            "temp": "Temperatura",
+            "link": "Interfejs sieciowy"
         },
         "bc": {
             "zb": "Wartość Zigbee",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT połączony",
             "any": "Dowolny z",
             "not": "Nie",
-            "ir": "Stan urządzenia IR"
+            "ir": "Stan urządzenia IR",
+            "temp": "Temperatura"
         },
         "ba": {
             "zb": "Komenda Zigbee",
@@ -1942,7 +1946,10 @@
             "var": "Zmienna",
             "rule": "Włącz regułę",
             "log": "Dziennik",
-            "restart": "Restart bramki"
+            "restart": "Restart bramki",
+            "led": "LED",
+            "night": "Tryb nocny",
+            "mqtt_reconnect": "Ponowne połączenie MQTT"
         },
         "f": {
             "cmp": "Porównanie",
@@ -1983,7 +1990,13 @@
             "dir": "Kierunek",
             "speed": "Prędkość",
             "int": "Interwał",
-            "type": "Typ"
+            "type": "Typ",
+            "press": "Naciśnięcie",
+            "src": "Czujnik",
+            "hyst": "Histereza",
+            "led": "LED",
+            "night": "Tryb nocny",
+            "lto": "Przełączono na"
         },
         "dir": {
             "both": "oba",
@@ -2033,7 +2046,8 @@
             "dev": "Urządzenia",
             "time": "Czas",
             "sys": "System",
-            "logic": "Logika"
+            "logic": "Logika",
+            "gw": "Bramka"
         },
         "tm": {
             "t": "O godzinie",
@@ -2093,6 +2107,42 @@
             "var": "Zmienna",
             "varH": "Wartość zmiennej globalnej: zastąp NAME jej nazwą.",
             "hint": "Kliknij, aby wstawić. Symbol zastępczy jest zamieniany przy wykonaniu reguły na dane zdarzenia, które ją uruchomiło."
+        },
+        "tr": {
+            "t": "wyzwalacz {{n}}",
+            "c": "warunek {{n}} fałszywy"
+        },
+        "pr": {
+            "click": "Kliknięcie",
+            "double": "Podwójne kliknięcie",
+            "long": "Długie naciśnięcie (1-3 s)"
+        },
+        "src": {
+            "board": "Płytka",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "Wi-Fi"
+        },
+        "led": {
+            "all": "Wszystkie",
+            "pwr": "Zasilanie",
+            "mode": "Tryb"
+        },
+        "hw": {
+            "none": "Ta bramka nie ma sprzętu dla tego bloku",
+            "noBtn": "Ta płytka nie ma przycisku.",
+            "btnLeds": "Kliknięcie lub długie naciśnięcie przełącza też diody LED (wbudowane). Ustaw btnClickLeds na 0 w profilu płytki, aby to wyłączyć.",
+            "noTemp": "Brak takiego czujnika na tej płytce: wyzwalacz nigdy nie zadziała, warunek jest fałszywy.",
+            "noLed": "Ta płytka nie ma takiej diody: akcja zostanie odrzucona.",
+            "nightH": "Tryb nocny teraz; ustawiony harmonogram się nie zmienia.",
+            "mqrH": "Łączy ponownie z brokerem MQTT. Najwyżej raz na 60 s."
+        },
+        "ck": {
+            "btn": "Sprawdź teraz",
+            "stale": "Sprawdzono zapisaną wersję; zapisz, aby sprawdzić zmiany.",
+            "nosave": "Najpierw zapisz regułę"
         }
     },
     "radioops": {

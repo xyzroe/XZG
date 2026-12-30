@@ -1917,7 +1917,10 @@
             "net": "Rede",
             "mqtt_conn": "Ligação MQTT",
             "heap": "Pouca memória",
-            "rule": "Regra terminada"
+            "rule": "Regra terminada",
+            "button": "Botão",
+            "temp": "Temperatura",
+            "link": "Interface de rede"
         },
         "bc": {
             "zb": "Valor Zigbee",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT ligado",
             "any": "Qualquer de",
             "not": "Não",
-            "ir": "Estado do dispositivo IV"
+            "ir": "Estado do dispositivo IV",
+            "temp": "Temperatura"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -1942,7 +1946,10 @@
             "var": "Variável",
             "rule": "Ativar regra",
             "log": "Registo",
-            "restart": "Reiniciar gateway"
+            "restart": "Reiniciar gateway",
+            "led": "LED",
+            "night": "Modo noturno",
+            "mqtt_reconnect": "Reconectar MQTT"
         },
         "f": {
             "cmp": "Comparação",
@@ -1983,7 +1990,13 @@
             "dir": "Direção",
             "speed": "Velocidade",
             "int": "Intervalo",
-            "type": "Tipo"
+            "type": "Tipo",
+            "press": "Pressão",
+            "src": "Sensor",
+            "hyst": "Histerese",
+            "led": "LED",
+            "night": "Modo noturno",
+            "lto": "Mudou para"
         },
         "dir": {
             "both": "ambos",
@@ -2033,7 +2046,8 @@
             "dev": "Dispositivos",
             "time": "Tempo",
             "sys": "Sistema",
-            "logic": "Lógica"
+            "logic": "Lógica",
+            "gw": "Gateway"
         },
         "tm": {
             "t": "No horário",
@@ -2093,6 +2107,42 @@
             "var": "Variável",
             "varH": "Valor de uma variável global: substitua NAME pelo seu nome.",
             "hint": "Clique para inserir. O marcador é substituído na execução pelos dados do evento que iniciou a regra."
+        },
+        "tr": {
+            "t": "gatilho {{n}}",
+            "c": "condição {{n}} falsa"
+        },
+        "pr": {
+            "click": "Clique",
+            "double": "Duplo clique",
+            "long": "Pressão longa (1-3 s)"
+        },
+        "src": {
+            "board": "Placa",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "Wi-Fi"
+        },
+        "led": {
+            "all": "Todos",
+            "pwr": "Energia",
+            "mode": "Modo"
+        },
+        "hw": {
+            "none": "Este gateway não tem hardware para este bloco",
+            "noBtn": "Esta placa não tem botão.",
+            "btnLeds": "Um clique ou pressão longa também alterna os LEDs (embutido). Defina btnClickLeds como 0 no perfil da placa para evitar isso.",
+            "noTemp": "Não há esse sensor nesta placa: o gatilho nunca dispara, a condição é falsa.",
+            "noLed": "Esta placa não tem esse LED: a ação é recusada.",
+            "nightH": "Modo noturno agora; o horário configurado não muda.",
+            "mqrH": "Reconecta ao broker MQTT. No máximo uma vez a cada 60 s."
+        },
+        "ck": {
+            "btn": "Verificar agora",
+            "stale": "A versão salva foi verificada; salve para verificar suas alterações.",
+            "nosave": "Salve a regra primeiro"
         }
     },
     "radioops": {

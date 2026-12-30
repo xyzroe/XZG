@@ -1917,7 +1917,10 @@
             "net": "Réseau",
             "mqtt_conn": "Connexion MQTT",
             "heap": "Mémoire faible",
-            "rule": "Règle terminée"
+            "rule": "Règle terminée",
+            "button": "Bouton",
+            "temp": "Température",
+            "link": "Interface réseau"
         },
         "bc": {
             "zb": "Valeur Zigbee",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT connecté",
             "any": "L'un de",
             "not": "Non",
-            "ir": "État de l'appareil IR"
+            "ir": "État de l'appareil IR",
+            "temp": "Température"
         },
         "ba": {
             "zb": "Commande Zigbee",
@@ -1942,7 +1946,10 @@
             "var": "Variable",
             "rule": "Activer la règle",
             "log": "Journal",
-            "restart": "Redémarrer la passerelle"
+            "restart": "Redémarrer la passerelle",
+            "led": "LED",
+            "night": "Mode nuit",
+            "mqtt_reconnect": "Reconnexion MQTT"
         },
         "f": {
             "cmp": "Comparaison",
@@ -1983,7 +1990,13 @@
             "dir": "Sens",
             "speed": "Vitesse",
             "int": "Intervalle",
-            "type": "Type"
+            "type": "Type",
+            "press": "Appui",
+            "src": "Capteur",
+            "hyst": "Hystérésis",
+            "led": "LED",
+            "night": "Mode nuit",
+            "lto": "Passé à"
         },
         "dir": {
             "both": "les deux",
@@ -2033,7 +2046,8 @@
             "dev": "Appareils",
             "time": "Temps",
             "sys": "Système",
-            "logic": "Logique"
+            "logic": "Logique",
+            "gw": "Passerelle"
         },
         "tm": {
             "t": "À l'heure",
@@ -2093,6 +2107,42 @@
             "var": "Variable",
             "varH": "Valeur d'une variable globale : remplacez NAME par son nom.",
             "hint": "Cliquez pour insérer. Le marqueur est remplacé à l'exécution par les données de l'événement déclencheur."
+        },
+        "tr": {
+            "t": "déclencheur {{n}}",
+            "c": "condition {{n}} fausse"
+        },
+        "pr": {
+            "click": "Clic",
+            "double": "Double clic",
+            "long": "Appui long (1-3 s)"
+        },
+        "src": {
+            "board": "Carte",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "Wi-Fi"
+        },
+        "led": {
+            "all": "Toutes",
+            "pwr": "Alimentation",
+            "mode": "Mode"
+        },
+        "hw": {
+            "none": "Cette passerelle n'a pas le matériel pour ce bloc",
+            "noBtn": "Cette carte n'a pas de bouton.",
+            "btnLeds": "Un clic ou un appui long bascule aussi les LED (intégré). Mettez btnClickLeds à 0 dans le profil de la carte pour l'éviter.",
+            "noTemp": "Pas de tel capteur sur cette carte : le déclencheur ne se déclenche jamais, la condition est fausse.",
+            "noLed": "Cette carte n'a pas cette LED : l'action est refusée.",
+            "nightH": "Mode nuit maintenant ; le planning configuré n'est pas modifié.",
+            "mqrH": "Se reconnecte au broker MQTT. Au plus une fois par 60 s."
+        },
+        "ck": {
+            "btn": "Vérifier",
+            "stale": "La version enregistrée a été vérifiée ; enregistrez pour vérifier vos modifications.",
+            "nosave": "Enregistrez d'abord la règle"
         }
     },
     "radioops": {

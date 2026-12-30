@@ -3,7 +3,7 @@
 // Names, properties and values come from the catalog of autocat.js (AUC, aucLoad, aucProps, aucName, aucWord).
 // The editor works on a copy of the rule (AU.r): every control changes only the keys it owns, all other keys stay (round trip).
 // Mock without hardware: node tools/web/devserver.mjs mock-full 3000 -> http://localhost:3000/automation
-const AU = { live: false, st: null, file: { v: 1, rules: [] }, ed: null, r: null, pk: null, cu: {}, u: {}, P: {} };
+const AU = { live: false, st: null, file: { v: 1, rules: [] }, ed: null, r: null, pk: null, cu: {}, u: {}, P: {}, ck: null };
 const auT = (k, o) => i18next.t("automation." + k, o);
 const auEl = (id) => document.getElementById(id);
 const auLine = (l) => String(l).replace(/^(\d{9,})/, (t) => new Date(t * 1000).toLocaleTimeString()); // "<unix> r<id> <text>"
@@ -12,24 +12,28 @@ const auCat = () => (typeof AUC === "object" && AUC) || {};
 
 // SCHEMA.md §5 + C1: tags per section (order = picker order inside a group)
 const BLOCKS = {
-  when: "zb zb_action zb_avail zb_net ble ir radio mqtt time every boot net mqtt_conn heap rule",
-  if: "zb zb_online ble ir time days var rule_on mqtt_up any not",
-  do: "zb ir ble mqtt radio_reset wait var rule log restart",
+  when: "zb zb_action zb_avail zb_net ble ir radio mqtt time every boot net mqtt_conn heap rule button temp link",
+  if: "zb zb_online ble ir time days var rule_on mqtt_up temp any not",
+  do: "zb ir ble mqtt radio_reset wait var rule log restart led night mqtt_reconnect",
 };
 BLOCKS.else = BLOCKS.do;
 const AU_SEC = { when: ["t", "trig"], if: ["c", "cond"], do: ["a", "act"], else: ["a", "els"] };
-const AU_GRP = { dev: "zb zb_action zb_avail zb_net zb_online ble ir radio radio_reset", time: "time every days wait", sys: "boot net mqtt mqtt_conn mqtt_up heap restart log", logic: "var rule rule_on any not" };
-const AU_ICO = { dev: "net", time: "clock", sun: "sun", sys: "power", logic: "logic", ble: "sensor", ir: "remote", radio: "router", radio_reset: "router" };
+const AU_GRP = { dev: "zb zb_action zb_avail zb_net zb_online ble ir radio radio_reset", gw: "button temp led night", time: "time every days wait", sys: "boot net link mqtt mqtt_conn mqtt_up mqtt_reconnect heap restart log", logic: "var rule rule_on any not" };
+const AU_ICO = { dev: "net", gw: "router", time: "clock", sun: "sun", sys: "power", logic: "logic", ble: "sensor", ir: "remote", radio: "router", radio_reset: "router", button: "remote", temp: "climateS", led: "light", night: "light", link: "net", mqtt_reconnect: "net" };
 const AU_OPS = ["eq", "ne", "lt", "gt", "le", "ge", "cross"];
 const AU_SYM = { "": "~", eq: "=", ne: "≠", lt: "<", gt: ">", le: "≤", ge: "≥", cross: "↕" };
-const AU_SUBC = "zb zb_online ble ir time days var rule_on mqtt_up"; // conditions allowed inside any/not
+const AU_SUBC = "zb zb_online ble ir time days var rule_on mqtt_up temp"; // conditions allowed inside any/not
 // defaults of a new block (the engine needs these keys)
 const AU_DEF = { "if:time": { from: "22:00", to: "06:00" }, every: { s: 60 }, wait: { s: 5 }, time: { at: "07:00" }, heap: { lt: 20480 }, net: { state: "up" }, mqtt_conn: { state: "up" }, radio_reset: { uart: 1 }, zb_avail: { state: "offline" },
-  zb_online: { online: true }, rule_on: { on: true }, mqtt_up: { up: true }, days: { days: 31 }, radio: { uart: 0, ev: "fw" }, any: { of: [] }, log: { text: "" }, mqtt: { topic: "" } };
+  zb_online: { online: true }, rule_on: { on: true }, mqtt_up: { up: true }, days: { days: 31 }, radio: { uart: 0, ev: "fw" }, any: { of: [] }, log: { text: "" }, mqtt: { topic: "" },
+  button: { press: "click" }, "when:temp": { src: "board", gt: 60, hyst: 1 }, "if:temp": { src: "board", gt: 30 }, link: { to: "wifi" }, led: { led: "all", on: "toggle" }, night: { on: true } };
 const AU_TPL = ["{{val}}", "{{old}}", "{{dev}}", "{{key}}", "{{var.}}"];
 // SCHEMA C2: the "blocks" name a tag needs; null = always there
-const auBit = (t) => (t.startsWith("zb") ? "zb" : /^mqtt/.test(t) ? "mqtt" : t === "radio_reset" ? "radio" : t === "restart" ? "sys" : ["ble", "ir", "radio"].includes(t) ? t : null);
+const auBit = (t) => (t.startsWith("zb") ? "zb" : /^mqtt/.test(t) ? "mqtt" : t === "radio_reset" ? "radio" : t === "restart" ? "sys" : ["button", "temp", "led", "night"].includes(t) ? "hw" : ["ble", "ir", "radio"].includes(t) ? t : null);
 const auHas = (s, t) => { const b = auBit(t); return !b || !AU.st || (AU.st.blocks || []).includes(b); };
+// GET /api/automation "hw": what this board has. Absent (older firmware) = all there. A block without its hardware stays pickable but greyed
+const auHw = (k) => { const h = AU.st && AU.st.hw; return !h || h[k] !== false; };
+const auNoHw = (t) => (t === "button" ? !auHw("btn") : t === "temp" ? !auHw("tBoard") && !auHw("t1w") : t === "led" || t === "night" ? !auHw("ledPwr") && !auHw("ledMode") : false);
 const auTags = (s) => BLOCKS[s].split(" ").filter((t) => auHas(s, t));
 const auGrpOf = (t) => Object.keys(AU_GRP).find((g) => AU_GRP[g].split(" ").includes(t)) || "logic";
 
@@ -115,9 +119,14 @@ function auRender() {
     const x = rs.get(r.id) || {}, res = x.res || "", cls = res === "ok" ? "success" : /^err/.test(res) ? "danger" : "secondary";
     const last = x.last ? new Date(x.last * 1000).toLocaleString() : "—", sum = [((r.when || [])[0] && auSum("when", r.when[0])), ((r.do || [])[0] && auSum("do", r.do[0]))].filter(Boolean).join(" → ");
     return `<div class="dev-row au-rule" data-id="${r.id}">${devSwitch({ on: r.on !== false, label: r.name || "#" + r.id })}<span class="dev-l">${uiEsc(r.name || "#" + r.id)}<em>${uiEsc(sum)}</em>
-<em>${uiEsc(last)} · ${x.runs || 0}× ${res ? `<span class="badge text-bg-${cls}">${uiEsc(auT("res." + res.split(":")[0], { defaultValue: res }))}${res.includes(":") ? " " + uiEsc(res.split(":")[1]) : ""}</span>` : ""}</em></span>
+<em>${uiEsc(last)} · ${x.runs || 0}× ${res ? `<span class="badge text-bg-${cls}">${uiEsc(auT("res." + res.split(":")[0], { defaultValue: res }))}${res.includes(":") ? " " + uiEsc(res.split(":")[1]) : ""}</span>` : ""}${auTrace(r, x)}</em></span>
 ${btn("run", "▶", auT("run"))}${btn("edit", "✎", auT("edit"))}${btn("del", uiIcon("x"), auT("del"))}</div>`;
   }).join(""));
+}
+// trace of the last run (SCHEMA C6): tt = trigger that started it, tc = first false condition; both absent when unset
+function auTrace(r, x) {
+  const b = (s, i, cls, ico) => { const k = (r[s] || [])[i]; return k ? ` <span class="badge au-tr au-tr-${cls}" title="${uiEsc(auSum(s, k))}">${ico} ${uiEsc(auT("tr." + cls, { n: i + 1 }))}</span>` : ""; };
+  return (Number.isInteger(x.tt) ? b("when", x.tt, "t", "⚡") : "") + (Number.isInteger(x.tc) ? b("if", x.tc, "c", "✗") : "");
 }
 // one-line text of a block: "Zigbee value · Kitchen plug status = on"
 function auSum(s, b) {
@@ -131,6 +140,11 @@ function auSum(s, b) {
     const cond = s === "if" && b.key ? auIrL(b.key) + (op ? " " + AU_SYM[op] + " " + (b.key === "on" || b.key === "osc" ? auT(b[op] ? "on" : "off") : ["mode", "fan", "swing"].includes(b.key) ? w(b.key, b[op]) : val(b[op])) : "") : "";
     return [auT("b" + tk + ".ir", { defaultValue: "ir" }), c ? c.name : "#" + b.dev, key, set, cond].filter(Boolean).join(" ");
   }
+  if (tag === "temp") return [auT("b" + tk + ".temp"), auT("src." + (b.src || "board")), op ? AU_SYM[op] + " " + b[op] + "°C" : "", b.for ? auT("f.for") + " " + b.for + auT("u.1") : ""].filter(Boolean).join(" ");
+  if (tag === "button") return auT("bt.button") + " · " + auT("pr." + (b.press || "click"));
+  if (tag === "link") return auT("bt.link") + " → " + auT("ln." + b.to, { defaultValue: b.to || "" });
+  if (tag === "led") return auT("ba.led") + " " + auT("led." + (b.led || "all")) + " · " + auT("v." + b.on, { defaultValue: String(b.on) });
+  if (tag === "night") return auT("ba.night") + " · " + auT("v." + b.on, { defaultValue: String(b.on) });
   const parts = [auT("b" + tk + "." + tag, { defaultValue: tag }), d ? auDevName(d) : "", b.key || "", b.preset || b.topic || b.at || b.name || "",
     op ? AU_SYM[op] + " " + val(b[op]) : "", b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => k + " " + val(v)).join(", ") : b.state || b.text || ""];
   return parts.filter((x) => x !== "").join(" ");
@@ -143,7 +157,7 @@ async function auEdit(rule) {
   const ids = AU.file.rules.map((r) => r.id);
   AU.ed = rule ? rule.id : null;
   AU.r = JSON.parse(JSON.stringify(rule || { id: [...Array(255).keys()].map((i) => i + 1).find((i) => !ids.includes(i)), name: "", on: true, mode: "restart", when: [], do: [] }));
-  Object.assign(AU, { pk: null, cu: {}, u: {} });
+  Object.assign(AU, { pk: null, cu: {}, u: {}, ck: null });
   $("#auFormT").text(auT(rule ? "editT" : "addT"));
   auEl("auErr").hidden = true; auEl("auJ").hidden = true;
   auShowForm(true);
@@ -441,6 +455,22 @@ function auBody(p, b, s) {
       return R(auT("f.name"), auVars(p, b.name)) + R(auT("f.type"), auSeg("vm", [["set", auT("vm.set")], ["add", auT("vm.add")]], m)) + R(auT("f.val"), auIn(m, m === "add" ? "n" : "s", b[m])) + (m === "set" ? R(" ", auTpl("set")) : "");
     }
     case "do:rule": case "else:rule": return R(auT("f.id"), auRules("id", b.id)) + R(auT("f.on"), auSeg("on", [[true, auT("v.true")], [false, auT("v.false")], ["toggle", auT("v.toggle")]], b.on));
+    case "when:button": return R(auT("f.press"), auSeg("press", ["click", "double", "long"].map((x) => [x, auT("pr." + x)]), b.press || "click")) +
+      (auHw("btn") ? "" : auNote("noBtn")) + ((b.press || "click") !== "double" ? auNote("btnLeds") : "");
+    case "when:temp": case "if:temp": {
+      const op = ["gt", "lt", "ge", "le"].find((k) => k in b) || "", ops = W ? ["gt", "lt"] : ["gt", "lt", "ge", "le"], src = b.src || "board";
+      let h = R(auT("f.src"), auSeg("src", [["board", auT("src.board")], ["1w", auT("src.1w")]], src)) + (auHw(src === "1w" ? "t1w" : "tBoard") ? "" : auNote("noTemp"));
+      h += R(auT("f.cmp"), auSeg("op", ops.map((o) => [o, AU_SYM[o]]), op)) + (op ? R(auT("f.val"), auIn("cv", "n", b[op], ' min="-100" max="200" step="0.5" inputmode="decimal"') + '<span class="dev-dim">°C</span>') : "");
+      return W ? h + R(auT("f.hyst"), auIn("hyst", "n", b.hyst, ' min="0.1" max="10" step="0.1" placeholder="1" inputmode="decimal"') + '<span class="dev-dim">°C</span>') + R(auT("f.for"), auDur(p, "for", b.for)) : h;
+    }
+    case "when:link": return R(auT("f.lto"), auSeg("to", [["eth", auT("ln.eth")], ["wifi", auT("ln.wifi")]], b.to));
+    case "do:led": case "else:led": {
+      const has = { all: auHw("ledPwr") || auHw("ledMode"), pwr: auHw("ledPwr"), mode: auHw("ledMode") }, l = b.led || "all";
+      return R(auT("f.led"), auSeg("led", ["all", "pwr", "mode"].map((x) => [x, auT("led." + x) + (has[x] ? "" : " ⚠")]), l)) + (has[l] ? "" : auNote("noLed")) +
+        R(auT("f.state"), auSeg("on", [[true, auT("v.true")], [false, auT("v.false")], ["toggle", auT("v.toggle")]], b.on));
+    }
+    case "do:night": case "else:night": return R(auT("f.night"), auSeg("on", [[true, auT("v.true")], [false, auT("v.false")]], b.on)) + (auHw("ledPwr") || auHw("ledMode") ? "" : auNote("noLed")) + auNote("nightH");
+    case "do:mqtt_reconnect": case "else:mqtt_reconnect": return auNote("mqrH");
     case "do:log": case "else:log": return R(auT("f.text"), auIn("text", "s", b.text)) + R(" ", auTpl("text"));
   }
   return "";
@@ -448,15 +478,29 @@ function auBody(p, b, s) {
 function auBlk(p, b, s, sub) {
   const tk = AU_SEC[s][0], tag = b[tk], g = auGrpOf(tag), act = s === "do" || s === "else", i = +p.split(".").pop();
   const mv = (d, ok) => `<button type="button" class="dev-b" data-k="mv" data-v="${d}"${ok ? "" : " disabled"} aria-label="${d < 0 ? "up" : "down"}">${uiIcon(d < 0 ? "up" : "down")}</button>`;
-  const n = (auRef(p)[0] || []).length;
-  return `<div class="au-blk" data-p="${p}"><div class="dev-row au-h">${uiIcon(AU_ICO[tag] || AU_ICO[g], "dim")}<span class="dev-l"><b>${uiEsc(auT("b" + tk + "." + tag, { defaultValue: tag }))}</b></span>` +
+  const n = (auRef(p)[0] || []).length, x = (AU.st && AU.ed !== null && (AU.st.rules || []).find((y) => y.id === AU.ed)) || {};
+  const tr = !sub && ((s === "when" && x.tt === i) ? " au-tt" : (s === "if" && x.tc === i) ? " au-tc" : "");
+  return `<div class="au-blk${tr}${auNoHw(tag) ? " au-nohw" : ""}" data-p="${p}"><div class="dev-row au-h">${uiIcon(AU_ICO[tag] || AU_ICO[g], "dim")}<span class="dev-l"><b>${uiEsc(auT("b" + tk + "." + tag, { defaultValue: tag }))}</b>${s === "if" ? auCk(p) : ""}</span>` +
     (act && !sub ? mv(-1, i > 0) + mv(1, i < n - 1) : "") + `<button type="button" class="dev-b" data-k="rm" aria-label="${uiEsc(auT("del"))}">${uiIcon("x")}</button></div>${auBody(p, b, s)}</div>`;
+}
+const auNote = (k) => `<div class="form-text au-note" role="note">${uiEsc(auT("hw." + k))}</div>`;
+// result of GET /api/automation/check for the condition at p ("if.1", "if.2.of.0", "if.3.of" for not)
+function auCkGet(p) {
+  if (!AU.ck || AU.ck.id !== AU.ed) return null;
+  const k = p.split(".").slice(1);
+  let o = AU.ck.c.find((c) => c.i === +k[0]);
+  for (let j = 1; o && j < k.length; j++) if (k[j] !== "of") o = (o.of || [])[0]; else if (/^\d+$/.test(k[j + 1] || "")) o = (o.of || [])[+k[++j]]; else o = (o.of || [])[0];
+  return o || null;
+}
+function auCk(p) {
+  const c = auCkGet(p);
+  return c ? ` <span class="badge au-ck text-bg-${c.ok ? "success" : "danger"}">${c.ok ? "✓" : "✗"}${c.v !== undefined ? " " + uiEsc(c.v) : ""}</span>` : "";
 }
 const auAddBtn = (p) => `<button type="button" class="btn btn-sm btn-link p-0 au-add" data-add="${p}">${uiEsc(auT("addBlk"))}</button>`;
 function auPicker(p, tags) {
   return `<div class="au-pick" data-pp="${p}">` + Object.keys(AU_GRP).map((g) => {
     const l = AU_GRP[g].split(" ").filter((t) => tags.includes(t));
-    return l.length ? `<div class="dev-row"><span class="dev-dim au-pg">${uiEsc(auT("pg." + g))}</span><span class="dev-chips">${l.map((t) => `<button type="button" class="dev-chip" data-new="${t}">${uiIcon(AU_ICO[t] || AU_ICO[g], "dim")} ${uiEsc(auT("b" + AU_SEC[auSec(p)][0] + "." + t, { defaultValue: t }))}</button>`).join("")}</span></div>` : "";
+    return l.length ? `<div class="dev-row"><span class="dev-dim au-pg">${uiEsc(auT("pg." + g))}</span><span class="dev-chips">${l.map((t) => `<button type="button" class="dev-chip${auNoHw(t) ? " au-nohw" : ""}" data-new="${t}"${auNoHw(t) ? ` title="${uiEsc(auT("hw.none"))}"` : ""}>${uiIcon(AU_ICO[t] || AU_ICO[g], "dim")} ${uiEsc(auT("b" + AU_SEC[auSec(p)][0] + "." + t, { defaultValue: t }))}</button>`).join("")}</span></div>` : "";
   }).join("") + "</div>";
 }
 function auDraw() {
@@ -468,7 +512,8 @@ function auDraw() {
   uiSetHtml(auEl("auModeSeg"), auSeg("mode", ["restart", "single", "queued"].map((m) => [m, auT("m." + m)]), r.mode || "restart"));
   uiSetHtml(auEl("auSecs"), Object.keys(AU_SEC).map((s) => {
     const l = Array.isArray(r[s]) ? r[s] : [], full = l.length >= (L[AU_SEC[s][1]] || { trig: 4, cond: 4, act: 8, els: 4 }[AU_SEC[s][1]]);
-    return `<div class="card au-sec au-${s} mb-3"><div class="card-header d-flex align-items-center gap-2 py-1"><b>${uiEsc(auT("sec." + s))}</b><span class="ms-auto">${full ? "" : auAddBtn(s)}</span></div>` +
+    return `<div class="card au-sec au-${s} mb-3"><div class="card-header d-flex align-items-center gap-2 py-1"><b>${uiEsc(auT("sec." + s))}</b><span class="ms-auto d-flex gap-2 align-items-center">${s === "if" && l.length && AU.ed !== null ? `<button type="button" class="btn btn-sm btn-link p-0" id="auCkBtn">${uiEsc(auT("ck.btn"))}</button>` : ""}${full ? "" : auAddBtn(s)}</span></div>` +
+      (s === "if" && AU.ck && AU.ck.id === AU.ed && AU.ck.stale ? `<div class="form-text px-3">${uiEsc(auT("ck.stale"))}</div>` : "") +
       (l.length || AU.pk === s ? `<div class="card-body py-2">${AU.pk === s ? auPicker(s, auTags(s)) : ""}${l.map((b, i) => auBlk(s + "." + i, b, s)).join("")}</div>` : "") + "</div>";
   }).join(""));
   if (!auEl("auJ").hidden && document.activeElement.id !== "auJT") $("#auJT").val(JSON.stringify(r, null, 1));
@@ -534,8 +579,20 @@ function auEdBind() {
     })
     .on("input", "#auName", function () { AU.r.name = this.value.trim(); })
     .on("change", "#auROn", function () { AU.r.on = this.checked; })
+    .on("click", "#auCkBtn", auCheck)
     .on("click", "#auJBtn", () => { auEl("auJ").hidden = !auEl("auJ").hidden; auEl("auJT").classList.remove("is-invalid"); redraw(); })
     .on("input", "#auJT", function () { try { const j = JSON.parse(this.value); if (j && typeof j === "object" && !Array.isArray(j)) { AU.r = j; this.classList.remove("is-invalid"); redraw(); } } catch (e) { this.classList.add("is-invalid"); } });
+}
+// conditions of the SAVED rule evaluated now on the gateway (nothing runs); badges per condition
+function auCheck() {
+  const id = AU.ed, saved = AU.file.rules.find((x) => x.id === id);
+  if (id === null) return;
+  fetch("/api/automation/check?id=" + id, { cache: "no-store" }).then(async (r) => {
+    const j = await r.json().catch(() => ({ err: String(r.status) }));
+    if (!r.ok) throw r.status === 404 ? { err: "nosave" } : r.status === 409 && !j.err ? { err: "off" } : j;
+    AU.ck = { id, c: Array.isArray(j.c) ? j.c : [], stale: JSON.stringify((saved || {}).if || []) !== JSON.stringify(AU.r.if || []) };
+    if (AU.r) auDraw();
+  }).catch((e) => uiSnack("auSnack", "", e && e.err === "nosave" ? auT("ck.nosave") : auErrText(e), true));
 }
 function auSave() {
   const r = JSON.parse(JSON.stringify(AU.r)), old = AU.file.rules.find((x) => x.id === AU.ed);
@@ -565,6 +622,16 @@ function auImport() {
   if (f) f.text().then((t) => { let j; try { j = JSON.parse(t); } catch (e) { return errToast(auErrText({ err: "json", path: "" })); } auPut(j); });
 }
 
+// editor open on the rule that just ran: move the outlines without redrawing the controls (focus, typing)
+function auTraceEd() {
+  const x = (AU.st.rules || []).find((y) => y.id === AU.ed) || {};
+  document.querySelectorAll("#auSecs .au-blk").forEach((el) => {
+    const k = el.dataset.p.split(".");
+    if (k.length !== 2) return;
+    el.classList.toggle("au-tt", k[0] === "when" && x.tt === +k[1]);
+    el.classList.toggle("au-tc", k[0] === "if" && x.tc === +k[1]);
+  });
+}
 // ---- SSE ----
 function automationSse(es) {
   es.addEventListener("automation_log", (e) => {
@@ -575,7 +642,7 @@ function automationSse(es) {
   });
   es.addEventListener("automation_state", (e) => {
     if (!auOnPage() || !AU.st) return;
-    try { const s = JSON.parse(e.data), r = (AU.st.rules || []).find((x) => x.id === s.id); if (r) { Object.assign(r, s, { runs: (r.runs || 0) + 1, last: Math.floor(Date.now() / 1000) }); auRender(); } } catch (x) {}
+    try { const s = JSON.parse(e.data), r = (AU.st.rules || []).find((x) => x.id === s.id); if (r) { delete r.tt; delete r.tc; Object.assign(r, s, { runs: (r.runs || 0) + 1, last: Math.floor(Date.now() / 1000) }); auRender(); if (AU.r && AU.ed === s.id) auTraceEd(); } } catch (x) {}
   });
 }
-if (typeof module === "object") module.exports = { AU, auSet, auClick, auBody, auBlk, auDraw, auSum, auRef, auGet, BLOCKS, AU_SEC };
+if (typeof module === "object") module.exports = { AU, auSet, auClick, auBody, auBlk, auDraw, auSum, auRef, auGet, auTrace, auCkGet, auNoHw, auPicker, auTags, BLOCKS, AU_SEC };

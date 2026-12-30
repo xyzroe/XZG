@@ -32,7 +32,6 @@ From the #266 plan, not implemented yet:
 - Webhook trigger (today a rule can only be started with `POST /api/automation/run`)
 - Triggers: device button, board and 1-Wire temperature
 - More system actions (for example LEDs on/off)
-- Trace in the editor: which trigger matched, which condition was false
 - Block editor (Blockly) as an optional tool
 - Commands to the gateway from Telegram (PSRAM boards)
 

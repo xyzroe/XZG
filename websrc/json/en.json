@@ -1917,7 +1917,10 @@
             "net": "Network",
             "mqtt_conn": "MQTT connection",
             "heap": "Low memory",
-            "rule": "Rule finished"
+            "rule": "Rule finished",
+            "button": "Button",
+            "temp": "Temperature",
+            "link": "Network interface"
         },
         "bc": {
             "zb": "Zigbee value",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT connected",
             "any": "Any of",
             "not": "Not",
-            "ir": "IR device state"
+            "ir": "IR device state",
+            "temp": "Temperature"
         },
         "ba": {
             "zb": "Zigbee command",
@@ -1942,7 +1946,10 @@
             "var": "Variable",
             "rule": "Enable rule",
             "log": "Log",
-            "restart": "Restart gateway"
+            "restart": "Restart gateway",
+            "led": "LED",
+            "night": "Night mode",
+            "mqtt_reconnect": "MQTT reconnect"
         },
         "f": {
             "cmp": "Compare",
@@ -1983,7 +1990,13 @@
             "dir": "Direction",
             "speed": "Speed",
             "int": "Interval",
-            "type": "Type"
+            "type": "Type",
+            "press": "Press",
+            "src": "Sensor",
+            "hyst": "Hysteresis",
+            "led": "LED",
+            "night": "Night mode",
+            "lto": "Switched to"
         },
         "dir": {
             "both": "both",
@@ -2033,7 +2046,8 @@
             "dev": "Devices",
             "time": "Time",
             "sys": "System",
-            "logic": "Logic"
+            "logic": "Logic",
+            "gw": "Gateway"
         },
         "tm": {
             "t": "At time",
@@ -2093,6 +2107,42 @@
             "var": "Variable",
             "varH": "Value of a global variable: replace NAME with its name.",
             "hint": "Click to insert. The placeholder is replaced when the rule runs, with the data of the event that started it."
+        },
+        "tr": {
+            "t": "trigger {{n}}",
+            "c": "condition {{n}} false"
+        },
+        "pr": {
+            "click": "Click",
+            "double": "Double click",
+            "long": "Long press (1-3 s)"
+        },
+        "src": {
+            "board": "Board",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "Wi-Fi"
+        },
+        "led": {
+            "all": "All",
+            "pwr": "Power",
+            "mode": "Mode"
+        },
+        "hw": {
+            "none": "This gateway has no hardware for this block",
+            "noBtn": "This board has no button.",
+            "btnLeds": "A click or long press also switches the LEDs (built in). Set btnClickLeds to 0 in the board profile to stop that.",
+            "noTemp": "No such sensor on this board: the trigger never fires, the condition is false.",
+            "noLed": "This board has no such LED: the action is refused.",
+            "nightH": "Night mode now; the configured schedule is not changed.",
+            "mqrH": "Reconnects to the MQTT broker. At most once per 60 s."
+        },
+        "ck": {
+            "btn": "Check now",
+            "stale": "The saved version was checked; save to check your changes.",
+            "nosave": "Save the rule first"
         }
     },
     "radioops": {

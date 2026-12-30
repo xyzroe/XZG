@@ -1917,7 +1917,10 @@
             "net": "Síť",
             "mqtt_conn": "Spojení MQTT",
             "heap": "Málo paměti",
-            "rule": "Pravidlo dokončeno"
+            "rule": "Pravidlo dokončeno",
+            "button": "Tlačítko",
+            "temp": "Teplota",
+            "link": "Síťové rozhraní"
         },
         "bc": {
             "zb": "Hodnota Zigbee",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT připojeno",
             "any": "Kterákoli z",
             "not": "Ne",
-            "ir": "Stav IR zařízení"
+            "ir": "Stav IR zařízení",
+            "temp": "Teplota"
         },
         "ba": {
             "zb": "Příkaz Zigbee",
@@ -1942,7 +1946,10 @@
             "var": "Proměnná",
             "rule": "Zapnout pravidlo",
             "log": "Protokol",
-            "restart": "Restart brány"
+            "restart": "Restart brány",
+            "led": "LED",
+            "night": "Noční režim",
+            "mqtt_reconnect": "Znovu připojit MQTT"
         },
         "f": {
             "cmp": "Porovnání",
@@ -1983,7 +1990,13 @@
             "dir": "Směr",
             "speed": "Rychlost",
             "int": "Interval",
-            "type": "Typ"
+            "type": "Typ",
+            "press": "Stisk",
+            "src": "Čidlo",
+            "hyst": "Hystereze",
+            "led": "LED",
+            "night": "Noční režim",
+            "lto": "Přepnuto na"
         },
         "dir": {
             "both": "oba",
@@ -2033,7 +2046,8 @@
             "dev": "Zařízení",
             "time": "Čas",
             "sys": "Systém",
-            "logic": "Logika"
+            "logic": "Logika",
+            "gw": "Brána"
         },
         "tm": {
             "t": "V čase",
@@ -2093,6 +2107,42 @@
             "var": "Proměnná",
             "varH": "Hodnota globální proměnné: NAME nahraďte jejím názvem.",
             "hint": "Kliknutím vložíte. Zástupný text se při běhu pravidla nahradí daty události, která ho spustila."
+        },
+        "tr": {
+            "t": "spouštěč {{n}}",
+            "c": "podmínka {{n}} nepravdivá"
+        },
+        "pr": {
+            "click": "Klik",
+            "double": "Dvojklik",
+            "long": "Dlouhý stisk (1-3 s)"
+        },
+        "src": {
+            "board": "Deska",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "Wi-Fi"
+        },
+        "led": {
+            "all": "Všechny",
+            "pwr": "Napájení",
+            "mode": "Režim"
+        },
+        "hw": {
+            "none": "Tato brána nemá hardware pro tento blok",
+            "noBtn": "Tato deska nemá tlačítko.",
+            "btnLeds": "Klik nebo dlouhý stisk přepíná i LED (vestavěno). Nastavte btnClickLeds na 0 v profilu desky, aby se to nedělo.",
+            "noTemp": "Takové čidlo na desce není: spouštěč nikdy nespustí, podmínka je nepravdivá.",
+            "noLed": "Tato deska takovou LED nemá: akce bude odmítnuta.",
+            "nightH": "Noční režim hned; nastavený rozvrh se nemění.",
+            "mqrH": "Znovu se připojí k MQTT brokeru. Nejvýše jednou za 60 s."
+        },
+        "ck": {
+            "btn": "Zkontrolovat",
+            "stale": "Zkontrolována uložená verze; uložte pro kontrolu změn.",
+            "nosave": "Nejprve pravidlo uložte"
         }
     },
     "radioops": {

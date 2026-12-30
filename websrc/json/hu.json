@@ -1917,7 +1917,10 @@
             "net": "Hálózat",
             "mqtt_conn": "MQTT kapcsolat",
             "heap": "Kevés memória",
-            "rule": "Szabály befejeződött"
+            "rule": "Szabály befejeződött",
+            "button": "Gomb",
+            "temp": "Hőmérséklet",
+            "link": "Hálózati interfész"
         },
         "bc": {
             "zb": "Zigbee érték",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT csatlakozva",
             "any": "Bármelyik",
             "not": "Nem",
-            "ir": "IR-eszköz állapota"
+            "ir": "IR-eszköz állapota",
+            "temp": "Hőmérséklet"
         },
         "ba": {
             "zb": "Zigbee parancs",
@@ -1942,7 +1946,10 @@
             "var": "Változó",
             "rule": "Szabály kapcsolása",
             "log": "Napló",
-            "restart": "Átjáró újraindítása"
+            "restart": "Átjáró újraindítása",
+            "led": "LED",
+            "night": "Éjszakai mód",
+            "mqtt_reconnect": "MQTT újracsatlakozás"
         },
         "f": {
             "cmp": "Összehasonlítás",
@@ -1983,7 +1990,13 @@
             "dir": "Irány",
             "speed": "Sebesség",
             "int": "Időköz",
-            "type": "Típus"
+            "type": "Típus",
+            "press": "Nyomás",
+            "src": "Érzékelő",
+            "hyst": "Hiszterézis",
+            "led": "LED",
+            "night": "Éjszakai mód",
+            "lto": "Váltás erre"
         },
         "dir": {
             "both": "mindkettő",
@@ -2033,7 +2046,8 @@
             "dev": "Eszközök",
             "time": "Idő",
             "sys": "Rendszer",
-            "logic": "Logika"
+            "logic": "Logika",
+            "gw": "Átjáró"
         },
         "tm": {
             "t": "Időpont",
@@ -2093,6 +2107,42 @@
             "var": "Változó",
             "varH": "Globális változó értéke: a NAME helyére írja a nevét.",
             "hint": "Kattintson a beszúráshoz. A helyőrző futáskor az indító esemény adataira cserélődik."
+        },
+        "tr": {
+            "t": "eseményindító {{n}}",
+            "c": "{{n}}. feltétel hamis"
+        },
+        "pr": {
+            "click": "Kattintás",
+            "double": "Dupla kattintás",
+            "long": "Hosszú nyomás (1-3 mp)"
+        },
+        "src": {
+            "board": "Panel",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "Wi-Fi"
+        },
+        "led": {
+            "all": "Mind",
+            "pwr": "Táp",
+            "mode": "Mód"
+        },
+        "hw": {
+            "none": "Ennek az átjárónak nincs hardvere ehhez a blokkhoz",
+            "noBtn": "Ezen a panelen nincs gomb.",
+            "btnLeds": "Kattintás vagy hosszú nyomás a LED-eket is kapcsolja (beépített). Ennek tiltásához állítsa a btnClickLeds értékét 0-ra a panelprofilban.",
+            "noTemp": "Nincs ilyen érzékelő a panelen: az indító sosem sül el, a feltétel hamis.",
+            "noLed": "Ezen a panelen nincs ilyen LED: a műveletet elutasítja.",
+            "nightH": "Éjszakai mód most; a beállított ütemezés nem változik.",
+            "mqrH": "Újracsatlakozik az MQTT brókerhez. Legfeljebb 60 mp-enként egyszer."
+        },
+        "ck": {
+            "btn": "Ellenőrzés",
+            "stale": "A mentett változat lett ellenőrizve; mentse a változtatások ellenőrzéséhez.",
+            "nosave": "Előbb mentse a szabályt"
         }
     },
     "radioops": {

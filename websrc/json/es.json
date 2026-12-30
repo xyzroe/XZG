@@ -1917,7 +1917,10 @@
             "net": "Red",
             "mqtt_conn": "Conexión MQTT",
             "heap": "Poca memoria",
-            "rule": "Regla terminada"
+            "rule": "Regla terminada",
+            "button": "Botón",
+            "temp": "Temperatura",
+            "link": "Interfaz de red"
         },
         "bc": {
             "zb": "Valor Zigbee",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT conectado",
             "any": "Alguno de",
             "not": "No",
-            "ir": "Estado del dispositivo IR"
+            "ir": "Estado del dispositivo IR",
+            "temp": "Temperatura"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -1942,7 +1946,10 @@
             "var": "Variable",
             "rule": "Activar regla",
             "log": "Registro",
-            "restart": "Reiniciar pasarela"
+            "restart": "Reiniciar pasarela",
+            "led": "LED",
+            "night": "Modo nocturno",
+            "mqtt_reconnect": "Reconectar MQTT"
         },
         "f": {
             "cmp": "Comparación",
@@ -1983,7 +1990,13 @@
             "dir": "Dirección",
             "speed": "Velocidad",
             "int": "Intervalo",
-            "type": "Tipo"
+            "type": "Tipo",
+            "press": "Pulsación",
+            "src": "Sensor",
+            "hyst": "Histéresis",
+            "led": "LED",
+            "night": "Modo nocturno",
+            "lto": "Cambiado a"
         },
         "dir": {
             "both": "ambos",
@@ -2033,7 +2046,8 @@
             "dev": "Dispositivos",
             "time": "Tiempo",
             "sys": "Sistema",
-            "logic": "Lógica"
+            "logic": "Lógica",
+            "gw": "Pasarela"
         },
         "tm": {
             "t": "A la hora",
@@ -2093,6 +2107,42 @@
             "var": "Variable",
             "varH": "Valor de una variable global: sustituya NAME por su nombre.",
             "hint": "Haga clic para insertar. El marcador se sustituye al ejecutar la regla por los datos del evento que la inició."
+        },
+        "tr": {
+            "t": "disparador {{n}}",
+            "c": "condición {{n}} falsa"
+        },
+        "pr": {
+            "click": "Clic",
+            "double": "Doble clic",
+            "long": "Pulsación larga (1-3 s)"
+        },
+        "src": {
+            "board": "Placa",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "Wi-Fi"
+        },
+        "led": {
+            "all": "Todos",
+            "pwr": "Encendido",
+            "mode": "Modo"
+        },
+        "hw": {
+            "none": "Esta pasarela no tiene hardware para este bloque",
+            "noBtn": "Esta placa no tiene botón.",
+            "btnLeds": "Un clic o una pulsación larga también conmuta los LED (integrado). Pon btnClickLeds a 0 en el perfil de la placa para evitarlo.",
+            "noTemp": "No hay tal sensor en esta placa: el disparador nunca se activa, la condición es falsa.",
+            "noLed": "Esta placa no tiene ese LED: la acción se rechaza.",
+            "nightH": "Modo nocturno ahora; el horario configurado no cambia.",
+            "mqrH": "Se reconecta al broker MQTT. Como máximo una vez cada 60 s."
+        },
+        "ck": {
+            "btn": "Comprobar",
+            "stale": "Se comprobó la versión guardada; guarda para comprobar tus cambios.",
+            "nosave": "Guarda la regla primero"
         }
     },
     "radioops": {

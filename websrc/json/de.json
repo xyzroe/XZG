@@ -1917,7 +1917,10 @@
             "net": "Netzwerk",
             "mqtt_conn": "MQTT-Verbindung",
             "heap": "Wenig Speicher",
-            "rule": "Regel beendet"
+            "rule": "Regel beendet",
+            "button": "Taste",
+            "temp": "Temperatur",
+            "link": "Netzwerkschnittstelle"
         },
         "bc": {
             "zb": "Zigbee-Wert",
@@ -1930,7 +1933,8 @@
             "mqtt_up": "MQTT verbunden",
             "any": "Eines von",
             "not": "Nicht",
-            "ir": "IR-Gerätezustand"
+            "ir": "IR-Gerätezustand",
+            "temp": "Temperatur"
         },
         "ba": {
             "zb": "Zigbee-Befehl",
@@ -1942,7 +1946,10 @@
             "var": "Variable",
             "rule": "Regel schalten",
             "log": "Protokoll",
-            "restart": "Gateway neu starten"
+            "restart": "Gateway neu starten",
+            "led": "LED",
+            "night": "Nachtmodus",
+            "mqtt_reconnect": "MQTT neu verbinden"
         },
         "f": {
             "cmp": "Vergleich",
@@ -1983,7 +1990,13 @@
             "dir": "Richtung",
             "speed": "Stufe",
             "int": "Intervall",
-            "type": "Art"
+            "type": "Art",
+            "press": "Druck",
+            "src": "Sensor",
+            "hyst": "Hysterese",
+            "led": "LED",
+            "night": "Nachtmodus",
+            "lto": "Gewechselt zu"
         },
         "dir": {
             "both": "beide",
@@ -2033,7 +2046,8 @@
             "dev": "Geräte",
             "time": "Zeit",
             "sys": "System",
-            "logic": "Logik"
+            "logic": "Logik",
+            "gw": "Gateway"
         },
         "tm": {
             "t": "Uhrzeit",
@@ -2093,6 +2107,42 @@
             "var": "Variable",
             "varH": "Wert einer globalen Variable: NAME durch ihren Namen ersetzen.",
             "hint": "Klicken zum Einfügen. Der Platzhalter wird beim Ausführen der Regel durch die Daten des auslösenden Ereignisses ersetzt."
+        },
+        "tr": {
+            "t": "Auslöser {{n}}",
+            "c": "Bedingung {{n}} falsch"
+        },
+        "pr": {
+            "click": "Klick",
+            "double": "Doppelklick",
+            "long": "Langer Druck (1-3 s)"
+        },
+        "src": {
+            "board": "Platine",
+            "1w": "1-Wire"
+        },
+        "ln": {
+            "eth": "Ethernet",
+            "wifi": "WLAN"
+        },
+        "led": {
+            "all": "Alle",
+            "pwr": "Power",
+            "mode": "Modus"
+        },
+        "hw": {
+            "none": "Dieses Gateway hat keine Hardware für diesen Block",
+            "noBtn": "Diese Platine hat keine Taste.",
+            "btnLeds": "Ein Klick oder langer Druck schaltet auch die LEDs (eingebaut). Setze btnClickLeds im Platinenprofil auf 0, um das zu verhindern.",
+            "noTemp": "Kein solcher Sensor auf dieser Platine: der Auslöser feuert nie, die Bedingung ist falsch.",
+            "noLed": "Diese Platine hat keine solche LED: die Aktion wird abgelehnt.",
+            "nightH": "Nachtmodus jetzt; der eingestellte Zeitplan bleibt unverändert.",
+            "mqrH": "Verbindet neu mit dem MQTT-Broker. Höchstens einmal pro 60 s."
+        },
+        "ck": {
+            "btn": "Jetzt prüfen",
+            "stale": "Geprüft wurde die gespeicherte Version; speichere, um deine Änderungen zu prüfen.",
+            "nosave": "Speichere die Regel zuerst"
         }
     },
     "radioops": {
