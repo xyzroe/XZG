@@ -550,6 +550,17 @@ function apiGetPage(page, doneCall, loader = true) {
         makeGPIOs();
 
         let selectedTimeZone = null;
+        let zonesDone = false; // the zone list request finished (loaded or failed)
+        // Select the saved zone once both the values and the zone list (or its failure) are in.
+        // A zone missing from the list is added so saving cannot overwrite it with an empty value.
+        const applyTimeZone = () => {
+          if (!zonesDone || !selectedTimeZone) return;
+          const $dropdown = $("#timeZoneId");
+          if (!$dropdown.find("option").filter((_, o) => o.value == selectedTimeZone).length) {
+            $dropdown.append(new Option(selectedTimeZone, selectedTimeZone));
+          }
+          $dropdown.val(selectedTimeZone);
+        };
 
         if (page.str !== api.pages.API_PAGE_ZIGBEE.str && page.str !== api.pages.API_PAGE_AUTOMATION.str) fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
@@ -563,7 +574,7 @@ function apiGetPage(page, doneCall, loader = true) {
 
             if ("timeZoneName" in values) {
               selectedTimeZone = values.timeZoneName;
-              if ($("#timeZoneId option").length) $("#timeZoneId").val(selectedTimeZone);
+              applyTimeZone();
             }
             [["hwLedUsbIs", "modeLedBtn"], ["hwLedPwrIs", "pwrLedBtn"]].forEach(([key, btn]) => {
               if (values[key]) {
@@ -589,18 +600,25 @@ function apiGetPage(page, doneCall, loader = true) {
 
         if ($("#timeZoneId").length) {
           fetch(apiParamUrl + "timeZones")
-            .then((response) => response.json())
+            .then((response) => {
+              if (!response.ok) throw new Error("HTTP " + response.status);
+              return response.json();
+            })
             .then((zones) => {
+              if (!Array.isArray(zones) || !zones.length) throw new Error("empty list");
               const $dropdown = $("#timeZoneId");
               $dropdown.empty();
               zones.forEach((item) => {
                 $dropdown.append(new Option(item, item));
               });
-              if (selectedTimeZone) {
-                $dropdown.val(selectedTimeZone);
-              }
+              zonesDone = true;
+              applyTimeZone();
             })
-            .catch((error) => console.error("zones:", error));
+            .catch((error) => {
+              console.error("zones:", error);
+              zonesDone = true;
+              applyTimeZone(); // values may arrive later; applyTimeZone runs again then
+            });
         }
 
         if (typeof locCall == "function") locCall(); //callback
@@ -1318,7 +1336,12 @@ function updateProgressBar(id, current, min, max) {
 
   const css = getComputedStyle(document.documentElement);
   const invert = id == "prgRssi"; // RSSI: higher is better
-  const level = invert ? (width > 65 ? "success" : width > 30 ? "warning" : "danger") : width < 50 ? "success" : width < 80 ? "warning" : "danger";
+  const heap = id == "prgHeap" || id == "prgPsramHeap" || id == "prgHeapAll"; // same as status bar: 90 % warn, 95 % bad
+  const level = invert
+    ? width > 65 ? "success" : width > 30 ? "warning" : "danger"
+    : heap
+      ? width < 90 ? "success" : width < 95 ? "warning" : "danger"
+      : width < 50 ? "success" : width < 80 ? "warning" : "danger";
   progressBar.style.backgroundColor = css.getPropertyValue("--bs-" + level).trim();
 }
 
@@ -2137,35 +2160,61 @@ function SeqInputDsblFw(state) {
 }
 
 // ---------- Tools page: file manager (/fs/*) ----------
-const FB_ROOT = "/fs_data";
+const FB_ROOT = "/"; // virtual: the list of partitions, the firmware knows only the mounts below it
+const FB_PARTS = ["fs_data", "persist"];
+const fbWritable = (p) => p === "/fs_data" || p.startsWith("/fs_data/"); // persist is read-only
 let fbPath = FB_ROOT;
 const fbEnc = (p) => encodeURIComponent(p).replace(/%2F/g, "/");
 const fbSize = (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB");
 function fbErr(x) {
   errToast(i18next.t("p.to.fbe") + ": " + (x.responseText || x.statusText || x.status));
 }
+function fbCrumbs() {
+  const $c = $("#fbCrumbs").empty();
+  const parts = fbPath.split("/").filter(Boolean);
+  let acc = "";
+  [""].concat(parts).forEach((seg, i) => {
+    if (i) acc += "/" + seg;
+    const p = acc || FB_ROOT;
+    if (i > 1) $c.append(" / ");
+    else if (i) $c.append(" ");
+    $("<a>", { href: "#" }).text(i ? seg : "/").on("click", (e) => { e.preventDefault(); fbList(p); }).appendTo($c);
+  });
+}
+// Upload and new folder work only inside a writable partition
+function fbControls() {
+  const ro = !fbWritable(fbPath);
+  $("#fbCrumbs").parent().find("input[type=file], button[onclick='fbMkdir()']").prop("disabled", ro)
+    .filter("input").parent().toggleClass("disabled", ro);
+}
+function fbRoot() {
+  fbCrumbs();
+  fbControls();
+  $("#fbSpace").css("width", "0%").removeClass("bg-danger");
+  $("#fbSpaceTxt").text("");
+  const $t = $("#filelist tbody").empty();
+  FB_PARTS.forEach((n) => {
+    const $r = $("<tr>").appendTo($t);
+    $("<td class='col-min-width'>").text("📁").appendTo($r);
+    $("<a>", { href: "#" }).text(n).on("click", (e) => { e.preventDefault(); fbList(FB_ROOT + n); }).appendTo($("<td>").appendTo($r));
+    $r.append("<td></td><td></td>");
+  });
+  $(".masonry").masonry();
+}
 function fbList(path) {
   if (path) fbPath = path;
+  if (fbPath === FB_ROOT) return fbRoot();
   $.getJSON("/fs/list?path=" + fbEnc(fbPath))
     .done((d) => {
       fbPath = d.path;
-      const $c = $("#fbCrumbs").empty();
-      const parts = fbPath.slice(FB_ROOT.length).split("/").filter(Boolean);
-      let acc = FB_ROOT;
-      [""].concat(parts).forEach((seg, i) => {
-        if (i) acc += "/" + seg;
-        const p = acc;
-        if (i) $c.append(" / ");
-        $("<a>", { href: "#" }).text(i ? seg : "/").on("click", (e) => { e.preventDefault(); fbList(p); }).appendTo($c);
-      });
+      fbCrumbs();
+      fbControls();
       const pct = d.total ? Math.round((d.used * 100) / d.total) : 0;
       $("#fbSpace").css("width", pct + "%").toggleClass("bg-danger", pct > 90);
       $("#fbSpaceTxt").text(i18next.t("p.to.fbs", { u: fbSize(d.used), t: fbSize(d.total), f: fbSize(d.total - d.used) }));
       const $t = $("#filelist tbody").empty();
-      if (fbPath !== FB_ROOT) {
-        const up = fbPath.slice(0, fbPath.lastIndexOf("/")) || FB_ROOT;
-        $("<tr><td>📁</td><td colspan=3></td></tr>").appendTo($t).find("td:eq(1)").append($("<a>", { href: "#" }).text("..").on("click", (e) => { e.preventDefault(); fbList(up); }));
-      }
+      const up = fbPath.slice(0, fbPath.lastIndexOf("/")) || FB_ROOT;
+      $("<tr><td>📁</td><td colspan=3></td></tr>").appendTo($t).find("td:eq(1)").append($("<a>", { href: "#" }).text("..").on("click", (e) => { e.preventDefault(); fbList(up); }));
       d.items.forEach((it) => {
         const full = fbPath + "/" + it.n;
         const $r = $("<tr>").appendTo($t);
@@ -2178,11 +2227,11 @@ function fbList(path) {
         if (!it.d && it.s <= 65536 && /\.(txt|json|html?|css|js|csv|log|conf|md)$/i.test(it.n)) {
           $("<button>", { class: "btn btn-sm btn-outline-secondary me-1", title: i18next.t("p.to.fbv") }).text("👁").on("click", () => fbView(full)).appendTo($b);
         }
-        $("<button>", { class: "btn btn-sm btn-outline-danger", title: i18next.t("p.to.fbx") }).text("✖").on("click", () => fbDel(full, it)).appendTo($b);
+        if (fbWritable(full)) $("<button>", { class: "btn btn-sm btn-outline-danger", title: i18next.t("p.to.fbx") }).text("✖").on("click", () => fbDel(full, it)).appendTo($b);
       });
       $(".masonry").masonry();
     })
-    .fail((x) => { if (fbPath !== FB_ROOT) { fbPath = FB_ROOT; fbList(); } else fbErr(x); });
+    .fail((x) => { fbErr(x); fbList(FB_ROOT); });
 }
 function fbView(full) {
   $.ajax({ url: "/fs/get?path=" + fbEnc(full), dataType: "text" }).done((t) => {
