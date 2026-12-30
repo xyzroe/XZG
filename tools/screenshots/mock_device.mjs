@@ -15,9 +15,15 @@ import { EventEmitter } from "node:events";
 import { fileURLToPath } from "node:url";
 import { createZigbeeMock } from "../web/mocks/zigbee.mjs";
 import { createIrMock } from "../web/mocks/ir.mjs";
+import { createAutomationMock } from "../web/mocks/automation.mjs";
+import { createRadioScanMock } from "../web/mocks/radioscan.mjs";
+import { createRadioOpsMock } from "../web/mocks/radioops.mjs";
 import { createBleMock } from "../web/mocks/ble.mjs";
 import { createRadioFwMock } from "../web/mocks/radiofw.mjs";
 const irMock = createIrMock(), bleMock = createBleMock(), radioFwMock = createRadioFwMock();
+// AU_EMPTY: do not read the component's example rules (managed_components is not in git); ours are seeded below
+process.env.AU_EMPTY = "1";
+const autoMock = createAutomationMock(), scanMock = createRadioScanMock(), opsMock = createRadioOpsMock();
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../..");
@@ -58,9 +64,9 @@ function seedFile(name) {
   fs.writeFileSync(f, JSON.stringify(s));
   return [f, s];
 }
-function fakeCall(mock, method, url, body) { // drive the Zigbee mock without a socket (seed the groups)
+function fakeCall(mock, method, url, body, headers = {}) { // drive a mock without a socket (seed groups and rules)
   const req = new EventEmitter();
-  Object.assign(req, { method, url, headers: {} });
+  Object.assign(req, { method, url, headers });
   const res = { writeHead() {}, end() {}, write() {}, on() {} };
   mock.handle(req, res, new URL(url, "http://x"));
   setImmediate(() => { req.emit("data", Buffer.from(JSON.stringify(body))); req.emit("end"); });
@@ -74,6 +80,8 @@ for (const n of ["full", "one", "off"]) {
     if (g.state && Object.keys(g.state).length) setTimeout(() => fakeCall(zigbee[n], "POST", "/api/zigbee/groups", { action: "set", id: g.id, values: g.state }), 50);
   }
 }
+
+fakeCall(autoMock, "POST", "/api/automation/rules", fx("automations.json"), { "x-xzg": "1" });
 
 const zones = (() => {
   const t = fs.readFileSync(path.join(repo, "main/const/zones.h"), "utf8");
@@ -129,6 +137,11 @@ http.createServer(async (req, res) => {
     return json(res, { exists: true, channel: 11, panId: "0x6a1e", extPanId: "aa:bb:cc:dd:ee:ff:00:11", keyKnown: true,
                        ...(q.has("key") ? { key: "00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee ff" } : {}) });
   }
+  // Hardware page: its pin check (saveParams with check=1) expects JSON, not "ok"
+  if (p === "/saveParams" && req.method === "POST" && /\/hardware$/.test(req.headers.referer || "")) {
+    await drain(req);
+    return json(res, { used: [], in: [], bad: [] });
+  }
   if (p.startsWith("/api/zigbee/") || (p === "/saveParams" && req.method === "POST")) {
     if (zb.handle(req, res, u)) return;
   }
@@ -138,6 +151,11 @@ http.createServer(async (req, res) => {
     if (!ieee) return json(res, { ok: false, error: "ieee" }, 400);
     return json(res, ieee === d.zbota.ieee ? d.zbota : { ...d.zbota, ieee, dev: { known: false } });
   }
+  if (p === "/json/lang.json") { // the device serves the language file it has downloaded; here always English
+    res.writeHead(200, { "Content-Type": "application/json", "X-Lang": "en", "X-Lang-Want": "en", "X-Lang-State": "ok" });
+    return res.end(rd("json/en.json"));
+  }
+  if (autoMock.handle(req, res, u) || scanMock.handle(req, res, u) || opsMock.handle(req, res, u)) return;
   if (irMock.handle(req, res, u) || bleMock.handle(req, res, u) || radioFwMock.handle(req, res, u, String(names || "").includes("radiofw") ? "full" : "")) return;
   if (p === "/api" && q.get("action") === "0" && q.get("page") === "14") return json(res, irMock.cfg);
   if (p === "/api") {
@@ -159,7 +177,7 @@ http.createServer(async (req, res) => {
   }
   if (p === "/events") {
     sse(res);
-    zb.attachSse(res); irMock.attachSse(res); bleMock.attachSse(res); radioFwMock.attachSse?.(res);
+    zb.attachSse(res); irMock.attachSse(res); bleMock.attachSse(res); radioFwMock.attachSse?.(res); autoMock.attachSse(res); scanMock.attachSse(res); opsMock.attachSse(res);
     const dump = () => { const r = d.pages[0]; for (const k of Object.keys(r)) res.write(`event: root_update\ndata: ${JSON.stringify({ [k]: r[k] })}\n\n`); res.write("event: root_update\ndata: finish\n\n"); };
     dump();
     const ota = () => { if (d.zbota && d.zbota.state === "transfer") res.write(`event: zb_ota\ndata: ${JSON.stringify({ ieee: d.zbota.ieee, state: "transfer", pct: d.zbota.pct })}\n\n`); };

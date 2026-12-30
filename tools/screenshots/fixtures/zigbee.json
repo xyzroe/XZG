@@ -8,11 +8,13 @@
   "zbUrl": "",
   "zbBaud": 0,
   "zbChannel": 11,
-  "zbLibUrl": "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb",
   "zbMaxDev": 150,
-  "zbTxPower": 0
+  "zbTxPower": "default",
+  "zbLibUrl": "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/ddb"
  },
  "status": {
+  "txPower": null,
+  "txPowerSet": "default",
   "mode": 1,
   "state": "up",
   "adapter": "zboss",
@@ -199,6 +201,12 @@
   },
   {
    "ieee": "aabbccfffe000100",
+   "groups": [
+    {
+     "id": 5,
+     "ep": 1
+    }
+   ],
    "nwk": "a1b2",
    "name": "Kitchen plug",
    "manuf": "IKEA of Sweden",
@@ -465,6 +473,12 @@
   },
   {
    "ieee": "aabbccfffe000102",
+   "groups": [
+    {
+     "id": 1,
+     "ep": 1
+    }
+   ],
    "nwk": "a954",
    "name": "Living room light",
    "manuf": "Signify Netherlands B.V.",
@@ -518,16 +532,16 @@
     "linkQuality": 212
    },
    "options": {},
-   "warnings": [],
+   "warnings": []
+  },
+  {
+   "ieee": "aabbccfffe000103",
    "groups": [
     {
      "id": 1,
      "ep": 1
     }
-   ]
-  },
-  {
-   "ieee": "aabbccfffe000103",
+   ],
    "nwk": "ad25",
    "name": "Desk lamp",
    "manuf": "IKEA of Sweden",
@@ -578,13 +592,7 @@
    },
    "options": {},
    "warnings": [],
-   "mute": true,
-   "groups": [
-    {
-     "id": 1,
-     "ep": 1
-    }
-   ]
+   "mute": true
   },
   {
    "ieee": "aabbccfffe000104",
@@ -1582,6 +1590,16 @@
    }
   }
  ],
+ "groups": [
+  {
+   "id": 1,
+   "name": "Living room",
+   "state": {
+    "status": "on",
+    "level": 180
+   }
+  }
+ ],
  "joining": {
   "ieee": "aabbccfffe00feed",
   "nwk": "9a7b",
@@ -1631,15 +1649,5 @@
    "battery": 100,
    "linkQuality": 140
   }
- },
- "groups": [
-  {
-   "id": 1,
-   "name": "Living room",
-   "state": {
-    "status": "on",
-    "level": 180
-   }
-  }
- ]
+ }
 }
