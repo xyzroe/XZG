@@ -362,7 +362,7 @@ static int bk_rc; // ZB_BK_ERR_TOO_BIG when the file outgrew RO_BK_MAX (bk_w fai
 
 static void bk_opts(zb_backup_opts_t *o)
 {
-    static char src[32];
+    static char src[40];
     snprintf(src, sizeof(src), "XZG %s", esp_app_get_description()->version);
     o->source = src;
     time_t now = time(NULL);
