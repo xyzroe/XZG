@@ -43,6 +43,8 @@ For MQTT and Home Assistant discovery of the gateway itself see [MQTT](mqtt.md).
 
 Without Zigbee2MQTT/ZHA the gateway can run the network itself: **Zigbee** page -> *Settings* (UART, radio type) -> **Permit join**. See [Zigbee coordinator](zigbee.md).
 
+Want rules without Home Assistant? See [Automations](automations.md).
+
 ## 6. Update
 
 - ESP32 firmware: *Tools -> Firmware update -> Check / Install* (automatic check is off by default). Local file and recovery: [Update & recovery](update.md).

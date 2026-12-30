@@ -25,7 +25,7 @@ Updates come straight from GitHub releases of `xyzroe/XZG` (fixed, not configura
 3. The loader downloads the app into the single app slot and checks size and SHA-256; an interrupted or bad download leaves nothing that starts. Then it starts the new app.
 4. Loader errors appear on the card. The app marks itself valid after 30 s and becomes the **last good release** after 10 minutes of uptime.
 5. If the web interface files are outdated, the app downloads the `-fs.bin` of the same release, checks its hash and writes it (at most 3 attempts per revision). Until then the card warns "Web interface files are outdated; they will be updated on the next start."
-6. About 45 s after the network is up, the app also updates the **loader** and the **TLS certificates** from the same release when they differ (at most 3 loader writes per build).
+6. About 45 s after the network is up, the app also updates the **loader** and the **TLS certificates** from the same release when they differ (at most 3 loader writes per build). The `certs` partition holds the root certificates used for HTTPS downloads by both the app and the loader; it is not written by app or web file updates.
 
 !!! note "One app slot only"
     The previous version is gone after an update. Recovery uses the [loader](#loader-and-recovery) and the last good release.
@@ -47,6 +47,23 @@ Updates come straight from GitHub releases of `xyzroe/XZG` (fixed, not configura
 First check about 2 minutes after the network comes up, then at the set local time and day, once the clock is synchronised. A failed check is retried after 1 hour. Only the scheduled check auto-installs, and only with **Install updates automatically** on.
 
 With Home Assistant, an update entity and an MQTT button "Check for updates" are also available (see [MQTT](mqtt.md)).
+
+## GitHub mirror
+
+Where GitHub is blocked or very slow (for example mainland China), set a mirror in **General -> Updates -> GitHub mirror**. The gateway, the loader and the web interface then reach GitHub through it; leave the field empty to use GitHub directly. Only GitHub hosts are rewritten (`github.com`, `api.github.com`, `codeload.github.com` and the `raw.`, `objects.`, `release-assets.`, `avatars.githubusercontent.com` hosts); links you click are not.
+
+| **Prefix** switch | Field | Result for `https://github.com/xyzroe/XZG/...` |
+|---|---|---|
+| Off (replace domain) | `kkgithub.com` | `https://kkgithub.com/xyzroe/XZG/...` |
+| On (prefix) | `gh-proxy.com` | `https://gh-proxy.com/https://github.com/xyzroe/XZG/...` |
+
+- Replace domain: a domain only, no port, no `http://`.
+- Prefix: `https://` + domain + optional path; a missing scheme is added and a trailing `/` is set. At most 79 characters.
+- Through the mirror go: firmware updates (manifest, app, web files, loader, also when the loader installs them), radio firmware files, the device description library, the web interface language file, Bluetooth device pictures and the all-releases list.
+- TLS stays on. A mirror whose certificate chain is not covered by the roots in the `certs` partition (Let's Encrypt, Sectigo, Google Trust Services) fails with "untrusted TLS certificate".
+- A mirror can serve different files. The gateway checks size and SHA-256 against `manifest.json`, but that file also comes through the mirror, so this catches broken downloads, not a hostile mirror. Use a mirror only while GitHub is unreachable.
+
+Details, public mirrors and running your own: [GITHUB_MIRROR.md](https://github.com/xyzroe/XZG/blob/main/docs/GITHUB_MIRROR.md).
 
 ## Update from a local file
 

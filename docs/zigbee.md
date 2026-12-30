@@ -19,7 +19,7 @@ Open the **Settings** tab of the Zigbee page:
 | Radio type | TI Z-Stack (CC2652 and similar), EZSP, ZBOSS, ZiGate, ESP Zigbee | – |
 | Coordinator address | For *Remote, TCP bridge* only | – |
 | Baud rate | *Auto (by radio type)*: 460800 for ZBOSS, otherwise 115200; for EZSP the speed is measured. Or 115200 / 230400 / 460800 / 921600 | Auto |
-| Description library URL | Where device descriptions are downloaded from (default: the `ddb` branch of `xyzroe/xzg_zigbee_coordinator`). Empty = generic devices only |
+| TX power | Transmit power of the radio, applied live without a restart. *Default (radio firmware)* or a value from the list (the radio accepts only what its firmware build supports). *In effect* shows what the radio reports. Legal limit in the EU: 10 dBm EIRP (antenna gain included) | Default |
 | Device limit | 1-400; lowered to what the board allows, see [Memory](#memory) | 150 |
 
 A UART without pins, in USB mode or with role *Raw* cannot run the coordinator. Changing connection, radio type or channel restarts the device.
@@ -115,6 +115,18 @@ With MQTT on, devices are published under the base topic:
 
 Home Assistant and HOMEd discovery follow the switches and prefixes of the [MQTT page](mqtt.md); changing only those applies without a restart.
 
+## Radio tools
+
+| Tool | What it does |
+|---|---|
+| **Radio counters** | On the **Coordinator** tab. Counts sent frames, send failures, *No ACK*, *Channel busy (CCA)*, *No route* and, if the radio delivers them, MAC / APS retries and serial (ASH) errors. Only the values your radio provides are shown; **Reset counters** starts again. Z-Stack counts only send results of unicast frames to joined devices, so without devices the counters stay at 0 |
+| **Channel scan** | Listens on channels 11-26 and shows the energy per channel (lower bar = quieter channel; Wi-Fi channels are marked). Choose the quietest channel in **Channel** under Settings. Start it on the **UARTs** page, card **Channel scan**; see [Serial bridge](serial-zigbee.md#radio-tools) |
+| **Erase network (NV)**, **IEEE address** | On the **UARTs** page, card **Radio tools**; see [Serial bridge](serial-zigbee.md#radio-tools) |
+
+![Coordinator dialog with radio counters](assets/images/wiki/zigbee-counters.png)
+
+A new channel may need re-pairing on some devices. While the local network runs, a scan pauses its traffic for a few seconds.
+
 ## Memory
 
 The effective device limit depends on PSRAM and `persist` size (5 KB per device):
@@ -135,7 +147,7 @@ A 4 MB board (256 KB `persist`) allows at most 48. Saved devices above the limit
 | "That UART cannot run the coordinator" | Set TX/RX pins and a role other than Raw on the Hardware page; switch the UART out of USB mode ([UARTs](serial-zigbee.md)) |
 | Zigbee2MQTT/ZHA cannot connect | The coordinator owns that UART, its TCP port is closed. Turn the coordinator off or use the other UART |
 | New device does not appear | Permit join is open; the device is in pairing mode; the device limit is not reached |
-| Device shows generic values only | The library does not know the model; check the library URL and that the gateway has internet |
+| Device shows generic values only | The device description library does not know the model, or the gateway has no internet to download it |
 | OTA file refused ("No space for the file") | The `persist` partition is too small (4 MB boards: 256 KB); only small images fit |
 | Devices vanished after an update | Updates do not touch `persist`. If the Partitions card shows *corrupt*, the data is kept — report it |
 | Status stays *starting* | The radio does not answer: check UART role and baud |

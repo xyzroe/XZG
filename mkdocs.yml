@@ -193,6 +193,7 @@ nav:
   - Features:
     - UARTs & serial bridge: serial-zigbee.md
     - Zigbee coordinator: zigbee.md
+    - Automations: automations.md
     - MQTT & Home Assistant: mqtt.md
     - Bluetooth: bluetooth-proxy.md
     - Infrared (IR): infrared.md

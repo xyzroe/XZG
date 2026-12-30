@@ -224,6 +224,37 @@ Flashing the radio (Zigbee / Thread) chip. All endpoints are behind the web logi
 
 `409` = another job runs or the UART is busy; `403` = header missing.
 
+## Radio tools (/api/radioops/*, /api/radioscan/*)
+
+Erase the radio's network memory, read or change its IEEE address, and scan channel energy. Behind the web login and the IP lists; destructive POSTs need a confirmation word in the JSON body.
+
+| Request | Meaning |
+|---|---|
+| `GET /api/radioops/caps?uart=N` | what the radio on this UART supports |
+| `GET /api/radioops/status` | state of the running operation |
+| `POST /api/radioops/erase` | body `{"uart":0,"level":"full\|quick","confirm":"ERASE","clearDevices":false}`; optional `"ieee"` only in coordinator mode |
+| `GET /api/radioops/ieee?uart=N` | read the IEEE address |
+| `POST /api/radioops/ieee` | body `{"uart":0,"method":"nv\|mfg\|ccfg\|clear","ieee":"...","confirm":"IEEE"}`; permanent methods also need `again` and `confirm2` |
+| `GET /api/radioscan/caps?uart=N`, `GET /api/radioscan/status` | scan support and state |
+| `POST /api/radioscan/start` | body `{"uart":0,"mask":134215680,"duration":3,"repeat":1,"confirm":false}`; `mask` = channel bit mask |
+| `POST /api/radioscan/abort` | stop the scan |
+
+## Automations (/api/automation/*)
+
+Rules of the on-gateway [automations](automations.md). Behind the web login and the IP lists.
+
+| Request | Meaning |
+|---|---|
+| `GET /api/automation` | engine status |
+| `GET /api/automation/rules` | read all rules |
+| `POST /api/automation/rules` | replace all rules (JSON import) |
+| `POST /api/automation/check` | validate a rule without saving |
+| `POST /api/automation/run` | run a rule or action once |
+| `POST /api/automation/rule` | switch one rule (body has `id`, `on`) |
+| `POST /api/automation/cfg` | engine settings (`on`, `lat`, `lon`) |
+| `POST /api/automation/safe` | safe mode (`off` leaves it) |
+| `GET /api/automation/log` | recent rule log |
+
 ## Bluetooth (/api/ble/*)
 
 Used by the Bluetooth page in the *Read sensors* mode ([Bluetooth](bluetooth-proxy.md#mqtt)). Web login applies.

@@ -4,7 +4,7 @@ description: Help translate the XZG web interface on Weblate
 
 # Translate XZG
 
-The web interface is available in **14 languages**: English, Ukrainian, Chinese, Spanish, Portuguese, Russian, French, German, Japanese, Turkish, Italian, Polish, Czech and Hungarian. English is the complete source; other languages are translated by volunteers, and missing texts fall back to English.
+The web interface is available in **14 languages**: English, Ukrainian, Chinese, Spanish, Portuguese, Russian, French, German, Japanese, Turkish, Italian, Polish, Czech and Hungarian. English is the source; other languages are translated by volunteers (and partly by AI, see below). Every language file is complete: texts not yet translated are shown in English.
 
 All translation work happens in **Weblate**; no coding or GitHub needed.
 
@@ -24,7 +24,7 @@ Details: **[hosted.weblate.org/projects/xzg-fw/](https://hosted.weblate.org/proj
 4. Not sure? Use **Suggest** instead of **Save** so others can vote.
 
 !!! tip "Good translations"
-    - Keep placeholders such as `{{n}}` or `{{v}}` unchanged.
+    - Keep placeholders such as <code>&#123;&#123;n&#125;&#125;</code> or <code>&#123;&#123;v&#125;&#125;</code> unchanged.
     - Keep product names: XZG, UZG, Zigbee2MQTT, ZHA, Home Assistant, WireGuard.
     - Texts sit on small cards and narrow fields: short and clear beats long and exact.
     - Use the English text and screenshot next to the string for context.
@@ -59,7 +59,7 @@ Details: **[hosted.weblate.org/projects/xzg-fw/](https://hosted.weblate.org/proj
 
 ## Where the language is chosen
 
-In the sidebar or on the login page; the first visit uses the browser language. The choice is stored in the browser. Details: [Web interface](web-interface.md#languages).
+In **Settings → General → Interface language**; it is stored on the device. The gateway downloads the chosen language file from GitHub and keeps only that one. Details: [Web interface](web-interface.md#languages).
 
 !!! note "This wiki"
     The wiki is English only. Corrections go as pull requests against the `mkdocs` branch.
