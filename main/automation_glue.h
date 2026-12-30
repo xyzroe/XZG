@@ -53,5 +53,8 @@ typedef struct {
 void au_glue_state(au_state_t *st);
 // Whole body of GET /api/automation (§9 + "blocks" + "zbActive"), malloc'd, caller frees. NULL on OOM.
 char *au_glue_status_json(void);
+// conditions of rule `id` evaluated now (au_engine_check JSON array, malloc'd, caller frees): 0 ok, -1 no such rule,
+// -2 engine off / safe / busy, -3 no memory
+int au_glue_check_rule(uint8_t id, char **out);
 // Log ring as text ("<t> r<id> <text>\n" lines), malloc'd, caller frees.
 char *au_glue_log_text(void);

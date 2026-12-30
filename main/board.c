@@ -106,6 +106,7 @@ static const fld_t misc_flds[] = {
     FLD(MistConfig, btnPlr, "btnPlr", 1), FLD(MistConfig, uartSelPlr, "uartSelPlr", 1),
     FLD(MistConfig, ledModePlr, "ledModePlr", 1), FLD(MistConfig, ledPwrPlr, "ledPwrPlr", 1),
     FLD(MistConfig, irTxPlr, "irTxPlr", 1), FLD(MistConfig, irRxPlr, "irRxPlr", 0),
+    FLD(MistConfig, btnClickLeds, "btnClickLeds", 1),
 };
 
 static int fld_get(const void *base, const fld_t *f)
@@ -165,6 +166,7 @@ void board_cfg_defaults(ThisConfigStruct *cfg)
     cfg->uart2.uartLink = OFF;
     cfg->mist.irTxPlr = 1;
     cfg->mist.irRxPlr = 0; // TSOP: low while a carrier is received
+    cfg->mist.btnClickLeds = 1;
     cfg->mist.btnPlr = cfg->mist.uartSelPlr = cfg->mist.ledModePlr = cfg->mist.ledPwrPlr = 1;
     pins_clear(cfg);
 }
