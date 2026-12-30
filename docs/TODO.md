@@ -28,7 +28,7 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 
 ## Issues
 - [#266](https://github.com/xyzroe/XZG/issues/266) automations: the rule engine is merged (#291); Lua scripts (8/16 MB) are not done
-- [#253](https://github.com/xyzroe/XZG/issues/253) ESP32-SOLO-1: the `esp32-4mb-solo` variant is built, untested on a real single-core chip
+- [#253](https://github.com/xyzroe/XZG/issues/253) ESP32-SOLO-1: a user confirmed `esp32-4mb-solo` over USB on a UZG-01; migration bridge, MQTT and local coordinator on a single-core chip are untested
 - [#226](https://github.com/xyzroe/XZG/issues/226) vendor logos and web UI style (waiting for vendors)
 - [#327](https://github.com/xyzroe/XZG/issues/327) update check and language download fail on boards without PSRAM; [#328](https://github.com/xyzroe/XZG/issues/328) empty timezone list; [#329](https://github.com/xyzroe/XZG/issues/329) heap bar turns red too early
 

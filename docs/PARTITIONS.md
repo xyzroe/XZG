@@ -109,7 +109,7 @@ so a wrong image cannot brick the board, a USB re-flash always works. (3) Timing
 0.x vs 1.x): first boot may print MSPI tuning lines; if the board crashes at start, check the console. (4) The loader and the bridge are
 quad/no-PSRAM and work on octal boards. (5) Updates keep the variant (`XZG_VARIANT`), so a wrong choice can only be made once, when flashing by USB: pick `-octal` only for octal PSRAM modules.
 
-### Single-core variant (`esp32-4mb-solo`) - NOT TESTED on a real single-core chip
+### Single-core variant (`esp32-4mb-solo`)
 For the ESP32-SOLO-1 and other modules with the ESP32-S0WD (one core, 160 MHz, 4 MB). A dual-core image aborts at the start on them.
 Build: `tools/build_variant.sh esp32-4mb-solo` = `esp32-4mb` + `sdkconfig.defaults.solo` (`FREERTOS_UNICORE`). Same table and web files.
 - **Choice:** app, loader and bridge read the number of cores from the eFuse (`esp_chip_info`) and append `-solo` to the variant name on one core.
@@ -130,7 +130,10 @@ Tested on a dual-core ESP32 4 MB (Olizig, Ethernet), 2026-12-25:
   old app unchanged, old firmware starts again); the loader refuses an upload of the dual-core app.
 - Same board, solo / dual image: free heap after the start 148 / 131 KB, with the Bluetooth proxy on 59 / 43 KB. Page files in three parallel loops: median 0.24 / 0.27 s,
   CPU 98 / 70 %; with the proxy on the slowest request took 1.4 / 1.8 s.
-Not tested: a real single-core chip (eFuse detection, start of bootloader, loader and app on it), Wi-Fi, load from Zigbee, TLS and Bluetooth clients together, a run of days.
+Reported by a user on a real single-core chip (UZG-01, ESP32-S0WD, [#253](https://github.com/xyzroe/XZG/issues/253), 2026-12-30): web installer over USB picked the solo
+variant, bootloader, loader and app start, ZHA over the serial bridge works, update 20261228 -> 20261230.
+
+Not tested: the migration bridge on a real single-core chip, MQTT and the local coordinator on it, Wi-Fi, load from Zigbee, TLS and Bluetooth clients together, a run of days.
 
 ## Loader handoff (NVS namespace `ldr`, protocol 2)
 Keys and values: `main/ldr_proto.h`. The app or the bridge writes the command (`op` last) and starts the factory partition;
