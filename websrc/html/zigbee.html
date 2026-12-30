@@ -78,6 +78,9 @@
                                     <td><select class="form-select" id="zbBaud" name="zbBaud"><option value="0" data-i18n="p.zb.cf.autoB"></option><option value="115200">115200</option><option value="230400">230400</option><option value="460800">460800</option><option value="921600">921600</option></select></td></tr>
                                 <tr><td><label for="zbMaxDev" data-i18n="p.zb.cf.maxDev"></label></td>
                                     <td><input class="form-control" id="zbMaxDev" name="zbMaxDev" type="number" min="1" max="400" step="1" required></td></tr>
+                                <tr><td><label for="zbTxPower" data-i18n="p.zb.cf.txp"></label></td>
+                                    <td><select class="form-select" id="zbTxPower" name="zbTxPower"><option value="default" data-i18n="p.zb.cf.txpDef"></option></select>
+                                        <div class="form-text" id="zbTxAct"></div><div class="form-text" data-i18n="p.zb.cf.txpHint"></div></td></tr>
                                 </tbody>
                             </table>
                             <div id="zbNetNow" hidden>

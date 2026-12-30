@@ -156,7 +156,17 @@
                 "autoB": "Auto (nach Funktyp)",
                 "auto": "Auto (11)",
                 "maxDev": "Gerätelimit",
-                "save": "Speichern"
+                "save": "Speichern",
+                "txp": "Sendeleistung",
+                "txpDef": "Standard (Funk-Firmware)",
+                "txpAct": "Aktiv: {{v}}",
+                "txpUnk": "vom Funkchip nicht gemeldet",
+                "txpHint": "Der Funkchip akzeptiert nur die Werte seines Firmware-Builds. Gesetzliche Grenze in der EU: 10 dBm EIRP (inklusive Antennengewinn).",
+                "txpErr": {
+                    "refused": "der Funkchip hat diesen Wert abgelehnt",
+                    "noAnswer": "der Funkchip hat nicht geantwortet",
+                    "resetNeeded": "Standard wird nach einem Neustart wirksam"
+                }
             },
             "err": {
                 "disabled": "Der lokale Koordinator ist aus. Unten in den Einstellungen einschalten.",
@@ -486,6 +496,25 @@
                     "404": "Keine Datei"
                 },
                 "ring": "Firmware-Update läuft"
+            },
+            "cnt": {
+                "t": "Funkzähler",
+                "na": "Zähler sind nicht verfügbar",
+                "reset": "Zähler zurücksetzen",
+                "since": "Zählung seit",
+                "zsNote": "Z-Stack zählt nur die Sendeergebnisse von Frames an angemeldete Geräte (Unicast). Ohne Geräte bleiben die Zähler bei 0.",
+                "txOk": "Gesendet",
+                "txFail": "Sendefehler",
+                "noAck": "Kein ACK",
+                "ccaFail": "Kanal belegt (CCA)",
+                "noRoute": "Keine Route",
+                "macTx": "MAC gesendet",
+                "macRx": "MAC empfangen",
+                "macTxFail": "MAC-Sendefehler",
+                "macRetry": "MAC-Wiederholungen",
+                "apsRetry": "APS-Wiederholungen",
+                "apsFail": "APS-Fehler",
+                "ashErr": "Serielle (ASH) Fehler"
             }
         },
         "st": {
@@ -1780,7 +1809,10 @@
         "own": "WLAN dieses Gateways",
         "best": "Beste Wahl: {{ch}} ({{dbm}} dBm).",
         "cur": "Aktuell: {{ch}}.",
-        "how": "Den Kanal zuerst in den Einstellungen unseres lokalen Koordinators ändern (Seite Zigbee). Im Bridge-Modus in Zigbee2MQTT / ZHA einstellen. Ein neuer Kanal erfordert bei manchen Geräten erneutes Koppeln."
+        "how": "Den Kanal zuerst in den Einstellungen unseres lokalen Koordinators ändern (Seite Zigbee). Im Bridge-Modus in Zigbee2MQTT / ZHA einstellen. Ein neuer Kanal erfordert bei manchen Geräten erneutes Koppeln.",
+        "blank": "Leerer TI-Chip: temporäres Netzwerk für den Scan",
+        "blanktt": "Ein TI-Chip ohne Netzwerk wird mit einem temporären Netzwerk gescannt, das danach wieder entfernt wird",
+        "confblank": "Leerer Chip: Für den Scan wird ein temporäres Koordinatornetzwerk erstellt und danach wieder gelöscht. Ein Chip mit Netzwerk wird nicht angetastet."
     },
     "automation": {
         "title": "Automationen",
@@ -2036,6 +2068,102 @@
             "var": "Variable",
             "varH": "Wert einer globalen Variable: NAME durch ihren Namen ersetzen.",
             "hint": "Klicken zum Einfügen. Der Platzhalter wird beim Ausführen der Regel durch die Daten des auslösenden Ereignisses ersetzt."
+        }
+    },
+    "radioops": {
+        "t": "Funk-Werkzeuge",
+        "local": "Lokaler Koordinatormodus: Der Koordinator pausiert während des Vorgangs.",
+        "busy": {
+            "client": "Ein Client (Zigbee2MQTT / ZHA) ist mit diesem UART verbunden: zuerst trennen",
+            "flash": "Der Funkchip wird geflasht oder ist im Flash-Modus",
+            "scan": "Ein Kanalscan läuft",
+            "pipe": "Der UART wird von einem Browser-Tool genutzt (WebSerial-Pipe)",
+            "op": "Ein anderer Funkvorgang läuft"
+        },
+        "unsup": "Hier nicht unterstützt ({{r}})",
+        "er": {
+            "t": "Netzwerk löschen (NV)",
+            "hint": "Entfernt das im Funkchip gespeicherte Zigbee-Netzwerk. Gekoppelte Geräte müssen neu gekoppelt werden. Laden Sie vorher ein Backup herunter, falls Sie das Netzwerk noch brauchen.",
+            "go": "Löschen…",
+            "devs": "Auch die Geräteliste des Koordinators leeren",
+            "conf": {
+                "full": "Vollständiges Löschen: Alle Netzwerkeinträge im Chipspeicher werden gelöscht (dauert bis zu einer Minute).",
+                "quick": "Schnelles Löschen: Der Chip verwirft sein Netzwerk beim nächsten Start (Schlüssel und Zähler können bleiben)."
+            },
+            "confDevs": "Die Geräteliste des Koordinators wird ebenfalls geleert. Starten Sie das Gerät danach neu: Der Koordinator bildet ein neues Netzwerk.",
+            "confKeep": "Die Geräteliste des Koordinators bleibt erhalten, aber diese Geräte gehören nicht mehr zum Netzwerk des Chips. Starten Sie das Gerät danach neu.",
+            "ieee": "Neue IEEE-Adresse (optional)",
+            "ieeeHint": "Wird im selben Schritt gesetzt, bevor der Koordinator das neue Netz bildet. Leer lassen, um die aktuelle Adresse zu behalten.",
+            "confIeee": "Die neue IEEE-Adresse {{a}} wird direkt nach dem Löschen geschrieben."
+        },
+        "Lv": {
+            "full": "Vollständig (Standard)",
+            "quick": "Schnell"
+        },
+        "ie": {
+            "t": "IEEE-Adresse",
+            "read": "Lesen",
+            "readc": "Werk / CCFG lesen",
+            "ccfgtt": "Startet kurz den TI-ROM-Bootloader, um die Werks- und CCFG-Adressen zu lesen",
+            "write": "Schreiben…",
+            "clear": "Überschreibung entfernen",
+            "active": "In Verwendung",
+            "nv": "Überschreibung (NV)",
+            "mfg": "Einmal beschreibbar (MFG)",
+            "factory": "Werk",
+            "ccfg": "CCFG sekundär",
+            "mfgUsed": "Die einmal beschreibbare Adresse dieses Chips ist bereits belegt",
+            "m": {
+                "nv": "Überschreibung im NV (wiederbeschreibbar)",
+                "mfg": "Einmal beschreibbares MFG-Token (PERMANENT!)",
+                "ccfg": "TI CCFG sekundär (Bootloader, riskant)"
+            },
+            "warn": {
+                "mfg": "PERMANENT: Das einmal beschreibbare Token kann auf diesem Chip nie wieder geändert werden, auch nicht durch Flashen.",
+                "ccfg": "RISIKO: Die CCFG-Seite wird über den ROM-Bootloader gelöscht und neu geschrieben. Ein Stromausfall oder Fehler beim Schreiben kann den Chip unbrauchbar machen (Wiederherstellung nur mit Debugger)."
+            },
+            "bad": "Geben Sie 16 Hexadezimalziffern ein, z. B. 00124b0012345678",
+            "conf": {
+                "nv": "{{a}} als IEEE-Adressüberschreibung in den NV-Speicher des Chips schreiben.",
+                "mfg": "{{a}} in das einmal beschreibbare MFG-Token schreiben. Das ist permanent.",
+                "ccfg": "{{a}} über den ROM-Bootloader in die sekundäre TI-CCFG-Adresse schreiben.",
+                "clear": "IEEE-Adressüberschreibung entfernen: Der Chip verwendet wieder seine Werksadresse."
+            },
+            "confNet": "Geräte in diesem Netz kennen die alte Adresse und treten eventuell nicht wieder bei. Ein Chip mit Netz lehnt die Änderung ab: stattdessen „Löschen…“ mit neuer Adresse verwenden.",
+            "again": "Geben Sie die neue Adresse erneut ein:"
+        },
+        "src": {
+            "factory": "Werk",
+            "nv": "NV-Überschreibung",
+            "ccfg": "CCFG",
+            "mfg": "MFG-Token",
+            "unknown": "unbekannt"
+        },
+        "type": "Geben Sie {{w}} ein, um fortzufahren:",
+        "mism": "Der Text stimmt nicht überein: abgebrochen.",
+        "run": "Läuft…",
+        "reading": "Lese…",
+        "step": {
+            "start": "Start"
+        },
+        "done": {
+            "erase": "Netzwerk gelöscht",
+            "ieee": "IEEE-Adresse geändert"
+        },
+        "restart": "Jetzt neu starten",
+        "err": {
+            "unsupported": "die Funk-Firmware unterstützt das nicht",
+            "timeout": "der Funkchip hat nicht geantwortet",
+            "io": "Kommunikationsfehler",
+            "radio": "der Funkchip hat den Befehl abgelehnt",
+            "has_network": "der Chip enthält ein Netzwerk: zuerst löschen",
+            "verify": "erledigt, aber die anschließende Prüfung ist fehlgeschlagen",
+            "no_network": "kein Netzwerk",
+            "confirm_required": "Bestätigung fehlt",
+            "busy": "beschäftigt",
+            "aborted": "abgebrochen",
+            "bad_param": "ungültiger Wert",
+            "ieeeNet": "der Chip enthält ein Netz: die IEEE-Adresse lässt sich nur zusammen mit dem Löschen des Netzes ändern. „Löschen…“ verwenden und dort die neue Adresse eingeben."
         }
     }
 }

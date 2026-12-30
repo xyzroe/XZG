@@ -68,7 +68,18 @@ endif()
 # FS image revision marker, read at runtime (fwupdate.c); written after the web build above, picked up by the littlefs image
 file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/fs_data)
 file(WRITE ${CMAKE_SOURCE_DIR}/fs_data/fsrev.txt "${XZG_FS_REV}")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/.git/HEAD)
+# Re-run cmake (refresh the version string) when the commit or the dirty state changes. A commit moves the branch
+# ref, not HEAD, and in a git worktree .git is a file: ask git for the real paths (HEAD, the current branch ref,
+# packed-refs) instead of watching ${CMAKE_SOURCE_DIR}/.git/HEAD, which never changed or did not exist.
+execute_process(COMMAND git symbolic-ref -q HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                OUTPUT_VARIABLE XZG_GIT_REF OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+foreach(_xzg_gp HEAD packed-refs ${XZG_GIT_REF})
+    execute_process(COMMAND git rev-parse --path-format=absolute --git-path ${_xzg_gp} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                    OUTPUT_VARIABLE _xzg_gf OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(_xzg_gf AND EXISTS "${_xzg_gf}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_xzg_gf}")
+    endif()
+endforeach()
 
 # Minimal build (tools/build_variant.sh <variant>-minimal sets XZG_NO_COORDINATOR=1): the component manager skips
 # xzg_zigbee_coordinator (rule in main/idf_component.yml), only xzg_radio_component is fetched. The rule needs the variable

@@ -156,7 +156,17 @@
                 "autoB": "Auto (rádiótípus szerint)",
                 "auto": "Auto (11)",
                 "maxDev": "Eszközkorlát",
-                "save": "Mentés"
+                "save": "Mentés",
+                "txp": "TX teljesítmény",
+                "txpDef": "Alapértelmezett (rádió firmware)",
+                "txpAct": "Érvényben: {{v}}",
+                "txpUnk": "a rádió nem jelezte",
+                "txpHint": "A rádió csak a firmware-verziója értékeit fogadja el. Jogi korlát az EU-ban: 10 dBm EIRP (az antennanyereséggel együtt).",
+                "txpErr": {
+                    "refused": "a rádió elutasította ezt az értéket",
+                    "noAnswer": "a rádió nem válaszolt",
+                    "resetNeeded": "az alapértelmezett újraindítás után lép érvénybe"
+                }
             },
             "err": {
                 "disabled": "A helyi koordinátor ki van kapcsolva. Kapcsolja be az alábbi beállításokban.",
@@ -486,6 +496,25 @@
                     "404": "Nincs fájl"
                 },
                 "ring": "Firmwarefrissítés folyamatban"
+            },
+            "cnt": {
+                "t": "Rádiószámlálók",
+                "na": "A számlálók nem érhetők el",
+                "reset": "Számlálók nullázása",
+                "since": "Számlálás kezdete óta",
+                "zsNote": "A Z-Stack csak a csatlakozott eszközöknek küldött keretek (unicast) küldési eredményeit számolja. Eszközök nélkül a számlálók 0-n maradnak.",
+                "txOk": "Elküldve",
+                "txFail": "Küldési hibák",
+                "noAck": "Nincs ACK",
+                "ccaFail": "Csatorna foglalt (CCA)",
+                "noRoute": "Nincs útvonal",
+                "macTx": "MAC elküldve",
+                "macRx": "MAC fogadva",
+                "macTxFail": "MAC küldési hibák",
+                "macRetry": "MAC újrapróbálkozások",
+                "apsRetry": "APS újrapróbálkozások",
+                "apsFail": "APS hibák",
+                "ashErr": "Soros (ASH) hibák"
             }
         },
         "st": {
@@ -1780,7 +1809,10 @@
         "own": "ennek az átjárónak a Wi-Fi-je",
         "best": "Legjobb: {{ch}} ({{dbm}} dBm).",
         "cur": "Jelenlegi: {{ch}}.",
-        "how": "A csatornát először a helyi koordinátorunk beállításaiban módosítsa (Zigbee oldal). Híd módban a Zigbee2MQTT / ZHA-ban állítsa be. Új csatornánál egyes eszközöket újra párosítani kell."
+        "how": "A csatornát először a helyi koordinátorunk beállításaiban módosítsa (Zigbee oldal). Híd módban a Zigbee2MQTT / ZHA-ban állítsa be. Új csatornánál egyes eszközöket újra párosítani kell.",
+        "blank": "Üres TI csip: ideiglenes hálózat a kereséshez",
+        "blanktt": "A hálózat nélküli TI csipet ideiglenes hálózattal vizsgáljuk, amelyet utána eltávolítunk",
+        "confblank": "Üres csip: a kereséshez ideiglenes koordinátorhálózat jön létre, majd törlődik. A hálózatot tároló csipet nem érinti."
     },
     "automation": {
         "title": "Automatizálások",
@@ -2036,6 +2068,102 @@
             "var": "Változó",
             "varH": "Globális változó értéke: a NAME helyére írja a nevét.",
             "hint": "Kattintson a beszúráshoz. A helyőrző futáskor az indító esemény adataira cserélődik."
+        }
+    },
+    "radioops": {
+        "t": "Rádió eszközök",
+        "local": "Helyi koordinátor mód: a művelet alatt a koordinátor szünetel.",
+        "busy": {
+            "client": "Ehhez az UART-hoz kliens (Zigbee2MQTT / ZHA) csatlakozik: előbb válassza le",
+            "flash": "A rádió flashelése folyamatban van, vagy flash módban van",
+            "scan": "Csatornakeresés fut",
+            "pipe": "Az UART-ot egy böngészős eszköz használja (WebSerial pipe)",
+            "op": "Másik rádiós művelet fut"
+        },
+        "unsup": "Itt nem támogatott ({{r}})",
+        "er": {
+            "t": "Hálózat törlése (NV)",
+            "hint": "Eltávolítja a rádiócsipben tárolt Zigbee hálózatot. A párosított eszközöket újra párosítani kell. Ha szüksége lehet a hálózatra, előbb töltsön le biztonsági mentést.",
+            "go": "Törlés…",
+            "devs": "A koordinátor eszközlistájának törlése is",
+            "conf": {
+                "full": "Teljes törlés: a csip memóriájában lévő összes hálózati elem törlődik (akár egy percig is tart).",
+                "quick": "Gyors törlés: a csip a következő indításkor eldobja a hálózatát (a kulcsok és számlálók megmaradhatnak)."
+            },
+            "confDevs": "A koordinátor eszközlistája is törlődik. Utána indítsa újra az eszközt: a koordinátor új hálózatot hoz létre.",
+            "confKeep": "A koordinátor eszközlistája megmarad, de ezek az eszközök már nincsenek a csip hálózatában. Utána indítsa újra az eszközt.",
+            "ieee": "Új IEEE-cím (nem kötelező)",
+            "ieeeHint": "Ugyanabban a lépésben állítódik be, mielőtt a koordinátor létrehozza az új hálózatot. Hagyja üresen a jelenlegi cím megtartásához.",
+            "confIeee": "Az új {{a}} IEEE-cím közvetlenül a törlés után íródik be."
+        },
+        "Lv": {
+            "full": "Teljes (alapértelmezett)",
+            "quick": "Gyors"
+        },
+        "ie": {
+            "t": "IEEE-cím",
+            "read": "Olvasás",
+            "readc": "Gyári / CCFG olvasása",
+            "ccfgtt": "Rövid időre elindítja a TI ROM bootloadert a gyári és a CCFG cím kiolvasásához",
+            "write": "Írás…",
+            "clear": "Felülírás eltávolítása",
+            "active": "Használatban",
+            "nv": "Felülírás (NV)",
+            "mfg": "Egyszer írható (MFG)",
+            "factory": "Gyári",
+            "ccfg": "CCFG másodlagos",
+            "mfgUsed": "A csip egyszer írható címe már használatban van",
+            "m": {
+                "nv": "Felülírás NV-ben (újraírható)",
+                "mfg": "Egyszer írható MFG token (PERMANENT!)",
+                "ccfg": "TI CCFG másodlagos (bootloader, kockázatos)"
+            },
+            "warn": {
+                "mfg": "PERMANENT: az egyszer írható token ezen a csipen soha többé nem módosítható, flashelés sem segít.",
+                "ccfg": "KOCKÁZAT: a CCFG oldal törlődik és újraíródik a ROM bootloaderen keresztül. Áramkimaradás vagy hiba írás közben tönkreteheti a csipet (helyreállítás csak debuggerrel)."
+            },
+            "bad": "Adjon meg 16 hexadecimális számjegyet, pl. 00124b0012345678",
+            "conf": {
+                "nv": "{{a}} írása IEEE-cím felülírásként a csip NV memóriájába.",
+                "mfg": "{{a}} írása az egyszer írható MFG tokenbe. Ez végleges.",
+                "ccfg": "{{a}} írása a TI CCFG másodlagos címébe a ROM bootloaderen keresztül.",
+                "clear": "Az IEEE-cím felülírásának eltávolítása: a csip ismét a gyári címét használja."
+            },
+            "confNet": "A hálózat eszközei a régi címet ismerik, és lehet, hogy nem csatlakoznak újra. Hálózatot tartalmazó chip elutasítja a módosítást: használja inkább a „Törlés…” gombot új címmel.",
+            "again": "Adja meg újra az új címet:"
+        },
+        "src": {
+            "factory": "gyári",
+            "nv": "NV felülírás",
+            "ccfg": "CCFG",
+            "mfg": "MFG token",
+            "unknown": "ismeretlen"
+        },
+        "type": "A folytatáshoz írja be: {{w}}",
+        "mism": "A szöveg nem egyezik: megszakítva.",
+        "run": "Folyamatban…",
+        "reading": "Olvasás…",
+        "step": {
+            "start": "Indítás"
+        },
+        "done": {
+            "erase": "Hálózat törölve",
+            "ieee": "IEEE-cím módosítva"
+        },
+        "restart": "Újraindítás most",
+        "err": {
+            "unsupported": "a rádió firmware-e ezt nem támogatja",
+            "timeout": "a rádió nem válaszolt",
+            "io": "kommunikációs hiba",
+            "radio": "a rádió elutasította a parancsot",
+            "has_network": "a csip hálózatot tartalmaz: előbb törölje",
+            "verify": "kész, de az utólagos ellenőrzés sikertelen volt",
+            "no_network": "nincs hálózat",
+            "confirm_required": "hiányzó megerősítés",
+            "busy": "foglalt",
+            "aborted": "megszakítva",
+            "bad_param": "érvénytelen érték",
+            "ieeeNet": "a chip hálózatot tartalmaz: az IEEE-cím csak a hálózat törlésével együtt módosítható. Használja a „Törlés…” gombot, és ott adja meg az új címet."
         }
     }
 }

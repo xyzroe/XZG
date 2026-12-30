@@ -15,13 +15,15 @@ typedef struct
   uint32_t zbBaud;
   uint8_t zbChannel;  // 11..26, 0 = auto
   uint16_t zbMaxDev;  // 1..400, default 150
-  uint8_t zbTxPower;
+  int8_t zbTxPower;    // dBm, valid when zbTxPowerSet
+  bool zbTxPowerSet;   // false = radio firmware default (nothing sent)
 } ZigbeeConfigStruct;
 
 extern ZigbeeConfigStruct zbCfg;
 
 void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *obj);
 void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *obj);
+void zigbee_tx_power_parse(const cJSON *v, bool *set, int8_t *dbm); // zbTxPower: "default" / "-30".."30"; numbers (old 0..30) = default
 void loadZigbeeConfig(ZigbeeConfigStruct *c);
 void saveZigbeeConfig(const ZigbeeConfigStruct *c);
 uint32_t zigbee_effective_baud(int adapter); // zbBaud, or when 0 (auto) 460800 for ZBOSS, the measured one for EZSP on a UART, else 115200

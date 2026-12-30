@@ -12,7 +12,7 @@ const IEEE = /^[0-9a-f]{16}$/;
 const INTERVIEW = ["new", "nodeDesc", "activeEp", "simpleDesc", "basic", "library", "bindReport", "done"];
 const LIMITS = { // ZCFG ranges of §6 / §10
   zbPort: [0, 3], zbAdapter: [0, 4], zbBaud: [9600, 4000000], zbChannel: [0, 26],
-  zbMaxDev: [1, 400], zbTxPower: [0, 30],
+  zbMaxDev: [1, 400],
 };
 const RESTART_KEYS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel"];
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -23,6 +23,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
   const newest = Math.max(...seed.devices.map((d) => d.lastSeen));
   const s = {
     settings: { ...seed.settings },
+    cntAt: now() - 3600,
     status: { ...seed.status, permitJoin: 0 },
     devices: clone(seed.devices).map((d) => ({ ...d, lastSeen: now() - (newest - d.lastSeen) })), // seed times are relative to the newest one
     joining: clone(seed.joining),
@@ -130,6 +131,16 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
       if (v < LIMITS[k][0] || v > LIMITS[k][1]) return { error: "badRequest" };
       next[k] = v;
     }
+    if (b.zbTxPower !== undefined) { // "default" or signed dBm (a string from the form); the mock radio clamps to -20..+20 like a PA build
+      const t = String(b.zbTxPower);
+      if (t !== "default" && !/^-?\d+$/.test(t)) return { error: "badRequest" };
+      if (t !== "default" && (+t < -30 || +t > 30)) return { error: "badRequest" };
+      next.zbTxPower = t;
+      delete s.status.txPowerError;
+      if (t === "default") { s.status.txPowerSet = "default"; if (s.status.txPower !== null && old.zbTxPower !== "default") s.status.txPowerError = "resetNeeded"; }
+      else if (+t > 20) { s.status.txPowerSet = +t; s.status.txPowerError = "refused"; }
+      else { s.status.txPowerSet = +t; s.status.txPower = +t; }
+    }
     if (typeof b.zbUrl === "string" && b.zbUrl.length >= 64) return { error: "badRequest" };
     if (b.zbUrl !== undefined && typeof b.zbUrl !== "string") return { error: "badRequest" };
     if (b.zbUrl !== undefined) next.zbUrl = b.zbUrl;
@@ -197,6 +208,15 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
       // component >= 0.3.0: GET lib without a query returns the cluster name catalog (subset here)
       if (ep === "lib" && req.method === "GET" && !u.search)
         return send(200, { clusters: { 0: "Basic", 1: "Power Configuration", 6: "On/Off", 8: "Level Control", 0x402: "Temperature", 0x405: "Humidity", 0xef00: "Tuya", 0xfcc0: "Lumi" } });
+      if (ep === "counters" && req.method === "GET") {
+        const t = now() - s.cntAt;
+        return send(200, { txOk: 120 + t, txFail: 3, noAck: 2, ccaFail: 0, noRoute: 1, since: t });
+      }
+      if (ep === "counters" && req.method === "POST") {
+        if (u.searchParams.get("reset") !== "1") return fail(400, "badParam");
+        s.cntAt = now();
+        return send(200, { ok: true });
+      }
       if (ep === "map" && req.method === "GET") return send(200, mapJson());
       if (ep === "map" && req.method === "POST") { s.mapTs = now(); return ok(); }
       if (ep === "diag" && req.method === "GET") {

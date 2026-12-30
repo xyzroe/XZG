@@ -9,9 +9,9 @@
     "zbBaud": 115200,
     "zbChannel": 11,
     "zbMaxDev": 150,
-    "zbTxPower": 0
+    "zbTxPower": "default"
   },
-  "status": {
+  "status": {"txPower": null, "txPowerSet": "default",
     "mode": 1,
     "state": "up",
     "adapter": "zstack",
