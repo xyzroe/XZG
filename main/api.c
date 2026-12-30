@@ -1239,10 +1239,31 @@ static esp_err_t api_get_handler(httpd_req_t *req)
         }
         if (strcmp(val, "timeZones") == 0)
         {
-            cJSON *arr = cJSON_CreateArray();
+            /* Stream straight from the flash table: no cJSON tree and no
+             * full-size buffer (the list is ~10 KiB, #328). Zone names hold
+             * only [A-Za-z0-9/_+-], so no JSON escaping is needed. */
+            httpd_resp_set_type(req, "application/json");
+            char buf[512];
+            size_t n = 0;
+            buf[n++] = '[';
             for (size_t i = 0; i < tz_count(); i++)
-                cJSON_AddItemToArray(arr, cJSON_CreateString(tz_name(i)));
-            return send_json(req, arr);
+            {
+                const char *z = tz_name(i);
+                size_t zl = strlen(z);
+                if (n + zl + 4 > sizeof(buf))
+                {
+                    if (httpd_resp_send_chunk(req, buf, n) != ESP_OK) return ESP_FAIL;
+                    n = 0;
+                }
+                if (i) buf[n++] = ',';
+                buf[n++] = '"';
+                memcpy(buf + n, z, zl);
+                n += zl;
+                buf[n++] = '"';
+            }
+            buf[n++] = ']';
+            if (httpd_resp_send_chunk(req, buf, n) != ESP_OK) return ESP_FAIL;
+            return httpd_resp_send_chunk(req, NULL, 0);
         }
         if (strcmp(val, "logStat") == 0)
             return send_json(req, netlog_status());

@@ -589,8 +589,12 @@ function apiGetPage(page, doneCall, loader = true) {
 
         if ($("#timeZoneId").length) {
           fetch(apiParamUrl + "timeZones")
-            .then((response) => response.json())
+            .then((response) => {
+              if (!response.ok) throw new Error("HTTP " + response.status);
+              return response.json();
+            })
             .then((zones) => {
+              if (!Array.isArray(zones) || !zones.length) throw new Error("empty list");
               const $dropdown = $("#timeZoneId");
               $dropdown.empty();
               zones.forEach((item) => {
@@ -600,7 +604,15 @@ function apiGetPage(page, doneCall, loader = true) {
                 $dropdown.val(selectedTimeZone);
               }
             })
-            .catch((error) => console.error("zones:", error));
+            .catch((error) => {
+              // Keep the saved zone selectable so saving cannot overwrite it with an empty value.
+              console.error("zones:", error);
+              const $dropdown = $("#timeZoneId");
+              if (selectedTimeZone && !$dropdown.find("option").filter((_, o) => o.value == selectedTimeZone).length) {
+                $dropdown.append(new Option(selectedTimeZone, selectedTimeZone));
+              }
+              if (selectedTimeZone) $dropdown.val(selectedTimeZone);
+            });
         }
 
         if (typeof locCall == "function") locCall(); //callback
@@ -1318,7 +1330,12 @@ function updateProgressBar(id, current, min, max) {
 
   const css = getComputedStyle(document.documentElement);
   const invert = id == "prgRssi"; // RSSI: higher is better
-  const level = invert ? (width > 65 ? "success" : width > 30 ? "warning" : "danger") : width < 50 ? "success" : width < 80 ? "warning" : "danger";
+  const heap = id == "prgHeap" || id == "prgPsramHeap" || id == "prgHeapAll"; // same as status bar: 90 % warn, 95 % bad
+  const level = invert
+    ? width > 65 ? "success" : width > 30 ? "warning" : "danger"
+    : heap
+      ? width < 90 ? "success" : width < 95 ? "warning" : "danger"
+      : width < 50 ? "success" : width < 80 ? "warning" : "danger";
   progressBar.style.backgroundColor = css.getPropertyValue("--bs-" + level).trim();
 }
 
