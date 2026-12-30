@@ -154,6 +154,7 @@ DYNAMIC = {
     "automation.": None,           # auT(k) (automation.js): block/field/error/value tables, all with a defaultValue or listed in en.json
     "p.zb.ui.": None,         # zbUi(k)
     "p.zb.ota.": None,        # zbOtaT(k)
+    "p.zb.st.libS.": ("ok", "off", "error", "noIndex"),  # zbLibHtml(lib.state), defaultValue = state
     # functions.js
     "p.to.fu.st.": None,      # fwuSt(state): firmware update states, defaultValue = state
     "p.to.pst_": None,        # backup persistence state, defaultValue = state
