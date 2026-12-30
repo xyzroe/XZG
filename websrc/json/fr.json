@@ -156,7 +156,17 @@
                 "autoB": "Auto (selon la radio)",
                 "auto": "Auto (11)",
                 "maxDev": "Limite d'appareils",
-                "save": "Enregistrer"
+                "save": "Enregistrer",
+                "txp": "Puissance TX",
+                "txpDef": "Par défaut (firmware radio)",
+                "txpAct": "Actuelle : {{v}}",
+                "txpUnk": "non signalée par la radio",
+                "txpHint": "La radio n'accepte que les valeurs de son firmware. Limite légale dans l'UE : 10 dBm EIRP (gain d'antenne inclus).",
+                "txpErr": {
+                    "refused": "la radio a refusé cette valeur",
+                    "noAnswer": "la radio n'a pas répondu",
+                    "resetNeeded": "la valeur par défaut prend effet après un redémarrage"
+                }
             },
             "err": {
                 "disabled": "Le coordinateur local est désactivé. Activez-le dans les paramètres ci-dessous.",
@@ -486,6 +496,25 @@
                     "404": "Aucun fichier"
                 },
                 "ring": "Mise à jour du firmware en cours"
+            },
+            "cnt": {
+                "t": "Compteurs radio",
+                "na": "Compteurs indisponibles",
+                "reset": "Réinitialiser les compteurs",
+                "since": "Comptage depuis",
+                "zsNote": "Z-Stack ne compte que les résultats d’envoi des trames vers les appareils appairés (unicast). Sans appareils, les compteurs restent à 0.",
+                "txOk": "Envoyés",
+                "txFail": "Échecs d'envoi",
+                "noAck": "Sans ACK",
+                "ccaFail": "Canal occupé (CCA)",
+                "noRoute": "Aucune route",
+                "macTx": "MAC envoyés",
+                "macRx": "MAC reçus",
+                "macTxFail": "Échecs d'envoi MAC",
+                "macRetry": "Réessais MAC",
+                "apsRetry": "Réessais APS",
+                "apsFail": "Échecs APS",
+                "ashErr": "Erreurs série (ASH)"
             }
         },
         "st": {
@@ -1780,7 +1809,10 @@
         "own": "Wi-Fi de cette passerelle",
         "best": "Meilleur : {{ch}} ({{dbm}} dBm).",
         "cur": "Actuel : {{ch}}.",
-        "how": "Pour changer le canal, utilisez d'abord les réglages de notre coordinateur local (page Zigbee). En mode pont, réglez-le dans Zigbee2MQTT / ZHA. Un nouveau canal impose un nouvel appairage de certains appareils."
+        "how": "Pour changer le canal, utilisez d'abord les réglages de notre coordinateur local (page Zigbee). En mode pont, réglez-le dans Zigbee2MQTT / ZHA. Un nouveau canal impose un nouvel appairage de certains appareils.",
+        "blank": "Puce TI vierge : réseau temporaire pour l'analyse",
+        "blanktt": "Une puce TI sans réseau est analysée avec un réseau temporaire supprimé ensuite",
+        "confblank": "Puce vierge : un réseau de coordinateur temporaire est créé pour l'analyse puis effacé. Une puce qui contient un réseau n'est pas modifiée."
     },
     "automation": {
         "title": "Automatisations",
@@ -2036,6 +2068,102 @@
             "var": "Variable",
             "varH": "Valeur d'une variable globale : remplacez NAME par son nom.",
             "hint": "Cliquez pour insérer. Le marqueur est remplacé à l'exécution par les données de l'événement déclencheur."
+        }
+    },
+    "radioops": {
+        "t": "Outils radio",
+        "local": "Mode coordinateur local : le coordinateur est mis en pause pendant l'opération.",
+        "busy": {
+            "client": "Un client (Zigbee2MQTT / ZHA) est connecté à cet UART : déconnectez-le d'abord",
+            "flash": "La radio est en cours de flashage ou en mode flash",
+            "scan": "Une analyse des canaux est en cours",
+            "pipe": "L'UART est utilisé par un outil du navigateur (tunnel WebSerial)",
+            "op": "Une autre opération radio est en cours"
+        },
+        "unsup": "Non pris en charge ici ({{r}})",
+        "er": {
+            "t": "Effacer le réseau (NV)",
+            "hint": "Supprime le réseau Zigbee stocké dans la puce radio. Les appareils appairés devront être appairés à nouveau. Téléchargez d'abord une sauvegarde si vous pouvez avoir besoin du réseau.",
+            "go": "Effacer…",
+            "devs": "Vider aussi la liste d'appareils du coordinateur",
+            "conf": {
+                "full": "Effacement complet : tous les éléments réseau de la mémoire de la puce sont supprimés (jusqu'à une minute).",
+                "quick": "Effacement rapide : la puce abandonne son réseau au prochain démarrage (clés et compteurs peuvent subsister)."
+            },
+            "confDevs": "La liste d'appareils du coordinateur est aussi vidée. Redémarrez ensuite l'appareil : le coordinateur crée un nouveau réseau.",
+            "confKeep": "La liste d'appareils du coordinateur est conservée, mais ces appareils ne sont plus dans le réseau de la puce. Redémarrez ensuite l'appareil.",
+            "ieee": "Nouvelle adresse IEEE (facultatif)",
+            "ieeeHint": "Définie dans la même étape, avant que le coordinateur ne forme le nouveau réseau. Laisser vide pour garder l'adresse actuelle.",
+            "confIeee": "La nouvelle adresse IEEE {{a}} est écrite juste après l'effacement."
+        },
+        "Lv": {
+            "full": "Complet (par défaut)",
+            "quick": "Rapide"
+        },
+        "ie": {
+            "t": "Adresse IEEE",
+            "read": "Lire",
+            "readc": "Lire usine / CCFG",
+            "ccfgtt": "Lance brièvement le bootloader ROM TI pour lire les adresses d'usine et CCFG",
+            "write": "Écrire…",
+            "clear": "Supprimer le remplacement",
+            "active": "Utilisée",
+            "nv": "Remplacement (NV)",
+            "mfg": "Écriture unique (MFG)",
+            "factory": "Usine",
+            "ccfg": "CCFG secondaire",
+            "mfgUsed": "L'adresse à écriture unique de cette puce est déjà utilisée",
+            "m": {
+                "nv": "Remplacement en NV (réinscriptible)",
+                "mfg": "Jeton MFG à écriture unique (PERMANENT !)",
+                "ccfg": "TI CCFG secondaire (bootloader, risqué)"
+            },
+            "warn": {
+                "mfg": "PERMANENT : le jeton à écriture unique ne pourra plus jamais être modifié sur cette puce, pas même par flashage.",
+                "ccfg": "RISQUE : la page CCFG est effacée et réécrite via le bootloader ROM. Une coupure de courant ou une erreur pendant l'écriture peut rendre la puce inutilisable (récupération uniquement avec un débogueur)."
+            },
+            "bad": "Saisissez 16 chiffres hexadécimaux, p. ex. 00124b0012345678",
+            "conf": {
+                "nv": "Écrire {{a}} comme remplacement de l'adresse IEEE dans la mémoire NV de la puce.",
+                "mfg": "Écrire {{a}} dans le jeton MFG à écriture unique. C'est permanent.",
+                "ccfg": "Écrire {{a}} dans l'adresse secondaire TI CCFG via le bootloader ROM.",
+                "clear": "Supprimer le remplacement de l'adresse IEEE : la puce utilise de nouveau son adresse d'usine."
+            },
+            "confNet": "Les appareils de ce réseau connaissent l'ancienne adresse et pourraient ne pas se reconnecter. Une puce avec un réseau refuse le changement : utilisez plutôt « Effacer… » avec une nouvelle adresse.",
+            "again": "Saisissez à nouveau la nouvelle adresse :"
+        },
+        "src": {
+            "factory": "usine",
+            "nv": "remplacement NV",
+            "ccfg": "CCFG",
+            "mfg": "jeton MFG",
+            "unknown": "inconnu"
+        },
+        "type": "Saisissez {{w}} pour continuer :",
+        "mism": "Le texte ne correspond pas : annulé.",
+        "run": "En cours…",
+        "reading": "Lecture…",
+        "step": {
+            "start": "Démarrage"
+        },
+        "done": {
+            "erase": "Réseau effacé",
+            "ieee": "Adresse IEEE modifiée"
+        },
+        "restart": "Redémarrer maintenant",
+        "err": {
+            "unsupported": "le firmware radio ne le prend pas en charge",
+            "timeout": "la radio n'a pas répondu",
+            "io": "erreur de communication",
+            "radio": "la radio a refusé la commande",
+            "has_network": "la puce contient un réseau : effacez-le d'abord",
+            "verify": "terminé, mais la vérification qui a suivi a échoué",
+            "no_network": "aucun réseau",
+            "confirm_required": "confirmation manquante",
+            "busy": "occupé",
+            "aborted": "interrompu",
+            "bad_param": "valeur invalide",
+            "ieeeNet": "la puce contient un réseau : l'adresse IEEE ne peut changer qu'avec un effacement du réseau. Utilisez « Effacer… » et saisissez-y la nouvelle adresse."
         }
     }
 }

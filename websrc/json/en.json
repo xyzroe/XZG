@@ -156,7 +156,17 @@
                 "autoB": "Auto (by radio type)",
                 "auto": "Auto (11)",
                 "maxDev": "Device limit",
-                "save": "Save"
+                "save": "Save",
+                "txp": "TX power",
+                "txpDef": "Default (radio firmware)",
+                "txpAct": "In effect: {{v}}",
+                "txpUnk": "not reported by the radio",
+                "txpHint": "The radio accepts only the values of its firmware build. Legal limit in the EU: 10 dBm EIRP (antenna gain included).",
+                "txpErr": {
+                    "refused": "the radio refused this value",
+                    "noAnswer": "the radio did not answer",
+                    "resetNeeded": "default takes effect after a restart"
+                }
             },
             "err": {
                 "disabled": "The local coordinator is off. Turn it on in the settings below.",
@@ -486,6 +496,25 @@
                     "404": "No file"
                 },
                 "ring": "Firmware update in progress"
+            },
+            "cnt": {
+                "t": "Radio counters",
+                "na": "Counters are not available",
+                "reset": "Reset counters",
+                "since": "Counting for",
+                "zsNote": "Z-Stack counts only the send results of frames to joined devices (unicast). Without devices the counters stay at 0.",
+                "txOk": "Sent",
+                "txFail": "Send failures",
+                "noAck": "No ACK",
+                "ccaFail": "Channel busy (CCA)",
+                "noRoute": "No route",
+                "macTx": "MAC sent",
+                "macRx": "MAC received",
+                "macTxFail": "MAC send failures",
+                "macRetry": "MAC retries",
+                "apsRetry": "APS retries",
+                "apsFail": "APS failures",
+                "ashErr": "Serial (ASH) errors"
             }
         },
         "st": {
@@ -1782,7 +1811,10 @@
         "own": "this gateway's Wi-Fi",
         "best": "Best: {{ch}} ({{dbm}} dBm).",
         "cur": "Current: {{ch}}.",
-        "how": "To change the channel, use the settings of our local coordinator first (Zigbee page). In bridge mode set it in Zigbee2MQTT / ZHA. A new channel needs re-pairing on some devices."
+        "how": "To change the channel, use the settings of our local coordinator first (Zigbee page). In bridge mode set it in Zigbee2MQTT / ZHA. A new channel needs re-pairing on some devices.",
+        "blank": "Blank TI chip: temporary network for the scan",
+        "blanktt": "A TI chip without a network is scanned with a temporary network that is removed again afterwards",
+        "confblank": "Blank chip: a temporary coordinator network is created for the scan and erased again afterwards. A chip that holds a network is not touched."
     },
     "automation": {
         "title": "Automations",
@@ -2038,6 +2070,102 @@
             "var": "Variable",
             "varH": "Value of a global variable: replace NAME with its name.",
             "hint": "Click to insert. The placeholder is replaced when the rule runs, with the data of the event that started it."
+        }
+    },
+    "radioops": {
+        "t": "Radio tools",
+        "local": "Local coordinator mode: the coordinator pauses during the operation.",
+        "busy": {
+            "client": "A client (Zigbee2MQTT / ZHA) is connected to this UART: disconnect it first",
+            "flash": "The radio is being flashed or is in flash mode",
+            "scan": "A channel scan is running",
+            "pipe": "The UART is used by a browser tool (WebSerial pipe)",
+            "op": "Another radio operation is running"
+        },
+        "unsup": "Not supported here ({{r}})",
+        "er": {
+            "t": "Erase network (NV)",
+            "hint": "Removes the Zigbee network stored in the radio chip. Paired devices must be paired again. Download a backup first if you may need the network.",
+            "go": "Erase…",
+            "devs": "Also clear the coordinator's device list",
+            "conf": {
+                "full": "Full erase: every network item in the chip's memory is deleted (takes up to a minute).",
+                "quick": "Quick erase: the chip drops its network on the next start (keys and counters may remain)."
+            },
+            "confDevs": "The coordinator's device list is cleared too. Restart the device afterwards: the coordinator forms a new network.",
+            "confKeep": "The coordinator's device list is kept, but those devices are no longer in the chip's network. Restart the device afterwards.",
+            "ieee": "New IEEE address (optional)",
+            "ieeeHint": "Set in the same step, before the coordinator forms the new network. Leave empty to keep the current address.",
+            "confIeee": "New IEEE address {{a}} is written right after the erase."
+        },
+        "Lv": {
+            "full": "Full (default)",
+            "quick": "Quick"
+        },
+        "ie": {
+            "t": "IEEE address",
+            "read": "Read",
+            "readc": "Read factory / CCFG",
+            "ccfgtt": "Starts the TI ROM bootloader for a moment to read the factory and CCFG addresses",
+            "write": "Write…",
+            "clear": "Remove override",
+            "active": "In use",
+            "nv": "Override (NV)",
+            "mfg": "Write-once (MFG)",
+            "factory": "Factory",
+            "ccfg": "CCFG secondary",
+            "mfgUsed": "The write-once address of this chip is already used",
+            "m": {
+                "nv": "Override in NV (rewritable)",
+                "mfg": "Write-once MFG token (permanent!)",
+                "ccfg": "TI CCFG secondary (bootloader, risky)"
+            },
+            "warn": {
+                "mfg": "PERMANENT: the write-once token can never be changed again on this chip, not even by flashing.",
+                "ccfg": "RISK: the CCFG page is erased and rewritten through the ROM bootloader. A power loss or error during the write can brick the chip (recovery only with a debugger)."
+            },
+            "bad": "Enter 16 hexadecimal digits, e.g. 00124b0012345678",
+            "conf": {
+                "nv": "Write {{a}} as the IEEE address override in the chip's NV memory.",
+                "mfg": "Write {{a}} into the write-once MFG token. This is permanent.",
+                "ccfg": "Write {{a}} into the TI CCFG secondary address through the ROM bootloader.",
+                "clear": "Remove the IEEE address override: the chip uses its factory address again."
+            },
+            "confNet": "Devices paired to this network know the old address and may not rejoin. A chip holding a network refuses the change: use \"Erase…\" with a new address instead.",
+            "again": "Type the new address again:"
+        },
+        "src": {
+            "factory": "factory",
+            "nv": "NV override",
+            "ccfg": "CCFG",
+            "mfg": "MFG token",
+            "unknown": "unknown"
+        },
+        "type": "Type {{w}} to continue:",
+        "mism": "The text does not match: cancelled.",
+        "run": "Running…",
+        "reading": "Reading…",
+        "step": {
+            "start": "Starting"
+        },
+        "done": {
+            "erase": "Network erased",
+            "ieee": "IEEE address changed"
+        },
+        "restart": "Restart now",
+        "err": {
+            "unsupported": "the radio firmware does not support this",
+            "timeout": "the radio did not answer",
+            "io": "communication error",
+            "radio": "the radio refused the command",
+            "has_network": "the chip holds a network: erase it first",
+            "verify": "done, but the check afterwards failed",
+            "no_network": "no network",
+            "confirm_required": "confirmation missing",
+            "busy": "busy",
+            "aborted": "aborted",
+            "bad_param": "invalid value",
+            "ieeeNet": "the chip holds a network: the IEEE address can only change together with a network erase. Use \"Erase…\" and enter the new address there."
         }
     }
 }
