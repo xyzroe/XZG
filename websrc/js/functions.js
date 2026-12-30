@@ -550,6 +550,17 @@ function apiGetPage(page, doneCall, loader = true) {
         makeGPIOs();
 
         let selectedTimeZone = null;
+        let zonesDone = false; // the zone list request finished (loaded or failed)
+        // Select the saved zone once both the values and the zone list (or its failure) are in.
+        // A zone missing from the list is added so saving cannot overwrite it with an empty value.
+        const applyTimeZone = () => {
+          if (!zonesDone || !selectedTimeZone) return;
+          const $dropdown = $("#timeZoneId");
+          if (!$dropdown.find("option").filter((_, o) => o.value == selectedTimeZone).length) {
+            $dropdown.append(new Option(selectedTimeZone, selectedTimeZone));
+          }
+          $dropdown.val(selectedTimeZone);
+        };
 
         if (page.str !== api.pages.API_PAGE_ZIGBEE.str && page.str !== api.pages.API_PAGE_AUTOMATION.str) fetch(apiLink + api.actions.API_GET_PAGE + "&page=" + page.num)
           .then((response) => {
@@ -563,7 +574,7 @@ function apiGetPage(page, doneCall, loader = true) {
 
             if ("timeZoneName" in values) {
               selectedTimeZone = values.timeZoneName;
-              if ($("#timeZoneId option").length) $("#timeZoneId").val(selectedTimeZone);
+              applyTimeZone();
             }
             [["hwLedUsbIs", "modeLedBtn"], ["hwLedPwrIs", "pwrLedBtn"]].forEach(([key, btn]) => {
               if (values[key]) {
@@ -600,18 +611,13 @@ function apiGetPage(page, doneCall, loader = true) {
               zones.forEach((item) => {
                 $dropdown.append(new Option(item, item));
               });
-              if (selectedTimeZone) {
-                $dropdown.val(selectedTimeZone);
-              }
+              zonesDone = true;
+              applyTimeZone();
             })
             .catch((error) => {
-              // Keep the saved zone selectable so saving cannot overwrite it with an empty value.
               console.error("zones:", error);
-              const $dropdown = $("#timeZoneId");
-              if (selectedTimeZone && !$dropdown.find("option").filter((_, o) => o.value == selectedTimeZone).length) {
-                $dropdown.append(new Option(selectedTimeZone, selectedTimeZone));
-              }
-              if (selectedTimeZone) $dropdown.val(selectedTimeZone);
+              zonesDone = true;
+              applyTimeZone(); // values may arrive later; applyTimeZone runs again then
             });
         }
 
