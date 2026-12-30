@@ -2160,7 +2160,9 @@
         },
         "done": {
             "erase": "Ağ silindi",
-            "ieee": "IEEE adresi değiştirildi"
+            "ieee": "IEEE adresi değiştirildi",
+            "backup": "Yedek hazır, indirme başladı",
+            "restore": "Ağ geri yüklendi"
         },
         "restart": "Şimdi yeniden başlat",
         "err": {
@@ -2175,7 +2177,32 @@
             "busy": "meşgul",
             "aborted": "iptal edildi",
             "bad_param": "geçersiz değer",
-            "ieeeNet": "çipte bir ağ var: IEEE adresi yalnızca ağ silme ile birlikte değiştirilebilir. \"Sil…\" seçeneğini kullanın ve yeni adresi orada girin."
+            "ieeeNet": "çipte bir ağ var: IEEE adresi yalnızca ağ silme ile birlikte değiştirilebilir. \"Sil…\" seçeneğini kullanın ve yeni adresi orada girin.",
+            "mismatch": "dosya başka bir çip veya yazılım ailesi için",
+            "too_big": "dosya çok büyük",
+            "no_memory": "ağ geçidinde yeterli bellek yok",
+            "format": "dosya biçimi geçersiz",
+            "expired": "yedek artık tutulmuyor: yeniden çalıştırın"
+        },
+        "bk": {
+            "t": "Yedekleme ve geri yükleme",
+            "hint": "Radyo çipinin Zigbee ağını kaydeder (open coordinator backup JSON, Zigbee2MQTT / ZHA / XZG-MT ile de kullanılabilir) veya böyle bir dosyayı geri yazar.",
+            "secret": "Dosya ağ anahtarınızı içerir: gizli tutun.",
+            "go": "Yedeği indir",
+            "first": "Bu sayfada yedek indirilmedi. Yedeksiz silinsin mi?",
+            "ok": "Yedek indirildi.",
+            "none": "Çipte ağ yok: yedeklenecek bir şey yok.",
+            "need": "Önce bir yedek indirin: o zamana kadar geri yükleme kilitli kalır."
+        },
+        "rs": {
+            "go": "Geri yükle…",
+            "hint": "Çipi siler ve ağı dosyadan yazar. Çip ailesi eşleşmelidir.",
+            "nofile": "Önce bir yedek dosyası seçin",
+            "big": "Dosya çok büyük (en fazla 64 KB)",
+            "bad": "Bu bir open coordinator backup dosyası değil",
+            "conf": "Ağ dosyadan geri yüklensin mi (PAN {{pan}}, kanal {{ch}}, {{d}} cihaz)? Çipin mevcut ağı önce silinir.",
+            "limTi": "TI Z-Stack 3.x: her şey geri yüklenir (ağ, anahtar, çerçeve sayacı, koordinatör IEEE, cihaz bağlantı anahtarları, alt cihazlar). Z-Stack 3.0.x desteklenmez.",
+            "limEzsp": "Silabs EmberZNet: ağ, anahtar, çerçeve sayacı ve cihaz bağlantı anahtarları geri yüklenir. Token arayüzü yoksa (ör. ZB-GW03'te 7.4.5) koordinatör IEEE, kanal maskesi ve update id çipin kendi değerleri kalır; uç cihazlar kendiliğinden yeniden bağlanır."
         }
     }
 }

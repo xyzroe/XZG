@@ -2160,7 +2160,9 @@
         },
         "done": {
             "erase": "Rede apagada",
-            "ieee": "Endereço IEEE alterado"
+            "ieee": "Endereço IEEE alterado",
+            "backup": "Cópia pronta, transferência iniciada",
+            "restore": "Rede restaurada"
         },
         "restart": "Reiniciar agora",
         "err": {
@@ -2175,7 +2177,32 @@
             "busy": "ocupado",
             "aborted": "abortado",
             "bad_param": "valor inválido",
-            "ieeeNet": "o chip contém uma rede: o endereço IEEE só pode mudar junto com o apagamento da rede. Use \"Apagar…\" e introduza aí o novo endereço."
+            "ieeeNet": "o chip contém uma rede: o endereço IEEE só pode mudar junto com o apagamento da rede. Use \"Apagar…\" e introduza aí o novo endereço.",
+            "mismatch": "o ficheiro é para outra família de chip ou firmware",
+            "too_big": "o ficheiro é demasiado grande",
+            "no_memory": "memória insuficiente no gateway",
+            "format": "formato de ficheiro inválido",
+            "expired": "a cópia já não está guardada: execute-a de novo"
+        },
+        "bk": {
+            "t": "Cópia de segurança e restauro",
+            "hint": "Guarda a rede Zigbee do chip de rádio (JSON open coordinator backup, também utilizável no Zigbee2MQTT / ZHA / XZG-MT) ou escreve de volta um ficheiro assim.",
+            "secret": "O ficheiro contém a chave da sua rede: mantenha-o privado.",
+            "go": "Transferir cópia",
+            "first": "Nenhuma cópia foi transferida nesta página. Apagar sem cópia?",
+            "ok": "Cópia transferida.",
+            "none": "O chip não tem rede: nada a guardar.",
+            "need": "Transfira primeiro uma cópia: até lá o restauro fica bloqueado."
+        },
+        "rs": {
+            "go": "Restaurar…",
+            "hint": "Apaga o chip e escreve a rede do ficheiro. A família do chip tem de corresponder.",
+            "nofile": "Escolha primeiro um ficheiro de cópia",
+            "big": "O ficheiro é demasiado grande (máx. 64 KB)",
+            "bad": "Não é um ficheiro open coordinator backup",
+            "conf": "Restaurar a rede do ficheiro (PAN {{pan}}, canal {{ch}}, {{d}} dispositivos)? A rede atual do chip é apagada primeiro.",
+            "limTi": "TI Z-Stack 3.x: tudo é restaurado (rede, chave, contador de tramas, IEEE do coordenador, chaves de ligação dos dispositivos, filhos). Z-Stack 3.0.x não é suportado.",
+            "limEzsp": "Silabs EmberZNet: são restaurados a rede, a chave, o contador de tramas e as chaves de ligação. Sem a interface de tokens (p. ex. 7.4.5 no ZB-GW03) o IEEE do coordenador, a máscara de canais e o update id ficam os do chip; os dispositivos finais voltam a ligar-se sozinhos."
         }
     }
 }
