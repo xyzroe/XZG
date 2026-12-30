@@ -464,7 +464,7 @@ cJSON *getRootData(bool update_only)
         if (vars.connectedWifi)
         {
             cJSON_AddNumberToObject(json, "wifiRssi", wifi_get_rssi());
-            cJSON_AddNumberToObject(json, "wifiTxp", wifi_get_tx_power()); // 0.25 dBm units (32 = 8 dBm)
+            cJSON_AddNumberToObject(json, "wifiTxp", wifi_get_tx_power()); // 0.25 dBm units; the driver rounds down to its steps (8 dBm reads 28)
             wifi_ap_record_t apr;
             if (esp_wifi_sta_get_ap_info(&apr) == ESP_OK) { cJSON_AddNumberToObject(json, "wifiCh", apr.primary); } // channel scan: Wi-Fi overlap
 
