@@ -20,6 +20,7 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "ghmirror.h"
 #include "i18n_logic.h"
@@ -45,6 +46,19 @@ static volatile st_t s_st = ST_WAIT;
 static char s_have[I18N_LANG_MAX] = "en"; // language of the file being served ("en" = none)
 static char s_err[64];
 static TaskHandle_t s_task;
+// LittleFS (esp_littlefs) refuses rename()/unlink() of an open file (EBUSY, "Cannot rename; dst is open"), so the
+// replace of I18N_PATH waits until i18n_serve has closed it (issue #350). Static: usable before i18n_start
+static StaticSemaphore_t s_fs_buf;
+static SemaphoreHandle_t s_fs;
+static SemaphoreHandle_t fs_lock(void)
+{
+    static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+    taskENTER_CRITICAL(&mux);
+    if (!s_fs) s_fs = xSemaphoreCreateMutexStatic(&s_fs_buf);
+    taskEXIT_CRITICAL(&mux);
+    return s_fs;
+}
+#define FS_WAIT_MS 15000 // a slow client reading the old file; then "file busy" and the next round
 
 static void meta_get(char *out, size_t sz)
 {
@@ -123,7 +137,7 @@ static int fetch(const char *url, i18n_jv_t *jv)
             if (!f || !buf)
             {
                 strlcpy(s_err, f ? "no memory" : "cannot write the FS", sizeof(s_err));
-                if (f) fclose(f);
+                if (f) { fclose(f); remove(I18N_TMP); } // no 0-byte lang.tmp left behind (issue #350)
                 free(buf);
                 break;
             }
@@ -197,6 +211,7 @@ static bool sync_once(void)
     if (!jv) return false;
     char url[160];
     int r = 0;
+    remove(I18N_TMP); // a leftover of an earlier attempt takes room the new file needs
     const char *refs[] = {XZG_COMMIT, "main"};
     for (int i = 0; i < 2 && r <= 0; i++)
     {
@@ -212,13 +227,28 @@ static bool sync_once(void)
     if (strcmp(want, systemCfg.lang)) { remove(I18N_TMP); return false; } // changed meanwhile: next round
     snprintf(tag, sizeof(tag), "?%s@%s", want, XZG_COMMIT);
     meta_set(tag);
-    if (rename(I18N_TMP, I18N_PATH) != 0) // LittleFS replaces the old file in one step
+    // the old file stays until the new one is complete; LittleFS replaces it in one step, but not while it is served
+    if (xSemaphoreTake(fs_lock(), pdMS_TO_TICKS(FS_WAIT_MS)) != pdTRUE)
     {
-        strlcpy(s_err, "rename failed", sizeof(s_err));
+        strlcpy(s_err, "file busy", sizeof(s_err));
         remove(I18N_TMP);
         return false;
     }
-    remove(I18N_GZ); // one language file on the FS
+    int rn = rename(I18N_TMP, I18N_PATH);
+    xSemaphoreGive(s_fs);
+    if (rn != 0)
+    {
+        strlcpy(s_err, "rename failed", sizeof(s_err));
+        if (remove(I18N_TMP) != 0) ESP_LOGW(TAG, "cannot remove %s", I18N_TMP);
+        return false;
+    }
+    // the image file: from now on lang.json exists, so no new request opens it; a request still reading it is waited for
+    for (int t = 0; t < 100 && remove(I18N_GZ) != 0; t++)
+    {
+        struct stat st;
+        if (stat(I18N_GZ, &st) != 0) break; // already gone
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
     meta_set(tag + 1);
     strlcpy(s_have, want, sizeof(s_have));
     return true;
@@ -279,16 +309,18 @@ esp_err_t i18n_serve(httpd_req_t *req)
     httpd_resp_set_hdr(req, "X-Lang-Want", want);
     httpd_resp_set_hdr(req, "X-Lang-State", !strcmp(have, want) ? "ok" : s_st == ST_FAIL ? "fail" : "wait");
     if (err[0] && strcmp(have, want)) httpd_resp_set_hdr(req, "X-Lang-Err", err);
+    xSemaphoreTake(fs_lock(), portMAX_DELAY); // held from fopen to fclose: the download task does not replace an open file
     FILE *f = fopen(I18N_PATH, "rb");
-    if (!f) return ESP_ERR_NOT_FOUND;
+    if (!f) { xSemaphoreGive(s_fs); return ESP_ERR_NOT_FOUND; }
     httpd_resp_set_type(req, "application/json");
     char *buf = malloc(2048);
-    if (!buf) { fclose(f); return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no memory"); }
+    if (!buf) { fclose(f); xSemaphoreGive(s_fs); return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no memory"); }
     size_t n;
     esp_err_t e = ESP_OK;
     while (e == ESP_OK && (n = fread(buf, 1, 2048, f)) > 0) e = httpd_resp_send_chunk(req, buf, n);
     free(buf);
     fclose(f);
+    xSemaphoreGive(s_fs);
     if (e == ESP_OK) e = httpd_resp_send_chunk(req, NULL, 0);
     return e;
 }
