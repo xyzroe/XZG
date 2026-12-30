@@ -1472,7 +1472,14 @@
                 "fanNeed": "Ein Ventilator braucht eine An/Aus-Taste und Geschwindigkeit 1",
                 "saved": "Gerät gespeichert",
                 "delq": "Gerät \"{{n}}\" löschen?",
-                "delc": "Auch seine Codes aus der Liste löschen ({{n}})? Kein anderes Gerät verwendet sie."
+                "delc": "Auch seine Codes aus der Liste löschen ({{n}})? Kein anderes Gerät verwendet sie.",
+                "steps": "{{n}} Stufen",
+                "noLvl": "Keine",
+                "dir": "{{k}}: ein Druck geht",
+                "dir_up": "Hoch (nach der letzten: die erste)",
+                "dir_down": "Runter (nach der ersten: die letzte)",
+                "lampNeed": "Eine Lampe braucht eine Power-Taste oder Ein und Aus",
+                "lampLvl": "{{k}}: Stufen wählen und die Taste anlernen (eine oder hoch und runter)"
             },
             "err": {
                 "badJson": "Der Code ist kein gültiges JSON",
@@ -1519,12 +1526,14 @@
                 "all": "Alle",
                 "remote": "Fernbedienungen",
                 "ac": "Klimaanlagen",
-                "fan": "Ventilatoren"
+                "fan": "Ventilatoren",
+                "lamp": "Lampen"
             },
             "kind": {
                 "remote": "Fernbedienung",
                 "ac": "Klimaanlage",
-                "fan": "Ventilator"
+                "fan": "Ventilator",
+                "lamp": "Lampe"
             },
             "tpl": {
                 "uni": "Universal",
@@ -1636,8 +1645,12 @@
                 "flash": "Blitz",
                 "strobe": "Stroboskop",
                 "fade": "Überblendung",
-                "smooth": "Gleichmäßig"
-            }
+                "smooth": "Gleichmäßig",
+                "ct": "Farbtemperatur",
+                "ct_up": "Wärmer",
+                "ct_down": "Kälter"
+            },
+            "sync": "Nur den Zustand korrigieren, nichts senden"
         }
     },
     "c": {
