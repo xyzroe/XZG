@@ -34,6 +34,14 @@
                 },
                 "libBad": "記述ライブラリを利用できません: {{u}} ({{e}})。新しいデバイスは記述なしで動作します。",
                 "libNoAnswer": "応答なし",
+                "libS": {
+                    "ok": "ok",
+                    "off": "off",
+                    "error": "no answer or server error",
+                    "noIndex": "no index.json at this address"
+                },
+                "libCached": "cached: {{n}}",
+                "libFails": "failed attempts: {{n}}",
                 "s": {
                     "up": "稼働中",
                     "starting": "起動中",
@@ -843,7 +851,7 @@
                 "cur": "Installed version",
                 "lat": "Latest version",
                 "chk": "Last check",
-                "never": "never",
+                "never": "未実施",
                 "bc": "Check",
                 "bi": "Install",
                 "rn": "Release notes",
