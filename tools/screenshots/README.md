@@ -87,7 +87,8 @@ group "Living room", 20 BLE adverts, 16 log lines, 8 MB partition table, file ma
 Profiles: `olizig` (ESP32 + LAN8720 board), `leds`, `acl`, `wifi`, `serial` (UART 1 as a network bridge),
 `statusbar`, `allicons`, `update`, `coredump`, `zigbee-one` (only ZigUSB_C6), `radiofw` (a CC2652P7 on UART 2 for the
 Radio firmware card), `loader` (the loader page `tools/bridge/web/loader.html` with a synthetic `/status`),
-`selftest-leak` (must fail the check). IR, Bluetooth and radio firmware data come from `tools/web/mocks/` (ir, ble, radiofw).
+`selftest-leak` (must fail the check). Automation rules are in `fixtures/automations.json`. IR, Bluetooth, automation and radio data come from
+`tools/web/mocks/` (ir, ble, automation, radiofw, radioops, radioscan).
 
 The address scan allows only: 192.168.1.0/24, 10.0.0.x, 10.100.0.x, 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24,
 0.0.0.0, 255.255.255.x, 1.1.1.1, 8.8.8.8, 8.8.4.4, 127.0.0.1; MACs `AA:BB:CC:..` / `02:..`; IEEE `aabbcc..` /
