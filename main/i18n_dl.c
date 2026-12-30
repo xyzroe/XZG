@@ -2,7 +2,7 @@
 // For another language the firmware downloads websrc/json/<lang>.json from GitHub raw at the build's commit (main when that
 // commit is not published), through the GitHub mirror, with the TLS roots of the certs partition. Exactly one language file is
 // on the FS and served as /json/lang.json: the FS image has English (json/lang.json.gz); a download (also English, when the user
-// goes back to it) replaces it: temp file, size limit, JSON check, rename, then the image file is removed. A failed download
+// goes back to it) replaces it: temp file (whitespace dropped), size limit, JSON check, rename, then the image file is removed. A failed download
 // keeps the current file. The language of a downloaded file: NVS "i18n"/"have" = "<lang>@<commit>" ("?" first while the
 // rename runs); no downloaded file = the English of the FS image (after an FS update the download starts again).
 // The browser loads only this file and cleans it (functions.js i18nSanitize).
@@ -109,13 +109,14 @@ static int fetch(const char *url, i18n_jv_t *jv)
         int status = esp_http_client_get_status_code(hc);
         if (status == 200)
         {
-            size_t total = 0;
+            size_t total = 0, stored = 0;
             size_t fsTot = 0, fsUsed = 0;
             esp_littlefs_info("littlefs", &fsTot, &fsUsed);
+            // the current file stays until the rename: the new one must fit next to it (tools/test/i18n_fs_fit_test.py)
             size_t room = fsTot > fsUsed + FREE_MARGIN ? fsTot - fsUsed - FREE_MARGIN : 0;
-            if (len > I18N_FILE_MAX || (len > 0 && (size_t)len > room))
+            if (len > I18N_FILE_MAX)
             {
-                snprintf(s_err, sizeof(s_err), len > I18N_FILE_MAX ? "file too large" : "no room on the FS");
+                strlcpy(s_err, "file too large", sizeof(s_err));
                 break;
             }
             FILE *f = fopen(I18N_TMP, "wb");
@@ -128,14 +129,18 @@ static int fetch(const char *url, i18n_jv_t *jv)
                 break;
             }
             i18n_jv_init(jv);
+            i18n_min_t mn = {0};
             int n;
             bool okw = true;
             while ((n = esp_http_client_read(hc, buf, 1024)) > 0)
             {
                 total += n;
-                if (total > I18N_FILE_MAX || total > room) { strlcpy(s_err, "file too large", sizeof(s_err)); okw = false; break; }
+                if (total > I18N_FILE_MAX) { strlcpy(s_err, "file too large", sizeof(s_err)); okw = false; break; }
                 if (!i18n_jv_feed(jv, buf, n)) { strlcpy(s_err, "not valid JSON", sizeof(s_err)); okw = false; break; }
-                if (fwrite(buf, 1, n, f) != (size_t)n) { strlcpy(s_err, "FS write failed", sizeof(s_err)); okw = false; break; }
+                size_t m = i18n_min_feed(&mn, buf, n, buf);
+                stored += m;
+                if (stored > room) { strlcpy(s_err, "no room on the FS", sizeof(s_err)); okw = false; break; }
+                if (m && fwrite(buf, 1, m, f) != m) { strlcpy(s_err, "FS write failed", sizeof(s_err)); okw = false; break; }
             }
             free(buf);
             if (fclose(f) != 0 && okw) { strlcpy(s_err, "FS write failed", sizeof(s_err)); okw = false; }
@@ -143,7 +148,8 @@ static int fetch(const char *url, i18n_jv_t *jv)
             if (okw && !i18n_jv_done(jv)) { strlcpy(s_err, "not valid JSON", sizeof(s_err)); okw = false; }
             if (okw) res = 1;
             else remove(I18N_TMP);
-            ESP_LOGI(TAG, "%u bytes, %s", (unsigned)total, okw ? "ok" : s_err);
+            ESP_LOGI(TAG, "%u bytes, %u stored, FS %u/%u used before, room %u: %s", (unsigned)total, (unsigned)stored,
+                     (unsigned)fsUsed, (unsigned)fsTot, (unsigned)room, okw ? "ok" : s_err);
             break;
         }
         if (status == 404 || status == 410) { snprintf(s_err, sizeof(s_err), "HTTP %d", status); res = -1; break; }
@@ -212,7 +218,11 @@ static bool sync_once(void)
     if (strcmp(want, systemCfg.lang)) { remove(I18N_TMP); return false; } // changed meanwhile: next round
     snprintf(tag, sizeof(tag), "?%s@%s", want, XZG_COMMIT);
     meta_set(tag);
-    if (rename(I18N_TMP, I18N_PATH) != 0) // LittleFS replaces the old file in one step
+    // LittleFS replaces the old file in one step, but esp_littlefs refuses (EBUSY) while the old file is open: a page
+    // polling /json/lang.json (i18n_serve) holds it for a moment, so try again for up to 3 s
+    int rn = -1;
+    for (int t = 0; t < 30 && (rn = rename(I18N_TMP, I18N_PATH)) != 0; t++) vTaskDelay(pdMS_TO_TICKS(100));
+    if (rn != 0)
     {
         strlcpy(s_err, "rename failed", sizeof(s_err));
         remove(I18N_TMP);
