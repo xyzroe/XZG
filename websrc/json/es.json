@@ -156,7 +156,17 @@
                 "autoB": "Auto (según la radio)",
                 "auto": "Auto (11)",
                 "maxDev": "Límite de dispositivos",
-                "save": "Guardar"
+                "save": "Guardar",
+                "txp": "Potencia TX",
+                "txpDef": "Predeterminada (firmware de radio)",
+                "txpAct": "En vigor: {{v}}",
+                "txpUnk": "no informada por la radio",
+                "txpHint": "La radio solo acepta los valores de su versión de firmware. Límite legal en la UE: 10 dBm EIRP (incluida la ganancia de la antena).",
+                "txpErr": {
+                    "refused": "la radio rechazó este valor",
+                    "noAnswer": "la radio no respondió",
+                    "resetNeeded": "el valor predeterminado se aplica tras reiniciar"
+                }
             },
             "err": {
                 "disabled": "El coordinador local está desactivado. Actívalo en los ajustes de abajo.",
@@ -201,7 +211,7 @@
                     "options": "Opciones",
                     "groups": "Grupos"
                 },
-                "optHint": "Opciones de usuario de este dispositivo (JSON, semántica de options.json de homed: prevalecen sobre la descripción). Ejemplos: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Quitar una clave la elimina.",
+                "optHint": "Opciones de usuario de este dispositivo (JSON, semántica de options.json de homed: prevalecen sobre la descripción). Ejemplos: {{ex}}. Quitar una clave la elimina.",
                 "optSave": "Guardar opciones",
                 "optDesc": "Opciones de la descripción (solo lectura)",
                 "optUser": "Opciones del dispositivo",
@@ -486,6 +496,25 @@
                     "404": "Sin archivo"
                 },
                 "ring": "Actualización de firmware en curso"
+            },
+            "cnt": {
+                "t": "Contadores de radio",
+                "na": "Contadores no disponibles",
+                "reset": "Restablecer contadores",
+                "since": "Contando desde hace",
+                "zsNote": "Z-Stack solo cuenta los resultados de envío de tramas a dispositivos unidos (unicast). Sin dispositivos los contadores quedan en 0.",
+                "txOk": "Enviados",
+                "txFail": "Fallos de envío",
+                "noAck": "Sin ACK",
+                "ccaFail": "Canal ocupado (CCA)",
+                "noRoute": "Sin ruta",
+                "macTx": "MAC enviados",
+                "macRx": "MAC recibidos",
+                "macTxFail": "Fallos de envío MAC",
+                "macRetry": "Reintentos MAC",
+                "apsRetry": "Reintentos APS",
+                "apsFail": "Fallos APS",
+                "ashErr": "Errores serie (ASH)"
             }
         },
         "st": {
@@ -945,16 +974,16 @@
             },
             "topic": {
                 "n": "Topic",
-                "ph": "<base topic>/log",
-                "tt": "Vacío = <base topic>/log"
+                "ph": "‹base topic›/log",
+                "tt": "Vacío = ‹base topic›/log"
             },
             "stat": "Estado",
             "heap": "Heap libre",
             "viewer": "Visor de registros en vivo",
             "start": "Iniciar",
             "stop": "Detener",
-            "mqtthint": "Publica las líneas de registro a través de la conexión MQTT del dispositivo (debe estar habilitada la página MQTT). Topic vacío = <base topic>/log.",
-            "ssehint": "Transmite el registro a los navegadores: tras Habilitar + Guardar está disponible en http://<device-ip>/log-stream (curl -N o cualquier cliente SSE). El visor de registros en vivo de arriba lo usa.",
+            "mqtthint": "Publica las líneas de registro a través de la conexión MQTT del dispositivo (debe estar habilitada la página MQTT). Topic vacío = ‹base topic›/log.",
+            "ssehint": "Transmite el registro a los navegadores: tras Habilitar + Guardar está disponible en http://‹device-ip›/log-stream (curl -N o cualquier cliente SSE). El visor de registros en vivo de arriba lo usa.",
             "viewerhint": "Necesita el destino SSE habilitado y guardado abajo. Solo aparecen las líneas nuevas; un dispositivo en silencio puede no mostrar nada durante un tiempo.",
             "sseconn": "Conectando...",
             "sseoff": "No se puede conectar: habilite el destino SSE abajo y pulse Guardar (máx. 2 visores a la vez).",
@@ -1782,7 +1811,10 @@
         "own": "Wi-Fi de esta pasarela",
         "best": "Mejor: {{ch}} ({{dbm}} dBm).",
         "cur": "Actual: {{ch}}.",
-        "how": "Para cambiar el canal, use primero los ajustes de nuestro coordinador local (página Zigbee). En modo puente, ajústelo en Zigbee2MQTT / ZHA. Un canal nuevo obliga a volver a emparejar algunos dispositivos."
+        "how": "Para cambiar el canal, use primero los ajustes de nuestro coordinador local (página Zigbee). En modo puente, ajústelo en Zigbee2MQTT / ZHA. Un canal nuevo obliga a volver a emparejar algunos dispositivos.",
+        "blank": "Chip TI en blanco: red temporal para el escaneo",
+        "blanktt": "Un chip TI sin red se escanea con una red temporal que luego se elimina",
+        "confblank": "Chip en blanco: se crea una red de coordinador temporal para el escaneo y luego se borra. Un chip que contiene una red no se toca."
     },
     "automation": {
         "title": "Automatizaciones",
@@ -2038,6 +2070,102 @@
             "var": "Variable",
             "varH": "Valor de una variable global: sustituya NAME por su nombre.",
             "hint": "Haga clic para insertar. El marcador se sustituye al ejecutar la regla por los datos del evento que la inició."
+        }
+    },
+    "radioops": {
+        "t": "Herramientas de radio",
+        "local": "Modo de coordinador local: el coordinador se pausa durante la operación.",
+        "busy": {
+            "client": "Hay un cliente (Zigbee2MQTT / ZHA) conectado a este UART: desconéctelo primero",
+            "flash": "La radio se está flasheando o está en modo flash",
+            "scan": "Hay un escaneo de canales en curso",
+            "pipe": "El UART lo usa una herramienta del navegador (canal WebSerial)",
+            "op": "Hay otra operación de radio en curso"
+        },
+        "unsup": "No compatible aquí ({{r}})",
+        "er": {
+            "t": "Borrar red (NV)",
+            "hint": "Elimina la red Zigbee almacenada en el chip de radio. Los dispositivos emparejados deberán emparejarse de nuevo. Descargue antes una copia de seguridad si puede necesitar la red.",
+            "go": "Borrar…",
+            "devs": "Borrar también la lista de dispositivos del coordinador",
+            "conf": {
+                "full": "Borrado completo: se eliminan todos los elementos de red de la memoria del chip (hasta un minuto).",
+                "quick": "Borrado rápido: el chip descarta su red en el siguiente arranque (pueden quedar claves y contadores)."
+            },
+            "confDevs": "También se borra la lista de dispositivos del coordinador. Reinicie el dispositivo después: el coordinador crea una red nueva.",
+            "confKeep": "Se conserva la lista de dispositivos del coordinador, pero esos dispositivos ya no están en la red del chip. Reinicie el dispositivo después.",
+            "ieee": "Nueva dirección IEEE (opcional)",
+            "ieeeHint": "Se fija en el mismo paso, antes de que el coordinador forme la nueva red. Déjelo vacío para mantener la dirección actual.",
+            "confIeee": "La nueva dirección IEEE {{a}} se escribe justo después del borrado."
+        },
+        "Lv": {
+            "full": "Completo (predeterminado)",
+            "quick": "Rápido"
+        },
+        "ie": {
+            "t": "Dirección IEEE",
+            "read": "Leer",
+            "readc": "Leer fábrica / CCFG",
+            "ccfgtt": "Inicia brevemente el bootloader ROM de TI para leer las direcciones de fábrica y CCFG",
+            "write": "Escribir…",
+            "clear": "Quitar anulación",
+            "active": "En uso",
+            "nv": "Anulación (NV)",
+            "mfg": "Escritura única (MFG)",
+            "factory": "Fábrica",
+            "ccfg": "CCFG secundaria",
+            "mfgUsed": "La dirección de escritura única de este chip ya está usada",
+            "m": {
+                "nv": "Anulación en NV (reescribible)",
+                "mfg": "Token MFG de escritura única (¡PERMANENT!)",
+                "ccfg": "TI CCFG secundaria (bootloader, arriesgado)"
+            },
+            "warn": {
+                "mfg": "PERMANENT: el token de escritura única no se podrá cambiar nunca más en este chip, ni siquiera flasheando.",
+                "ccfg": "RIESGO: la página CCFG se borra y se reescribe mediante el bootloader ROM. Un corte de corriente o un error durante la escritura puede inutilizar el chip (recuperación solo con depurador)."
+            },
+            "bad": "Introduzca 16 dígitos hexadecimales, p. ej. 00124b0012345678",
+            "conf": {
+                "nv": "Escribir {{a}} como anulación de la dirección IEEE en la memoria NV del chip.",
+                "mfg": "Escribir {{a}} en el token MFG de escritura única. Es permanente.",
+                "ccfg": "Escribir {{a}} en la dirección secundaria TI CCFG mediante el bootloader ROM.",
+                "clear": "Quitar la anulación de la dirección IEEE: el chip vuelve a usar su dirección de fábrica."
+            },
+            "confNet": "Los dispositivos de esta red conocen la dirección antigua y puede que no se reconecten. Un chip con red rechaza el cambio: use «Borrar…» con una nueva dirección.",
+            "again": "Introduzca de nuevo la nueva dirección:"
+        },
+        "src": {
+            "factory": "fábrica",
+            "nv": "anulación NV",
+            "ccfg": "CCFG",
+            "mfg": "token MFG",
+            "unknown": "desconocido"
+        },
+        "type": "Escriba {{w}} para continuar:",
+        "mism": "El texto no coincide: cancelado.",
+        "run": "En curso…",
+        "reading": "Leyendo…",
+        "step": {
+            "start": "Iniciando"
+        },
+        "done": {
+            "erase": "Red borrada",
+            "ieee": "Dirección IEEE cambiada"
+        },
+        "restart": "Reiniciar ahora",
+        "err": {
+            "unsupported": "el firmware de la radio no lo admite",
+            "timeout": "la radio no respondió",
+            "io": "error de comunicación",
+            "radio": "la radio rechazó el comando",
+            "has_network": "el chip contiene una red: bórrela primero",
+            "verify": "hecho, pero la comprobación posterior falló",
+            "no_network": "sin red",
+            "confirm_required": "falta confirmación",
+            "busy": "ocupado",
+            "aborted": "abortado",
+            "bad_param": "valor no válido",
+            "ieeeNet": "el chip contiene una red: la dirección IEEE solo puede cambiar junto con un borrado de la red. Use «Borrar…» e introduzca allí la nueva dirección."
         }
     }
 }

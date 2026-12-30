@@ -8,7 +8,8 @@
 #include "esp_http_server.h"
 
 esp_err_t radio_scan_register(httpd_handle_t server);
-bool radio_scan_busy(int uart_idx); // a scan holds the UART (uart_idx -1 = any)
+bool radio_scan_busy(int uart_idx);
+bool radio_scan_running(void); // a scan job exists (any UART) // a scan holds the UART (uart_idx -1 = any)
 
 // Radio chip LED (TI Z-Stack UTIL_LED_CONTROL, led 1) in any mode: local coordinator (radio loan), bridge without a
 // client (probe gate) or with a client (one frame between the host's frames, its answer taken out of the stream).

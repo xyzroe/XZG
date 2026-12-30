@@ -9,6 +9,7 @@
 #include "config.h"
 #include "events.h"
 #include "radio_info.h"
+#include "radio_ops.h"
 #include "uarts.h"
 #include "zb_ctl.h"
 #include "cJSON.h"
@@ -52,6 +53,7 @@ static struct
     rs_mode_t mode;
     uint32_t mask;
     int dur, done, total;
+    bool blank;           // Z-Stack bridge: a proven blank chip gets a temporary network (ZB_SCAN_BLANK), confirmed
     int last_id;
 } s;
 
@@ -106,7 +108,7 @@ static rs_caps_t caps_of(int idx)
         in.flash = uarts_flash_mode();
     }
     lock();
-    in.scanning = s.active;
+    in.scanning = s.active || radio_ops_busy(); // one radio job at a time (radio_ops.c)
     unlock();
     in.flashing = flashing(idx);
     c.mode = in.mode;
@@ -165,7 +167,7 @@ static int bridge_pass(int idx, const char **busy)
     int to = zb_scan_timeout_ms(zproto(s.r.proto), s.mask, (uint8_t)s.dur);
     // confirmed at start (428 otherwise): Z-Stack may resume a saved network (fail closed, see zb_scan.h)
     int r = zb_scan_uart(&io, zproto(s.r.proto), s.mask, (uint8_t)s.dur, on_result, NULL, to < RS_HOLD_MAX_MS ? to : RS_HOLD_MAX_MS,
-                         &s.abort, ZB_SCAN_RESUME);
+                         &s.abort, ZB_SCAN_RESUME | (s.blank ? ZB_SCAN_BLANK : 0));
     zb_ctl_busy(idx, false);
     uarts_probe_end(idx);
     radio_info_unlock();
@@ -418,6 +420,7 @@ static esp_err_t h_start(httpd_req_t *req)
     num(j, "duration", &b.has_dur, &b.dur);
     num(j, "repeat", &b.has_rep, &b.rep);
     bool confirm = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(j, "confirm"));
+    bool blank = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(j, "blank"));
     cJSON_Delete(j);
     int idx = b.has_uart && (b.uart == 0 || b.uart == 1) ? (int)b.uart : 0;
     rs_caps_t c = caps_of(idx);
@@ -438,6 +441,7 @@ static esp_err_t h_start(httpd_req_t *req)
     s.mode = c.mode;
     s.mask = p.mask;
     s.dur = p.dur;
+    s.blank = blank && confirm && c.mode == RS_MODE_BRIDGE && c.proto == RS_PROTO_ZSTACK;
     s.done = 0;
     s.total = rs_mask_count(p.mask) * p.rep;
     rs_reset(&s.r, ++s.last_id, idx, c.proto, p.rep, c.channel, (long long)time(NULL));
@@ -490,3 +494,5 @@ bool radio_scan_busy(int uart_idx)
 {
     return s.holds && (uart_idx < 0 || uart_idx == s.r.uart);
 }
+
+bool radio_scan_running(void) { return s.active; }

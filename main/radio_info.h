@@ -22,6 +22,7 @@ typedef enum
 
 void radio_info_start(const ThisConfigStruct *hw); // after uarts_start()
 void radio_info_set_role(int idx, uart_role_t role); // runtime role change (cache reset + background re-read incl. model)
+void radio_info_set_ieee(int idx, const uint8_t ieee_le[8]); // radio tools changed / re-read the address in use
 void radio_info_invalidate(int idx, bool reread);    // manual RESET (reread) / BSL (flashing: forget only)
 // JSON of UART idx after `op`; NULL on OOM. ok=false + reason ("raw", "off", "busy", "timeout") on failure.
 cJSON *radio_info_json(int idx, radio_op_t op);

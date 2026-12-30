@@ -697,6 +697,27 @@ void radio_info_set_role(int idx, uart_role_t role)
     }
 }
 
+void radio_info_set_ieee(int idx, const uint8_t ieee_le[8])
+{
+    if (!idx_ok(idx) || !s_data)
+    {
+        return;
+    }
+    char h[24];
+    zb_radio_ieee_str(ieee_le, h, sizeof(h));
+    if (!h[0])
+    {
+        return;
+    }
+    xSemaphoreTake(s_data, portMAX_DELAY);
+    snprintf(s_ri[idx].ieee, sizeof(s_ri[idx].ieee), "%s", h);
+    xSemaphoreGive(s_data);
+    char ev[16];
+    snprintf(ev, sizeof(ev), "%d", idx + 1);
+    events_send("radio", ev);
+    radio_event_emit(idx + 1, "info", NULL);
+}
+
 void radio_info_invalidate(int idx, bool reread)
 {
     if (!idx_ok(idx) || !s_data)

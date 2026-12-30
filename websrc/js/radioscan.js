@@ -71,6 +71,7 @@ function rscCaps(n, c) {
   $c.prop("hidden", false);
   if (!rscE(n, "Ch").length) rscBuild(n);
   const ok = !!c.supported;
+  rscE(n, "K").prop("hidden", !(c.proto === "zstack" && c.mode === "bridge")); // TI chip without a network: temporary network for the scan
   ["Ctl", "Ch", "W", "H", "Rec", "M"].forEach((k) => rscE(n, k).prop("hidden", !ok)); // unsupported: only the reason
   rscE(n, "Why").prop("hidden", ok).text(ok ? "" : rscT("radioscan.why." + (c.reason || "no_radio")));
   if (ok) {
@@ -105,6 +106,8 @@ function rscBuild(n) {
       '<div class="d-flex flex-wrap gap-2 align-items-end mb-2">' +
         '<div><label class="form-label small mb-0" for="rsc' + n + 'D">' + rscT("radioscan.dur") + '</label><select class="form-select form-select-sm" id="rsc' + n + 'D" title="' + rscT("radioscan.durtt") + '"></select></div>' +
         '<div><label class="form-label small mb-0" for="rsc' + n + 'R">' + rscT("radioscan.rep") + '</label><select class="form-select form-select-sm" id="rsc' + n + 'R">' + opt([1, 3, 5]) + "</select></div>" +
+        '<div class="form-check small mb-1" id="rsc' + n + 'K" hidden title="' + rscT("radioscan.blanktt") + '"><input class="form-check-input" type="checkbox" id="rsc' + n + 'KX">' +
+          '<label class="form-check-label" for="rsc' + n + 'KX">' + rscT("radioscan.blank") + "</label></div>" +
         '<button type="button" class="btn btn-outline-primary btn-sm" id="rsc' + n + 'G">' + rscT("radioscan.start") + "</button>" +
         '<button type="button" class="btn btn-outline-danger btn-sm" id="rsc' + n + 'A" hidden>' + rscT("radioscan.abort") + "</button>" +
       "</div>" +
@@ -122,16 +125,17 @@ function rscBuild(n) {
   rscE(n, "G").on("click", () => rscGo(n));
   rscE(n, "A").on("click", () => $.ajax({ url: rscApi("abort"), method: "POST", data: "{}", contentType: "application/json" }));
 }
-function rscConf(c) { // bridge Z-Stack: a saved network may be resumed for the scan
-  return rscT(c.proto === "zstack" && c.mode === "bridge" ? "radioscan.confzs" : "radioscan.conf");
+function rscConf(c, n) { // bridge Z-Stack: a saved network may be resumed for the scan (blank chip: a temporary one)
+  const zs = c.proto === "zstack" && c.mode === "bridge";
+  return rscT(zs ? "radioscan.confzs" : "radioscan.conf") + (zs && n && rscE(n, "KX").prop("checked") ? "\n\n" + rscT("radioscan.confblank") : "");
 }
 function rscGo(n, conf) {
   const s = rscS[n], c = s.caps || {};
   if (!conf && c.needsConfirm) {
-    if (!confirm(rscConf(c))) return;
+    if (!confirm(rscConf(c, n))) return;
     conf = true;
   }
-  const body = { uart: n - 1, mask: 0x07fff800, duration: +rscE(n, "D").val(), repeat: +rscE(n, "R").val(), confirm: !!conf };
+  const body = { uart: n - 1, mask: 0x07fff800, duration: +rscE(n, "D").val(), repeat: +rscE(n, "R").val(), confirm: !!conf, blank: !!rscE(n, "KX").prop("checked") };
   s.chan = {};
   s.st = null;
   rscMsg(n, "");
@@ -145,7 +149,7 @@ function rscGo(n, conf) {
     })
     .fail((x) => {
       const j = (x && x.responseJSON) || {};
-      if (x.status === 428 || j.error === "confirm_required") return confirm(rscConf(rscS[n].caps || {})) && rscGo(n, true);
+      if (x.status === 428 || j.error === "confirm_required") return confirm(rscConf(rscS[n].caps || {}, n)) && rscGo(n, true);
       if (x.status === 409) return rscBusy(n, j.reason || "scan"), rscMsg(n, rscT("radioscan.busy." + (j.reason || "scan")), "text-danger");
       if (x.status === 501) return rscMsg(n, rscT("radioscan.why." + (j.reason || "no_radio")), "text-danger");
       rscMsg(n, rscT("c.err") + (j.error ? ": " + j.error + (j.field ? " (" + j.field + ")" : "") : ""), "text-danger");

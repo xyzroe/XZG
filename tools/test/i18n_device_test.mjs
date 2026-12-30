@@ -42,5 +42,11 @@ const i18n = cut("// Languages (docs/I18N.md)", "function localize()");
 ok(!/localStorage|navigator\.(user)?[lL]anguage|raw\.githubusercontent|ghUrl|I18N_REF/.test(i18n) && !src.includes("selected-lang") && !src.includes("xzg-gh-mirror"), "no browser fetch, cache, detection or switching left");
 ok(src.includes('fetch("/json/lang.json"') && !src.includes("/json/en.json"), "the page loads only /json/lang.json");
 ok(/<select id="lang" class="form-select" name="lang">/.test(fs.readFileSync(path.join(root, "websrc/html/general.html"), "utf8")), "General page: the select is a saved setting (name=lang)");
+const zjs = fs.readFileSync(path.join(root, "websrc/js/zigbee.js"), "utf8");
+for (const f of fs.readdirSync(path.join(root, "websrc/json")).filter((f) => f.endsWith(".json"))) {
+  const j = JSON.parse(fs.readFileSync(path.join(root, "websrc/json", f), "utf8"));
+  ok(/\{\{ex\}\}/.test(S(j).p.zb.d.optHint), `${f}: optHint takes the JSON examples from the code`);
+}
+ok(/zbT\("d\.optHint", \{ ex: ZB_OPT_EX/.test(zjs), "optHint examples passed by zigbee.js");
 console.log(fail ? fail + " FAILED" : "ALL OK");
 process.exit(fail ? 1 : 0);

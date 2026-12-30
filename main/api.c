@@ -34,6 +34,7 @@
 #endif
 #include "automation_api.h"
 #include "radio_scan.h"
+#include "radio_ops.h"
 #include "esp_wifi.h" // wifiCh (esp_wifi_sta_get_ap_info)
 #include "radio_flash.h" // also without the coordinator (CONFIG_XZG_ZIGBEE_RADIO_FLASH)
 #include "driver/gpio.h"
@@ -1768,6 +1769,7 @@ esp_err_t api_init(httpd_handle_t server)
     CHECK(zbota_api_register(server));  // /api/zbota/* (Zigbee end-device OTA)
 #endif
     CHECK(radio_scan_register(server)); // /api/radioscan/* (channel energy scan)
+    CHECK(radio_ops_register(server));  // /api/radioops/* (NV erase, IEEE address)
     CHECK(radio_flash_register(server)); // /api/radiofw/* (radio firmware flashing)
     CHECK(ble_glue_register(server)); // /api/ble/* (wildcard, too)
 #if CONFIG_XZG_IR

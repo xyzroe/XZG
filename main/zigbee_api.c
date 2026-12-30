@@ -9,6 +9,7 @@
 #include "access.h"
 #include "zb_http.h"
 #include "zb_adapter.h"
+#include "xzg_zigbee.h"
 #include "zb_core.h"
 #include "zb_lib.h"
 #include "esp_log.h"
@@ -72,6 +73,12 @@ static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *re
         }
         if (!cJSON_Compare(cur, it, true) && needs_restart(it->string)) changed_restart_key = true;
         cJSON_Delete(cur);
+        if (!strcmp(it->string, "zbTxPower") && cJSON_IsNumber(it)) { // a number from a client is dBm; stored numbers are old values (default)
+            char tp[8];
+            snprintf(tp, sizeof(tp), "%d", it->valueint);
+            cJSON_AddStringToObject(merged, it->string, tp);
+            continue;
+        }
         cJSON_AddItemToObject(merged, it->string, cJSON_Duplicate(it, true));
     }
     ZigbeeConfigStruct n;
@@ -139,6 +146,8 @@ static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *re
     if (old_line && !*restart) { // live keys (§6)
         if (old.zbMaxDev != n.zbMaxDev)
             zb_core_set_max_devices(zigbee_max_devices(n.zbMaxDev));
+        if (old.zbTxPowerSet != n.zbTxPowerSet || old.zbTxPower != n.zbTxPower)
+            xzg_zigbee_set_tx_power(n.zbTxPowerSet, n.zbTxPower); // radio keeps a set value until reset ("resetNeeded")
     }
     ESP_LOGI("zb_api", "settings saved, restart=%d", *restart);
     return ESP_OK;
