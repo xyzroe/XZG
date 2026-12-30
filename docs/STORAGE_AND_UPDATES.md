@@ -155,7 +155,7 @@ table. Schema 1 files with `variants` are still read.
 | `esp32s3-8mb` | partitions_8mb.csv | 0x0 | tested (ESP32-S3 8 MB, W5500) |
 | `esp32s3-16mb` | partitions_16mb.csv | 0x0 | **UNTESTED** (build and table check only) |
 | `esp32s3-8mb-octal`, `esp32s3-16mb-octal` | as the plain S3 sizes | 0x0 | **UNTESTED** (no octal board) |
-| `esp32-4mb-solo` | partitions_4mb.csv | 0x1000 | runs on a dual-core ESP32 4 MB (one core used); **not tested on a real single-core chip** |
+| `esp32-4mb-solo` | partitions_4mb.csv | 0x1000 | tested by a user (UZG-01, ESP32-S0WD, [#253](https://github.com/xyzroe/XZG/issues/253)); also runs on a dual-core ESP32 4 MB (one core used) |
 
 Plus 2 loaders (`esp32`, `esp32s3`; one binary per chip for every flash size, it reads the installed table) and 1 bridge
 (`esp32`). Size report of CI run 51279715007 (commit d5b8b51):
