@@ -974,16 +974,16 @@
             },
             "topic": {
                 "n": "Téma",
-                "ph": "‹base topic›/log",
-                "tt": "Prázdné = ‹base topic›/log"
+                "ph": "<base topic>/log",
+                "tt": "Prázdné = <base topic>/log"
             },
             "stat": "Stav",
             "heap": "Volný zásobník",
             "viewer": "Prohlížeč živého protokolu",
             "start": "Spustit",
             "stop": "Zastavit",
-            "mqtthint": "Publikuje řádky protokolu přes MQTT spojení zařízení (stránka MQTT musí být povolena). Prázdné téma = ‹base topic›/log.",
-            "ssehint": "Přenáší protokol do prohlížečů: po Povolení + Uložení je dostupný na http://‹device-ip›/log-stream (curl -N nebo libovolný SSE klient). Prohlížeč živého protokolu výše ho používá.",
+            "mqtthint": "Publikuje řádky protokolu přes MQTT spojení zařízení (stránka MQTT musí být povolena). Prázdné téma = <base topic>/log.",
+            "ssehint": "Přenáší protokol do prohlížečů: po Povolení + Uložení je dostupný na http://<device-ip>/log-stream (curl -N nebo libovolný SSE klient). Prohlížeč živého protokolu výše ho používá.",
             "viewerhint": "Vyžaduje povolený a uložený výstup SSE níže. Zobrazí se pouze nové řádky protokolu; tiché zařízení může chvíli nic nezobrazit.",
             "sseconn": "Připojuji se...",
             "sseoff": "Nelze připojit: povolette výstup SSE níže a stiskněte Uložit (max. 2 prohlížeče najednou).",
