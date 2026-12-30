@@ -2190,7 +2190,9 @@
             "nofile": "Scegli prima un file di backup",
             "big": "Il file è troppo grande (max 64 KB)",
             "bad": "Non è un file open coordinator backup",
-            "conf": "Ripristinare la rete dal file (PAN {{pan}}, canale {{ch}}, {{d}} dispositivi)? La rete attuale del chip viene prima cancellata."
+            "conf": "Ripristinare la rete dal file (PAN {{pan}}, canale {{ch}}, {{d}} dispositivi)? La rete attuale del chip viene prima cancellata.",
+            "limTi": "TI Z-Stack 3.x: viene ripristinato tutto (rete, chiave, contatore frame, IEEE del coordinatore, chiavi di collegamento dei dispositivi, figli). Z-Stack 3.0.x non è supportato.",
+            "limEzsp": "Silabs EmberZNet: vengono ripristinati rete, chiave, contatore frame e chiavi di collegamento. Senza interfaccia token (es. 7.4.5 su ZB-GW03) IEEE del coordinatore, maschera canali e update id restano quelli del chip; i dispositivi finali si ricollegano da soli."
         }
     }
 }

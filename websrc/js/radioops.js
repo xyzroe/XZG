@@ -31,6 +31,7 @@ function rotCaps(n, c) {
   rotE(n, "BkS").prop("hidden", !c.backup && !c.restore);
   rotE(n, "Bk").prop("disabled", !!c.busy).prop("hidden", !c.backup);
   rotE(n, "RsW").prop("hidden", !c.restore);
+  rotE(n, "RsL").text(c.proto === "zstack" ? rotT("rs.limTi") : c.proto === "ezsp" ? rotT("rs.limEzsp") : ""); // per chip, xzg_radio_component docs/BACKUP.md
   rotGate(n);
   rotE(n, "Rd").prop("disabled", !!c.busy);
   rotE(n, "RdC").prop("hidden", !(c.ieee && c.ieee.ccfg));
@@ -50,7 +51,8 @@ function rotBuild(n) {
     '<div id="rot' + n + 'RsW"><div class="d-flex flex-wrap gap-2 align-items-center mb-1">' +
       '<input type="file" class="form-control form-control-sm w-auto" id="rot' + n + 'RsF" accept=".json,application/json">' +
       '<button type="button" class="btn btn-outline-danger btn-sm" id="rot' + n + 'RsG">' + rotT("rs.go") + "</button></div>" +
-      '<div class="small text-muted mb-2">' + rotT("rs.hint") + "</div></div></div>" +
+      '<div class="small text-muted">' + rotT("rs.hint") + "</div>" +
+      '<div class="small text-muted mb-2" id="rot' + n + 'RsL"></div></div></div>' +
     '<h6 class="mb-1 mt-3">' + rotT("er.t") + "</h6>" +
     '<div class="small text-muted mb-1">' + rotT("er.hint") + "</div>" +
     '<div class="d-flex flex-wrap gap-2 align-items-center mb-1">' + sel("Lv", ["full", "quick"]) +

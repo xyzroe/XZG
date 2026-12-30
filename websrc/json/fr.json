@@ -2190,7 +2190,9 @@
             "nofile": "Choisissez d'abord un fichier de sauvegarde",
             "big": "Le fichier est trop grand (64 Ko max.)",
             "bad": "Ce n'est pas un fichier open coordinator backup",
-            "conf": "Restaurer le réseau du fichier (PAN {{pan}}, canal {{ch}}, {{d}} appareils) ? Le réseau actuel de la puce est d'abord effacé."
+            "conf": "Restaurer le réseau du fichier (PAN {{pan}}, canal {{ch}}, {{d}} appareils) ? Le réseau actuel de la puce est d'abord effacé.",
+            "limTi": "TI Z-Stack 3.x : tout est restauré (réseau, clé, compteur de trames, IEEE du coordinateur, clés de lien des appareils, enfants). Z-Stack 3.0.x n'est pas pris en charge.",
+            "limEzsp": "Silabs EmberZNet : réseau, clé, compteur de trames et clés de lien des appareils sont restaurés. Sans interface de jetons (p. ex. 7.4.5 sur ZB-GW03), l'IEEE du coordinateur, le masque de canaux et l'update id restent ceux de la puce ; les appareils finaux se reconnectent seuls."
         }
     }
 }

@@ -2190,7 +2190,9 @@
             "nofile": "Escolha primeiro um ficheiro de cópia",
             "big": "O ficheiro é demasiado grande (máx. 64 KB)",
             "bad": "Não é um ficheiro open coordinator backup",
-            "conf": "Restaurar a rede do ficheiro (PAN {{pan}}, canal {{ch}}, {{d}} dispositivos)? A rede atual do chip é apagada primeiro."
+            "conf": "Restaurar a rede do ficheiro (PAN {{pan}}, canal {{ch}}, {{d}} dispositivos)? A rede atual do chip é apagada primeiro.",
+            "limTi": "TI Z-Stack 3.x: tudo é restaurado (rede, chave, contador de tramas, IEEE do coordenador, chaves de ligação dos dispositivos, filhos). Z-Stack 3.0.x não é suportado.",
+            "limEzsp": "Silabs EmberZNet: são restaurados a rede, a chave, o contador de tramas e as chaves de ligação. Sem a interface de tokens (p. ex. 7.4.5 no ZB-GW03) o IEEE do coordenador, a máscara de canais e o update id ficam os do chip; os dispositivos finais voltam a ligar-se sozinhos."
         }
     }
 }

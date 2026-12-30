@@ -393,7 +393,7 @@ static int restore_io(const zb_radio_io_t *io, void *arg)
     return zb_backup_restore_uart(io, s.proto, &o, ro_rd, &rd, ZB_BACKUP_CONFIRM_RESTORE, on_progress, NULL, &s_bki);
 }
 
-static const char *bk_err(int r) { return r == ZB_BK_ERR_WRITE && s.bk.n + 512 > RO_BK_MAX ? "too_big" : zb_backup_err_str(r); }
+static const char *bk_err(int r) { return r == ZB_BK_ERR_WRITE ? (s.bk.n + 512 > RO_BK_MAX ? "too_big" : "no_memory") : zb_backup_err_str(r); } // write = our RAM buffer refused
 #endif
 
 static void op_task(void *arg)

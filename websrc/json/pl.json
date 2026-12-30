@@ -2190,7 +2190,9 @@
             "nofile": "Najpierw wybierz plik kopii",
             "big": "Plik jest za duży (maks. 64 KB)",
             "bad": "To nie jest plik open coordinator backup",
-            "conf": "Przywrócić sieć z pliku (PAN {{pan}}, kanał {{ch}}, urządzeń: {{d}})? Obecna sieć układu zostanie najpierw wymazana."
+            "conf": "Przywrócić sieć z pliku (PAN {{pan}}, kanał {{ch}}, urządzeń: {{d}})? Obecna sieć układu zostanie najpierw wymazana.",
+            "limTi": "TI Z-Stack 3.x: przywracane jest wszystko (sieć, klucz, licznik ramek, IEEE koordynatora, klucze łącza urządzeń, dzieci). Z-Stack 3.0.x nie jest obsługiwany.",
+            "limEzsp": "Silabs EmberZNet: przywracane są sieć, klucz, licznik ramek i klucze łącza urządzeń. Bez interfejsu tokenów (np. 7.4.5 na ZB-GW03) IEEE koordynatora, maska kanałów i update id pozostają własne układu; urządzenia końcowe połączą się same."
         }
     }
 }

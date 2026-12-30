@@ -2190,7 +2190,9 @@
             "nofile": "Nejprve vyberte soubor zálohy",
             "big": "Soubor je příliš velký (max. 64 KB)",
             "bad": "Toto není soubor open coordinator backup",
-            "conf": "Obnovit síť ze souboru (PAN {{pan}}, kanál {{ch}}, zařízení: {{d}})? Současná síť čipu bude nejprve smazána."
+            "conf": "Obnovit síť ze souboru (PAN {{pan}}, kanál {{ch}}, zařízení: {{d}})? Současná síť čipu bude nejprve smazána.",
+            "limTi": "TI Z-Stack 3.x: obnoví se vše (síť, klíč, čítač rámců, IEEE koordinátoru, klíče spojení zařízení, potomci). Z-Stack 3.0.x není podporován.",
+            "limEzsp": "Silabs EmberZNet: obnoví se síť, klíč, čítač rámců a klíče spojení zařízení. Bez rozhraní tokenů (např. 7.4.5 na ZB-GW03) zůstanou IEEE koordinátoru, maska kanálů a update id vlastní čipu; koncová zařízení se připojí sama."
         }
     }
 }

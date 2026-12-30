@@ -2190,7 +2190,9 @@
             "nofile": "Choose a backup file first",
             "big": "The file is too large (max 64 KB)",
             "bad": "Not an open coordinator backup file",
-            "conf": "Restore the network from the file (PAN {{pan}}, channel {{ch}}, {{d}} devices). The chip's current network is erased first."
+            "conf": "Restore the network from the file (PAN {{pan}}, channel {{ch}}, {{d}} devices). The chip's current network is erased first.",
+            "limTi": "TI Z-Stack 3.x: everything is restored (network, key, frame counter, coordinator IEEE, device link keys, children). Z-Stack 3.0.x is not supported.",
+            "limEzsp": "Silabs EmberZNet: network, key, frame counter and device link keys are restored. Without the token interface (e.g. 7.4.5 on ZB-GW03) the coordinator IEEE, channel mask and update id stay the chip's own; end devices re-attach by themselves."
         }
     }
 }

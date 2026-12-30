@@ -2190,7 +2190,9 @@
             "nofile": "Először válasszon mentésfájlt",
             "big": "A fájl túl nagy (max. 64 KB)",
             "bad": "Ez nem open coordinator backup fájl",
-            "conf": "Visszaállítja a hálózatot a fájlból (PAN {{pan}}, csatorna {{ch}}, {{d}} eszköz)? A csip jelenlegi hálózata előbb törlődik."
+            "conf": "Visszaállítja a hálózatot a fájlból (PAN {{pan}}, csatorna {{ch}}, {{d}} eszköz)? A csip jelenlegi hálózata előbb törlődik.",
+            "limTi": "TI Z-Stack 3.x: minden visszaáll (hálózat, kulcs, keretszámláló, koordinátor IEEE, eszköz link kulcsok, gyermekek). A Z-Stack 3.0.x nem támogatott.",
+            "limEzsp": "Silabs EmberZNet: a hálózat, a kulcs, a keretszámláló és az eszköz link kulcsok visszaállnak. Token-interfész nélkül (pl. 7.4.5 a ZB-GW03-on) a koordinátor IEEE, a csatornamaszk és az update id a csip sajátja marad; a végeszközök maguktól csatlakoznak újra."
         }
     }
 }

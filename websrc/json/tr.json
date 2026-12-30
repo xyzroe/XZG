@@ -2190,7 +2190,9 @@
             "nofile": "Önce bir yedek dosyası seçin",
             "big": "Dosya çok büyük (en fazla 64 KB)",
             "bad": "Bu bir open coordinator backup dosyası değil",
-            "conf": "Ağ dosyadan geri yüklensin mi (PAN {{pan}}, kanal {{ch}}, {{d}} cihaz)? Çipin mevcut ağı önce silinir."
+            "conf": "Ağ dosyadan geri yüklensin mi (PAN {{pan}}, kanal {{ch}}, {{d}} cihaz)? Çipin mevcut ağı önce silinir.",
+            "limTi": "TI Z-Stack 3.x: her şey geri yüklenir (ağ, anahtar, çerçeve sayacı, koordinatör IEEE, cihaz bağlantı anahtarları, alt cihazlar). Z-Stack 3.0.x desteklenmez.",
+            "limEzsp": "Silabs EmberZNet: ağ, anahtar, çerçeve sayacı ve cihaz bağlantı anahtarları geri yüklenir. Token arayüzü yoksa (ör. ZB-GW03'te 7.4.5) koordinatör IEEE, kanal maskesi ve update id çipin kendi değerleri kalır; uç cihazlar kendiliğinden yeniden bağlanır."
         }
     }
 }
