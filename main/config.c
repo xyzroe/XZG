@@ -2,6 +2,7 @@
 #include "config.h"
 #include "board.h"
 #include "const/keys.h"
+#include "utils/logic.h" // wifi_pwr_norm
 
 nvs_handle_t preferences;
 
@@ -109,6 +110,7 @@ void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj)
     cJSON_AddStringToObject(obj, wifiGateKey, ip4addr_ntoa(&config->wifiGate));
     cJSON_AddStringToObject(obj, wifiDns1Key, ip4addr_ntoa(&config->wifiDns1));
     cJSON_AddStringToObject(obj, wifiDns2Key, ip4addr_ntoa(&config->wifiDns2));
+    cJSON_AddNumberToObject(obj, wifiPwrKey, config->wifiPwr);
     cJSON_AddNumberToObject(obj, apModeKey, config->apMode);
     cJSON_AddStringToObject(obj, apSsidKey, config->apSsid);
     cJSON_AddStringToObject(obj, apPassKey, config->apPass);
@@ -211,6 +213,10 @@ void deserializeNetworkConfigFromJson(NetworkConfigStruct *config, const cJSON *
     getIpFromJson(obj, wifiGateKey, &config->wifiGate, NETWORK_ZERO);
     getIpFromJson(obj, wifiDns1Key, &config->wifiDns1, DNS_SERV_1);
     getIpFromJson(obj, wifiDns2Key, &config->wifiDns2, DNS_SERV_2);
+    {
+        const cJSON *p = cJSON_GetObjectItem(obj, wifiPwrKey); // missing (old config/backup) = driver default
+        config->wifiPwr = wifi_pwr_norm(cJSON_IsNumber(p), cJSON_IsNumber(p) ? p->valueint : 0);
+    }
     {
         const cJSON *m = cJSON_GetObjectItem(obj, apModeKey);
         config->apMode = (cJSON_IsNumber(m) && m->valueint >= 0 && m->valueint <= AP_MODE_BRIDGE) ? m->valueint : AP_MODE_FALLBACK;

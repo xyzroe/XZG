@@ -708,7 +708,11 @@
                 "none": "无 IPv6 地址",
                 "gwl": "路由器",
                 "bad": "无效的 IPv6 地址"
-            }
+            },
+            "wpwr": "Wi-Fi 发射功率",
+            "wpwrDef": "默认",
+            "wpwrNow": "发射功率",
+            "wpwrHint": "越低对同一板上 Zigbee 无线的干扰越小；过低会导致 Wi-Fi 断开。无需重启即可生效。"
         },
         "zi": {
             "cfg": {

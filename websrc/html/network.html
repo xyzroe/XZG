@@ -120,6 +120,7 @@
                                 <tr><td data-i18n="p.ne.mask"></td><td id="wifiMask"></td></tr>
                                 <tr><td data-i18n="p.ne.gw"></td><td id="wifiGate"></td></tr>
                                 <tr><td data-i18n="p.ne.dns"></td><td id="wifiDns1"></td></tr>
+                                <tr><td data-i18n="p.ne.wpwrNow"></td><td id="wifiTxp"></td></tr>
                                 <tr><td data-i18n="p.ne.wifi.rssi"></td><td>
                                     <div class="progress progress-div"><div id="prgRssi" class="progress-bar progress-bar-striped progress-bar-animated w-100" role="progressbar"></div>
                                     <div class="progress-text"><span id="wifiRssi"></span></div></div></td></tr>
@@ -257,6 +258,11 @@
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                                <div class="mt-2">
+                                    <label for="wifiPwr" data-i18n="p.ne.wpwr"></label>
+                                    <select class="form-select" id="wifiPwr" name="wifiPwr"><option value="0" data-i18n="p.ne.wpwrDef"></option><option value="20">20 dBm</option><option value="17">17 dBm</option><option value="15">15 dBm</option><option value="13">13 dBm</option><option value="11">11 dBm</option><option value="8">8 dBm</option><option value="5">5 dBm</option><option value="2">2 dBm</option></select>
+                                    <div class="form-text" data-i18n="p.ne.wpwrHint"></div>
                                 </div>
                             </div>
                         </div>

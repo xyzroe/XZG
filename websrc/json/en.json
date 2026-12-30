@@ -708,7 +708,11 @@
                 "none": "No IPv6 address",
                 "gwl": "Router",
                 "bad": "Invalid IPv6 address"
-            }
+            },
+            "wpwr": "Wi-Fi TX power",
+            "wpwrDef": "Default",
+            "wpwrNow": "TX power",
+            "wpwrHint": "Lower = less interference with the Zigbee radio on the same board; too low = Wi-Fi drops. Applied without a reboot."
         },
         "zi": {
             "cfg": {

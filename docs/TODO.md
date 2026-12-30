@@ -20,7 +20,7 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 ## Network and security
 - GitHub mirrors on a real device: `kkgithub.com` is still unreachable in tests (2026-12-30: manifest 404, `raw.kkgithub.com` no connection); `gh-proxy.com` verified
 - CSP, CORS restrictions (the API sends `Access-Control-Allow-Origin: *`), login rate limiting, CSRF protection for `/login`
-- Wi-Fi TX power setting; Ethernet to Wi-Fi failover at runtime
+- Ethernet to Wi-Fi failover at runtime
 
 ## Bluetooth
 - The Bluetooth proxy slows the Zigbee network down noticeably (user report). It depends on the hardware (distance between the ESP and radio antennas): document it, check what coexistence tuning can do
@@ -30,7 +30,7 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 From the #266 plan, not implemented yet:
 - HTTP(S) request action, with Telegram and Discord message templates and a separate store for tokens (not in logs, API or backup)
 - Webhook trigger (today a rule can only be started with `POST /api/automation/run`)
-- Hardware check by hand of the button, temperature and LED blocks: button presses, a real 1-Wire sensor, how the LEDs look, the network link trigger (needs failover), trace badges in a browser
+- Hardware check by hand of the gateway device (`gw`: temp, temp2, eth, wlan, ap, mqtt, vpn) and the trace badges in a browser
 - Block editor (Blockly) as an optional tool
 - Commands to the gateway from Telegram (PSRAM boards)
 
