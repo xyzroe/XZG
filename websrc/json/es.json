@@ -698,7 +698,11 @@
                 "none": "Sin dirección IPv6",
                 "gwl": "Router",
                 "bad": "Dirección IPv6 no válida"
-            }
+            },
+            "wpwr": "Potencia de transmisión Wi-Fi",
+            "wpwrDef": "Predeterminada",
+            "wpwrNow": "Potencia de transmisión",
+            "wpwrHint": "Más baja = menos interferencia con la radio Zigbee de la misma placa; demasiado baja = cortes de Wi-Fi. Se aplica sin reiniciar."
         },
         "zi": {
             "cfg": {

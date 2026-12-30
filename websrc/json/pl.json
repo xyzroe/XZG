@@ -698,7 +698,11 @@
                 "none": "Brak adresu IPv6",
                 "gwl": "Router",
                 "bad": "Nieprawidłowy adres IPv6"
-            }
+            },
+            "wpwr": "Moc nadawania Wi-Fi",
+            "wpwrDef": "Domyślna",
+            "wpwrNow": "Moc nadawania",
+            "wpwrHint": "Niżej = mniej zakłóceń radia Zigbee na tej samej płytce; za nisko = zrywanie Wi-Fi. Stosowane bez restartu."
         },
         "zi": {
             "cfg": {

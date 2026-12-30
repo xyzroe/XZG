@@ -698,7 +698,11 @@
                 "none": "Žádná IPv6 adresa",
                 "gwl": "Router",
                 "bad": "Neplatná IPv6 adresa"
-            }
+            },
+            "wpwr": "Vysílací výkon Wi-Fi",
+            "wpwrDef": "Výchozí",
+            "wpwrNow": "Vysílací výkon",
+            "wpwrHint": "Nižší = menší rušení rádia Zigbee na stejné desce; příliš nízký = výpadky Wi-Fi. Použije se bez restartu."
         },
         "zi": {
             "cfg": {

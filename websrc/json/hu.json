@@ -698,7 +698,11 @@
                 "none": "Nincs IPv6 cím",
                 "gwl": "Útvonalító",
                 "bad": "Érvénytelen IPv6 cím"
-            }
+            },
+            "wpwr": "Wi-Fi adóteljesítmény",
+            "wpwrDef": "Alapértelmezett",
+            "wpwrNow": "Adóteljesítmény",
+            "wpwrHint": "Alacsonyabb = kevesebb zavar a Zigbee rádiónak ugyanazon a panelen; túl alacsony = Wi-Fi kiesések. Újraindítás nélkül érvényes."
         },
         "zi": {
             "cfg": {

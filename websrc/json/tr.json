@@ -698,7 +698,11 @@
                 "none": "IPv6 adresi yok",
                 "gwl": "Yönlendirici",
                 "bad": "Geçersiz IPv6 adresi"
-            }
+            },
+            "wpwr": "Wi-Fi verici gücü",
+            "wpwrDef": "Varsayılan",
+            "wpwrNow": "Verici gücü",
+            "wpwrHint": "Düşük = aynı karttaki Zigbee radyosuna daha az parazit; çok düşük = Wi-Fi kopmaları. Yeniden başlatmadan uygulanır."
         },
         "zi": {
             "cfg": {
