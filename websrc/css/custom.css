@@ -990,7 +990,6 @@ body.dash-full #credits { display: none; }
 .au-sub { border-left: 2px dashed var(--ui-line); padding-left: 10px; margin: 4px 0; }
 .au-blk.au-tt { border-color: #0d6efd; box-shadow: 0 0 0 2px rgba(13,110,253,.35); }
 .au-blk.au-tc { border-color: #dc3545; box-shadow: 0 0 0 2px rgba(220,53,69,.35); }
-.au-nohw { opacity: .55; }
 .au-tr { font-weight: 500; }
 .badge.au-tr-t { background: rgba(13,110,253,.18); color: #0a58ca; }
 .badge.au-tr-c { background: rgba(220,53,69,.18); color: #b02a37; }

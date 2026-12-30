@@ -1922,9 +1922,7 @@
             "mqtt_conn": "MQTT bağlantısı",
             "heap": "Düşük bellek",
             "rule": "Kural bitti",
-            "button": "Düğme",
-            "temp": "Sıcaklık",
-            "link": "Ağ arayüzü"
+            "gw": "Ağ geçidi"
         },
         "bc": {
             "zb": "Zigbee değeri",
@@ -1938,7 +1936,7 @@
             "any": "Herhangi biri",
             "not": "Değil",
             "ir": "IR cihaz durumu",
-            "temp": "Sıcaklık"
+            "gw": "Ağ geçidi"
         },
         "ba": {
             "zb": "Zigbee komutu",
@@ -1950,10 +1948,7 @@
             "var": "Değişken",
             "rule": "Kuralı aç",
             "log": "Günlük",
-            "restart": "Ağ geçidini yeniden başlat",
-            "led": "LED",
-            "night": "Gece modu",
-            "mqtt_reconnect": "MQTT yeniden bağlan"
+            "restart": "Ağ geçidini yeniden başlat"
         },
         "f": {
             "cmp": "Karşılaştırma",
@@ -1994,13 +1989,7 @@
             "dir": "Yön",
             "speed": "Hız",
             "int": "Aralık",
-            "type": "Tür",
-            "press": "Basış",
-            "src": "Sensör",
-            "hyst": "Histerezis",
-            "led": "LED",
-            "night": "Gece modu",
-            "lto": "Şuna geçti"
+            "type": "Tür"
         },
         "dir": {
             "both": "her ikisi",
@@ -2050,8 +2039,7 @@
             "dev": "Cihazlar",
             "time": "Zaman",
             "sys": "Sistem",
-            "logic": "Mantık",
-            "gw": "Ağ geçidi"
+            "logic": "Mantık"
         },
         "tm": {
             "t": "Saatte",
@@ -2116,37 +2104,19 @@
             "t": "tetikleyici {{n}}",
             "c": "koşul {{n}} yanlış"
         },
-        "pr": {
-            "click": "Tıklama",
-            "double": "Çift tıklama",
-            "long": "Uzun basış (1-3 sn)"
-        },
-        "src": {
-            "board": "Kart",
-            "1w": "1-Wire"
-        },
-        "ln": {
-            "eth": "Ethernet",
-            "wifi": "Wi-Fi"
-        },
-        "led": {
-            "all": "Tümü",
-            "pwr": "Güç",
-            "mode": "Mod"
-        },
-        "hw": {
-            "none": "Bu ağ geçidinde bu blok için donanım yok",
-            "noBtn": "Bu kartta düğme yok.",
-            "btnLeds": "Tıklama veya uzun basış LED'leri de değiştirir (yerleşik). Bunu durdurmak için kart profilinde btnClickLeds değerini 0 yapın.",
-            "noTemp": "Bu kartta böyle bir sensör yok: tetikleyici hiç çalışmaz, koşul yanlıştır.",
-            "noLed": "Bu kartta böyle bir LED yok: işlem reddedilir.",
-            "nightH": "Gece modu şimdi; ayarlı zamanlama değişmez.",
-            "mqrH": "MQTT aracısına yeniden bağlanır. En fazla 60 sn'de bir."
-        },
         "ck": {
             "btn": "Şimdi kontrol et",
             "stale": "Kaydedilmiş sürüm kontrol edildi; değişikliklerinizi kontrol etmek için kaydedin.",
             "nosave": "Önce kuralı kaydedin"
+        },
+        "gw": {
+            "temp": "Sıcaklık (Kart)",
+            "temp2": "Sıcaklık (1-Wire)",
+            "eth": "Ethernet",
+            "wlan": "Wi-Fi",
+            "ap": "Erişim noktası",
+            "mqtt": "MQTT",
+            "vpn": "VPN"
         }
     },
     "radioops": {

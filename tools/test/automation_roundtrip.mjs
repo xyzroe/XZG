@@ -103,33 +103,32 @@ A.AU.r = JSON.parse(JSON.stringify(ex.rules[2])); A.auSet("when.0", "bp", "2:1")
   A.auBlk("when.0", r4.when[0], "when"); await tick();
   A.auSet("when.0", "pk", "occupancy"); eq(r4.when[0], { t: "zb", dev: "0x00124b0000000001", key: "occupancy", eq: true });
   A.auSet("when.0", "pk", "illuminance"); eq(r4.when[0], { t: "zb", dev: "0x00124b0000000001", key: "illuminance", eq: true }, "a number keeps the comparator"); }
-// gateway blocks (component 0.5.0): button, temperature, link, LED, night, MQTT reconnect; hw greying; trace; condition check
-{ const hwRule = { id: 9, name: "Gateway hot", mode: "single", when: [{ t: "temp", src: "board", gt: 55, hyst: 2, for: 60 }, { t: "button", press: "double" }, { t: "link", to: "wifi" }],
-    if: [{ c: "temp", src: "1w", lt: 40 }, { c: "any", of: [{ c: "mqtt_up", up: true }, { c: "temp", le: 30 }] }],
-    do: [{ a: "led", led: "all", on: "toggle" }, { a: "night", on: false }, { a: "mqtt_reconnect" }], else: [{ a: "led", led: "pwr", on: true }] };
+// gateway device (component 0.5.0): gw trigger / condition with the standard comparator; trace; condition check
+{ const hwRule = { id: 9, name: "Gateway hot", mode: "single", when: [{ t: "gw", key: "temp", cross: 55, dir: "up", for: 60 }, { t: "gw", key: "eth", eq: 0 }, { t: "gw", key: "mqtt" }],
+    if: [{ c: "gw", key: "temp2", lt: 40 }, { c: "any", of: [{ c: "mqtt_up", up: true }, { c: "gw", key: "vpn", eq: 1 }] }], do: [{ a: "log", text: "x" }] };
   const orig = JSON.parse(JSON.stringify(hwRule)); A.AU.r = hwRule; A.AU.st = null;
   for (const s of Object.keys(A.AU_SEC)) (hwRule[s] || []).forEach((b, i) => { assert.ok(A.auBlk(s + "." + i, b, s).includes("au-blk")); n++; });
-  eq(hwRule, orig, "render keeps the gateway blocks");
+  eq(hwRule, orig, "render keeps the gw blocks");
   const r = A.AU.r = JSON.parse(JSON.stringify(orig));
-  A.auSet("when.0", "op", "lt"); eq(r.when[0], { t: "temp", src: "board", lt: 55, hyst: 2, for: 60 }, "temp: comparator keeps the value");
-  A.auSet("when.0", "cv", 48.5); A.auSet("when.0", "src", "1w"); A.auSet("when.0", "hyst", undefined); eq(r.when[0], { t: "temp", src: "1w", lt: 48.5, for: 60 });
-  assert.ok(!A.auBlk("when.0", r.when[0], "when").includes(">≥<"), "temp trigger: only > and <");
-  assert.ok(A.auBlk("if.0", r.if[0], "if").includes(">≥<"), "temp condition: also ≥ ≤");
-  A.auSet("when.1", "press", "long"); eq(r.when[1], { t: "button", press: "long" });
-  A.auClick("do.0", "on", false); A.auClick("do.0", "led", "mode"); eq(r.do[0], { a: "led", led: "mode", on: false });
-  A.auClick("do.1", "on", true); eq(r.do[1], { a: "night", on: true });
-  A.auClick("when.2", "to", "eth"); eq(r.when[2], { t: "link", to: "eth" });
-  assert.match(A.auSum("when", r.when[0]), /1w.*< 48\.5°C/, "temp summary");
-  // a board with only a button: temp/led/night greyed (still pickable), button not; no "hw" (old firmware) = nothing greyed
-  A.AU.st = { blocks: ["hw", "mqtt", "sys"], hw: { btn: true, ledPwr: false, ledMode: false, t1w: false, tBoard: false } };
-  assert.ok(A.auNoHw("temp") && A.auNoHw("led") && A.auNoHw("night") && !A.auNoHw("button") && !A.auNoHw("link"), "hw greying");
-  const pk = A.auPicker("when", A.BLOCKS.when.split(" ")); assert.ok(/au-nohw" data-new="temp"/.test(pk) && !/au-nohw" data-new="button"/.test(pk), "picker greys temp");
-  assert.ok(A.auBlk("do.0", r.do[0], "do").includes("hw.noLed"), "led note without LEDs");
-  A.AU.st = { blocks: ["mqtt", "sys"] }; assert.ok(!A.auTags("do").includes("led") && A.auTags("do").includes("mqtt_reconnect"), "no hw bit: led hidden");
-  A.AU.st = { blocks: ["hw"] }; assert.ok(!A.auNoHw("temp"), "no hw object: nothing greyed");
+  A.auClick("when.0", "op", "gt"); eq(r.when[0], { t: "gw", key: "temp", gt: 55, for: 60 }, "gw: comparator keeps the value, cross -> gt drops dir");
+  A.auSet("when.0", "cv", 48.5); eq(r.when[0], { t: "gw", key: "temp", gt: 48.5, for: 60 });
+  A.auSet("when.1", "key", "wlan"); A.auClick("when.1", "cv", 1); eq(r.when[1], { t: "gw", key: "wlan", eq: 1 }, "gw binary key");
+  assert.ok(A.auBlk("when.0", r.when[0], "when").includes("↕"), "gw trigger offers cross");
+  assert.ok(!A.auBlk("if.0", r.if[0], "if").includes("↕"), "gw condition: no cross");
+  { const b1 = A.auBlk("when.1", r.when[1], "when"); assert.ok(b1.includes("&quot;ne&quot;") && !b1.includes("&quot;gt&quot;"), "binary key: only = and ≠"); }
+  assert.match(A.auSum("when", r.when[0]), /bt\.gw temp > 48\.5/, "gw summary");
+  assert.ok(A.BLOCKS.when.split(" ").includes("gw") && A.BLOCKS.if.split(" ").includes("gw"), "gw in the picker");
+  for (const t of ["button", "temp", "link", "led", "night", "mqtt_reconnect"]) assert.ok(!Object.values(A.BLOCKS).join(" ").split(" ").includes(t), t + " removed");
+  // the board list from GET: an absent sensor is not offered
+  A.AU.st = { blocks: ["sys"], gw: [{ key: "temp", unit: "°C", num: true }, { key: "eth", bin: true }] };
+  const h = A.auBlk("when.0", r.when[0], "when"); assert.ok(h.includes('value="eth"') && !h.includes('value="temp2"'), "gw keys from GET");
+  A.AU.st = null;
+  // legacy mqtt_conn / mqtt_up are shown as stored (no silent rewrite)
+  const leg = { id: 4, when: [{ t: "mqtt_conn", state: "down" }, { t: "net", state: "up" }], if: [{ c: "mqtt_up", up: false }], do: [{ a: "log", text: "y" }] }, l2 = JSON.parse(JSON.stringify(leg));
+  A.AU.r = leg; for (const s of Object.keys(A.AU_SEC)) (leg[s] || []).forEach((b, i) => A.auBlk(s + "." + i, b, s)); eq(leg, l2, "legacy blocks unchanged");
   // trace: badges in the list, outlines in the editor
   const t = A.auTrace(orig, { tt: 0, tc: 0 }); assert.ok(t.includes("au-tr-t") && t.includes("au-tr-c"), "trace badges"); assert.equal(A.auTrace(orig, {}), "", "no trace");
-  A.AU.ed = 9; A.AU.st = { blocks: ["hw"], rules: [{ id: 9, tt: 1, tc: 1 }] }; A.AU.r = JSON.parse(JSON.stringify(orig));
+  A.AU.ed = 9; A.AU.st = { blocks: ["sys"], rules: [{ id: 9, tt: 1, tc: 1 }] }; A.AU.r = JSON.parse(JSON.stringify(orig));
   assert.ok(A.auBlk("when.1", orig.when[1], "when").includes("au-tt") && !A.auBlk("when.0", orig.when[0], "when").includes("au-tt"), "trigger outline");
   assert.ok(A.auBlk("if.1", orig.if[1], "if").includes("au-tc"), "condition outline");
   // check result: badges for top level and nested conditions

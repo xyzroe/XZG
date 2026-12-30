@@ -1922,9 +1922,7 @@
             "mqtt_conn": "Conexión MQTT",
             "heap": "Poca memoria",
             "rule": "Regla terminada",
-            "button": "Botón",
-            "temp": "Temperatura",
-            "link": "Interfaz de red"
+            "gw": "Pasarela"
         },
         "bc": {
             "zb": "Valor Zigbee",
@@ -1938,7 +1936,7 @@
             "any": "Alguno de",
             "not": "No",
             "ir": "Estado del dispositivo IR",
-            "temp": "Temperatura"
+            "gw": "Pasarela"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -1950,10 +1948,7 @@
             "var": "Variable",
             "rule": "Activar regla",
             "log": "Registro",
-            "restart": "Reiniciar pasarela",
-            "led": "LED",
-            "night": "Modo nocturno",
-            "mqtt_reconnect": "Reconectar MQTT"
+            "restart": "Reiniciar pasarela"
         },
         "f": {
             "cmp": "Comparación",
@@ -1994,13 +1989,7 @@
             "dir": "Dirección",
             "speed": "Velocidad",
             "int": "Intervalo",
-            "type": "Tipo",
-            "press": "Pulsación",
-            "src": "Sensor",
-            "hyst": "Histéresis",
-            "led": "LED",
-            "night": "Modo nocturno",
-            "lto": "Cambiado a"
+            "type": "Tipo"
         },
         "dir": {
             "both": "ambos",
@@ -2050,8 +2039,7 @@
             "dev": "Dispositivos",
             "time": "Tiempo",
             "sys": "Sistema",
-            "logic": "Lógica",
-            "gw": "Pasarela"
+            "logic": "Lógica"
         },
         "tm": {
             "t": "A la hora",
@@ -2116,37 +2104,19 @@
             "t": "disparador {{n}}",
             "c": "condición {{n}} falsa"
         },
-        "pr": {
-            "click": "Clic",
-            "double": "Doble clic",
-            "long": "Pulsación larga (1-3 s)"
-        },
-        "src": {
-            "board": "Placa",
-            "1w": "1-Wire"
-        },
-        "ln": {
-            "eth": "Ethernet",
-            "wifi": "Wi-Fi"
-        },
-        "led": {
-            "all": "Todos",
-            "pwr": "Encendido",
-            "mode": "Modo"
-        },
-        "hw": {
-            "none": "Esta pasarela no tiene hardware para este bloque",
-            "noBtn": "Esta placa no tiene botón.",
-            "btnLeds": "Un clic o una pulsación larga también conmuta los LED (integrado). Pon btnClickLeds a 0 en el perfil de la placa para evitarlo.",
-            "noTemp": "No hay tal sensor en esta placa: el disparador nunca se activa, la condición es falsa.",
-            "noLed": "Esta placa no tiene ese LED: la acción se rechaza.",
-            "nightH": "Modo nocturno ahora; el horario configurado no cambia.",
-            "mqrH": "Se reconecta al broker MQTT. Como máximo una vez cada 60 s."
-        },
         "ck": {
             "btn": "Comprobar",
             "stale": "Se comprobó la versión guardada; guarda para comprobar tus cambios.",
             "nosave": "Guarda la regla primero"
+        },
+        "gw": {
+            "temp": "Temperatura (Placa)",
+            "temp2": "Temperatura (1-Wire)",
+            "eth": "Ethernet",
+            "wlan": "Wi-Fi",
+            "ap": "Punto de acceso",
+            "mqtt": "MQTT",
+            "vpn": "VPN"
         }
     },
     "radioops": {

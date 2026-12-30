@@ -12,28 +12,28 @@ const auCat = () => (typeof AUC === "object" && AUC) || {};
 
 // SCHEMA.md §5 + C1: tags per section (order = picker order inside a group)
 const BLOCKS = {
-  when: "zb zb_action zb_avail zb_net ble ir radio mqtt time every boot net mqtt_conn heap rule button temp link",
-  if: "zb zb_online ble ir time days var rule_on mqtt_up temp any not",
-  do: "zb ir ble mqtt radio_reset wait var rule log restart led night mqtt_reconnect",
+  when: "zb zb_action zb_avail zb_net ble ir radio mqtt time every boot net mqtt_conn heap rule gw",
+  if: "zb zb_online ble ir time days var rule_on mqtt_up gw any not",
+  do: "zb ir ble mqtt radio_reset wait var rule log restart",
 };
 BLOCKS.else = BLOCKS.do;
 const AU_SEC = { when: ["t", "trig"], if: ["c", "cond"], do: ["a", "act"], else: ["a", "els"] };
-const AU_GRP = { dev: "zb zb_action zb_avail zb_net zb_online ble ir radio radio_reset", gw: "button temp led night", time: "time every days wait", sys: "boot net link mqtt mqtt_conn mqtt_up mqtt_reconnect heap restart log", logic: "var rule rule_on any not" };
-const AU_ICO = { dev: "net", gw: "router", time: "clock", sun: "sun", sys: "power", logic: "logic", ble: "sensor", ir: "remote", radio: "router", radio_reset: "router", button: "remote", temp: "climateS", led: "light", night: "light", link: "net", mqtt_reconnect: "net" };
+const AU_GRP = { dev: "zb zb_action zb_avail zb_net zb_online ble ir radio radio_reset gw", time: "time every days wait", sys: "boot net link mqtt mqtt_conn mqtt_up heap restart log", logic: "var rule rule_on any not" };
+const AU_ICO = { dev: "net", gw: "router", time: "clock", sun: "sun", sys: "power", logic: "logic", ble: "sensor", ir: "remote", radio: "router", radio_reset: "router", gw: "router" };
 const AU_OPS = ["eq", "ne", "lt", "gt", "le", "ge", "cross"];
 const AU_SYM = { "": "~", eq: "=", ne: "≠", lt: "<", gt: ">", le: "≤", ge: "≥", cross: "↕" };
-const AU_SUBC = "zb zb_online ble ir time days var rule_on mqtt_up temp"; // conditions allowed inside any/not
+const AU_SUBC = "zb zb_online ble ir time days var rule_on mqtt_up gw"; // conditions allowed inside any/not
 // defaults of a new block (the engine needs these keys)
 const AU_DEF = { "if:time": { from: "22:00", to: "06:00" }, every: { s: 60 }, wait: { s: 5 }, time: { at: "07:00" }, heap: { lt: 20480 }, net: { state: "up" }, mqtt_conn: { state: "up" }, radio_reset: { uart: 1 }, zb_avail: { state: "offline" },
-  zb_online: { online: true }, rule_on: { on: true }, mqtt_up: { up: true }, days: { days: 31 }, radio: { uart: 0, ev: "fw" }, any: { of: [] }, log: { text: "" }, mqtt: { topic: "" },
-  button: { press: "click" }, "when:temp": { src: "board", gt: 60, hyst: 1 }, "if:temp": { src: "board", gt: 30 }, link: { to: "wifi" }, led: { led: "all", on: "toggle" }, night: { on: true } };
+  zb_online: { online: true }, rule_on: { on: true }, mqtt_up: { up: true }, days: { days: 31 }, radio: { uart: 0, ev: "fw" }, any: { of: [] }, log: { text: "" }, mqtt: { topic: "" } };
 const AU_TPL = ["{{val}}", "{{old}}", "{{dev}}", "{{key}}", "{{var.}}"];
 // SCHEMA C2: the "blocks" name a tag needs; null = always there
-const auBit = (t) => (t.startsWith("zb") ? "zb" : /^mqtt/.test(t) ? "mqtt" : t === "radio_reset" ? "radio" : t === "restart" ? "sys" : ["button", "temp", "led", "night"].includes(t) ? "hw" : ["ble", "ir", "radio"].includes(t) ? t : null);
+const auBit = (t) => (t.startsWith("zb") ? "zb" : /^mqtt/.test(t) ? "mqtt" : t === "radio_reset" ? "radio" : t === "restart" ? "sys" : ["ble", "ir", "radio"].includes(t) ? t : null);
 const auHas = (s, t) => { const b = auBit(t); return !b || !AU.st || (AU.st.blocks || []).includes(b); };
-// GET /api/automation "hw": what this board has. Absent (older firmware) = all there. A block without its hardware stays pickable but greyed
-const auHw = (k) => { const h = AU.st && AU.st.hw; return !h || h[k] !== false; };
-const auNoHw = (t) => (t === "button" ? !auHw("btn") : t === "temp" ? !auHw("tBoard") && !auHw("t1w") : t === "led" || t === "night" ? !auHw("ledPwr") && !auHw("ledMode") : false);
+// GET /api/automation "gw": the gateway properties of this board (absent sensors left out); older firmware = the full list
+const AU_GWK = [["temp", 1], ["temp2", 1], ["eth"], ["wlan"], ["ap"], ["mqtt"], ["vpn"]];
+const auGw = () => (AU.st && Array.isArray(AU.st.gw) ? AU.st.gw : AU_GWK.map(([key, n]) => (n ? { key, unit: "°C", num: true } : { key, bin: true })));
+const auGwSpec = (x) => (x.num ? { kind: "num", unit: x.unit || "", step: 0.1 } : { kind: "bool", opts: [1, 0], words: { 1: auT("on"), 0: auT("off") } });
 const auTags = (s) => BLOCKS[s].split(" ").filter((t) => auHas(s, t));
 const auGrpOf = (t) => Object.keys(AU_GRP).find((g) => AU_GRP[g].split(" ").includes(t)) || "logic";
 
@@ -140,11 +140,7 @@ function auSum(s, b) {
     const cond = s === "if" && b.key ? auIrL(b.key) + (op ? " " + AU_SYM[op] + " " + (b.key === "on" || b.key === "osc" ? auT(b[op] ? "on" : "off") : ["mode", "fan", "swing"].includes(b.key) ? w(b.key, b[op]) : val(b[op])) : "") : "";
     return [auT("b" + tk + ".ir", { defaultValue: "ir" }), c ? c.name : "#" + b.dev, key, set, cond].filter(Boolean).join(" ");
   }
-  if (tag === "temp") return [auT("b" + tk + ".temp"), auT("src." + (b.src || "board")), op ? AU_SYM[op] + " " + b[op] + "°C" : "", b.for ? auT("f.for") + " " + b.for + auT("u.1") : ""].filter(Boolean).join(" ");
-  if (tag === "button") return auT("bt.button") + " · " + auT("pr." + (b.press || "click"));
-  if (tag === "link") return auT("bt.link") + " → " + auT("ln." + b.to, { defaultValue: b.to || "" });
-  if (tag === "led") return auT("ba.led") + " " + auT("led." + (b.led || "all")) + " · " + auT("v." + b.on, { defaultValue: String(b.on) });
-  if (tag === "night") return auT("ba.night") + " · " + auT("v." + b.on, { defaultValue: String(b.on) });
+  if (tag === "gw") return [auT("b" + tk + ".gw"), auT("gw." + b.key, { defaultValue: b.key || "" }), op ? AU_SYM[op] + " " + (op === "cross" ? b[op] : (auGw().find((x) => x.key === b.key) || {}).bin ? auT(+b[op] ? "on" : "off") : b[op]) : "", b.dir ? auT("dir." + b.dir) : "", b.for ? auT("f.for") + " " + b.for + auT("u.1") : ""].filter(Boolean).join(" ");
   const parts = [auT("b" + tk + "." + tag, { defaultValue: tag }), d ? auDevName(d) : "", b.key || "", b.preset || b.topic || b.at || b.name || "",
     op ? AU_SYM[op] + " " + val(b[op]) : "", b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => k + " " + val(v)).join(", ") : b.state || b.text || ""];
   return parts.filter((x) => x !== "").join(" ");
@@ -455,22 +451,10 @@ function auBody(p, b, s) {
       return R(auT("f.name"), auVars(p, b.name)) + R(auT("f.type"), auSeg("vm", [["set", auT("vm.set")], ["add", auT("vm.add")]], m)) + R(auT("f.val"), auIn(m, m === "add" ? "n" : "s", b[m])) + (m === "set" ? R(" ", auTpl("set")) : "");
     }
     case "do:rule": case "else:rule": return R(auT("f.id"), auRules("id", b.id)) + R(auT("f.on"), auSeg("on", [[true, auT("v.true")], [false, auT("v.false")], ["toggle", auT("v.toggle")]], b.on));
-    case "when:button": return R(auT("f.press"), auSeg("press", ["click", "double", "long"].map((x) => [x, auT("pr." + x)]), b.press || "click")) +
-      (auHw("btn") ? "" : auNote("noBtn")) + ((b.press || "click") !== "double" ? auNote("btnLeds") : "");
-    case "when:temp": case "if:temp": {
-      const op = ["gt", "lt", "ge", "le"].find((k) => k in b) || "", ops = W ? ["gt", "lt"] : ["gt", "lt", "ge", "le"], src = b.src || "board";
-      let h = R(auT("f.src"), auSeg("src", [["board", auT("src.board")], ["1w", auT("src.1w")]], src)) + (auHw(src === "1w" ? "t1w" : "tBoard") ? "" : auNote("noTemp"));
-      h += R(auT("f.cmp"), auSeg("op", ops.map((o) => [o, AU_SYM[o]]), op)) + (op ? R(auT("f.val"), auIn("cv", "n", b[op], ' min="-100" max="200" step="0.5" inputmode="decimal"') + '<span class="dev-dim">°C</span>') : "");
-      return W ? h + R(auT("f.hyst"), auIn("hyst", "n", b.hyst, ' min="0.1" max="10" step="0.1" placeholder="1" inputmode="decimal"') + '<span class="dev-dim">°C</span>') + R(auT("f.for"), auDur(p, "for", b.for)) : h;
+    case "when:gw": case "if:gw": {
+      const l = auGw(), f = l.find((x) => x.key === b.key);
+      return R(auT("f.prop"), auSel("key", l.map((x) => [x.key, auT("gw." + x.key) + (x.unit ? ", " + x.unit : "")]), b.key, "s", auT("f.prop"))) + (b.key ? auCmp(p, b, f ? auGwSpec(f) : null, W, W) : "");
     }
-    case "when:link": return R(auT("f.lto"), auSeg("to", [["eth", auT("ln.eth")], ["wifi", auT("ln.wifi")]], b.to));
-    case "do:led": case "else:led": {
-      const has = { all: auHw("ledPwr") || auHw("ledMode"), pwr: auHw("ledPwr"), mode: auHw("ledMode") }, l = b.led || "all";
-      return R(auT("f.led"), auSeg("led", ["all", "pwr", "mode"].map((x) => [x, auT("led." + x) + (has[x] ? "" : " ⚠")]), l)) + (has[l] ? "" : auNote("noLed")) +
-        R(auT("f.state"), auSeg("on", [[true, auT("v.true")], [false, auT("v.false")], ["toggle", auT("v.toggle")]], b.on));
-    }
-    case "do:night": case "else:night": return R(auT("f.night"), auSeg("on", [[true, auT("v.true")], [false, auT("v.false")]], b.on)) + (auHw("ledPwr") || auHw("ledMode") ? "" : auNote("noLed")) + auNote("nightH");
-    case "do:mqtt_reconnect": case "else:mqtt_reconnect": return auNote("mqrH");
     case "do:log": case "else:log": return R(auT("f.text"), auIn("text", "s", b.text)) + R(" ", auTpl("text"));
   }
   return "";
@@ -480,10 +464,9 @@ function auBlk(p, b, s, sub) {
   const mv = (d, ok) => `<button type="button" class="dev-b" data-k="mv" data-v="${d}"${ok ? "" : " disabled"} aria-label="${d < 0 ? "up" : "down"}">${uiIcon(d < 0 ? "up" : "down")}</button>`;
   const n = (auRef(p)[0] || []).length, x = (AU.st && AU.ed !== null && (AU.st.rules || []).find((y) => y.id === AU.ed)) || {};
   const tr = !sub && ((s === "when" && x.tt === i) ? " au-tt" : (s === "if" && x.tc === i) ? " au-tc" : "");
-  return `<div class="au-blk${tr}${auNoHw(tag) ? " au-nohw" : ""}" data-p="${p}"><div class="dev-row au-h">${uiIcon(AU_ICO[tag] || AU_ICO[g], "dim")}<span class="dev-l"><b>${uiEsc(auT("b" + tk + "." + tag, { defaultValue: tag }))}</b>${s === "if" ? auCk(p) : ""}</span>` +
+  return `<div class="au-blk${tr}" data-p="${p}"><div class="dev-row au-h">${uiIcon(AU_ICO[tag] || AU_ICO[g], "dim")}<span class="dev-l"><b>${uiEsc(auT("b" + tk + "." + tag, { defaultValue: tag }))}</b>${s === "if" ? auCk(p) : ""}</span>` +
     (act && !sub ? mv(-1, i > 0) + mv(1, i < n - 1) : "") + `<button type="button" class="dev-b" data-k="rm" aria-label="${uiEsc(auT("del"))}">${uiIcon("x")}</button></div>${auBody(p, b, s)}</div>`;
 }
-const auNote = (k) => `<div class="form-text au-note" role="note">${uiEsc(auT("hw." + k))}</div>`;
 // result of GET /api/automation/check for the condition at p ("if.1", "if.2.of.0", "if.3.of" for not)
 function auCkGet(p) {
   if (!AU.ck || AU.ck.id !== AU.ed) return null;
@@ -500,7 +483,7 @@ const auAddBtn = (p) => `<button type="button" class="btn btn-sm btn-link p-0 au
 function auPicker(p, tags) {
   return `<div class="au-pick" data-pp="${p}">` + Object.keys(AU_GRP).map((g) => {
     const l = AU_GRP[g].split(" ").filter((t) => tags.includes(t));
-    return l.length ? `<div class="dev-row"><span class="dev-dim au-pg">${uiEsc(auT("pg." + g))}</span><span class="dev-chips">${l.map((t) => `<button type="button" class="dev-chip${auNoHw(t) ? " au-nohw" : ""}" data-new="${t}"${auNoHw(t) ? ` title="${uiEsc(auT("hw.none"))}"` : ""}>${uiIcon(AU_ICO[t] || AU_ICO[g], "dim")} ${uiEsc(auT("b" + AU_SEC[auSec(p)][0] + "." + t, { defaultValue: t }))}</button>`).join("")}</span></div>` : "";
+    return l.length ? `<div class="dev-row"><span class="dev-dim au-pg">${uiEsc(auT("pg." + g))}</span><span class="dev-chips">${l.map((t) => `<button type="button" class="dev-chip" data-new="${t}">${uiIcon(AU_ICO[t] || AU_ICO[g], "dim")} ${uiEsc(auT("b" + AU_SEC[auSec(p)][0] + "." + t, { defaultValue: t }))}</button>`).join("")}</span></div>` : "";
   }).join("") + "</div>";
 }
 function auDraw() {
@@ -645,4 +628,4 @@ function automationSse(es) {
     try { const s = JSON.parse(e.data), r = (AU.st.rules || []).find((x) => x.id === s.id); if (r) { delete r.tt; delete r.tc; Object.assign(r, s, { runs: (r.runs || 0) + 1, last: Math.floor(Date.now() / 1000) }); auRender(); if (AU.r && AU.ed === s.id) auTraceEd(); } } catch (x) {}
   });
 }
-if (typeof module === "object") module.exports = { AU, auSet, auClick, auBody, auBlk, auDraw, auSum, auRef, auGet, auTrace, auCkGet, auNoHw, auPicker, auTags, BLOCKS, AU_SEC };
+if (typeof module === "object") module.exports = { AU, auSet, auClick, auBody, auBlk, auDraw, auSum, auRef, auGet, auTrace, auCkGet, auPicker, auTags, BLOCKS, AU_SEC };

@@ -28,30 +28,22 @@ The *Engine* switch at the top starts the rule engine. After a reboot it starts 
 
 The ▶ button in the list runs the actions of a rule at once (conditions are skipped), handy for testing.
 
-## Gateway blocks: button, temperature, LEDs, network
+## Gateway device
 
-Blocks for the gateway itself (group *Gateway* in the picker; *Network interface* and *MQTT reconnect* are in *System*):
+The gateway itself is one more entry in the device group of the picker (*Gateway*). Pick a property and compare it like a Zigbee value (no comparator = any change, `=` `≠` `<` `>` `≤` `≥`, and in *When* also *crosses* with a direction and an optional *For*):
 
-| Block | Where | Fields |
-|---|---|---|
-| **Button** | When | *Click*, *Double click* or *Long press* (released after 1-3 s). Holding 3 s (USB mode) and 5 s (BSL) keep their built-in meaning. |
-| **Temperature** | When | *Board* or *1-Wire* sensor, `>` or `<` a value in °C, *Hysteresis* (default 1 °C: after firing the value must fall back by that much before it fires again), optional *For* (the value must hold that long). |
-| **Temperature** | If | *Board* or *1-Wire*, `>` `<` `≥` `≤` a value. False when the sensor is missing. |
-| **Network interface** | When | the primary interface switched to *Ethernet* or *Wi-Fi*. |
-| **LED** | Do | *All*, *Power* or *Mode* LED: *On*, *Off* or *Toggle*. |
-| **Night mode** | Do | on or off now; the night schedule of the gateway is not changed. |
-| **MQTT reconnect** | Do | reconnects to the broker, at most once per 60 s. |
+| Property | Values |
+|---|---|
+| Temperature (Board), Temperature (1-Wire) | °C, with the configured offset. Only listed when the sensor is there; a missing sensor gives no events and a false condition. |
+| Ethernet, Wi-Fi, Access point, MQTT, VPN | On / Off (Wi-Fi = connected to a network with an address; VPN = WireGuard or Husarnet up). |
 
-Blocks for hardware the board does not have (no button, no LED, no 1-Wire sensor) are shown greyed with a note; the rule can still be saved (for example to import it on another gateway), but such a trigger never fires and the action is refused.
-
-!!! note "Button click and the LEDs"
-    A click (or a long press) on the button also switches the LEDs on or off, as before. To use the button only for rules, set `btnClickLeds` to `0` in the board profile (hardware config JSON).
+`>` fires on every changed value above the limit; to fire once when the value goes over a limit, use *crosses* with the direction *up*.
 
 ## Why did a rule run (or not)?
 
 The list shows, next to the result of the last run, **⚡ trigger N** (which trigger of *When* started it) and **✗ condition N false** (the first condition of *If* that was false). Open the rule: the trigger is outlined blue, the false condition red. They update live while the page is open.
 
-*Check now* (in the *If* header of a saved rule) evaluates the conditions **now** on the gateway, without running anything: each condition gets ✓ or ✗ and the value it read (temperature, Zigbee value, variable ...); conditions inside *Any of* / *Not* get their own badges. It checks the saved rule: save first to check your changes.
+*Check now* (in the *If* header of a saved rule) evaluates the conditions **now** on the gateway, without running anything: each condition gets ✓ or ✗ and the value it read (gateway property, Zigbee value, variable ...); conditions inside *Any of* / *Not* get their own badges. It checks the saved rule: save first to check your changes.
 
 ## Placeholders: {{val}} and friends
 
