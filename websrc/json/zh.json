@@ -211,7 +211,7 @@
                     "options": "选项",
                     "groups": "分组"
                 },
-                "optHint": "此设备的用户选项（JSON，遵循 homed options.json 语义：优先于描述）。示例：{\"occupancyResetTimeout\": 90}、{\"acVoltageDivider\": 10}、{\"vibrationResetTimeout_2\": 5}。删除某个键即移除该设置。",
+                "optHint": "此设备的用户选项（JSON，遵循 homed options.json 语义：优先于描述）。示例：{{ex}}。删除某个键即移除该设置。",
                 "optSave": "保存选项",
                 "optDesc": "描述选项（只读）",
                 "optUser": "设备选项",

@@ -211,7 +211,7 @@
                     "options": "Seçenekler",
                     "groups": "Gruplar"
                 },
-                "optHint": "Bu cihazın kullanıcı seçenekleri (JSON, homed options.json anlamı: açıklamaya göre önceliklidir). Örnekler: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Bir anahtarı kaldırmak onu siler.",
+                "optHint": "Bu cihazın kullanıcı seçenekleri (JSON, homed options.json anlamı: açıklamaya göre önceliklidir). Örnekler: {{ex}}. Bir anahtarı kaldırmak onu siler.",
                 "optSave": "Seçenekleri kaydet",
                 "optDesc": "Açıklama seçenekleri (salt okunur)",
                 "optUser": "Cihaz seçenekleri",

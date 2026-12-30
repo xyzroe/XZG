@@ -211,7 +211,7 @@
                     "options": "Opciók",
                     "groups": "Csoportok"
                 },
-                "optHint": "Az eszköz felhasználói opciói (JSON, homed options.json szemantika: felülírják a leírást). Példák: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. A kulcs eltávolítása törli azt.",
+                "optHint": "Az eszköz felhasználói opciói (JSON, homed options.json szemantika: felülírják a leírást). Példák: {{ex}}. A kulcs eltávolítása törli azt.",
                 "optSave": "Opciók mentése",
                 "optDesc": "Leírás opciói (csak olvasható)",
                 "optUser": "Eszköz opciói",

@@ -211,7 +211,7 @@
                     "options": "Volby",
                     "groups": "Skupiny"
                 },
-                "optHint": "Uživatelské volby tohoto zařízení (JSON, sémantika homed options.json: mají přednost před popisem). Příklady: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Odebráním klíče se smaže.",
+                "optHint": "Uživatelské volby tohoto zařízení (JSON, sémantika homed options.json: mají přednost před popisem). Příklady: {{ex}}. Odebráním klíče se smaže.",
                 "optSave": "Uložit volby",
                 "optDesc": "Volby z popisu (pouze ke čtení)",
                 "optUser": "Volby zařízení",

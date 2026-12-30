@@ -211,7 +211,7 @@
                     "options": "オプション",
                     "groups": "グループ"
                 },
-                "optHint": "このデバイスのユーザーオプション（JSON、homed options.json のセマンティクス。記述より優先されます）。例: {\"occupancyResetTimeout\": 90}、{\"acVoltageDivider\": 10}、{\"vibrationResetTimeout_2\": 5}。キーを削除すると設定が消えます。",
+                "optHint": "このデバイスのユーザーオプション（JSON、homed options.json のセマンティクス。記述より優先されます）。例: {{ex}}。キーを削除すると設定が消えます。",
                 "optSave": "オプションを保存",
                 "optDesc": "記述のオプション（読み取り専用）",
                 "optUser": "デバイスオプション",

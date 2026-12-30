@@ -211,7 +211,7 @@
                     "options": "Опции",
                     "groups": "Группы"
                 },
-                "optHint": "Пользовательские опции устройства (JSON, как options.json в homed: важнее описания). Примеры: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Удалённый ключ удаляется.",
+                "optHint": "Пользовательские опции устройства (JSON, как options.json в homed: важнее описания). Примеры: {{ex}}. Удалённый ключ удаляется.",
                 "optSave": "Сохранить опции",
                 "optDesc": "Опции из описания (только чтение)",
                 "optUser": "Опции устройства",

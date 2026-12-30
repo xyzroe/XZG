@@ -211,7 +211,7 @@
                     "options": "Opcje",
                     "groups": "Grupy"
                 },
-                "optHint": "Opcje użytkownika tego urządzenia (JSON, semantyka homed options.json: mają pierwszeństwo przed opisem). Przykłady: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Usunięcie klucza kasuje go.",
+                "optHint": "Opcje użytkownika tego urządzenia (JSON, semantyka homed options.json: mają pierwszeństwo przed opisem). Przykłady: {{ex}}. Usunięcie klucza kasuje go.",
                 "optSave": "Zapisz opcje",
                 "optDesc": "Opcje opisu (tylko do odczytu)",
                 "optUser": "Opcje urządzenia",

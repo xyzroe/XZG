@@ -211,7 +211,7 @@
                     "options": "Opciones",
                     "groups": "Grupos"
                 },
-                "optHint": "Opciones de usuario de este dispositivo (JSON, semántica de options.json de homed: prevalecen sobre la descripción). Ejemplos: {\"occupancyResetTimeout\": 90}, {\"acVoltageDivider\": 10}, {\"vibrationResetTimeout_2\": 5}. Quitar una clave la elimina.",
+                "optHint": "Opciones de usuario de este dispositivo (JSON, semántica de options.json de homed: prevalecen sobre la descripción). Ejemplos: {{ex}}. Quitar una clave la elimina.",
                 "optSave": "Guardar opciones",
                 "optDesc": "Opciones de la descripción (solo lectura)",
                 "optUser": "Opciones del dispositivo",
