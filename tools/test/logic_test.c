@@ -32,7 +32,9 @@ int main(void)
     // button
     assert(btn_classify_release(10) == BTN_NONE);
     assert(btn_classify_release(50) == BTN_CLICK);
-    assert(btn_classify_release(2999) == BTN_CLICK);
+    assert(btn_classify_release(999) == BTN_CLICK);
+    assert(btn_classify_release(1000) == BTN_LONG);
+    assert(btn_classify_release(2999) == BTN_LONG);
     assert(btn_classify_release(3000) == BTN_HOLD3);
     assert(btn_classify_release(4999) == BTN_HOLD3);
     assert(btn_classify_release(5000) == BTN_HOLD5);

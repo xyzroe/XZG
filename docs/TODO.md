@@ -18,7 +18,7 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 - Machine translations await human review
 
 ## Network and security
-- GitHub mirrors on a real device: check `gh-proxy.com` (GTS roots added in 20261230) and `kkgithub.com` (was unreachable in tests)
+- GitHub mirrors on a real device: `kkgithub.com` is still unreachable in tests (2026-12-30: manifest 404, `raw.kkgithub.com` no connection); `gh-proxy.com` verified
 - CSP, CORS restrictions (the API sends `Access-Control-Allow-Origin: *`), login rate limiting, CSRF protection for `/login`
 - Ethernet to Wi-Fi failover at runtime
 
@@ -44,10 +44,7 @@ From the #266 plan, not implemented yet:
 - Radio firmware URL stored on the gateway and an update check (upload and one-off URL flashing exist)
 - Z-Wave probe (Spinel / CPC probes exist); radio info in mDNS (Home Assistant sensor exists); mDNS `_zigstar_gw`
 - Not verified on real chips:
-  - Z-Stack radio counters (the bench radio has none); the UI only notes that Z-Stack counts unicast sends
   - One-time IEEE writes (Silabs MFG token, TI CCFG secondary), owner ban; only NV methods are verified
-  - Z-Stack network backup and restore (only EZSP was tested on hardware)
-  - `unsupported` vs `has_network` priority with a network up
 - Limits: local-mode IEEE `source` is unknown until a factory/CCFG read was done once in bridge mode; NCP firmware without the token library (ZB-GW03) cannot write the NV IEEE or do a full erase; on EZSP v13 the restored frame counter is rounded down to a 4096 step
 - Optional stage 4: OCB import details, CCFG IEEE
 - RFC 2217

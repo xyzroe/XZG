@@ -202,6 +202,7 @@ typedef struct
   uint8_t irTxPlr;
   gpio_num_t irRxPin; // IR receiver module, irRxPlr = level while a carrier is received (TSOP: 0)
   uint8_t irRxPlr;
+  uint8_t btnClickLeds; // 1 (default) = a click (or long press) on the button toggles the LEDs
 } MistConfig;
 
 typedef struct

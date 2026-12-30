@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define I18N_LANG_MAX 4         // "en", "uk" ... + NUL (systemCfg.lang)
-#define I18N_FILE_MAX 400000    // bytes, the largest language is ~116 kB
+#define I18N_FILE_MAX 400000    // bytes as downloaded, the largest language is ~130 kB (~95 kB stored)
 #define I18N_DEPTH_MAX 16
 
 // languages of the web UI (websrc/json/<code>.json); "en" is built into the FS
@@ -110,3 +110,35 @@ static inline bool i18n_jv_feed(i18n_jv_t *v, const char *p, size_t n)
 }
 
 static inline bool i18n_jv_done(const i18n_jv_t *v) { return v->st == 9; }
+
+// Whitespace outside strings is dropped before the file is written: the sources are pretty-printed (uk.json 130 kB,
+// 95 kB without it) and the old and the new language file are on the FS at once while the new one is written.
+// Safe because the raw stream is checked by i18n_jv_feed (between two tokens of valid JSON whitespace means nothing).
+// out may be in; returns the bytes put out. Same rule: tools/test/i18n_fs_fit_test.py
+typedef struct
+{
+    uint8_t st; // 0 outside strings, 1 in a string, 2 after a backslash in a string
+} i18n_min_t;
+
+static inline size_t i18n_min_feed(i18n_min_t *m, const char *in, size_t n, char *out)
+{
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++)
+    {
+        char c = in[i];
+        if (m->st == 0)
+        {
+            if (c == ' ' || c == '\t' || c == '\r' || c == '\n') continue;
+            if (c == '"') m->st = 1;
+        }
+        else if (m->st == 1)
+        {
+            if (c == '\\') m->st = 2;
+            else if (c == '"') m->st = 0;
+        }
+        else
+            m->st = 1;
+        out[k++] = c;
+    }
+    return k;
+}
