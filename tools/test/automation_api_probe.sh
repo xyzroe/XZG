@@ -21,7 +21,7 @@ X=(-H 'X-XZG: 1')
 
 req GET /api/automation;               chk "status" 200 "$CODE" "$BODY"
 echo "$BODY" | grep -q '"limits"' && echo "ok   status has limits" || { echo "FAIL status body: ${BODY:0:160}"; fail=$((fail+1)); }
-echo "$BODY" | grep -q '"hw":{"btn":' && echo "ok   status has hw" || { echo "FAIL status hw: ${BODY:0:160}"; fail=$((fail+1)); }
+echo "$BODY" | grep -q '"gw":\[{"key":"eth","bin":true}' && echo "ok   status has gw" || { echo "FAIL status gw: ${BODY:0:160}"; fail=$((fail+1)); }
 req GET '/api/automation/check?id=0';   chk "check id 0 -> 400" 400 "$CODE" "$BODY"
 req GET '/api/automation/check?id=255'; case "$CODE" in 404|409) echo "ok   check missing rule -> $CODE";; *) echo "FAIL check missing rule: $CODE $BODY"; fail=$((fail+1));; esac
 req GET /api/automation/rules;         chk "rules get" 200 "$CODE" "$BODY"; RULES=$BODY

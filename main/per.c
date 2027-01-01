@@ -4,7 +4,6 @@ extern ThisConfigStruct hwConfig;
 #include "zb_ctl.h"
 #include "events.h"
 #include "timesync.h"
-#include "automation_hooks.h"
 
 extern SysVarsStruct vars;
 extern SystemConfigStruct systemCfg;
@@ -49,26 +48,6 @@ void per_led_set(LED_t which, LEDMode mode)
     l->mode = mode;
     l->t0 = now_ms();
     portEXIT_CRITICAL(&s_mux);
-}
-
-int per_led_user(uint8_t which, uint8_t on)
-{
-    int r = -1;
-    for (int i = 0; i < 2; i++)
-    {
-        led_t *l = &s_led[i];
-        if ((which && which - 1 != i) || l->pin == GPIO_NUM_NC)
-            continue;
-        bool want = on == 2 ? (l->cfg_off || s_click_off) : on != 0;
-        if (want && s_click_off) // the click switched all off: keep the other LED off
-        {
-            s_click_off = false;
-            s_led[!i].cfg_off = true;
-        }
-        l->cfg_off = !want;
-        r = 0;
-    }
-    return r;
 }
 
 void per_apply_config(void)
@@ -148,33 +127,6 @@ static void usb_mode_toggle(void)
     esp_restart();
 }
 
-// after a click: 1 = a second click followed within 400 ms, 0 = none, -1 = another press (consumed)
-static int btn_second_click(void)
-{
-    uint32_t t0 = now_ms();
-    while (now_ms() - t0 < 400)
-    {
-        if (pressed())
-        {
-            uint32_t p = now_ms();
-            while (pressed() && now_ms() - p < 1000)
-                vTaskDelay(pdMS_TO_TICKS(20));
-            return btn_classify_release(now_ms() - p) == BTN_CLICK ? 1 : -1;
-        }
-        vTaskDelay(pdMS_TO_TICKS(20));
-    }
-    return 0;
-}
-
-static void btn_leds_toggle(void)
-{
-    if (!s_m.btnClickLeds)
-        return;
-    s_click_off = !s_click_off;
-    ESP_LOGW(TAG, "button click: LEDs %s", s_click_off ? "off" : "on");
-    events_send("leds", s_click_off ? "0" : "1");
-}
-
 static void btn_task(void *arg)
 {
     for (;;)
@@ -206,20 +158,9 @@ static void btn_task(void *arg)
         switch (bsl_done ? BTN_NONE : btn_classify_release(held))
         {
         case BTN_CLICK:
-        {
-            int d = au_glue_wants_double() ? btn_second_click() : 0;
-            if (d == 1)
-                au_glue_button("double");
-            else if (d == 0)
-            {
-                btn_leds_toggle();
-                au_glue_button("click");
-            }
-            break;
-        }
-        case BTN_LONG:
-            btn_leds_toggle();
-            au_glue_button("long");
+            s_click_off = !s_click_off;
+            ESP_LOGW(TAG, "button click: LEDs %s", s_click_off ? "off" : "on");
+            events_send("leds", s_click_off ? "0" : "1");
             break;
         case BTN_HOLD3:
             usb_mode_toggle();
