@@ -30,8 +30,7 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 From the #266 plan, not implemented yet:
 - HTTP(S) request action, with Telegram and Discord message templates and a separate store for tokens (not in logs, API or backup)
 - Webhook trigger (today a rule can only be started with `POST /api/automation/run`)
-- Hardware check of the gateway device (`gw`, [#357](https://github.com/xyzroe/XZG/issues/357)): eth/wlan/ap/mqtt/vpn changes, board and real 1-Wire temperature
-- Trace in the editor: which trigger matched, which condition was false (the data is in the API; the editor part is PR #354)
+- Hardware check by hand of the gateway device (`gw`, [#357](https://github.com/xyzroe/XZG/issues/357)): live Ethernet cable and VPN changes, real 1-Wire temperature, the trace badges in a browser
 - Block editor (Blockly) as an optional tool
 - Commands to the gateway from Telegram (PSRAM boards)
 

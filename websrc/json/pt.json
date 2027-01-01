@@ -1921,7 +1921,8 @@
             "net": "Rede",
             "mqtt_conn": "Ligação MQTT",
             "heap": "Pouca memória",
-            "rule": "Regra terminada"
+            "rule": "Regra terminada",
+            "gw": "Gateway"
         },
         "bc": {
             "zb": "Valor Zigbee",
@@ -1934,7 +1935,8 @@
             "mqtt_up": "MQTT ligado",
             "any": "Qualquer de",
             "not": "Não",
-            "ir": "Estado do dispositivo IV"
+            "ir": "Estado do dispositivo IV",
+            "gw": "Gateway"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -2097,6 +2099,24 @@
             "var": "Variável",
             "varH": "Valor de uma variável global: substitua NAME pelo seu nome.",
             "hint": "Clique para inserir. O marcador é substituído na execução pelos dados do evento que iniciou a regra."
+        },
+        "tr": {
+            "t": "gatilho {{n}}",
+            "c": "condição {{n}} falsa"
+        },
+        "ck": {
+            "btn": "Verificar agora",
+            "stale": "A versão salva foi verificada; salve para verificar suas alterações.",
+            "nosave": "Salve a regra primeiro"
+        },
+        "gw": {
+            "temp": "Temperatura (Placa)",
+            "temp2": "Temperatura (1-Wire)",
+            "eth": "Ethernet",
+            "wlan": "Wi-Fi",
+            "ap": "Ponto de acesso",
+            "mqtt": "MQTT",
+            "vpn": "VPN"
         }
     },
     "radioops": {

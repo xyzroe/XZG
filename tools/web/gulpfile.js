@@ -5,6 +5,9 @@ var uglify = require("gulp-uglify");
 const jsonminify = require("gulp-jsonminify");
 
 const { Transform } = require("node:stream");
+
+// Smallest output: on the 4 MB web FS a few dozen bytes decide whether a file takes one more 4 KiB block
+const GZIP = { append: true, gzipOptions: { level: 9, memLevel: 7 } };
 const postcss = require("postcss");
 const cssnanoPreset = require("cssnano");
 
@@ -45,9 +48,7 @@ function stylesConcat() {
     .pipe(cssnano())
     .pipe(gulp.dest("../../websrc/min/css/"))
     .pipe(
-      gzip({
-        append: true,
-      })
+      gzip(GZIP)
     )
     .pipe(gulp.dest("../../fs_data/css/"));
 }
@@ -57,7 +58,7 @@ function vendorCss() {
   return gulp
     .src("../../websrc/css/vendors/*.css")
     .pipe(cssnano())
-    .pipe(gzip({ append: true }))
+    .pipe(gzip(GZIP))
     .pipe(gulp.dest("../../fs_data/css/vendors/"));
 }
 
@@ -77,7 +78,7 @@ function scriptsgz() {
     .src("../../websrc/js/*.js")
     .pipe(uglify({ output: { comments: /@license/ } })) // keep vendor license headers marked @license
     .pipe(gulp.dest("../../websrc/min/js/"))
-    .pipe(gzip({ append: true }))
+    .pipe(gzip(GZIP))
     .pipe(gulp.dest("../../fs_data/js/"));
 }
 
@@ -85,9 +86,7 @@ function imggz() {
   return gulp
     .src("../../websrc/img/**/*.*", { encoding: false }) // binary files
     .pipe(
-      gzip({
-        append: true,
-      })
+      gzip(GZIP)
     )
     .pipe(gulp.dest("../../fs_data/img/"));
 }
@@ -97,7 +96,7 @@ function htmlgz() {
     .src("../../websrc/html/*.html")
     .pipe(htmlmin())
     .pipe(gulp.dest("../../websrc/min/html/"))
-    .pipe(gzip({ append: true }))
+    .pipe(gzip(GZIP))
     .pipe(gulp.dest("../../fs_data/html/"));
 }
 
@@ -107,7 +106,7 @@ function jsongz() {
     .pipe(jsonminify())
     .pipe(asLangFile())
     .pipe(gulp.dest("../../websrc/min/json/"))
-    .pipe(gzip({ append: true }))
+    .pipe(gzip(GZIP))
     .pipe(gulp.dest("../../fs_data/json/"));
 }
 

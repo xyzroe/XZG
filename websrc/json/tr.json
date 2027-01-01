@@ -1921,7 +1921,8 @@
             "net": "Ağ",
             "mqtt_conn": "MQTT bağlantısı",
             "heap": "Düşük bellek",
-            "rule": "Kural bitti"
+            "rule": "Kural bitti",
+            "gw": "Ağ geçidi"
         },
         "bc": {
             "zb": "Zigbee değeri",
@@ -1934,7 +1935,8 @@
             "mqtt_up": "MQTT bağlı",
             "any": "Herhangi biri",
             "not": "Değil",
-            "ir": "IR cihaz durumu"
+            "ir": "IR cihaz durumu",
+            "gw": "Ağ geçidi"
         },
         "ba": {
             "zb": "Zigbee komutu",
@@ -2097,6 +2099,24 @@
             "var": "Değişken",
             "varH": "Genel değişkenin değeri: NAME yerine adını yazın.",
             "hint": "Eklemek için tıklayın. Yer tutucu, kural çalışırken onu başlatan olayın verileriyle değiştirilir."
+        },
+        "tr": {
+            "t": "tetikleyici {{n}}",
+            "c": "koşul {{n}} yanlış"
+        },
+        "ck": {
+            "btn": "Şimdi kontrol et",
+            "stale": "Kaydedilmiş sürüm kontrol edildi; değişikliklerinizi kontrol etmek için kaydedin.",
+            "nosave": "Önce kuralı kaydedin"
+        },
+        "gw": {
+            "temp": "Sıcaklık (Kart)",
+            "temp2": "Sıcaklık (1-Wire)",
+            "eth": "Ethernet",
+            "wlan": "Wi-Fi",
+            "ap": "Erişim noktası",
+            "mqtt": "MQTT",
+            "vpn": "VPN"
         }
     },
     "radioops": {

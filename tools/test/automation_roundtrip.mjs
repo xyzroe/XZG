@@ -103,4 +103,40 @@ A.AU.r = JSON.parse(JSON.stringify(ex.rules[2])); A.auSet("when.0", "bp", "2:1")
   A.auBlk("when.0", r4.when[0], "when"); await tick();
   A.auSet("when.0", "pk", "occupancy"); eq(r4.when[0], { t: "zb", dev: "0x00124b0000000001", key: "occupancy", eq: true });
   A.auSet("when.0", "pk", "illuminance"); eq(r4.when[0], { t: "zb", dev: "0x00124b0000000001", key: "illuminance", eq: true }, "a number keeps the comparator"); }
+// gateway device (component 0.5.0): gw trigger / condition with the standard comparator; trace; condition check
+{ const hwRule = { id: 9, name: "Gateway hot", mode: "single", when: [{ t: "gw", key: "temp", cross: 55, dir: "up", for: 60 }, { t: "gw", key: "eth", eq: 0 }, { t: "gw", key: "mqtt" }],
+    if: [{ c: "gw", key: "temp2", lt: 40 }, { c: "any", of: [{ c: "mqtt_up", up: true }, { c: "gw", key: "vpn", eq: 1 }] }], do: [{ a: "log", text: "x" }] };
+  const orig = JSON.parse(JSON.stringify(hwRule)); A.AU.r = hwRule; A.AU.st = null;
+  for (const s of Object.keys(A.AU_SEC)) (hwRule[s] || []).forEach((b, i) => { assert.ok(A.auBlk(s + "." + i, b, s).includes("au-blk")); n++; });
+  eq(hwRule, orig, "render keeps the gw blocks");
+  const r = A.AU.r = JSON.parse(JSON.stringify(orig));
+  A.auClick("when.0", "op", "gt"); eq(r.when[0], { t: "gw", key: "temp", gt: 55, for: 60 }, "gw: comparator keeps the value, cross -> gt drops dir");
+  A.auSet("when.0", "cv", 48.5); eq(r.when[0], { t: "gw", key: "temp", gt: 48.5, for: 60 });
+  A.auSet("when.1", "key", "wlan"); A.auClick("when.1", "cv", 1); eq(r.when[1], { t: "gw", key: "wlan", eq: 1 }, "gw binary key");
+  assert.ok(A.auBlk("when.0", r.when[0], "when").includes("↕"), "gw trigger offers cross");
+  assert.ok(!A.auBlk("if.0", r.if[0], "if").includes("↕"), "gw condition: no cross");
+  { const b1 = A.auBlk("when.1", r.when[1], "when"); assert.ok(b1.includes("&quot;ne&quot;") && !b1.includes("&quot;gt&quot;"), "binary key: only = and ≠"); }
+  assert.match(A.auSum("when", r.when[0]), /bt\.gw temp > 48\.5/, "gw summary");
+  assert.ok(A.BLOCKS.when.split(" ").includes("gw") && A.BLOCKS.if.split(" ").includes("gw"), "gw in the picker");
+  for (const t of ["button", "temp", "link", "led", "night", "mqtt_reconnect"]) assert.ok(!Object.values(A.BLOCKS).join(" ").split(" ").includes(t), t + " removed");
+  // the board list from GET: an absent sensor is not offered
+  A.AU.st = { blocks: ["sys"], gw: [{ key: "temp", unit: "°C", num: true }, { key: "eth", bin: true }] };
+  const h = A.auBlk("when.0", r.when[0], "when"); assert.ok(h.includes('value="eth"') && !h.includes('value="temp2"'), "gw keys from GET");
+  A.AU.st = null;
+  // legacy mqtt_conn / mqtt_up are shown as stored (no silent rewrite)
+  const leg = { id: 4, when: [{ t: "mqtt_conn", state: "down" }, { t: "net", state: "up" }], if: [{ c: "mqtt_up", up: false }], do: [{ a: "log", text: "y" }] }, l2 = JSON.parse(JSON.stringify(leg));
+  A.AU.r = leg; for (const s of Object.keys(A.AU_SEC)) (leg[s] || []).forEach((b, i) => A.auBlk(s + "." + i, b, s)); eq(leg, l2, "legacy blocks unchanged");
+  // trace: badges in the list, outlines in the editor
+  const t = A.auTrace(orig, { tt: 0, tc: 0 }); assert.ok(t.includes("au-tr-t") && t.includes("au-tr-c"), "trace badges"); assert.equal(A.auTrace(orig, {}), "", "no trace");
+  A.AU.ed = 9; A.AU.st = { blocks: ["sys"], rules: [{ id: 9, tt: 1, tc: 1 }] }; A.AU.r = JSON.parse(JSON.stringify(orig));
+  assert.ok(A.auBlk("when.1", orig.when[1], "when").includes("au-tt") && !A.auBlk("when.0", orig.when[0], "when").includes("au-tt"), "trigger outline");
+  assert.ok(A.auBlk("if.1", orig.if[1], "if").includes("au-tc"), "condition outline");
+  // check result: badges for top level and nested conditions
+  A.AU.ck = { id: 9, c: [{ i: 0, ok: false, v: "23.4" }, { i: 1, ok: true, of: [{ i: 0, ok: true }, { i: 1, ok: false, v: "47.5" }] }] };
+  assert.equal(A.auCkGet("if.0").v, "23.4"); assert.equal(A.auCkGet("if.1.of.1").v, "47.5");
+  assert.ok(A.auBlk("if.0", orig.if[0], "if").includes("au-ck text-bg-danger"), "check badge");
+  A.AU.ed = null; A.AU.ck = null; A.AU.st = null; }
+// an old rules file (before 0.5.0) renders unchanged
+{ const old = { id: 3, name: "Old", when: [{ t: "boot" }, { t: "heap", lt: 20480 }], if: [{ c: "mqtt_up", up: true }], do: [{ a: "log", text: "x" }, { a: "restart" }] }, o2 = JSON.parse(JSON.stringify(old));
+  A.AU.r = old; for (const s of Object.keys(A.AU_SEC)) (old[s] || []).forEach((b, i) => A.auBlk(s + "." + i, b, s)); eq(old, o2, "old file unchanged"); }
 console.log(`automation_roundtrip: ok (${n} block renders, ${ex.rules.length} rules unchanged, edit checks ok)`);

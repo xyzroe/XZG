@@ -28,6 +28,23 @@ The *Engine* switch at the top starts the rule engine. After a reboot it starts 
 
 The ▶ button in the list runs the actions of a rule at once (conditions are skipped), handy for testing.
 
+## Gateway device
+
+The gateway itself is one more entry in the device group of the picker (*Gateway*). Pick a property and compare it like a Zigbee value (no comparator = any change, `=` `≠` `<` `>` `≤` `≥`, and in *When* also *crosses* with a direction and an optional *For*):
+
+| Property | Values |
+|---|---|
+| Temperature (Board), Temperature (1-Wire) | °C, with the configured offset. Only listed when the sensor is there; a missing sensor gives no events and a false condition. |
+| Ethernet, Wi-Fi, Access point, MQTT, VPN | On / Off (Wi-Fi = connected to a network with an address; VPN = WireGuard or Husarnet up). |
+
+`>` fires on every changed value above the limit; to fire once when the value goes over a limit, use *crosses* with the direction *up*.
+
+## Why did a rule run (or not)?
+
+The list shows, next to the result of the last run, **⚡ trigger N** (which trigger of *When* started it) and **✗ condition N false** (the first condition of *If* that was false). Open the rule: the trigger is outlined blue, the false condition red. They update live while the page is open.
+
+*Check now* (in the *If* header of a saved rule) evaluates the conditions **now** on the gateway, without running anything: each condition gets ✓ or ✗ and the value it read (gateway property, Zigbee value, variable ...); conditions inside *Any of* / *Not* get their own badges. It checks the saved rule: save first to check your changes.
+
 ## Placeholders: {{val}} and friends
 
 Under text fields (MQTT payload, log text, variable value) and next to Zigbee values there are chips like **New value `{{val}}`**. A click inserts the placeholder. **When the rule runs**, it is replaced with data of the event that started the rule:
