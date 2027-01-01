@@ -832,7 +832,6 @@
             "fbe": "L'opération sur le fichier a échoué",
             "fbs": "{{u}} utilisés sur {{t}} ({{f}} libres)",
             "efu": "Mise à jour du fichier ESP32",
-            "cs": "Sélectionner la configuration de l'appareil",
             "bk": "Sauvegarde des paramètres",
             "bkd": "Télécharger la sauvegarde",
             "bkr": "Restaurer depuis un fichier",
@@ -1748,12 +1747,6 @@
                 "st": "Démarrage du flash CC2652...",
                 "er": "Effacement terminé"
             }
-        },
-        "dev": {
-            "by": "par "
-        },
-        "devices": {
-            "gallery": "Sélectionnez votre appareil"
         }
     },
     "ts": {

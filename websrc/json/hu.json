@@ -832,7 +832,6 @@
             "fbe": "Sikertelen fájlművelet",
             "fbs": "{{u}} használatban a(z) {{t}}-ből ({{f}} szabad)",
             "efu": "ESP32 kézi flashelése",
-            "cs": "Eszközkonfiguráció kiválasztása",
             "bk": "Beállítások mentése",
             "bkd": "Mentés letöltése",
             "bkr": "Visszaállítás fájlból",
@@ -1748,12 +1747,6 @@
                 "st": "CC2652 flash indítása...",
                 "er": "Törlés befejeződött"
             }
-        },
-        "dev": {
-            "by": "készítette: "
-        },
-        "devices": {
-            "gallery": "Válassza ki az eszközét"
         }
     },
     "ts": {

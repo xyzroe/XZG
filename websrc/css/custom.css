@@ -140,11 +140,6 @@
   background-color: var(--background-color) !important;
 }
 
-.selected-device {
-  border: 2px solid #007bff !important;
-  background-color: #e9f5ff !important;
-}
-
 .fw_form {
   max-width: 408px;
   border-radius: 5px;
@@ -549,6 +544,31 @@ body {
   white-space: nowrap !important; 
 }
 
+/* ===== Narrow screens (#362): one shared rule set for every tab strip and table ===== */
+/* every tab strip: one line, scrolls sideways, icon centred with the label */
+.nav-tabs:not([hidden]) { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tabs .nav-item:not([hidden]) { flex: none; width: auto !important; display: block; }
+.nav-tabs .nav-link { display: inline-flex !important; align-items: center; gap: .35em; white-space: nowrap; }
+.nav-tabs .nav-link .card_icon { margin: 0 !important; flex: none; }
+.nav-tabs .nav-link .align-middle { vertical-align: baseline !important; }
+/* nothing inside a card or grid column may push the page wider than the screen */
+.card, .card-body, [class*="col-"] { min-width: 0; }
+.cfgTable { width: 100%; }
+  .card-body .table.wifiScan th:first-child, .card-body .table.wifiScan td:first-child { white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-all !important; width: auto !important; }
+@media (max-width: 575.98px) {
+  .cfgTable td, .cfgTable td:first-child { white-space: normal !important; overflow-wrap: anywhere; width: auto !important; }
+  .cfgTable td:first-child, .card-body .table td:first-child { overflow-wrap: normal !important; word-break: normal; hyphens: manual; }
+  /* Wi-Fi scan list: every column visible without sideways scroll */
+  .wifiScan { table-layout: auto; }
+  .wifiScan th, .wifiScan td { padding: .35rem .3rem; font-size: .85rem; white-space: nowrap; }
+  .wifiScan td[colspan] { white-space: normal; }
+  .cfgTable .form-control, .cfgTable .form-select { min-width: 0; }
+  .cfgTable .input-group { flex-wrap: wrap; }
+  .cfgTable .input-group > * { min-width: 0; }
+  .card-body .table td { overflow-wrap: anywhere; }
+}
+
 .cfgTable td:first-child {
   width: 25% !important; 
 }
@@ -609,18 +629,9 @@ body {
   min-width: 0;
   max-width: 100%;
 }
-.radio-card .cfgTable {
-  width: 100%;
-}
 .radio-card .cfgTable td {
   white-space: normal !important;
   overflow-wrap: anywhere;
-  word-break: break-word;
-}
-.radio-card .cfgTable td:first-child {
-  white-space: nowrap !important;
-  overflow-wrap: normal;
-  word-break: normal;
 }
 .radio-card .cmd_row {
   flex-wrap: wrap;
@@ -682,8 +693,6 @@ body {
 #pageTabsWrap { padding-bottom: 0; }
 #pageTabs[hidden] { display: none !important; }
 #pageTabs .nav-link { padding: 0.5rem 1rem !important; }
-#pageTabs { flex-wrap: nowrap !important; }
-#pageTabs .nav-item { width: auto; }
 
 /* ===== Dashboard (main page, js/dash.js): edge-to-edge inside the usual header + side menu ===== */
 body.dash-full .col.py-4 { padding: 0 !important; }
@@ -755,8 +764,6 @@ body.dash-full #credits { display: none; }
 /* ===== Zigbee page (js/zigbee.js): device cards and the detail dialog ===== */
 .dev-ui { --ui-bg: #fff; --ui-fg: #1d1f24; --ui-dim: #6b7280; --ui-line: #dcdfe5; --ui-soft: #eef0f3; --ui-ac: #047cc3; --ui-bad: #c62828; --ui-ok: #16a34a; --ui-tile: #f4f5f7; }
 .dark-theme .dev-ui { --ui-bg: #292929; --ui-fg: #e6e7ea; --ui-dim: #a0a5ae; --ui-line: #3d3d3d; --ui-soft: #3a3a3a; --ui-ac: #ff9200; --ui-bad: #ff8a80; --ui-ok: #4ade80; --ui-tile: #d9dbdf; }
-.dev-ui .nav-tabs:not([hidden]) { display: flex !important; flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.dev-ui .nav-tabs .nav-item:not([hidden]) { width: auto !important; display: block; flex: none; }
 .dev-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .dev-tools[hidden] { display: none; }
 .dev-chips { display: flex; gap: 6px; flex: 1 1 420px; flex-wrap: wrap; }
