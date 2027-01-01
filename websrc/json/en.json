@@ -667,7 +667,7 @@
                 "irH": "On when an IR pin is assigned on the Hardware page.",
                 "off": "This module is off. Turn it on in Settings > Modules.",
                 "go": "Open Modules",
-                "zbTcp": "Remote radio over TCP",
+                "zbTcp": "TCP",
                 "zbAd": "Radio type",
                 "zbH0": "Off. Choose the UART with a Zigbee radio or a remote radio over TCP.",
                 "zbLoc": "The gateway drives the radio on {{u}} itself; the port is not shared over the network then. Baud rate and network: Zigbee page. Saving restarts the coordinator.",

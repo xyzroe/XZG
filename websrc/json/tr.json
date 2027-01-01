@@ -667,7 +667,7 @@
                 "irH": "Donanım sayfasında bir IR pini atandığında açıktır.",
                 "off": "Bu modül kapalı. Ayarlar > Modüller'den açın.",
                 "go": "Modülleri aç",
-                "zbTcp": "TCP üzerinden uzak radyo",
+                "zbTcp": "TCP",
                 "zbAd": "Radyo türü",
                 "zbH0": "Kapalı. Zigbee radyolu UART'ı veya TCP üzerinden uzak bir radyoyu seçin.",
                 "zbLoc": "Ağ geçidi {{u}} üzerindeki radyoyu kendisi yönetir; port artık ağda paylaşılmaz. Hız ve ağ: Zigbee sayfası. Kaydetmek koordinatörü yeniden başlatır.",

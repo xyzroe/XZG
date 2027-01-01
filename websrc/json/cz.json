@@ -667,7 +667,7 @@
                 "irH": "Zapnuto, když je na stránce Hardware přiřazen IR pin.",
                 "off": "Tento modul je vypnutý. Zapněte ho v Nastavení > Moduly.",
                 "go": "Otevřít Moduly",
-                "zbTcp": "Vzdálené rádio přes TCP",
+                "zbTcp": "TCP",
                 "zbAd": "Typ rádia",
                 "zbH0": "Vypnuto. Vyberte UART s rádiem Zigbee nebo vzdálené rádio přes TCP.",
                 "zbLoc": "Brána řídí rádio na {{u}} sama; port pak není sdílen po síti. Rychlost a síť: stránka Zigbee. Uložení restartuje koordinátor.",

@@ -5,7 +5,7 @@
 | Module | Control | Takes effect | Menu entry shown when |
 |---|---|---|---|
 | Bluetooth (BLE) | mode *Off* / *Proxy* / *Read sensors* (`bleRole`; *Read sensors* only in builds with `CONFIG_XZG_BLE_PARSE`) | after the reboot that follows saving | `bleRole` > 0 |
-| Zigbee coordinator | one selector: *Off* / each local UART / *Remote radio over TCP*, plus the radio type (and `tcp://host:port` for TCP) | the coordinator restarts (a new radio type on the same UART reboots the gateway) | the coordinator has a line (`zbOn`): a UART in local mode or TCP |
+| Zigbee coordinator | one selector: *Off* / each local UART / *TCP* (remote radio), plus the radio type (and `tcp://host:port` for TCP) | the coordinator restarts (a new radio type on the same UART reboots the gateway) | the coordinator has a line (`zbOn`): a UART in local mode or TCP |
 | Automations | engine switch (`on` of `automationCfg`, off by default) | at once, no reboot | the switch is on (`auEnbl`) |
 | IR | no switch: on when an IR pin is assigned on the Hardware page | — | `irHw` |
 
@@ -16,8 +16,8 @@ A row is missing when the build has no such module (`-minimal` has no Zigbee; `a
 The XZG coordinator stack drives a radio either on one of its own UARTs or as a **remote radio over TCP** (for example another gateway in bridge mode). Modules offers one selector with full freedom of choice:
 
 - **Off** - no coordinator line.
-- **UART 1 / UART 2** - every UART that has RX/TX pins in this build and board, labelled by its name; its pins (as on the Hardware page, e.g. `RX 16, TX 17`) are shown in the hint under the selector so the label stays readable on a phone. Shown only in firmware with the local coordinator (`zbAvail`). The **radio type** of a UART is its role (Z-Stack, EZSP, ZBOSS); a UART still in *raw* role gets the chosen role on save. Saving switches that UART to mode *Local coordinator* (also from *USB bridge*; the hint says so) and clears the TCP address.
-- **Remote radio over TCP** - address `tcp://host:port` and radio type (`zbAdapter`, all five stacks). A UART that was the coordinator returns to mode *Network*; its TCP port, baud rate and role stay.
+- **UART 1 / UART 2** - every UART that has RX/TX pins in this build and board, labelled by its name; its pins (as on the Hardware page, e.g. `RX 16, TX 17`) are shown in the hint under the selector so the label stays readable on a phone (the same reason for the short *TCP* and *Z-Stack (TI)* labels). Shown only in firmware with the local coordinator (`zbAvail`). The **radio type** of a UART is its role (Z-Stack, EZSP, ZBOSS); a UART still in *raw* role gets the chosen role on save. Saving switches that UART to mode *Local coordinator* (also from *USB bridge*; the hint says so) and clears the TCP address.
+- **TCP** (remote radio) - address `tcp://host:port` and radio type (`zbAdapter`, all five stacks). A UART that was the coordinator returns to mode *Network*; its TCP port, baud rate and role stay.
 
 The UARTs page shows and changes the same state (mode *Local coordinator*); both pages read it from the firmware, so they always agree. Conflicts (pins missing, a raw role, two local UARTs) are rejected by the firmware with the same check as the UARTs page (`board_uart_modes_check`), the card then shows the error. Pins used by IR or other functions are already refused on the Hardware page, so a UART with pins is free for the radio. The Zigbee page keeps only the operating settings (baud rate, channel, device limit, TX power, network).
 

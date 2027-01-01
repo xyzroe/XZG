@@ -667,7 +667,7 @@
                 "irH": "Aktiv, wenn auf der Hardware-Seite ein IR-Pin zugewiesen ist.",
                 "off": "Dieses Modul ist aus. Schalte es unter Einstellungen > Module ein.",
                 "go": "Module öffnen",
-                "zbTcp": "Entferntes Funkmodul über TCP",
+                "zbTcp": "TCP",
                 "zbAd": "Funkmodul-Typ",
                 "zbH0": "Aus. Wähle den UART mit einem Zigbee-Funkmodul oder ein entferntes Funkmodul über TCP.",
                 "zbLoc": "Das Gateway steuert das Funkmodul an {{u}} selbst; der Port wird dann nicht im Netzwerk geteilt. Baudrate und Netzwerk: Seite Zigbee. Speichern startet den Koordinator neu.",

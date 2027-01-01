@@ -667,7 +667,7 @@
                 "irH": "Activo cuando se asigna un pin IR en la página Hardware.",
                 "off": "Este módulo está apagado. Actívelo en Ajustes > Módulos.",
                 "go": "Abrir Módulos",
-                "zbTcp": "Radio remota por TCP",
+                "zbTcp": "TCP",
                 "zbAd": "Tipo de radio",
                 "zbH0": "Apagado. Elige el UART con una radio Zigbee o una radio remota por TCP.",
                 "zbLoc": "La pasarela controla la radio de {{u}} directamente; el puerto ya no se comparte por la red. Velocidad y red: página Zigbee. Guardar reinicia el coordinador.",

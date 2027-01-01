@@ -667,7 +667,7 @@
                 "irH": "Bekapcsol, ha a Hardver oldalon IR láb van kiosztva.",
                 "off": "Ez a modul ki van kapcsolva. Kapcsold be: Beállítások > Modulok.",
                 "go": "Modulok megnyitása",
-                "zbTcp": "Távoli rádió TCP-n",
+                "zbTcp": "TCP",
                 "zbAd": "Rádió típusa",
                 "zbH0": "Ki. Válaszd a Zigbee rádiós UART-ot vagy egy távoli rádiót TCP-n.",
                 "zbLoc": "Az átjáró maga vezérli a(z) {{u}} rádióját; a port ekkor nincs megosztva a hálózaton. Sebesség és hálózat: Zigbee oldal. A mentés újraindítja a koordinátort.",

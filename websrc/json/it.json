@@ -667,7 +667,7 @@
                 "irH": "Attivo quando nella pagina Hardware è assegnato un pin IR.",
                 "off": "Questo modulo è spento. Attivalo in Impostazioni > Moduli.",
                 "go": "Apri Moduli",
-                "zbTcp": "Radio remota via TCP",
+                "zbTcp": "TCP",
                 "zbAd": "Tipo di radio",
                 "zbH0": "Spento. Scegli l'UART con una radio Zigbee o una radio remota via TCP.",
                 "zbLoc": "Il gateway gestisce direttamente la radio su {{u}}; la porta non è più condivisa in rete. Velocità e rete: pagina Zigbee. Il salvataggio riavvia il coordinatore.",

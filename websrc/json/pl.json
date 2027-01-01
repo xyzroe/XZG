@@ -667,7 +667,7 @@
                 "irH": "Włączone, gdy na stronie Sprzęt przypisano pin IR.",
                 "off": "Ten moduł jest wyłączony. Włącz go w Ustawienia > Moduły.",
                 "go": "Otwórz Moduły",
-                "zbTcp": "Zdalne radio przez TCP",
+                "zbTcp": "TCP",
                 "zbAd": "Typ radia",
                 "zbH0": "Wyłączony. Wybierz UART z radiem Zigbee lub zdalne radio przez TCP.",
                 "zbLoc": "Bramka sama obsługuje radio na {{u}}; port nie jest wtedy udostępniany w sieci. Prędkość i sieć: strona Zigbee. Zapis restartuje koordynator.",

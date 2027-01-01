@@ -719,7 +719,7 @@ function modNav(v) {
   n = $('<div id="modOff" class="alert alert-info d-flex flex-wrap align-items-center gap-2"><span></span> <a class="alert-link"></a></div>');
   n.find("a").attr("href", m === "ir" ? "/hardware" : "/general"); // IR is on when a pin is assigned (Hardware page)
   n.find("span").text(i18next.t(m === "zb" && v.zbOn === undefined ? "p.zb.err.unsupported" : m === "ir" ? "p.ge.mod.irH" : "p.ge.mod.off"));
-  n.find("a").text(i18next.t("p.ge.mod.go"));
+  n.find("a").text(i18next.t(m === "ir" ? "p.ir.hw" : "p.ge.mod.go"));
   $("#pageContent").prepend(n);
 }
 
@@ -782,8 +782,7 @@ function modDep() {
   $("#modZbAdBox").prop("hidden", s.zb === "0");
   const urlOk = !tcp || /^tcp:\/\/[^\s/]+:\d+$/.test(s.url);
   $("#modZbUrl").toggleClass("is-invalid", !urlOk);
-  const h = [i18next.t(uart ? "p.ge.mod.zbLoc" : tcp ? "p.ge.mod.zbH" : "p.ge.mod.zbH0", { u: uart ? modUartName(s.zb) : "" })];
-  if (uart && U[s.zb].pins) h[0] += " (" + U[s.zb].pins + ")";
+  const h = [i18next.t(uart ? "p.ge.mod.zbLoc" : tcp ? "p.ge.mod.zbH" : "p.ge.mod.zbH0", { u: uart ? modUartName(s.zb) + (U[s.zb].pins ? " (" + U[s.zb].pins + ")" : "") : "" })];
   if (uart && U[s.zb].mode === 1 && line !== +s.zb) h.push(i18next.t("p.ge.mod.zbUsb", { u: modUartName(s.zb) }));
   if ((line === 1 || line === 2) && line !== +s.zb) h.push(i18next.t("p.ge.mod.zbBack", { u: modUartName(line) }));
   $("#modZbH").text(h.join(" "));
