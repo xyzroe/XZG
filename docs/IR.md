@@ -15,6 +15,7 @@ Set the pins on **Settings → Hardware**, table *MISC*: *IR transmitter* and *I
 - GPIO 34-39 of the ESP32 are inputs only: good for the receiver, not for the transmitter.
 - Avoid the strapping pins 0, 2, 5, 12 and 15 if you can. GPIO 12 at high level during a reset can stop the board from starting.
 - The pins can be changed only on the web page, not over MQTT.
+- The root status `GET /api/status` has `irHw`: `true` when at least one of the two pins is set.
 
 ## Web page
 **IR** in the menu, below Zigbee. The icon in the status bar shows whether the gateway is learning, sending or had an error.

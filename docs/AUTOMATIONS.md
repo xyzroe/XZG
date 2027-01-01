@@ -10,6 +10,8 @@ The gateway runs simple rules by itself, without Home Assistant or a broker: *wh
 Enter latitude and longitude on the *Settings* tab if you use `sunrise`/`sunset`. Polar day or night: no sun event that day. 
 Over MQTT: `<topic>/cmd/automation` with `ON` or `OFF`. The state is published retained to `<topic>/automation` as `{"on":true,"safe":false,"drops":0}`.
 
+The switch is saved as `on` in the `automationCfg` settings group (in the backup too); it is off by default and in old configs and backups without the key. Turning it off stops the engine at once, no reboot. The root status `GET /api/status` has it as `auEnbl` (the key is missing when the build has no automations).
+
 ## Rules
 A rule has an `id` (1-255), an optional `name`, `on` (default `true`), a `mode`, and four lists:
 
