@@ -555,9 +555,14 @@ body {
 /* nothing inside a card or grid column may push the page wider than the screen */
 .card, .card-body, [class*="col-"] { min-width: 0; }
 .cfgTable { width: 100%; }
+  .card-body .table.wifiScan th:first-child, .card-body .table.wifiScan td:first-child { white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-all !important; width: auto !important; }
 @media (max-width: 575.98px) {
   .cfgTable td, .cfgTable td:first-child { white-space: normal !important; overflow-wrap: anywhere; width: auto !important; }
-  .cfgTable td:first-child, .card-body .table td:first-child { overflow-wrap: break-word !important; hyphens: auto; }
+  .cfgTable td:first-child, .card-body .table td:first-child { overflow-wrap: normal !important; word-break: normal; hyphens: manual; }
+  /* Wi-Fi scan list: every column visible without sideways scroll */
+  .wifiScan { table-layout: auto; }
+  .wifiScan th, .wifiScan td { padding: .35rem .3rem; font-size: .85rem; white-space: nowrap; }
+  .wifiScan td[colspan] { white-space: normal; }
   .cfgTable .form-control, .cfgTable .form-select { min-width: 0; }
   .cfgTable .input-group { flex-wrap: wrap; }
   .cfgTable .input-group > * { min-width: 0; }
