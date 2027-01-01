@@ -777,6 +777,7 @@ function modDep() {
   modZbAdFill($("#modZb").val());
   const s = modState(), b = MOD.base || s, U = MOD.U || {};
   $("#modBleH").text(i18next.t("p.ble.roleH." + s.ble));
+  bleZbMod(MOD.v, +s.ble, +s.zb); // #371 (ble.js); Zigbee "0" when not in this build
   const uart = s.zb === "1" || s.zb === "2", tcp = s.zb === "3", line = +((MOD.zb || {}).zbPort || 0);
   $("#modZbTcp").prop("hidden", !tcp);
   $("#modZbAdBox").prop("hidden", s.zb === "0");

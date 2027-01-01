@@ -110,11 +110,18 @@ function bleRender() {
   $("#bleEmpty").prop("hidden", !BLE.ready || all.length > 0);
   bleHead();
 }
+// #371 (also the Modules card, functions.js) no PSRAM: BLE and Zigbee together are best effort (warn only, never block); below 12 KB the real lowest free heap is added
+function bleZbWarn(v, ble, zb) {
+  if (!v || v.espPsramHeapSize === undefined || +v.espPsramHeapSize > 0 || !ble || !zb) return "";
+  const m = v.espHeapMin === undefined ? NaN : +v.espHeapMin;
+  return i18next.t("p.ge.mod.bleZb") + (m < 12 ? " " + i18next.t("p.ge.mod.heapLow", { kb: m }) : "");
+}
+const bleZbMod = (v, ble, zb) => { const w = bleZbWarn(v, ble, zb); $("#modBleW").prop("hidden", !w).text(w); }; // Modules card
 // badge and summary in the header, message above the card
 function bleHead() {
   const s = BLE.st, [text, cls] = !BLE.role ? [bleT("role.0"), "secondary"] : BLE.role === 1 ? (s.err ? [bleT("s.stop"), "danger"] : [bleT("role.1"), "primary"]) : s.running === undefined ? ["-", "secondary"] : s.err || !s.running ? [bleT("s.stop"), "danger"] : [bleT(s.nearby ? "s.search" : "s.scan"), "primary"];
   $("#bleState").text(text).attr("class", "badge text-bg-" + cls);
-  const hint = s.err ? bleReason(BLE.role === 1 && s.err === "noMem" ? "noMemProxy" : s.err) : BLE.role === 2 && s.running === false ? bleT("restart") : "";
+  const hint = (s.err ? bleReason(BLE.role === 1 && s.err === "noMem" ? "noMemProxy" : s.err) : BLE.role === 2 && s.running === false ? bleT("restart") : "") || bleZbWarn(updateValues, BLE.role > 0, (updateValues || {}).zbOn == 1); // #371 no-PSRAM notice when nothing else is to say
   $("#bleHint").prop("hidden", !hint).children().text(hint);
   if (BLE.role !== 2) return;
   const all = [...BLE.devs.values()];
