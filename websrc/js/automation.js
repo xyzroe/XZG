@@ -119,7 +119,7 @@ function auRender() {
     const x = rs.get(r.id) || {}, res = x.res || "", cls = res === "ok" ? "success" : /^err/.test(res) ? "danger" : "secondary";
     const last = x.last ? new Date(x.last * 1000).toLocaleString() : "—", sum = [((r.when || [])[0] && auSum("when", r.when[0])), ((r.do || [])[0] && auSum("do", r.do[0]))].filter(Boolean).join(" → ");
     return `<div class="dev-row au-rule" data-id="${r.id}">${devSwitch({ on: r.on !== false, label: r.name || "#" + r.id })}<span class="dev-l">${uiEsc(r.name || "#" + r.id)}<em>${uiEsc(sum)}</em>
-<em>${uiEsc(last)} · ${x.runs || 0}× ${res ? `<span class="badge text-bg-${cls}">${uiEsc(auT("res." + res.split(":")[0], { defaultValue: res }))}${res.includes(":") ? " " + uiEsc(res.split(":")[1]) : ""}</span>` : ""}${auTrace(r, x)}</em></span>
+<em>${uiEsc(last)} · ${x.runs || 0}× ${res ? `<span class="badge text-bg-${cls}">${uiEsc(auT("res." + res.split(":")[0], { defaultValue: res }))}${res.includes(":") ? " " + uiEsc(res.split(":")[1]) : ""}</span>` : ""}${x.run ? ` <span class="badge text-bg-info">${uiEsc(auT("running"))}</span>` : ""}${auTrace(r, x)}</em></span>
 ${btn("run", "▶", auT("run"))}${btn("edit", "✎", auT("edit"))}${btn("del", uiIcon("x"), auT("del"))}</div>`;
   }).join(""));
 }
@@ -625,7 +625,7 @@ function automationSse(es) {
   });
   es.addEventListener("automation_state", (e) => {
     if (!auOnPage() || !AU.st) return;
-    try { const s = JSON.parse(e.data), r = (AU.st.rules || []).find((x) => x.id === s.id); if (r) { delete r.tt; delete r.tc; Object.assign(r, s, { runs: (r.runs || 0) + 1, last: Math.floor(Date.now() / 1000) }); auRender(); if (AU.r && AU.ed === s.id) auTraceEd(); } } catch (x) {}
+    try { const s = JSON.parse(e.data), r = (AU.st.rules || []).find((x) => x.id === s.id); if (r) { delete r.tt; delete r.tc; delete r.run; Object.assign(r, s, s.run ? {} : { runs: (r.runs || 0) + 1, last: Math.floor(Date.now() / 1000) }); auRender(); if (AU.r && AU.ed === s.id) auTraceEd(); } } catch (x) {}
   });
 }
 if (typeof module === "object") module.exports = { AU, auSet, auClick, auBody, auBlk, auDraw, auSum, auRef, auGet, auTrace, auCkGet, auPicker, auTags, BLOCKS, AU_SEC };

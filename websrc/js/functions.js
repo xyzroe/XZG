@@ -501,11 +501,12 @@ function apiGetPage(page, doneCall, loader = true) {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
           const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
-          $.ajax({
-            type: "POST",
-            url: e.currentTarget.action,
-            data: data,
-            success: function (resp) {
+          const mod = page.num === api.pages.API_PAGE_GENERAL.num; // the Modules card is part of the General page
+          let resp;
+          (mod ? modApply(false) : Promise.resolve(false))
+            .then(() => $.ajax({ type: "POST", url: e.currentTarget.action, data: data }))
+            .then((r) => ((resp = r), mod ? modApply(true) : false))
+            .then(() => {
               dirtyReset(e.target);
               if (page.num === api.pages.API_PAGE_UARTS.num) radioAfterSave();
               if (restartPages.includes(page.num) || resp === "restart") {
@@ -513,17 +514,17 @@ function apiGetPage(page, doneCall, loader = true) {
               } else {
                 modalConstructor("saveOk");
               }
-            },
-            error: function (x) {
+              if (mod) modulesInit();
+            })
+            .catch((x) => {
               const t = "p.zb.err." + (x && x.responseText); // texts of the Zigbee settings (uartBusy, badPanId ...)
-              errToast(i18next.t("c.erss") + (page.num === api.pages.API_PAGE_ZIGBEE.num && i18next.exists(t) ? ": " + i18next.t(t) : ""));
-            },
-            complete: function () {
+              errToast(i18next.t("c.erss") + ((page.num === api.pages.API_PAGE_ZIGBEE.num || (x && x.mod)) && i18next.exists(t) ? ": " + i18next.t(t) : ""));
+            })
+            .then(() => {
               spiner.remove();
               spiner2.remove();
-              btn.prop("disabled", false);
-            },
-          });
+              btn.prop("disabled", mod && MOD.ok === false);
+            });
         });
         $("button").click(function () {
           const jbtn = $(this);
@@ -712,6 +713,7 @@ const MOD_PAGE = { "/zigbee": "zb", "/ble": "ble", "/ir": "ir", "/automation": "
 function modNav(v) {
   if (!v || v.uptime === undefined) return; // no root status yet: keep the menu as it is
   $("#menu li[data-mod]").each((i, li) => void (li.hidden = !MOD_ON[li.dataset.mod](v)));
+  $("#navModSep").prop("hidden", !$("#menu li[data-mod]:not([hidden])").length); // no separator without module entries
   const m = MOD_PAGE[location.pathname], off = m && !MOD_ON[m](v);
   let n = document.getElementById("modOff");
   if (!off) return n && n.remove();
@@ -723,10 +725,11 @@ function modNav(v) {
   $("#pageContent").prepend(n);
 }
 
-// the Modules card: BLE mode (BLE save, reboots), Zigbee coordinator line (Zigbee save), automations engine (live)
-// Zigbee: 0 off, 1|2 = that UART in local mode (radio type = the UART role, CMD_UART_ROLE), 3 = remote radio over TCP.
-// The firmware (zigbee_api.c cfg_patch) switches the chosen UART to local, the previous local UART back to network
-// mode (its other settings stay) and clears zbUrl unless the line is TCP: the same as the UARTs page.
+// the Modules card (inside the General form, saved by its Save button): BLE mode (reboots), Zigbee coordinator line,
+// automations engine (live). Zigbee: 0 off, 1|2 = that UART in local mode (radio type = the UART role, set on the
+// Hardware page), 3 = remote radio over TCP (radio type = zbAdapter). The firmware (zigbee_api.c cfg_patch) switches the
+// chosen UART to local, the previous local UART back to network mode (its other settings stay) and clears zbUrl unless
+// the line is TCP: the same as the UARTs page.
 const MOD = {};
 const modUartName = (n) => i18next.t("p.uart.u" + n);
 async function modulesInit() {
@@ -752,79 +755,60 @@ async function modulesInit() {
   });
   $("#modZb").val(String(line));
   $("#modZbUrl").val(MOD.zb.zbUrl || "");
-  MOD.zbSel = null;
-  modZbAdFill(String(line));
+  $("#modZbAd").val(String(+MOD.zb.zbAdapter || 0));
   $("#modAuRow").prop("hidden", v.auEnbl === undefined);
   $("#modAu").prop("checked", !!v.auEnbl);
   $("#modIr").text(i18next.t(v.irHw ? "c.en" : "c.dis"));
   MOD.base = modState();
   modDep();
   $("#modCard").off(".mod").on("input.mod change.mod", "select,input", modDep);
-  $("#modSave").off("click").on("click", modSave);
+  if (typeof dirtyInit === "function") dirtyInit(); // the card is part of the General form: its values are the baseline
   relayoutMasonry();
-}
-// radio type: a UART takes its role (Z-Stack / EZSP / ZBOSS = role 1..3 = zbAdapter 0..2), TCP takes zbAdapter (all five)
-function modZbAdFill(sel) {
-  if (MOD.zbSel === sel) return;
-  MOD.zbSel = sel;
-  const uart = sel === "1" || sel === "2";
-  $("#modZbAd .mod-tcp").prop({ hidden: uart, disabled: uart });
-  if (uart) $("#modZbAd").val(String(Math.max(0, MOD.U[sel].role - 1)));
-  else $("#modZbAd").val(String(+MOD.zb.zbAdapter || 0));
 }
 const modState = () => ({ ble: $("#modBle").val(), zb: $("#modZb").val(), url: $("#modZbUrl").val().trim(), ad: $("#modZbAd").val(), au: $("#modAu").prop("checked") });
 function modDep() {
-  modZbAdFill($("#modZb").val());
   const s = modState(), b = MOD.base || s, U = MOD.U || {};
   $("#modBleH").text(i18next.t("p.ble.roleH." + s.ble));
   bleZbMod(MOD.v, +s.ble, +s.zb); // #371 (ble.js); Zigbee "0" when not in this build
   const uart = s.zb === "1" || s.zb === "2", tcp = s.zb === "3", line = +((MOD.zb || {}).zbPort || 0);
   $("#modZbTcp").prop("hidden", !tcp);
-  $("#modZbAdBox").prop("hidden", s.zb === "0");
+  $("#modZbAdBox").prop("hidden", !tcp);
   const urlOk = !tcp || /^tcp:\/\/[^\s/]+:\d+$/.test(s.url);
   $("#modZbUrl").toggleClass("is-invalid", !urlOk);
+  const noRole = uart && !U[s.zb].role; // the radio type of a UART is its role: set on the Hardware page, not here
+  $("#modZbRole").prop("hidden", !noRole);
   const h = [i18next.t(uart ? "p.ge.mod.zbLoc" : tcp ? "p.ge.mod.zbH" : "p.ge.mod.zbH0", { u: uart ? modUartName(s.zb) + (U[s.zb].pins ? " (" + U[s.zb].pins + ")" : "") : "" })];
   if (uart && U[s.zb].mode === 1 && line !== +s.zb) h.push(i18next.t("p.ge.mod.zbUsb", { u: modUartName(s.zb) }));
   if ((line === 1 || line === 2) && line !== +s.zb) h.push(i18next.t("p.ge.mod.zbBack", { u: modUartName(line) }));
   $("#modZbH").text(h.join(" "));
-  const zbCh = s.zb !== b.zb || (s.zb !== "0" && s.ad !== b.ad) || (tcp && s.url !== b.url) || (uart && U[s.zb].role !== +s.ad + 1);
+  const zbCh = s.zb !== b.zb || (tcp && (s.ad !== b.ad || s.url !== b.url));
   MOD.ch = { ble: s.ble !== b.ble, zb: zbCh, au: s.au !== b.au };
-  $("#modSave").prop("disabled", !urlOk || !Object.values(MOD.ch).some(Boolean));
+  MOD.ok = urlOk && !(zbCh && noRole);
+  $("#modCard").closest("form").find("[type=submit]").prop("disabled", !MOD.ok);
+  relayoutMasonry();
 }
-async function modSave() {
-  const s = modState(), c = MOD.ch || {}, btn = $("#modSave").prop("disabled", true);
-  const post = (data) => $.post("/saveParams", data);
-  let restart = false, reboot = false;
-  try {
-    if (c.au) {
-      const r = await fetch("/api/automation/cfg", { method: "POST", headers: { "Content-Type": "application/json", "X-XZG": "1" }, body: JSON.stringify({ on: s.au }) });
-      if (!r.ok) throw { responseText: "" };
-    }
-    if (c.zb) {
-      const line = +s.zb, old = +MOD.zb.zbPort || 0, uart = line === 1 || line === 2;
-      const role = uart && MOD.U[line].role !== +s.ad + 1; // the radio type of a UART is its role (Hardware page, same command)
-      if (role) await $.get(apiCmdUrl + api.commands.CMD_UART_ROLE + "&uart=" + line + "&role=" + (+s.ad + 1));
-      if (line !== old || line === 3) {
-        const r = await post($.param(line === 3 ? { zbPort: 3, zbUrl: s.url, zbAdapter: s.ad } : { zbPort: line }) + "&pageId=" + api.pages.API_PAGE_ZIGBEE.num);
-        restart = restart || r === "restart";
-      } else if (role) reboot = true; // same UART, another radio: the coordinator picks the adapter at start
-    }
-    if (c.ble) {
-      await post("bleRole=" + s.ble + "&pageId=" + api.pages.API_PAGE_BLE.num);
-      restart = true; // the BLE memory is reserved at boot
-    }
-    if (reboot && !restart) {
-      await $.get(apiCmdUrl + api.commands.CMD_ESP_RES);
-      restart = true;
-    }
-    if (restart) setTimeout(() => modalConstructor("restartWait"), 2000);
-    else modalConstructor("saveOk");
-    modulesInit();
-  } catch (x) {
-    const t = "p.zb.err." + ((x && x.responseText) || "");
-    errToast(i18next.t("c.erss") + (c.zb && i18next.exists(t) ? ": " + i18next.t(t) : x && x.responseText ? ": " + x.responseText : ""));
-    modDep();
+// called by the General form submit: late=false before the form POST (automations, Zigbee), late=true after it (BLE,
+// which always reboots; last so that the reboot does not cut the other saves). Resolves true when a reboot follows.
+async function modApply(late) {
+  if (!document.getElementById("modCard") || !MOD.base) return false;
+  const s = modState(), c = MOD.ch || {};
+  const post = (data) => $.post("/saveParams", data).catch((x) => Promise.reject(Object.assign(x || {}, { mod: 1 })));
+  if (late) {
+    if (!c.ble) return false;
+    await post("bleRole=" + s.ble + "&pageId=" + api.pages.API_PAGE_BLE.num);
+    return true; // the BLE memory is reserved at boot
   }
+  let restart = false;
+  if (c.au) {
+    const r = await fetch("/api/automation/cfg", { method: "POST", headers: { "Content-Type": "application/json", "X-XZG": "1" }, body: JSON.stringify({ on: s.au }) });
+    if (!r.ok) throw { responseText: "" };
+  }
+  if (c.zb) {
+    const line = +s.zb;
+    const r = await post($.param(line === 3 ? { zbPort: 3, zbUrl: s.url, zbAdapter: s.ad } : { zbPort: line }) + "&pageId=" + api.pages.API_PAGE_ZIGBEE.num);
+    restart = r === "restart";
+  }
+  return restart;
 }
 
 function uartCardsLayout() {

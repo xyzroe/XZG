@@ -126,4 +126,5 @@ The full contract: [xzg_automation_component SCHEMA.md](https://github.com/xyzro
 
 ### Trace and gateway properties in the state
 - Each rule in `GET /api/automation` `rules` has `tt` (index of the trigger in `when` that started the last run) and `tc` (index of the first false condition in `if`) when they are known; a manual run has no `tt`, a run where all conditions held has no `tc`. The SSE event `automation_state` `{"id":1,"res":"cond","tt":0,"tc":1}` carries the same fields.
+- While a rule is still running (for example in a `wait`), its status and `automation_state` carry `"run":1` (with `tt`/`tc` known so far); the rule list shows a *running* badge until the next state without `run`. Older engines send no `run`: nothing changes.
 - `gw` `[{"key":"eth","bin":true},..,{"key":"temp","unit":"°C","num":true}]` lists the gateway properties; `temp`/`temp2` only when the sensor gives a value.
