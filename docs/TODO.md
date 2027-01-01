@@ -10,7 +10,7 @@ Checked against `main` on 2027-01-01 (`799c2fdf`, code search and host tests; UI
 
 ## Web UI
 - Mobile screens: #365 fixed the narrow-screen tabs and tables; `/vpn`, `/hardware`, `/tools`, `/logs`, `/debug` not re-checked at 375 px
-- Modules card and side menu (#357, #362, #363 closed after the owner's device test): the findings (motion sensor rule without OK badge, two save buttons on `/general`, no separator after Dashboard, redundant radio type selector for UART, BLE entry name, language files too big) are in [#379](https://github.com/xyzroe/XZG/issues/379), in progress
+- Modules card and side menu (#357, #362, #363, #379 closed after the owner's device test): not yet re-checked on a device after the fixes of #382 and #383
 - Dark mode glitches: numbers on the bars are hard to read
 - Zigbee page is confusing: say that it is a built-in coordinator (like Zigbee2MQTT on a small chip), that it suits small networks only, and that an external Zigbee2MQTT / ZHA needs nothing set there
 - No migration from an existing Zigbee2MQTT installation to the built-in coordinator
