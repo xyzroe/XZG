@@ -1,15 +1,16 @@
 # Open items
 
-Checked against `main` on 2026-12-30 (code search; UI items were not re-tested in a browser).
+Checked against `main` on 2027-01-01 (`c19f0e27`, code search and host tests; UI items were not re-tested in a browser).
 
 ## Migration from the old firmware (user report, UZG-01)
 - The migration took about 8 minutes (the release notes say about 3) and looked stalled: show progress, state a realistic time
+- [#367](https://github.com/xyzroe/XZG/issues/367) HG-Plus (4 MB, no PSRAM): the migration took over 15 minutes
 - Zigbee2MQTT got "connection refused" after the update until it was restarted: find the cause or say so in the migration guide
 - No way back to the old (Arduino) firmware from the web UI: say it explicitly in the guide and release notes (flashing over cable should still work, verify)
 
 ## Web UI
-- "Select device config" on the System page does not work on UZG-01 (reported, not reproduced yet)
-- Unfit for mobile screens; horizontal scroll at 375 px on `/vpn`, `/hardware`, `/tools`, `/logs`, `/debug`
+- Mobile screens: #365 fixed the narrow-screen tabs and tables; `/vpn`, `/hardware`, `/tools`, `/logs`, `/debug` not re-checked at 375 px
+- Modules card and side menu by module state ([#363](https://github.com/xyzroe/XZG/issues/363), #364, #369): checked on .87 by the tester; the owner's device tests are pending, and whether or where to warn about low memory is still to be decided
 - Dark mode glitches: numbers on the bars are hard to read
 - Zigbee page is confusing: say that it is a built-in coordinator (like Zigbee2MQTT on a small chip), that it suits small networks only, and that an external Zigbee2MQTT / ZHA needs nothing set there
 - No migration from an existing Zigbee2MQTT installation to the built-in coordinator
@@ -25,12 +26,14 @@ Checked against `main` on 2026-12-30 (code search; UI items were not re-tested i
 ## Bluetooth
 - The Bluetooth proxy slows the Zigbee network down noticeably (user report). It depends on the hardware (distance between the ESP and radio antennas): document it, check what coexistence tuning can do
 - BLE proxy pairing is not tested on real peripherals
+- [#367](https://github.com/xyzroe/XZG/issues/367) HG-Plus (4 MB, no PSRAM): with the BLE proxy on, the page says there is not enough free memory for Bluetooth, the CC2652P7 is no longer shown as detected and Ethernet drops to 10 Mbit/s (Zigbee keeps working); in sensor (parser) mode the radio is shown again. Not reproduced yet
 
 ## Automations (rule engine; user scripts in Lua or Berry will not be done, see [#266](https://github.com/xyzroe/XZG/issues/266))
 From the #266 plan, not implemented yet:
 - HTTP(S) request action, with Telegram and Discord message templates and a separate store for tokens (not in logs, API or backup)
 - Webhook trigger (today a rule can only be started with `POST /api/automation/run`)
-- Hardware check by hand of the gateway device (`gw`, [#357](https://github.com/xyzroe/XZG/issues/357)): live Ethernet cable and VPN changes, real 1-Wire temperature, the trace badges in a browser
+- Hardware check by hand of the gateway device (`gw`, [#357](https://github.com/xyzroe/XZG/issues/357), merged in #358 / #354): live Ethernet cable and VPN changes, real 1-Wire temperature, the trace badges in a browser (owner)
+- Rule compile heap peak (xzg_automation_component#9, fixed in v0.5.1, pinned in #368: host peak 31.3 -> 13.3 KB for 16 rules): hardware test on a 4 MB board without PSRAM with MQTT on is pending
 - Block editor (Blockly) as an optional tool
 - Commands to the gateway from Telegram (PSRAM boards)
 
@@ -50,8 +53,14 @@ From the #266 plan, not implemented yet:
 - Zigbee OTA Image Page Request: the component supports it (default off), the gateway has no switch
 
 ## Memory and size
-- Remaining heap candidates: [HEAP.md](mv/HEAP.md)
+- ESP32 4 MB without PSRAM, all modules on: the lowest free heap falls to a few KB. Measured on .87 (Olizig) before v0.5.1: Zigbee + BLE parser + automations 13 KB (largest block 21-25 KB, also with 16 rules); plus IR send 3 KB; BLE proxy + Zigbee + 16 rules 4-7 KB during the #363 test. Not re-measured with automation component v0.5.1. Needs a decision: a cheaper combination, a warning in the UI, or documented limits
+- Update check and language download need 32 KB free and an 18 KB block (`main/fwupdate.c`, `main/i18n_dl.c`); with the module combination above the block stays below that (see #327 / #331)
+- Remaining heap candidates: [HEAP.md](mv/HEAP.md); capacity estimates in [capacity](capacity/README.md) (Russian, 2026-12-28, before the IR and automation changes)
 - Flash size: silent asserts, unused mbedTLS options, WPA3/SAE-PK: [SIZE_ANALYSIS.md](mv/SIZE_ANALYSIS.md)
+
+## Tests
+- `tools/test/autocat_test.mjs` fails on a fresh checkout ("rules", "vars"): the automation mock reads `example.json` from `managed_components/` or a sibling `xzg_automation_component` checkout, which a fresh clone does not have until a build has run
+- `tools/test/restore_test.sh` fails: the settings-table check reports `nvs_set_blob` in `main/radio_ops.c` (radio IEEE backup keys, line 225) as a setting saved outside the table; allow-list it or move it
 
 ## Logs
 - Ring buffer for early boot lines, HTTPS for the HTTP sink, debug/verbose levels
