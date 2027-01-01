@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "Helyi koordinátor",
-                "modeT": "Be: az XZG saját Zigbee hálózatot futtat. Ki: soros híd külső koordinátorhoz",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 és hasonlók)"
                 },
-                "adapter": "Rádió típusa",
-                "uart": "Kapcsolat",
-                "tcp": "Távoli, TCP híd",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Koordinátor címe",
                 "baud": "Baud rate",
                 "channel": "Csatorna",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "A helyi koordinátor ki van kapcsolva. Kapcsolja be az alábbi beállításokban.",
                 "unsupported": "Ez a firmware nem nyújt Zigbee koordinátor API-t.",
                 "notReady": "A Zigbee beállítások még nem érhetők el.",
                 "unreachable": "A koordinátor állapota nem érhető el.",
@@ -663,7 +656,19 @@
             "upd": "Firmwarefrissítés",
             "gm": "GitHub tükör",
             "gmh": "Üres = közvetlenül GitHub. Ahol a GitHub tiltott (pl. Kína). Domain csere: kkgithub.com, ekkor a github.com helyett kkgithub.com, a raw.githubusercontent.com helyett raw.kkgithub.com lesz. Előtag (kapcsoló be): gh-proxy.com, ekkor a https://github.com/... helyett https://gh-proxy.com/https://github.com/... lesz. Frissítésekhez, a kiadáslistához, az eszközkönyvtárhoz és a rádió firmware-hez.",
-            "gmp": "Előtag: a cím a teljes GitHub URL elé kerül"
+            "gmp": "Előtag: a cím a teljes GitHub URL elé kerül",
+            "mod": {
+                "t": "Modulok",
+                "ble": "Bluetooth (BLE)",
+                "bleH": "A mód váltása újraindítja az átjárót.",
+                "zb": "Zigbee koordinátor (távoli rádió TCP-n)",
+                "zbH": "A távoli rádió tcp://host:port címe (pl. híd módú átjáró). A mentés újraindítja a koordinátort.",
+                "zbUart": "A koordinátor a(z) {{u}} vonalon fut; ez az UART oldalon módosítható. A TCP ekkor nem elérhető.",
+                "auH": "Azonnal érvényes, újraindítás nélkül.",
+                "irH": "Bekapcsol, ha a Hardver oldalon IR láb van kiosztva.",
+                "off": "Ez a modul ki van kapcsolva. Kapcsold be: Beállítások > Modulok.",
+                "go": "Modulok megnyitása"
+            }
         },
         "ne": {
             "descEth": "Ethernet",
@@ -1188,7 +1193,6 @@
             },
             "online": "Eszközök online",
             "role": {
-                "n": "Mód",
                 "0": "Kikapcsolva",
                 "1": "Proxy",
                 "2": "Érzékelők olvasása"

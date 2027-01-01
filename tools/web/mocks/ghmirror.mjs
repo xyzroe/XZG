@@ -24,6 +24,7 @@ export function createGhMirrorMock(lang = { get: () => "en", set() {} }) { // la
       if (req.method === "GET" && u.pathname === "/api" && q.get("action") === "0" && q.get("page") === "1")
         return json(res, 200, { deviceId: "XZG-MOCK", timeZoneName: "Europe/Berlin", updAutoCheck: 1, updHour: "03:00", updDays: "*", ghMirror: mirror, lang: lang.get() }), true;
       if (req.method !== "POST" || u.pathname !== "/saveParams") return false;
+      if (req.rawBody !== undefined && new URLSearchParams(req.rawBody).get("pageId") !== "1") return false; // another page: the other mocks (Settings > Modules)
       let body = "";
       req.on("data", (c) => (body += c)).on("end", () => {
         const f = new URLSearchParams(body);

@@ -381,6 +381,7 @@ function loadPage(url) {
   document.body.classList.toggle("dash-full", url === api.pages.API_PAGE_ROOT.str); // dashboard: edge-to-edge
 
   const pageInit = {
+    [api.pages.API_PAGE_GENERAL.str]: modulesInit,
     [api.pages.API_PAGE_BLE.str]: () => bleInit(),
     [api.pages.API_PAGE_IR.str]: () => irInit(),
     [api.pages.API_PAGE_AUTOMATION.str]: () => automationInit(),
@@ -704,6 +705,86 @@ const SB_ITEMS = [
   { id: "sys", icon: "cpu", href: "/", on: (v) => sbSysBad(v) > 0, st: (v) => (sbSysBad(v) > 1 ? "err" : "warn"),
     tip: (v) => [sbT("sb.sys"), v.deviceTemp + " \u00b0C", sbT("sb.heap") + " " + v.espHeapUsed + "/" + v.espHeapSize + " kB"].concat(v.espPsramHeapSize > 0 ? ["PSRAM " + v.espPsramHeapUsed + "/" + v.espPsramHeapSize + " kB"] : []) },
 ];
+// ---- #363 Modules: side menu and "disabled" notice by the saved state (root status), Settings > General > Modules ----
+// undefined = not in this build (zbOn: no CONFIG_XZG_ZIGBEE, auEnbl: no automations) -> hidden; IR: an IR pin assigned
+const MOD_ON = { zb: (v) => v.zbOn == 1, ble: (v) => v.bleRole > 0, ir: (v) => !!v.irHw, au: (v) => v.auEnbl === true };
+const MOD_PAGE = { "/zigbee": "zb", "/ble": "ble", "/ir": "ir", "/automation": "au" };
+function modNav(v) {
+  if (!v || v.uptime === undefined) return; // no root status yet: keep the menu as it is
+  $("#menu li[data-mod]").each((i, li) => void (li.hidden = !MOD_ON[li.dataset.mod](v)));
+  const m = MOD_PAGE[location.pathname], off = m && !MOD_ON[m](v);
+  let n = document.getElementById("modOff");
+  if (!off) return n && n.remove();
+  if (n) return;
+  n = $('<div id="modOff" class="alert alert-info d-flex flex-wrap align-items-center gap-2"><span></span> <a href="/general" class="alert-link"></a></div>');
+  n.find("span").text(i18next.t(m === "zb" && v.zbOn === undefined ? "p.zb.err.unsupported" : m === "ir" ? "p.ge.mod.irH" : "p.ge.mod.off"));
+  n.find("a").text(i18next.t("p.ge.mod.go"));
+  $("#pageContent").prepend(n);
+}
+
+// the Modules card: BLE mode (BLE save, reboots), Zigbee over TCP (Zigbee save), automations engine (live)
+const MOD = {};
+async function modulesInit() {
+  if (!document.getElementById("modCard")) return;
+  const j = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [root, ble, zb] = await Promise.all([j(apiParamUrl + "root"), j(apiLink + api.actions.API_GET_PAGE + "&page=" + api.pages.API_PAGE_BLE.num), j("/api/zigbee/settings")]);
+  const v = Object.assign({}, updateValues, root || {});
+  Object.assign(MOD, { v, zb: zb || {} });
+  if (ble && !ble.bleParse) $("#modBle option[value='2']").remove();
+  $("#modBle").val(String(+(ble ? ble.bleRole : v.bleRole) || 0));
+  const line = +MOD.zb.zbPort || 0, uart = line === 1 || line === 2;
+  $("#modZbRow").prop("hidden", v.zbOn === undefined || !zb);
+  $("#modZb").prop({ checked: line === 3, disabled: uart });
+  $("#modZbUrl").val(MOD.zb.zbUrl || "");
+  $("#modZbAd").val(String(+MOD.zb.zbAdapter || 0));
+  $("#modZbH").text(i18next.t(uart ? "p.ge.mod.zbUart" : "p.ge.mod.zbH", { u: "UART " + line }));
+  $("#modAuRow").prop("hidden", v.auEnbl === undefined);
+  $("#modAu").prop("checked", !!v.auEnbl);
+  $("#modIr").text(i18next.t(v.irHw ? "c.en" : "c.dis"));
+  MOD.base = modState();
+  modDep();
+  $("#modCard").off(".mod").on("input.mod change.mod", "select,input", modDep);
+  $("#modSave").off("click").on("click", modSave);
+  relayoutMasonry();
+}
+const modState = () => ({ ble: $("#modBle").val(), zb: $("#modZb").prop("checked"), url: $("#modZbUrl").val().trim(), ad: $("#modZbAd").val(), au: $("#modAu").prop("checked") });
+function modDep() {
+  const s = modState(), b = MOD.base || s;
+  $("#modBleH").text(i18next.t("p.ble.roleH." + s.ble));
+  $("#modZbTcp").prop("hidden", !s.zb);
+  const urlOk = !s.zb || /^tcp:\/\/[^\s/]+:\d+$/.test(s.url);
+  $("#modZbUrl").toggleClass("is-invalid", !urlOk);
+  const zbCh = s.zb !== b.zb || (s.zb && (s.url !== b.url || s.ad !== b.ad));
+  MOD.ch = { ble: s.ble !== b.ble, zb: zbCh, au: s.au !== b.au };
+  $("#modSave").prop("disabled", !urlOk || !Object.values(MOD.ch).some(Boolean));
+}
+async function modSave() {
+  const s = modState(), c = MOD.ch || {}, btn = $("#modSave").prop("disabled", true);
+  const post = (data) => $.post("/saveParams", data);
+  let restart = false;
+  try {
+    if (c.au) {
+      const r = await fetch("/api/automation/cfg", { method: "POST", headers: { "Content-Type": "application/json", "X-XZG": "1" }, body: JSON.stringify({ on: s.au }) });
+      if (!r.ok) throw { responseText: "" };
+    }
+    if (c.zb) {
+      const r = await post($.param(s.zb ? { zbPort: 3, zbUrl: s.url, zbAdapter: s.ad } : { zbPort: 0 }) + "&pageId=" + api.pages.API_PAGE_ZIGBEE.num);
+      restart = restart || r === "restart";
+    }
+    if (c.ble) {
+      await post("bleRole=" + s.ble + "&pageId=" + api.pages.API_PAGE_BLE.num);
+      restart = true; // the BLE memory is reserved at boot
+    }
+    if (restart) setTimeout(() => modalConstructor("restartWait"), 2000);
+    else modalConstructor("saveOk");
+    modulesInit();
+  } catch (x) {
+    const t = "p.zb.err." + ((x && x.responseText) || "");
+    errToast(i18next.t("c.erss") + (c.zb && i18next.exists(t) ? ": " + i18next.t(t) : ""));
+    modDep();
+  }
+}
+
 function uartCardsLayout() {
   const n = $(".radio-card:not([hidden])").length; // one enabled UART: its card takes the full width
   $(".radio-card").toggleClass("col-md-6", n > 1).toggleClass("col-12", n <= 1);
@@ -742,6 +823,7 @@ function sbRender(v) {
 function updateTooltips() {
   const u = updateValues;
   sbRender(u);
+  modNav(u);
   const valueToSet = i18next.t("p.st.dic.du") + "<br><i>" + getReadableTime(u.uptime) + "</i>";
   setTitleAndActivateTooltip(document.getElementById("clock"), "<b>" + valueToSet + "</b>");
 }

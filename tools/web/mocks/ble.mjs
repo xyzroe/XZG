@@ -101,7 +101,7 @@ export function createBleMock() {
       const q = u.searchParams;
       if (u.pathname === "/api" && req.method === "GET" && q.get("action") === "0" && q.get("page") === "12") return json(cfg);
       if (u.pathname === "/api" && req.method === "GET" && q.get("action") === "1" && q.get("param") === "ble") return json(proxy());
-      if (u.pathname === "/saveParams" && req.method === "POST" && /\/ble$/.test(req.headers.referer || "")) {
+      if (u.pathname === "/saveParams" && req.method === "POST" && (/\/ble$/.test(req.headers.referer || "") || /(^|&)pageId=12(&|$)/.test(req.rawBody || ""))) { // the /ble page or Settings > Modules
         read(req, (s) => { for (const [k, x] of new URLSearchParams(s)) if (k in cfg) cfg[k] = typeof cfg[k] === "number" ? +x : x; res.writeHead(200, { "Content-Type": "text/plain" }); res.end("ok"); });
         return true;
       }

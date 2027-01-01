@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "Coordinateur local",
-                "modeT": "Activé : XZG gère son propre réseau Zigbee. Désactivé : pont série vers un coordinateur externe",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 et similaires)"
                 },
-                "adapter": "Type de radio",
-                "uart": "Connexion",
-                "tcp": "Distant, pont TCP",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Adresse du coordinateur",
                 "baud": "Débit en bauds",
                 "channel": "Canal",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "Le coordinateur local est désactivé. Activez-le dans les paramètres ci-dessous.",
                 "unsupported": "Ce firmware ne fournit pas l'API de coordinateur Zigbee.",
                 "notReady": "Les paramètres Zigbee ne sont pas encore disponibles.",
                 "unreachable": "L'état du coordinateur n'est pas disponible.",
@@ -663,7 +656,19 @@
             "upd": "Mise à jour du firmware",
             "gm": "Miroir GitHub",
             "gmh": "Vide = GitHub directement. Là où GitHub est bloqué (p. ex. en Chine). Remplacement du domaine : kkgithub.com, alors github.com devient kkgithub.com et raw.githubusercontent.com devient raw.kkgithub.com. Préfixe (interrupteur activé) : gh-proxy.com, alors https://github.com/... devient https://gh-proxy.com/https://github.com/... Utilisé pour les mises à jour, la liste des versions, la bibliothèque d'appareils et le firmware radio.",
-            "gmp": "Préfixe : placer l'adresse devant l'URL GitHub complète"
+            "gmp": "Préfixe : placer l'adresse devant l'URL GitHub complète",
+            "mod": {
+                "t": "Modules",
+                "ble": "Bluetooth (BLE)",
+                "bleH": "Changer de mode redémarre la passerelle.",
+                "zb": "Coordinateur Zigbee (radio distante via TCP)",
+                "zbH": "Adresse tcp://hôte:port de la radio distante (p. ex. une passerelle en mode pont). L'enregistrement redémarre le coordinateur.",
+                "zbUart": "Le coordinateur tourne sur {{u}} ; cela se change sur la page UART. TCP n'est alors pas disponible.",
+                "auH": "Appliqué immédiatement, sans redémarrage.",
+                "irH": "Actif quand une broche IR est affectée sur la page Matériel.",
+                "off": "Ce module est désactivé. Activez-le dans Paramètres > Modules.",
+                "go": "Ouvrir Modules"
+            }
         },
         "ne": {
             "descEth": "Configuration Ethernet",
@@ -1188,7 +1193,6 @@
             },
             "online": "Appareils en ligne",
             "role": {
-                "n": "Mode",
                 "0": "Désactivé",
                 "1": "Proxy",
                 "2": "Lire les capteurs"

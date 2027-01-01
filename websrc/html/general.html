@@ -1,4 +1,29 @@
 <div id="main">
+    <div class="row" id="modCardRow">
+        <div class="col-12 mb-4">
+            <div class="card" id="modCard">
+                <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#sliders" /></svg><span data-i18n="p.ge.mod.t"></span></div>
+                <div class="card-body">
+                    <table class="table cfgTable mb-0">
+                        <tbody>
+                        <tr><td><label for="modBle" data-i18n="p.ge.mod.ble"></label></td>
+                            <td><select class="form-select" id="modBle"><option value="0" data-i18n="p.ble.role.0"></option><option value="1" data-i18n="p.ble.role.1"></option><option value="2" data-i18n="p.ble.role.2"></option></select>
+                                <div class="form-text" id="modBleH"></div><div class="form-text" data-i18n="p.ge.mod.bleH"></div></td></tr>
+                        <tr id="modZbRow" hidden><td><label for="modZb" data-i18n="p.ge.mod.zb"></label></td>
+                            <td><div class="form-check form-switch"><input class="form-check-input" id="modZb" type="checkbox" role="switch"></div>
+                                <div id="modZbTcp" hidden><input class="form-control mb-2" id="modZbUrl" type="text" maxlength="63" placeholder="tcp://192.168.1.10:6638" autocapitalize="off" spellcheck="false">
+                                <select class="form-select" id="modZbAd"><option value="0" data-i18n="p.zb.cf.ad.zstack"></option><option value="1">EZSP</option><option value="2">ZBOSS</option><option value="3">ZiGate</option><option value="4">ESP Zigbee</option></select></div>
+                                <div class="form-text" id="modZbH"></div></td></tr>
+                        <tr id="modAuRow" hidden><td><label for="modAu" data-i18n="automation.title"></label></td>
+                            <td><div class="form-check form-switch"><input class="form-check-input" id="modAu" type="checkbox" role="switch"></div><div class="form-text" data-i18n="p.ge.mod.auH"></div></td></tr>
+                        <tr><td data-i18n="l.ir"></td><td><span id="modIr"></span><div class="form-text" data-i18n="p.ge.mod.irH"></div></td></tr>
+                        </tbody>
+                    </table>
+                    <div class="d-flex justify-content-center mt-3"><button type="button" class="btn btn-outline-primary col-6" id="modSave" data-i18n="c.save" disabled></button></div>
+                </div>
+            </div>
+        </div>
+    </div>
     <form class="saveParams" method="POST" action="saveParams">
         <div class="row masonry">
             <div class="col-sm-12 col-md-6 mb-4">

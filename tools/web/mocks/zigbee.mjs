@@ -341,6 +341,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
 
   return {
     handle,
+    root: () => ({ zbOn: s.settings.zbPort > 0 ? 1 : 0, zbLine: ["off", "uart1", "uart2", "tcp"][s.settings.zbPort] || "off" }), // #363: menu + Modules follow the saved line
     attachSse(res) {
       s.sse.add(res);
       res.on("close", () => s.sse.delete(res));

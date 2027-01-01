@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "Lokální koordinátor",
-                "modeT": "Zapnuto: XZG provozuje vlastní síť Zigbee. Vypnuto: sériový most k externímu koordinátoru",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 a podobné)"
                 },
-                "adapter": "Typ rádia",
-                "uart": "Připojení",
-                "tcp": "Vzdálený, most TCP",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Adresa koordinátoru",
                 "baud": "Přenosová rychlost",
                 "channel": "Kanál",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "Lokální koordinátor je vypnutý. Zapněte jej v nastavení níže.",
                 "unsupported": "Tento firmware neposkytuje API koordinátoru Zigbee.",
                 "notReady": "Nastavení Zigbee zatím není dostupné.",
                 "unreachable": "Stav koordinátoru není dostupný.",
@@ -663,7 +656,19 @@
             "upd": "Aktualizace firmwaru",
             "gm": "Zrcadlo GitHubu",
             "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován (např. Čína). Náhrada domény: kkgithub.com, pak se github.com změní na kkgithub.com a raw.githubusercontent.com na raw.kkgithub.com. Prefix (přepínač zapnut): gh-proxy.com, pak se https://github.com/... změní na https://gh-proxy.com/https://github.com/... Používá se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia.",
-            "gmp": "Prefix: adresa se vloží před celou adresu GitHub"
+            "gmp": "Prefix: adresa se vloží před celou adresu GitHub",
+            "mod": {
+                "t": "Moduly",
+                "ble": "Bluetooth (BLE)",
+                "bleH": "Změna režimu restartuje bránu.",
+                "zb": "Koordinátor Zigbee (vzdálené rádio přes TCP)",
+                "zbH": "Adresa tcp://host:port vzdáleného rádia (např. brány v režimu mostu). Uložení restartuje koordinátor.",
+                "zbUart": "Koordinátor běží na {{u}}; mění se na stránce UART. TCP pak není dostupné.",
+                "auH": "Platí hned, bez restartu.",
+                "irH": "Zapnuto, když je na stránce Hardware přiřazen IR pin.",
+                "off": "Tento modul je vypnutý. Zapněte ho v Nastavení > Moduly.",
+                "go": "Otevřít Moduly"
+            }
         },
         "ne": {
             "descEth": "Ethernet",
@@ -1188,7 +1193,6 @@
             },
             "online": "Zařízení online",
             "role": {
-                "n": "Režim",
                 "0": "Vypnuto",
                 "1": "Proxy",
                 "2": "Číst senzory"

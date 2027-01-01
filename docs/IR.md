@@ -18,7 +18,7 @@ Set the pins on **Settings → Hardware**, table *MISC*: *IR transmitter* and *I
 - The root status `GET /api/status` has `irHw`: `true` when at least one of the two pins is set.
 
 ## Web page
-**IR** in the menu, below Zigbee. The icon in the status bar shows whether the gateway is learning, sending or had an error.
+**IR** in the menu, below Zigbee, shown once an IR pin is assigned on the Hardware page ([MODULES.md](MODULES.md)). The icon in the status bar shows whether the gateway is learning, sending or had an error.
 
 - **Devices:** a card for each device with its main controls. A click on the card opens the device: *Control* has all keys or the whole air conditioner, *Settings* changes it.
 - **Codes:** the stored codes (presets) and the devices that use them. Send, edit, delete, create, export and import. *Export* gives one file with all codes, **not** the devices. *Import* adds its codes as new ones; a name that already exists is skipped and reported.
