@@ -293,7 +293,7 @@ jobs:
             echo "![GitHub Downloads](https://img.shields.io/github/downloads/$GITHUB_REPOSITORY/$TAG/total)"; echo
             if [ -f ".github/release-notes/$TAG.md" ]; then grep -v '^<!-- prerelease -->$' ".github/release-notes/$TAG.md"; echo; fi
             tools/release/translators.sh || true
-            echo "Flash and memory usage per variant: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Flash usage per variant: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > notes.md
           if [ -f ".github/release-notes/$TAG.md" ] && grep -qx '<!-- prerelease -->' ".github/release-notes/$TAG.md"; then echo "PRERELEASE=true" >> "$GITHUB_ENV"; echo "prerelease=true" >> "$GITHUB_OUTPUT"
             # 20240914 and older take the newest release of the list, prerelease or not: no offer before the promotion (RELEASING.md)
