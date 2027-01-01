@@ -822,7 +822,6 @@
             "fbe": "Dosya işleminde hata",
             "fbs": "{{u}} / {{t}} kullanıldı ({{f}} serbest)",
             "efu": "Dosya ESP32 güncellemesi",
-            "cs": "Cihaz yapılandırmasını seç",
             "bk": "Ayarlar yedeği",
             "bkd": "Yedeği indir",
             "bkr": "Dosyadan geri yükle",
@@ -845,7 +844,7 @@
                 "cur": "Installed version",
                 "lat": "Latest version",
                 "chk": "Last check",
-                "never": "never",
+                "never": "hiç",
                 "bc": "Check",
                 "bi": "Install",
                 "rn": "Release notes",
@@ -1725,12 +1724,6 @@
                 "st": "CC2652 flaş başlangıç...",
                 "er": "Silme tamamlandı"
             }
-        },
-        "dev": {
-            "by": "tarafından "
-        },
-        "devices": {
-            "gallery": "Cihazınızı seçin"
         }
     },
     "ts": {

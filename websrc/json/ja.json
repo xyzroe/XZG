@@ -822,7 +822,6 @@
             "fbe": "ファイル操作に失敗しました",
             "fbs": "{{t}}のうち{{u}}使用（{{f}}空き）",
             "efu": "ファイルESP32アップ​​デート",
-            "cs": "デバイス設定を選択",
             "bk": "設定バックアップ",
             "bkd": "バックアップをダウンロード",
             "bkr": "ファイルから復元",
@@ -845,7 +844,7 @@
                 "cur": "Installed version",
                 "lat": "Latest version",
                 "chk": "Last check",
-                "never": "never",
+                "never": "未実施",
                 "bc": "Check",
                 "bi": "Install",
                 "rn": "Release notes",
@@ -1725,12 +1724,6 @@
                 "st": "CC2652 フラッシュが起動しています...",
                 "er": "消去完了"
             }
-        },
-        "dev": {
-            "by": "作成者 "
-        },
-        "devices": {
-            "gallery": "デバイスを選択"
         }
     },
     "ts": {

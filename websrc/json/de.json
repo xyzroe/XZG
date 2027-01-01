@@ -829,7 +829,6 @@
             "fbe": "Dateioperation fehlgeschlagen",
             "fbs": "{{u}} von {{t}} belegt ({{f}} frei)",
             "efu": "ESP32-Datei update",
-            "cs": "Gerätekonfiguration auswählen",
             "bk": "Einstellungen-Backup",
             "bkd": "Backup herunterladen",
             "bkr": "Aus Datei wiederherstellen",
@@ -1745,12 +1744,6 @@
                 "st": "CC2652-flash startet...",
                 "er": "Löschen beendet"
             }
-        },
-        "dev": {
-            "by": "von "
-        },
-        "devices": {
-            "gallery": "Gerät auswählen"
         }
     },
     "ts": {

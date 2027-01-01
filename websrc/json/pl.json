@@ -822,7 +822,6 @@
             "fbe": "Operacja na pliku nie powiodła się",
             "fbs": "{{u}} użyte z {{t}} ({{f}} wolne)",
             "efu": "Plik aktualizacji ESP32",
-            "cs": "Wybierz konfigurację urządzenia",
             "bk": "Kopia zapasowa ustawień",
             "bkd": "Pobierz kopię zapasową",
             "bkr": "Przywróć z pliku",
@@ -845,7 +844,7 @@
                 "cur": "Installed version",
                 "lat": "Latest version",
                 "chk": "Last check",
-                "never": "never",
+                "never": "nigdy",
                 "bc": "Check",
                 "bi": "Install",
                 "rn": "Release notes",
@@ -1725,12 +1724,6 @@
                 "st": "Uruchamianie lampy błyskowej CC2652...",
                 "er": "Wymazywanie zakończone"
             }
-        },
-        "dev": {
-            "by": "od "
-        },
-        "devices": {
-            "gallery": "Wybierz swoje urządzenie"
         }
     },
     "ts": {
