@@ -106,12 +106,14 @@ Details: [docs/STORAGE_AND_UPDATES.md](docs/STORAGE_AND_UPDATES.md).
 | cod.m | CZC-1.0 |
 | HamGeek | HG POE Plus |
 | SmartAll | SmartAll ZgwMix |
-| Inswift | Inswift ETH-52P (also ETH-52P7: same pins) |
+| Inswift | Inswift ETH-52P (also ETH-52P7: same pins), Inswift ETH-MG (MG21/MG24, also PoE: same pins) |
 | LilyGO | T-ETH-Lite-ESP32 |
 | Espressif | ESP-Thread-BR-S3 (ESP32-S3, W5500) |
 | Other | SLS-classic, China-GW, WGNETZG, ZG-806Z, ZB-GW03-V1.2, Sonoff Dongle-M |
 
 Per-board details (button, LEDs, Network/USB switch, Ethernet): [wiki](https://xzg.xyzroe.cc/features/#supported-devices).
+
+LED note: the Inswift ETH-52P, Inswift ETH-MG and Sonoff Dongle-M have three LEDs. Only two are supported: `ledMode` and `ledPwr` (Inswift: blue GPIO2 and green GPIO14, active high). The third (red) LED is not connected to the firmware. The Sonoff Dongle-M entry has no LED pins in `boards.json` for the same reason.
 
 ## 🔁 Migration from legacy XZG
 
