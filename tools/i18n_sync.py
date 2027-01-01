@@ -13,7 +13,7 @@ Ownership:
   en.json        code-owned: edited in code PRs on main, copied verbatim to i18n (Weblate's source file).
   <lang>.json    Weblate-owned: for every key of main's en.json the value is taken from i18n if it is a
                  non-empty string with the same {{placeholders}} as English, otherwise from main (same
-                 rules), otherwise: target main gets the English text (the device serves one language file
+                 rules; an i18n value that is just the English text yields to a translation on main), otherwise: target main gets the English text (the device serves one language file
                  without English fallback), target i18n leaves the key out (untranslated in Weblate; an
                  English copy taken from main is not sent back as a translation). `fill <dir>` adds the
                  English texts locally after a code PR added keys; `check` fails on a missing key. Keys that are not in
@@ -90,7 +90,12 @@ def merge_lang(en, first, second, fill=False, skip_en=None):
     fallback, docs/I18N.md). skip_en: the side whose English copies are not taken (target i18n: Weblate keeps them untranslated)"""
     out, stats = [], {"first": 0, "second": 0, "missing": 0, "bad_placeholders": 0, "filled": 0}
     for k, src in en.items():
-        for name, d in (("first", first), ("second", second)):
+        sides = [("first", first), ("second", second)]
+        # an English copy never beats a real translation of the other side (Weblate may hold one it was given
+        # before the language was translated on main, and "prefer i18n" would bring it back to main forever)
+        if first.get(k) == src and usable(second.get(k), src) and second[k] != src:
+            sides.reverse()
+        for name, d in sides:
             v = d.get(k)
             if d is skip_en and v == src:
                 continue
