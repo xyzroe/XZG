@@ -10,9 +10,10 @@
                             <td><select class="form-select" id="modBle"><option value="0" data-i18n="p.ble.role.0"></option><option value="1" data-i18n="p.ble.role.1"></option><option value="2" data-i18n="p.ble.role.2"></option></select>
                                 <div class="form-text" id="modBleH"></div><div class="form-text" data-i18n="p.ge.mod.bleH"></div></td></tr>
                         <tr id="modZbRow" hidden><td><label for="modZb" data-i18n="p.ge.mod.zb"></label></td>
-                            <td><div class="form-check form-switch"><input class="form-check-input" id="modZb" type="checkbox" role="switch"></div>
-                                <div id="modZbTcp" hidden><input class="form-control mb-2" id="modZbUrl" type="text" maxlength="63" placeholder="tcp://192.168.1.10:6638" autocapitalize="off" spellcheck="false">
-                                <select class="form-select" id="modZbAd"><option value="0" data-i18n="p.zb.cf.ad.zstack"></option><option value="1">EZSP</option><option value="2">ZBOSS</option><option value="3">ZiGate</option><option value="4">ESP Zigbee</option></select></div>
+                            <td><select class="form-select" id="modZb"><option value="0" data-i18n="c.dis"></option><option value="1" hidden></option><option value="2" hidden></option><option value="3" data-i18n="p.ge.mod.zbTcp"></option></select>
+                                <div id="modZbTcp" class="mt-2" hidden><input class="form-control" id="modZbUrl" type="text" maxlength="63" placeholder="tcp://192.168.1.10:6638" autocapitalize="off" spellcheck="false"></div>
+                                <div id="modZbAdBox" class="mt-2" hidden><label for="modZbAd" class="form-label small mb-1" data-i18n="p.ge.mod.zbAd"></label>
+                                <select class="form-select" id="modZbAd"><option value="0" data-i18n="p.zb.cf.ad.zstack"></option><option value="1">EZSP</option><option value="2">ZBOSS</option><option value="3" class="mod-tcp">ZiGate</option><option value="4" class="mod-tcp">ESP Zigbee</option></select></div>
                                 <div class="form-text" id="modZbH"></div></td></tr>
                         <tr id="modAuRow" hidden><td><label for="modAu" data-i18n="automation.title"></label></td>
                             <td><div class="form-check form-switch"><input class="form-check-input" id="modAu" type="checkbox" role="switch"></div><div class="form-text" data-i18n="p.ge.mod.auH"></div></td></tr>

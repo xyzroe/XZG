@@ -661,13 +661,18 @@
                 "t": "Modüller",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Modu değiştirmek ağ geçidini yeniden başlatır.",
-                "zb": "Zigbee koordinatörü (TCP üzerinden uzak radyo)",
+                "zb": "Zigbee koordinatörü",
                 "zbH": "Uzak radyonun tcp://host:port adresi (ör. köprü modunda bir ağ geçidi). Kaydetmek koordinatörü yeniden başlatır.",
-                "zbUart": "Koordinatör {{u}} üzerinde çalışıyor; UART sayfasında değiştirilir. TCP o zaman kullanılamaz.",
                 "auH": "Hemen uygulanır, yeniden başlatma yok.",
                 "irH": "Donanım sayfasında bir IR pini atandığında açıktır.",
                 "off": "Bu modül kapalı. Ayarlar > Modüller'den açın.",
-                "go": "Modülleri aç"
+                "go": "Modülleri aç",
+                "zbTcp": "TCP üzerinden uzak radyo",
+                "zbAd": "Radyo türü",
+                "zbH0": "Kapalı. Zigbee radyolu UART'ı veya TCP üzerinden uzak bir radyoyu seçin.",
+                "zbLoc": "Ağ geçidi {{u}} üzerindeki radyoyu kendisi yönetir; port artık ağda paylaşılmaz. Hız ve ağ: Zigbee sayfası. Kaydetmek koordinatörü yeniden başlatır.",
+                "zbUsb": "{{u}} şu anda bir USB köprüsü; koordinatör portu olacak.",
+                "zbBack": "{{u}} ağ moduna döner, diğer ayarları korunur."
             }
         },
         "ne": {

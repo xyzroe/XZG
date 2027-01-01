@@ -661,13 +661,18 @@
                 "t": "Módulos",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Cambiar el modo reinicia la pasarela.",
-                "zb": "Coordinador Zigbee (radio remota por TCP)",
+                "zb": "Coordinador Zigbee",
                 "zbH": "Dirección tcp://host:puerto de la radio remota (p. ej. una pasarela en modo puente). Guardar reinicia el coordinador.",
-                "zbUart": "El coordinador funciona en {{u}}; se cambia en la página UART. TCP no está disponible entonces.",
                 "auH": "Se aplica al instante, sin reinicio.",
                 "irH": "Activo cuando se asigna un pin IR en la página Hardware.",
                 "off": "Este módulo está apagado. Actívelo en Ajustes > Módulos.",
-                "go": "Abrir Módulos"
+                "go": "Abrir Módulos",
+                "zbTcp": "Radio remota por TCP",
+                "zbAd": "Tipo de radio",
+                "zbH0": "Apagado. Elige el UART con una radio Zigbee o una radio remota por TCP.",
+                "zbLoc": "La pasarela controla la radio de {{u}} directamente; el puerto ya no se comparte por la red. Velocidad y red: página Zigbee. Guardar reinicia el coordinador.",
+                "zbUsb": "{{u}} es ahora un puente USB; pasará a ser el puerto del coordinador.",
+                "zbBack": "{{u}} vuelve al modo de red, el resto de su configuración se mantiene."
             }
         },
         "ne": {

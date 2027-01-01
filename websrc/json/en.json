@@ -661,13 +661,18 @@
                 "t": "Modules",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Changing the mode reboots the gateway.",
-                "zb": "Zigbee coordinator (remote radio over TCP)",
+                "zb": "Zigbee coordinator",
                 "zbH": "Address tcp://host:port of the remote radio (e.g. a gateway in bridge mode). Saving restarts the coordinator.",
-                "zbUart": "The coordinator runs on {{u}}; change it on the UARTs page. TCP is not available then.",
                 "auH": "Applied at once, no reboot.",
                 "irH": "On when an IR pin is assigned on the Hardware page.",
                 "off": "This module is off. Turn it on in Settings > Modules.",
-                "go": "Open Modules"
+                "go": "Open Modules",
+                "zbTcp": "Remote radio over TCP",
+                "zbAd": "Radio type",
+                "zbH0": "Off. Choose the UART with a Zigbee radio or a remote radio over TCP.",
+                "zbLoc": "The gateway drives the radio on {{u}} itself; the port is not shared over the network then. Baud rate and network: Zigbee page. Saving restarts the coordinator.",
+                "zbUsb": "{{u}} is a USB bridge now; it becomes the coordinator port.",
+                "zbBack": "{{u}} returns to network mode, its other settings stay."
             }
         },
         "ne": {

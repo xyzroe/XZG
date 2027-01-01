@@ -661,13 +661,18 @@
                 "t": "Moduły",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Zmiana trybu restartuje bramkę.",
-                "zb": "Koordynator Zigbee (zdalne radio przez TCP)",
+                "zb": "Koordynator Zigbee",
                 "zbH": "Adres tcp://host:port zdalnego radia (np. bramki w trybie mostu). Zapis restartuje koordynator.",
-                "zbUart": "Koordynator działa na {{u}}; zmienia się to na stronie UART. TCP jest wtedy niedostępny.",
                 "auH": "Działa od razu, bez restartu.",
                 "irH": "Włączone, gdy na stronie Sprzęt przypisano pin IR.",
                 "off": "Ten moduł jest wyłączony. Włącz go w Ustawienia > Moduły.",
-                "go": "Otwórz Moduły"
+                "go": "Otwórz Moduły",
+                "zbTcp": "Zdalne radio przez TCP",
+                "zbAd": "Typ radia",
+                "zbH0": "Wyłączony. Wybierz UART z radiem Zigbee lub zdalne radio przez TCP.",
+                "zbLoc": "Bramka sama obsługuje radio na {{u}}; port nie jest wtedy udostępniany w sieci. Prędkość i sieć: strona Zigbee. Zapis restartuje koordynator.",
+                "zbUsb": "{{u}} jest teraz mostkiem USB; stanie się portem koordynatora.",
+                "zbBack": "{{u}} wraca do trybu sieciowego, pozostałe ustawienia zostają."
             }
         },
         "ne": {

@@ -661,13 +661,18 @@
                 "t": "Modules",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Changer de mode redémarre la passerelle.",
-                "zb": "Coordinateur Zigbee (radio distante via TCP)",
+                "zb": "Coordinateur Zigbee",
                 "zbH": "Adresse tcp://hôte:port de la radio distante (p. ex. une passerelle en mode pont). L'enregistrement redémarre le coordinateur.",
-                "zbUart": "Le coordinateur tourne sur {{u}} ; cela se change sur la page UART. TCP n'est alors pas disponible.",
                 "auH": "Appliqué immédiatement, sans redémarrage.",
                 "irH": "Actif quand une broche IR est affectée sur la page Matériel.",
                 "off": "Ce module est désactivé. Activez-le dans Paramètres > Modules.",
-                "go": "Ouvrir Modules"
+                "go": "Ouvrir Modules",
+                "zbTcp": "Radio distante via TCP",
+                "zbAd": "Type de radio",
+                "zbH0": "Désactivé. Choisissez l'UART avec une radio Zigbee ou une radio distante via TCP.",
+                "zbLoc": "La passerelle pilote elle-même la radio sur {{u}} ; le port n'est alors plus partagé sur le réseau. Débit et réseau : page Zigbee. L'enregistrement redémarre le coordinateur.",
+                "zbUsb": "{{u}} est actuellement un pont USB ; il devient le port du coordinateur.",
+                "zbBack": "{{u}} repasse en mode réseau, ses autres réglages sont conservés."
             }
         },
         "ne": {

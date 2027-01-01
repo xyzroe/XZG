@@ -5,7 +5,7 @@
 | Module | Control | Takes effect | Menu entry shown when |
 |---|---|---|---|
 | Bluetooth (BLE) | mode *Off* / *Proxy* / *Read sensors* (`bleRole`; *Read sensors* only in builds with `CONFIG_XZG_BLE_PARSE`) | after the reboot that follows saving | `bleRole` > 0 |
-| Zigbee coordinator (remote radio over TCP) | switch + `tcp://host:port` + radio type (`zbUrl`, `zbAdapter`) | the coordinator restarts | the coordinator has a line (`zbOn`): a UART in local mode or TCP |
+| Zigbee coordinator | one selector: *Off* / each local UART / *Remote radio over TCP*, plus the radio type (and `tcp://host:port` for TCP) | the coordinator restarts (a new radio type on the same UART reboots the gateway) | the coordinator has a line (`zbOn`): a UART in local mode or TCP |
 | Automations | engine switch (`on` of `automationCfg`, off by default) | at once, no reboot | the switch is on (`auEnbl`) |
 | IR | no switch: on when an IR pin is assigned on the Hardware page | — | `irHw` |
 
@@ -13,7 +13,13 @@ A row is missing when the build has no such module (`-minimal` has no Zigbee; `a
 
 ## Zigbee coordinator
 
-The XZG coordinator stack can drive a radio on its own UART or a **remote radio over TCP** (for example another gateway in bridge mode). The UART line is chosen on the **UARTs** page (mode *Local coordinator*); while it is set, the TCP switch in Modules is locked and says which UART is used. The Zigbee page keeps only the operating settings (baud rate, channel, device limit, TX power, network).
+The XZG coordinator stack drives a radio either on one of its own UARTs or as a **remote radio over TCP** (for example another gateway in bridge mode). Modules offers one selector with full freedom of choice:
+
+- **Off** - no coordinator line.
+- **UART 1 / UART 2** - every UART that has RX/TX pins in this build and board, labelled with its pins as on the Hardware page (e.g. `UART 1 (RX 16, TX 17)`). Shown only in firmware with the local coordinator (`zbAvail`). The **radio type** of a UART is its role (Z-Stack, EZSP, ZBOSS); a UART still in *raw* role gets the chosen role on save. Saving switches that UART to mode *Local coordinator* (also from *USB bridge*; the hint says so) and clears the TCP address.
+- **Remote radio over TCP** - address `tcp://host:port` and radio type (`zbAdapter`, all five stacks). A UART that was the coordinator returns to mode *Network*; its TCP port, baud rate and role stay.
+
+The UARTs page shows and changes the same state (mode *Local coordinator*); both pages read it from the firmware, so they always agree. Conflicts (pins missing, a raw role, two local UARTs) are rejected by the firmware with the same check as the UARTs page (`board_uart_modes_check`), the card then shows the error. Pins used by IR or other functions are already refused on the Hardware page, so a UART with pins is free for the radio. The Zigbee page keeps only the operating settings (baud rate, channel, device limit, TX power, network).
 
 ## HTTP
 
@@ -21,7 +27,9 @@ Modules uses the existing endpoints, nothing new is stored:
 
 - `GET /api?action=1&param=root` (root status): `bleRole`, `zbOn`, `zbLine`, `irHw`, `auEnbl`.
 - `POST /saveParams` with `pageId=12&bleRole=<0|1|2>` (BLE, reboots).
-- `POST /saveParams` with `pageId=13&zbPort=3&zbUrl=tcp://...&zbAdapter=<n>` to switch the TCP coordinator on, `pageId=13&zbPort=0` to switch it off.
+- `GET /api?action=0&page=3` (UARTs page data: `uartNOn`, `uartNMode`, `uartNRole`, `zbAvail`) and `page=9` (Hardware: `NuartRx`, `NuartTx`) for the UART choices.
+- `GET /api?action=8&cmd=19&uart=<n>&role=<1..3>` (radio type of a UART, as the Hardware page); `cmd=3` reboots when only the radio type of the active UART changed.
+- `POST /saveParams` with `pageId=13&zbPort=<1|2>` for a local UART, `pageId=13&zbPort=3&zbUrl=tcp://...&zbAdapter=<n>` for TCP, `pageId=13&zbPort=0` to switch it off. A `restart` answer shows the same reboot wait as the UARTs page.
 - `POST /api/automation/cfg` `{"on":true|false}` with the header `X-XZG: 1`.
 
 Old settings and backups keep working: the stored keys did not change.

@@ -661,13 +661,18 @@
                 "t": "Moduly",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Změna režimu restartuje bránu.",
-                "zb": "Koordinátor Zigbee (vzdálené rádio přes TCP)",
+                "zb": "Zigbee koordinátor",
                 "zbH": "Adresa tcp://host:port vzdáleného rádia (např. brány v režimu mostu). Uložení restartuje koordinátor.",
-                "zbUart": "Koordinátor běží na {{u}}; mění se na stránce UART. TCP pak není dostupné.",
                 "auH": "Platí hned, bez restartu.",
                 "irH": "Zapnuto, když je na stránce Hardware přiřazen IR pin.",
                 "off": "Tento modul je vypnutý. Zapněte ho v Nastavení > Moduly.",
-                "go": "Otevřít Moduly"
+                "go": "Otevřít Moduly",
+                "zbTcp": "Vzdálené rádio přes TCP",
+                "zbAd": "Typ rádia",
+                "zbH0": "Vypnuto. Vyberte UART s rádiem Zigbee nebo vzdálené rádio přes TCP.",
+                "zbLoc": "Brána řídí rádio na {{u}} sama; port pak není sdílen po síti. Rychlost a síť: stránka Zigbee. Uložení restartuje koordinátor.",
+                "zbUsb": "{{u}} je nyní USB most; stane se portem koordinátoru.",
+                "zbBack": "{{u}} se vrátí do síťového režimu, ostatní nastavení zůstanou."
             }
         },
         "ne": {

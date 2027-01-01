@@ -661,13 +661,18 @@
                 "t": "Módulos",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Mudar o modo reinicia o gateway.",
-                "zb": "Coordenador Zigbee (rádio remoto via TCP)",
+                "zb": "Coordenador Zigbee",
                 "zbH": "Endereço tcp://host:porta do rádio remoto (p. ex. um gateway em modo ponte). Salvar reinicia o coordenador.",
-                "zbUart": "O coordenador está em {{u}}; isso muda na página UART. TCP não fica disponível.",
                 "auH": "Aplicado na hora, sem reinício.",
                 "irH": "Ativo quando um pino IR é atribuído na página Hardware.",
                 "off": "Este módulo está desligado. Ligue-o em Configurações > Módulos.",
-                "go": "Abrir Módulos"
+                "go": "Abrir Módulos",
+                "zbTcp": "Rádio remoto via TCP",
+                "zbAd": "Tipo de rádio",
+                "zbH0": "Desligado. Escolha o UART com um rádio Zigbee ou um rádio remoto via TCP.",
+                "zbLoc": "O gateway controla diretamente o rádio em {{u}}; a porta deixa de ser partilhada na rede. Velocidade e rede: página Zigbee. Guardar reinicia o coordenador.",
+                "zbUsb": "{{u}} é agora uma ponte USB; passará a ser a porta do coordenador.",
+                "zbBack": "{{u}} volta ao modo de rede, as restantes definições mantêm-se."
             }
         },
         "ne": {

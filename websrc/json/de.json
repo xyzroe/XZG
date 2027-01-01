@@ -661,13 +661,18 @@
                 "t": "Module",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "Ein Moduswechsel startet das Gateway neu.",
-                "zb": "Zigbee-Koordinator (entferntes Funkmodul über TCP)",
+                "zb": "Zigbee-Koordinator",
                 "zbH": "Adresse tcp://host:port des entfernten Funkmoduls (z. B. ein Gateway im Bridge-Modus). Speichern startet den Koordinator neu.",
-                "zbUart": "Der Koordinator läuft auf {{u}}; das wird auf der UART-Seite geändert. TCP ist dann nicht verfügbar.",
                 "auH": "Wirkt sofort, ohne Neustart.",
                 "irH": "Aktiv, wenn auf der Hardware-Seite ein IR-Pin zugewiesen ist.",
                 "off": "Dieses Modul ist aus. Schalte es unter Einstellungen > Module ein.",
-                "go": "Module öffnen"
+                "go": "Module öffnen",
+                "zbTcp": "Entferntes Funkmodul über TCP",
+                "zbAd": "Funkmodul-Typ",
+                "zbH0": "Aus. Wähle den UART mit einem Zigbee-Funkmodul oder ein entferntes Funkmodul über TCP.",
+                "zbLoc": "Das Gateway steuert das Funkmodul an {{u}} selbst; der Port wird dann nicht im Netzwerk geteilt. Baudrate und Netzwerk: Seite Zigbee. Speichern startet den Koordinator neu.",
+                "zbUsb": "{{u}} ist gerade eine USB-Brücke; er wird zum Koordinator-Port.",
+                "zbBack": "{{u}} kehrt in den Netzwerkmodus zurück, seine übrigen Einstellungen bleiben."
             }
         },
         "ne": {

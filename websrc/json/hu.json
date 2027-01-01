@@ -661,13 +661,18 @@
                 "t": "Modulok",
                 "ble": "Bluetooth (BLE)",
                 "bleH": "A mód váltása újraindítja az átjárót.",
-                "zb": "Zigbee koordinátor (távoli rádió TCP-n)",
+                "zb": "Zigbee koordinátor",
                 "zbH": "A távoli rádió tcp://host:port címe (pl. híd módú átjáró). A mentés újraindítja a koordinátort.",
-                "zbUart": "A koordinátor a(z) {{u}} vonalon fut; ez az UART oldalon módosítható. A TCP ekkor nem elérhető.",
                 "auH": "Azonnal érvényes, újraindítás nélkül.",
                 "irH": "Bekapcsol, ha a Hardver oldalon IR láb van kiosztva.",
                 "off": "Ez a modul ki van kapcsolva. Kapcsold be: Beállítások > Modulok.",
-                "go": "Modulok megnyitása"
+                "go": "Modulok megnyitása",
+                "zbTcp": "Távoli rádió TCP-n",
+                "zbAd": "Rádió típusa",
+                "zbH0": "Ki. Válaszd a Zigbee rádiós UART-ot vagy egy távoli rádiót TCP-n.",
+                "zbLoc": "Az átjáró maga vezérli a(z) {{u}} rádióját; a port ekkor nincs megosztva a hálózaton. Sebesség és hálózat: Zigbee oldal. A mentés újraindítja a koordinátort.",
+                "zbUsb": "{{u}} most USB-híd; a koordinátor portja lesz.",
+                "zbBack": "{{u}} visszatér hálózati módba, a többi beállítása megmarad."
             }
         },
         "ne": {
