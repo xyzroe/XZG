@@ -39,7 +39,8 @@ The preset with pins, vendor and radio protocol for each board is on the [Suppor
 | Sonoff Dongle-M | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | T-ETH-Lite-ESP32 | :x: | :x: | :white_check_mark: | :white_check_mark: |
 | ESP-Thread-BR-S3 | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
-| Inswift ETH-52P | :white_check_mark: | :x: | :white_check_mark: | :white_check_mark: |
+| Inswift ETH-52P | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| Inswift ETH-MG | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 
 * Some devices do not support all features
 
