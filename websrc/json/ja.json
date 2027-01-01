@@ -518,7 +518,7 @@
                 "ef": "プロセッサー",
                 "cs": "コア",
                 "mhz": "MHz",
-                "efs": "メモリ",
+                "efs": "Flash",
                 "psr": "PSRAM",
                 "mb": "MB",
                 "ehs": "ヒープ",

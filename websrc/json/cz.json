@@ -518,7 +518,7 @@
                 "ef": "Procesor",
                 "cs": "jádra",
                 "mhz": "MHz",
-                "efs": "Paměť",
+                "efs": "Flash",
                 "psr": "PSRAM",
                 "mb": "Mb",
                 "ehs": "Heap",
