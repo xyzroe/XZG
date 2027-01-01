@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "Coordenador local",
-                "modeT": "Ligado: o XZG executa a sua própria rede Zigbee. Desligado: ponte série para um coordenador externo",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 e semelhantes)"
                 },
-                "adapter": "Tipo de rádio",
-                "uart": "Ligação",
-                "tcp": "Remoto, ponte TCP",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Endereço do coordenador",
                 "baud": "Taxa de transmissão",
                 "channel": "Canal",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "O coordenador local está desligado. Ligue-o nas definições abaixo.",
                 "unsupported": "Este firmware não disponibiliza a API de coordenador Zigbee.",
                 "notReady": "As definições Zigbee ainda não estão disponíveis.",
                 "unreachable": "O estado do coordenador não está disponível.",
@@ -663,7 +656,24 @@
             "upd": "Atualização de firmware",
             "gm": "Espelho do GitHub",
             "gmh": "Vazio = GitHub diretamente. Onde o GitHub está bloqueado (ex. China). Substituir domínio: kkgithub.com, então github.com passa a kkgithub.com e raw.githubusercontent.com a raw.kkgithub.com. Prefixo (interruptor ligado): gh-proxy.com, então https://github.com/... passa a https://gh-proxy.com/https://github.com/... Usado para atualizações, lista de versões, biblioteca de dispositivos e firmware de rádio.",
-            "gmp": "Prefixo: colocar o endereço antes do URL completo do GitHub"
+            "gmp": "Prefixo: colocar o endereço antes do URL completo do GitHub",
+            "mod": {
+                "t": "Módulos",
+                "ble": "Bluetooth (BLE)",
+                "bleH": "Mudar o modo reinicia o gateway.",
+                "zb": "Coordenador Zigbee",
+                "zbH": "Endereço tcp://host:porta do rádio remoto (p. ex. um gateway em modo ponte). Salvar reinicia o coordenador.",
+                "auH": "Aplicado na hora, sem reinício.",
+                "irH": "Ativo quando um pino IR é atribuído na página Hardware.",
+                "off": "Este módulo está desligado. Ligue-o em Configurações > Módulos.",
+                "go": "Abrir Módulos",
+                "zbTcp": "TCP",
+                "zbAd": "Tipo de rádio",
+                "zbH0": "Desligado. Escolha o UART com um rádio Zigbee ou um rádio remoto via TCP.",
+                "zbLoc": "O gateway controla diretamente o rádio em {{u}}; a porta deixa de ser partilhada na rede. Velocidade e rede: página Zigbee. Guardar reinicia o coordenador.",
+                "zbUsb": "{{u}} é agora uma ponte USB; passará a ser a porta do coordenador.",
+                "zbBack": "{{u}} volta ao modo de rede, as restantes definições mantêm-se."
+            }
         },
         "ne": {
             "descEth": "Configuração Ethernet",
@@ -1188,7 +1198,6 @@
             },
             "online": "Dispositivos online",
             "role": {
-                "n": "Modo",
                 "0": "Desligado",
                 "1": "Proxy",
                 "2": "Ler sensores"

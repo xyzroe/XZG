@@ -5,7 +5,7 @@ The gateway runs simple rules by itself, without Home Assistant or a broker: *wh
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`).
 
 ## Turning it on
-**Automations** in the menu, tabs *Rules* and *Settings*. The switch at the top starts the engine. The engine starts 60 s after boot (*Settings* → start delay, 10-600 s). Without a set clock (no NTP yet) time triggers wait and the `time`/`days` conditions are false. The page shows this.
+**Automations** in the menu, tabs *Rules* and *Settings*. The switch at the top (or in **Settings → General → Modules**, [MODULES.md](MODULES.md)) starts the engine; the menu entry is shown only while it is on. The engine starts 60 s after boot (*Settings* → start delay, 10-600 s). Without a set clock (no NTP yet) time triggers wait and the `time`/`days` conditions are false. The page shows this.
 
 Enter latitude and longitude on the *Settings* tab if you use `sunrise`/`sunset`. Polar day or night: no sun event that day. 
 Over MQTT: `<topic>/cmd/automation` with `ON` or `OFF`. The state is published retained to `<topic>/automation` as `{"on":true,"safe":false,"drops":0}`.

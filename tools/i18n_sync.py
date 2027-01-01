@@ -156,6 +156,7 @@ def cmd_merge(a):
 DYNAMIC = {
     # helpers (zigbee.js); their literal arguments are expanded and checked like any key
     "p.zb.": None,            # zbT(k)
+    "p.uart.u": ("1", "2"),   # modUartName(n) (functions.js, Modules card)
     "automation.": None,           # auT(k) (automation.js): block/field/error/value tables, all with a defaultValue or listed in en.json
     "p.zb.ui.": None,         # zbUi(k)
     "p.zb.ota.": None,        # zbOtaT(k)

@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "本地协调器",
-                "modeT": "开：XZG 运行自己的 Zigbee 网络。关：串口桥接到外部协调器",
                 "ad": {
                     "zstack": "TI Z-Stack（CC2652 等）"
                 },
-                "adapter": "射频类型",
-                "uart": "连接",
-                "tcp": "远程，TCP 桥接",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "协调器地址",
                 "baud": "波特率",
                 "channel": "信道",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "本地协调器已关闭。请在下方设置中开启。",
                 "unsupported": "此固件不提供 Zigbee 协调器 API。",
                 "notReady": "Zigbee 设置暂不可用。",
                 "unreachable": "无法获取协调器状态。",
@@ -663,7 +656,24 @@
             "upd": "固件升级",
             "gm": "GitHub 镜像",
             "gmh": "留空 = 直接访问 GitHub。用于 GitHub 被屏蔽的地区（如中国）。替换域名：kkgithub.com，则 github.com 变为 kkgithub.com，raw.githubusercontent.com 变为 raw.kkgithub.com。前缀（开关打开）：gh-proxy.com，则 https://github.com/... 变为 https://gh-proxy.com/https://github.com/...。用于固件更新、版本列表、设备库和无线电固件。",
-            "gmp": "前缀：将地址放在完整 GitHub 网址之前"
+            "gmp": "前缀：将地址放在完整 GitHub 网址之前",
+            "mod": {
+                "t": "模块",
+                "ble": "蓝牙 (BLE)",
+                "bleH": "切换模式会重启网关。",
+                "zb": "Zigbee 协调器",
+                "zbH": "远程射频的 tcp://host:port 地址 (例如桥接模式的网关)。保存后协调器会重启。",
+                "auH": "立即生效,无需重启。",
+                "irH": "在硬件页面分配 IR 引脚后启用。",
+                "off": "此模块已关闭。请在 设置 > 模块 中开启。",
+                "go": "打开模块",
+                "zbTcp": "TCP",
+                "zbAd": "无线模块类型",
+                "zbH0": "关闭。请选择带 Zigbee 无线模块的 UART，或通过 TCP 的远程无线模块。",
+                "zbLoc": "网关直接驱动 {{u}} 上的无线模块；此时该端口不再通过网络共享。波特率和网络：Zigbee 页面。保存会重启协调器。",
+                "zbUsb": "{{u}} 当前是 USB 桥；它将改为协调器端口。",
+                "zbBack": "{{u}} 将恢复为网络模式，其他设置保持不变。"
+            }
         },
         "ne": {
             "descEth": "以太网配置",
@@ -1188,7 +1198,6 @@
             },
             "online": "在线设备",
             "role": {
-                "n": "模式",
                 "0": "关闭",
                 "1": "代理",
                 "2": "读取传感器"

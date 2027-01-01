@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "Yerel koordinatör",
-                "modeT": "Açık: XZG kendi Zigbee ağını çalıştırır. Kapalı: harici koordinatöre seri köprü",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 ve benzeri)"
                 },
-                "adapter": "Telsiz türü",
-                "uart": "Bağlantı",
-                "tcp": "Uzak, TCP köprüsü",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Koordinatör adresi",
                 "baud": "Baud hızı",
                 "channel": "Kanal",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "Yerel koordinatör kapalı. Aşağıdaki ayarlardan açın.",
                 "unsupported": "Bu ürün yazılımı Zigbee koordinatör API'sini sağlamıyor.",
                 "notReady": "Zigbee ayarları henüz kullanılamıyor.",
                 "unreachable": "Koordinatör durumu kullanılamıyor.",
@@ -663,7 +656,24 @@
             "upd": "Yazılım güncellemesi",
             "gm": "GitHub yansısı",
             "gmh": "Boş = doğrudan GitHub. GitHub'ın engellendiği yerlerde (ör. Çin). Alan adı değiştirme: kkgithub.com, böylece github.com kkgithub.com, raw.githubusercontent.com raw.kkgithub.com olur. Önek (anahtar açık): gh-proxy.com, böylece https://github.com/... https://gh-proxy.com/https://github.com/... olur. Güncellemeler, sürüm listesi, cihaz kitaplığı ve radyo yazılımı için kullanılır.",
-            "gmp": "Önek: adres tam GitHub URL'sinin önüne eklenir"
+            "gmp": "Önek: adres tam GitHub URL'sinin önüne eklenir",
+            "mod": {
+                "t": "Modüller",
+                "ble": "Bluetooth (BLE)",
+                "bleH": "Modu değiştirmek ağ geçidini yeniden başlatır.",
+                "zb": "Zigbee koordinatörü",
+                "zbH": "Uzak radyonun tcp://host:port adresi (ör. köprü modunda bir ağ geçidi). Kaydetmek koordinatörü yeniden başlatır.",
+                "auH": "Hemen uygulanır, yeniden başlatma yok.",
+                "irH": "Donanım sayfasında bir IR pini atandığında açıktır.",
+                "off": "Bu modül kapalı. Ayarlar > Modüller'den açın.",
+                "go": "Modülleri aç",
+                "zbTcp": "TCP",
+                "zbAd": "Radyo türü",
+                "zbH0": "Kapalı. Zigbee radyolu UART'ı veya TCP üzerinden uzak bir radyoyu seçin.",
+                "zbLoc": "Ağ geçidi {{u}} üzerindeki radyoyu kendisi yönetir; port artık ağda paylaşılmaz. Hız ve ağ: Zigbee sayfası. Kaydetmek koordinatörü yeniden başlatır.",
+                "zbUsb": "{{u}} şu anda bir USB köprüsü; koordinatör portu olacak.",
+                "zbBack": "{{u}} ağ moduna döner, diğer ayarları korunur."
+            }
         },
         "ne": {
             "descEth": "Ethernet yapılandırması",
@@ -1188,7 +1198,6 @@
             },
             "online": "Çevrimiçi cihazlar",
             "role": {
-                "n": "Mod",
                 "0": "Kapalı",
                 "1": "Vekil",
                 "2": "Sensörleri oku"

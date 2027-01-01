@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "Local coordinator",
-                "modeT": "On: XZG runs its own Zigbee network. Off: serial bridge to an external coordinator",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 and similar)"
                 },
-                "adapter": "Radio type",
-                "uart": "Connection",
-                "tcp": "Remote, TCP bridge",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Coordinator address",
                 "baud": "Baud rate",
                 "channel": "Channel",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "The local coordinator is off. Turn it on in the settings below.",
                 "unsupported": "This firmware does not provide the Zigbee coordinator API.",
                 "notReady": "Zigbee settings are not available yet.",
                 "unreachable": "Coordinator status is not available.",
@@ -663,7 +656,24 @@
             "upd": "Firmware update",
             "gm": "GitHub mirror",
             "gmh": "Empty = GitHub directly. Where GitHub is blocked (e.g. China). Replace domain: kkgithub.com, then github.com becomes kkgithub.com and raw.githubusercontent.com becomes raw.kkgithub.com. Prefix (switch on): gh-proxy.com, then https://github.com/... becomes https://gh-proxy.com/https://github.com/... Used for updates, the release list, the device library and radio firmware.",
-            "gmp": "Prefix: put the address in front of the full GitHub URL"
+            "gmp": "Prefix: put the address in front of the full GitHub URL",
+            "mod": {
+                "t": "Modules",
+                "ble": "Bluetooth (BLE)",
+                "bleH": "Changing the mode reboots the gateway.",
+                "zb": "Zigbee coordinator",
+                "zbH": "Address tcp://host:port of the remote radio (e.g. a gateway in bridge mode). Saving restarts the coordinator.",
+                "auH": "Applied at once, no reboot.",
+                "irH": "On when an IR pin is assigned on the Hardware page.",
+                "off": "This module is off. Turn it on in Settings > Modules.",
+                "go": "Open Modules",
+                "zbTcp": "TCP",
+                "zbAd": "Radio type",
+                "zbH0": "Off. Choose the UART with a Zigbee radio or a remote radio over TCP.",
+                "zbLoc": "The gateway drives the radio on {{u}} itself; the port is not shared over the network then. Baud rate and network: Zigbee page. Saving restarts the coordinator.",
+                "zbUsb": "{{u}} is a USB bridge now; it becomes the coordinator port.",
+                "zbBack": "{{u}} returns to network mode, its other settings stay."
+            }
         },
         "ne": {
             "descEth": "Ethernet",
@@ -1188,7 +1198,6 @@
             },
             "online": "Devices online",
             "role": {
-                "n": "Mode",
                 "0": "Off",
                 "1": "Proxy",
                 "2": "Read sensors"

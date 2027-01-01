@@ -3,7 +3,7 @@
 // zigbeeSse. Mock without hardware: node tools/web/devserver.mjs mock-zigbee 3000  ->  http://localhost:3000/zigbee
 
 const ZB_API = "/api/zigbee/";
-const ZB_DEV_FIELDS = ["zbPort", "zbAdapter", "zbUrl", "zbBaud", "zbChannel", "zbMaxDev", "zbTxPower"];
+const ZB_DEV_FIELDS = ["zbBaud", "zbChannel", "zbMaxDev", "zbTxPower"];
 const ZB = { live: false, devs: new Map(), status: null, cfg: null, poll: null, tick: null, open: null, tab: "state", cat: "", listAt: 0, vis: new Set(), drag: 0,
   permit: { left: 0, at: 0, total: 1 }, map: null, mapPos: {}, mapSim: null };
 const zbT = (k, opt) => i18next.t("p.zb." + k, opt);
@@ -28,18 +28,6 @@ async function zbFetch(path, body) {
 function zbError(e) {
   if (!e || e.status === 401) return; // 401: the global fetch wrapper goes to the login page
   zbMsg(zbT("err." + e.message, { defaultValue: e.message || zbT("err.failed") }), true);
-}
-
-// ---- menu entry: only firmware that serves /api/zigbee gets the tab (404 = old image / not built in) ----
-async function zigbeeNavProbe() {
-  const li = document.getElementById("navZigbee");
-  if (!li) return; // probe on /zigbee too: client-side navigation never re-runs this, the tab must not stay hidden
-  try {
-    const r = await fetch(ZB_API + "status", { cache: "no-store" });
-    li.hidden = r.status === 404 || r.status === 501;
-  } catch {
-    setTimeout(zigbeeNavProbe, 5000); // device rebooting / briefly unreachable: retry instead of leaving the tab hidden
-  }
 }
 
 // ---- status card ----
@@ -76,7 +64,7 @@ async function zbLoadStatus() {
     if (ZB.status.permitJoin > 0) zbPermitSet(ZB.status.permitJoin);
   } catch (e) {
     ZB.status = null;
-    zbNotice(zbT({ 409: "err.disabled", 404: "err.unsupported", 501: "err.unsupported", 503: "err.notReady" }[e.status] || "err.unreachable"));
+    zbNotice(e.status === 409 ? 0 : zbT({ 409: "-", 404: "err.unsupported", 501: "err.unsupported", 503: "err.notReady" }[e.status] || "err.unreachable"));
     $("#zbPermitBtn").prop("disabled", true);
     $("#zbState").attr("class", "badge rounded-pill text-bg-secondary").text("—");
   }
@@ -1399,14 +1387,10 @@ function zbFillForm(cfg) {
   if (typeof dirtyInit === "function") dirtyInit(); // shared unsaved marker: baseline = the loaded values
 }
 
-// zbPort: 0 off, 1|2 = that UART in local mode (its radio type follows the UART role, Hardware page), 3 = remote TCP
+// zbPort (Settings > Modules, read-only here): 0 off, 1|2 = that UART in local mode, 3 = remote TCP; baud only for a UART
 function zbFormDep() {
-  const port = +document.getElementById("zbPort").value, uart = port === 1 || port === 2;
-  $("#zbUrl").prop("disabled", port !== 3);
-  $("#zbAdapter").prop("disabled", port !== 3);
-  if (uart && ZB.cfg && ZB.cfg["zbAdp" + port] >= 0) $("#zbAdapter").val(ZB.cfg["zbAdp" + port]);
-  if (!uart && ZB.cfg) $("#zbAdapter").val(ZB.cfg.zbAdapter);
-  $(".zb-dep-uart").toggle(uart);
+  const port = +((ZB.cfg || {}).zbPort || 0);
+  $(".zb-dep-uart").toggle(port === 1 || port === 2);
 }
 
 // ---- network parameters: the saved ones (read-only) and those for a new network ("" = generated) ----
@@ -1475,7 +1459,7 @@ async function zbKeyCopy() {
 // "Overwrite the network": the common submit with ZB.over set
 function zbNetOver() {
   const f = document.getElementById("zbCfgForm");
-  if (!+document.getElementById("zbPort").value) return zbMsg(zbT("err.disabled"), true);
+  if (!+(ZB.cfg || {}).zbPort) return zbMsg(i18next.t("p.ge.mod.off"), true);
   if (!f.reportValidity()) return;
   ZB.over = true;
   f.requestSubmit(document.getElementById("zbCfgSave"));
@@ -1484,9 +1468,9 @@ function zbNetOver() {
 
 // Submit of the settings: 0 = the network of the radio stays, 1 = the user confirmed to overwrite it, -1 = cancelled
 function zbNetAsk() {
-  const c = ZB.cfg || {}, el = document.getElementById("zbChannel"), port = +document.getElementById("zbPort").value;
+  const c = ZB.cfg || {}, el = document.getElementById("zbChannel");
   const own = $(".zb-net").toArray().some((x) => x.value.trim());
-  const same = port && port === +c.zbPort && (port !== 3 || document.getElementById("zbUrl").value === c.zbUrl); // else: another radio, adopted
+  const same = !!+c.zbPort; // the line and radio are changed in Settings > Modules only, the form keeps them
   if (!ZB.over && !(same && ZB.net && ZB.net.exists && (own || (+el.value || 11) !== (+c.zbChannel || 11)))) return 0;
   if (confirm(zbT("net.overQ", { ch: +el.value || 11 }))) return 1;
   return -1;
@@ -1507,7 +1491,7 @@ function zigbeeInit() {
   ZB.live = true;
   const ch = document.getElementById("zbChannel");
   if (ch.options.length === 1) for (let i = 11; i <= 26; i++) ch.add(new Option(i, i));
-  $("#zbCfgForm").on("change", "#zbPort", zbFormDep).on("input", ".zb-net", zbNetValid);
+  $("#zbCfgForm").on("input", ".zb-net", zbNetValid);
   $("#zbKeyShow").on("click", zbKeyShow);
   $("#zbKeyCopy").on("click", zbKeyCopy);
   $("#zbNetOver").on("click", zbNetOver);
@@ -1551,4 +1535,3 @@ function zigbeeInit() {
   }, 1000);
 }
 
-$(document).ready(zigbeeNavProbe);

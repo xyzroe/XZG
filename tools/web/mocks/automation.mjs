@@ -96,6 +96,7 @@ export function createAutomationMock() {
   }
 
   return {
+    root: () => ({ auEnbl: st.on }), // #363: the engine switch in the root status (Settings > Modules)
     attachSse(res) { clients.add(res); res.on("close", () => clients.delete(res)); },
     handle(req, res, u) {
       if (u.pathname !== "/api/automation" && !u.pathname.startsWith("/api/automation/")) return false;

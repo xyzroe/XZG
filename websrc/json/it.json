@@ -149,15 +149,9 @@
             },
             "cf": {
                 "mode": "Coordinatore locale",
-                "modeT": "Attivo: XZG gestisce una propria rete Zigbee. Disattivo: bridge seriale verso un coordinatore esterno",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 e simili)"
                 },
-                "adapter": "Tipo di radio",
-                "uart": "Connessione",
-                "tcp": "Remoto, bridge TCP",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Indirizzo del coordinatore",
                 "baud": "Baud rate",
                 "channel": "Canale",
@@ -177,7 +171,6 @@
                 }
             },
             "err": {
-                "disabled": "Il coordinatore locale è disattivato. Attivalo nelle impostazioni qui sotto.",
                 "unsupported": "Questo firmware non fornisce l'API del coordinatore Zigbee.",
                 "notReady": "Le impostazioni Zigbee non sono ancora disponibili.",
                 "unreachable": "Lo stato del coordinatore non è disponibile.",
@@ -663,7 +656,24 @@
             "upd": "Aggiornamento firmware",
             "gm": "Mirror GitHub",
             "gmh": "Vuoto = GitHub direttamente. Dove GitHub è bloccato (es. Cina). Sostituzione dominio: kkgithub.com, quindi github.com diventa kkgithub.com e raw.githubusercontent.com diventa raw.kkgithub.com. Prefisso (interruttore attivo): gh-proxy.com, quindi https://github.com/... diventa https://gh-proxy.com/https://github.com/... Usato per aggiornamenti, elenco release, libreria dispositivi e firmware radio.",
-            "gmp": "Prefisso: anteporre l'indirizzo all'URL GitHub completo"
+            "gmp": "Prefisso: anteporre l'indirizzo all'URL GitHub completo",
+            "mod": {
+                "t": "Moduli",
+                "ble": "Bluetooth (BLE)",
+                "bleH": "Cambiare modalità riavvia il gateway.",
+                "zb": "Coordinatore Zigbee",
+                "zbH": "Indirizzo tcp://host:porta della radio remota (es. un gateway in modalità bridge). Il salvataggio riavvia il coordinatore.",
+                "auH": "Applicato subito, senza riavvio.",
+                "irH": "Attivo quando nella pagina Hardware è assegnato un pin IR.",
+                "off": "Questo modulo è spento. Attivalo in Impostazioni > Moduli.",
+                "go": "Apri Moduli",
+                "zbTcp": "TCP",
+                "zbAd": "Tipo di radio",
+                "zbH0": "Spento. Scegli l'UART con una radio Zigbee o una radio remota via TCP.",
+                "zbLoc": "Il gateway gestisce direttamente la radio su {{u}}; la porta non è più condivisa in rete. Velocità e rete: pagina Zigbee. Il salvataggio riavvia il coordinatore.",
+                "zbUsb": "{{u}} ora è un bridge USB; diventerà la porta del coordinatore.",
+                "zbBack": "{{u}} torna in modalità rete, le altre impostazioni restano."
+            }
         },
         "ne": {
             "descEth": "Configurazione Ethernet",
@@ -1188,7 +1198,6 @@
             },
             "online": "Dispositivi online",
             "role": {
-                "n": "Modalità",
                 "0": "Disattivo",
                 "1": "Proxy",
                 "2": "Leggi sensori"

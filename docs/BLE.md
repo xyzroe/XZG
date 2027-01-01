@@ -8,7 +8,7 @@ The gateway can use its Bluetooth radio in one of two ways, or not at all. Compo
 | **Proxy** | everything the gateway hears goes to Home Assistant, which decodes it ([ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy.html), port 6053). Connections to devices are possible |
 | **Read sensors** | the gateway decodes sensors, buttons, scales and beacons itself and sends their values over MQTT, also to Home Assistant and HOMEd. It only listens and never connects to a device |
 
-The mode is chosen on the page **Bluetooth** in the menu, below Zigbee. The gateway restarts after saving.
+The mode is chosen in **Settings → General → Modules** ([MODULES.md](MODULES.md)); the page **Bluetooth** in the menu is shown while a mode other than *Off* is set. The gateway restarts after saving.
 
 `<topic>` = MQTT base topic from the MQTT page (default `XZG`), `<id>` = address of the device in lower case without colons (`a4c138010203`).
 
@@ -76,4 +76,4 @@ Free internal memory while pages load, now / lowest since the start (component v
 
 The lowest value without PSRAM is a short moment of the start. With 32 devices, 16 of them encrypted, 35 KB stayed free there.
 
-`CONFIG_XZG_BLE_PARSE=n` in `sdkconfig.defaults` builds the firmware without *Read sensors*: the proxy stays, the page hides the mode.
+`CONFIG_XZG_BLE_PARSE=n` in `sdkconfig.defaults` builds the firmware without *Read sensors*: the proxy stays, Modules does not offer that mode.

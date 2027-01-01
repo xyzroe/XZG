@@ -6,6 +6,7 @@
 // state: XZG_LANG=<lang>[:wait|:fail] serves websrc/json/<lang>.json with the firmware headers (wait/fail: English file,
 // X-Lang-Want=<lang>, the notice). mock-* without XZG_LANG: English.
 import http from "node:http";
+import { Readable } from "node:stream";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,7 +64,7 @@ function mockSse(res, name) {
   radioScanMock.attachSse(res);
   radioOpsMock.attachSse(res);
   if (name.startsWith("zigbee")) zigbeeMock.attachSse(res); // + zb_status/zb_device/zb_state/zb_event/zb_permit
-  const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ ...(fixtures()[name]?.root || {}), ...bleMock.root(), uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
+  const t = setInterval(() => res.write(`event: root_update\ndata: ${JSON.stringify({ ...(fixtures()[name]?.root || {}), ...bleMock.root(), ...automationMock.root(), ...(name.startsWith("zigbee") ? zigbeeMock.root() : {}), uptime: (fixtures()[name]?.root.uptime || 0) + (Date.now() - t0), localTime: (d => `${d.toDateString().slice(0, 10)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`)(new Date()) })}\n\nevent: root_update\ndata: finish\n\n`), 1000);
   const t0 = Date.now(); res.on("close", () => clearInterval(t));
 }
 const devSnippet = `<script>fetch("/__devices").then(r=>r.json()).then(d=>{const c=/(?:^|; )dxdev=([^;]+)/.exec(document.cookie),s=document.createElement("select");s.style.cssText="position:fixed;left:6px;bottom:6px;z-index:99999;opacity:.75;font-size:11px";s.innerHTML=d.map(x=>'<option value="'+x.id+'">'+x.id+' '+x.name+'</option>').join("");s.value=c?decodeURIComponent(c[1]):"";s.onchange=()=>{location.href="/?dev="+s.value};document.body.appendChild(s)})</script>`;
@@ -107,7 +108,7 @@ function local(url) {
   return null;
 }
 
-http.createServer((req, res) => {
+const handler = (req, res) => {
   if (req.url === "/__reload") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
     res.write(": ok\n\n"); reloaders.add(res); req.on("close", () => reloaders.delete(res)); return;
@@ -125,6 +126,10 @@ http.createServer((req, res) => {
   const sel = pick(req);
   const lf = req.method === "GET" && u.pathname === "/json/lang.json" ? langFile(!!sel.mock) : null;
   if (lf) { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store", ...lf[1] }); return res.end(lf[0]); }
+  if (sel.mock && req.method === "POST" && u.pathname === "/saveParams" && req.rawBody === undefined) { // buffered once: several mocks look at pageId (Settings > Modules posts BLE and Zigbee)
+    const ch = []; req.on("data", (c) => ch.push(c));
+    return req.on("end", () => { const buf = Buffer.concat(ch), r2 = Object.assign(Readable.from([buf]), { method: req.method, url: req.url, headers: req.headers, rawBody: buf.toString("utf8") }); handler(r2, res); });
+  }
   if (ghMirrorMock.handle(req, res, u, sel.mock)) return;
   if (sel.mock && irMock.handle(req, res, u)) return;
   if (sel.mock && bleMock.handle(req, res, u)) return;
@@ -137,7 +142,7 @@ http.createServer((req, res) => {
     const fx = fixtures()[sel.mock] || (fixtures()["full"] && sel.mock.startsWith("zigbee") ? fixtures()["full"] : undefined), q = u.searchParams; // zigbee: only /api/zigbee/* is its own, the rest = mock-full
     if (u.pathname === "/events") return mockSse(res, sel.mock);
     let body = u.pathname === "/api" && q.get("action") === "0" && q.get("page") === "14" ? irMock.cfg
-      : u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx?.root && { ...fx.root, ...bleMock.root(), ...ghMirrorMock.root() }
+      : u.pathname === "/api" && ((q.get("action") === "0" && q.get("page") === "0") || (q.get("action") === "1" && q.get("param") === "root")) ? fx?.root && { ...fx.root, ...bleMock.root(), ...automationMock.root(), ...(sel.mock.startsWith("zigbee") ? zigbeeMock.root() : {}), ...ghMirrorMock.root() }
       : u.pathname === "/api" && q.get("action") === "1" && ["radioInfo", "chip"].includes(q.get("param")) ? fx[q.get("param")] === undefined ? undefined : fx[q.get("param") === "radioInfo" ? "radioInfo" : q.get("param")] : undefined;
     if (body === undefined && sel.mock.startsWith("zigbee") && u.pathname === "/api" && q.get("action") === "1" && q.get("param") === "hwState") body = { status: 0, attention: false, board: "", vendor: "", logo: "", css: "" }; // no device behind this mock
     if (body !== undefined) { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(body)); }
@@ -164,4 +169,5 @@ http.createServer((req, res) => {
   });
   res.on("close", () => up.destroy());
   req.pipe(up);
-}).listen(+portArg, () => console.log(`web UI dev server: http://localhost:${portArg}  (device ${device})`));
+};
+http.createServer(handler).listen(+portArg, () => console.log(`web UI dev server: http://localhost:${portArg}  (device ${device})`));

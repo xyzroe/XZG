@@ -314,7 +314,7 @@ function bleTab(name) {
 }
 // only the fields of the chosen mode; the others are disabled = not sent, the gateway keeps them
 function bleFields() {
-  const role = bleEl("bleRole").value;
+  const role = String(BLE.role); // the mode is chosen in Settings > Modules
   $("#bleCfg tr[data-role]").each((i, tr) => {
     tr.hidden = !tr.dataset.role.split(" ").includes(role);
     $(tr).find("input,select,textarea").prop("disabled", tr.hidden);
@@ -330,7 +330,7 @@ function blePage(cfg) {
   }
   if (!bleOnPage()) return;
   BLE.role = +cfg.bleRole || 0;
-  if (!cfg.bleParse) $("#bleRole option[value='2']").remove();
+  $("#bleCfg").prop("hidden", !BLE.role);
   bleFields();
   $("#bleTabs li[data-role]").each((i, li) => void (li.hidden = +li.dataset.role !== BLE.role));
   $("#bleTabs").prop("hidden", !BLE.role);
@@ -342,7 +342,6 @@ function blePage(cfg) {
 function bleInit() {
   Object.assign(BLE, { live: true, ready: false, role: 0, st: {}, pane: "", open: null, add: null, devs: new Map(), near: new Map() });
   $("#bleTabs").on("click", "[data-tab]", (e) => bleTab(e.currentTarget.dataset.tab));
-  $("#bleRole").on("change", bleFields);
   $("#blePics").prop("checked", blePicsOn()).on("change", (e) => {
     try { localStorage.setItem("blePics", e.target.checked ? "1" : "0"); } catch { /* private mode: stays on */ }
     BLE_NOPIC.clear();

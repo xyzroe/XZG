@@ -148,6 +148,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     if (next.zbPort === 3 && !/^tcp:\/\/\S/.test(next.zbUrl)) return { error: "badRequest" };
     if ((next.zbPort === 1 || next.zbPort === 2) && next["zbAdp" + next.zbPort] < 0) return { error: "uartBusy" }; // raw role
     if (next.zbPort !== 3) next.zbUrl = "";
+    if (next.zbPort === 1 || next.zbPort === 2) uMode[next.zbPort] = 2; // that UART: local; the other one keeps USB / network
     const restart = RESTART_KEYS.some((k) => old[k] !== next[k]) && (old.zbPort > 0 || next.zbPort > 0);
     s.settings = next;
     s.status.mode = next.zbPort > 0 ? 1 : 0;
@@ -157,7 +158,28 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
     return { restart };
   };
 
+  // UART side of the line (hw config): the zbPort save switches a UART to local (2) and the previous local one back to
+  // network (0), as zigbee_api.c does; the role of a UART is its radio type (zbAdpN = role - 1, -1 = raw)
+  const uMode = { 1: 0, 2: 1 }; // UART 2 starts as a USB bridge: the Modules hint about it
+  const uartApi = (req, res, u) => {
+    if (u.pathname !== "/api" || req.method !== "GET") return false;
+    const q = u.searchParams, a = q.get("action"), json = (o) => { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
+    const mode = (n) => (s.settings.zbPort === n ? 2 : uMode[n] === 2 ? 0 : uMode[n]);
+    const role = (n) => (s.settings["zbAdp" + n] >= 0 ? s.settings["zbAdp" + n] + 1 : 0);
+    if (a === "0" && q.get("page") === "3")
+      return json({ uart1TcpPort: 6638, uart2TcpPort: 6639, uart1On: true, uart2On: true, uart1Role: role(1), uart2Role: role(2), uart1Baud: 115200, uart2Baud: 115200, uart1Mode: mode(1), uart2Mode: mode(2), zbAvail: 1 });
+    if (a === "0" && q.get("page") === "9") return json({ "1uartRx": 16, "1uartTx": 17, "2uartRx": 4, "2uartTx": 5, "1uartRole": role(1), "2uartRole": role(2) });
+    if (a === "8" && q.get("cmd") === "19") {
+      const n = +q.get("uart") === 2 ? 2 : 1, r = +q.get("role");
+      if (!(r >= 0 && r <= 3) || (r === 0 && s.settings.zbPort === n)) { res.writeHead(400); res.end("Bad role"); return true; }
+      s.settings["zbAdp" + n] = r - 1;
+      res.writeHead(200, { "Content-Type": "text/plain" }); res.end("ok"); return true;
+    }
+    return false;
+  };
+
   const handle = (req, res, u) => {
+    if (uartApi(req, res, u)) return true; // #363: the UARTs page data, UART pins, CMD_UART_ROLE for the Modules card
     if (!u.pathname.startsWith(BASE) && u.pathname !== "/saveParams") return false;
     const send = (code, obj) => {
       res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -341,6 +363,7 @@ export function createZigbeeMock(seedFile = path.join(here, "zigbee.json")) {
 
   return {
     handle,
+    root: () => ({ zbOn: s.settings.zbPort > 0 ? 1 : 0, zbLine: ["off", "uart1", "uart2", "tcp"][s.settings.zbPort] || "off" }), // #363: menu + Modules follow the saved line
     attachSse(res) {
       s.sse.add(res);
       res.on("close", () => s.sse.delete(res));
