@@ -115,4 +115,15 @@ out=$($S check --coverage $C) && fail "undocumented run-time prefix not detected
 grep -q "not listed in DYNAMIC.*p.new\." <<<"$out" || fail "undocumented prefix not listed"
 $S check --coverage "$ROOT" >/dev/null || fail "the repository itself has keys missing in en.json"
 echo "ok 6 coverage: used keys exist in en.json (repo passes, removed key / undocumented prefix fail)"
+# 7. Weblate holds an English copy where main has a translation: the translation wins in both directions
+rm -rf e; mkdir -p e/m e/i
+j e/m/websrc/json/en.json '{"never":"never","ok":"OK"}'
+j e/m/websrc/json/es.json '{"never":"nunca","ok":"OK"}'
+j e/i/websrc/json/es.json '{"never":"never","ok":"Vale"}'
+cp -R e/m e/m2; $S merge --main e/m2 --i18n e/i --target main >/dev/null
+[ "$(val e/m2/websrc/json/es.json never)" = "nunca" ] || fail "English copy from Weblate replaced a translation"
+[ "$(val e/m2/websrc/json/es.json ok)" = "Vale" ] || fail "Weblate translation not taken"
+$S merge --main e/m --i18n e/i --target i18n >/dev/null
+[ "$(val e/i/websrc/json/es.json never)" = "nunca" ] || fail "translation not sent to Weblate over its English copy"
+echo "ok 7 English copy does not replace a translation"
 echo "ALL OK"
