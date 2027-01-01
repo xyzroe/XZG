@@ -106,6 +106,7 @@ Details: [docs/STORAGE_AND_UPDATES.md](docs/STORAGE_AND_UPDATES.md).
 | cod.m | CZC-1.0 |
 | HamGeek | HG POE Plus |
 | SmartAll | SmartAll ZgwMix |
+| Inswift | Inswift ETH-52P (also ETH-52P7: same pins) |
 | LilyGO | T-ETH-Lite-ESP32 |
 | Espressif | ESP-Thread-BR-S3 (ESP32-S3, W5500) |
 | Other | SLS-classic, China-GW, WGNETZG, ZG-806Z, ZB-GW03-V1.2, Sonoff Dongle-M |
