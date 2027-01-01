@@ -377,6 +377,21 @@ esp_err_t ldr_certs_install(uint8_t *img, size_t len)
 
 void ldr_get_result(ldr_result_t *out) { *out = s_res; }
 
+// anything but erased flash in the first 64 KB: a header-less, partly written image
+static bool ldr_part_written(const esp_partition_t *f)
+{
+    uint32_t w[64];
+    for (size_t off = 0; off < 64 * 1024 && off < f->size; off += sizeof(w))
+    {
+        if (esp_partition_read(f, off, w, sizeof(w)) != ESP_OK)
+            return true;
+        for (size_t i = 0; i < sizeof(w) / sizeof(w[0]); i++)
+            if (w[i] != 0xFFFFFFFFu)
+                return true;
+    }
+    return false;
+}
+
 const char *ldr_version(void)
 {
     static char v[33];
@@ -385,8 +400,18 @@ const char *ldr_version(void)
         s_ver_read = true;
         esp_app_desc_t d;
         const esp_partition_t *f = factory();
+        const esp_partition_pos_t pos = {.offset = f ? f->address : 0, .size = f ? f->size : 0};
+        esp_image_metadata_t md;
         if (f && esp_ota_get_partition_description(f, &d) == ESP_OK)
-            strlcpy(v, d.version, sizeof(v));
+        {
+            // a readable header is not a good image (an interrupted write, #373): verify it once (cached)
+            if (esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &pos, &md) == ESP_OK)
+                strlcpy(v, d.version, sizeof(v));
+            else
+                snprintf(v, sizeof(v), "damaged (%.20s)", d.version);
+        }
+        else if (f && esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &pos, &md) != ESP_OK && ldr_part_written(f))
+            strlcpy(v, "damaged", sizeof(v));
         else
             strlcpy(v, f ? "none" : "unsupported", sizeof(v));
     }
