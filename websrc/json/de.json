@@ -148,15 +148,9 @@
             },
             "cf": {
                 "mode": "Lokaler Koordinator",
-                "modeT": "An: XZG betreibt ein eigenes Zigbee-Netzwerk. Aus: serielle Bridge zu einem externen Koordinator",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 und ähnliche)"
                 },
-                "adapter": "Funktyp",
-                "uart": "Verbindung",
-                "tcp": "Remote, TCP-Bridge",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Koordinatoradresse",
                 "baud": "Baudrate",
                 "channel": "Kanal",
@@ -176,7 +170,6 @@
                 }
             },
             "err": {
-                "disabled": "Der lokale Koordinator ist aus. Unten in den Einstellungen einschalten.",
                 "unsupported": "Diese Firmware bietet die Zigbee-Koordinator-API nicht.",
                 "notReady": "Zigbee-Einstellungen sind noch nicht verfügbar.",
                 "unreachable": "Koordinatorstatus nicht verfügbar.",
@@ -660,7 +653,22 @@
             "upd": "Firmware-Update",
             "gm": "GitHub-Spiegel",
             "gmh": "Leer = GitHub direkt. Wo GitHub gesperrt ist (z. B. China). Domain ersetzen: kkgithub.com, dann wird github.com zu kkgithub.com und raw.githubusercontent.com zu raw.kkgithub.com. Präfix (Schalter an): gh-proxy.com, dann wird https://github.com/... zu https://gh-proxy.com/https://github.com/... Gilt für Updates, Release-Liste, Gerätebibliothek und Funk-Firmware.",
-            "gmp": "Präfix: Adresse vor die vollständige GitHub-URL setzen"
+            "gmp": "Präfix: Adresse vor die vollständige GitHub-URL setzen",
+            "mod": {
+                "t": "Module",
+                "bleH": "Ein Moduswechsel startet das Gateway neu.",
+                "zb": "Zigbee-Koordinator",
+                "zbH": "Adresse tcp://host:port des entfernten Funkmoduls (z. B. ein Gateway im Bridge-Modus). Speichern startet den Koordinator neu.",
+                "auH": "Wirkt sofort, ohne Neustart.",
+                "irH": "Aktiv, wenn auf der Hardware-Seite ein IR-Pin zugewiesen ist.",
+                "off": "Dieses Modul ist aus. Schalte es unter Einstellungen > Module ein.",
+                "go": "Module öffnen",
+                "zbAd": "Funkmodul-Typ",
+                "zbH0": "Aus. Wähle den UART mit einem Zigbee-Funkmodul oder ein entferntes Funkmodul über TCP.",
+                "zbLoc": "Das Gateway steuert das Funkmodul an {{u}} selbst; der Port wird dann nicht im Netzwerk geteilt. Baudrate und Netzwerk: Seite Zigbee. Speichern startet den Koordinator neu.",
+                "zbUsb": "{{u}} ist gerade eine USB-Brücke; er wird zum Koordinator-Port.",
+                "zbBack": "{{u}} kehrt in den Netzwerkmodus zurück, seine übrigen Einstellungen bleiben."
+            }
         },
         "ne": {
             "descEth": "Ethernet-Konfiguration",
@@ -1185,7 +1193,6 @@
             },
             "online": "Geräte online",
             "role": {
-                "n": "Modus",
                 "0": "Aus",
                 "1": "Proxy",
                 "2": "Sensoren lesen"

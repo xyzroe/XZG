@@ -141,15 +141,9 @@
             },
             "cf": {
                 "mode": "Lokální koordinátor",
-                "modeT": "Zapnuto: XZG provozuje vlastní síť Zigbee. Vypnuto: sériový most k externímu koordinátoru",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 a podobné)"
                 },
-                "adapter": "Typ rádia",
-                "uart": "Připojení",
-                "tcp": "Vzdálený, most TCP",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Adresa koordinátoru",
                 "baud": "Přenosová rychlost",
                 "channel": "Kanál",
@@ -169,7 +163,6 @@
                 }
             },
             "err": {
-                "disabled": "Lokální koordinátor je vypnutý. Zapněte jej v nastavení níže.",
                 "unsupported": "Tento firmware neposkytuje API koordinátoru Zigbee.",
                 "notReady": "Nastavení Zigbee zatím není dostupné.",
                 "unreachable": "Stav koordinátoru není dostupný.",
@@ -653,7 +646,22 @@
             "upd": "Aktualizace firmwaru",
             "gm": "Zrcadlo GitHubu",
             "gmh": "Prázdné = přímo GitHub. Kde je GitHub blokován (např. Čína). Náhrada domény: kkgithub.com, pak se github.com změní na kkgithub.com a raw.githubusercontent.com na raw.kkgithub.com. Prefix (přepínač zapnut): gh-proxy.com, pak se https://github.com/... změní na https://gh-proxy.com/https://github.com/... Používá se pro aktualizace, seznam vydání, knihovnu zařízení a firmware rádia.",
-            "gmp": "Prefix: adresa se vloží před celou adresu GitHub"
+            "gmp": "Prefix: adresa se vloží před celou adresu GitHub",
+            "mod": {
+                "t": "Moduly",
+                "bleH": "Změna režimu restartuje bránu.",
+                "zb": "Zigbee koordinátor",
+                "zbH": "Adresa tcp://host:port vzdáleného rádia (např. brány v režimu mostu). Uložení restartuje koordinátor.",
+                "auH": "Platí hned, bez restartu.",
+                "irH": "Zapnuto, když je na stránce Hardware přiřazen IR pin.",
+                "off": "Tento modul je vypnutý. Zapněte ho v Nastavení > Moduly.",
+                "go": "Otevřít Moduly",
+                "zbAd": "Typ rádia",
+                "zbH0": "Vypnuto. Vyberte UART s rádiem Zigbee nebo vzdálené rádio přes TCP.",
+                "zbLoc": "Brána řídí rádio na {{u}} sama; port pak není sdílen po síti. Rychlost a síť: stránka Zigbee. Uložení restartuje koordinátor.",
+                "zbUsb": "{{u}} je nyní USB most; stane se portem koordinátoru.",
+                "zbBack": "{{u}} se vrátí do síťového režimu, ostatní nastavení zůstanou."
+            }
         },
         "ne": {
             "descEth": "Ethernet",
@@ -1178,7 +1186,6 @@
             },
             "online": "Zařízení online",
             "role": {
-                "n": "Režim",
                 "0": "Vypnuto",
                 "1": "Proxy",
                 "2": "Číst senzory"

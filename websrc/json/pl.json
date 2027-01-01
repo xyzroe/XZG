@@ -141,15 +141,9 @@
             },
             "cf": {
                 "mode": "Lokalny koordynator",
-                "modeT": "Wł.: XZG uruchamia własną sieć Zigbee. Wył.: most szeregowy do zewnętrznego koordynatora",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 i podobne)"
                 },
-                "adapter": "Typ radia",
-                "uart": "Połączenie",
-                "tcp": "Zdalny, most TCP",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Adres koordynatora",
                 "baud": "Szybkość transmisji",
                 "channel": "Kanał",
@@ -169,7 +163,6 @@
                 }
             },
             "err": {
-                "disabled": "Lokalny koordynator jest wyłączony. Włącz go w ustawieniach poniżej.",
                 "unsupported": "To oprogramowanie nie udostępnia API koordynatora Zigbee.",
                 "notReady": "Ustawienia Zigbee nie są jeszcze dostępne.",
                 "unreachable": "Stan koordynatora jest niedostępny.",
@@ -653,7 +646,22 @@
             "upd": "Aktualizacja oprogramowania",
             "gm": "Mirror GitHub",
             "gmh": "Puste = bezpośrednio GitHub. Tam, gdzie GitHub jest zablokowany (np. Chiny). Zamiana domeny: kkgithub.com, wtedy github.com staje się kkgithub.com, a raw.githubusercontent.com staje się raw.kkgithub.com. Prefiks (przełącznik włączony): gh-proxy.com, wtedy https://github.com/... staje się https://gh-proxy.com/https://github.com/... Używane do aktualizacji, listy wydań, biblioteki urządzeń i firmware radia.",
-            "gmp": "Prefiks: adres przed pełnym adresem URL GitHub"
+            "gmp": "Prefiks: adres przed pełnym adresem URL GitHub",
+            "mod": {
+                "t": "Moduły",
+                "bleH": "Zmiana trybu restartuje bramkę.",
+                "zb": "Koordynator Zigbee",
+                "zbH": "Adres tcp://host:port zdalnego radia (np. bramki w trybie mostu). Zapis restartuje koordynator.",
+                "auH": "Działa od razu, bez restartu.",
+                "irH": "Włączone, gdy na stronie Sprzęt przypisano pin IR.",
+                "off": "Ten moduł jest wyłączony. Włącz go w Ustawienia > Moduły.",
+                "go": "Otwórz Moduły",
+                "zbAd": "Typ radia",
+                "zbH0": "Wyłączony. Wybierz UART z radiem Zigbee lub zdalne radio przez TCP.",
+                "zbLoc": "Bramka sama obsługuje radio na {{u}}; port nie jest wtedy udostępniany w sieci. Prędkość i sieć: strona Zigbee. Zapis restartuje koordynator.",
+                "zbUsb": "{{u}} jest teraz mostkiem USB; stanie się portem koordynatora.",
+                "zbBack": "{{u}} wraca do trybu sieciowego, pozostałe ustawienia zostają."
+            }
         },
         "ne": {
             "descEth": "Konfiguracja Ethernetu",
@@ -1178,7 +1186,6 @@
             },
             "online": "Urządzenia online",
             "role": {
-                "n": "Tryb",
                 "0": "Wył.",
                 "1": "Proxy",
                 "2": "Czytaj czujniki"

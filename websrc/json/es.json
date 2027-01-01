@@ -141,15 +141,9 @@
             },
             "cf": {
                 "mode": "Coordinador local",
-                "modeT": "Activado: XZG gestiona su propia red Zigbee. Desactivado: puente serie a un coordinador externo",
                 "ad": {
                     "zstack": "TI Z-Stack (CC2652 y similares)"
                 },
-                "adapter": "Tipo de radio",
-                "uart": "Conexión",
-                "tcp": "Remoto, puente TCP",
-                "u1": "UART 1",
-                "u2": "UART 2",
                 "url": "Dirección del coordinador",
                 "baud": "Velocidad en baudios",
                 "channel": "Canal",
@@ -169,7 +163,6 @@
                 }
             },
             "err": {
-                "disabled": "El coordinador local está desactivado. Actívalo en los ajustes de abajo.",
                 "unsupported": "Este firmware no ofrece la API de coordinador Zigbee.",
                 "notReady": "Los ajustes de Zigbee aún no están disponibles.",
                 "unreachable": "El estado del coordinador no está disponible.",
@@ -653,7 +646,22 @@
             "upd": "Actualización de firmware",
             "gm": "Espejo de GitHub",
             "gmh": "Vacío = GitHub directamente. Donde GitHub está bloqueado (p. ej. China). Reemplazar dominio: kkgithub.com, entonces github.com pasa a kkgithub.com y raw.githubusercontent.com a raw.kkgithub.com. Prefijo (interruptor activado): gh-proxy.com, entonces https://github.com/... pasa a https://gh-proxy.com/https://github.com/... Se usa para actualizaciones, la lista de versiones, la biblioteca de dispositivos y el firmware de radio.",
-            "gmp": "Prefijo: poner la dirección delante de la URL completa de GitHub"
+            "gmp": "Prefijo: poner la dirección delante de la URL completa de GitHub",
+            "mod": {
+                "t": "Módulos",
+                "bleH": "Cambiar el modo reinicia la pasarela.",
+                "zb": "Coordinador Zigbee",
+                "zbH": "Dirección tcp://host:puerto de la radio remota (p. ej. una pasarela en modo puente). Guardar reinicia el coordinador.",
+                "auH": "Se aplica al instante, sin reinicio.",
+                "irH": "Activo cuando se asigna un pin IR en la página Hardware.",
+                "off": "Este módulo está apagado. Actívelo en Ajustes > Módulos.",
+                "go": "Abrir Módulos",
+                "zbAd": "Tipo de radio",
+                "zbH0": "Apagado. Elige el UART con una radio Zigbee o una radio remota por TCP.",
+                "zbLoc": "La pasarela controla la radio de {{u}} directamente; el puerto ya no se comparte por la red. Velocidad y red: página Zigbee. Guardar reinicia el coordinador.",
+                "zbUsb": "{{u}} es ahora un puente USB; pasará a ser el puerto del coordinador.",
+                "zbBack": "{{u}} vuelve al modo de red, el resto de su configuración se mantiene."
+            }
         },
         "ne": {
             "descEth": "Configuración de Ethernet",
@@ -1178,7 +1186,6 @@
             },
             "online": "Dispositivos en línea",
             "role": {
-                "n": "Modo",
                 "0": "Apagado",
                 "1": "Proxy",
                 "2": "Leer sensores"
