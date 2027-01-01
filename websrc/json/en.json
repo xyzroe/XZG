@@ -832,7 +832,6 @@
             "fbe": "File operation failed",
             "fbs": "{{u}} used of {{t}} ({{f}} free)",
             "efu": "ESP32 update: local file",
-            "cs": "Select device config",
             "bk": "Settings backup",
             "bkd": "Download backup",
             "bkr": "Restore from file",
@@ -1748,12 +1747,6 @@
                 "st": "CC2652 flash is starting...",
                 "er": "Erase finished"
             }
-        },
-        "dev": {
-            "by": "by "
-        },
-        "devices": {
-            "gallery": "Select your device"
         }
     },
     "ts": {

@@ -131,6 +131,8 @@ function navSetActive(url) {
     $t.prop("hidden", false).find("[data-i18n]").each(function () {
       $(this).text(i18next.t($(this).attr("data-i18n")));
     });
+    const act = $t.find(".nav-link.active")[0];
+    if (act) act.scrollIntoView({ inline: "nearest", block: "nearest" });
   } else {
     $t.prop("hidden", true);
   }
@@ -1472,26 +1474,6 @@ function modalConstructor(type, params) {
 
   $(modalBtns).html("");
   switch (type) {
-    case "deviceSelect":
-      $(headerText).text(i18next.t("md.esp.fu.tt"));
-      $(modalBody).html(i18next.t("md.esp.fu.fri"));
-      modalAddSpiner();
-
-      fetchDevicesList()
-        .then((t) => {
-          modalConstructor("deviceGallery", {
-            t,
-          });
-        })
-        .catch((t) => {
-          console.error("release:", t);
-          $(modalBody).empty();
-          $(modalBtns).empty();
-          $("<div>", { class: "text-danger", text: i18next.t("p.to.fu.fail") + ": " + (t && t.message ? t.message : t) }).appendTo(modalBody);
-          $("<a>", { href: "https://github.com/xyzroe/XZG/releases", target: "_blank", rel: "noopener", text: "github.com/xyzroe/XZG/releases" }).appendTo($("<div>", { class: "mt-2" }).appendTo(modalBody));
-          modalAddClose();
-        });
-      break;
     case "multiCfg":
       $(headerText).text(i18next.t("md.esp.mc.tt")).css("color", "yellow");
       $(modalBody).html(i18next.t("md.esp.mc.mi"));
@@ -1618,89 +1600,6 @@ function modalConstructor(type, params) {
         $.get(apiCmdUrl + api.commands.CMD_ESP_FAC_RES + "&conf=1");
         modalConstructor("restartWait");
       });
-      break;
-
-    case "deviceGallery":
-      $(headerText).text(i18next.t("md.devices.gallery")); // Заголовок модального окна
-      $(modalBody).empty(); // Очищаем тело модального окна
-      $(modalBtns).empty(); // Очищаем кнопки модального окна
-
-      // Создаем контейнер для галереи
-      const galleryContainer = $("<div>", {
-        class: "row g-3", // Bootstrap классы для сетки
-      }).appendTo(modalBody);
-
-      let selectedDevice = null; // Хранит выбранное устройство
-
-      // Обрабатываем массив устройств
-      params.t.devices.forEach((device, index) => {
-        const col = $("<div>", {
-          class: "col-12 col-md-4", // 3 устройства в строке
-        }).appendTo(galleryContainer);
-
-        const card = $("<div>", {
-          class: "card h-100 shadow-sm device-card",
-          style: "text-align: center; background-color: var(--card-bg); cursor: pointer;",
-          click: function () {
-            // Логика выбора устройства
-            if (selectedDevice === index) {
-              // Если устройство уже выбрано, снимаем выбор
-              selectedDevice = null;
-              $(this).removeClass("selected-device");
-              $(".apply-btn").prop("disabled", true); // Деактивируем кнопку "Применить"
-            } else {
-              // Выбираем новое устройство
-              selectedDevice = index;
-              $(".device-card").removeClass("selected-device"); // Снимаем выделение с других
-              $(this).addClass("selected-device");
-              $(".apply-btn").prop("disabled", false); // Активируем кнопку "Применить"
-            }
-          },
-        }).appendTo(col);
-
-        // Добавляем изображение устройства
-        $("<img>", {
-          class: "card-img-top",
-          src: device.image,
-          alt: device.name,
-          style: "object-fit: cover; height: 10em;",
-        }).appendTo(card);
-
-        const cardBody = $("<div>", {
-          class: "card-body",
-        }).appendTo(card);
-
-        // Название устройства
-        $("<h5>", {
-          class: "card-title",
-          text: device.name,
-        }).appendTo(cardBody);
-
-        // Производитель
-        $("<p>", {
-          class: "card-text",
-          text: i18next.t("md.dev.by") + device.manufacturer,
-        }).appendTo(cardBody);
-      });
-
-      // Добавляем кнопку "Закрыть"
-      _bModalBtn("btn-primary", i18next.t("c.cl"), closeModal);
-
-      // Добавляем кнопку "Применить"
-      $("<button>", {
-        type: "button",
-        class: "btn btn-warning apply-btn",
-        text: i18next.t("c.apply"),
-        disabled: true, // Кнопка неактивна по умолчанию
-        click: function () {
-          if (selectedDevice !== null) {
-            const device = params.t.devices[selectedDevice];
-            applyDeviceCfg(device); // Применяем пины выбранного устройства
-            closeModal();
-          }
-        },
-      }).appendTo(modalBtns);
-
       break;
 
     case "genConfig":
@@ -1834,22 +1733,6 @@ function modalConstructor(type, params) {
 
 function showWifiCreds() {
   $("#collapseWifiPass").collapse("show");
-}
-
-function applyDeviceCfg(d) {
-  const c = d.cfg;
-  const map = {
-    eth: { Phy: "type", Addr: "addr", Mdc: "mdcPin", Mdio: "mdioPin", Pwr: "pwrPin", Clk: "clkMode" },
-    misc: { "#mistBtn": "btnPin", "#mistLedPwr": "ledPwrPin", "#mistLedMode": "ledModePin", "#mistLedWs": "ledWsPin" },
-  };
-  Object.entries(map.eth).forEach(([id, k]) => $("#eth" + id).val(c.eth?.[k] ?? -1));
-  Object.entries(map.misc).forEach(([id, k]) => $(id).val(c.misc?.[k] ?? -1));
-  [1, 2].forEach((n) => {
-    const u = c["uart" + n];
-    [["Tx", "txPin"], ["Rx", "rxPin"], [n == 1 ? "Rst" : "Bst", "rstPin"], ["Bsl", "bslPin"]].forEach(([id, k]) => $("#" + n + "uart" + id).val(u?.[k] ?? -1));
-  });
-  $("#boardName").val(d.name ?? "Unknown");
-  updateOptions();
 }
 
 const _bWifiEnc = { 0: "OPEN", 1: "WEP", 2: "WPA PSK", 3: "WPA2 PSK", 4: "WPA WPA2 PSK", 6: "WPA3 PSK", 7: "WPA2 WPA3 PSK" };
@@ -2994,11 +2877,6 @@ async function fetchReleaseData() {
   return d.releases.map((r) => ({ tag_name: r.tag, published_at: r.date, prerelease: !!r.pre, body: r.body || "", assets: (r.assets || []).map((n) => ({ name: n })) }));
 }
 
-async function fetchDevicesList() {
-  var t = await fetch("https://mindy.cc/dev_list.json");
-  if (t.ok) return await t.json();
-  throw new Error("Devices list request failed: " + t.statusText);
-}
 
 function handleClicks() {
   $("a.nav-link").click(function (e) {

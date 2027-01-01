@@ -832,7 +832,6 @@
             "fbe": "Falha na operação de arquivo",
             "fbs": "{{u}} usados de {{t}} ({{f}} livres)",
             "efu": "Atualização do arquivo ESP32",
-            "cs": "Selecionar configuração do dispositivo",
             "bk": "Backup de configurações",
             "bkd": "Baixar backup",
             "bkr": "Restaurar de arquivo",
@@ -1748,12 +1747,6 @@
                 "st": "Flash CC2652 iniciando...",
                 "er": "Apagar concluído"
             }
-        },
-        "dev": {
-            "by": "por "
-        },
-        "devices": {
-            "gallery": "Selecione seu dispositivo"
         }
     },
     "ts": {

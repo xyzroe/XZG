@@ -832,7 +832,6 @@
             "fbe": "Operazione su file non riuscita",
             "fbs": "{{u}} usati di {{t}} ({{f}} liberi)",
             "efu": "Aggiornamento del file ESP32",
-            "cs": "Seleziona configurazione dispositivo",
             "bk": "Backup impostazioni",
             "bkd": "Scarica backup",
             "bkr": "Ripristina da file",
@@ -1748,12 +1747,6 @@
                 "st": "Avvio flash CC2652...",
                 "er": "Cancellazione terminata"
             }
-        },
-        "dev": {
-            "by": "di "
-        },
-        "devices": {
-            "gallery": "Seleziona il tuo dispositivo"
         }
     },
     "ts": {

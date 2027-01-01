@@ -78,7 +78,7 @@ for (const u of ["https://github.com/xyzroe/XZG/releases/latest/download/manifes
 for (const u of ["https://gh-proxy.com/https://github.com/x", "https://github.com.evil.example/x", "https://example.com/x"]) assert.equal(ghUrl(P, u), u);
 // all-releases window: releases.json of the data branch (tools/release/releases_list.py) through ghUrl, mapped to the shape the window renders
 {
-  const fn = src.slice(src.indexOf("const RELEASES_URL ="), src.indexOf("async function fetchDevicesList"));
+  const fn = src.slice(src.indexOf("const RELEASES_URL ="), src.indexOf("function handleClicks"));
   assert.ok(fn.includes("raw.githubusercontent.com/xyzroe/XZG/releases-list/releases.json") && !src.includes("api.github.com/repos/xyzroe/XZG/releases"));
   const run = (mirror, resp) => {
     let asked;
