@@ -526,7 +526,7 @@
                 "ef": "Processor",
                 "cs": "cores",
                 "mhz": "MHz",
-                "efs": "Memory",
+                "efs": "Flash",
                 "psr": "PSRAM",
                 "mb": "Mb",
                 "ehs": "Heap",

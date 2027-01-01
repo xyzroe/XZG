@@ -526,7 +526,7 @@
                 "ef": "Prozessor",
                 "cs": "Kerne",
                 "mhz": "MHz",
-                "efs": "Arbeitspeicher",
+                "efs": "Flash-Speicher",
                 "psr": "PSRAM",
                 "mb": "Mb",
                 "ehs": "Aktuell verwendeter Speicher",
@@ -936,7 +936,7 @@
                 "l": "Projekt-Repository"
             },
             "r": {
-                "t": "Mittelen",
+                "t": "Melden",
                 "m": "Um einen Fehler zu melden oder eine Funktion anzufordern, gehen Sie bitte wie folgt vor: 🐞",
                 "l": "Melden Sie ein Problem"
             },
