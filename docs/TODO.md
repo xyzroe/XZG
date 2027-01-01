@@ -57,7 +57,8 @@ From the #266 plan, not implemented yet:
 - Zigbee OTA Image Page Request: the component supports it (default off), the gateway has no switch
 
 ## Memory and size
-- Memory work is ongoing in [#371](https://github.com/xyzroe/XZG/issues/371) (WP7 warning merged in #375; WP3 BLE heap analysis, WP4 BLE shrink, WP5 limits docs, WP6 #367 reproduction open). WP2 (Wi-Fi RX buffers) and WP8 (kit follow-ups) are not planned
+- Memory work ([#371](https://github.com/xyzroe/XZG/issues/371)): the warning (#375), the BLE heap fixes (#386, ble v0.5.0) and the limits docs (#390) are done. Open: the items above; the web-load fix is prepared in #391 (open, not run on a board as a whole). WP2 (Wi-Fi RX buffers) and WP8 (kit follow-ups) are not planned
+- Inswift ETH-52P and ETH-MG board entries (#385, #388) are not tested on hardware; which LED is `ledMode` / `ledPwr` and the ETH-MG radio role are assumptions
 - Loader: an interrupted update is now repaired on the next boot (#374, tested on .87). Still open: a loader damaged later, after a successful update of the same build, is not repaired, because `PARTS_DONE` (`main/fwupdate.c`) counts a later failed write as 3 failed tries. Needs its own issue
 - ESP32 4 MB without PSRAM, all modules on: the lowest free heap falls to a few KB. Measured on .87 (Olizig) before v0.5.1: Zigbee + BLE parser + automations 13 KB (largest block 21-25 KB, also with 16 rules); plus IR send 3 KB; BLE proxy + Zigbee + 16 rules 4-7 KB during the #363 test. Not re-measured with automation component v0.5.1. Needs a decision: a cheaper combination, a warning in the UI, or documented limits
 - Update check and language download need 32 KB free and an 18 KB block (`main/fwupdate.c`, `main/i18n_dl.c`); with the module combination above the block stays below that (see #327 / #331)
