@@ -1,3 +1,4 @@
+#include "utils/ldr_write_logic.h"
 #include "access.h"
 #include <string.h>
 #include "ota.h"
@@ -123,8 +124,13 @@ esp_err_t ota_writer_begin(ota_writer_t *w, img_type_t type, size_t size, bool i
         // erased step by step in ota_writer_write(), so the TLS connection does not stall for the whole erase
         if (!w->part || w->part == esp_ota_get_running_partition())
             return ESP_ERR_NOT_FOUND;
-        if (size > w->part->size)
+        if (size > w->part->size || size <= LDRW_HOLD)
             return ESP_ERR_INVALID_SIZE;
+        // header sector last (#373): a cut download leaves no valid-looking header
+        w->hdr = malloc(LDRW_HOLD);
+        if (!w->hdr)
+            return ESP_ERR_NO_MEM;
+        w->size = size;
         atomic_store(&s_writing, true);
         return ESP_OK;
     }
@@ -160,8 +166,20 @@ esp_err_t ota_writer_write(ota_writer_t *w, const void *data, size_t len)
         }
         w->erased += n;
     }
-    esp_err_t err = esp_partition_write(w->part, w->written, data, len);
+    esp_err_t err = ESP_OK;
+    const uint8_t *d = data;
+    size_t held = w->type == IMG_LOADER ? ldrw_held(w->written, len, LDRW_HOLD) : 0;
+    if (held)
+        memcpy(w->hdr + w->written, d, held);
+    if (len > held)
+        err = esp_partition_write(w->part, w->written + held, d + held, len - held);
     w->written += len;
+    if (err == ESP_OK && w->type == IMG_LOADER && w->hdr && ldrw_complete(w->written, w->size))
+    {
+        err = esp_partition_write(w->part, 0, w->hdr, LDRW_HOLD); // the rest is on flash: now the header
+        free(w->hdr);
+        w->hdr = NULL;
+    }
     return err;
 }
 
@@ -172,6 +190,12 @@ esp_err_t ota_writer_finish(ota_writer_t *w)
         set_fs_incomplete(false);
     }
     atomic_store(&s_writing, false);
+    if (w->type == IMG_LOADER && w->hdr) // not all of the image arrived: the header was never written
+    {
+        free(w->hdr);
+        w->hdr = NULL;
+        return ESP_ERR_INVALID_SIZE;
+    }
     return ESP_OK;
 }
 
@@ -183,6 +207,16 @@ void ota_writer_abort(ota_writer_t *w)
         esp_partition_erase_range(w->part, 0, 2 * w->part->erase_size);
         s_fs_off = mount_storage("/fs_data") != ESP_OK;
         w->part = NULL;
+    }
+    if (w->type == IMG_LOADER && w->part && w->erased)
+    {
+        // the header may already be written (flash verification failed): blank it so the loader reads as damaged
+        esp_partition_erase_range(w->part, 0, w->part->erase_size);
+    }
+    if (w->type == IMG_LOADER)
+    {
+        free(w->hdr);
+        w->hdr = NULL;
     }
     atomic_store(&s_writing, false);
 }

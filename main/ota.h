@@ -23,12 +23,15 @@ typedef struct
     bool in_httpd; // caller runs in the httpd task (the updater does not: it unmounts through the httpd queue)
     const esp_partition_t *part;
     size_t written, erased;
+    size_t size;  // IMG_LOADER: image size; the held header is written once this much has arrived
+    uint8_t *hdr; // IMG_LOADER: first sector, written last (utils/ldr_write_logic.h, issue #373)
 } ota_writer_t;
 
 esp_err_t ota_writer_begin(ota_writer_t *w, img_type_t type, size_t size, bool in_httpd);
 esp_err_t ota_writer_write(ota_writer_t *w, const void *data, size_t len);
 esp_err_t ota_writer_finish(ota_writer_t *w);
-// FS: the updater path remounts an empty filesystem, the upload path restarts. Loader: stays invalid until it is written again.
+// FS: the updater path remounts an empty filesystem, the upload path restarts. Loader: the header sector stays blank
+// (reads as "damaged"/"none") until it is written again.
 void ota_writer_abort(ota_writer_t *w);
 
 // One lock for upload and updater. ota_busy(): it is held (the file manager refuses to modify files then).

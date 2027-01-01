@@ -1,6 +1,7 @@
 #ifndef BOOTGATE_LOGIC_H
 #define BOOTGATE_LOGIC_H
 // Pure decision of the boot gate (main/bootgate.c, issue #327); host test tools/test/bootgate_test.c
+#include <string.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -23,6 +24,14 @@ static inline bool bootgate_ble_pause_wanted(bool ble_runs, bool has_psram, bool
     if (!ble_runs || has_psram)
         return false;
     return always_no_psram || free_8bit < BOOTGATE_TLS_FREE || block_8bit < BOOTGATE_TLS_BLOCK;
+}
+
+// Sessions that pause BLE on a no-PSRAM board whatever the heap looks like at begin: the language download, and the
+// parts job (loader/certs, issue #373): its pass 1 fragments the heap, and a pass 2 that fails for TLS memory leaves the
+// loader erased, so the repair must never depend on the heap left beside BLE.
+static inline bool bootgate_ble_pause_always(const char *what)
+{
+    return what && (strcmp(what, "lang") == 0 || strcmp(what, "parts") == 0);
 }
 
 typedef enum

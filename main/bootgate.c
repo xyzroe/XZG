@@ -50,7 +50,7 @@ void bootgate_tls_begin(const char *what)
     const uint32_t f = heap_caps_get_free_size(MALLOC_CAP_8BIT), b = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
     s_ble_paused = false;
     if (bootgate_ble_pause_wanted(ble_glue_needs_stack() && bootgate_open(),
-                                  heap_caps_get_total_size(MALLOC_CAP_SPIRAM) > 0, strcmp(what, "lang") == 0, f, b))
+                                  heap_caps_get_total_size(MALLOC_CAP_SPIRAM) > 0, bootgate_ble_pause_always(what), f, b))
     {
         const esp_err_t e = xzg_ble_pause(BOOTGATE_BLE_PAUSE_MAX_MS, 5000);
         s_ble_paused = e == ESP_OK || e == ESP_ERR_TIMEOUT; // a timeout still holds a pause request
