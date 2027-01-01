@@ -660,7 +660,9 @@
                 "zbH0": "Spento. Scegli l'UART con una radio Zigbee o una radio remota via TCP.",
                 "zbLoc": "Il gateway gestisce direttamente la radio su {{u}}; la porta non è più condivisa in rete. Velocità e rete: pagina Zigbee. Il salvataggio riavvia il coordinatore.",
                 "zbUsb": "{{u}} ora è un bridge USB; diventerà la porta del coordinatore.",
-                "zbBack": "{{u}} torna in modalità rete, le altre impostazioni restano."
+                "zbBack": "{{u}} torna in modalità rete, le altre impostazioni restano.",
+                "bleZb": "Senza PSRAM, Bluetooth insieme a Zigbee funziona senza garanzie: la memoria può scarseggiare, il gateway può rallentare o riavviarsi. Usa pochi dispositivi o disattiva uno dei due.",
+                "heapLow": "Memoria libera minima dall'avvio: {{kb}} KB."
             }
         },
         "ne": {

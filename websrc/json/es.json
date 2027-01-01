@@ -660,7 +660,9 @@
                 "zbH0": "Apagado. Elige el UART con una radio Zigbee o una radio remota por TCP.",
                 "zbLoc": "La pasarela controla la radio de {{u}} directamente; el puerto ya no se comparte por la red. Velocidad y red: página Zigbee. Guardar reinicia el coordinador.",
                 "zbUsb": "{{u}} es ahora un puente USB; pasará a ser el puerto del coordinador.",
-                "zbBack": "{{u}} vuelve al modo de red, el resto de su configuración se mantiene."
+                "zbBack": "{{u}} vuelve al modo de red, el resto de su configuración se mantiene.",
+                "bleZb": "Sin PSRAM, Bluetooth junto con Zigbee funciona sin garantías: la memoria puede escasear y la pasarela puede ir lenta o reiniciarse. Use pocos dispositivos o desactive uno de ellos.",
+                "heapLow": "Memoria libre mínima desde el arranque: {{kb}} KB."
             }
         },
         "ne": {

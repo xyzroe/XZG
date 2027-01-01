@@ -672,7 +672,9 @@
                 "zbH0": "Off. Choose the UART with a Zigbee radio or a remote radio over TCP.",
                 "zbLoc": "The gateway drives the radio on {{u}} itself; the port is not shared over the network then. Baud rate and network: Zigbee page. Saving restarts the coordinator.",
                 "zbUsb": "{{u}} is a USB bridge now; it becomes the coordinator port.",
-                "zbBack": "{{u}} returns to network mode, its other settings stay."
+                "zbBack": "{{u}} returns to network mode, its other settings stay.",
+                "bleZb": "No PSRAM: BLE with Zigbee is best effort, memory may run short and the gateway may reboot. Use few devices or turn one off.",
+                "heapLow": "Min free heap: {{kb}} KB."
             }
         },
         "ne": {

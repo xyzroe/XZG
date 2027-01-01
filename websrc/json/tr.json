@@ -660,7 +660,9 @@
                 "zbH0": "Kapalı. Zigbee radyolu UART'ı veya TCP üzerinden uzak bir radyoyu seçin.",
                 "zbLoc": "Ağ geçidi {{u}} üzerindeki radyoyu kendisi yönetir; port artık ağda paylaşılmaz. Hız ve ağ: Zigbee sayfası. Kaydetmek koordinatörü yeniden başlatır.",
                 "zbUsb": "{{u}} şu anda bir USB köprüsü; koordinatör portu olacak.",
-                "zbBack": "{{u}} ağ moduna döner, diğer ayarları korunur."
+                "zbBack": "{{u}} ağ moduna döner, diğer ayarları korunur.",
+                "bleZb": "PSRAM olmadan Bluetooth ve Zigbee birlikte garantisiz çalışır: bellek yetmeyebilir, ağ geçidi yavaşlayabilir veya yeniden başlayabilir. Az cihaz kullanın ya da birini kapatın.",
+                "heapLow": "Açılıştan beri en düşük boş bellek: {{kb}} KB."
             }
         },
         "ne": {
