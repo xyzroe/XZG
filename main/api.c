@@ -604,6 +604,12 @@ cJSON *getRootData(bool update_only)
     zigbee_root_status(json); // zbOn, zbState, zbLine, ...
 #endif
     ble_glue_root_status(json); // bleOn, bleRole, bleCln | bleDev
+    // #363 Modules: irHw = an IR pin is assigned on Hardware (the IR module is "present");
+    // auEnbl = saved automationCfg.on (engine switch, live, no reboot); absent when the build has no automations
+    cJSON_AddBoolToObject(json, "irHw", hwConfig.mist.irTxPin >= 0 || hwConfig.mist.irRxPin >= 0);
+#if CONFIG_XZG_AUTOMATION
+    cJSON_AddBoolToObject(json, "auEnbl", automationCfg.on);
+#endif
     {
         int on, bad;
         netlog_summary(&on, &bad);
