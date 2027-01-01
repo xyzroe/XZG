@@ -3,20 +3,7 @@
 // queue with xQueueSend(.., 0). Never blocks, never calls back into the producing component.
 #pragma once
 #include <stddef.h>
-#include <stdbool.h>
 #include "sdkconfig.h"
-#if CONFIG_XZG_AUTOMATION
-// device button released (per.c btn_task): press = "click" / "double" / "long"
-void au_glue_button(const char *press);
-// true while a loaded rule uses press "double": per.c then waits 400 ms for a second click before a single click
-bool au_glue_wants_double(void);
-// the primary network interface may have changed (eth <-> wifi): AU_K_LINK is checked at once, not at the next 1 s tick
-void au_glue_net_primary_changed(void);
-#else
-static inline void au_glue_button(const char *press) { (void)press; }
-static inline bool au_glue_wants_double(void) { return false; }
-static inline void au_glue_net_primary_changed(void) {}
-#endif
 #if CONFIG_XZG_AUTOMATION && CONFIG_XZG_ZIGBEE
 #include "xzg_zigbee.h"
 void au_glue_zb_change(const zb_change_t *c);

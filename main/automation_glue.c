@@ -89,7 +89,6 @@ static bool s_inited;
 
 // producer filters, copied at swap time (SCHEMA C3)
 static volatile uint32_t s_mask;
-static volatile uint8_t s_press;   // AU_PRESS_* of the loaded set
 static uint64_t s_devs[AU_DEVS_MAX];
 static int s_ndevs = -1;                  // -1 = filter off
 typedef struct { char *topic; char *key; } mqf_t;
@@ -259,7 +258,7 @@ static bool zb_active(void)
 
 uint32_t au_glue_blocks(void)
 {
-    uint32_t b = AU_BLK_RADIO | AU_BLK_MQTT | AU_BLK_SYS | AU_BLK_HW;
+    uint32_t b = AU_BLK_RADIO | AU_BLK_MQTT | AU_BLK_SYS;
 #if CONFIG_XZG_ZIGBEE
     b |= AU_BLK_ZB;   // compiled in; zbActive in the status tells whether the coordinator runs
 #endif
@@ -524,27 +523,33 @@ static void p_state(uint8_t rule, const char *res, uint8_t tt, uint8_t tc)
     events_send("automation_state", js);
 }
 
-// board hardware (AU_BLK_HW): src 0 = chip sensor + tempOffset, 1 = 1-Wire
-static bool p_temp_get(uint8_t src, float *c)
+// gateway device (gw): board temperature (+ tempOffset), 1-Wire temperature, link states as "1"/"0"
+static bool netif_has_ip(esp_netif_t *n);
+static bool gw_temp(int src, float *c)
 {
     if (src == 1) return temp1w_get(c);
-    if (src != 0 || !chip_temperature(c)) return false;
+    if (!chip_temperature(c)) return false;
     *c += (int8_t)hwConfig.tempOffset;
     return true;
 }
 
-static int p_led(uint8_t which, uint8_t on) { return per_led_user(which, on) == 0 ? 0 : -1; }
-static int p_night(bool on) { per_night(on); return 0; }
-
-static uint32_t s_mq_rc_ms;   // last mqtt_reconnect (0 = never)
-static int p_mqtt_reconnect(void)
+static bool p_gw_get(const char *key, char *out, size_t n)
 {
-    uint32_t now = now_ms();
-    if (s_mq_rc_ms && now - s_mq_rc_ms < 60000) { glog(0, "mqtt_reconnect: once per 60 s"); return -1; }
-    int rc = mqtt_reconnect_now();
-    if (rc == 0)
-        s_mq_rc_ms = now ? now : 1; // the 60 s window starts only on a real reconnect
-    return rc;
+    float c;
+    int v;
+    if (!strcmp(key, "temp") || !strcmp(key, "temp2")) {
+        if (!gw_temp(key[4] == '2', &c)) return false;
+        snprintf(out, n, "%.1f", (double)c);
+        return true;
+    }
+    if (!strcmp(key, "eth")) v = netif_has_ip(eth_get_netif());
+    else if (!strcmp(key, "wlan")) v = netif_has_ip(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"));
+    else if (!strcmp(key, "ap")) v = vars.apStarted;
+    else if (!strcmp(key, "mqtt")) v = mqtt_au_connected();
+    else if (!strcmp(key, "vpn")) v = vars.vpnWgConnect || vars.vpnHnInit;
+    else return false;
+    snprintf(out, n, "%d", v);
+    return true;
 }
 
 static void p_save_enabled(uint8_t rule, bool on)
@@ -585,10 +590,7 @@ static void port_fill(void)
     s_port.restart = p_restart;
     s_port.log = glog;
     s_port.state = p_state;
-    s_port.temp_get = p_temp_get;
-    s_port.led = p_led;
-    s_port.night = p_night;
-    s_port.mqtt_reconnect = p_mqtt_reconnect;
+    s_port.gw_get = p_gw_get;
     s_port.save_enabled = p_save_enabled;
     s_port.running = p_running;
     s_port.lat = automationCfg.lat;
@@ -604,7 +606,6 @@ typedef struct {
     int nmqf;
     mqf_t mqf[AU_MQF_MAX];
     char *pool;
-    uint8_t press;   // AU_PRESS_* of the button triggers
 } filt_t;
 
 // From a set we still own (before the swap). Strings are copied: the set is freed by the auto task later.
@@ -612,7 +613,6 @@ static bool filt_build(const au_set_t *s, filt_t *f)
 {
     memset(f, 0, sizeof *f);
     f->mask = au_subs(s);
-    f->press = au_button_presses(s);
     int n = au_devs(s, f->devs, AU_DEVS_MAX);
     f->ndevs = n > AU_DEVS_MAX ? -1 : n;
     au_mqtt_filter_t mf[AU_MQF_MAX];
@@ -652,7 +652,6 @@ static void filt_install(filt_t *f)
     f->pool = NULL;
     xSemaphoreGive(s_mq_mtx);
     free(old);
-    s_press = f->press;
     s_mask = f->mask;
 }
 
@@ -907,20 +906,14 @@ static void ctl_free(ctl_t *c, int r)
 
 static bool s_net_up, s_mqtt_up;
 static uint32_t s_hk_ms, s_heap_ms;
-static char s_link;          // primary interface: 0 none, 'e' Ethernet, 'w' Wi-Fi STA
-static int16_t s_temp_d[2] = {INT16_MIN, INT16_MIN};   // last posted temperature, 0.1 C (board, 1-Wire)
+static const char *const s_gw_keys[] = {"eth", "wlan", "ap", "mqtt", "vpn", "temp", "temp2"};
+#define GW_N (sizeof s_gw_keys / sizeof s_gw_keys[0])
+static char s_gw_val[GW_N][8];   // last posted value per key, "" = none yet / no value
 
 static bool netif_has_ip(esp_netif_t *n)
 {
     esp_netif_ip_info_t ip;
     return n && esp_netif_is_netif_up(n) && esp_netif_get_ip_info(n, &ip) == ESP_OK && ip.ip.addr;
-}
-
-// Ethernet wins (route prio), Wi-Fi STA otherwise
-static char net_primary(void)
-{
-    if (netif_has_ip(eth_get_netif())) return 'e';
-    return netif_has_ip(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF")) ? 'w' : 0;
 }
 
 static bool net_up(void)
@@ -940,6 +933,24 @@ static void sys_event(uint8_t kind, const char *val)
     au_engine_event(&e);
 }
 
+// gateway properties s_gw_keys[0..n): AU_K_GW with val/old on a change (old "" the first time, no value = no event)
+static void gw_poll(uint32_t now, size_t n)
+{
+    if (!(s_mask & (1u << AU_K_GW))) return;
+    for (size_t i = 0; i < n; i++) {
+        char v[8];
+        if (!p_gw_get(s_gw_keys[i], v, sizeof v)) { s_gw_val[i][0] = 0; continue; }
+        if (!strcmp(v, s_gw_val[i])) continue;
+        au_event_t e = {.src = AU_SRC_SYS, .kind = AU_K_GW, .t = now};
+        cpy(e.key, sizeof e.key, s_gw_keys[i]);
+        e.key_h = au_hash(e.key);
+        cpy(e.val, sizeof e.val, v);
+        cpy(e.old, sizeof e.old, s_gw_val[i]);
+        strcpy(s_gw_val[i], v);
+        au_engine_event(&e);
+    }
+}
+
 static void housekeeping(uint32_t now)
 {
     if (now - s_hk_ms < 1000) return;
@@ -952,44 +963,10 @@ static void housekeeping(uint32_t now)
         char v[16];
         snprintf(v, sizeof v, "%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
         sys_event(AU_K_HEAP, v);
-        if (s_mask & (1u << AU_K_TEMP)) {
-            for (uint8_t src = 0; src < 2; src++) {
-                float c;
-                if (!p_temp_get(src, &c)) { s_temp_d[src] = INT16_MIN; continue; }
-                int16_t d = (int16_t)lroundf(c * 10);
-                if (d == s_temp_d[src]) continue;   // posted on a change of >= 0.1 C only
-                s_temp_d[src] = d;
-                au_event_t e = {.src = AU_SRC_SYS, .kind = AU_K_TEMP, .ep = src, .t = now};
-                snprintf(e.val, sizeof e.val, "%.1f", (double)c);
-                au_engine_event(&e);
-            }
-        }
+        gw_poll(now, GW_N);   // binaries + temperatures (posted on a change of >= 0.1 C only)
+    } else {
+        gw_poll(now, 5);      // binaries every 1 s
     }
-    char l = net_primary();
-    if (l && l != s_link) {
-        if (s_link) sys_event(AU_K_LINK, l == 'e' ? "eth" : "wifi");
-        s_link = l;
-    }
-}
-
-void au_glue_button(const char *press)
-{
-    au_event_t e = {.src = AU_SRC_SYS, .kind = AU_K_BUTTON};
-    cpy(e.val, sizeof e.val, press);
-    au_post(&e);
-}
-
-bool au_glue_wants_double(void)
-{
-    return s_run && (s_press & AU_PRESS_DOUBLE) && (s_mask & (1u << AU_K_BUTTON));
-}
-
-void au_glue_net_primary_changed(void)
-{
-    if (!s_q || !s_run) return;
-    s_hk_ms = now_ms() - 1000;   // housekeeping at the next wake-up
-    const au_event_t wake = {0};
-    xQueueSend(s_q, &wake, 0);
 }
 
 static au_set_t *load_file_set(filt_t *f)
@@ -1057,8 +1034,7 @@ static void au_task(void *arg)
     filt_install(f);
     free(f);
     s_net_up = net_up();
-    s_link = net_primary();
-    s_temp_d[0] = s_temp_d[1] = INT16_MIN;
+    memset(s_gw_val, 0, sizeof s_gw_val);
     s_mqtt_up = mqtt_au_connected();
     s_hk_ms = s_heap_ms = now_ms();
     s_run = true;
@@ -1340,10 +1316,10 @@ char *au_glue_status_json(void)
         }
         if (c) ctl_free(c, c->abandoned ? -2 : 0);
     }
-    static const char *const names[] = {"zb", "ble", "ir", "radio", "mqtt", "sys", "hw"};
+    static const char *const names[] = {"zb", "ble", "ir", "radio", "mqtt", "sys"};
     const uint32_t b = au_glue_blocks();
     char blocks[64] = "";
-    for (int i = 0, k = 0; i < 7; i++)
+    for (int i = 0, k = 0; i < 6; i++)
         if (b & (1u << i)) k += snprintf(blocks + k, sizeof blocks - k, "%s\"%s\"", k ? "," : "", names[i]);
     char *bp = NULL; // "bleProps": index = numeric prop id used by the ble trigger/condition
 #if CONFIG_XZG_BLE_PARSE
@@ -1357,8 +1333,17 @@ char *au_glue_status_json(void)
             k += (size_t)snprintf(bp + k, bn - k, ",\"%s\"", ble_prop(i) ? ble_prop(i)->name : "");
     }
 #endif
-    float tb;
-#define B(x) ((x) ? "true" : "false")
+    // "gw": properties of the gateway device; temperatures only when the sensor gives a value now
+    char gw[200];
+    size_t g = (size_t)snprintf(gw, sizeof gw, "{\"key\":\"eth\",\"bin\":true},{\"key\":\"wlan\",\"bin\":true},"
+                                                "{\"key\":\"ap\",\"bin\":true},{\"key\":\"mqtt\",\"bin\":true},"
+                                                "{\"key\":\"vpn\",\"bin\":true}");
+    for (int i = 0; i < 2; i++)
+    {
+        float c;
+        if (gw_temp(i, &c))
+            g += (size_t)snprintf(gw + g, sizeof gw - g, ",{\"key\":\"temp%s\",\"unit\":\"\u00b0C\",\"num\":true}", i ? "2" : "");
+    }
     const size_t n = 600 + (rules ? strlen(rules) : 2) + (bp ? strlen(bp) : 0);
     char *o = malloc(n);
     if (o)
@@ -1366,18 +1351,16 @@ char *au_glue_status_json(void)
                  "{\"on\":%s,\"safe\":%s,\"suspect\":%u,\"running\":%s,\"zbActive\":%s,\"lat\":%.4f,\"lon\":%.4f,"
                  "\"tune\":{\"rateN\":%u,\"rateWin\":%u,\"rateOff\":%u,\"cap\":%u,\"delay\":%u},"
                  "\"limits\":{\"rules\":%u,\"trig\":%u,\"cond\":%u,\"act\":%u,\"els\":%u,\"file\":%u,\"topic\":%u,\"payload\":%u},"
-                 "\"blocks\":[%s],\"hw\":{\"btn\":%s,\"ledPwr\":%s,\"ledMode\":%s,\"t1w\":%s,\"tBoard\":%s},"
+                 "\"blocks\":[%s],\"gw\":[%s],"
                  "\"bleProps\":[%s],\"drops\":%lu,\"clock\":%s,\"rules\":%s}",
                  st.on ? "true" : "false", st.safe ? "true" : "false", st.suspect, st.running ? "true" : "false",
                  st.zb_active ? "true" : "false", (double)automationCfg.lat, (double)automationCfg.lon,
                  automationCfg.rate_n, automationCfg.rate_win, automationCfg.rate_off, automationCfg.cap, automationCfg.delay, l.rules, l.trig, l.cond, l.act, l.els,
-                 l.file, l.topic, l.payload, blocks, B(vars.hwBtnIs), B(vars.hwLedPwrIs), B(vars.hwLedUsbIs), B(vars.oneWireIs),
-                 B(chip_temperature(&tb)), bp ? bp : "", (unsigned long)st.drops, timesync_valid() ? "true" : "false",
+                 l.file, l.topic, l.payload, blocks, gw, bp ? bp : "", (unsigned long)st.drops, timesync_valid() ? "true" : "false",
                  rules && rules[0] ? rules : "[]");
     free(rules);
     free(bp);
     return o;
-#undef B
 }
 
 int au_glue_check_rule(uint8_t id, char **out)
