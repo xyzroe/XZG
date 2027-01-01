@@ -26,6 +26,7 @@
 #include "ir_glue.h"
 #include "netlog.h"
 #include "fwupdate_logic.h"
+#include "fwupdate.h"
 #if CONFIG_XZG_ZIGBEE
 #include "zigbee_api.h"
 #include "zbota_api.h"
@@ -218,7 +219,7 @@ static bool has_extension(const char *path)
     return dot != NULL;
 }
 
-static esp_err_t send_file(httpd_req_t *req, const char *filepath)
+static esp_err_t send_file(httpd_req_t *req, const char *filepath, const char *etag)
 {
     FILE *fd = fopen(filepath, "r");
     if (!fd)
@@ -227,6 +228,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to open file");
         return ESP_FAIL;
     }
+    setvbuf(fd, NULL, _IONBF, 0); // reads go straight into the chunk below; stdio would add its own 4 KB buffer (LittleFS block size)
 
     struct stat file_stat;
     if (stat(filepath, &file_stat) == -1)
@@ -238,6 +240,7 @@ static esp_err_t send_file(httpd_req_t *req, const char *filepath)
     }
 
     set_content_type_from_file(req, filepath);
+    if (etag) { httpd_resp_set_hdr(req, "ETag", etag); }
 
     struct file_server_data *server_data = (struct file_server_data *)req->user_ctx;
     if (!server_data)
@@ -327,7 +330,26 @@ static esp_err_t download_get_handler(httpd_req_t *req)
         }
     }
 
-    return send_file(req, filepath);
+    // ETag = web FS revision + size + mtime: the browser revalidates (Cache-Control: no-cache) and gets a 304
+    // without a body instead of the whole file again. Saves the file, its buffers and the TCP send queue per request.
+    char etag[80] = "";
+    const char *rev = fwu_fs_rev();
+    if (rev[0] && !strstr(rev, "dirty"))
+    {
+        if (file_stat.st_mtime > 0) // files written at run time have a time, the FS image's files do not
+            snprintf(etag, sizeof(etag), "\"%s-%lx-%llx\"", rev, (unsigned long)file_stat.st_size, (unsigned long long)file_stat.st_mtime);
+        else
+            snprintf(etag, sizeof(etag), "\"%s-%lx\"", rev, (unsigned long)file_stat.st_size);
+        char inm[sizeof(etag)];
+        if (httpd_req_get_hdr_value_str(req, "If-None-Match", inm, sizeof(inm)) == ESP_OK && strcmp(inm, etag) == 0)
+        {
+            httpd_resp_set_status(req, "304 Not Modified");
+            httpd_resp_set_hdr(req, "ETag", etag);
+            httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+            return httpd_resp_send(req, NULL, 0);
+        }
+    }
+    return send_file(req, filepath, etag[0] ? etag : NULL);
 }
 
 static httpd_uri_t file_download = {

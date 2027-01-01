@@ -84,6 +84,7 @@ static char s_fs_rel[48];  // fsRev of that web FS
 static uint32_t s_app_ts;  // and its commit time
 static fwum_asset_t s_own; // app asset of the release that is this build, until it is stored as last good
 static char s_fs_cur[48];
+const char *fwu_fs_rev(void) { return s_fs_cur; } // web FS revision read at start ("" before fwu init / no fsrev.txt)
 static void (*volatile s_listener)(void);
 
 // Schedule, uptime seconds
