@@ -832,7 +832,6 @@
             "fbe": "Operace se souborem se nezdařila",
             "fbs": "{{u}} použito z {{t}} ({{f}} volné)",
             "efu": "Ruční flashování ESP32",
-            "cs": "Vybrat konfiguraci zařízení",
             "bk": "Záloha nastavení",
             "bkd": "Stáhnout zálohu",
             "bkr": "Obnovit ze souboru",
@@ -1748,12 +1747,6 @@
                 "st": "Flash CC2652 se spouští...",
                 "er": "Vymazání dokončeno"
             }
-        },
-        "dev": {
-            "by": "od "
-        },
-        "devices": {
-            "gallery": "Vyberte své zařízení"
         }
     },
     "ts": {
