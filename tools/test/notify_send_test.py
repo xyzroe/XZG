@@ -123,4 +123,15 @@ assert len(parts) > 1 and all(p.count("<pre>") == p.count("</pre>") for p in par
 # announcement file wins
 os.makedirs(".github/announcements"); open(".github/announcements/9.md", "w").write("Custom **text**")
 assert ns.notes_text("9", notes) == "Custom **text**"
+# picture: its own message before the text; a failed picture stops the text
+open(".github/announcements/9.png", "wb").write(b"\x89PNGdata")
+for target in ("telegram", "discord"):
+    mock([(200, {}), (200, {})])
+    assert ns.main([target, "9", notes], ENV) == 0 and len(calls) == 2, calls
+    assert isinstance(calls[0][1], ns.Multipart) and b"\x89PNGdata" in calls[0][1].data
+    assert not isinstance(calls[1][1], ns.Multipart)
+    mock([(400, "bad")])
+    assert ns.main([target, "9", notes], ENV) == 1 and len(calls) == 1
+mock([(500, "x"), (200, {}), (200, {})])
+assert ns.main(["discord", "9", notes], ENV) == 0 and len(calls) == 3
 print("notify_send_test: all passed")

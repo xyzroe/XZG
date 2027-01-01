@@ -1,6 +1,6 @@
 # Open items
 
-Checked against `main` on 2027-01-01 (`c19f0e27`, code search and host tests; UI items were not re-tested in a browser).
+Checked against `main` on 2027-01-01 (`799c2fdf`, code search and host tests; UI items were not re-tested in a browser).
 
 ## Migration from the old firmware (user report, UZG-01)
 - The migration took about 8 minutes (the release notes say about 3) and looked stalled: show progress, state a realistic time
@@ -10,7 +10,7 @@ Checked against `main` on 2027-01-01 (`c19f0e27`, code search and host tests; UI
 
 ## Web UI
 - Mobile screens: #365 fixed the narrow-screen tabs and tables; `/vpn`, `/hardware`, `/tools`, `/logs`, `/debug` not re-checked at 375 px
-- Modules card and side menu by module state ([#363](https://github.com/xyzroe/XZG/issues/363), #364, #369): checked on .87 by the tester; the owner's device tests are pending, and whether or where to warn about low memory is still to be decided
+- Modules card and side menu (#357, #362, #363, #379 closed after the owner's device test): not yet re-checked on a device after the fixes of #382 and #383
 - Dark mode glitches: numbers on the bars are hard to read
 - Zigbee page is confusing: say that it is a built-in coordinator (like Zigbee2MQTT on a small chip), that it suits small networks only, and that an external Zigbee2MQTT / ZHA needs nothing set there
 - No migration from an existing Zigbee2MQTT installation to the built-in coordinator
@@ -53,6 +53,8 @@ From the #266 plan, not implemented yet:
 - Zigbee OTA Image Page Request: the component supports it (default off), the gateway has no switch
 
 ## Memory and size
+- Memory work is ongoing in [#371](https://github.com/xyzroe/XZG/issues/371) (WP7 warning merged in #375; WP3 BLE heap analysis, WP4 BLE shrink, WP5 limits docs, WP6 #367 reproduction open). WP2 (Wi-Fi RX buffers) and WP8 (kit follow-ups) are not planned
+- Loader: an interrupted update is now repaired on the next boot (#374, tested on .87). Still open: a loader damaged later, after a successful update of the same build, is not repaired, because `PARTS_DONE` (`main/fwupdate.c`) counts a later failed write as 3 failed tries. Needs its own issue
 - ESP32 4 MB without PSRAM, all modules on: the lowest free heap falls to a few KB. Measured on .87 (Olizig) before v0.5.1: Zigbee + BLE parser + automations 13 KB (largest block 21-25 KB, also with 16 rules); plus IR send 3 KB; BLE proxy + Zigbee + 16 rules 4-7 KB during the #363 test. Not re-measured with automation component v0.5.1. Needs a decision: a cheaper combination, a warning in the UI, or documented limits
 - Update check and language download need 32 KB free and an 18 KB block (`main/fwupdate.c`, `main/i18n_dl.c`); with the module combination above the block stays below that (see #327 / #331)
 - Remaining heap candidates: [HEAP.md](mv/HEAP.md); capacity estimates in [capacity](capacity/README.md) (Russian, 2026-12-28, before the IR and automation changes)

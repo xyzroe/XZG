@@ -3,6 +3,8 @@
 
 usage: notify_send.py telegram|discord <tag> <notes-file>
 Text: .github/announcements/<tag>.md if present, else the release notes up to "## What's Changed".
+Picture (optional): .github/announcements/<tag>.png or .jpg, sent as its own message before the text; if it cannot be
+sent, the text is not sent either (re-run the job).
 
 Telegram (topic $TELEGRAM_THREAD_ID, required): Russian machine translation (DeepL API Free, $DEEPL_API_KEY),
 sent as sendRichMessage (HTML); if Telegram refuses the rich message, sendMessage with parse_mode=HTML.
@@ -11,7 +13,7 @@ A rejected topic fails the job (never falls back to General).
 Discord: one webhook message with embeds; the release link is the embed title, so no link preview card.
 Timeouts, 429 and 5xx of the send are retried (about 19 minutes in total).
 """
-import html, json, os, pathlib, re, sys, time, urllib.error, urllib.request
+import html, json, os, pathlib, re, sys, time, urllib.error, urllib.request, uuid
 
 DELAYS = [30, 60, 120, 300, 600]  # seconds between attempts
 TG_RICH_LIMIT, TG_TEXT_LIMIT = 32768, 4096
@@ -135,10 +137,31 @@ def split_plain_html(h, limit):
 
 # ---------- HTTP ----------
 
+class Multipart:
+    """multipart/form-data body with text fields and one file."""
+
+    def __init__(self, fields, name, path):
+        b = uuid.uuid4().hex
+        body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items())
+        mime = "image/png" if path.suffix == ".png" else "image/jpeg"
+        body += (f'--{b}\r\nContent-Disposition: form-data; name="{name}"; filename="{path.name}"\r\n'
+                 f"Content-Type: {mime}\r\n\r\n").encode()
+        self.data = body + path.read_bytes() + f"\r\n--{b}--\r\n".encode()
+        self.content_type = f"multipart/form-data; boundary={b}"
+
+
+def image_file(tag):
+    for ext in ("png", "jpg"):
+        p = pathlib.Path(".github/announcements") / f"{tag}.{ext}"
+        if p.is_file():
+            return p
+    return None
+
 def post(url, payload, headers=None, timeout=30):
     """One POST. Returns (status, parsed json or text). Never prints the URL (it holds the secret)."""
-    data = json.dumps(payload).encode()
-    hdr = {"Content-Type": "application/json", "User-Agent": "xzg-release-notify", **(headers or {})}
+    multi = isinstance(payload, Multipart)
+    data = payload.data if multi else json.dumps(payload).encode()
+    hdr = {"Content-Type": payload.content_type if multi else "application/json", "User-Agent": "xzg-release-notify", **(headers or {})}
     req = urllib.request.Request(url, data, hdr)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -224,6 +247,12 @@ def send_telegram(tag, md, link, env):
         return False
     base = {"chat_id": chat, "message_thread_id": int(thread)}
     rich = telegram_html(tag, md, link, env.get("DEEPL_API_KEY", ""))
+    image = image_file(tag)
+    if image:
+        ok, status, body = send(TG_API.format(token=token, method="sendPhoto"), Multipart(base, "photo", image), timeout=60)
+        if not ok:
+            print(f"::error::Telegram sendPhoto failed (topic {thread}): HTTP {status}: {body[:300]}")
+            return False
     if len(rich) <= TG_RICH_LIMIT:
         ok, status, body = send(TG_API.format(token=token, method="sendRichMessage"), {**base, "rich_message": {"html": rich}})
         if ok:
@@ -274,6 +303,12 @@ def discord_messages(tag, md, link):
 
 def send_discord(tag, md, link, env):
     msgs = discord_messages(tag, md, link)
+    image = image_file(tag)
+    if image:
+        ok, status, body = send(env["DISCORD_WEBHOOK"], Multipart({}, "files[0]", image), timeout=60)
+        if not ok:
+            print(f"::error::Discord picture failed: HTTP {status}: {body[:300]}")
+            return False
     for i, m in enumerate(msgs):
         ok, status, body = send(env["DISCORD_WEBHOOK"], m)
         if not ok:

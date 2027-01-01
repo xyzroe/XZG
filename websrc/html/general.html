@@ -1,4 +1,5 @@
 <div id="main">
+    <form class="saveParams" method="POST" action="saveParams">
     <div class="row" id="modCardRow">
         <div class="col-12 mb-4">
             <div class="card" id="modCard">
@@ -13,19 +14,17 @@
                             <td><select class="form-select" id="modZb"><option value="0" data-i18n="c.dis"></option><option value="1" hidden></option><option value="2" hidden></option><option value="3" data-i18n="p.ge.mod.zbTcp"></option></select>
                                 <div id="modZbTcp" class="mt-2" hidden><input class="form-control" id="modZbUrl" type="text" maxlength="63" placeholder="tcp://192.168.1.10:6638" autocapitalize="off" spellcheck="false"></div>
                                 <div id="modZbAdBox" class="mt-2" hidden><label for="modZbAd" class="form-label small mb-1" data-i18n="p.ge.mod.zbAd"></label>
-                                <select class="form-select" id="modZbAd"><option value="0" data-i18n="p.uart.rc.zs"></option><option value="1">EZSP</option><option value="2">ZBOSS</option><option value="3" class="mod-tcp">ZiGate</option><option value="4" class="mod-tcp">ESP Zigbee</option></select></div>
-                                <div class="form-text" id="modZbH"></div></td></tr>
+                                <select class="form-select" id="modZbAd"><option value="0" data-i18n="p.uart.rc.zs"></option><option value="1">EZSP</option><option value="2">ZBOSS</option><option value="3">ZiGate</option><option value="4">ESP Zigbee</option></select></div>
+                                <div class="form-text" id="modZbH"></div><div class="alert alert-warning small py-1 px-2 my-1" id="modZbRole" hidden><span data-i18n="p.zb.err.uartBusy"></span> <a class="alert-link" href="/hardware" data-i18n="l.hw"></a></div></td></tr>
                         <tr id="modAuRow" hidden><td><label for="modAu" data-i18n="automation.title"></label></td>
                             <td><div class="form-check form-switch"><input class="form-check-input" id="modAu" type="checkbox" role="switch"></div><div class="form-text" data-i18n="p.ge.mod.auH"></div></td></tr>
                         <tr><td data-i18n="l.ir"></td><td><span id="modIr"></span><div class="form-text" data-i18n="p.ge.mod.irH"></div></td></tr>
                         </tbody>
                     </table>
-                    <div class="d-flex justify-content-center mt-3"><button type="button" class="btn btn-outline-primary col-6" id="modSave" data-i18n="c.save" disabled></button></div>
                 </div>
             </div>
         </div>
     </div>
-    <form class="saveParams" method="POST" action="saveParams">
         <div class="row masonry">
             <div class="col-sm-12 col-md-6 mb-4">
                 <div class="card">

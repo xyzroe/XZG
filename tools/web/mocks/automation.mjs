@@ -49,7 +49,8 @@ export function createAutomationMock() {
     if (!r || !st.on || st.safe) return;
     const x = runs.get(r.id) || {}; runs.set(r.id, { runs: (x.runs || 0) + 1, last: now(), res: "ok" });
     const tt = r.when && r.when.length > 1 ? 1 : 0; runs.set(r.id, { ...runs.get(r.id), tt });
-    const l = `${now()} r${r.id} ok`; log.push(l); send("automation_log", l); send("automation_state", { id: r.id, res: "ok", tt });
+    runs.set(r.id, { ...runs.get(r.id), run: 1 }); send("automation_state", { id: r.id, run: 1, tt }); // a rule with a wait: "running" first (engine PR #15)
+    setTimeout(() => { const y = runs.get(r.id) || {}; delete y.run; const l = `${now()} r${r.id} ok`; log.push(l); send("automation_log", l); send("automation_state", { id: r.id, res: "ok", tt }); }, 4000).unref();
   }, 15000).unref();
 
   // a small part of the firmware parser: enough to show C5 errors with their path in the UI
