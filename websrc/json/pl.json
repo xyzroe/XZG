@@ -672,7 +672,9 @@
                 "zbH0": "Wyłączony. Wybierz UART z radiem Zigbee lub zdalne radio przez TCP.",
                 "zbLoc": "Bramka sama obsługuje radio na {{u}}; port nie jest wtedy udostępniany w sieci. Prędkość i sieć: strona Zigbee. Zapis restartuje koordynator.",
                 "zbUsb": "{{u}} jest teraz mostkiem USB; stanie się portem koordynatora.",
-                "zbBack": "{{u}} wraca do trybu sieciowego, pozostałe ustawienia zostają."
+                "zbBack": "{{u}} wraca do trybu sieciowego, pozostałe ustawienia zostają.",
+                "bleZb": "Bez PSRAM Bluetooth razem z Zigbee działa bez gwarancji: może zabraknąć pamięci, bramka może zwalniać lub się restartować. Używaj niewielu urządzeń lub wyłącz jeden z modułów.",
+                "heapLow": "Najmniej wolnej pamięci od startu: {{kb}} KB."
             }
         },
         "ne": {

@@ -672,7 +672,9 @@
                 "zbH0": "Vypnuto. Vyberte UART s rádiem Zigbee nebo vzdálené rádio přes TCP.",
                 "zbLoc": "Brána řídí rádio na {{u}} sama; port pak není sdílen po síti. Rychlost a síť: stránka Zigbee. Uložení restartuje koordinátor.",
                 "zbUsb": "{{u}} je nyní USB most; stane se portem koordinátoru.",
-                "zbBack": "{{u}} se vrátí do síťového režimu, ostatní nastavení zůstanou."
+                "zbBack": "{{u}} se vrátí do síťového režimu, ostatní nastavení zůstanou.",
+                "bleZb": "Bez PSRAM běží Bluetooth spolu se Zigbee bez záruky: může dojít paměť, brána může zpomalit nebo se restartovat. Používejte málo zařízení nebo jeden modul vypněte.",
+                "heapLow": "Nejméně volné paměti od startu: {{kb}} KB."
             }
         },
         "ne": {

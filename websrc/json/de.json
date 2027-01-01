@@ -672,7 +672,9 @@
                 "zbH0": "Aus. Wähle den UART mit einem Zigbee-Funkmodul oder ein entferntes Funkmodul über TCP.",
                 "zbLoc": "Das Gateway steuert das Funkmodul an {{u}} selbst; der Port wird dann nicht im Netzwerk geteilt. Baudrate und Netzwerk: Seite Zigbee. Speichern startet den Koordinator neu.",
                 "zbUsb": "{{u}} ist gerade eine USB-Brücke; er wird zum Koordinator-Port.",
-                "zbBack": "{{u}} kehrt in den Netzwerkmodus zurück, seine übrigen Einstellungen bleiben."
+                "zbBack": "{{u}} kehrt in den Netzwerkmodus zurück, seine übrigen Einstellungen bleiben.",
+                "bleZb": "Ohne PSRAM laufen Bluetooth und Zigbee zusammen ohne Garantie: der Speicher kann knapp werden, das Gateway kann langsam werden oder neu starten. Wenige Geräte verwenden oder ein Modul ausschalten.",
+                "heapLow": "Niedrigster freier Speicher seit dem Start: {{kb}} KB."
             }
         },
         "ne": {

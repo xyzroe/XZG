@@ -440,7 +440,18 @@
   "extends": "full",
   "root": {
    "espPsram": 0,
-   "espPsramPkg": 0
+   "espPsramPkg": 0,
+   "espPsramHeapSize": 0,
+   "espPsramHeapUsed": 0,
+   "espPsramHeapMin": 0,
+   "espPsramHeapBlock": 0
+  }
+ },
+ "zigbee-nopsram": {
+  "extends": "nopsram",
+  "root": {
+   "zbOn": 1,
+   "espHeapMin": 9
   }
  }
 }

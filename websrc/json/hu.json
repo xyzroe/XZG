@@ -672,7 +672,9 @@
                 "zbH0": "Ki. Válaszd a Zigbee rádiós UART-ot vagy egy távoli rádiót TCP-n.",
                 "zbLoc": "Az átjáró maga vezérli a(z) {{u}} rádióját; a port ekkor nincs megosztva a hálózaton. Sebesség és hálózat: Zigbee oldal. A mentés újraindítja a koordinátort.",
                 "zbUsb": "{{u}} most USB-híd; a koordinátor portja lesz.",
-                "zbBack": "{{u}} visszatér hálózati módba, a többi beállítása megmarad."
+                "zbBack": "{{u}} visszatér hálózati módba, a többi beállítása megmarad.",
+                "bleZb": "PSRAM nélkül a Bluetooth és a Zigbee együtt garancia nélkül működik: elfogyhat a memória, az átjáró lelassulhat vagy újraindulhat. Használjon kevés eszközt, vagy kapcsolja ki az egyiket.",
+                "heapLow": "Legkevesebb szabad memória indítás óta: {{kb}} KB."
             }
         },
         "ne": {

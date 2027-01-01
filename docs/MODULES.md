@@ -11,6 +11,10 @@
 
 A row is missing when the build has no such module (`-minimal` has no Zigbee; `auEnbl` is absent without automations).
 
+## Bluetooth with Zigbee on boards without PSRAM
+
+On a board without PSRAM (`espPsramHeapSize` = 0 in the root status) Bluetooth and the Zigbee coordinator together are **best effort**: nothing is blocked, but the gateway can run short of memory with many devices. When both are on (or chosen in Modules), a yellow notice is shown under the BLE selector in Modules and on the Bluetooth page. If the lowest free heap since boot (`espHeapMin`) is below 12 KB, the notice adds that value. Keep the number of devices small or turn one of the two modules off. Boards with PSRAM never show it. Devserver fixture: `mock-zigbee-nopsram`.
+
 ## Zigbee coordinator
 
 The XZG coordinator stack drives a radio either on one of its own UARTs or as a **remote radio over TCP** (for example another gateway in bridge mode). Modules offers one selector with full freedom of choice:
