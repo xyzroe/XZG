@@ -47,23 +47,28 @@ A device on a nightly shows *Up to date* until a stable release from a newer com
 
 ## How many devices fit?
 
-!!! note "Rough estimates"
-    **Calculated** from memory measurements, not tested with real devices.
+!!! note "Measured"
+    Measured on real boards in January 2027 ([#371](https://github.com/xyzroe/XZG/issues/371)). Zigbee counts use synthetic device records; runs were short and not repeated. Full table: [capacity](https://github.com/xyzroe/XZG/blob/main/docs/capacity/README.md).
 
-Zigbee and Bluetooth devices handled by the gateway itself, counted together (about 4 of 5 Zigbee).
+| Board | Zigbee (built-in coordinator) | Bluetooth sensors | IR presets |
+|---|---|---|---|
+| ESP32 without PSRAM | 24 (without Bluetooth) | 8 with the serial bridge + MQTT; 12 alone | 24 |
+| ESP32 with PSRAM | 64, with 32 Bluetooth + 16 rules + IR | 32 | 128 |
+| ESP32-S3 with PSRAM | 128, with 32 Bluetooth + 16 rules + IR | 32 | 128 |
+| ESP32 with one core (`solo`), S3 without PSRAM | not measured | not measured | 24 |
 
-| Board | Devices | With infrared in use |
-|---|---|---|
-| ESP32 without PSRAM | about 15 | about 11 |
-| ESP32 with one core (`solo`) | about 20 | about 15 |
-| ESP32-S3 without PSRAM | about 25–30 (not measured) | about 25–30 |
-| 4 MB flash with PSRAM | about 50 | about 40 |
-| 8 or 16 MB flash with PSRAM | about 160 | about 160 |
+### Supported combinations
+
+- **ESP32 without PSRAM**
+    - Built-in Zigbee coordinator (24 devices) + MQTT + 16 rules + IR: supported.
+    - Serial bridge of the radio (Zigbee2MQTT, ZHA) + MQTT + Bluetooth (proxy with one Home Assistant client, **or** reading up to 8 sensors): supported. In normal use at least 19 KB of memory stays free.
+    - Built-in Zigbee coordinator + Bluetooth: best effort. Nothing is blocked, the web interface shows a warning, and Bluetooth switches itself off when memory stays low.
+- **ESP32 with PSRAM**: Zigbee 64 + 16 rules + Bluetooth 32 + IR, all at once.
+- **ESP32-S3 with PSRAM**: everything at once, Zigbee 128.
 
 - At most **32 Bluetooth** devices can be added on any board.
-- Extra services (Wi-Fi with Ethernet, WireGuard, many MQTT clients) reduce this.
-- Zigbee device limit: see [Zigbee coordinator](zigbee.md).
-- No limit applies when the radio is only used through the serial bridge (Zigbee2MQTT, ZHA).
+- Extra services (Wi-Fi with Ethernet, WireGuard, many browser tabs re-loading pages at once) reduce this.
+- No Zigbee limit applies when the radio is only used through the serial bridge (Zigbee2MQTT, ZHA).
 
 ## What a release contains
 
