@@ -1898,7 +1898,8 @@
             "net": "Red",
             "mqtt_conn": "Conexión MQTT",
             "heap": "Poca memoria",
-            "rule": "Regla terminada"
+            "rule": "Regla terminada",
+            "gw": "Pasarela"
         },
         "bc": {
             "zb": "Valor Zigbee",
@@ -1911,7 +1912,8 @@
             "mqtt_up": "MQTT conectado",
             "any": "Alguno de",
             "not": "No",
-            "ir": "Estado del dispositivo IR"
+            "ir": "Estado del dispositivo IR",
+            "gw": "Pasarela"
         },
         "ba": {
             "zb": "Comando Zigbee",
@@ -2074,6 +2076,20 @@
             "var": "Variable",
             "varH": "Valor de una variable global: sustituya NAME por su nombre.",
             "hint": "Haga clic para insertar. El marcador se sustituye al ejecutar la regla por los datos del evento que la inició."
+        },
+        "tr": {
+            "t": "disparador {{n}}",
+            "c": "condición {{n}} falsa"
+        },
+        "ck": {
+            "btn": "Comprobar",
+            "stale": "Se comprobó la versión guardada; guarda para comprobar tus cambios.",
+            "nosave": "Guarda la regla primero"
+        },
+        "gw": {
+            "temp": "Temperatura (Placa)",
+            "temp2": "Temperatura (1-Wire)",
+            "ap": "Punto de acceso"
         }
     },
     "radioops": {

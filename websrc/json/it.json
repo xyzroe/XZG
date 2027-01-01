@@ -2074,6 +2074,18 @@
             "var": "Variabile",
             "varH": "Valore di una variabile globale: sostituisci NAME con il suo nome.",
             "hint": "Clicca per inserire. Il segnaposto viene sostituito all'esecuzione con i dati dell'evento che ha avviato la regola."
+        },
+        "tr": {
+            "c": "condizione {{n}} falsa"
+        },
+        "ck": {
+            "btn": "Verifica ora",
+            "stale": "È stata verificata la versione salvata; salva per verificare le modifiche.",
+            "nosave": "Salva prima la regola"
+        },
+        "gw": {
+            "temp": "Temperatura (Scheda)",
+            "temp2": "Temperatura (1-Wire)"
         }
     },
     "radioops": {

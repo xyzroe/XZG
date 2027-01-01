@@ -1898,7 +1898,8 @@
             "net": "Síť",
             "mqtt_conn": "Spojení MQTT",
             "heap": "Málo paměti",
-            "rule": "Pravidlo dokončeno"
+            "rule": "Pravidlo dokončeno",
+            "gw": "Brána"
         },
         "bc": {
             "zb": "Hodnota Zigbee",
@@ -1911,7 +1912,8 @@
             "mqtt_up": "MQTT připojeno",
             "any": "Kterákoli z",
             "not": "Ne",
-            "ir": "Stav IR zařízení"
+            "ir": "Stav IR zařízení",
+            "gw": "Brána"
         },
         "ba": {
             "zb": "Příkaz Zigbee",
@@ -2074,6 +2076,20 @@
             "var": "Proměnná",
             "varH": "Hodnota globální proměnné: NAME nahraďte jejím názvem.",
             "hint": "Kliknutím vložíte. Zástupný text se při běhu pravidla nahradí daty události, která ho spustila."
+        },
+        "tr": {
+            "t": "spouštěč {{n}}",
+            "c": "podmínka {{n}} nepravdivá"
+        },
+        "ck": {
+            "btn": "Zkontrolovat",
+            "stale": "Zkontrolována uložená verze; uložte pro kontrolu změn.",
+            "nosave": "Nejprve pravidlo uložte"
+        },
+        "gw": {
+            "temp": "Teplota (Deska)",
+            "temp2": "Teplota (1-Wire)",
+            "ap": "Přístupový bod"
         }
     },
     "radioops": {

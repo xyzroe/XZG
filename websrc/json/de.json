@@ -2094,6 +2094,21 @@
             "var": "Variable",
             "varH": "Wert einer globalen Variable: NAME durch ihren Namen ersetzen.",
             "hint": "Klicken zum Einfügen. Der Platzhalter wird beim Ausführen der Regel durch die Daten des auslösenden Ereignisses ersetzt."
+        },
+        "tr": {
+            "t": "Auslöser {{n}}",
+            "c": "Bedingung {{n}} falsch"
+        },
+        "ck": {
+            "btn": "Jetzt prüfen",
+            "stale": "Geprüft wurde die gespeicherte Version; speichere, um deine Änderungen zu prüfen.",
+            "nosave": "Speichere die Regel zuerst"
+        },
+        "gw": {
+            "temp": "Temperatur (Platine)",
+            "temp2": "Temperatur (1-Wire)",
+            "wlan": "WLAN",
+            "ap": "Access Point"
         }
     },
     "radioops": {

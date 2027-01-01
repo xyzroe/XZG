@@ -1898,7 +1898,8 @@
             "net": "Sieć",
             "mqtt_conn": "Połączenie MQTT",
             "heap": "Mało pamięci",
-            "rule": "Reguła zakończona"
+            "rule": "Reguła zakończona",
+            "gw": "Bramka"
         },
         "bc": {
             "zb": "Wartość Zigbee",
@@ -1911,7 +1912,8 @@
             "mqtt_up": "MQTT połączony",
             "any": "Dowolny z",
             "not": "Nie",
-            "ir": "Stan urządzenia IR"
+            "ir": "Stan urządzenia IR",
+            "gw": "Bramka"
         },
         "ba": {
             "zb": "Komenda Zigbee",
@@ -2074,6 +2076,20 @@
             "var": "Zmienna",
             "varH": "Wartość zmiennej globalnej: zastąp NAME jej nazwą.",
             "hint": "Kliknij, aby wstawić. Symbol zastępczy jest zamieniany przy wykonaniu reguły na dane zdarzenia, które ją uruchomiło."
+        },
+        "tr": {
+            "t": "wyzwalacz {{n}}",
+            "c": "warunek {{n}} fałszywy"
+        },
+        "ck": {
+            "btn": "Sprawdź teraz",
+            "stale": "Sprawdzono zapisaną wersję; zapisz, aby sprawdzić zmiany.",
+            "nosave": "Najpierw zapisz regułę"
+        },
+        "gw": {
+            "temp": "Temperatura (Płytka)",
+            "temp2": "Temperatura (1-Wire)",
+            "ap": "Punkt dostępowy"
         }
     },
     "radioops": {

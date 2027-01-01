@@ -1898,7 +1898,8 @@
             "net": "Réseau",
             "mqtt_conn": "Connexion MQTT",
             "heap": "Mémoire faible",
-            "rule": "Règle terminée"
+            "rule": "Règle terminée",
+            "gw": "Passerelle"
         },
         "bc": {
             "zb": "Valeur Zigbee",
@@ -1911,7 +1912,8 @@
             "mqtt_up": "MQTT connecté",
             "any": "L'un de",
             "not": "Non",
-            "ir": "État de l'appareil IR"
+            "ir": "État de l'appareil IR",
+            "gw": "Passerelle"
         },
         "ba": {
             "zb": "Commande Zigbee",
@@ -2074,6 +2076,20 @@
             "var": "Variable",
             "varH": "Valeur d'une variable globale : remplacez NAME par son nom.",
             "hint": "Cliquez pour insérer. Le marqueur est remplacé à l'exécution par les données de l'événement déclencheur."
+        },
+        "tr": {
+            "t": "déclencheur {{n}}",
+            "c": "condition {{n}} fausse"
+        },
+        "ck": {
+            "btn": "Vérifier",
+            "stale": "La version enregistrée a été vérifiée ; enregistrez pour vérifier vos modifications.",
+            "nosave": "Enregistrez d'abord la règle"
+        },
+        "gw": {
+            "temp": "Température (Carte)",
+            "temp2": "Température (1-Wire)",
+            "ap": "Point d'accès"
         }
     },
     "radioops": {

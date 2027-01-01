@@ -2074,6 +2074,20 @@
             "var": "Variável",
             "varH": "Valor de uma variável global: substitua NAME pelo seu nome.",
             "hint": "Clique para inserir. O marcador é substituído na execução pelos dados do evento que iniciou a regra."
+        },
+        "tr": {
+            "t": "gatilho {{n}}",
+            "c": "condição {{n}} falsa"
+        },
+        "ck": {
+            "btn": "Verificar agora",
+            "stale": "A versão salva foi verificada; salve para verificar suas alterações.",
+            "nosave": "Salve a regra primeiro"
+        },
+        "gw": {
+            "temp": "Temperatura (Placa)",
+            "temp2": "Temperatura (1-Wire)",
+            "ap": "Ponto de acesso"
         }
     },
     "radioops": {

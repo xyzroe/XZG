@@ -1921,7 +1921,8 @@
             "net": "Network",
             "mqtt_conn": "MQTT connection",
             "heap": "Low memory",
-            "rule": "Rule finished"
+            "rule": "Rule finished",
+            "gw": "Gateway"
         },
         "bc": {
             "zb": "Zigbee value",
@@ -1934,7 +1935,8 @@
             "mqtt_up": "MQTT connected",
             "any": "Any of",
             "not": "Not",
-            "ir": "IR device state"
+            "ir": "IR device state",
+            "gw": "Gateway"
         },
         "ba": {
             "zb": "Zigbee command",
@@ -2097,6 +2099,24 @@
             "var": "Variable",
             "varH": "Value of a global variable: replace NAME with its name.",
             "hint": "Click to insert. The placeholder is replaced when the rule runs, with the data of the event that started it."
+        },
+        "tr": {
+            "t": "trigger {{n}}",
+            "c": "condition {{n}} false"
+        },
+        "ck": {
+            "btn": "Check now",
+            "stale": "The saved version was checked; save to check your changes.",
+            "nosave": "Save the rule first"
+        },
+        "gw": {
+            "temp": "Temperature (Board)",
+            "temp2": "Temperature (1-Wire)",
+            "eth": "Ethernet",
+            "wlan": "Wi-Fi",
+            "ap": "Access point",
+            "mqtt": "MQTT",
+            "vpn": "VPN"
         }
     },
     "radioops": {

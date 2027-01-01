@@ -1898,7 +1898,8 @@
             "net": "Hálózat",
             "mqtt_conn": "MQTT kapcsolat",
             "heap": "Kevés memória",
-            "rule": "Szabály befejeződött"
+            "rule": "Szabály befejeződött",
+            "gw": "Átjáró"
         },
         "bc": {
             "zb": "Zigbee érték",
@@ -1911,7 +1912,8 @@
             "mqtt_up": "MQTT csatlakozva",
             "any": "Bármelyik",
             "not": "Nem",
-            "ir": "IR-eszköz állapota"
+            "ir": "IR-eszköz állapota",
+            "gw": "Átjáró"
         },
         "ba": {
             "zb": "Zigbee parancs",
@@ -2074,6 +2076,20 @@
             "var": "Változó",
             "varH": "Globális változó értéke: a NAME helyére írja a nevét.",
             "hint": "Kattintson a beszúráshoz. A helyőrző futáskor az indító esemény adataira cserélődik."
+        },
+        "tr": {
+            "t": "eseményindító {{n}}",
+            "c": "{{n}}. feltétel hamis"
+        },
+        "ck": {
+            "btn": "Ellenőrzés",
+            "stale": "A mentett változat lett ellenőrizve; mentse a változtatások ellenőrzéséhez.",
+            "nosave": "Előbb mentse a szabályt"
+        },
+        "gw": {
+            "temp": "Hőmérséklet (Panel)",
+            "temp2": "Hőmérséklet (1-Wire)",
+            "ap": "Hozzáférési pont"
         }
     },
     "radioops": {
