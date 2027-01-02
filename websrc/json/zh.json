@@ -1484,7 +1484,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "已保存的代码",
+                "gap": "按键间隔（毫秒）",
+                "gapBad": "间隔必须为 50..5000 毫秒"
             },
             "err": {
                 "badJson": "代码不是有效的 JSON",
