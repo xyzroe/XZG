@@ -1,6 +1,6 @@
 # Migration from legacy XZG (Arduino) to the loader layout
 
-**There is no way back to the old firmware from the web UI once step 5 is done. Before step 5 the old firmware returns by itself (15 min timeout / rollback). Flashing the old firmware over a USB cable should work, but is not verified on a migrated board.** Do not power the device off: the migration usually takes about 8 minutes, up to 15+ minutes on a 4 MB board without PSRAM (#367).
+**There is no way back to the old firmware from the web UI once step 5 is done. Before step 5 the old firmware returns by itself (15 min timeout / rollback). Flashing the old firmware over a USB cable works (tested: `XZG_20240914.full.bin` written at offset 0x0 with esptool on a board that ran the new layout; it boots and serves its web page), but it erases the new layout and all settings.** Do not power the device off: the migration usually takes about 8 minutes, up to 15+ minutes on a 4 MB board without PSRAM (#367).
 
 A device with the old [XZG](https://github.com/xyzroe/XZG) firmware (Arduino, **layout A**) cannot be updated over
 the air to XZG_esp-idf: other app format, other partition table. The **migration bridge** (`tools/bridge`, ESP32 only)
