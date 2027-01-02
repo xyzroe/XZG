@@ -16,7 +16,8 @@ Checked against `main` on 2027-01-02 (`a5b6d270`, after the PRs of that day; onl
 - Machine translations await human review
 
 ## Network and security
-- CORS restrictions (the API sends `Access-Control-Allow-Origin: *`): owner decision
+- CORS: `Access-Control-Allow-Origin: *` and `OPTIONS /*` are to be removed (#439); framing of the UI (Home Assistant panel) stays open
+- Idea (#439, owner: not now): require the `X-XZG: 1` header on the state-changing `/api` GET commands (`action=8` restart, factory reset, radio reset, board change, update install; also `/logout`), as `/api/automation/*` already does. A plain curl would then need `-H 'X-XZG: 1'`; the UI would send it through one default header
 - Login (#412): the global block and the IPv6 /64 buckets were tested with curl and link-local addresses only; the /64 case has no hardware test (no global IPv6 on the test LAN)
 - Login (#409) not tested with a real Home Assistant or XZG-MT (only curl)
 - GitHub mirrors on a real device: `kkgithub.com` is still unreachable in tests (2026-12-30: manifest 404, `raw.kkgithub.com` no connection); `gh-proxy.com` verified
