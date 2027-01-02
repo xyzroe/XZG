@@ -221,4 +221,15 @@ static inline bool ws_same_origin(const char *origin, const char *host)
     return n == strlen(host) && strncasecmp(o, host, n) == 0;
 }
 
+// Services the IP lists apply to after a settings save. The page disables the service checkboxes while the list is off,
+// and a disabled checkbox is sent as "off" (or not at all), so the form then says nothing about them: keep the stored set.
+// listEn: the list switch of this save; web/bridge/ble: the checkbox states of the form; bits: ACC_SVC_* values.
+static inline unsigned ws_acc_svc(unsigned stored, bool listEn, bool web, bool bridge, bool ble, unsigned bWeb,
+                                  unsigned bBridge, unsigned bBle)
+{
+    if (!listEn)
+        return stored;
+    return (web ? bWeb : 0) | (bridge ? bBridge : 0) | (ble ? bBle : 0);
+}
+
 #endif
