@@ -1,10 +1,12 @@
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 
 #include "sdkconfig.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "driver/gpio.h"
 #include "soc/soc_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -310,18 +312,83 @@ const cJSON *boards_find(const cJSON *root, const char *name)
 
 extern ThisConfigStruct hwConfig;
 
+// "radio" of one board without parsing the whole table: the full tree needs tens of KB, which a 4 MB board
+// without PSRAM does not have while Bluetooth runs (the parse then failed, was retried on every status publish
+// and drained the heap each time). Reads the file, finds {"name":"<name>",...} and parses only that object.
+static bool board_radio_lookup(const char *name, char *out, size_t cap)
+{
+    out[0] = 0;
+    FILE *f = fopen(BOARDS_FILE, "r");
+    if (!f)
+    {
+        return false;
+    }
+    struct stat st;
+    char *buf = stat(BOARDS_FILE, &st) == 0 && st.st_size > 0 ? malloc(st.st_size + 1) : NULL;
+    if (!buf)
+    {
+        fclose(f);
+        return false;
+    }
+    size_t n = fread(buf, 1, st.st_size, f);
+    fclose(f);
+    buf[n] = 0;
+    const size_t nl = strlen(name);
+    for (char *p = strstr(buf, "\"name\""); p; p = strstr(p + 6, "\"name\""))
+    {
+        char *v = p + 6;
+        while (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n') v++;
+        if (*v++ != ':') continue;
+        while (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n') v++;
+        if (*v != '"' || strncmp(v + 1, name, nl) != 0 || v[1 + nl] != '"') continue;
+        char *o = NULL; // start of the board object: the '{' that encloses this "name" (no braces in board strings)
+        for (int depth = 0, i = (int)(p - buf) - 1; i >= 0; i--)
+        {
+            if (buf[i] == '}') depth++;
+            else if (buf[i] == '{' && depth-- == 0) { o = buf + i; break; }
+        }
+        // end of the object: braces outside strings
+        int depth = 0;
+        bool str = false;
+        char *e = o;
+        for (; e && *e; e++)
+        {
+            if (str) { if (*e == '\\' && e[1]) e++; else if (*e == '"') str = false; continue; }
+            if (*e == '"') str = true;
+            else if (*e == '{') depth++;
+            else if (*e == '}' && --depth == 0) break;
+        }
+        if (o && e && *e)
+        {
+            cJSON *b = cJSON_ParseWithLength(o, e - o + 1);
+            const cJSON *r = cJSON_GetObjectItem(b, "radio");
+            if (cJSON_IsString(r)) { strlcpy(out, r->valuestring, cap); }
+            cJSON_Delete(b);
+            free(buf);
+            return b != NULL;
+        }
+        break;
+    }
+    free(buf);
+    return true; // board not in the table: no radio, nothing to retry
+}
+
 const char *board_radio(void)
 {
     static char s_radio[24];
     static char s_for[sizeof(hwConfig.board)]; // board the cache belongs to (changes after a board switch)
+    static int64_t s_retry_us;                 // after a failed read: not again before this
     if (strcmp(s_for, hwConfig.board) != 0)
     {
-        s_radio[0] = 0;
-        cJSON *root = hwConfig.board[0] ? boards_load() : NULL;
-        const cJSON *r = root ? cJSON_GetObjectItem(boards_find(root, hwConfig.board), "radio") : NULL;
-        if (cJSON_IsString(r)) { strlcpy(s_radio, r->valuestring, sizeof(s_radio)); }
-        cJSON_Delete(root);
-        if (root || !hwConfig.board[0]) { strlcpy(s_for, hwConfig.board, sizeof(s_for)); } // retry later if the FS failed
+        const int64_t now = esp_timer_get_time();
+        if (now < s_retry_us)
+        {
+            return s_radio;
+        }
+        bool ok = !hwConfig.board[0] || board_radio_lookup(hwConfig.board, s_radio, sizeof(s_radio));
+        if (!hwConfig.board[0]) { s_radio[0] = 0; }
+        if (ok) { strlcpy(s_for, hwConfig.board, sizeof(s_for)); }
+        else { s_retry_us = now + 60LL * 1000000; } // FS or memory problem: retry in a minute, not on every call
     }
     return s_radio;
 }

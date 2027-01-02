@@ -6,7 +6,9 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { auExample } from "./au_example.mjs";
 
+process.env.AU_EXAMPLE = auExample();   // a fresh checkout has neither managed_components nor a sibling checkout
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.error("FAIL:", m); } };

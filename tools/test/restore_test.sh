@@ -1,14 +1,14 @@
 #!/bin/sh
 # Host test of GET /backup + POST /restore: main/backup.c against a fake NVS and HTTP request, with every group of the
 # table in main/settings.c (a new row is tested without a change here).
-# Run: tools/test/restore_test.sh [dir with cJSON.c]   (default: managed_components, filled by the first idf.py build)
+# Run: tools/test/restore_test.sh [dir with cJSON.c]   (default: managed_components, else fetched by fetch_deps.sh)
 set -eu
-CJ=${1:-managed_components/espressif__cjson/cJSON}
-case $CJ in /*) ;; *) CJ=$(cd "$(dirname "$0")/../.." && pwd)/$CJ ;; esac
+CJ=$("$(dirname "$0")/fetch_deps.sh" cjson "${1:-}") || exit 2
 cd "$(dirname "$0")/../.."
-[ -f "$CJ/cJSON.c" ] || { echo "no cJSON.c in $CJ"; exit 2; }
 # a group saved past the table would be missing in the backup (hw-cand in board.c is no setting)
-if grep -nE '(saveJsonToNvs|nvs_set_blob)\(' main/*.c | grep -vE '^main/(settings|config|backup|ldr_handoff)\.c:|^main/board\.c:.*candKey'; then
+# allow-list: radio_ops.c iek_save writes the "ie1..ie3" blobs (namespace "radioops", `&s_iek`): a per-chip safety copy of the radio
+# IEEE/install key, bound to the physical chip, not a portable setting; a backup restored on another board must not write a foreign IEEE.
+if grep -nE '(saveJsonToNvs|nvs_set_blob)\(' main/*.c | grep -vE '^main/(settings|config|backup|ldr_handoff)\.c:|^main/board\.c:.*candKey|^main/radio_ops\.c:[0-9]+:.*nvs_set_blob\(h, k, &s_iek'; then
     echo "settings are saved outside of the table in main/settings.c"; exit 1
 fi
 T=$(mktemp -d)

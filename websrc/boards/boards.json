@@ -525,6 +525,66 @@
         "btn": 0,
         "btnPlr": 1
       }
+    },
+    {
+      "name": "Inswift ETH-52P",
+      "vendor": "Inswift",
+      "logo": "",
+      "css": "",
+      "eth": {
+        "phy": "IP101",
+        "addr": 1,
+        "pwr": 5,
+        "mdc": 23,
+        "mdio": 18,
+        "clk": "0_IN"
+      },
+      "uart1": {
+        "tx": 17,
+        "rx": 13,
+        "rst": 15,
+        "bsl": 12,
+        "role": 1
+      },
+      "misc": {
+        "btn": 34,
+        "btnPlr": 1,
+        "ledMode": 2,
+        "ledModePlr": 1,
+        "ledPwr": 14,
+        "ledPwrPlr": 1
+      }
+    },
+    {
+      "name": "Inswift ETH-MG",
+      "vendor": "Inswift",
+      "logo": "",
+      "css": "",
+      "eth": {
+        "phy": "IP101",
+        "addr": 1,
+        "pwr": 5,
+        "mdc": 23,
+        "mdio": 18,
+        "clk": "0_IN"
+      },
+      "uart1": {
+        "tx": 17,
+        "rx": 13,
+        "rst": 15,
+        "bsl": 33,
+        "role": 2,
+        "baud": 12,
+        "bslPlr": 1
+      },
+      "misc": {
+        "btn": 34,
+        "btnPlr": 1,
+        "ledMode": 2,
+        "ledModePlr": 1,
+        "ledPwr": 14,
+        "ledPwrPlr": 1
+      }
     }
   ]
 }

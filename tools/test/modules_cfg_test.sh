@@ -1,12 +1,10 @@
 #!/bin/sh
 # Host test (#363 Modules): the automations engine switch in the "automationCfg" group (main/settings.c au_from/au_to).
 # Old configs and backups without "on" keep the engine off; a saved value survives a backup round trip.
-# Run: tools/test/modules_cfg_test.sh [dir with cJSON.c]   (default: managed_components, filled by the first idf.py build)
+# Run: tools/test/modules_cfg_test.sh [dir with cJSON.c]   (default: managed_components, else fetched by fetch_deps.sh)
 set -eu
-CJ=${1:-managed_components/espressif__cjson/cJSON}
-case $CJ in /*) ;; *) CJ=$(cd "$(dirname "$0")/../.." && pwd)/$CJ ;; esac
+CJ=$("$(dirname "$0")/fetch_deps.sh" cjson "${1:-}") || exit 2
 cd "$(dirname "$0")/../.."
-[ -f "$CJ/cJSON.c" ] || { echo "no cJSON.c in $CJ"; exit 2; }
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 { echo '#include <stdbool.h>'; echo '#include <stdint.h>'; echo '#include "cJSON.h"'

@@ -27,6 +27,10 @@ Checked against `main` on 2027-01-01 (`799c2fdf`, code search and host tests; UI
 - The Bluetooth proxy slows the Zigbee network down noticeably (user report). It depends on the hardware (distance between the ESP and radio antennas): document it, check what coexistence tuning can do
 - BLE proxy pairing is not tested on real peripherals
 - [#367](https://github.com/xyzroe/XZG/issues/367) HG-Plus (4 MB, no PSRAM): with the BLE proxy on, the page says there is not enough free memory for Bluetooth, the CC2652P7 is no longer shown as detected and Ethernet drops to 10 Mbit/s (Zigbee keeps working); in sensor (parser) mode the radio is shown again. Not reproduced yet
+  - 2027-01-02 ([#371](https://github.com/xyzroe/XZG/issues/371)): not reproduced yet. .87 (Olizig, 4 MB, no PSRAM, CC2652, Ethernet) on 17a4ba5 with the bridge + MQTT + BLE proxy shows the radio (`valid`, znp, fw 20261207) and Ethernet at 100 Mbit. Release 20261230 with the local coordinator + proxy, as in the report, was not tested. A likely factor for "not enough memory" was the board table parse, fixed in #386
+- Heap dips under heavy web load, board without PSRAM, bridge + MQTT + BLE (#371, 2027-01-02, after #386 and ble v0.5.0): idle `espHeapMin` 19 KB (proxy) / 27 KB (8 sensors); with 1 client re-loading every page nonstop (about 14 requests/s) + 1 SSE stream it drops to 2-7 KB (block 6-8), with 3 such clients to 1 KB (block 9). No errors or reboots. Heap trace: at the low point the web server holds a 4 KB send chunk, a 4 KB stdio buffer of the open file and 5 KB of lazy IR task stack, and lwIP holds 6 x 1.5 KB TCP segments. Prepared on branch `feat/web-etag` (no PR yet): the file is read unbuffered (the 4 KB stdio buffer goes), and the UI files get an ETag (web FS revision + size), so browsers get `304` instead of the whole file again (today they re-download every file on every page load: `Cache-Control: no-cache` without a validator)
+- Zigbee local coordinator + Bluetooth on a board without PSRAM: measure again after #386 and ble v0.5.0 (17a4ba5: Zigbee 24 + rules 16 + BLE 16 failed with `espHeapMin` 0 and web errors)
+- Leaks: all #371 runs were short (2-5 min, 30 min for the target). Long soaks are still to do
 
 ## Automations (rule engine; user scripts in Lua or Berry will not be done, see [#266](https://github.com/xyzroe/XZG/issues/266))
 From the #266 plan, not implemented yet:
@@ -53,16 +57,13 @@ From the #266 plan, not implemented yet:
 - Zigbee OTA Image Page Request: the component supports it (default off), the gateway has no switch
 
 ## Memory and size
-- Memory work is ongoing in [#371](https://github.com/xyzroe/XZG/issues/371) (WP7 warning merged in #375; WP3 BLE heap analysis, WP4 BLE shrink, WP5 limits docs, WP6 #367 reproduction open). WP2 (Wi-Fi RX buffers) and WP8 (kit follow-ups) are not planned
+- Memory work ([#371](https://github.com/xyzroe/XZG/issues/371)): the warning (#375), the BLE heap fixes (#386, ble v0.5.0) and the limits docs (#390) are done. Open: the items above; the web-load fix is prepared in #391 (open, not run on a board as a whole). WP2 (Wi-Fi RX buffers) and WP8 (kit follow-ups) are not planned
+- Inswift ETH-52P and ETH-MG board entries (#385, #388) are not tested on hardware; which LED is `ledMode` / `ledPwr` and the ETH-MG radio role are assumptions
 - Loader: an interrupted update is now repaired on the next boot (#374, tested on .87). Still open: a loader damaged later, after a successful update of the same build, is not repaired, because `PARTS_DONE` (`main/fwupdate.c`) counts a later failed write as 3 failed tries. Needs its own issue
 - ESP32 4 MB without PSRAM, all modules on: the lowest free heap falls to a few KB. Measured on .87 (Olizig) before v0.5.1: Zigbee + BLE parser + automations 13 KB (largest block 21-25 KB, also with 16 rules); plus IR send 3 KB; BLE proxy + Zigbee + 16 rules 4-7 KB during the #363 test. Not re-measured with automation component v0.5.1. Needs a decision: a cheaper combination, a warning in the UI, or documented limits
 - Update check and language download need 32 KB free and an 18 KB block (`main/fwupdate.c`, `main/i18n_dl.c`); with the module combination above the block stays below that (see #327 / #331)
 - Remaining heap candidates: [HEAP.md](mv/HEAP.md); capacity estimates in [capacity](capacity/README.md) (Russian, 2026-12-28, before the IR and automation changes)
 - Flash size: silent asserts, unused mbedTLS options, WPA3/SAE-PK: [SIZE_ANALYSIS.md](mv/SIZE_ANALYSIS.md)
-
-## Tests
-- `tools/test/autocat_test.mjs` fails on a fresh checkout ("rules", "vars"): the automation mock reads `example.json` from `managed_components/` or a sibling `xzg_automation_component` checkout, which a fresh clone does not have until a build has run
-- `tools/test/restore_test.sh` fails: the settings-table check reports `nvs_set_blob` in `main/radio_ops.c` (radio IEEE backup keys, line 225) as a setting saved outside the table; allow-list it or move it
 
 ## Logs
 - Ring buffer for early boot lines, HTTPS for the HTTP sink, debug/verbose levels
