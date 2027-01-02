@@ -1,34 +1,32 @@
 # Open items
 
-Checked against `main` on 2027-01-01 (`799c2fdf`, code search and host tests; UI items were not re-tested in a browser).
+Checked against `main` on 2027-01-02 (`a5b6d270`, after the PRs of that day; only the items named there were re-tested).
 
 ## Migration from the old firmware (user report, UZG-01)
-- The migration took about 8 minutes (the release notes say about 3) and looked stalled: show progress, state a realistic time
+- The migration looks stalled: show progress (the realistic time is now in the guide, #403)
 - [#367](https://github.com/xyzroe/XZG/issues/367) HG-Plus (4 MB, no PSRAM): the migration took over 15 minutes
-- Zigbee2MQTT got "connection refused" after the update until it was restarted: find the cause or say so in the migration guide
-- No way back to the old (Arduino) firmware from the web UI: say it explicitly in the guide and release notes (flashing over cable should still work, verify)
+- Zigbee2MQTT got "connection refused" after the update until it was restarted: the guide says to restart it (#403), the cause is not proven
 
 ## Web UI
-- Mobile screens: #365 fixed the narrow-screen tabs and tables; `/vpn`, `/hardware`, `/tools`, `/logs`, `/debug` not re-checked at 375 px
-- Modules card and side menu (#357, #362, #363, #379 closed after the owner's device test): not yet re-checked on a device after the fixes of #382 and #383
-- Dark mode glitches: numbers on the bars are hard to read
-- Zigbee page is confusing: say that it is a built-in coordinator (like Zigbee2MQTT on a small chip), that it suits small networks only, and that an external Zigbee2MQTT / ZHA needs nothing set there
+- Modules card and side menu after #382/#383: re-checked on the mock only (#408), not on a device
+- IR receiver flash on the dashboard (#400) not tested on hardware (only the send flash)
+- `bootstrap.min.css` was trimmed by hand (#400) to fit the 4 MB web FS (about 20 KB spare): repeat the trim on a Bootstrap update
 - No migration from an existing Zigbee2MQTT installation to the built-in coordinator
-- No way to clear the stored web login/password (unchecking the login only disables it)
 - Loader page and web installer not reviewed after the language rework; language screenshots not reviewed
 - Machine translations await human review
 
 ## Network and security
+- CORS restrictions (the API sends `Access-Control-Allow-Origin: *`): owner decision
+- Login (#409): after 20 failed logins a minute everyone is refused for 10 s (also a correct Basic login, e.g. Home Assistant); rotating IPv6 addresses gets around the per-address limit; "Clear login" is shown when no password is set. Owner decisions
+- Login (#409) not tested with a real Home Assistant or XZG-MT (only curl)
 - GitHub mirrors on a real device: `kkgithub.com` is still unreachable in tests (2026-12-30: manifest 404, `raw.kkgithub.com` no connection); `gh-proxy.com` verified
-- CSP, CORS restrictions (the API sends `Access-Control-Allow-Origin: *`), login rate limiting, CSRF protection for `/login`
 - Ethernet to Wi-Fi failover at runtime
 
 ## Bluetooth
-- The Bluetooth proxy slows the Zigbee network down noticeably (user report). It depends on the hardware (distance between the ESP and radio antennas): document it, check what coexistence tuning can do
 - BLE proxy pairing is not tested on real peripherals
 - [#367](https://github.com/xyzroe/XZG/issues/367) HG-Plus (4 MB, no PSRAM): with the BLE proxy on, the page says there is not enough free memory for Bluetooth, the CC2652P7 is no longer shown as detected and Ethernet drops to 10 Mbit/s (Zigbee keeps working); in sensor (parser) mode the radio is shown again. Not reproduced yet
   - 2027-01-02 ([#371](https://github.com/xyzroe/XZG/issues/371)): not reproduced yet. .87 (Olizig, 4 MB, no PSRAM, CC2652, Ethernet) on 17a4ba5 with the bridge + MQTT + BLE proxy shows the radio (`valid`, znp, fw 20261207) and Ethernet at 100 Mbit. Release 20261230 with the local coordinator + proxy, as in the report, was not tested. A likely factor for "not enough memory" was the board table parse, fixed in #386
-- Heap dips under heavy web load, board without PSRAM, bridge + MQTT + BLE (#371, 2027-01-02, after #386 and ble v0.5.0): idle `espHeapMin` 19 KB (proxy) / 27 KB (8 sensors); with 1 client re-loading every page nonstop (about 14 requests/s) + 1 SSE stream it drops to 2-7 KB (block 6-8), with 3 such clients to 1 KB (block 9). No errors or reboots. Heap trace: at the low point the web server holds a 4 KB send chunk, a 4 KB stdio buffer of the open file and 5 KB of lazy IR task stack, and lwIP holds 6 x 1.5 KB TCP segments. Prepared on branch `feat/web-etag` (no PR yet): the file is read unbuffered (the 4 KB stdio buffer goes), and the UI files get an ETag (web FS revision + size), so browsers get `304` instead of the whole file again (today they re-download every file on every page load: `Cache-Control: no-cache` without a validator)
+- Heap dips under heavy web load, board without PSRAM, bridge + MQTT + BLE (#371, 2027-01-02, after #386 and ble v0.5.0): idle `espHeapMin` 19 KB (proxy) / 27 KB (8 sensors); with 1 client re-loading every page nonstop (about 14 requests/s) + 1 SSE stream it drops to 2-7 KB (block 6-8), with 3 such clients to 1 KB (block 9). No errors or reboots. Heap trace: at the low point the web server holds a 4 KB send chunk, a 4 KB stdio buffer of the open file and 5 KB of lazy IR task stack, and lwIP holds 6 x 1.5 KB TCP segments. The ETag and unbuffered file reads are merged (#391); re-measure.
 - Zigbee local coordinator + Bluetooth on a board without PSRAM: measure again after #386 and ble v0.5.0 (17a4ba5: Zigbee 24 + rules 16 + BLE 16 failed with `espHeapMin` 0 and web errors)
 - Leaks: all #371 runs were short (2-5 min, 30 min for the target). Long soaks are still to do
 
@@ -57,7 +55,7 @@ From the #266 plan, not implemented yet:
 - Zigbee OTA Image Page Request: the component supports it (default off), the gateway has no switch
 
 ## Memory and size
-- Memory work ([#371](https://github.com/xyzroe/XZG/issues/371)): the warning (#375), the BLE heap fixes (#386, ble v0.5.0) and the limits docs (#390) are done. Open: the items above; the web-load fix is prepared in #391 (open, not run on a board as a whole). WP2 (Wi-Fi RX buffers) and WP8 (kit follow-ups) are not planned
+- Memory work ([#371](https://github.com/xyzroe/XZG/issues/371)): the warning (#375), the BLE heap fixes (#386, ble v0.5.0) and the limits docs (#390) are done. Open: the items above; the web-load fix (ETag, #391) is merged, the heap under web load was not re-measured for the BLE combinations. WP2 (Wi-Fi RX buffers) and WP8 (kit follow-ups) are not planned
 - Inswift ETH-52P and ETH-MG board entries (#385, #388) are not tested on hardware; which LED is `ledMode` / `ledPwr` and the ETH-MG radio role are assumptions
 - Loader: an interrupted update is now repaired on the next boot (#374, tested on .87). Still open: a loader damaged later, after a successful update of the same build, is not repaired, because `PARTS_DONE` (`main/fwupdate.c`) counts a later failed write as 3 failed tries. Needs its own issue
 - ESP32 4 MB without PSRAM, all modules on: the lowest free heap falls to a few KB. Measured on .87 (Olizig) before v0.5.1: Zigbee + BLE parser + automations 13 KB (largest block 21-25 KB, also with 16 rules); plus IR send 3 KB; BLE proxy + Zigbee + 16 rules 4-7 KB during the #363 test. Not re-measured with automation component v0.5.1. Needs a decision: a cheaper combination, a warning in the UI, or documented limits
