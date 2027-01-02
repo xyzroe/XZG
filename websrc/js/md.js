@@ -5,7 +5,12 @@ function mdHtml(md, repo = "xyzroe/XZG") {
   const a = (u, t) => '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + t + "</a>";
   const inl = (s) => {
     const keep = [], put = (h) => "\x00" + (keep.push(h) - 1) + "\x00"; // finished pieces: no further rules inside
-    s = esc(s.replace(/\x00/g, "")).replace(/`([^`]+)`/g, (_, c) => put("<code>" + c + "</code>"));
+    // HTML <img src="https://..."> (sizes are dropped, CSS fits the image) becomes a plain Markdown image
+    s = s.replace(/\x00/g, "").replace(/<img\b[^>]*?\ssrc=(["'])(https:\/\/[^\s"'()<>]+)\1[^>]*>/gi, (t, q, u) => {
+      const al = /\salt=(["'])([^"'<>\[\]]*)\1/i.exec(t);
+      return "![" + (al ? al[2] : "") + "](" + u + ")";
+    });
+    s = esc(s).replace(/`([^`]+)`/g, (_, c) => put("<code>" + c + "</code>"));
     s = s.replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g, (_, t, u) => put('<img src="' + u + '" alt="' + t + '">'));
     s = s.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (_, t, u) => put(a(u, t)));
     s = s.replace(/(^|[\s(])(https:\/\/[^\s<)]*[^\s<).,;:!?])/g, (_, p, u) => p + put(a(u, u)));
@@ -48,6 +53,14 @@ function mdHtml(md, repo = "xyzroe/XZG") {
       const tag = m[1] ? "ul" : "ol";
       if (para.length || list !== tag) flush(), out.push("<" + tag + ">"), (list = tag);
       out.push("<li>" + inl(m[2]) + "</li>");
+    } else if (l.includes("|") && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || "")) {
+      flush(); // GFM table: scrolls sideways inside its own box
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => inl(c.trim()));
+      const row = (r, t) => "<tr>" + cells(r).map((c) => "<" + t + ">" + c + "</" + t + ">").join("") + "</tr>";
+      let t = '<div class="table-responsive"><table class="table table-sm"><thead>' + row(l, "th") + "</thead><tbody>";
+      for (i += 2; i < lines.length && lines[i].includes("|") && lines[i].trim(); i++) t += row(lines[i], "td");
+      i--;
+      out.push(t + "</tbody></table></div>");
     } else if (!l.trim()) flush();
     else if (list && /^\s+\S/.test(l)) out[out.length - 1] = out[out.length - 1].replace(/<\/li>$/, " " + inl(l.trim()) + "</li>");
     else (list && flush(), para.push(l.trim()));

@@ -56,6 +56,12 @@ assert.ok(tags.every((t) => ["p", "a", "code", "strong", "em"].includes(t)), tag
 assert.equal(mdHtml(""), "");
 assert.equal(mdHtml(null), "");
 
+// HTML <img> (https only, sizes dropped) and pipe tables
+assert.equal(mdHtml('<img width="2400" src="https://x.example/a.png" alt="A">'), '<p><img src="https://x.example/a.png" alt="A"></p>');
+assert.doesNotMatch(mdHtml('<img src="http://x.example/a.png">'), /<img/);
+const tb = mdHtml("| a | b |\n|---|:-:|\n| 1 | <i>2</i> |\n\nafter");
+assert.match(tb, /^<div class="table-responsive"><table class="table table-sm"><thead><tr><th>a<\/th><th>b<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>&#60;i&#62;2&#60;\/i&#62;<\/td><\/tr><\/tbody><\/table><\/div><p>after<\/p>$/);
+
 // ghUrl: the same hosts as main/ghmirror.h
 const src = fs.readFileSync(new URL("websrc/js/functions.js", root), "utf8");
 const line = src.split("\n").find((l) => l.startsWith("const ghUrl ="));
