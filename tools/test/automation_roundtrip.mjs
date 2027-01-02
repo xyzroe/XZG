@@ -3,9 +3,10 @@
 // must stay deep-equal (render never writes); then edits through auSet touch only the keys they own.
 // usage: node tools/test/automation_roundtrip.mjs [example.json]
 import fs from "node:fs"; import vm from "node:vm"; import path from "node:path"; import assert from "node:assert/strict";
+import { auExample } from "./au_example.mjs";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
-const exf = process.argv[2] || [path.join(root, "managed_components/xyzroe__xzg_automation_component/schema/example.json"), path.join(root, "../xzg_automation_component/schema/example.json")].find(fs.existsSync);
-if (!exf) { console.log("SKIP: example.json not found (build once to fetch managed_components)"); process.exit(0); }
+const exf = process.argv[2] || auExample();
+if (!exf) { if (process.env.XZG_TEST_ALLOW_SKIP === "1") { console.log("SKIP: example.json not found"); process.exit(0); } console.error("FAIL: example.json not found"); process.exit(1); }
 const ex = JSON.parse(fs.readFileSync(exf, "utf8"));
 const ctx = { console, i18next: { t: (k, o) => (o && o.defaultValue) || k, language: "en" }, document: { activeElement: {}, getElementById: () => null }, $: () => ({}), setTimeout, Promise, module: { exports: {} } };
 ctx.window = ctx; vm.createContext(ctx);

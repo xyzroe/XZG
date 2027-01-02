@@ -81,6 +81,25 @@ jobs:
       - name: Component dependency consistency (pins vs lock, sibling requirements, TEMP markers)
         run: python3 tools/test/deps_consistency_test.py --self-test && python3 tools/test/deps_consistency_test.py --online --gh
 
+  host_tests:
+    name: host tests (fresh checkout)
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Editor and backup host tests (deps fetched by tools/test/fetch_deps.sh: cJSON, automation component at the pinned tag)
+        run: |
+          node tools/test/autocat_test.mjs
+          node tools/test/automation_roundtrip.mjs
+          tools/test/restore_test.sh
+          tools/test/board_pins_test.sh
+          tools/test/modules_cfg_test.sh
+
   bridge:
     name: bridge host tests
     needs: [changes]
