@@ -69,6 +69,7 @@ const char *socketPortKey = "socketPort";
 const char *tempOffsetKey = "tempOffset";
 const char *disableLedUSBKey = "disableLedUSB";
 const char *disableLedPwrKey = "disableLedPwr";
+const char *disableLed3Key = "disableLed3";
 const char *disableLedsKey = "disableLeds";
 const char *timeZoneKey = "timeZone";
 const char *ntpServ1Key = "ntpServ1";

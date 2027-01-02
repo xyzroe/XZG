@@ -248,6 +248,8 @@ bool zigbee_line_bytes(uint32_t *rx, uint32_t *tx)
 }
 
 // Compact copy of the §4 status for the root status (same pattern as wgEn/wgConnect, bleOn/bleCln)
+bool zigbee_pairing_open(void) { return zb_core_ready() && zb_core_permit_left() > 0; }
+
 void zigbee_root_status(cJSON *r)
 {
     const int line = zigbee_glue_line();

@@ -165,7 +165,7 @@ static void publish_json(esp_mqtt_client_handle_t c, const char *topic, cJSON *o
     }
 }
 
-typedef enum { CMD_RST, CMD_BSL, CMD_REJOIN, CMD_RESTART, CMD_NIGHT, CMD_LEDPWR, CMD_LEDUSB, CMD_UPDATE, CMD_UPDCHECK, CMD_AUTOMATION } cmd_t;
+typedef enum { CMD_RST, CMD_BSL, CMD_REJOIN, CMD_RESTART, CMD_NIGHT, CMD_LEDPWR, CMD_LEDUSB, CMD_LED3, CMD_UPDATE, CMD_UPDCHECK, CMD_AUTOMATION } cmd_t;
 
 // One row = one HA entity (and, for buttons/switches, one <topic>/cmd/<cmd> topic).
 // sensors: fld = key of the state JSON; switches: fld = bool key of the state JSON
@@ -188,13 +188,14 @@ static const struct
     {"button", "restart", "Restart ESP", NULL, "restart", NULL, "restart", "config", NULL},
     {"button", "updcheck", "Check for updates", NULL, "updcheck", NULL, NULL, "config", "mdi:update"},
     {"switch", "night", "Night mode", "night", "night", NULL, NULL, "config", "mdi:weather-night"},
-    {"switch", "ledpwr", "Power LED off", "ledPwr", "ledpwr", NULL, NULL, "config", "mdi:led-off"},
-    {"switch", "ledusb", "USB LED off", "ledUsb", "ledusb", NULL, NULL, "config", "mdi:led-off"},
+    {"switch", "ledpwr", "LED 1 off", "ledPwr", "ledpwr", NULL, NULL, "config", "mdi:led-off"},
+    {"switch", "ledusb", "LED 2 off", "ledUsb", "ledusb", NULL, NULL, "config", "mdi:led-off"},
+    {"switch", "led3", "LED 3 off", "led3", "led3", NULL, NULL, "config", "mdi:led-off"}, // only with the LED 3 pin, independent type
 };
 #define N_ENTS (sizeof(s_ents) / sizeof(s_ents[0]))
 
 static const char *const s_cmds[] = {[CMD_RST] = "rst", [CMD_BSL] = "bsl", [CMD_REJOIN] = "rejoin", [CMD_RESTART] = "restart",
-                                     [CMD_NIGHT] = "night", [CMD_LEDPWR] = "ledpwr", [CMD_LEDUSB] = "ledusb",
+                                     [CMD_NIGHT] = "night", [CMD_LEDPWR] = "ledpwr", [CMD_LEDUSB] = "ledusb", [CMD_LED3] = "led3",
                                      [CMD_UPDATE] = "update", [CMD_UPDCHECK] = "updcheck", [CMD_AUTOMATION] = "automation"};
 
 static const char *ip_now(void) { return vars.connectedEther ? getEthIpAddress() : getWifiIpAddress(); }
@@ -230,12 +231,20 @@ char *mqtt_ha_device_json(void)
     return s;
 }
 
+static bool led3_switch(void) { return vars.hwLed3Is && !per_led_rgb(); }
+
 static void publish_discovery(esp_mqtt_client_handle_t c)
 {
     char topic[MAX_DEV_ID_LONG + 100], buf[80];
     for (size_t i = 0; i < N_ENTS; i++)
     {
         const typeof(s_ents[0]) *e = &s_ents[i];
+        if (!strcmp(e->id, "led3") && !led3_switch())
+        {
+            snprintf(topic, sizeof(topic), "%s/%s/%s/%s/config", mqttCfg.haPrefix, e->comp, systemCfg.deviceId, e->id);
+            suspendable_publish(c, topic, "", 0, 1); // empty retained config: HA removes the entity
+            continue;
+        }
         cJSON *o = cJSON_CreateObject();
         if (o == NULL)
         {
@@ -406,6 +415,7 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
     case CMD_NIGHT:
     case CMD_LEDPWR:
     case CMD_LEDUSB:
+    case CMD_LED3:
     {
         bool on = payload_on(event);
         if (cmd == CMD_NIGHT)
@@ -416,9 +426,13 @@ static void handle_cmd(const esp_mqtt_event_handle_t event)
         {
             systemCfg.disableLedPwr = on;
         }
-        else
+        else if (cmd == CMD_LEDUSB)
         {
             systemCfg.disableLedUSB = on;
+        }
+        else
+        {
+            systemCfg.disableLed3 = on;
         }
         saveSystemConfig(&systemCfg);
         per_apply_config();
@@ -659,6 +673,8 @@ static void publish_state(void)
     cJSON_AddBoolToObject(o, "nightOn", per_night_active());
     cJSON_AddBoolToObject(o, "ledPwr", systemCfg.disableLedPwr);
     cJSON_AddBoolToObject(o, "ledUsb", systemCfg.disableLedUSB);
+    if (led3_switch())
+        cJSON_AddBoolToObject(o, "led3", systemCfg.disableLed3);
     cJSON_AddNumberToObject(o, "reconn", s_connects ? s_connects - 1 : 0);
 
     publish_json(s_client, s_topic_state, o, 0);
@@ -774,8 +790,9 @@ static const struct
     {"reconnects", "reconn", NULL, "{\"type\":\"sensor\",\"title\":\"MQTT reconnects\",\"icon\":\"mdi:counter\",\"diagnostic\":true}"},
     {"nightActive", "nightOn", NULL, "{\"type\":\"binary\",\"title\":\"Night mode active\",\"icon\":\"mdi:weather-night\"}"},
     {"nightMode", "night", "night", "{\"type\":\"toggle\",\"title\":\"Night mode\",\"icon\":\"mdi:weather-night\",\"control\":true}"},
-    {"powerLedOff", "ledPwr", "ledpwr", "{\"type\":\"toggle\",\"title\":\"Power LED off\",\"icon\":\"mdi:led-off\"}"},
-    {"usbLedOff", "ledUsb", "ledusb", "{\"type\":\"toggle\",\"title\":\"USB LED off\",\"icon\":\"mdi:led-off\"}"},
+    {"powerLedOff", "ledPwr", "ledpwr", "{\"type\":\"toggle\",\"title\":\"LED 1 off\",\"icon\":\"mdi:led-off\"}"},
+    {"usbLedOff", "ledUsb", "ledusb", "{\"type\":\"toggle\",\"title\":\"LED 2 off\",\"icon\":\"mdi:led-off\"}"},
+    {"led3Off", "led3", "led3", "{\"type\":\"toggle\",\"title\":\"LED 3 off\",\"icon\":\"mdi:led-off\"}"},
     {"restart", NULL, "restart", "{\"type\":\"button\",\"title\":\"Restart ESP\",\"icon\":\"mdi:restart\"}"},
     {"radioReset", NULL, "rst", "{\"type\":\"button\",\"title\":\"Restart radio\",\"icon\":\"mdi:restart\"}"},
     {"radioBootloader", NULL, "bsl", "{\"type\":\"button\",\"title\":\"Radio bootloader\",\"icon\":\"mdi:download\"}"},
@@ -799,6 +816,8 @@ static void publish_homed_discovery(esp_mqtt_client_handle_t c)
     cJSON *bindings = cJSON_AddObjectToObject(d, "bindings");
     for (size_t i = 0; i < sizeof(s_homed) / sizeof(s_homed[0]); i++)
     {
+        if (!strcmp(s_homed[i].name, "led3Off") && !led3_switch())
+            continue;
         cJSON_AddItemToArray(ex, cJSON_CreateString(s_homed[i].name));
         if (s_homed[i].opt)
         {

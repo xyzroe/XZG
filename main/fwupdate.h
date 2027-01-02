@@ -39,6 +39,7 @@ void fwu_check_tag(const char *tag);       // async check of that release (any t
 // async install of the available release: restarts into the loader, which installs it; false + *why (static string) when refused
 bool fwu_install(const char **why);
 void fwu_status(fwu_status_t *out);
+bool fwu_downloading(void);               // plain read without the lock (LED task): an image is being downloaded/written
 cJSON *fwu_json(void);                     // GET /api?param=update, caller frees
 const char *fwu_state_name(fwu_state_t s);
 void fwu_fs_rev_reload(void); // re-read fsrev.txt (after a web FS write)

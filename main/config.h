@@ -103,7 +103,7 @@ typedef enum
 {
   POWER_LED,
   MODE_LED,
-  ZB_LED
+  LED_3
 } LED_t;
 
 typedef enum
@@ -226,6 +226,7 @@ typedef struct
   bool hwBtnIs;    // = false;
   bool hwLedUsbIs; // = false;
   bool hwLedPwrIs; // = false;
+  bool hwLed3Is;
   // bool hwUartSelIs = false;
   bool hwZigbeeIs; // = false;
   bool oneWireIs;  // = false;
@@ -417,6 +418,7 @@ typedef struct
 
   bool disableLedUSB;
   bool disableLedPwr;
+  bool disableLed3;
 
   char timeZone[50];
   // char ntpServ1[50];

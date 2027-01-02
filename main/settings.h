@@ -31,6 +31,16 @@ typedef struct {
     uint16_t delay;   // engine start delay after boot, s (10..600, default 60)
 } AutomationConfigStruct;
 extern AutomationConfigStruct automationCfg;
+
+// LED event table (group "ledCfg", #420): the raw blob of docs/HW_SETTINGS_DESIGN.md section 5 ([0] version, [1] bit 0 RGB,
+// [2] rows n, [3] reserved, rows). Kept as JSON like every group: {"v":1,"rgb":0,"rows":"1109..."}; decoded by main/per.c.
+typedef struct {
+    uint8_t len;      // 0 = nothing stored / unreadable: defaults
+    uint8_t buf[36];  // LED_CFG_HDR + LED_CFG_MAX_ROWS
+} LedConfigStruct;
+extern LedConfigStruct ledCfg;
+void loadLedConfig(LedConfigStruct *c);
+void saveLedConfig(const LedConfigStruct *c);
 void loadAutomationConfig(AutomationConfigStruct *c);
 void saveAutomationConfig(const AutomationConfigStruct *c);
 
