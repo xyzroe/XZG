@@ -31,6 +31,8 @@ Formats: BTHome v1 and v2, Xiaomi MiBeacon, ATC1441 and pvvx, Mi scales 1 and 2,
 | `bleAvail` | 30 | minutes without a packet until a device is offline (beacons: away) |
 | `blePubInt` | 10 | shortest time between two messages of a device, s. Buttons, doors and motion are sent at once |
 
+**Zigbee slows down with the Bluetooth on?** The Zigbee radio is a separate chip (e.g. CC2652) and the ESP coexistence arbitration does not touch it. The slowdown is 2.4 GHz interference between the ESP antenna (Wi-Fi and Bluetooth scanning) and the antenna of the Zigbee chip. Keep the antennas apart, prefer Ethernet, put the Zigbee channel away from the Wi-Fi channel (Zigbee 15/20/25/26 against Wi-Fi 1/6/11), and lower the scan duty: make `bleScanWin` smaller than `bleScanInt`.
+
 The other `ble...` keys belong to the proxy. A gateway that had the proxy on before the update keeps it.
 
 ## MQTT

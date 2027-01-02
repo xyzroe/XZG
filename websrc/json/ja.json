@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbeeネットワーク",
+            "builtinInfo": "これは内蔵の Zigbee コーディネーターです（小さなチップ上で動く Zigbee2MQTT のようなものです）。外部の Zigbee2MQTT や ZHA を使う場合、このページでの設定は不要です。代わりにシリアルブリッジ（TCP）を使ってください。",
             "st": {
                 "state": "状態",
                 "adapter": "アダプター",

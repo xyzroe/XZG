@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee network",
+            "builtinInfo": "This is a built-in Zigbee coordinator (like Zigbee2MQTT running on a small chip). If you use an external Zigbee2MQTT or ZHA, nothing has to be set on this page: use the serial bridge (TCP) instead.",
             "st": {
                 "state": "State",
                 "adapter": "Adapter",

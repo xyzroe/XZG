@@ -58,12 +58,14 @@ function zbPaintStatus() {
 async function zbLoadStatus() {
   try {
     ZB.status = await zbFetch("status");
+    $("#zbBuiltin").prop("hidden", true); // the built-in coordinator answers: it is active
     zbLoadClusterNames();
     zbNotice(0);
     zbPaintStatus();
     if (ZB.status.permitJoin > 0) zbPermitSet(ZB.status.permitJoin);
   } catch (e) {
     ZB.status = null;
+    $("#zbBuiltin").prop("hidden", e.status !== 409); // 409 = the built-in coordinator is not active: explain what the page is for
     zbNotice(e.status === 409 ? 0 : zbT({ 409: "-", 404: "err.unsupported", 501: "err.unsupported", 503: "err.notReady" }[e.status] || "err.unreachable"));
     $("#zbPermitBtn").prop("disabled", true);
     $("#zbState").attr("class", "badge rounded-pill text-bg-secondary").text("—");
@@ -1307,6 +1309,7 @@ function zbTab(name) {
 function zbOnStatus(s) {
   if (!s || typeof s !== "object") return;
   ZB.status = s;
+  $("#zbBuiltin").prop("hidden", true);
   zbNotice(0);
   zbPaintStatus();
   if (s.permitJoin !== undefined && Math.abs(s.permitJoin - zbPermitLeft()) > 2) zbPermitSet(s.permitJoin);
