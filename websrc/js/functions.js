@@ -1054,6 +1054,7 @@ function dataReplace(values, navOnly = false) {
       }
     });
   }
+  if (values && "accPassSet" in values) $("#accClearRow").toggleClass("d-none", !values.accPassSet); // nothing to clear without a password
   if (!navOnly) applyDeps();
 }
 

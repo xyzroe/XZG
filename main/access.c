@@ -378,12 +378,13 @@ static bool cookie_ok(httpd_req_t *req)
 
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
-static void lim_ip(httpd_req_t *req, uint8_t out[16])
+static void lim_ip(httpd_req_t *req, uint8_t out[16], uint8_t key[16])
 {
     ipu_addr_t ip;
     memset(out, 0, 16);
     if (access_req_ip(req, &ip))
         memcpy(out, ip.a, 16);
+    ws_key(out, key);
 }
 
 bool access_same_origin(httpd_req_t *req)
@@ -411,18 +412,18 @@ static int authed(httpd_req_t *req, bool *by_cookie, uint32_t *wait)
     }
     if (httpd_req_get_hdr_value_len(req, "Authorization") == 0)
         return 0; // nothing to check, nothing to count
-    uint8_t ip[16];
-    lim_ip(req, ip);
-    if ((*wait = ws_wait_s(&s_lim, ip, now_ms())) > 0)
+    uint8_t ip[16], key[16];
+    lim_ip(req, ip, key);
+    if ((*wait = ws_wait_s(&s_lim, ip, key, now_ms())) > 0)
         return -1;
     int b = basic_ok(req);
     if (b > 0)
     {
-        ws_ok(&s_lim, ip);
+        ws_ok(&s_lim, ip, key, now_ms());
         return 1;
     }
     if (b < 0)
-        ws_fail(&s_lim, ip, now_ms());
+        ws_fail(&s_lim, ip, key, now_ms());
     return 0;
 }
 
@@ -552,9 +553,9 @@ static esp_err_t login_post(httpd_req_t *req)
         httpd_resp_set_type(req, "text/plain");
         return httpd_resp_sendstr(req, "Forbidden");
     }
-    uint8_t lip[16];
-    lim_ip(req, lip);
-    if (ws_wait_s(&s_lim, lip, now_ms()) > 0)
+    uint8_t lip[16], lkey[16];
+    lim_ip(req, lip, lkey);
+    if (ws_wait_s(&s_lim, lip, lkey, now_ms()) > 0)
     {
         httpd_resp_set_status(req, "303 See Other");
         httpd_resp_set_hdr(req, "Location", "/login?e=2");
@@ -571,12 +572,12 @@ static esp_err_t login_post(httpd_req_t *req)
     if (!check_pass(u, p))
     {
         ESP_LOGW(TAG, "login failed");
-        ws_fail(&s_lim, lip, now_ms()); // rate limit instead of a sleep: the httpd task serves everybody
+        ws_fail(&s_lim, lip, lkey, now_ms()); // rate limit instead of a sleep: the httpd task serves everybody
         httpd_resp_set_status(req, "303 See Other");
         httpd_resp_set_hdr(req, "Location", "/login?e=1");
         return httpd_resp_send(req, NULL, 0);
     }
-    ws_ok(&s_lim, lip);
+    ws_ok(&s_lim, lip, lkey, now_ms());
     uint8_t r[16];
     esp_fill_random(r, sizeof(r));
     char *sid = s_sess[s_sess_next++ % MAX_SESSIONS];
