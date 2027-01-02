@@ -92,7 +92,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Editor and backup host tests (deps fetched by tools/test/fetch_deps.sh: cJSON, automation component at the pinned tag)
+      - name: "Editor and backup host tests (deps fetched by tools/test/fetch_deps.sh - cJSON, automation component at the pinned tag)"
         run: |
           node tools/test/autocat_test.mjs
           node tools/test/automation_roundtrip.mjs
