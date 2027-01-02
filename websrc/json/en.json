@@ -1750,7 +1750,7 @@
                 "tt": "RESTART DEVICE",
                 "msg": "Waiting for reboot. Will close automatically.",
                 "nrps": "No response; check if IP or USB mode changed.",
-                "ldr": "Device did not come back: open the loader page (http://192.168.4.1 if it started its own Wi-Fi access point)"
+                "ldr": "Loader page (or join the device Wi-Fi AP)"
             },
             "fr": {
                 "tt": "FACTORY RESET WARNING",
@@ -1793,12 +1793,6 @@
         "zb": {
             "nzfa": {
                 "tt": "No firmware found"
-            }
-        },
-        "ldr": {
-            "fail": {
-                "tt": "Loader run failed",
-                "msg": "The last loader run failed: {{msg}} (loader {{ver}})."
             }
         }
     },

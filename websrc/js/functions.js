@@ -297,8 +297,6 @@ $(document).ready(function () {
   handleClicks();
 
   handleMsg();
-
-  ldrFailCheck();
 });
 
 function loadPage(url) {
@@ -1054,24 +1052,7 @@ const TOASTS = {
   err: { tt: "c.err", btns: [_aToastClose], autoHide: 10000 },
   irOk: { tt: "p.ir.pr.t", btns: [_aToastClose], autoHide: 5000 },
   noZbFw: { tt: "ts.zb.nzfa.tt", btns: [_aToastClose], autoHide: 10000 },
-  ldrFail: { tt: "ts.ldr.fail.tt", btns: [_aToastClose] }, // stays until dismissed; ldrFailCheck() remembers the result
 };
-
-// A failed loader run (GET /api/loader/status: err != 0) is shown once per result (seq) as a toast with the loader's message.
-// No run yet / success (err 0): nothing. Dismissed results are remembered in localStorage.
-function ldrFailCheck() {
-  if (onLogin || !$("#toastBody").length) return;
-  fetch("/api/loader/status", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((s) => {
-      if (!s || !(+s.err > 0 || +s.err < 0)) return;
-      const id = String(s.seq) + ":" + s.err;
-      if (localStorage.getItem("ldrFailSeen") === id) return;
-      localStorage.setItem("ldrFailSeen", id);
-      toastConstructor("ldrFail", i18next.t("ts.ldr.fail.msg", { msg: s.msg || "?", ver: s.loader_ver || "?" }));
-    })
-    .catch(() => {});
-}
 
 // non-blocking error notice instead of errToast()
 function errToast(text) {
@@ -1468,7 +1449,6 @@ function modalConstructor(type, params) {
         waitDone = true;
         $(modalBtns).html("");
         $(modalBody).text(i18next.t("md.esp.rst.nrps")).css("color", "red");
-        // the loader answers on port 80 of the same address (or 192.168.4.1 in its own access point) and serves its page at /
         $("<div>", { class: "mt-2" }).append($("<a>", { href: "/", text: i18next.t("md.esp.rst.ldr") })).appendTo(modalBody);
         _bModalBtn("btn-warning", i18next.t("c.cl"), closeModal);
       }, 60000);
