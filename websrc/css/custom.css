@@ -367,6 +367,13 @@ body {
     0 0 4px var(--form-disabled-background-color);
 }
 
+/* dark theme: the bar track stays light but the text inherited the grey page colour (unreadable); dark text with a light halo reads on the track and on the fill */
+.dark-theme .progress-text {
+  color: #000;
+  font-weight: 600;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+}
+
 /*========== Variables Light theme (default) ==========*/
 :root {
   --background-color: #fff;
