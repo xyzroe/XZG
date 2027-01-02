@@ -271,7 +271,7 @@ function identifyLed(event, element, led) {
   }
 
   $.get(apiCmdUrl + api.commands.CMD_LED_ACT + "&act=3&led=" + led, function (data) {
-    blinkingText.textContent = i18next.t("p.to.lb");
+    blinkingText.textContent = i18next.t("p.ge.led.bl");
     toggleEmoji();
   }).fail(function () {
     errToast(i18next.t("c.ercn"));
@@ -517,13 +517,9 @@ function apiGetPage(page, doneCall, loader = true) {
               selectedTimeZone = values.timeZoneName;
               applyTimeZone();
             }
-            [["hwLedUsbIs", "modeLedBtn"], ["hwLedPwrIs", "pwrLedBtn"]].forEach(([key, btn]) => {
-              if (values[key]) {
-                showDivById("ledsCard");
-                showDivById(btn);
-              }
-            });
+            ledPageInit(values);
             dataReplace(values);
+            if (page.num === api.pages.API_PAGE_GENERAL.num) ledTblInit(values); // after dataReplace: it would set the hidden ledTbl
             if (page.num === api.pages.API_PAGE_BLE.num) blePage(values); // the mode decides what the page shows
             if (page.num !== api.pages.API_PAGE_ROOT.num) dataReplace(updateValues, true); // live stat cards (UARTs, MQTT)
             setTimeout(dirtyInit, 0); // unsaved-changes baseline after the fill
@@ -2702,6 +2698,174 @@ function handleMsg() {
   }
 }
 
+// ---------- LEDs (#420, docs/HW_SETTINGS_DESIGN.md sections 4 and 7) ----------
+// Events in priority order (strongest first): [event id = row in ledTbl, i18n key]. The id is the position in the stored table.
+const LED_EVENTS = [
+  [4, "p.ge.led.ev.b5"],
+  [3, "p.ge.led.ev.b3"],
+  [5, "p.ge.led.ev.upd"],
+  [6, "p.ge.led.ev.nonet"],
+  [7, "p.ge.led.ev.ap"],
+  [8, "p.ge.led.ev.pair"],
+  [2, "p.ge.led.ev.usb"],
+  [1, "p.ge.led.ev.cli"],
+  [9, "p.ge.led.ev.mqtt"],
+  [10, "p.ge.led.ev.vpn"],
+  [0, "p.ge.led.ev.pwr"],
+];
+const LED_PATTERNS = ["p.ge.led.pt.off", "p.ge.led.pt.on", "p.ge.led.pt.sb", "p.ge.led.pt.sf", "p.ge.led.pt.fb", "p.ge.led.pt.ff"];
+// RGB mode: value = LED bits (bit 0 green = LED 1, bit 1 blue = LED 2, bit 2 red = LED 3)
+const LED_COLOURS = [
+  ["p.ge.led.col.none", "transparent"],
+  ["p.ge.led.col.green", "#22c55e"],
+  ["p.ge.led.col.blue", "#3b82f6"],
+  ["p.ge.led.col.cyan", "#06b6d4"],
+  ["p.ge.led.col.red", "#ef4444"],
+  ["p.ge.led.col.yellow", "#eab308"],
+  ["p.ge.led.col.magenta", "#d946ef"],
+  ["p.ge.led.col.white", "#f8fafc"],
+];
+const LED_UNUSED = 0x08; // no LED, pattern "on": one tick is enough to use the row
+let ledSt = null; // { rows: [byte], def: [byte], rgb: bool, has: [led0, led1, led2] }
+
+const ledHex = (h) => (String(h || "").match(/[0-9a-f]{2}/gi) || []).map((x) => parseInt(x, 16));
+const ledHexOut = (rows) => rows.map((b) => b.toString(16).padStart(2, "0")).join("");
+
+// General page (page 1), Tools page (root JSON): which LEDs exist, show the card and the toggle buttons
+function ledPageInit(v) {
+  const rgb = !!+v.ledRgb;
+  const has = [v.hwLedPwrIs ?? "ledPwrOn" in v, v.hwLedUsbIs ?? "ledModeOn" in v, v.hwLed3Is ?? "led3On" in v].map((x, i) => !!x && !(rgb && i > 0));
+  if (has.some((x) => x)) {
+    showDivById("ledsCard");
+    $("#ledTglTtl").prop("hidden", false);
+  }
+  ["pwrLedBtn", "modeLedBtn", "led3Btn"].forEach((id, i) => has[i] && showDivById(id));
+  // full disable and identify: LED 1 acts on the whole RGB lamp, LED 2 and 3 are hidden then (design 4.4 rule 7)
+  $(".ledDis").each(function () {
+    $(this).prop("hidden", !has[+this.dataset.led]);
+  });
+}
+
+function ledTblInit(v) {
+  if (v.ledTbl === undefined) return; // firmware without the table: the card keeps the old controls only
+  const def = ledHex(v.ledTblDef);
+  const rows = ledHex(v.ledTbl);
+  const n = Math.max(rows.length, def.length, LED_EVENTS.length);
+  for (let i = 0; i < n; i++) if (rows[i] === undefined) rows[i] = LED_UNUSED; // rows the firmware does not know yet = not used
+  const rgb = !!+v.ledRgb;
+  const has = rgb ? [true, true, true] : [!!v.hwLedPwrIs, !!v.hwLedUsbIs, !!v.hwLed3Is];
+  ledSt = { rows, def, rgb, has, evs: v.ledEvs === undefined ? -1 : +v.ledEvs };
+  $("#ledTbl").prop("disabled", false).val(ledHexOut(rows));
+  $("#ledTblWrap").prop("hidden", false);
+  ledTblRender();
+  setTimeout(relayoutMasonry, 0);
+}
+
+function ledTblRender() {
+  const st = ledSt;
+  if (!st) return;
+  const t = (k) => i18next.t(k);
+  $(".ledCol").each(function () {
+    $(this).prop("hidden", st.rgb || !st.has[+this.dataset.led]);
+  });
+  $(".ledColRgb").prop("hidden", !st.rgb);
+  const $b = $("#ledTblBody").empty();
+  LED_EVENTS.forEach(([id, key]) => {
+    if (st.evs >= 0 && !(st.evs & (1 << id))) return; // module not in this build
+    const $tr = $("<tr>").attr("data-ev", id).append($("<td>").attr("data-i18n", key).text(t(key)));
+    if (st.rgb) {
+      const $sel = $('<select class="form-select form-select-sm ledColour">').attr("id", "ledC" + id);
+      LED_COLOURS.forEach(([k], c) => $sel.append($("<option>").val(c).attr("data-i18n", k).text(t(k))));
+      $tr.append($("<td>").append($('<div class="d-flex align-items-center gap-1">').append('<span class="ledDot"></span>', $sel)));
+    } else {
+      [0, 1, 2].forEach((l) => {
+        const $td = $('<td class="text-center">').prop("hidden", !st.has[l]);
+        $td.append($('<input type="checkbox" class="form-check-input ledChk">').attr({ id: "ledE" + id + "L" + l, "data-led": l, "aria-label": t(["p.hw.led1", "p.hw.led2", "p.hw.led3"][l]) }));
+        $tr.append($td);
+      });
+    }
+    const $pt = $('<select class="form-select form-select-sm ledPat">').attr("id", "ledP" + id);
+    LED_PATTERNS.forEach((k, p) => $pt.append($("<option>").val(p).attr("data-i18n", k).text(t(k))));
+    $tr.append($("<td>").append($pt));
+    $b.append($tr);
+  });
+  ledTblFill();
+}
+
+// table state -> controls
+function ledTblFill() {
+  const st = ledSt;
+  $("#ledTblBody tr").each(function () {
+    const id = +this.dataset.ev;
+    const b = st.rows[id] ?? LED_UNUSED;
+    const bits = b & 7;
+    let pat = (b >> 3) & 15;
+    if (pat >= LED_PATTERNS.length) pat = 1;
+    $(this).find(".ledChk").each(function () {
+      this.checked = !!(bits & (1 << +this.dataset.led));
+    });
+    $(this).find(".ledColour").val(bits);
+    $(this).find(".ledPat").val(pat);
+    ledRowLook(this);
+  });
+}
+
+// a row without any LED / colour is ignored by the firmware: grey out its pattern
+function ledRowLook(tr) {
+  const st = ledSt;
+  const bits = ledSt.rows[+tr.dataset.ev] & 7;
+  const shown = st.rgb ? bits : bits & st.has.reduce((m, h, i) => m | (h ? 1 << i : 0), 0);
+  $(tr).find(".ledPat").toggleClass("text-muted", !shown);
+  $(tr).find(".ledDot").css("background", LED_COLOURS[bits][1]).toggleClass("ledDotNone", !bits);
+}
+
+// controls -> table state and the hidden ledTbl input (the only one that is sent)
+function ledTblRead(tr) {
+  const id = +tr.dataset.ev;
+  const old = ledSt.rows[id] ?? LED_UNUSED;
+  let bits = old & 7;
+  if (ledSt.rgb) bits = +$(tr).find(".ledColour").val();
+  else
+    $(tr).find(".ledChk").each(function () {
+      const m = 1 << +this.dataset.led;
+      bits = this.checked ? bits | m : bits & ~m; // LEDs without a pin keep their bit
+    });
+  ledSt.rows[id] = bits | (+$(tr).find(".ledPat").val() << 3);
+  $("#ledTbl").val(ledHexOut(ledSt.rows));
+  ledRowLook(tr);
+}
+
+$(document).on("change", "#ledTblBody input, #ledTblBody select", function () {
+  ledTblRead(this.closest("tr"));
+});
+$(document).on("click", "#ledDefBtn", function () {
+  if (!ledSt || !ledSt.def.length) return;
+  ledSt.def.forEach((b, i) => (ledSt.rows[i] = b));
+  ledTblFill();
+  $("#ledTbl").val(ledHexOut(ledSt.rows));
+  $("#ledTblBody input, #ledTblBody select").trigger("change"); // marks the form as changed; the user still saves
+});
+$(document).on("click", "#ledFind", function () {
+  const $b = $(this).prop("disabled", true);
+  $("#ledFindSt").text(i18next.t("p.ge.led.bl"));
+  $.get(apiCmdUrl + api.commands.CMD_LED_ACT + "&led=all&act=3")
+    .fail(() => errToast(i18next.t("c.ercn")))
+    .always(() =>
+      setTimeout(() => {
+        $b.prop("disabled", false);
+        $("#ledFindSt").text("");
+      }, 10000)
+    );
+});
+
+// Hardware page: LED type relabels the pins (RGB: green, blue, red)
+function hwLedTypeLook() {
+  const rgb = $("#mistLedRgb").val() === "1";
+  $(".hwLedSep").prop("hidden", rgb);
+  $(".hwLedRgb").prop("hidden", !rgb);
+}
+$(document).on("change", "#mistLedRgb", hwLedTypeLook);
+
 // ---------- Hardware page / board state ----------
 
 async function fetchBoards() {
@@ -2740,6 +2904,9 @@ function boardToForm(b) {
     mistLedPwrPlr: m.ledPwrPlr ?? 1,
     mistLedMode: v(m.ledMode),
     mistLedModePlr: m.ledModePlr ?? 1,
+    mistLed3: v(m.led3),
+    mistLed3Plr: m.led3Plr ?? 1,
+    mistLedRgb: m.ledRgb ?? 0,
     mistUartSel: v(m.uartSel),
     mistUartSelPlr: m.uartSelPlr ?? 1,
     oneWire: v(m.oneWire),
@@ -2774,6 +2941,7 @@ function setFormValues(values) {
     if (el) el.value = values[id];
   }
   if (typeof updateOptions === "function") updateOptions();
+  hwLedTypeLook();
 }
 
 function hardwarePageInit() {
