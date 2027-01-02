@@ -49,12 +49,11 @@ static size_t field_capacity(const char *key)
     return 0; // number or switch
 }
 
-// current config overlaid with the keys of the patch (unknown keys ignored), then validated and saved
-static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *restart)
+// current config overlaid with the keys of the patch (unknown keys ignored) and validated, nothing written:
+// *n = the new config, *hw = hw config with the UART modes of the new line
+static esp_err_t cfg_patch_check(const cJSON *patch, ZigbeeConfigStruct *n_out, ThisConfigStruct *hw_out, int *line_out, bool *changed_restart_key_out)
 {
     if (!cJSON_IsObject(patch)) return ESP_ERR_INVALID_ARG;
-    const ZigbeeConfigStruct old = zbCfg;
-    const int old_line = zigbee_glue_line();
     cJSON *merged = cfg_get();
     if (!merged) return ESP_ERR_NO_MEM;
     bool changed_restart_key = false;
@@ -112,10 +111,28 @@ static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *re
             uu[i]->mode = line == i + 1 ? PORT_MODE_LOCAL : PORT_MODE_NET;
     if (board_uart_modes_check(&hw)) return ESP_ERR_NOT_ALLOWED;
     if ((line == ZB_LINE_UART1 || line == ZB_LINE_UART2) && n.zbChannel == 0) n.zbChannel = 11; // "auto" only forms a network once
+    *n_out = n;
+    *hw_out = hw;
+    *line_out = line;
+    *changed_restart_key_out = changed_restart_key;
+    return ESP_OK;
+}
+
+// cfg_patch_check, then saved (hw UART modes, zbCfg) and applied
+static esp_err_t cfg_patch_apply(const cJSON *patch, const zb_net_req_t *net, bool *restart)
+{
+    const ZigbeeConfigStruct old = zbCfg;
+    const int old_line = zigbee_glue_line();
+    ZigbeeConfigStruct n;
+    ThisConfigStruct hw;
+    int line;
+    bool changed_restart_key;
+    esp_err_t e = cfg_patch_check(patch, &n, &hw, &line, &changed_restart_key);
+    if (e != ESP_OK) return e;
     if (memcmp(&hw.uart1, &hwConfig.uart1, sizeof(hw.uart1)) || memcmp(&hw.uart2, &hwConfig.uart2, sizeof(hw.uart2)))
     {
         hwConfig = hw;
-        saveHwConfig(&hwConfig);
+        if (saveHwConfig(&hwConfig) != ESP_OK) return ESP_FAIL; // reported by /saveParams (settings_errs)
     }
 
     const bool other_radio = old.zbAdapter != n.zbAdapter || old_line != line || (line == ZB_LINE_TCP && strcmp(old.zbUrl, n.zbUrl));
@@ -131,7 +148,7 @@ static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *re
     }
 
     zbCfg = n;
-    saveZigbeeConfig(&n);
+    if (saveZigbeeConfig(&n) != ESP_OK) return ESP_FAIL;
     // another radio holds another network: adopt it on the next start instead of re-forming it with the saved
     // params of the previous one (switching .86 <-> .82 must keep both networks)
     if (other_radio)
@@ -153,6 +170,20 @@ static esp_err_t cfg_patch(const cJSON *patch, const zb_net_req_t *net, bool *re
     return ESP_OK;
 }
 
+static const char *err_text(esp_err_t e)
+{
+    return e == ESP_OK ? NULL : e == ESP_ERR_NOT_ALLOWED ? "uartBusy" : e == ESP_ERR_NO_MEM ? "noMem" : e == ESP_FAIL ? "saveFailed" : "badRequest";
+}
+
+const char *zigbee_cfg_check(const cJSON *cfg)
+{
+    ZigbeeConfigStruct n;
+    ThisConfigStruct hw;
+    int line;
+    bool rk;
+    return err_text(cfg_patch_check(cfg, &n, &hw, &line, &rk));
+}
+
 const char *zigbee_cfg_save(const cJSON *cfg, const cJSON *form, bool *restart)
 {
     zb_net_req_t net = {0};
@@ -161,9 +192,9 @@ const char *zigbee_cfg_save(const cJSON *cfg, const cJSON *form, bool *restart)
     if (bad) return bad;
     const char *nn = cJSON_GetStringValue(cJSON_GetObjectItem(form, "zbNewNet"));
     net.overwrite = nn && !strcmp(nn, "1");
-    esp_err_t e = cfg_patch(cfg, &net, restart);
+    esp_err_t e = cfg_patch_apply(cfg, &net, restart);
     memset(&net, 0, sizeof(net));
-    return e == ESP_OK ? NULL : e == ESP_ERR_NOT_ALLOWED ? "uartBusy" : e == ESP_ERR_NO_MEM ? "noMem" : "badRequest";
+    return err_text(e);
 }
 
 esp_err_t zigbee_api_register(httpd_handle_t server)

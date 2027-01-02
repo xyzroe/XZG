@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include "sdkconfig.h"
 #include "cJSON.h"
+#include "esp_err.h"
 #include "esp_http_server.h"
 #include "mqtt_client.h"
 
@@ -15,7 +16,7 @@ extern IrConfigStruct irCfg;
 void ir_cfg_to_json(const IrConfigStruct *c, cJSON *obj);
 void ir_cfg_from_json(IrConfigStruct *c, const cJSON *obj); // absent keys = defaults
 void loadIrConfig(IrConfigStruct *c);
-void saveIrConfig(const IrConfigStruct *c);
+esp_err_t saveIrConfig(const IrConfigStruct *c);
 
 void ir_glue_start(void);                         // before mqtt_start(); no pin = presets only, no task
 void ir_glue_cfg_json(cJSON *obj);                // current settings (irDuty ...), GET /api?action=0&page=14

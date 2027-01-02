@@ -10,4 +10,5 @@ esp_err_t zigbee_api_register(httpd_handle_t server);
 // form keys that are not settings: zbPanId, zbExtPanId, zbNetKey (hex, "" = generate) for the network to form when the radio
 // has none; zbNewNet=1 = the user confirmed to overwrite the network the radio holds
 const char *zigbee_cfg_save(const cJSON *cfg, const cJSON *form, bool *restart);
+const char *zigbee_cfg_check(const cJSON *cfg); // the checks of zigbee_cfg_save without the network fields, nothing written; NULL = ok
 #endif

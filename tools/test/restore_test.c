@@ -20,6 +20,7 @@
 #define MAX_DEV_ID_LONG 50
 #define VERSION "test"
 #define ESP_LOGW(tag, ...) ((void)(tag), (void)snprintf(NULL, 0, __VA_ARGS__))
+#define ESP_LOGE ESP_LOGW
 enum { HTTP_GET, HTTP_POST };
 enum { HTTPD_400_BAD_REQUEST = 400, HTTPD_408_REQ_TIMEOUT = 408, HTTPD_500_INTERNAL_SERVER_ERROR = 500 };
 typedef struct { int unused; } SysVarsStruct, NetworkConfigStruct;
@@ -28,7 +29,7 @@ SystemConfigStruct systemCfg = {"test"};
 
 static int status, restarts;
 static char answer[4096]; // body of the last 200
-static esp_err_t httpd_resp_send_err(httpd_req_t *r, int code, const char *msg) { (void)r; (void)msg; status = code; return ESP_FAIL; }
+static esp_err_t httpd_resp_send_err(httpd_req_t *r, int code, const char *msg) { (void)r; status = code; snprintf(answer, sizeof(answer), "%s", msg); return ESP_FAIL; }
 static esp_err_t httpd_resp_sendstr(httpd_req_t *r, const char *s) { (void)r; status = 200; snprintf(answer, sizeof(answer), "%s", s); return ESP_OK; }
 static void httpd_resp_set_type(httpd_req_t *r, const char *s) { (void)r; (void)s; }
 static void httpd_resp_set_hdr(httpd_req_t *r, const char *k, const char *v) { (void)r; (void)k; (void)v; }
@@ -71,14 +72,17 @@ static esp_err_t nvs_erase_key(nvs_handle_t h, const char *key)
     nvs[i].val = NULL;
     return ESP_OK;
 }
-void saveJsonToNvs(const char *key, const cJSON *json)
+static const char *fail_key; // a write of this key fails (as a full NVS would)
+esp_err_t saveJsonToNvs(const char *key, const cJSON *json)
 {
+    if (fail_key && !strcmp(key, fail_key)) return ESP_FAIL;
     nvs_erase_key(1, key);
     int i = 0;
     while (i < SLOTS && nvs[i].val) i++;
     assert(i < SLOTS && strlen(key) < sizeof(nvs[i].key));
     strcpy(nvs[i].key, key);
     nvs[i].val = cJSON_PrintUnformatted(json);
+    return ESP_OK;
 }
 cJSON *loadJsonFromNvs(const char *key) { int i = slot(key); return i < 0 ? NULL : cJSON_Parse(nvs[i].val); }
 
@@ -256,9 +260,20 @@ static void test_lock_out(void)
     assert(list_on("\"allow\":\"192.168.1.0/24\",\"deny\":\"\"", NULL)); // address unknown: nothing to check, kept
 }
 
+// a failed write answers 500 with the failed keys and does not restart
+static void test_write_fail(void)
+{
+    const int n = restarts;
+    fail_key = "logCfg";
+    assert(post("{\"format\":\"xzg-backup\",\"cfg\":{\"logCfg\":{\"v\":7},\"mqtt-config\":{\"v\":8}}}") == 500);
+    assert(restarts == n && !strncmp(answer, "saveFailed:logCfg", 17) && is("mqtt-config", "{\"v\":8}"));
+    fail_key = NULL;
+}
+
 int main(void)
 {
     test_round_trip();
+    test_write_fail();
     test_old_file();
     test_lock_out();
     test_ble_devices();

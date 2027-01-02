@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "cJSON.h"
+#include "esp_err.h"
 #include "esp_http_server.h"
 
 enum { BLE_ROLE_OFF, BLE_ROLE_PROXY, BLE_ROLE_PARSE }; // one at a time, a change needs a restart
@@ -35,7 +36,7 @@ extern BleConfigStruct bleCfg;
 void ble_cfg_to_json(const BleConfigStruct *c, cJSON *obj);
 void ble_cfg_from_json(BleConfigStruct *c, const cJSON *obj); // absent keys = defaults
 void loadBleConfig(BleConfigStruct *c);
-void saveBleConfig(const BleConfigStruct *c);
+esp_err_t saveBleConfig(const BleConfigStruct *c);
 
 bool ble_glue_needs_stack(void);         // proxy or parser: NimBLE runs (bootgate.c starts it)
 void ble_glue_start(void);                // once: BLE off at boot (frees the BT DRAM); proxy/parser from bootgate.c

@@ -34,6 +34,7 @@
 #include "zb_core.h"
 #endif
 #include "automation_api.h"
+#include "automation_glue.h" // au_glue_cfg: the Modules card of the General page
 #include "radio_scan.h"
 #include "radio_ops.h"
 #include "esp_wifi.h" // wifiCh (esp_wifi_sta_get_ap_info)
@@ -1415,6 +1416,13 @@ static void default_unchecked(cJSON *form, const char *const *checks, size_t n)
     }
 }
 
+// Lays the form over a serialized config; checkboxes of the page absent from the form are "0" (unchecked)
+static void page_overlay(cJSON *cfg, cJSON *form, const char *const *checks, size_t n)
+{
+    default_unchecked(form, checks, n);
+    overlay_form(cfg, form);
+}
+
 static cJSON *parse_form(char *body)
 {
     cJSON *form = cJSON_CreateObject();
@@ -1464,8 +1472,7 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
         checks = vpn_checks;
         n = sizeof(vpn_checks) / sizeof(*checks);
     }
-    default_unchecked(form, checks, n);
-    overlay_form(cfg, form);
+    page_overlay(cfg, form, checks, n);
     if (page == API_PAGE_MQTT)
     {
         MqttConfigStruct old, cmp;
@@ -1498,7 +1505,8 @@ static esp_err_t save_cfg_page(int page, cJSON *form, bool *restart)
 }
 
 // UARTs page: bridge TCP ports (bound at boot -> restart when changed). NULL = ok, else the error text.
-static const char *save_uart_ports(const cJSON *form, bool *restart)
+// *dirty: hwConfig changed in RAM, the caller writes it once
+static const char *uart_ports_apply(const cJSON *form, bool *restart, bool *dirty)
 {
     int p1 = hwConfig.uart1.tcpPort, p2 = hwConfig.uart2.tcpPort;
     const cJSON *it;
@@ -1528,7 +1536,7 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
         if (bd % 9600 == 0 && bd / 9600 <= 255 && uc[i]->baudRate != bd / 9600)
         {
             uc[i]->baudRate = bd / 9600;
-            saveHwConfig(&hwConfig);
+            *dirty = true;
             uarts_set_baud(i, bd);
         }
     }
@@ -1564,17 +1572,27 @@ static const char *save_uart_ports(const cJSON *form, bool *restart)
 #endif
         hwConfig.uart1.mode = hw.uart1.mode;
         hwConfig.uart2.mode = hw.uart2.mode;
-        saveHwConfig(&hwConfig);
+        *dirty = true;
         *restart = true;
     }
     if (p1 != hwConfig.uart1.tcpPort || p2 != hwConfig.uart2.tcpPort)
     {
         hwConfig.uart1.tcpPort = p1;
         hwConfig.uart2.tcpPort = p2;
-        saveHwConfig(&hwConfig);
+        *dirty = true;
         *restart = true;
     }
     return NULL;
+}
+
+// one hwCfg write per request, also when a later field is refused (an applied baud stays saved)
+static const char *save_uart_ports(const cJSON *form, bool *restart)
+{
+    bool dirty = false;
+    const char *bad = uart_ports_apply(form, restart, &dirty);
+    if (dirty)
+        saveHwConfig(&hwConfig);
+    return bad;
 }
 
 static esp_err_t save_params_handler(httpd_req_t *req)
@@ -1615,6 +1633,8 @@ static esp_err_t save_params_handler(httpd_req_t *req)
 
     bool restart = false;
     esp_err_t err = ESP_OK;
+    const char *bad = NULL; // 400 text
+    settings_errs_begin();
     switch (page)
     {
     case API_PAGE_GENERAL:
@@ -1626,8 +1646,8 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         per_led_table(ledRows);
         if (ledSave && (!cJSON_IsString(lt) || led_hex_parse(lt->valuestring, ledRows) < 0))
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad LED table");
+            bad = "bad LED table";
+            break;
         }
         if (ledSave)
         {
@@ -1647,8 +1667,8 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         const char *accErr = access_update_from_form(form, access_req_ip(req, &reqIp) ? &reqIp : NULL);
         if (accErr)
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, accErr);
+            bad = accErr;
+            break;
         }
         const cJSON *gm = cJSON_GetObjectItem(form, ghMirrorKey);
         if (cJSON_IsString(gm))
@@ -1660,18 +1680,44 @@ static esp_err_t save_params_handler(httpd_req_t *req)
             ghm_normalize(gm->valuestring, !strcmp(pv, "on") || !strcmp(pv, "true") || !strcmp(pv, "1"), p, sizeof(p));
             if (strlen(gm->valuestring) >= sizeof(p) || !ghm_valid(p))
             {
-                cJSON_Delete(form);
-                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
-                                           "GitHub mirror: a domain such as kkgithub.com, or with 'prefix' an https address such as gh-proxy.com (max 79)");
+                bad = "GitHub mirror: a domain such as kkgithub.com, or with 'prefix' an https address such as gh-proxy.com (max 79)";
+                break;
             }
             cJSON_ReplaceItemInObject(form, ghMirrorKey, cJSON_CreateString(p));
         }
         const cJSON *lg = cJSON_GetObjectItem(form, langKey);
         if (lg && !(cJSON_IsString(lg) && i18n_lang_ok(lg->valuestring)))
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "unknown language");
+            bad = "unknown language";
+            break;
         }
+        // Modules card (optional fields, sent only when changed): checked here, written after the General fields
+        const char *auOn = cJSON_GetStringValue(cJSON_GetObjectItem(form, "auOn"));
+        const cJSON *bleRole = cJSON_GetObjectItem(form, "bleRole");
+#if CONFIG_XZG_ZIGBEE
+        cJSON *zb = NULL; // the ZIGBEE page body made of zbPort/zbUrl/zbAdapter
+        if (cJSON_GetObjectItem(form, "zbPort"))
+        {
+            zb = cJSON_CreateObject();
+            serializeZigbeeConfigToJson(&zbCfg, zb);
+            cJSON_AddNumberToObject(zb, "zbPort", zigbee_glue_line());
+            cJSON *zf = cJSON_CreateObject();
+            static const char *const zk[] = {"zbPort", "zbUrl", "zbAdapter"};
+            for (size_t i = 0; i < 3; i++)
+            {
+                const char *v = cJSON_GetStringValue(cJSON_GetObjectItem(form, zk[i]));
+                if (v)
+                    cJSON_AddStringToObject(zf, zk[i], v);
+            }
+            page_overlay(zb, zf, NULL, 0);
+            cJSON_Delete(zf);
+            if ((bad = zigbee_cfg_check(zb)))
+            {
+                cJSON_Delete(zb);
+                break;
+            }
+        }
+#endif
         char oldLang[sizeof(systemCfg.lang)], oldGhm[sizeof(systemCfg.ghMirror)];
         strlcpy(oldLang, systemCfg.lang, sizeof(oldLang));
         strlcpy(oldGhm, systemCfg.ghMirror, sizeof(oldGhm));
@@ -1684,8 +1730,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
             cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
         }
         static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "disableLed3", "nightMode", "autoIns", "updAutoCheck"};
-        default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
-        overlay_form(cfg, form);
+        page_overlay(cfg, form, checks, sizeof(checks) / sizeof(checks[0]));
         deserializeSystemConfigFromJson(&systemCfg, cfg);
         cJSON_Delete(cfg);
         saveSystemConfig(&systemCfg);
@@ -1702,13 +1747,41 @@ static esp_err_t save_params_handler(httpd_req_t *req)
 #endif
         ldr_set_mirror(systemCfg.ghMirror);
         if (strcmp(oldLang, systemCfg.lang) || strcmp(oldGhm, systemCfg.ghMirror)) i18n_changed(); // (re)try the download now
+        if (auOn) // the engine switch, as POST /api/automation/cfg {"on"} (live)
+        {
+            float lat, lon;
+            au_glue_latlon(&lat, &lon);
+            au_glue_cfg(!strcmp(auOn, "on") || !strcmp(auOn, "true") || !strcmp(auOn, "1"), lat, lon);
+        }
+#if CONFIG_XZG_ZIGBEE
+        if (zb)
+        {
+            bool zr = false;
+            bad = zigbee_cfg_save(zb, zb, &zr); // checked above: only a write error is left ("saveFailed", in the 500)
+            restart |= zr;
+            cJSON_Delete(zb);
+            if (bad && !strcmp(bad, "saveFailed"))
+                bad = NULL;
+        }
+#endif
+        if (cJSON_IsString(bleRole)) // as the BLE page; the memory is reserved at boot
+        {
+            const int was = bleCfg.bleRole;
+            cJSON *b = cJSON_CreateObject();
+            ble_cfg_to_json(&bleCfg, b);
+            cJSON_ReplaceItemInObject(b, "bleRole", cJSON_CreateNumber(atoi(bleRole->valuestring)));
+            ble_cfg_from_json(&bleCfg, b);
+            cJSON_Delete(b);
+            saveBleConfig(&bleCfg);
+            restart |= bleCfg.bleRole != was;
+        }
         break;
     }
     case API_PAGE_NETWORK:
     {
         cJSON *cfg = cJSON_CreateObject();
         serializeNetworkConfigToJson(&networkCfg, cfg);
-        overlay_form(cfg, form);
+        page_overlay(cfg, form, NULL, 0);
         NetworkConfigStruct *nc = malloc(sizeof(*nc));
         const char *e6 = NULL;
         if (nc)
@@ -1728,8 +1801,8 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         cJSON_Delete(cfg);
         if (e6 || !nc)
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, e6 ? e6 : "no memory");
+            bad = e6 ? e6 : "no memory";
+            break;
         }
         saveNetworkConfig(&networkCfg);
         wifi_apply_tx_power();
@@ -1745,6 +1818,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
             char *txt = cJSON_PrintUnformatted(res);
             cJSON_Delete(res);
             cJSON_Delete(form);
+            settings_errs_end(); // nothing was written
             httpd_resp_set_type(req, "application/json");
             esp_err_t e = txt ? httpd_resp_sendstr(req, txt) : httpd_resp_send_500(req);
             free(txt);
@@ -1754,13 +1828,12 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         if (form_bad)
             snprintf(form_err, sizeof(form_err), "Bad value: %s", form_bad);
         // e.g. a local Zigbee UART set to raw / without pins, or a UART pin on the Ethernet PHY
-        const char *bad = form_bad ? form_err : board_uart_modes_check(&tmp);
+        bad = form_bad ? form_err : board_uart_modes_check(&tmp);
         if (!bad)
             bad = pins_check(&tmp, &hwConfig);
         if (bad)
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+            break;
         }
         hwConfig = tmp;
         saveHwConfig(&hwConfig);
@@ -1776,7 +1849,7 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
         cJSON *cfg = cJSON_CreateObject();
         ble_cfg_to_json(&bleCfg, cfg);
-        overlay_form(cfg, form);
+        page_overlay(cfg, form, NULL, 0);
         ble_cfg_from_json(&bleCfg, cfg);
         saveBleConfig(&bleCfg);
         cJSON_Delete(cfg);
@@ -1789,25 +1862,23 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         static const char *const ir_checks[] = {"irRxPub"};
         cJSON *cfg = cJSON_CreateObject();
         ir_glue_cfg_json(cfg);
-        default_unchecked(form, ir_checks, 1);
-        overlay_form(cfg, form);
+        page_overlay(cfg, form, ir_checks, 1);
         const bool ok = ir_glue_cfg_save(cfg);
         cJSON_Delete(cfg);
         if (!ok)
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "value out of range");
+            bad = "value out of range";
+            break;
         }
         break;
     }
 #endif
     case API_PAGE_UARTS:
     {
-        const char *bad = save_uart_ports(form, &restart);
+        bad = save_uart_ports(form, &restart);
         if (bad)
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+            break;
         }
         break;
     }
@@ -1819,13 +1890,12 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         // virtual line (UART modes + zbUrl, as GET /api/zigbee/settings shows it): without it the form's zbPort is
         // dropped and the save keeps the old line. TCP needs a tcp://host:port zbUrl, else 400 badRequest
         cJSON_AddNumberToObject(cfg, "zbPort", zigbee_glue_line());
-        overlay_form(cfg, form);
-        const char *bad = zigbee_cfg_save(cfg, form, &restart);
+        page_overlay(cfg, form, NULL, 0);
+        bad = zigbee_cfg_save(cfg, form, &restart);
         cJSON_Delete(cfg);
         if (bad)
         {
-            cJSON_Delete(form);
-            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+            break;
         }
         break;
     }
@@ -1834,7 +1904,19 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         err = ESP_ERR_NOT_SUPPORTED;
     }
     cJSON_Delete(form);
-
+    // one exit: a failed NVS write answers 500 "saveFailed:<keys>" and does not restart (the RAM config of those
+    // groups is reloaded from NVS); earlier successful writes of the same request stay
+    const char *failed = settings_errs_end();
+    if (failed)
+    {
+        char msg[112];
+        snprintf(msg, sizeof(msg), "saveFailed:%s", failed);
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, msg);
+    }
+    if (bad)
+    {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, bad);
+    }
     if (err != ESP_OK)
     {
         return httpd_resp_send_err(req, HTTPD_501_METHOD_NOT_IMPLEMENTED, "Saving this page is not implemented");

@@ -397,53 +397,44 @@ function apiGetPage(page, doneCall, loader = true) {
         $("#pageContent").fadeIn(animDuration);
         initMasonry();
 
+        // per-form checks before the POST (false = do not send)
+        const PRE = {
+          netCfg: (f) => {
+            if (!document.getElementById("ethEnbl").checked && !document.getElementById("wifiEnbl").checked) {
+              toastConstructor("anyNetEnbl");
+              setTimeout(() => $(".toast").toast("hide"), 10000);
+              return false;
+            }
+            return net6FormOk(f);
+          },
+          uartCfg: () => {
+            const p1 = $("#uart1TcpPort").val(), p2 = $("#uart2TcpPort").val(), clash = !!(p1 && p2 && p1 == p2);
+            $("#uartAlert").toggleClass(classHide, !clash);
+            return !clash;
+          },
+        };
         $("form.saveParams").on("submit", function (e) {
           e.preventDefault();
-          if (this.id === "netCfg") {
-            var ethEnblSw = document.getElementById("ethEnbl").checked;
-            var wifiEnblSw = document.getElementById("wifiEnbl").checked;
-            if (!ethEnblSw && !wifiEnblSw) {
-              toastConstructor("anyNetEnbl");
-              setTimeout(function () {
-                $(".toast").toast("hide");
-              }, 10000);
-              return;
-            }
-          }
-
-          if (this.id === "netCfg" && !net6FormOk(this)) return;
+          if (PRE[this.id] && !PRE[this.id](this)) return;
           const newNet = this.id === "zbCfgForm" ? zbNetAsk() : 0; // 1 = overwrite the Zigbee network of the radio
           if (newNet < 0) return;
+          const mod = page.num === api.pages.API_PAGE_GENERAL.num; // the Modules card is part of the General page
+          if (mod && MOD.ok === false) return;
           const btn = $("form.saveParams button[type='submit']");
           spiner.appendTo(btn);
           spiner2.appendTo(btn);
           btn.prop("disabled", true);
-          if (this.id === "uartCfg") {
-            const p1 = $("#uart1TcpPort").val();
-            const p2 = $("#uart2TcpPort").val();
-            const clash = p1 && p2 && p1 == p2;
-            $("#uartAlert").toggleClass(classHide, !clash);
-            if (clash) {
-              btn.prop("disabled", false);
-              spiner.remove();
-              spiner2.remove();
-              return;
-            }
-          }
           let data = $(this).serialize() + "&pageId=" + page.num; //add page num
           if (newNet) data += "&zbNewNet=1";
+          if (mod) data += modFields(); // one request for the page and its Modules card
           $(this)
             .find("input[type=checkbox]:not(:checked)")
             .each(function () {
               if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
             });
           const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
-          const mod = page.num === api.pages.API_PAGE_GENERAL.num; // the Modules card is part of the General page
-          let resp;
-          (mod ? modApply(false) : Promise.resolve(false))
-            .then(() => $.ajax({ type: "POST", url: e.currentTarget.action, data: data }))
-            .then((r) => ((resp = r), mod ? modApply(true) : false))
-            .then(() => {
+          $.ajax({ type: "POST", url: e.currentTarget.action, data: data })
+            .then((resp) => {
               dirtyReset(e.target);
               if (page.num === api.pages.API_PAGE_UARTS.num) radioAfterSave();
               if (restartPages.includes(page.num) || resp === "restart") {
@@ -454,8 +445,10 @@ function apiGetPage(page, doneCall, loader = true) {
               if (mod) modulesInit();
             })
             .catch((x) => {
-              const t = "p.zb.err." + (x && x.responseText); // texts of the Zigbee settings (uartBusy, badPanId ...)
-              errToast(i18next.t("c.erss") + ((page.num === api.pages.API_PAGE_ZIGBEE.num || (x && x.mod)) && i18next.exists(t) ? ": " + i18next.t(t) : ""));
+              const sf = x && x.status === 500 && /^saveFailed:(.*)/.exec(x.responseText || ""); // NVS write failed, no reboot
+              if (sf) return errToast(i18next.t("c.saveFail", { k: sf[1] }));
+              const t = "p.zb.err." + (x && x.responseText); // texts of the Zigbee settings (uartBusy, badPanId ...), also from the Modules card
+              errToast(i18next.t("c.erss") + (i18next.exists(t) ? ": " + i18next.t(t) : ""));
             })
             .then(() => {
               spiner.remove();
@@ -720,28 +713,14 @@ function modDep() {
   $("#modCard").closest("form").find("[type=submit]").prop("disabled", !MOD.ok);
   relayoutMasonry();
 }
-// called by the General form submit: late=false before the form POST (automations, Zigbee), late=true after it (BLE,
-// which always reboots; last so that the reboot does not cut the other saves). Resolves true when a reboot follows.
-async function modApply(late) {
-  if (!document.getElementById("modCard") || !MOD.base) return false;
-  const s = modState(), c = MOD.ch || {};
-  const post = (data) => $.post("/saveParams", data).catch((x) => Promise.reject(Object.assign(x || {}, { mod: 1 })));
-  if (late) {
-    if (!c.ble) return false;
-    await post("bleRole=" + s.ble + "&pageId=" + api.pages.API_PAGE_BLE.num);
-    return true; // the BLE memory is reserved at boot
-  }
-  let restart = false;
-  if (c.au) {
-    const r = await fetch("/api/automation/cfg", { method: "POST", headers: { "Content-Type": "application/json", "X-XZG": "1" }, body: JSON.stringify({ on: s.au }) });
-    if (!r.ok) throw { responseText: "" };
-  }
-  if (c.zb) {
-    const line = +s.zb;
-    const r = await post($.param(line === 3 ? { zbPort: 3, zbUrl: s.url, zbAdapter: s.ad } : { zbPort: line }) + "&pageId=" + api.pages.API_PAGE_ZIGBEE.num);
-    restart = r === "restart";
-  }
-  return restart;
+// the Modules card fields for the General form POST (url-encoded, leading "&"): only what changed, "" = nothing
+function modFields() {
+  if (!document.getElementById("modCard") || !MOD.base) return "";
+  const s = modState(), c = MOD.ch || {}, f = {};
+  if (c.au) f.auOn = s.au ? 1 : 0;
+  if (c.zb) Object.assign(f, +s.zb === 3 ? { zbPort: 3, zbUrl: s.url, zbAdapter: s.ad } : { zbPort: +s.zb });
+  if (c.ble) f.bleRole = s.ble;
+  return Object.keys(f).length ? "&" + $.param(f) : "";
 }
 
 function uartCardsLayout() {

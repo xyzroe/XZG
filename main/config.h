@@ -444,25 +444,25 @@ typedef struct
 
 // load/save of all groups: generated from the table in settings.c
 // Function prototypes for NetworkConfigStruct
-void saveNetworkConfig(const NetworkConfigStruct *config);
+esp_err_t saveNetworkConfig(const NetworkConfigStruct *config);
 void loadNetworkConfig(NetworkConfigStruct *config);
 
 // Function prototypes for VpnConfigStruct
-void saveVpnConfig(const VpnConfigStruct *config);
+esp_err_t saveVpnConfig(const VpnConfigStruct *config);
 void loadVpnConfig(VpnConfigStruct *config);
 
 // Function prototypes for MqttConfigStruct
-void saveMqttConfig(const MqttConfigStruct *config);
+esp_err_t saveMqttConfig(const MqttConfigStruct *config);
 void loadMqttConfig(MqttConfigStruct *config);
 
 // Function prototypes for LogConfigStruct
-void saveLogConfig(const LogConfigStruct *config);
+esp_err_t saveLogConfig(const LogConfigStruct *config);
 void loadLogConfig(LogConfigStruct *config);
 void serializeLogConfigToJson(const LogConfigStruct *config, cJSON *obj);
 void deserializeLogConfigFromJson(LogConfigStruct *config, const cJSON *obj);
 
 // Function prototypes for SystemConfigStruct
-void saveSystemConfig(const SystemConfigStruct *config);
+esp_err_t saveSystemConfig(const SystemConfigStruct *config);
 void loadSystemConfig(SystemConfigStruct *config);
 
 void serializeNetworkConfigToJson(const NetworkConfigStruct *config, cJSON *obj);
@@ -483,7 +483,7 @@ void initNVS();
 void getNvsStats(int *total, int *used);
 void printNVSFreeSpace();
 
-void saveHwConfig(const ThisConfigStruct *config);
+esp_err_t saveHwConfig(const ThisConfigStruct *config);
 void loadHwConfig(ThisConfigStruct *config);
 
 

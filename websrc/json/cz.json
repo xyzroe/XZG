@@ -1730,6 +1730,7 @@
         "host": "Název hostitele",
         "inst": "Nainstalovat",
         "erss": "Při ukládání nastavení došlo k chybě. Zkontrolujte svou síť",
+        "saveFail": "Uložení selhalo: {{k}}. Nic nebylo restartováno, zkontrolujte volnou paměť.",
         "ercn": "Chyba. Zkontrolujte svou síť",
         "proj": "Vytvořeno s ❤️ od",
         "nc": "Žádné připojení",
@@ -1913,6 +1914,7 @@
             "unknown_block": "Neznámý blok",
             "unsupported": "Není v tomto firmwaru",
             "persist": "Uložení selhalo",
+            "saveFailed": "Nastavení nelze zapsat (paměť). Nic se nezměnilo",
             "nomem": "Nedostatek paměti",
             "forbidden": "Zakázáno",
             "off": "Engine je vypnut"

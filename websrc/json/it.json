@@ -1730,6 +1730,7 @@
         "host": "Nome host",
         "inst": "Installa",
         "erss": "Errore durante il salvataggio delle impostazioni. \nControlla la tua rete",
+        "saveFail": "Salvataggio non riuscito: {{k}}. Nulla è stato riavviato, controlla la memoria libera.",
         "ercn": "Errore. \nControlla la tua rete",
         "proj": "Creato con ❤️ da",
         "nc": "Nessuna connessione",
@@ -1913,6 +1914,7 @@
             "unknown_block": "Blocco sconosciuto",
             "unsupported": "Non presente in questo firmware",
             "persist": "Salvataggio non riuscito",
+            "saveFailed": "Impossibile scrivere le impostazioni (memoria). Nulla è cambiato",
             "nomem": "Memoria esaurita",
             "forbidden": "Vietato",
             "off": "Motore spento"

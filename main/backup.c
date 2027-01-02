@@ -105,6 +105,7 @@ static esp_err_t restore_post(httpd_req_t *req)
     // Only the settings groups are accepted (the file is user supplied). A group missing from the file was
     // at its defaults when the backup was made, so it is erased: the device ends up exactly as backed up.
     nvs_handle_t h;
+    char failed[112] = "";
     nvs_open("storage", NVS_READWRITE, &h);
     ipu_addr_t reqIp;
     const bool have_ip = access_req_ip(req, &reqIp);
@@ -115,7 +116,11 @@ static esp_err_t restore_post(httpd_req_t *req)
         {
             const char *t = settings_restore_check(i, item, have_ip ? &reqIp : NULL);
             note = t ? t : note;
-            saveJsonToNvs(key, item);
+            if (saveJsonToNvs(key, item) != ESP_OK)
+            {
+                const size_t n = strlen(failed);
+                snprintf(failed + n, sizeof(failed) - n, "%s%s", n ? "," : "", key);
+            }
         }
         else
         {
@@ -125,6 +130,13 @@ static esp_err_t restore_post(httpd_req_t *req)
     nvs_commit(h);
     nvs_close(h);
     cJSON_Delete(root);
+    if (failed[0]) // no restart: the device keeps running on its RAM config; the groups listed are not (fully) stored
+    {
+        char msg[176];
+        snprintf(msg, sizeof(msg), "saveFailed:%s (groups missing in the file are erased)", failed);
+        ESP_LOGE(TAG, "restore: %s", msg);
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, msg);
+    }
     ESP_LOGW(TAG, "restored, restart. %s", note ? note : "");
     char ans[160];
     snprintf(ans, sizeof(ans), "restart%s%s", note ? ": " : "", note ? note : "");

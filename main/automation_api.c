@@ -267,7 +267,9 @@ static esp_err_t h_cfg(httpd_req_t *req)
     bool v = on ? cJSON_IsTrue(on) : au_glue_on();
     cJSON_Delete(j);
     au_glue_tune_set(tv[0], tv[1], tv[2], tv[3], tv[4]);
-    if (au_glue_cfg(v, lat, lon) != 0) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
+    const int r = au_glue_cfg(v, lat, lon);
+    if (r == -2) { return send_err(req, "500 Internal Server Error", "saveFailed", NULL, NULL); } // NVS write failed, nothing changed
+    if (r != 0) { return send_err(req, "500 Internal Server Error", "persist", NULL, NULL); }
     return send_ok(req);
 }
 

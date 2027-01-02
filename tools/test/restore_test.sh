@@ -21,6 +21,7 @@ awk '/^#define MAX_RULES/{p=1} /^#define (MAX_SESSIONS|COOKIE)/{next} /^static c
 { sed -n '/^enum { BLE_ROLE_OFF/p; /^typedef struct/,/^} BleConfigStruct;/p' main/ble_glue.h
   sed -n '/^void ble_cfg_to_json/,/^extern SystemConfigStruct/{/^extern/d;p;}' main/ble_glue.c; } > "$T/ble.inc"
 : > "$T/nvs.h"   # the NVS calls are faked in restore_test.c
+printf 'typedef int esp_err_t;\n#define ESP_ERR_NO_MEM 0x101\n' > "$T/esp_err.h"
 cat > "$T/esp_http_server.h" <<'EOF'
 typedef int esp_err_t;
 enum { ESP_OK = 0, ESP_FAIL = -1 };
