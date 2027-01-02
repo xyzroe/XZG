@@ -77,7 +77,9 @@
    "espPsram": 4,
    "espPsramPkg": 8,
    "espPsramType": 2,
-   "espFlashType": 2
+   "espFlashType": 2,
+   "ledPwrOn": 1,
+   "ledModeOn": 0
   },
   "radioInfo": [
    {

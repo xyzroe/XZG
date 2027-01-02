@@ -91,14 +91,69 @@
   }
  },
  "leds": {
-  "_doc": "board with power + mode LED, night mode on",
+  "_doc": "board with LED 1 + LED 2, night mode on, pairing event ticked for LED 2",
+  "root": {
+   "ledPwrOn": 1,
+   "ledModeOn": 0
+  },
   "pages": {
    "1": {
     "hwLedUsbIs": true,
     "hwLedPwrIs": true,
     "nightMode": true,
     "startHour": "22:00",
-    "endHour": "07:00"
+    "endHour": "07:00",
+    "ledTbl": "11090a1a2a0808081a0808"
+   },
+   "9": {
+    "mistLedPwr": 14,
+    "mistLedMode": 2
+   }
+  }
+ },
+ "led3": {
+  "_doc": "three separate LEDs (LED 3 on a spare GPIO); the build has no VPN (ledEvs without bit 10)",
+  "root": {
+   "ledPwrOn": 1,
+   "ledModeOn": 0,
+   "led3On": 0
+  },
+  "pages": {
+   "1": {
+    "hwLedUsbIs": true,
+    "hwLedPwrIs": true,
+    "hwLed3Is": true,
+    "ledEvs": 1023
+   },
+   "9": {
+    "mistLedPwr": 14,
+    "mistLedMode": 2,
+    "mistLed3": 4
+   }
+  }
+ },
+ "rgb": {
+  "_doc": "one RGB LED on three GPIOs (green LED 1, blue LED 2, red LED 3), RGB defaults",
+  "root": {
+   "ledPwrOn": 1,
+   "ledModeOn": 0,
+   "led3On": 0,
+   "ledRgb": 1
+  },
+  "pages": {
+   "1": {
+    "hwLedUsbIs": true,
+    "hwLedPwrIs": true,
+    "hwLed3Is": true,
+    "ledRgb": 1,
+    "ledTbl": "11090a1d2c2e1c1a1b0808",
+    "ledTblDef": "11090a1d2c2e1c1a1b0808"
+   },
+   "9": {
+    "mistLedPwr": 14,
+    "mistLedMode": 2,
+    "mistLed3": 4,
+    "mistLedRgb": 1
    }
   }
  },
@@ -250,81 +305,6 @@
   "zigbee": "one",
   "root": {
    "zbDev": 1
-  }
- },
- "dash-ir-none": {
-  "_doc": "Dashboard: no IR pin",
-  "root": {
-   "irHw": false
-  }
- },
- "dash-ir": {
-  "_doc": "Dashboard: IR with TX and RX",
-  "root": {
-   "irHw": true
-  },
-  "irStatus": {
-   "tx": true,
-   "rx": true,
-   "sent": 12,
-   "received": 34,
-   "learned": 5,
-   "errors": 0
-  }
- },
- "dash-ir-tx": {
-  "_doc": "Dashboard: IR transmitter only",
-  "root": {
-   "irHw": true
-  },
-  "irStatus": {
-   "tx": true,
-   "rx": false,
-   "sent": 12,
-   "received": 0,
-   "errors": 1
-  }
- },
- "dash-ir-rx": {
-  "_doc": "Dashboard: IR receiver only",
-  "root": {
-   "irHw": true
-  },
-  "irStatus": {
-   "tx": false,
-   "rx": true,
-   "sent": 0,
-   "received": 34,
-   "errors": 0
-  }
- },
- "dash-ir-err": {
-  "_doc": "Dashboard: IR status answers 404",
-  "root": {
-   "irHw": true
-  },
-  "irStatus": false
- },
- "dash-max": {
-  "_doc": "Dashboard: every card at once (BLE+IR+UART1 bridge+UART2 bridge+Zigbee TCP+MQTT+VPN+LAN+Wi-Fi)",
-  "root": {
-   "irHw": true,
-   "zbOn": 1,
-   "zbLine": "tcp",
-   "u1cln": 1,
-   "u2cln": 0,
-   "wifiEnbl": 1,
-   "wifiConn": 1,
-   "wifiSsid": "Home",
-   "wifiRssi": -55,
-   "wifiIp": "192.168.1.51"
-  },
-  "irStatus": {
-   "tx": true,
-   "rx": true,
-   "sent": 12,
-   "received": 34,
-   "errors": 0
   }
  }
 }

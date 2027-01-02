@@ -89,30 +89,30 @@
                     </div>
                 </div>
             </div>
-            <div class="col-sm-12 col-md-6 mb-4" id="ledsCard" hidden>
+            <div class="col-12 col-xl-6 mb-4" id="ledsCard" hidden>
                 <div class="card">
                     <div class="card-header fw-bold"><svg class="card_icon" fill="currentColor" viewBox="0 0 16 16"><use xlink:href="/img/icons.svg#lightbulb" /></svg><span data-i18n="p.ge.led.desc"></span></div>
                     <div class="card-body">
+                        <input type="hidden" id="ledTbl" name="ledTbl" disabled>
+                        <div id="ledTblWrap" hidden>
+                            <table class="table table-sm align-middle ledTbl mb-1">
+                                <thead><tr><th data-i18n="p.ge.led.ev.h"></th><th class="text-center ledCol" data-led="0" data-i18n="p.hw.led1"></th><th class="text-center ledCol" data-led="1" data-i18n="p.hw.led2"></th><th class="text-center ledCol" data-led="2" data-i18n="p.hw.led3"></th><th class="ledColRgb" data-i18n="p.ge.led.col.h" hidden></th><th data-i18n="p.ge.led.pt.h"></th></tr></thead>
+                                <tbody id="ledTblBody"></tbody>
+                            </table>
+                            <div class="form-text mb-2" data-i18n="p.ge.led.win"></div>
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="ledDefBtn" data-i18n="p.ge.led.def"></button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="ledFind" data-i18n="p.ge.led.find;p.ge.led.findh[title]"></button>
+                                <em><span class="text-muted small" id="ledFindSt"></span></em>
+                            </div>
+                            <hr>
+                        </div>
                         <div class="row">
                             <div class="col-sm-12 col-md-6 mb-3">
                                 <div class="row"><span data-i18n="p.ge.led.dis"></span>
-                                    <div class="form-check pt-2 two_cols_checkbox"><input class="form-check-input"
-                                            id="disableLedPwr" type="checkbox" name="disableLedPwr"> <label
-                                            class="form-check-label" for="disableLedPwr"
-                                            data-i18n="p.ge.led.pwr"></label> <label><a href=""
-                                                onclick="identifyLed(event, this, 0);" data-bs-toggle="tooltip"
-                                                data-i18n="p.ge.led.idp[title]"
-                                                class="text-decoration-none mx-2">💡
-                                            </a><em><span class="blinking-text text-muted mx-1"></span></em></label>
-                                    </div>
-                                    <div class="form-check pt-2 two_cols_checkbox"><input class="form-check-input"
-                                            id="disableLedUSB" type="checkbox" name="disableLedUSB"> <label
-                                            class="form-check-label" for="disableLedUSB"
-                                            data-i18n="p.ge.led.mode"></label> <label><a href=""
-                                                onclick="identifyLed(event, this, 1);" data-bs-toggle="tooltip"
-                                                data-i18n="p.ge.led.idm[title]"
-                                                class="text-decoration-none mx-2">💡 </a><em><span
-                                                    class="blinking-text text-muted mx-1"></span></em></label></div>
+                                    <div class="form-check pt-2 two_cols_checkbox ledDis" data-led="0"><input class="form-check-input" id="disableLedPwr" type="checkbox" name="disableLedPwr"> <label class="form-check-label" for="disableLedPwr" data-i18n="p.hw.led1"></label> <a href="" onclick="identifyLed(event, this, 0);" data-i18n="p.ge.led.id[title]" class="text-decoration-none mx-1">💡</a><em><span class="blinking-text text-muted mx-1"></span></em></div>
+                                    <div class="form-check pt-2 two_cols_checkbox ledDis" data-led="1"><input class="form-check-input" id="disableLedUSB" type="checkbox" name="disableLedUSB"> <label class="form-check-label" for="disableLedUSB" data-i18n="p.hw.led2"></label> <a href="" onclick="identifyLed(event, this, 1);" data-i18n="p.ge.led.id[title]" class="text-decoration-none mx-1">💡</a><em><span class="blinking-text text-muted mx-1"></span></em></div>
+                                    <div class="form-check pt-2 two_cols_checkbox ledDis" data-led="2"><input class="form-check-input" id="disableLed3" type="checkbox" name="disableLed3"> <label class="form-check-label" for="disableLed3" data-i18n="p.hw.led3"></label> <a href="" onclick="identifyLed(event, this, 2);" data-i18n="p.ge.led.id[title]" class="text-decoration-none mx-1">💡</a><em><span class="blinking-text text-muted mx-1"></span></em></div>
                                 </div>
                             </div>
                             <div class="col-sm-12 col-md-6 mb-3">

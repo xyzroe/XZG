@@ -1040,3 +1040,13 @@ body.dash-full #credits { display: none; }
 .release-description pre { max-width: 100%; overflow-x: auto; }
 .release-description .table-responsive, .release-description blockquote, .release-description .alert { max-width: 100%; }
 .release-description th, .release-description td { overflow-wrap: normal; }
+
+/* LED event table (General page, #420) */
+.ledTbl th, .ledTbl td { padding: 0.25rem 0.3rem; vertical-align: middle; }
+.ledTbl th { font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.ledTbl td:first-child { font-size: 0.875rem; }
+.ledTbl .ledPat, .ledTbl .ledColour { min-width: 6.5rem; }
+.ledTbl .ledPat.text-muted { opacity: 0.55; }
+.ledDot { display: inline-block; flex: 0 0 auto; width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 1px solid var(--bs-border-color); }
+.ledDot.ledDotNone { background: repeating-linear-gradient(45deg, transparent 0 2px, var(--bs-border-color) 2px 3px) !important; }
+@media (max-width: 400px) { .ledTbl .ledPat, .ledTbl .ledColour { min-width: 5.5rem; font-size: 0.75rem; padding-left: 0.4rem; padding-right: 1.4rem; background-position: right 0.3rem center; } .ledTbl td:first-child { font-size: 0.8rem; } }
