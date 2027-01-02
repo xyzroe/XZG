@@ -17,7 +17,7 @@ Checked against `main` on 2027-01-02 (`a5b6d270`, after the PRs of that day; onl
 
 ## Network and security
 - CORS restrictions (the API sends `Access-Control-Allow-Origin: *`): owner decision
-- Login (#409): after 20 failed logins a minute everyone is refused for 10 s (also a correct Basic login, e.g. Home Assistant); rotating IPv6 addresses gets around the per-address limit; "Clear login" is shown when no password is set. Owner decisions
+- Login (#412): the global block and the IPv6 /64 buckets were tested with curl and link-local addresses only; the /64 case has no hardware test (no global IPv6 on the test LAN)
 - Login (#409) not tested with a real Home Assistant or XZG-MT (only curl)
 - GitHub mirrors on a real device: `kkgithub.com` is still unreachable in tests (2026-12-30: manifest 404, `raw.kkgithub.com` no connection); `gh-proxy.com` verified
 - Ethernet to Wi-Fi failover at runtime
