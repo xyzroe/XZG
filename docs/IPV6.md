@@ -17,7 +17,7 @@ access point. IPv4 and IPv6 run side by side. IPv6-only networks work too: nothi
 Static IPv4 can be turned off by setting DHCP off and IPv4 address `0.0.0.0`: the interface then runs IPv6 only.
 The Network page shows every address with its state (`dad` = duplicate address detection running, `old` = deprecated),
 the routers learned from advertisements (or the static gateway) and the DNS servers in use. The same data is in
-`GET /api?action=1&param=network` as `ip6`. MQTT state also carries `ip6`.
+`GET /api?action=0&page=2` as `ip6`. MQTT state also carries `ip6`.
 The Ethernet DNS fields on the status pages (`ethDns1`, `ethDns2`) show IPv6 servers as IPv6 too (e.g. `fe80::1` from RDNSS).
 
 All keys live in the `network-config` NVS JSON. Missing keys mean the defaults above, so updating from an older version
@@ -92,6 +92,6 @@ in. When OpenThread is added, its BR also implements `lwip_hook_dns_external_res
 ## Tests
 
 - Host: `cc -I main -o /tmp/net6_test tools/test/net6_test.c && /tmp/net6_test` (parsing, CIDR, `[v6]:port`).
-- Device: from a Mac on the same LAN, `ping6 fe80::...%en0`, `curl -g 'http://[fe80::...%en0]/api?action=1&param=network'`,
+- Device: from a Mac on the same LAN, `ping6 fe80::...%en0`, `curl -g 'http://[fe80::...%en0]/api?action=0&page=2'`,
   `ping6 -c2 ff02::1%en0` (the gateway must answer: multicast reception). Static ULA: set `fd00:1::10/64`, add
   `fd00:1::2/64` to the Mac (needs sudo) or reach it via the link-local route.
