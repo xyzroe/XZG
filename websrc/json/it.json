@@ -13,7 +13,7 @@
         "ua": "UART",
         "hw": "Hardware",
         "lg": "Log",
-        "bl": "BLE",
+        "bl": "Bluetooth",
         "in": "Integrazioni",
         "sy": "Impostazioni",
         "ir": "IR"

@@ -13,7 +13,7 @@
         "ua": "UART",
         "hw": "ハードウェア",
         "lg": "ログ",
-        "bl": "BLE",
+        "bl": "Bluetooth",
         "in": "連携",
         "sy": "設定",
         "ir": "IR"
