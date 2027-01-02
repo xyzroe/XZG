@@ -726,20 +726,7 @@
             "wpwrNow": "TX power",
             "wpwrHint": "Lower = less interference with the Zigbee radio on the same board; too low = Wi-Fi drops. Applied without a reboot."
         },
-        "zi": {
-            "cfg": {
-                "tt": "Configuration generator",
-                "sel": "Generate for",
-                "alarm": "XZG is operating in access point mode (IP 192.168.1.1). The IP address will change after connecting to Ethernet or Wi-Fi, after which you will need to regenerate the configuration.",
-                "ss": "Serial settings",
-                "lxzg": "Location of XZG",
-                "dzl": "Disable Zigbee led?",
-                "sopm": "Set output power to max 20",
-                "ha": "For Home Assistant: Go to \"Settings\"→\"System\"→\"Hardware\"→Select the 3 dot menu in the upper right corner→\"All Hardware\"→Scroll to ttyUSB and find your adapter→Copy Device path like \"/dev/ttyUSB0\"",
-                "lin": "List of USB devices in Linux: ls  /dev/ttyUSB*",
-                "dp": "INSERT_DEVICE_PATCH_HERE"
-            }
-        },
+        "zi": {},
         "mq": {
             "enb": "Enable this to activate MQTT settings",
             "desc": "MQTT broker",
@@ -1679,7 +1666,6 @@
         "dis": "Disabled",
         "cancel": "Cancel",
         "sure": "I'm sure",
-        "ltr": "Later",
         "drm": "Don't remind",
         "err": "Error",
         "ok": "OK",
@@ -1693,7 +1679,6 @@
         "init": "Initialized",
         "host": "Device ID",
         "inst": "Install",
-        "cc": "Copy to clipboard",
         "erss": "Error saving settings. Check your network",
         "ercn": "Error. Check your network",
         "proj": "Created with ❤️ by",
@@ -1704,7 +1689,6 @@
             "s": "Start time"
         },
         "cerp": "Events reconnection max retries reached. Refresh page to continue.",
-        "more": "More info",
         "apply": "Apply",
         "unsaved": "Unsaved changes"
     },
@@ -1721,8 +1705,6 @@
             },
             "fu": {
                 "tt": "XZG FIRMWARE UPDATE",
-                "lfm": "Updating from local file.",
-                "wm": "It will disconnect ALL socket connections",
                 "wdm": "Waiting for device...",
                 "fri": "Fetching firmware info...",
                 "ucr": "Update complete! Rebooting!",
@@ -1733,18 +1715,6 @@
                 "tt": "Select your device model",
                 "mi": "More than one device with exactly your configuration is supported. You need to select your device."
             }
-        },
-        "zb": {
-            "dtc": "Coordinator",
-            "dtr": "Router",
-            "efr": "Error while retrieving firmware information<br>Check the network!",
-            "ncf": "The coordinator firmware is missing.",
-            "nrf": "The router firmware is missing.",
-            "ot": "Zigbee OTA update",
-            "rfm": "Getting information about the firmware...",
-            "ntf": "The Thread firmware is missing.",
-            "dtt": "OpenThread",
-            "cte": "Click to expand info"
         },
         "ss": {
             "tt": "SETTINGS SAVED",
@@ -1762,15 +1732,6 @@
     },
     "ts": {
         "esp": {
-            "upd": {
-                "tt": "ESP32 update available 🚀",
-                "msg": "A newer version of XZG firmware has been found"
-            },
-            "beta": {
-                "tt": "FW beta feedback",
-                "msg": "Thanks for testing new version! 🎢\nDon't forget to give feedback 💌",
-                "cnt": "Contact 🧧"
-            },
             "ane": {
                 "tt": "Network Config Error",
                 "msg": "No network interfaces are enabled. Please activate at least one interface to continue."
@@ -1779,10 +1740,6 @@
         "zb": {
             "nzfa": {
                 "tt": "No firmware found"
-            },
-            "upd": {
-                "tt": "New Zigbee firmware found 🌟",
-                "msg": "A newer version of firmware for the RCP module has been found"
             }
         }
     },
