@@ -4,6 +4,9 @@
 #include "utils/websec_logic.h"
 
 static void ip(uint8_t *o, int n) { memset(o, 0, 16); o[15] = (uint8_t)n; }
+// v4-style test addresses are used as their own key; these wrappers keep the #406 tests readable
+static void F(ws_lim_t *l, const uint8_t *a, uint32_t t) { ws_fail(l, a, a, t); }
+static uint32_t W(ws_lim_t *l, const uint8_t *a, uint32_t t) { return ws_wait_s(l, a, a, t); }
 
 int main(void)
 {
@@ -12,45 +15,91 @@ int main(void)
     memset(&l, 0, sizeof(l));
     ip(a, 1); ip(b, 2);
     uint32_t t = 1000;
-    for (int i = 0; i < 4; i++) { ws_fail(&l, a, t); assert(ws_wait_s(&l, a, t) == 0); t += 100; }
-    ws_fail(&l, a, t);                       // 5th: block 30 s
-    assert(ws_wait_s(&l, a, t) == 30);
-    assert(ws_wait_s(&l, b, t) == 0);        // other address free
-    assert(ws_wait_s(&l, a, t + 29001) == 1);
-    assert(ws_wait_s(&l, a, t + 30000) == 0);
+    for (int i = 0; i < 4; i++) { F(&l, a, t); assert(W(&l, a, t) == 0); t += 100; }
+    F(&l, a, t);                       // 5th: block 30 s
+    assert(W(&l, a, t) == 30);
+    assert(W(&l, b, t) == 0);        // other address free
+    assert(W(&l, a, t + 29001) == 1);
+    assert(W(&l, a, t + 30000) == 0);
     t += 31000;
-    ws_fail(&l, a, t); assert(ws_wait_s(&l, a, t) == 60);   // doubling
+    F(&l, a, t); assert(W(&l, a, t) == 60);   // doubling
     t += 61000;
-    ws_fail(&l, a, t); assert(ws_wait_s(&l, a, t) == 120);
+    F(&l, a, t); assert(W(&l, a, t) == 120);
     t += 121000;
-    ws_fail(&l, a, t); assert(ws_wait_s(&l, a, t) == 240);
+    F(&l, a, t); assert(W(&l, a, t) == 240);
     t += 241000;
-    ws_fail(&l, a, t); assert(ws_wait_s(&l, a, t) == 300);  // cap
-    for (int i = 0; i < 300; i++) ws_fail(&l, a, t);
-    assert(ws_wait_s(&l, a, t) == 300);
+    F(&l, a, t); assert(W(&l, a, t) == 300);  // cap
+    for (int i = 0; i < 300; i++) F(&l, a, t);
+    assert(W(&l, a, t) == 300);
     t += 301000;                             // global block over too
-    ws_ok(&l, a);                            // success resets
-    assert(ws_wait_s(&l, a, t) == 0);
-    ws_fail(&l, a, t); assert(ws_wait_s(&l, a, t) == 0);
+    ws_ok(&l, a, a, t);                            // success resets
+    assert(W(&l, a, t) == 0);
+    F(&l, a, t); assert(W(&l, a, t) == 0);
     // eviction: 4 slots full, 5th address replaces the oldest
     memset(&l, 0, sizeof(l));
-    for (int i = 1; i <= 4; i++) { uint8_t x[16]; ip(x, i); ws_fail(&l, x, 1000u * i); }
+    for (int i = 1; i <= 4; i++) { uint8_t x[16]; ip(x, i); F(&l, x, 1000u * i); }
     uint8_t n5[16]; ip(n5, 9);
-    ws_fail(&l, n5, 10000);
+    F(&l, n5, 10000);
     uint8_t x1[16]; ip(x1, 1);
     assert(ws_find(&l, x1) == NULL && ws_find(&l, n5) != NULL);
     // timer wraparound: block set just before 2^32 is still active after it, and ends in time
     memset(&l, 0, sizeof(l));
     uint32_t w = 0xFFFFFFFFu - 5000u;
-    for (int i = 0; i < 5; i++) ws_fail(&l, a, w);
-    assert(ws_wait_s(&l, a, w) == 30);
-    assert(ws_wait_s(&l, a, w + 20000u) == 10);   // wrapped past 0
-    assert(ws_wait_s(&l, a, w + 30000u) == 0);
+    for (int i = 0; i < 5; i++) F(&l, a, w);
+    assert(W(&l, a, w) == 30);
+    assert(W(&l, a, w + 20000u) == 10);   // wrapped past 0
+    assert(W(&l, a, w + 30000u) == 0);
     // global: 20 failures from different addresses in a minute -> everybody waits 10 s
     memset(&l, 0, sizeof(l));
-    for (int i = 0; i < 20; i++) { uint8_t x[16]; ip(x, i + 1); ws_fail(&l, x, 5000 + i * 100); }
-    assert(ws_wait_s(&l, b, 7000) > 0 && ws_wait_s(&l, b, 7000) <= 10);
-    assert(ws_wait_s(&l, b, 5000 + 1900 + 10000) == 0);
+    for (int i = 0; i < 20; i++) { uint8_t x[16]; ip(x, i + 1); F(&l, x, 5000 + i * 100); }
+    assert(W(&l, b, 7000) > 0 && W(&l, b, 7000) <= 10);
+    assert(W(&l, b, 5000 + 1900 + 10000) == 0);
+    // F1: trusted peers ignore the global block
+    memset(&l, 0, sizeof(l));
+    ip(a, 1);
+    ws_ok(&l, a, a, 1000);
+    for (int i = 0; i < 20; i++) { uint8_t x[16]; ip(x, 100 + i); F(&l, x, 5000 + i * 100); }
+    assert(W(&l, b, 7000) > 0);                  // untrusted: blocked
+    assert(W(&l, a, 7000) == 0);                 // trusted: Basic ok works
+    assert(W(&l, b, 7000) > 0);                  // correct password from an untrusted peer stays refused
+    // trusted peer failing 5 times loses trust, then bucket + global apply
+    for (int i = 0; i < 4; i++) { F(&l, a, 7100); assert(W(&l, a, 7100) == 0); }
+    F(&l, a, 7100);                              // 5th: trust dropped, counted normally
+    assert(ws_tfind(&l, a) == NULL);
+    assert(W(&l, a, 7100) > 0);
+    // TTL, eviction, failures never insert
+    memset(&l, 0, sizeof(l));
+    ws_ok(&l, a, a, 1000);
+    assert(ws_trusted(&l, a, 1000 + 86400u * 1000u - 1));
+    assert(!ws_trusted(&l, a, 1000 + 86400u * 1000u));
+    memset(&l, 0, sizeof(l));
+    F(&l, a, 1000); F(&l, b, 1000);
+    assert(ws_tfind(&l, a) == NULL && ws_tfind(&l, b) == NULL);
+    for (int i = 1; i <= 4; i++) { uint8_t x[16]; ip(x, i); ws_ok(&l, x, x, 1000u * i); }
+    ip(n5, 9); ws_ok(&l, n5, n5, 9000);
+    ip(x1, 1);
+    assert(ws_tfind(&l, x1) == NULL && ws_tfind(&l, n5) != NULL);
+    memset(&l, 0, sizeof(l));                    // TTL wrap-safe
+    ws_ok(&l, a, a, 0xFFFFFF00u);
+    assert(ws_trusted(&l, a, 1000));
+    // F2: ws_key
+    uint8_t k1[16], k2[16], g1[16] = {0x20,1,0x0d,0xb8,0,1,0,2,0,0,0,0,0,0,0,0xa}, g2[16] = {0x20,1,0x0d,0xb8,0,1,0,2,0xff,0xff,0,0,0,0,0,0xb};
+    uint8_t g3[16] = {0x20,1,0x0d,0xb8,0,1,0,3,0,0,0,0,0,0,0,0xa}, l1[16] = {0xfe,0x80,[15]=1}, l2[16] = {0xfe,0x80,[15]=2};
+    uint8_t m4[16] = {[10]=0xff,[11]=0xff,192,168,1,5}, u1[16] = {0xfd,0,[15]=7};
+    ws_key(m4, k1); assert(memcmp(k1, m4, 16) == 0);
+    ws_key(g1, k1); ws_key(g2, k2); assert(memcmp(k1, k2, 16) == 0 && k1[15] == 0);
+    ws_key(g3, k2); assert(memcmp(k1, k2, 16) != 0);
+    ws_key(l1, k1); ws_key(l2, k2); assert(memcmp(k1, l1, 16) == 0 && memcmp(k1, k2, 16) != 0);
+    ws_key(u1, k1); assert(k1[15] == 0 && k1[0] == 0xfd);
+    // /64 bucket: rotating addresses share it; a trusted full address in it is not blocked
+    memset(&l, 0, sizeof(l));
+    ws_ok(&l, g3, (ws_key(g3, k2), k2), 1000);   // trusted, same /64 as g3 below
+    uint8_t g4[16], kk[16]; memcpy(g4, g3, 16);
+    for (int i = 0; i < 5; i++) { g4[15] = (uint8_t)(0x40 + i); ws_key(g4, kk); ws_fail(&l, g4, kk, 2000); }
+    g4[15] = 0x99; ws_key(g4, kk);
+    assert(ws_wait_s(&l, g4, kk, 2000) > 0);     // whole /64 blocked
+    ws_key(g3, kk);
+    assert(ws_wait_s(&l, g3, kk, 2000) == 0);    // trusted full address free
     // same origin
     assert(ws_same_origin(NULL, "1.2.3.4"));
     assert(ws_same_origin("", "1.2.3.4"));

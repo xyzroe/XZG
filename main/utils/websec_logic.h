@@ -15,6 +15,8 @@
 #define WS_GLOBAL_MAX 20         // failures from all addresses within WS_GLOBAL_WIN_S: ...
 #define WS_GLOBAL_WIN_S 60u
 #define WS_GLOBAL_BLOCK_S 10u    // ... then every try is refused for this long
+#define WS_TRUST 4               // addresses that proved the password (RAM only)
+#define WS_TRUST_TTL_S 86400u    // trust lasts 24 h after the last success
 
 typedef struct
 {
@@ -27,7 +29,16 @@ typedef struct
 
 typedef struct
 {
+    uint8_t ip[16]; // FULL address (never a /64 key)
+    uint8_t fails;
+    bool used;
+    uint32_t last_ms;
+} ws_trust_t;
+
+typedef struct
+{
     ws_slot_t s[WS_SLOTS];
+    ws_trust_t t[WS_TRUST];
     uint16_t gcount;
     uint32_t gstart_ms;
     uint32_t guntil_ms;
@@ -44,13 +55,47 @@ static inline ws_slot_t *ws_find(ws_lim_t *l, const uint8_t ip[16])
     return NULL;
 }
 
-// Seconds the peer must wait (0 = may try). Global block counts for everybody.
-static inline uint32_t ws_wait_s(ws_lim_t *l, const uint8_t ip[16], uint32_t now)
+// Bucket key of an address: IPv4 (v4-mapped), link-local, loopback/unspecified stay full; other IPv6 (global, ULA) -> /64.
+static inline void ws_key(const uint8_t ip[16], uint8_t key[16])
 {
+    static const uint8_t v4[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
+    memcpy(key, ip, 16);
+    if (memcmp(ip, v4, 12) == 0)
+        return;
+    if (ip[0] == 0xfe && (ip[1] & 0xc0) == 0x80)
+        return; // link-local: all hosts share fe80::/64
+    static const uint8_t z[16] = {0};
+    if (memcmp(ip, z, 15) == 0 && (ip[15] == 0 || ip[15] == 1))
+        return; // unspecified / loopback
+    memset(key + 8, 0, 8);
+}
+
+static inline ws_trust_t *ws_tfind(ws_lim_t *l, const uint8_t ip[16])
+{
+    for (int i = 0; i < WS_TRUST; i++)
+        if (l->t[i].used && memcmp(l->t[i].ip, ip, 16) == 0)
+            return &l->t[i];
+    return NULL;
+}
+
+// Trusted (proved the password within WS_TRUST_TTL_S, fewer than WS_FREE_TRIES failures since)
+static inline ws_trust_t *ws_trusted(ws_lim_t *l, const uint8_t ip[16], uint32_t now)
+{
+    ws_trust_t *t = ws_tfind(l, ip);
+    if (t && (now - t->last_ms) / 1000u < WS_TRUST_TTL_S && (int32_t)(now - t->last_ms) >= 0)
+        return t;
+    return NULL;
+}
+
+// Seconds the peer must wait (0 = may try). Global block counts for everybody except trusted peers.
+static inline uint32_t ws_wait_s(ws_lim_t *l, const uint8_t ip[16], const uint8_t key[16], uint32_t now)
+{
+    if (ws_trusted(l, ip, now))
+        return 0;
     uint32_t w = 0;
     if (l->gblock && ws_future(l->guntil_ms, now))
         w = (l->guntil_ms - now + 999) / 1000;
-    ws_slot_t *s = ws_find(l, ip);
+    ws_slot_t *s = ws_find(l, key);
     if (s && ws_future(s->until_ms, now))
     {
         uint32_t x = (s->until_ms - now + 999) / 1000;
@@ -71,9 +116,16 @@ static inline uint32_t ws_block_s(uint8_t fails)
     return b > WS_BLOCK_MAX_S ? WS_BLOCK_MAX_S : b;
 }
 
-static inline void ws_fail(ws_lim_t *l, const uint8_t ip[16], uint32_t now)
+static inline void ws_fail(ws_lim_t *l, const uint8_t ip[16], const uint8_t key[16], uint32_t now)
 {
-    ws_slot_t *s = ws_find(l, ip);
+    ws_trust_t *t = ws_trusted(l, ip, now);
+    if (t)
+    {
+        if (++t->fails < WS_FREE_TRIES)
+            return; // a trusted peer gets a few guesses, then it is treated like everybody else
+        memset(t, 0, sizeof(*t));
+    }
+    ws_slot_t *s = ws_find(l, key);
     if (!s)
     {
         int v = 0; // free slot, else the oldest (largest age, wrap-safe)
@@ -94,7 +146,7 @@ static inline void ws_fail(ws_lim_t *l, const uint8_t ip[16], uint32_t now)
         }
         s = &l->s[v];
         memset(s, 0, sizeof(*s));
-        memcpy(s->ip, ip, 16);
+        memcpy(s->ip, key, 16);
         s->used = true;
     }
     if (s->fails < 200)
@@ -117,11 +169,37 @@ static inline void ws_fail(ws_lim_t *l, const uint8_t ip[16], uint32_t now)
     }
 }
 
-static inline void ws_ok(ws_lim_t *l, const uint8_t ip[16])
+static inline void ws_ok(ws_lim_t *l, const uint8_t ip[16], const uint8_t key[16], uint32_t now)
 {
-    ws_slot_t *s = ws_find(l, ip);
+    ws_slot_t *s = ws_find(l, key);
     if (s)
         memset(s, 0, sizeof(*s));
+    ws_trust_t *t = ws_tfind(l, ip);
+    if (!t)
+    {
+        int v = 0; // free entry, else the oldest
+        uint32_t best = 0;
+        for (int i = 0; i < WS_TRUST; i++)
+        {
+            if (!l->t[i].used)
+            {
+                v = i;
+                break;
+            }
+            uint32_t age = now - l->t[i].last_ms;
+            if (i == 0 || age > best)
+            {
+                best = age;
+                v = i;
+            }
+        }
+        t = &l->t[v];
+        memset(t, 0, sizeof(*t));
+        memcpy(t->ip, ip, 16);
+        t->used = true;
+    }
+    t->fails = 0;
+    t->last_ms = now;
 }
 
 // Origin header value vs Host header value. No Origin (scripts, curl, HA, same-origin GET) = allowed.
