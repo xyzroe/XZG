@@ -41,6 +41,7 @@ bool fwu_install(const char **why);
 void fwu_status(fwu_status_t *out);
 cJSON *fwu_json(void);                     // GET /api?param=update, caller frees
 const char *fwu_state_name(fwu_state_t s);
+void fwu_fs_rev_reload(void); // re-read fsrev.txt (after a web FS write)
 const char *fwu_fs_rev(void); // revision of the installed web FS (fs_data/fsrev.txt), "" when unknown
 // called from the updater task on every visible change (state/progress/availability); keep it short, no blocking
 void fwu_set_listener(void (*cb)(void));
