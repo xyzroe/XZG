@@ -126,5 +126,10 @@ int main(void)
     assert(!ws_same_origin("null", "1.2.3.4"));
     assert(!ws_same_origin("http://1.2.3.4", NULL));
     puts("websec_test OK");
+    // #420: saving General with the IP list off sends the disabled service checkboxes as "off"; the stored set stays
+    assert(ws_acc_svc(1 | 8, false, false, false, false, 1, 2, 8) == (1 | 8));
+    assert(ws_acc_svc(1, false, true, true, true, 1, 2, 8) == 1);
+    assert(ws_acc_svc(1 | 8, true, false, true, false, 1, 2, 8) == 2); // list on: the form decides
+    assert(ws_acc_svc(0, true, true, false, true, 1, 2, 8) == (1 | 8));
     return 0;
 }
