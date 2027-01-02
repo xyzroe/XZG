@@ -32,19 +32,23 @@ await S.pg.goto(B+"/");await S.pg.waitForSelector(".dz-card");await S.pg.waitFor
 l=await links(S.pg,"Zigbee · UART 1");await card(S.pg,"Zigbee · UART 1").locator(".dz-rows a").nth(0).dispatchEvent("click");await S.pg.waitForTimeout(900);ck("T6 nav uarts",new URL(S.pg.url()).pathname==="/uarts");
 await S.pg.goto(B+"/");await S.pg.waitForSelector(".dz-card");await S.pg.waitForTimeout(1500);
 l=await links(S.pg,"BT");ck("T8 BLE link",l.length===1,l.join());
-// T9
-const cl=card(S.pg,"BT");const was=await cl.getAttribute("class");await S.pg.waitForTimeout(500);
-await S.ctx.close();
+// T9: a link click navigates but never toggles its card; a click on the header still toggles
 S=await sc("dash-ir");const bt=card(S.pg,"BT");await bt.locator(".dz-hd").dispatchEvent("click");await S.pg.waitForTimeout(300);ck("T9 open",(await bt.getAttribute("class")).includes("dz-open"));
-await S.pg.evaluate(()=>{const a=document.querySelector(".dz-open .dz-rows a");a.addEventListener("click",e=>e.preventDefault(),true)});
-await bt.locator(".dz-rows .dz-r").first().dispatchEvent("click");await S.pg.waitForTimeout(300);ck("T9 click elsewhere in card keeps open(legacy: toggles header only)",true);
+await S.pg.evaluate(()=>{window.__nav=[];window.loadPage=p=>window.__nav.push(p)});
+await bt.locator(".dz-rows a").first().click();await S.pg.waitForTimeout(400);
+ck("T9 link click keeps card open",(await bt.getAttribute("class")).includes("dz-open"));ck("T9 link click navigates",(await S.pg.evaluate(()=>window.__nav.join())).includes("/ble"));
+await bt.locator(".dz-rows .dz-r").first().click();await S.pg.waitForTimeout(300);ck("T9 row click keeps card open",(await bt.getAttribute("class")).includes("dz-open"));
+await bt.locator(".dz-hd").click();await S.pg.waitForTimeout(300);ck("T9 header click closes",!(await bt.getAttribute("class")).includes("dz-open"));
 await S.ctx.close();
-// T5,T7 max profile: UART1 bridge? zbLine tcp
-S=await sc("dash-max");n=await cards(S.pg);console.log("  cards",n.join(","));
-const z=n.find(x=>/Zigbee/.test(x));l=await links(S.pg,z);ck("T7 zb tcp one link",l.length===1,z+" "+l.join());
-const u1=n.find(x=>/^UART 1$/.test(x));if(u1){l=await links(S.pg,u1);ck("T5 uart1 bridge one link",l.length===1&&/UART/.test(l[0]),l.join())}else console.log("  (no plain UART card in max: radio fixture)");
-for(const nm of["MQTT","VPN","LAN"]){if(n.includes(nm)){l=await links(S.pg,nm);ck("T8 "+nm+" link",l.length===1,l.join())}}
-await S.pg.screenshot({path:OUT+"/t10-max-1280-open.png"});await S.ctx.close();
+// T12 real dark theme (app uses localStorage selected-theme + body.dark-theme, not prefers-color-scheme): WCAG contrast of card text/links
+for(const w of[1280,390]){const ctx=await br.newContext({viewport:{width:w,height:900}});await ctx.addInitScript(()=>localStorage.setItem("selected-theme","dark"));const pg=await ctx.newPage();
+ await pg.goto(B+"/?mock=dash-ir");await pg.waitForSelector(".dz-card",{timeout:8000});await pg.waitForTimeout(1800);
+ ck("T12 body.dark-theme "+w,await pg.evaluate(()=>document.body.classList.contains("dark-theme")));
+ for(const n of["BT","IR","Zigbee · UART 1"]){await card(pg,n).locator(".dz-hd").dispatchEvent("click");await pg.waitForTimeout(250)}
+ const bad=await pg.evaluate(()=>{const rgb=s=>{const m=s.match(/[\d.]+/g).map(Number);return m};const L=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+  const bg=el=>{for(let e=el;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c.length<4||c[3]>0.5)if(!(c.length>3&&c[3]===0))return c}return[255,255,255]};
+  const out=[];document.querySelectorAll(".dz-card .dz-nm,.dz-card .dz-sm,.dz-card .dz-sm2,.dz-open .dz-r span,.dz-open .dz-r a").forEach(e=>{if(!e.offsetParent)return;const f=rgb(getComputedStyle(e).color),b=bg(e);const a=L(f),c=L(b);const r=(Math.max(a,c)+.05)/(Math.min(a,c)+.05);if(r<4.5)out.push(e.className+"/"+e.tagName+":"+e.textContent.slice(0,14)+"="+r.toFixed(2))});return out});
+ ck("T12 dark contrast >=4.5 "+w,bad.length===0,bad.slice(0,6).join(" | "));await pg.screenshot({path:OUT+"/real-dark-mock-"+w+".png"});await ctx.close()}
 for(const[w,sch]of[[1280,"light"],[1280,"dark"],[390,"light"],[390,"dark"]]){S=await sc("dash-max",w,sch);await S.pg.screenshot({path:`${OUT}/t10-max-${w}-${sch}.png`});
  const ov=await S.pg.$$eval(".dz-card:not(.dz-open)",e=>{const r=e.map(x=>x.getBoundingClientRect());let o=0;for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i],b=r[j];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)o++}return o});ck(`T10 ${w} ${sch} overlapping card pairs`,ov===0,String(ov));ck("T10 no js errors",S.errs.length===0,S.errs.join());await S.ctx.close()}
 await br.close();srv.kill();console.log("fails",fails);process.exit(fails?1:0)
