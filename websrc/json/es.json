@@ -1464,7 +1464,10 @@
                 "fanNeed": "Un ventilador necesita una tecla de encendido o apagado y velocidad 1",
                 "saved": "Dispositivo guardado",
                 "delq": "¿Eliminar el dispositivo \"{{n}}\"?",
-                "delc": "¿Eliminar también sus códigos de la lista ({{n}})? Ningún otro dispositivo los usa."
+                "delc": "¿Eliminar también sus códigos de la lista ({{n}})? Ningún otro dispositivo los usa.",
+                "savedCode": "Código guardado",
+                "gap": "Pausa entre pulsaciones, ms",
+                "gapBad": "La pausa debe ser de 50..5000 ms"
             },
             "err": {
                 "badJson": "El código no es JSON válido",

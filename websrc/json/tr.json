@@ -1464,7 +1464,10 @@
                 "fanNeed": "Bir vantilatör için açma/kapama tuşu ve 1. hız gerekli",
                 "saved": "Cihaz kaydedildi",
                 "delq": "\"{{n}}\" cihazı silinsin mi?",
-                "delc": "Kodlarını listeden de silinsin mi ({{n}})? Başka hiçbir cihaz bunları kullanmıyor."
+                "delc": "Kodlarını listeden de silinsin mi ({{n}})? Başka hiçbir cihaz bunları kullanmıyor.",
+                "savedCode": "Kayıtlı kod",
+                "gap": "Tuş basmaları arası gecikme, ms",
+                "gapBad": "Gecikme 50..5000 ms olmalı"
             },
             "err": {
                 "badJson": "Kod geçerli JSON değil",

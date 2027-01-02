@@ -1463,7 +1463,10 @@
                 "fanNeed": "Un ventilateur nécessite une touche d'alimentation ou de désactivation et la vitesse 1",
                 "saved": "Appareil enregistré",
                 "delq": "Supprimer l'appareil \"{{n}}\" ?",
-                "delc": "Supprimer aussi ses codes de la liste ({{n}}) ? Aucun autre appareil ne les utilise."
+                "delc": "Supprimer aussi ses codes de la liste ({{n}}) ? Aucun autre appareil ne les utilise.",
+                "savedCode": "Code enregistré",
+                "gap": "Délai entre les appuis, ms",
+                "gapBad": "Le délai doit être de 50..5000 ms"
             },
             "err": {
                 "badJson": "Le code n'est pas un JSON valide",

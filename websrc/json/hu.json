@@ -1464,7 +1464,10 @@
                 "fanNeed": "A ventilátorhoz kell egy be- vagy kikapcsoló billentyű és 1-es sebesség",
                 "saved": "Eszköz mentve",
                 "delq": "Törlése a(z) \"{{n}}\" eszköznek?",
-                "delc": "Törli a kódjait a listából is ({{n}})? Egyéb eszköz nem használja őket."
+                "delc": "Törli a kódjait a listából is ({{n}})? Egyéb eszköz nem használja őket.",
+                "savedCode": "Mentett kód",
+                "gap": "Szünet a gombnyomások között, ms",
+                "gapBad": "A szünet 50..5000 ms lehet"
             },
             "err": {
                 "badJson": "A kód nem érvényes JSON",

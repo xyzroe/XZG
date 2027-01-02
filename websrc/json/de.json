@@ -1478,7 +1478,10 @@
                 "dir_up": "Hoch (nach der letzten: die erste)",
                 "dir_down": "Runter (nach der ersten: die letzte)",
                 "lampNeed": "Eine Lampe braucht eine Power-Taste oder Ein und Aus",
-                "lampLvl": "{{k}}: Stufen wählen und die Taste anlernen (eine oder hoch und runter)"
+                "lampLvl": "{{k}}: Stufen wählen und die Taste anlernen (eine oder hoch und runter)",
+                "savedCode": "Gespeicherter Code",
+                "gap": "Pause zwischen den Tastendrücken, ms",
+                "gapBad": "Pause muss 50..5000 ms sein"
             },
             "err": {
                 "badJson": "Der Code ist kein gültiges JSON",

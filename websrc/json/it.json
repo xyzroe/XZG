@@ -1464,7 +1464,10 @@
                 "fanNeed": "Una ventola ha bisogno di un pulsante di accensione o spegnimento e velocità 1",
                 "saved": "Dispositivo salvato",
                 "delq": "Eliminare il dispositivo \"{{n}}\"?",
-                "delc": "Eliminare anche i suoi codici dall'elenco ({{n}})? Nessun altro dispositivo li usa."
+                "delc": "Eliminare anche i suoi codici dall'elenco ({{n}})? Nessun altro dispositivo li usa.",
+                "savedCode": "Codice salvato",
+                "gap": "Pausa tra le pressioni, ms",
+                "gapBad": "La pausa deve essere 50..5000 ms"
             },
             "err": {
                 "badJson": "Il codice non è JSON valido",

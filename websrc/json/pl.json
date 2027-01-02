@@ -1464,7 +1464,10 @@
                 "fanNeed": "Wentylator wymaga klawisza zasilania lub off oraz prędkości 1",
                 "saved": "Urządzenie zapisane",
                 "delq": "Usunąć urządzenie \"{{n}}\"?",
-                "delc": "Usunąć również jego kody z listy ({{n}})? Żadne inne urządzenie ich nie używa."
+                "delc": "Usunąć również jego kody z listy ({{n}})? Żadne inne urządzenie ich nie używa.",
+                "savedCode": "Zapisany kod",
+                "gap": "Przerwa między naciśnięciami, ms",
+                "gapBad": "Przerwa musi wynosić 50..5000 ms"
             },
             "err": {
                 "badJson": "Kod nie jest poprawnym JSON",
