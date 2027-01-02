@@ -599,11 +599,7 @@
             "led": {
                 "desc": "LED-Konfiguration",
                 "dis": "Vollständige Deaktivierung",
-                "pwr": "Power LED",
-                "mode": "Arbeitsmodus-LED",
-                "night": "Nachtmodus – zeitbasierte LED-Steuerung",
-                "idp": "Strom-LED identifizieren",
-                "idm": "Betriebsmodus-LED identifizieren"
+                "night": "Nachtmodus – zeitbasierte LED-Steuerung"
             },
             "ntp": {
                 "desc": "NTP-Konfiguration",
@@ -810,8 +806,6 @@
             "lt": "LEDs wechseln",
             "ls": "startet...",
             "lb": "blinkt...",
-            "pwr": "Leistung",
-            "mode": "Modus",
             "czc": "Überprüfen Sie die Zigbee-Verbindung",
             "czv": "Überprüfen Sie die Zigbee-Version",
             "fb": "Dateimanager",
@@ -1100,14 +1094,10 @@
             "css": "Eigenes CSS (Datei oder URL)",
             "det": "Automatische Erkennung erneut ausführen",
             "eth": "Ethernet",
-            "misc": "Tasten, LEDs, Sensoren",
             "uart": "UART-Pins",
             "plr": "Aktiver Pegel",
             "toff": "Temperatur-Offset",
             "btn": "Taste",
-            "ledp": "Strom-LED",
-            "ledm": "Modus-LED",
-            "usel": "UART-Auswahl",
             "confirm": "Mehrere Boards passen zu diesem Hardware-Setup. Das erste wird angewendet – Liste prüfen und bestätigen oder ein anderes auswählen.",
             "manual": "Das Board wurde nicht erkannt. Aus der Liste auswählen oder die Pins manuell setzen und speichern.",
             "cand": "Passende Boards: {{list}}",

@@ -592,11 +592,7 @@
             "led": {
                 "desc": "LED beállítások",
                 "dis": "Teljesen ki",
-                "pwr": "Tápfeszültség LED",
-                "mode": "Működésmód LED",
-                "night": "Éjszakai mód",
-                "idp": "Tápegység LED azonosítása",
-                "idm": "Működési mód LED azonosítása"
+                "night": "Éjszakai mód"
             },
             "ntp": {
                 "desc": "NTP",
@@ -803,8 +799,6 @@
             "lt": "LED állapot váltás",
             "ls": "indítás...",
             "lb": "villogtatás...",
-            "pwr": "Teljesítmény",
-            "mode": "Mód",
             "czc": "Zigbee csatlakozás ellenőrzése",
             "czv": "Zigbee verzió ellenőrzése",
             "fb": "Fájlböngésző",
@@ -1093,14 +1087,10 @@
             "css": "Egyedi CSS (fájl vagy URL)",
             "det": "Autodetekció újrafuttatása",
             "eth": "Ethernet",
-            "misc": "Gombok, LED-ek, érzékelők",
             "uart": "UART csatlakozók",
             "plr": "Aktív szint",
             "toff": "Hőmérséklet-korrekció",
             "btn": "Gomb",
-            "ledp": "Áram LED",
-            "ledm": "Mód LED",
-            "usel": "UART kiválasztása",
             "confirm": "Több lemez is illik ehhez az hardverhez. Az első fogalmaztatott — ellenőrizd a listát, és erősítsd meg, vagy válassz mást.",
             "manual": "A lemezt nem ismerték fel. Válaszd ki a listából, vagy állítsd be kézzel a csatlakozókat, és mentsd.",
             "cand": "Egyező lemezek: {{list}}",

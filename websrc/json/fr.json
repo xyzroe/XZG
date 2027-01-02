@@ -592,11 +592,7 @@
             "led": {
                 "desc": "Configuration LED",
                 "dis": "Désactivation complète",
-                "pwr": "LED d'alimentation",
-                "mode": "LED du mode de travail",
-                "night": "Mode nuit - contrôle des LED en fonction du temps",
-                "idp": "Identifier la LED d'alimentation",
-                "idm": "Identifier la LED de mode de fonctionnement"
+                "night": "Mode nuit - contrôle des LED en fonction du temps"
             },
             "ntp": {
                 "desc": "Configuration NTP",
@@ -802,8 +798,6 @@
             "lt": "Les LED basculent",
             "ls": "départ...",
             "lb": "clignotant...",
-            "pwr": "Pouvoir",
-            "mode": "Mode",
             "czc": "Vérifiez la connexion Zigbee",
             "czv": "Vérifier la version de Zigbee",
             "fb": "Navigateur de fichiers",
@@ -1092,14 +1086,10 @@
             "css": "CSS personnalisé (fichier ou URL)",
             "det": "Relancer l'auto-détection",
             "eth": "Ethernet",
-            "misc": "Boutons, LED, capteurs",
             "uart": "Broches UART",
             "plr": "Niveau actif",
             "toff": "Décalage de température",
             "btn": "Bouton",
-            "ledp": "LED d'alimentation",
-            "ledm": "LED de mode",
-            "usel": "Sélection UART",
             "confirm": "Plusieurs cartes correspondent à ce matériel. La première est appliquée — vérifiez la liste et confirmez ou choisissez-en une autre.",
             "manual": "La carte n'a pas été reconnue. Sélectionnez-la dans la liste ou réglez les broches manuellement et enregistrez.",
             "cand": "Cartes correspondantes : {{list}}",

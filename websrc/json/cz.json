@@ -592,11 +592,7 @@
             "led": {
                 "desc": "Konfigurace LED",
                 "dis": "Úplné zakázání",
-                "pwr": "LED napájení",
-                "mode": "LED pracovní režim",
-                "night": "Noční režim",
-                "idp": "Identifikace napájecí LED",
-                "idm": "Identifikace LED pracovního režimu"
+                "night": "Noční režim"
             },
             "ntp": {
                 "desc": "NTP",
@@ -803,8 +799,6 @@
             "lt": "Přepínání LED diod",
             "ls": "začíná..",
             "lb": "flashování...",
-            "pwr": "Napájení",
-            "mode": "Režim",
             "czc": "Zkontrolovat připojení Zigbee",
             "czv": "Zkontrolovat verzi Zigbee",
             "fb": "Prohlížeč souborů",
@@ -1093,14 +1087,10 @@
             "css": "Vlastní CSS (soubor nebo URL)",
             "det": "Spustit autodetekci znovu",
             "eth": "Ethernet",
-            "misc": "Tlačítka, LED, senzory",
             "uart": "Piny UART",
             "plr": "Aktivní úroveň",
             "toff": "Offset teploty",
             "btn": "Tlačítko",
-            "ledp": "Napájecí LED",
-            "ledm": "LED režimu",
-            "usel": "Výběr UART",
             "confirm": "Toto hardware odpovídá více deskám. Použije se první – zkontrolujte seznam a potvrďte nebo vyberte jinou.",
             "manual": "Deska nebyla rozpoznána. Vyberte ji ze seznamu nebo nastavte piny ručně a uložte.",
             "cand": "Odpovídající desky: {{list}}",

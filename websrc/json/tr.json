@@ -592,11 +592,7 @@
             "led": {
                 "desc": "LED yapılandırması",
                 "dis": "Tam devre dışı bırakma",
-                "pwr": "Güç LED'i",
-                "mode": "Çalışma modu LED'i",
-                "night": "Gece modu - zamana dayalı LED kontrolü",
-                "idp": "Güç LED'ini tanımla",
-                "idm": "Çalışma modu LED'ini tanımla"
+                "night": "Gece modu - zamana dayalı LED kontrolü"
             },
             "ntp": {
                 "desc": "NTP yapılandırması",
@@ -803,8 +799,6 @@
             "lt": "LED'ler geçiş yapar",
             "ls": "Başlangıç...",
             "lb": "yanıp sönüyor...",
-            "pwr": "Güç",
-            "mode": "Mod",
             "czc": "Zigbee bağlantısını kontrol edin",
             "czv": "Zigbee sürümünü kontrol edin",
             "fb": "Dosya tarayıcısı",
@@ -1093,14 +1087,10 @@
             "css": "Özel CSS (dosya veya URL)",
             "det": "Otomatik algılamayı yeniden çalıştır",
             "eth": "Ethernet",
-            "misc": "Butonlar, LED'ler, sensörler",
             "uart": "UART pinleri",
             "plr": "Etkin seviye",
             "toff": "Sıcaklık ofseti",
             "btn": "Buton",
-            "ledp": "Güç LED'i",
-            "ledm": "Mod LED'i",
-            "usel": "UART seçimi",
             "confirm": "Bu donanımla eşleşen birkaç kart var. İlk kartı uygula — listeyi kontrol edin ve onaylayın veya başka birini seçin.",
             "manual": "Kart tanınamadı. Listeden seçin veya pinleri elle ayarlayın ve kaydedin.",
             "cand": "Eşleşen kartlar: {{list}}",
