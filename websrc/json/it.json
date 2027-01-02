@@ -726,20 +726,7 @@
             "wpwrNow": "Potenza di trasmissione",
             "wpwrHint": "Più bassa = meno interferenze con la radio Zigbee sulla stessa scheda; troppo bassa = cadute del Wi-Fi. Applicata senza riavvio."
         },
-        "zi": {
-            "cfg": {
-                "tt": "Generatore di configurazioni",
-                "sel": "Genera configurazione per",
-                "alarm": "Sembra che XZG funzioni in modalità punto di accesso (IP 192.168.1.1). \nL'indirizzo IP cambierà dopo la connessione a Ethernet o Wi-Fi, dopodiché sarà necessario generare nuovamente la configurazione.",
-                "ss": "Configurazione seriale",
-                "lxzg": "Posizione di XZG",
-                "dzl": "Disabilitare il led Zigbee?",
-                "sopm": "Imposta la potenza in uscita su un massimo di 20",
-                "ha": "Per Home Assistant: vai su \"Impostazioni\"→\"Sistema\"→\"Hardware\"→Seleziona il menu a 3 punti nell'angolo in alto a destra→\"Tutto l'hardware\"→Scorri fino a ttyUSB e trova il tuo adattatore→Copia il percorso del dispositivo come \"/dev/ \nttyUSB0\"",
-                "lin": "Elenca i dispositivi USB su Linux: ls /dev/ttyUSB*",
-                "dp": "INSERT_DEVICE_PATCH_QUI"
-            }
-        },
+        "zi": {},
         "mq": {
             "enb": "Abilita questo per attivare MQTT",
             "desc": "Configurazione MQTT",
@@ -1682,7 +1669,6 @@
         "dis": "Disabilitato",
         "cancel": "Annulla",
         "sure": "Sono sicuro",
-        "ltr": "Dopo",
         "drm": "Non ricordare",
         "err": "Errore",
         "ok": "OK",
@@ -1696,7 +1682,6 @@
         "init": "Inizializzato",
         "host": "Nome host",
         "inst": "Installa",
-        "cc": "Copia negli appunti",
         "erss": "Errore durante il salvataggio delle impostazioni. \nControlla la tua rete",
         "ercn": "Errore. \nControlla la tua rete",
         "proj": "Creato con ❤️ da",
@@ -1707,7 +1692,6 @@
             "s": "Ora di inizio"
         },
         "cerp": "È stato raggiunto il numero massimo di tentativi di riconnessione degli eventi. \nAggiorna la pagina per continuare.",
-        "more": "Maggiori informazioni",
         "apply": "Applica",
         "unsaved": "Modifiche non salvate"
     },
@@ -1724,8 +1708,6 @@
             },
             "fu": {
                 "tt": "AGGIORNAMENTO FIRMWARE XZG",
-                "lfm": "Aggiornamento da file locale.",
-                "wm": "Disconnetterà TUTTE le connessioni socket",
                 "wdm": "In attesa del dispositivo...",
                 "fri": "Recupero informazioni firmware...",
                 "ucr": "Aggiornamento completato! \nRiavvio!",
@@ -1736,18 +1718,6 @@
                 "tt": "Seleziona il modello del tuo dispositivo",
                 "mi": "È supportato più di un dispositivo con esattamente la tua configurazione. \nDevi selezionare il tuo dispositivo."
             }
-        },
-        "zb": {
-            "dtc": "Coordinatore",
-            "dtr": "Router",
-            "efr": "Errore durante il recupero delle informazioni sul firmware<br>Controlla la tua rete!",
-            "ncf": "Nessun firmware del coordinatore disponibile.",
-            "nrf": "Nessun firmware del router disponibile.",
-            "ot": "Aggiornamento Zigbee OTA",
-            "rfm": "Recupero informazioni firmware...",
-            "ntf": "Manca il firmware del thread.",
-            "dtt": "OpenThread",
-            "cte": "Fare clic per espandere le informazioni"
         },
         "ss": {
             "tt": "IMPOSTAZIONI SALVATE",
@@ -1765,15 +1735,6 @@
     },
     "ts": {
         "esp": {
-            "upd": {
-                "tt": "Aggiornamento ESP32 disponibile 🚀",
-                "msg": "È stata trovata una versione più recente del firmware XZG"
-            },
-            "beta": {
-                "tt": "Feedback sulla beta del firmware",
-                "msg": "Grazie per aver testato la nuova versione! 🎢\nNon dimenticare di lasciare un feedback 💌",
-                "cnt": "Contatto 🧧"
-            },
             "ane": {
                 "tt": "Errore di configurazione di rete",
                 "msg": "Nessuna interfaccia di rete è abilitata. \nAttiva almeno un'interfaccia per continuare."
@@ -1782,10 +1743,6 @@
         "zb": {
             "nzfa": {
                 "tt": "Nessun firmware trovato"
-            },
-            "upd": {
-                "tt": "Trovato nuovo firmware Zigbee 🌟",
-                "msg": "È stata trovata una versione più recente del firmware per il modulo RCP"
             }
         }
     },

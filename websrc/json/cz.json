@@ -726,20 +726,7 @@
             "wpwrNow": "Vysílací výkon",
             "wpwrHint": "Nižší = menší rušení rádia Zigbee na stejné desce; příliš nízký = výpadky Wi-Fi. Použije se bez restartu."
         },
-        "zi": {
-            "cfg": {
-                "tt": "Generátor konfigurace",
-                "sel": "Vygenerovat pro",
-                "alarm": "Zdá se, že XZG je v režimu přístupového bodu (IP 192.168.1.1). IP adresa se změní po připojení k ethernetu nebo Wi-Fi, poté je třeba znovu vygenerovat konfiguraci.",
-                "ss": "Sériová linka",
-                "lxzg": "Umístění XZG",
-                "dzl": "Zakázat Zigbee led?",
-                "sopm": "Nastavit výstupní výkon na max 20",
-                "ha": "Pro Home Assistant: Přejděte na \"Nastavení\"→\"Systém\"→\"Hardware\"→V pravém horním rohu vyberte nabídku se třemi tečkami→\"Veškerý hardware\"→Přejděte na ttyUSB a najděte svůj adaptér→Kopírovat cestu zařízení jako \"/dev/ttyUSB0\"",
-                "lin": "Seznam zařízení USB v systému Linux: ls /dev/ttyUSB*",
-                "dp": "INSERT_DEVICE_PATCH_HERE"
-            }
-        },
+        "zi": {},
         "mq": {
             "enb": "Povolením aktivujete MQTT",
             "desc": "Nastavení",
@@ -1682,7 +1669,6 @@
         "dis": "Zakázáno",
         "cancel": "Zrušit",
         "sure": "Jsem si jistý",
-        "ltr": "Později",
         "drm": "Nepřipomínat",
         "err": "Chyba",
         "ok": "OK",
@@ -1696,7 +1682,6 @@
         "init": "Inicializováno",
         "host": "Název hostitele",
         "inst": "Nainstalovat",
-        "cc": "Zkopírovat do schránky",
         "erss": "Při ukládání nastavení došlo k chybě. Zkontrolujte svou síť",
         "ercn": "Chyba. Zkontrolujte svou síť",
         "proj": "Vytvořeno s ❤️ od",
@@ -1707,7 +1692,6 @@
             "s": "Čas spuštění"
         },
         "cerp": "Bylo dosaženo maximálního počtu pokusů o opětovné připojení událostí. Chcete-li pokračovat, obnovte stránku",
-        "more": "Více informací",
         "apply": "Použít",
         "unsaved": "Neuložené změny"
     },
@@ -1724,8 +1708,6 @@
             },
             "fu": {
                 "tt": "AKTUALIZACE FIRMWARU XZG",
-                "lfm": "Aktualizace z místního souboru.",
-                "wm": "Odpojí VŠECHNA socket připojení",
                 "wdm": "Čekání na zařízení...",
                 "fri": "Načítání informací o firmwaru...",
                 "ucr": "Aktualizace dokončena! ",
@@ -1736,18 +1718,6 @@
                 "tt": "Vybrat model zařízení",
                 "mi": "Je podporováno více než jedno zařízení s přesně vaší konfigurací. Musíte si vybrat své zařízení."
             }
-        },
-        "zb": {
-            "dtc": "Koordinátor",
-            "dtr": "Router",
-            "efr": "Chyba při načítání informací o firmwaru<br>Zkontrolujte síť!",
-            "ncf": "Chybí firmware koordinátora.",
-            "nrf": "Chybí firmware routeru.",
-            "ot": "Aktualizace Zigbee OTA",
-            "rfm": "Získávání informací o firmwaru...",
-            "ntf": "Thread firmware chybí.",
-            "dtt": "OpenThread",
-            "cte": "Kliknutím rozbalit informace"
         },
         "ss": {
             "tt": "NASTAVENÍ ULOŽENO",
@@ -1765,15 +1735,6 @@
     },
     "ts": {
         "esp": {
-            "upd": {
-                "tt": "K dispozici aktualizace ESP32 🚀",
-                "msg": "Byla nalezena novější verze firmwaru XZG"
-            },
-            "beta": {
-                "tt": "Zpětná vazba FW beta",
-                "msg": "Děkujeme za testování nové verze! 🎢\nNezapomeňte poskytnout zpětnou vazbu 💌",
-                "cnt": "Kontakt 🧧"
-            },
             "ane": {
                 "tt": "Chyba konfigurace sítě",
                 "msg": "Nejsou povolena žádná síťová rozhraní. Chcete-li pokračovat, aktivujte alespoň jedno rozhraní."
@@ -1782,10 +1743,6 @@
         "zb": {
             "nzfa": {
                 "tt": "Nebyl nalezen žádný firmware"
-            },
-            "upd": {
-                "tt": "Byl nalezen nový firmware Zigbee 🌟",
-                "msg": "Byla nalezena novější verze firmwaru pro RCP"
             }
         }
     },

@@ -29,8 +29,6 @@ const statusFail = $("<span>", {
   .css("margin-left", "10px")
   .text("❌");
 
-const zbFwInfoUrl = "https://raw.githubusercontent.com/xyzroe/XZG/zb_fws/ti/manifest.json";
-
 const headerText = "#modal .modal-title";
 const headerBtnClose = "#modal .modal-btn-close";
 const modalBody = "#modal .modal-body";
@@ -95,12 +93,6 @@ const api = {
 const onLogin = !!document.getElementById("loginForm");
 const apiParamUrl = apiLink + api.actions.API_GET_PARAM + "&param=";
 const apiCmdUrl = apiLink + api.actions.API_CMD + "&cmd=";
-
-const IconsStatusCodes = {
-  OK: 1,
-  WARN: 2,
-  ERROR: 3,
-};
 
 let updateValues = {};
 
@@ -306,61 +298,6 @@ $(document).ready(function () {
 
   handleMsg();
 });
-
-function copyCode() {
-  const textArea = $("#generatedFile");
-  if (!navigator.clipboard) {
-    textArea.focus();
-    textArea.select();
-    try {
-      document.execCommand("copy");
-    } catch (err) {
-      console.error("copy:", err);
-    }
-  } else {
-    navigator.clipboard.writeText(textArea.val()).catch((err) => console.error("copy:", err));
-  }
-  $("#clipIco").attr("xlink:href", "/img/icons.svg#clipboard2-check");
-  setTimeout(() => $("#clipIco").attr("xlink:href", "/img/icons.svg#clipboard2"), 3000);
-}
-
-function generateConfig(params) {
-  let result;
-  const mist_cfg_txt = `baudrate: ${$("#baud").val()}
-# ${i18next.t("p.zi.cfg.dzl")}
-	disable_led: false
-# ${i18next.t("p.zi.cfg.sopm")}
-advanced:
-	transmit_power: 20`;
-  const ip = window.location.host;
-  const port = $("#port").val();
-  if (ip == "192.168.1.1") $("#apAlert").removeClass(classHide);
-  switch (params) {
-    case "zha":
-      result = "socket://" + ip + ":" + port;
-      break;
-    case "z2m":
-      result = `# ${i18next.t("p.zi.cfg.ss")}
-serial:
-# ${i18next.t("p.zi.cfg.lxzg")}
-  port: tcp://${ip}:${port}
-  ${mist_cfg_txt}`;
-      break;
-    case "usb":
-      result = `# ${i18next.t("p.zi.cfg.ha")}
-# ${i18next.t("p.zi.cfg.lin")}
-# ${i18next.t("p.zi.cfg.ss")}
-serial:
-# ${i18next.t("p.zi.cfg.lxzg")}
-  port: ${i18next.t("p.zi.cfg.dp")}
-  ${mist_cfg_txt}`;
-      break;
-
-    default:
-      break;
-  }
-  $("#generatedFile").val(result);
-}
 
 function loadPage(url) {
   if (onLogin) return;
@@ -948,8 +885,6 @@ function dataReplace(values, navOnly = false) {
     if (property == "ethIPv6") showDivById("ethIPv6Row");
     if (property == "wifiIPv6" && values[property] != "noConn") showDivById("wifiIPv6Row");
     if (property == "u2cln") showDivById("u2box"); // second UART bridge exists
-    if ((property == "espUpdAvail" || property == "rcpUpdAvail") && values[property] == 1) toastConstructor(property);
-    if (property == "zbFwSaved" && values[property] == 1) $('td[id="zigbeeFwRev"]').addClass("fst-italic");
     if (property == "boardArray") modalConstructor("multiCfg", values[property]);
     if (property == "no_eth" && values[property] == 1) $("#ethCfg").hide();
     $elements.map(function () {
@@ -1136,19 +1071,7 @@ function showPreloader(state) {
 // Toast definitions: header/body i18n keys + buttons [class, text, click]
 const _aHideToast = () => $(".toast").toast("hide");
 const _aToastClose = ["btn btn-outline-primary", () => i18next.t("c.cl"), _aHideToast];
-const _aToastMore = (modal) => ["btn btn-warning", () => i18next.t("c.more"), () => { _aHideToast(); modalConstructor(modal); }];
-const _aToastLater = ["btn btn-outline-success", () => i18next.t("c.ltr"), _aHideToast];
 const TOASTS = {
-  espUpdAvail: { tt: "ts.esp.upd.tt", msg: "ts.esp.upd.msg", btns: [_aToastMore("fetchGitReleases"), _aToastLater] },
-  rcpUpdAvail: { tt: "ts.zb.upd.tt", msg: "ts.zb.upd.msg", btns: [_aToastMore("flashZB"), _aToastLater] },
-  espBetaFb: {
-    tt: "ts.esp.beta.tt",
-    msg: "ts.esp.beta.msg",
-    btns: [
-      ["btn btn-warning", () => i18next.t("ts.esp.beta.cnt"), () => window.open("https://t.me/xzg_fw", "_blank")],
-      ["btn btn-outline-primary", () => i18next.t("c.cl"), () => { _aHideToast(); localStorage.setItem("beta_feedback", 1); }],
-    ],
-  },
   anyNetEnbl: { tt: "ts.esp.ane.tt", msg: "ts.esp.ane.msg", btns: [_aToastClose] },
   err: { tt: "c.err", btns: [_aToastClose], autoHide: 10000 },
   irOk: { tt: "p.ir.pr.t", btns: [_aToastClose], autoHide: 5000 },
@@ -1376,59 +1299,6 @@ function modalAddSpiner() {
 }
 
 
-function startZbFlash(link) {
-  $.get(apiCmdUrl + api.commands.CMD_DNS_CHECK, function () {
-    $(modalBtns).html("");
-    $(modalBody).html("");
-
-    $("<div>", {
-      text: i18next.t("md.esp.fu.wm"),
-      class: "my-1 text-sm-center text-danger",
-    }).appendTo(modalBody);
-
-    $("<div>", {
-      text: fileFromUrl(link),
-      class: "my-1 text-sm-center",
-    }).appendTo(modalBody);
-
-    modalAddCancel();
-    let flashButton = $("<button>", {
-      type: "button",
-      class: "btn btn-warning",
-      text: i18next.t("c.sure"),
-      title: i18next.t("md.esp.fu.wm"),
-      disabled: true,
-      click: function () {
-        $.get(apiCmdUrl + api.commands.CMD_ZB_FLASH + "&url=" + link);
-        $(modalBtns).html("");
-        modalAddSpiner();
-        $(modalBody).html("");
-        $("<div>", {
-          id: "zbFlshPgsTxt",
-          text: i18next.t("md.esp.fu.wdm"),
-          class: "mb-2 text-sm-center",
-        }).appendTo(modalBody);
-        $("<div>", {
-          class: "progress",
-          append: $("<div>", {
-            class: "progress-bar progress-bar-striped progress-bar-animated",
-            id: "zbFlshPrgs",
-            style: "width: 100%; background-color: var(--link-color);",
-          }),
-        }).appendTo(modalBody);
-      },
-    }).appendTo(modalBtns);
-
-    let checkSourceEventsInterval = setInterval(function () {
-      flashButton.prop("disabled", !sourceEvents);
-    }, 100);
-
-    $(modal).on("hidden.bs.modal", function () {
-      clearInterval(checkSourceEventsInterval);
-    });
-  });
-}
-
 function _aModalBtn(label, click) {
   $("<button>", { type: "button", class: "btn btn-primary", text: i18next.t(label), click }).appendTo(modalBtns);
 }
@@ -1456,108 +1326,6 @@ function updateProgressBar(id, current, min, max) {
       ? width < 90 ? "success" : width < 95 ? "warning" : "danger"
       : width < 50 ? "success" : width < 80 ? "warning" : "danger";
   progressBar.style.backgroundColor = css.getPropertyValue("--bs-" + level).trim();
-}
-
-function findAllVersionsSorted(data, chip) {
-  const categories = ["router", "coordinator", "thread"];
-  const result = {};
-
-  const deviceName = chip;
-  if (!["CC2652P2_launchpad", "CC2652P2_other", "CC2652P7", "CC2652RB"].includes(chip)) console.error("ZB chip detect");
-
-  categories.forEach((category) => {
-    if (data[category]) {
-      Object.keys(data[category]).forEach((subCategory) => {
-        if (subCategory.startsWith(deviceName)) {
-          Object.keys(data[category][subCategory]).forEach((file) => {
-            const fileInfo = data[category][subCategory][file];
-            if (!result[category]) {
-              result[category] = [];
-            }
-            result[category].push({ file, ver: fileInfo.ver, link: fileInfo.link, notes: fileInfo.notes, baud: fileInfo.baud });
-          });
-        }
-      });
-    }
-  });
-
-  for (const category in result) {
-    result[category].sort((a, b) => b.ver - a.ver);
-  }
-
-  return result;
-}
-
-// Function definition outside the switch-case
-function createReleaseBlock(file, deviceType) {
-  let deviceName;
-  let deviceIcon;
-  let buttonClass;
-
-  if (deviceType == 1) {
-    deviceName = i18next.t("md.zb.dtc");
-    buttonClass = "btn btn-outline-danger";
-    deviceIcon = "📡";
-  } else if (deviceType == 2) {
-    deviceName = i18next.t("md.zb.dtr");
-    buttonClass = "btn btn-outline-success";
-    deviceIcon = "🛰️";
-  } else if (deviceType == 3) {
-    deviceName = i18next.t("md.zb.dtt");
-    buttonClass = "btn btn-outline-primary";
-    deviceIcon = "🚀";
-  }
-
-  const uniqueId = "release-" + Math.random().toString(36).substr(2, 9);
-
-  const releaseBlock = $("<div>", { class: "release-block", style: "margin-bottom: 20px;" });
-  const headerAndButtonContainer = $("<div>", { class: "d-flex justify-content-between align-items-start" }).appendTo(
-    releaseBlock
-  );
-
-  const emojiBlock = $("<span>", { text: deviceIcon }).css("margin-right", "5px").appendTo(headerAndButtonContainer);
-  const header = $("<h5>", {
-    id: uniqueId + "-header",
-    class: "mb-0",
-    text: file.ver,
-    style: "cursor: pointer;",
-  }).appendTo(headerAndButtonContainer);
-
-  setTitleAndActivateTooltip(emojiBlock[0], deviceName);
-  setTitleAndActivateTooltip(header[0], i18next.t("md.zb.cte"));
-
-  const buttonContainer = $("<div>", { class: "d-flex align-items-start" }).appendTo(headerAndButtonContainer);
-  const button = $("<a>", {
-    class: buttonClass,
-    click: function () {
-      startZbFlash(file.link + "?b=" + file.baud);
-      let tooltipInstance = bootstrap.Tooltip.getInstance(this);
-      if (tooltipInstance) {
-        tooltipInstance.hide();
-      }
-    },
-    "data-bs-toggle": "tooltip",
-    title: file.link,
-    text: i18next.t("c.inst"),
-    role: "button",
-  })
-    .css("white-space", "nowrap")
-    .appendTo(buttonContainer);
-
-  setTitleAndActivateTooltip(button[0], file.link);
-
-  const addDesc = (md) => {
-    $("<div>", { id: uniqueId + "-description", class: "mt-2 release-description", html: mdHtml(md), style: "display: none;" }).appendTo(releaseBlock);
-    $("<hr>").appendTo(releaseBlock);
-  };
-  if (file.notes.endsWith(".md")) $.get(ghUrl(file.notes), addDesc);
-  else addDesc(file.notes);
-
-  $(document).on("click", `#${uniqueId}-header`, function () {
-    $(`#${uniqueId}-description`).toggle();
-  });
-
-  return releaseBlock;
 }
 
 function _bModalBtn(cls, text, click) {
@@ -1610,41 +1378,6 @@ function modalConstructor(type, params) {
 
       modalAddCancel();
       break;
-    case "flashESP":
-      $(headerText).text(i18next.t("md.esp.fu.tt")).css("color", "red");
-      $(modalBody).html(i18next.t("md.esp.fu.lfm"));
-      $("<div>", {
-        text: i18next.t("md.esp.fu.wm"),
-        class: "my-1 text-sm-center text-danger",
-      }).appendTo(modalBody);
-
-      modalAddCancel();
-      $("<button>", {
-        type: "button",
-        class: "btn btn-warning",
-        text: i18next.t("c.sure"),
-        title: i18next.t("md.esp.fu.wm"),
-        click: function () {
-          _bModalWait();
-          $("<div>", {
-            class: "progress",
-            append: $("<div>", {
-              class: "progress-bar progress-bar-striped progress-bar-animated",
-              id: "prg",
-              style: "width: 100%; background-color: var(--link-color);",
-            }),
-          }).appendTo(modalBody);
-          $.ajax({
-            url: "/update",
-            type: "POST",
-            data: params.get("update"),
-            contentType: "application/octet-stream",
-            processData: false,
-            error: (x, t, err) => console.log("Error:", err),
-          });
-        },
-      }).appendTo(modalBtns);
-      break;
     case "fetchGitReleases":
       $(headerText).text(i18next.t("md.esp.fu.tt"));
       $(modalBody).html(i18next.t("md.esp.fu.fri"));
@@ -1665,41 +1398,6 @@ function modalConstructor(type, params) {
           modalAddClose();
         });
       break;
-    case "flashZBM":
-      $(headerText).text(i18next.t("md.zb.ot")).css("color", "red");
-      break;
-
-    case "flashZB":
-      $(headerText).text(i18next.t("md.zb.ot")).css("color", "red");
-
-      $(modalBody).html(i18next.t("md.zb.rfm"));
-      modalAddSpiner();
-
-      $.get(ghUrl(zbFwInfoUrl))
-        .then((data) => {
-          const json = JSON.parse(data);
-          return $.get(apiParamUrl + "zbHwVer").then((chip) => {
-            return findAllVersionsSorted(json, chip);
-          });
-        })
-        .then((fw) => {
-          $(modalBody).html("");
-          $(modalBtns).html("");
-          modalAddClose();
-
-          [["coordinator", 1, "md.zb.ncf"], ["router", 2, "md.zb.nrf"], ["thread", 3, "md.zb.ntf"]].forEach(([k, type, none]) => {
-            if (fw[k] && fw[k].length > 0) fw[k].forEach((file) => createReleaseBlock(file, type).appendTo("#modal .modal-body"));
-            else $("<div>", { text: i18next.t(none), class: "alert alert-warning" }).appendTo("#modal .modal-body");
-          });
-        })
-        .fail((error) => {
-          $(modalBody).html(i18next.t("md.zb.efr")).css("color", "red");
-          $(modalBtns).html("");
-          modalAddClose();
-          console.error(error);
-        });
-
-      break;
     case "factoryResetWarning":
       $(headerText).text(i18next.t("md.esp.fr.tt")).css("color", "red");
       $(modalBody).text(i18next.t("md.esp.fr.msg")).css("color", "red");
@@ -1710,55 +1408,6 @@ function modalConstructor(type, params) {
       });
       break;
 
-    case "genConfig":
-      $(headerText).text(i18next.t("p.zi.cfg.tt")); // Заголовок модального окна
-      $(modalBody).empty(); // Очищаем тело модального окна
-      $(modalBtns).empty(); // Очищаем кнопки модального окна
-
-      // Добавляем HTML конфигуратора в модальное окно
-      const configCard = `
-              <div class="card">
-                  
-                  <div class="card-body">
-                      <div class="row">
-                          <div class="col-sm-12">
-                              <div class="form-group">
-                                  <div class="alert alert-warning d-none" role="alert" id="apAlert" data-i18n="p.zi.cfg.alarm"></div>
-                                  <label for="generatedFile" data-i18n="p.zi.cfg.sel"></label>
-                                  <label>
-                                      <div class="ms-1 form-check form-check-inline">
-                                          <input class="form-check-input" type="radio" name="generatorType" id="z2m" checked="checked" onclick="generateConfig(this.id)">
-                                          <label class="form-check-label" for="z2m">Zigbee2MQTT</label>
-                                      </div>
-                                      <div class="form-check form-check-inline">
-                                          <input class="form-check-input" type="radio" name="generatorType" id="zha" onclick="generateConfig(this.id)">
-                                          <label class="form-check-label" for="zha">ZHA</label>
-                                      </div>
-                                      <div class="form-check form-check-inline">
-                                          <input class="form-check-input" type="radio" name="generatorType" id="usb" onclick="generateConfig(this.id)">
-                                          <label class="form-check-label" for="usb">USB</label>
-                                      </div>
-                                  </label>
-                                  <textarea class="form-control mb-2" id="generatedFile" name="file" rows="12"></textarea>
-                                  <div class="col-12 d-flex justify-content-center">
-                                      <button type="button" class="btn btn-outline-primary col-sm-12 col-md-4" onclick="copyCode();closeModal()">
-                                          <svg class="card_icon" viewBox="0 0 16 16">
-                                              <use id="clipIco" xlink:href="/img/icons.svg#clipboard2" />
-                                          </svg>
-                                          <span data-i18n="c.cc"></span>
-                                      </button>
-                                  </div>
-                              </div>
-                          </div>
-                      </div>
-                    </div>
-              </div>
-          `;
-
-      $(modalBody).html(configCard);
-      generateConfig("z2m");
-
-      break;
     case "espGitVersions":
       $(headerText).text(i18next.t("md.esp.fu.gvt"));
       params.releases.forEach((release) => {
@@ -2616,14 +2265,6 @@ document.addEventListener("reset", (e) => {
   if (e.target.classList && e.target.classList.contains("saveParams")) setTimeout(() => dirtyReset(e.target), 0);
 });
 
-function checkUartPorts() {
-  const p1 = $("#uart1TcpPort").val();
-  const p2 = $("#uart2TcpPort").val();
-  const same = p1 !== "" && p2 !== "" && p1 == p2;
-  $("#uartAlert").toggleClass(classHide, !same);
-  $("form.saveParams button[type='submit']").prop("disabled", same);
-}
-
 // ---- Logs page: status poll + live SSE viewer ----
 let logStatTmr;
 let logSseSource;
@@ -2963,14 +2604,6 @@ function ldrHandoff() {
       $("#ldrUpload").prop(disbl, false);
       $("#ldrState").text(i18next.t("p.to.lf") + ": " + (x.responseText || x.status));
     });
-}
-
-function sub_esp(t) {
-  t = t.value.split("\\\\");
-  "" != t
-    ? ($("#updButton").removeAttr("disabled"), localStorage.setItem("beta_feedback", 0))
-    : $("#updButton").prop(disbl, 1),
-    (document.getElementById("file-input").innerHTML = "   " + t[t.length - 1]);
 }
 
 

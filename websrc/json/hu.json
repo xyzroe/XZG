@@ -726,20 +726,7 @@
             "wpwrNow": "Adóteljesítmény",
             "wpwrHint": "Alacsonyabb = kevesebb zavar a Zigbee rádiónak ugyanazon a panelen; túl alacsony = Wi-Fi kiesések. Újraindítás nélkül érvényes."
         },
-        "zi": {
-            "cfg": {
-                "tt": "Konfiguráció generáló",
-                "sel": "Generálás ehhez:",
-                "alarm": "XZG AP módban működik (IP: 192.168.1.1). Az IP cím meg fog változni Ethernet vagy Wi-Fi hálózathoz csatlakozáskor, ezután újra szükséges generálni a konfigurációt.",
-                "ss": "Soros beállítások",
-                "lxzg": "Az XZG helyzete",
-                "dzl": "Zigbee LED kikapcsolása?",
-                "sopm": "Adóteljesítmény max 20-ra",
-                "ha": "Home Assistant-hoz: Menj a \"Beállítások\"→\"Rendszer\"→\"Hardver\"→Válaszd a három pontos menüt a sarokban→\"Összes hardver\"→Görgess ttyUSB-hoz és keresd meg az adaptert→Másold ki az eszközelérési utat mint \"/dev/ttyUSB0\"",
-                "lin": "USB eszközök listázása Linux alatt: ls  /dev/ttyUSB*",
-                "dp": "IDE_JON_AZ_ESZKOZ_ELERESI_UTJA"
-            }
-        },
+        "zi": {},
         "mq": {
             "enb": "Ezt be kell kapcsolni az MQTT beállítások aktiválásához",
             "desc": "Beállítások",
@@ -1682,7 +1669,6 @@
         "dis": "Kikapcsolva",
         "cancel": "Mégsem",
         "sure": "Biztos vagyok benne",
-        "ltr": "Később",
         "drm": "Ne emlékeztessen",
         "err": "Hiba",
         "ok": "OK",
@@ -1696,7 +1682,6 @@
         "init": "Inicializálva",
         "host": "Hostnév",
         "inst": "Telepítés",
-        "cc": "Vágólapra másolás",
         "erss": "Hiba a mentés során. Ellenőrizd a hálózatot",
         "ercn": "Hiba. Ellenőrizd a hálózatot",
         "proj": "❤️el készítette",
@@ -1707,7 +1692,6 @@
             "s": "Kezdés időpontja"
         },
         "cerp": "Esemény-újrakapcsolódás maximum újrapróbálkozás elérve. Frissítsd az oldalt a folytatáshoz.",
-        "more": "További infó",
         "apply": "Alkalmazás",
         "unsaved": "Nem mentett módosítások"
     },
@@ -1724,8 +1708,6 @@
             },
             "fu": {
                 "tt": "XZG FIRMWARE FRISSÍTÉS",
-                "lfm": "Frissítés helyi fájlból.",
-                "wm": "MINDEN socket kapcsolat meg fog szakadni",
                 "wdm": "Várakozás az eszközre...",
                 "fri": "Firmware információk letöltése...",
                 "ucr": "Frissítés kész! Újraindítás!",
@@ -1736,18 +1718,6 @@
                 "tt": "Válaszd ki az eszköz típusát",
                 "mi": "Több mint egy eszköz támogatott pontosan a te hardvereddel. Ki kell választanod az eszközödet."
             }
-        },
-        "zb": {
-            "dtc": "Koordinátor",
-            "dtr": "Router",
-            "efr": "Hiba történt a firmware információ letöltésekor<br>Ellenőrizd a hálózatot!",
-            "ncf": "A koordinátor firmware hiányzik.",
-            "nrf": "A router firmware hiányzik.",
-            "ot": "Zigbee OTA frissítés",
-            "rfm": "Firmware-információk letöltése...",
-            "ntf": "A Thread firmware hiányzik.",
-            "dtt": "OpenThread",
-            "cte": "Kattints a további infóért"
         },
         "ss": {
             "tt": "BEÁLLíTÁSOK ELMENTVE",
@@ -1765,15 +1735,6 @@
     },
     "ts": {
         "esp": {
-            "upd": {
-                "tt": "ESP32 frissítés elérhető 🚀",
-                "msg": "Újabb verziójú XZG firmware elérhető"
-            },
-            "beta": {
-                "tt": "Béta FW visszajelzés",
-                "msg": "Köszönjük, hogy kipróbáltad az új verziót! 🎢\nNe feledj visszajelzést adni 💌",
-                "cnt": "Kapcsolat 🧧"
-            },
             "ane": {
                 "tt": "Hálózati konfigurációs hiba",
                 "msg": "Nincs engedélyezett hálózati interfész. Kérlek aktiválj legalább egyet a folytatáshoz."
@@ -1782,10 +1743,6 @@
         "zb": {
             "nzfa": {
                 "tt": "Nem található firmware"
-            },
-            "upd": {
-                "tt": "Zigbee firmware frissítés elérhető 🌟",
-                "msg": "Újabb verziójú firmware elérhető az RCP modulhoz"
             }
         }
     },
