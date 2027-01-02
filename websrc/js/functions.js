@@ -54,25 +54,10 @@ const pages = {
 };
 
 const commands = {
-  CMD_ZB_ROUTER_RECON: 0,
-  CMD_ZB_RST: 1,
-  CMD_ZB_BSL: 2,
   CMD_ESP_RES: 3,
-  CMD_ADAP_LAN: 4,
-  CMD_ADAP_USB: 5,
   CMD_LED_ACT: 6,
-  CMD_ZB_FLASH: 7,
-  CMD_ESP_UPD_URL: 9,
-  CMD_ZB_CHK_FW: 10,
-  CMD_ZB_CHK_HW: 11,
-  CMD_ZB_LED_TOG: 12,
   CMD_ESP_FAC_RES: 13,
-  CMD_ZB_ERASE_NVRAM: 14,
-  CMD_DNS_CHECK: 15,
   CMD_BRD_NAME: 16,
-  CMD_HW_DETECT: 17,
-  CMD_UART_BAUD: 18,
-  CMD_UART_ROLE: 19,
   CMD_UART_PIN: 20,
 };
 
@@ -82,7 +67,6 @@ const api = {
     API_GET_PARAM: 1,
     API_STARTWIFISCAN: 2,
     API_WIFISCANSTATUS: 3,
-    API_WIFICONNECTSTAT: 7,
     API_CMD: 8,
   },
   pages: pages,

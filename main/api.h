@@ -75,19 +75,14 @@ enum API_PAGE_t
     API_PAGE_IR,     // 14: infrared settings (ir_glue.c)
 };
 
+// Numbers are the wire protocol (websrc/js/functions.js `api.actions`); 4-7, 9, 10 are unused, do not reuse them
 enum API_ACTION_t
 {
-    API_GET_PAGE,
-    API_GET_PARAM,
-    API_STARTWIFISCAN,
-    API_WIFISCANSTATUS,
-    API_RESERVED_4, // was the file list (now /fs/*), numbers must stay stable
-    API_RESERVED_5,
-    API_SEND_HEX,
-    API_WIFICONNECTSTAT,
-    API_CMD,
-    API_GET_LOG,
-    API_RESERVED_10,
+    API_GET_PAGE = 0,
+    API_GET_PARAM = 1,
+    API_STARTWIFISCAN = 2,
+    API_WIFISCANSTATUS = 3,
+    API_CMD = 8,
 };
 
 // Must match `commands` in websrc/js/functions.js
