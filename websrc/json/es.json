@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Red Zigbee",
+            "builtinInfo": "Este es un coordinador Zigbee integrado (como Zigbee2MQTT ejecutándose en un chip pequeño). Si usa un Zigbee2MQTT o ZHA externo, no hace falta configurar nada en esta página: use en su lugar el puente serie (TCP).",
             "st": {
                 "state": "Estado",
                 "adapter": "Adaptador",

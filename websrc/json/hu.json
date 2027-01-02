@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee hálózat",
+            "builtinInfo": "Ez egy beépített Zigbee koordinátor (mintha a Zigbee2MQTT egy kis chipen futna). Ha külső Zigbee2MQTT-t vagy ZHA-t használ, ezen az oldalon nem kell semmit beállítani: használja helyette a soros hidat (TCP).",
             "st": {
                 "state": "Állapot",
                 "adapter": "Adapter",

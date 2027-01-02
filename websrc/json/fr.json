@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Réseau Zigbee",
+            "builtinInfo": "Ceci est un coordinateur Zigbee intégré (comme Zigbee2MQTT exécuté sur une petite puce). Si vous utilisez un Zigbee2MQTT ou ZHA externe, rien n'est à régler sur cette page : utilisez plutôt le pont série (TCP).",
             "st": {
                 "state": "État",
                 "adapter": "Adaptateur",

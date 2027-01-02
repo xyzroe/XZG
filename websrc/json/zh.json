@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee 网络",
+            "builtinInfo": "这是内置的 Zigbee 协调器（类似在小芯片上运行的 Zigbee2MQTT）。如果您使用外部的 Zigbee2MQTT 或 ZHA，则无需在此页面设置任何内容：请改用串口桥接（TCP）。",
             "st": {
                 "state": "状态",
                 "adapter": "适配器",
