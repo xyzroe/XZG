@@ -68,6 +68,7 @@ jobs:
       - name: Device translations (sanitizer, one language file)
         run: |
           node tools/test/i18n_device_test.mjs
+          node tools/test/dep_checkbox_test.mjs
           cc -std=c11 -Wall -Wextra -I main -o /tmp/i18n_dev_test tools/test/i18n_dev_test.c && /tmp/i18n_dev_test websrc/json/*.json
 
   release_tools:

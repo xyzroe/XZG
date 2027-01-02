@@ -428,9 +428,9 @@ function apiGetPage(page, doneCall, loader = true) {
           if (newNet) data += "&zbNewNet=1";
           if (mod) data += modFields(); // one request for the page and its Modules card
           $(this)
-            .find("input[type=checkbox]:not(:checked)")
+            .find("input[type=checkbox]:disabled:checked, input[type=checkbox]:not(:checked)") // a checked but disabled box (dependent on an off parent) is not serialized: send its state
             .each(function () {
-              if (this.name) data += "&" + encodeURIComponent(this.name) + "=off";
+              if (this.name) data += "&" + encodeURIComponent(this.name) + (this.checked ? "=on" : "=off");
             });
           const restartPages = [api.pages.API_PAGE_GENERAL.num, api.pages.API_PAGE_HARDWARE.num, api.pages.API_PAGE_MQTT.num, api.pages.API_PAGE_VPN.num, api.pages.API_PAGE_BLE.num];
           $.ajax({ type: "POST", url: e.currentTarget.action, data: data })
