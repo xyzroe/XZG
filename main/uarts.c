@@ -30,6 +30,7 @@ typedef struct
     volatile int tap_st;      // status of our SRSP
     uint32_t connect_ms;
     uint32_t rx_bytes, tx_bytes;
+    uint8_t *raw, *buf, *io;  // task buffers, allocated in start_one (a failed malloc must never reach a task loop)
 } bridge_t;
 
 static bridge_t s_br[2];
@@ -217,7 +218,7 @@ static void host_write(bridge_t *b, const uint8_t *d, int n)
 static void uart_rx_task(void *arg)
 {
     bridge_t *b = arg;
-    uint8_t *raw = malloc(BUF_SIZE), *buf = malloc(BUF_SIZE + sizeof(b->tap->fb));
+    uint8_t *raw = b->raw, *buf = b->buf;
     for (;;)
     {
         if (s_probe_active) // a probe owns the radio; bytes stay in the driver ring
@@ -284,7 +285,7 @@ static void uart_rx_task(void *arg)
 static void usb_rx_task(void *arg)
 {
     bridge_t *b = arg;
-    uint8_t *buf = malloc(BUF_SIZE);
+    uint8_t *buf = b->io;
     for (;;)
     {
         int n = uart_read_bytes(UART_NUM_0, buf, BUF_SIZE, pdMS_TO_TICKS(20));
@@ -320,7 +321,7 @@ static void tcp_task(void *arg)
         return;
     }
     ESP_LOGI("bridge", "TCP :%d -> UART%d", b->port, b->uart);
-    uint8_t *buf = malloc(BUF_SIZE);
+    uint8_t *buf = b->io;
 
     for (;;)
     {
@@ -453,8 +454,15 @@ static bool start_one(const UartConfig *c, int uart_num)
     b->tap = calloc(1, sizeof(mtap_t));
     b->tap_mx = xSemaphoreCreateMutex();
     b->tap_sem = xSemaphoreCreateBinary();
-    if (!b->tap || !b->tap_mx || !b->tap_sem)
+    b->raw = malloc(BUF_SIZE);
+    b->buf = malloc(BUF_SIZE + sizeof(b->tap->fb));
+    b->io = malloc(BUF_SIZE); // usb_rx_task or tcp_task buffer
+    if (!b->tap || !b->tap_mx || !b->tap_sem || !b->raw || !b->buf || !b->io)
     {
+        ESP_LOGE("bridge", "UART%d: out of memory, bridge not started", uart_num);
+        free(b->tap); free(b->raw); free(b->buf); free(b->io);
+        b->tap = NULL; b->raw = b->buf = b->io = NULL;
+        s_nbr--;
         return false;
     }
     mtap_init(b->tap, 0, 0);
@@ -487,7 +495,15 @@ static bool start_one(const UartConfig *c, int uart_num)
     ESP_LOGI("bridge", "UART%d %d:%d baud %d %s", uart_num, c->txPin, c->rxPin, cfg.baud_rate,
              b->link == USB ? "USB" : "TCP");
 
-    xTaskCreate(uart_rx_task, "uart_rx", 4096, b, 6, NULL);
+    if (xTaskCreate(uart_rx_task, "uart_rx", 4096, b, 6, NULL) != pdPASS)
+    {
+        ESP_LOGE("bridge", "UART%d: no task, bridge not started", uart_num);
+        uart_driver_delete(uart_num);
+        free(b->tap); free(b->raw); free(b->buf); free(b->io);
+        b->tap = NULL; b->raw = b->buf = b->io = NULL;
+        s_nbr--;
+        return false;
+    }
     if (b->link == USB)
     {
         const uart_config_t usb_cfg = {.baud_rate = cfg.baud_rate, .data_bits = UART_DATA_8_BITS,
@@ -496,12 +512,15 @@ static bool start_one(const UartConfig *c, int uart_num)
         ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, BUF_SIZE * 2, BUF_SIZE * 2, 0, NULL, 0));
         ESP_ERROR_CHECK(uart_param_config(UART_NUM_0, &usb_cfg));
         zb_ctl_set_usb(uart_num - 1, true); // RST/BSL idle = released, the USB-UART chip may drive the same nets
-        netlog_stdout_block(true); // console logs would corrupt the USB bridge; network log sinks keep working
-        xTaskCreate(usb_rx_task, "usb_rx", 4096, b, 6, NULL);
+        if (xTaskCreate(usb_rx_task, "usb_rx", 4096, b, 6, NULL) == pdPASS)
+            netlog_stdout_block(true); // console logs would corrupt the USB bridge; network log sinks keep working
+        else
+            ESP_LOGE("bridge", "UART%d: no usb_rx task, USB side off", uart_num);
     }
     else
     {
-        xTaskCreate(tcp_task, "tcp_srv", 4096, b, 5, NULL);
+        if (xTaskCreate(tcp_task, "tcp_srv", 4096, b, 5, NULL) != pdPASS)
+            ESP_LOGE("bridge", "UART%d: no tcp_srv task, TCP side off", uart_num);
     }
     return true;
 }
