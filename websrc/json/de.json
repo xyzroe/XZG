@@ -13,7 +13,7 @@
         "ua": "UARTs",
         "hw": "Hardware",
         "lg": "Protokolle",
-        "bl": "BT-Proxy",
+        "bl": "BLE",
         "in": "Integrationen",
         "sy": "Einstellungen",
         "ir": "IR"

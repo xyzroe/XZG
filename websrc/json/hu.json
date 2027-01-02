@@ -13,7 +13,7 @@
         "ua": "UART-ok",
         "hw": "Hardver",
         "lg": "Naplók",
-        "bl": "Bluetooth",
+        "bl": "BLE",
         "in": "Integrációk",
         "sy": "Beállítások",
         "ir": "IR"

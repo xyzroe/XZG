@@ -13,7 +13,7 @@
         "ua": "UART",
         "hw": "Matériel",
         "lg": "Journaux",
-        "bl": "Bluetooth",
+        "bl": "BLE",
         "in": "Intégrations",
         "sy": "Paramètres",
         "ir": "IR"
