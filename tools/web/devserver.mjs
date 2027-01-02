@@ -133,6 +133,12 @@ const handler = (req, res) => {
     return req.on("end", () => { const buf = Buffer.concat(ch), r2 = Object.assign(Readable.from([buf]), { method: req.method, url: req.url, headers: req.headers, rawBody: buf.toString("utf8") }); handler(r2, res); });
   }
   if (ghMirrorMock.handle(req, res, u, sel.mock)) return;
+  // loader result (main/ldr_logic.h ldr_status_json): XZG_LDR=fail shows a failed run, otherwise the last run was fine
+  if (sel.mock && req.method === "GET" && u.pathname === "/api/loader/status") {
+    const bad = process.env.XZG_LDR === "fail";
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ phase: bad ? "failed" : "ok", pct: bad ? 0 : 100, err: bad ? -1 : 0, msg: bad ? "sha256 mismatch of app image" : "", op: 1, tries: 1, seq: 5, loader_ver: "1.4.0", lproto: 1 }));
+  }
   if (sel.mock && irMock.handle(req, res, u)) return;
   if (sel.mock && bleMock.handle(req, res, u)) return;
   if (sel.mock && automationMock.handle(req, res, u)) return;
