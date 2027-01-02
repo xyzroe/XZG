@@ -140,7 +140,7 @@ static void test_check(void)
     // all clashes are told, also between two misc pins and for a third user of the same GPIO
     c.mist.btnPin = c.mist.ledPwrPin = 5;
     c.uart2.ctsPin = 12;
-    assert(says(pins_check(&c, NULL), "power LED: GPIO 5 is used by button; UART1 TX: GPIO 12 is used by Ethernet PHY power/reset; "
+    assert(says(pins_check(&c, NULL), "LED 1: GPIO 5 is used by button; UART1 TX: GPIO 12 is used by Ethernet PHY power/reset; "
                                       "UART2 CTS: GPIO 12 is used by Ethernet PHY power/reset"));
     // what the config in use has already stays savable, a new problem does not, an old pair on another GPIO is new
     old = c;
@@ -149,7 +149,7 @@ static void test_check(void)
     assert(says(pins_check(&c, &old), "UART1 RST: GPIO 5 is used by button"));
     c = old;
     c.mist.btnPin = c.mist.ledPwrPin = 4;
-    assert(says(pins_check(&c, &old), "power LED: GPIO 4 is used by button"));
+    assert(says(pins_check(&c, &old), "LED 1: GPIO 4 is used by button"));
     // pins of an Ethernet chip that is not selected are not in use
     c = empty();
     c.eth.csPin = c.eth.mdcPin = c.uart1.rxPin = 4;
@@ -199,11 +199,57 @@ static void test_check(void)
 #endif
 }
 
+// #420: LED 3 / RGB type round trip, a hw-config with the old keys only, the UART mux GPIO given to another function
+static void test_hw420(void)
+{
+    ThisConfigStruct c = empty(), d = empty();
+    assert(c.mist.led3Pin == GPIO_NUM_NC && c.mist.led3Plr == 1 && c.mist.ledRgb == 0);
+    c.mist.led3Pin = 4;
+    c.mist.led3Plr = 0;
+    c.mist.ledRgb = 1;
+    cJSON *o = cJSON_CreateObject();
+    board_cfg_to_json(&c, o);
+    board_cfg_from_json(&d, o);
+    cJSON_Delete(o);
+    assert(d.mist.led3Pin == 4 && d.mist.led3Plr == 0 && d.mist.ledRgb == 1);
+    // old hw-config (before LED 3): new fields get their defaults, old ones are kept
+    o = cJSON_Parse("{\"name\":\"old\",\"misc\":{\"ledPwr\":14,\"ledPwrPlr\":0,\"ledMode\":12,\"ledModePlr\":1,"
+                    "\"uartSel\":33,\"uartSelPlr\":1}}");
+    d = empty();
+    board_cfg_from_json(&d, o);
+    cJSON_Delete(o);
+    assert(d.mist.ledPwrPin == 14 && d.mist.ledPwrPlr == 0 && d.mist.ledModePin == 12 && d.mist.uartSelPin == 33);
+    assert(d.mist.led3Pin == GPIO_NUM_NC && d.mist.led3Plr == 1 && d.mist.ledRgb == 0);
+    // an undefined LED type is read as separate LEDs
+    o = cJSON_Parse("{\"misc\":{\"ledRgb\":7}}");
+    board_cfg_from_json(&d, o);
+    cJSON_Delete(o);
+    assert(d.mist.ledRgb == 0);
+    // the mux GPIO is free for the user: not in "used", given away = mux pin cleared, no clash reported
+    c = empty();
+    c.mist.uartSelPin = 33;
+    cJSON *j = pins_check_json(&c, NULL);
+    char *s = cJSON_PrintUnformatted(j);
+    assert(strstr(s, "\"used\":[]"));
+    free(s);
+    cJSON_Delete(j);
+    pins_free_uart_sel(&c);
+    assert(c.mist.uartSelPin == 33); // nobody else has it: kept
+    c.mist.led3Pin = 33;
+    pins_free_uart_sel(&c);
+    assert(c.mist.uartSelPin == GPIO_NUM_NC && says(pins_check(&c, NULL), NULL));
+    // the chip check still covers it
+    c = empty();
+    c.mist.uartSelPin = 77;
+    assert(says(pins_check(&c, NULL), "UART select: GPIO 77 does not exist on this chip"));
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
     test_table();
     test_check();
+    test_hw420();
     test_boards(argv[1]);
     puts("board_pins_test (" CHIP "): all passed");
     return 0;

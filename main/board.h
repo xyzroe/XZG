@@ -22,7 +22,8 @@ static inline port_mode_t uart_mode(const UartConfig *u)
 // {"name","vendor","logo","css",
 //  "eth":{"phy","addr","pwr","mdc","mdio","clk"},
 //  "uart1":{"tx","rx","rst","bsl"}, "uart2":{...},
-//  "misc":{"btn","btnPlr","uartSel","uartSelPlr","ledMode","ledModePlr","ledPwr","ledPwrPlr","oneWire",
+//  "misc":{"btn","btnPlr","uartSel","uartSelPlr","ledPwr","ledPwrPlr" (LED 1),"ledMode","ledModePlr" (LED 2),
+//          "led3","led3Plr" (LED 3),"ledRgb" (1 = LED 1..3 are one RGB LED: green, blue, red),"oneWire",
 //          "irTx","irTxPlr","irRx","irRxPlr"}}
 // NVS adds "status", "tempOffset" and uart settings.
 

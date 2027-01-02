@@ -107,6 +107,7 @@ static const fld_t uart_flds[] = {
 static const fld_t misc_flds[] = {
     FLD(MistConfig, btnPlr, "btnPlr", 1), FLD(MistConfig, uartSelPlr, "uartSelPlr", 1),
     FLD(MistConfig, ledModePlr, "ledModePlr", 1), FLD(MistConfig, ledPwrPlr, "ledPwrPlr", 1),
+    FLD(MistConfig, led3Plr, "led3Plr", 1), FLD(MistConfig, ledRgb, "ledRgb", 0),
     FLD(MistConfig, irTxPlr, "irTxPlr", 1), FLD(MistConfig, irRxPlr, "irRxPlr", 0),
 };
 
@@ -167,7 +168,7 @@ void board_cfg_defaults(ThisConfigStruct *cfg)
     cfg->uart2.uartLink = OFF;
     cfg->mist.irTxPlr = 1;
     cfg->mist.irRxPlr = 0; // TSOP: low while a carrier is received
-    cfg->mist.btnPlr = cfg->mist.uartSelPlr = cfg->mist.ledModePlr = cfg->mist.ledPwrPlr = 1;
+    cfg->mist.btnPlr = cfg->mist.uartSelPlr = cfg->mist.ledModePlr = cfg->mist.ledPwrPlr = cfg->mist.led3Plr = 1;
     pins_clear(cfg);
 }
 
@@ -221,6 +222,7 @@ void board_cfg_from_json(ThisConfigStruct *cfg, const cJSON *obj)
     if (cJSON_IsObject(misc))
     {
         flds_from_json(&cfg->mist, misc, misc_flds, sizeof(misc_flds) / sizeof(*misc_flds), false);
+        cfg->mist.ledRgb = cfg->mist.ledRgb == 1; // 0 = separate LEDs, 1 = one RGB LED; other values are not defined yet
     }
 }
 
