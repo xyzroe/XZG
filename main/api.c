@@ -1911,6 +1911,10 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
         char msg[112];
         snprintf(msg, sizeof(msg), "saveFailed:%s", failed);
+        // the live LED state was applied from the unsaved values (General page): follow the reloaded config
+        per_apply_config();
+        per_led_load();
+        timesync_apply(); // night mode window
         return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, msg);
     }
     if (bad)
