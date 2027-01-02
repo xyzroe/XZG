@@ -232,4 +232,41 @@ static inline unsigned ws_acc_svc(unsigned stored, bool listEn, bool web, bool b
     return (web ? bWeb : 0) | (bridge ? bBridge : 0) | (ble ? bBle : 0);
 }
 
+// Session ids (#443): 32 lower-case hex chars. Constant-time compare so the time of a wrong guess says nothing.
+#define WS_SID_LEN 32
+// v: the presented value; only its first 32 chars are compared (the cookie value may be followed by "; other=...").
+static inline bool ws_sid_eq(const char *v, const char *sid)
+{
+    if (!v || !sid || !sid[0])
+        return false; // empty slot never matches
+    unsigned d = 0;
+    for (int i = 0; i < WS_SID_LEN; i++)
+    {
+        if (!v[i])
+            return false; // shorter than a session id (length is not secret)
+        d |= (unsigned char)v[i] ^ (unsigned char)sid[i];
+    }
+    return d == 0;
+}
+// X-XZG-Session header value: exactly 32 hex chars, nothing before or after.
+static inline bool ws_sid_hdr_ok(const char *v)
+{
+    if (!v)
+        return false;
+    int n = 0;
+    for (; v[n]; n++)
+        if (n >= WS_SID_LEN || !((v[n] >= '0' && v[n] <= '9') || (v[n] >= 'a' && v[n] <= 'f')))
+            return false;
+    return n == WS_SID_LEN;
+}
+// slot index of v in a session table (n slots of WS_SID_LEN+1), or -1
+static inline int ws_sid_find(const char *v, const char (*tab)[WS_SID_LEN + 1], int n)
+{
+    int hit = -1;
+    for (int i = 0; i < n; i++) // no early exit: every slot is compared
+        if (ws_sid_eq(v, tab[i]))
+            hit = i;
+    return hit;
+}
+
 #endif

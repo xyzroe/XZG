@@ -131,5 +131,29 @@ int main(void)
     assert(ws_acc_svc(1, false, true, true, true, 1, 2, 8) == 1);
     assert(ws_acc_svc(1 | 8, true, false, true, false, 1, 2, 8) == 2); // list on: the form decides
     assert(ws_acc_svc(0, true, true, false, true, 1, 2, 8) == (1 | 8));
+    // #443 header session token
+    {
+        static const char tab[3][33] = {"0123456789abcdef0123456789abcdef", "", "ffffffffffffffffffffffffffffffff"};
+        const char *good = tab[0];
+        assert(ws_sid_hdr_ok(good));
+        assert(!ws_sid_hdr_ok(""));
+        assert(!ws_sid_hdr_ok(NULL));
+        assert(!ws_sid_hdr_ok("0123456789abcdef0123456789abcde"));    // 31
+        assert(!ws_sid_hdr_ok("0123456789abcdef0123456789abcdef0"));  // 33
+        assert(!ws_sid_hdr_ok("0123456789ABCDEF0123456789abcdef"));   // upper case
+        assert(!ws_sid_hdr_ok(" 0123456789abcdef0123456789abcdef"));  // leading space
+        assert(!ws_sid_hdr_ok("0123456789abcdef0123456789abcdeg"));   // non-hex
+        assert(ws_sid_find(good, tab, 3) == 0);
+        assert(ws_sid_find("ffffffffffffffffffffffffffffffff", tab, 3) == 2);
+        assert(ws_sid_find("0123456789abcdef0123456789abcdee", tab, 3) == -1); // last char wrong
+        assert(ws_sid_find("1123456789abcdef0123456789abcdef", tab, 3) == -1); // first char wrong
+        assert(ws_sid_find("", tab, 3) == -1);            // never matches the empty slot
+        assert(ws_sid_find("0123", tab, 3) == -1);        // prefix of a session id
+        assert(!ws_sid_eq(good, ""));
+        assert(!ws_sid_eq(NULL, good));
+        assert(ws_sid_eq("0123456789abcdef0123456789abcdef; x=1", good)); // cookie: value followed by more cookies
+        static const char empty[2][33] = {"", ""};
+        assert(ws_sid_find("00000000000000000000000000000000", empty, 2) == -1); // no login yet: nothing matches
+    }
     return 0;
 }
