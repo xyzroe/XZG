@@ -1484,7 +1484,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "Código guardado",
+                "gap": "Pausa entre pulsaciones, ms",
+                "gapBad": "La pausa debe ser de 50..5000 ms"
             },
             "err": {
                 "badJson": "El código no es JSON válido",

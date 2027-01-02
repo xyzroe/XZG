@@ -1484,7 +1484,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "Uložený kód",
+                "gap": "Prodleva mezi stisky, ms",
+                "gapBad": "Prodleva musí být 50..5000 ms"
             },
             "err": {
                 "badJson": "Kód není platný JSON",

@@ -345,7 +345,7 @@ static esp_err_t download_get_handler(httpd_req_t *req)
     // without a body instead of the whole file again. Saves the file, its buffers and the TCP send queue per request.
     char etag[80] = "";
     const char *rev = fwu_fs_rev();
-    if (rev[0] && !strstr(rev, "dirty"))
+    if (rev[0] && !strstr(rev, "dirty") && strcmp(rev, "nogit") != 0) // a build without git has no real revision: no ETag
     {
         if (file_stat.st_mtime > 0) // files written at run time have a time, the FS image's files do not
             snprintf(etag, sizeof(etag), "\"%s-%lx-%llx\"", rev, (unsigned long)file_stat.st_size, (unsigned long long)file_stat.st_mtime);

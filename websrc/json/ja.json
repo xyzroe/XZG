@@ -1484,7 +1484,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "保存済みコード",
+                "gap": "ボタン押下の間隔 (ms)",
+                "gapBad": "間隔は 50..5000 ms にしてください"
             },
             "err": {
                 "badJson": "コードは有効なJSONではありません",

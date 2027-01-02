@@ -135,7 +135,7 @@ function auSum(s, b) {
   if (tag === "ir" && b.dev !== undefined) { // IR virtual device: key label, or the air conditioner fields in the words of the IR page
     const c = (auCat().irDev || []).find((x) => String(x.id) === String(b.dev)), w = (g, v) => (typeof irWord === "function" ? irWord(g, String(v)) : String(v));
     const key = b.k !== undefined ? ((c && c.keys.find((x) => x.k === b.k)) || {}).label || b.k : "";
-    const one = (k, v) => k === "on" ? auT(v ? "on" : "off") : k === "temp" ? v + "°" : ["mode", "fan", "swing"].includes(k) ? w(k, v) : k === "speed" ? auT("f.speed") + " " + v : k === "osc" ? auIrL("osc") + " " + auT(v ? "on" : "off") : k + " " + val(v);
+    const one = (k, v) => k === "on" ? auT(v === "toggle" ? "v.toggle" : v ? "on" : "off") : k === "temp" ? v + "°" : ["mode", "fan", "swing"].includes(k) ? w(k, v) : k === "speed" ? auT("f.speed") + " " + v : k === "osc" ? auIrL("osc") + " " + auT(v === "toggle" ? "v.toggle" : v ? "on" : "off") : k + " " + val(v);
     const set = b.set && typeof b.set === "object" ? Object.entries(b.set).map(([k, v]) => one(k, v)).join(" · ") : "";
     const cond = s === "if" && b.key ? auIrL(b.key) + (op ? " " + AU_SYM[op] + " " + (b.key === "on" || b.key === "osc" ? auT(b[op] ? "on" : "off") : ["mode", "fan", "swing"].includes(b.key) ? w(b.key, b[op]) : val(b[op])) : "") : "";
     return [auT("b" + tk + ".ir", { defaultValue: "ir" }), c ? c.name : "#" + b.dev, key, set, cond].filter(Boolean).join(" ");
@@ -176,7 +176,7 @@ function auIrAc(c, set) {
   const w = (g, v) => (typeof irWord === "function" ? irWord(g, v) : v), t = (k) => (typeof irT === "function" ? irT(k) : k), keep = ["", auT("irkeep")];
   const temps = c.temps && c.temps.length ? c.temps : typeof devTemps === "function" && c.tmax > 0 ? devTemps({ min: c.tmin, max: c.tmax, step: c.step }) : [];
   const sel = (k, list, v) => auSel(k, [keep, ...list], v === undefined ? "" : v);
-  let h = auRow(t("fanc.on"), auSeg("iap", [["", auT("irkeep")], [true, auT("on")], [false, auT("off")]], set.on === undefined ? "" : set.on));
+  let h = auRow(t("fanc.on"), auSeg("iap", [["", auT("irkeep")], [true, auT("on")], [false, auT("off")], ["toggle", auT("v.toggle")]], set.on === undefined ? "" : set.on));
   h += auRow(t("ac.mode"), sel("iam", (c.modes || []).map((x) => [x, w("mode", x)]), set.mode));
   if (temps.length) h += auRow(t("ac.temp"), sel("iat", temps.map((x) => [x, x + "°"]), set.temp));
   if (c.fans && c.fans.length) h += auRow(t("ac.fan"), sel("iaf", c.fans.map((x) => [x, w("fan", x)]), set.fan));
@@ -187,7 +187,7 @@ function auIrAc(c, set) {
 const auIrL = (k) => { const t = (x) => (typeof irT === "function" ? irT(x) : x); return k === "on" ? t("fanc.on") : k === "osc" ? t("fanc.osc") : k === "speed" ? auT("f.speed") : k === "br" || k === "ct" ? t("k." + k) : t("ac." + k); };
 // IR fan action: power, speed 1..N, oscillation (what the learned keys allow). "" = unchanged
 function auIrFan(c, set) {
-  const seg = (k, f) => auSeg(k, [["", auT("irkeep")], [true, auT("on")], [false, auT("off")]], set[f] === undefined ? "" : set[f]);
+  const seg = (k, f) => auSeg(k, [["", auT("irkeep")], [true, auT("on")], [false, auT("off")], ["toggle", auT("v.toggle")]], set[f] === undefined ? "" : set[f]);
   let h = auRow(auIrL("on"), seg("ifp", "on"));
   [["speeds", "speed", "ifs"], ["br", "br", "ifb"], ["ct", "ct", "ifc"]].forEach(([n, f, id]) => { // fan speed, lamp brightness and colour temperature: 1..N
     if (c[n]) h += auRow(auIrL(f), auSel(id, [["", auT("irkeep")], ...[...Array(c[n]).keys()].map((i) => [i + 1, String(i + 1)])], set[f] === undefined ? "" : set[f], "n"));
