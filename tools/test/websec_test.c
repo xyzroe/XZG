@@ -100,6 +100,19 @@ int main(void)
     assert(ws_wait_s(&l, g4, kk, 2000) > 0);     // whole /64 blocked
     ws_key(g3, kk);
     assert(ws_wait_s(&l, g3, kk, 2000) == 0);    // trusted full address free
+    ws_ok(&l, g3, kk, 2100);                     // trusted success must not clear the shared /64 bucket
+    g4[15] = 0x99; ws_key(g4, kk);
+    assert(ws_wait_s(&l, g4, kk, 2100) > 0);
+    // expired trust is forgotten (no revival after a 49-day ms wrap)
+    memset(&l, 0, sizeof(l));
+    ws_ok(&l, a, a, 1000);
+    assert(!ws_trusted(&l, a, 1000 + 86400u * 1000u));
+    assert(ws_tfind(&l, a) == NULL);
+    // v4-mapped: a trusted IPv4 peer still resets its own bucket on success
+    memset(&l, 0, sizeof(l));
+    for (int i = 0; i < 3; i++) ws_fail(&l, m4, m4, 1000);
+    ws_ok(&l, m4, m4, 1100);
+    assert(ws_find(&l, m4) == NULL);
     // same origin
     assert(ws_same_origin(NULL, "1.2.3.4"));
     assert(ws_same_origin("", "1.2.3.4"));

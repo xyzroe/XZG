@@ -82,8 +82,10 @@ static inline ws_trust_t *ws_tfind(ws_lim_t *l, const uint8_t ip[16])
 static inline ws_trust_t *ws_trusted(ws_lim_t *l, const uint8_t ip[16], uint32_t now)
 {
     ws_trust_t *t = ws_tfind(l, ip);
-    if (t && (now - t->last_ms) / 1000u < WS_TRUST_TTL_S && (int32_t)(now - t->last_ms) >= 0)
+    if (t && (now - t->last_ms) / 1000u < WS_TRUST_TTL_S)
         return t;
+    if (t)
+        memset(t, 0, sizeof(*t)); // expired: forget it so a 49-day ms wrap cannot revive it
     return NULL;
 }
 
@@ -171,7 +173,9 @@ static inline void ws_fail(ws_lim_t *l, const uint8_t ip[16], const uint8_t key[
 
 static inline void ws_ok(ws_lim_t *l, const uint8_t ip[16], const uint8_t key[16], uint32_t now)
 {
-    ws_slot_t *s = ws_find(l, key);
+    // Reset the bucket only when it belongs to this address alone: a shared /64 bucket must not be
+    // cleared by one trusted host (HA succeeding every few seconds would give its /64 neighbours endless tries).
+    ws_slot_t *s = memcmp(ip, key, 16) == 0 ? ws_find(l, key) : NULL;
     if (s)
         memset(s, 0, sizeof(*s));
     ws_trust_t *t = ws_tfind(l, ip);
