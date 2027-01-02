@@ -51,6 +51,7 @@ function view(names) {
     if (p.params) d = merge(d, { params: p.params });
     if (p.partinfo) d = merge(d, { partinfo: p.partinfo });
     if (p.root) d = merge(d, { pages: { 0: p.root, 5: p.root }, params: { root: p.root } });
+    if (p.irStatus !== undefined) d = { ...d, irStatus: p.irStatus }; // dashboard tests: override of /api/ir/status (false = 404)
     if (p.radioInfo) d = { ...d, params: { ...d.params, radioInfo: p.radioInfo } }; // arrays are replaced, not merged
   }
   return { ...d, zb };
@@ -156,6 +157,7 @@ http.createServer(async (req, res) => {
     return res.end(rd("json/en.json"));
   }
   if (autoMock.handle(req, res, u) || scanMock.handle(req, res, u) || opsMock.handle(req, res, u)) return;
+  if (p === "/api/ir/status" && d.irStatus !== undefined) return d.irStatus === false ? text(res, "not found", 404) : json(res, d.irStatus);
   if (irMock.handle(req, res, u) || bleMock.handle(req, res, u) || radioFwMock.handle(req, res, u, String(names || "").includes("radiofw") ? "full" : "")) return;
   if (p === "/api" && q.get("action") === "0" && q.get("page") === "14") return json(res, irMock.cfg);
   if (p === "/api") {

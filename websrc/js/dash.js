@@ -1,4 +1,5 @@
 // Dashboard (main page): gateway in the centre, one thin routed line per enabled connection, a clickable card per line.
+// Opened cards carry page links: card.links=[[page,menuKey],...] (UART with a local coordinator: UARTs + Zigbee). IR card: /api/ir/status.
 // Data: dataReplace() in functions.js feeds root values (dashFeed); radioInfo/ble are polled here. Styles: custom.css (.dz*).
 (function(){"use strict";
 const MAP={wsta:"sb.wifi",wap:"sb.ap",chan:"p.ne.apCh",auth:"p.ne.wifi.sc",ip:"p.ne.ip",mask:"p.ne.mask",gw:"p.ne.gw",dns:"p.ne.dns",mac:"c.mac",speed:"c.csp",ipv6:"p.ne.ipv6",ssid:"p.ne.wifi.ssid",signal:"p.ne.wifi.rssi",apcl:"p.ne.apCli",
@@ -8,7 +9,7 @@ const MAP={wsta:"sb.wifi",wap:"sb.ap",chan:"p.ne.apCh",auth:"p.ne.wifi.sc",ip:"p
 const t=k=>MAP[k]?i18next.t(MAP[k]):(LIT[k]||k);
 const $=s=>document.querySelector(s);
 // ---------- state ----------
-let st={root:{},radio:[],chip:{},ble:null,upAt:Date.now()};const open=new Set();
+let st={root:{},radio:[],chip:{},ble:null,ir:null,irErr:false,upAt:Date.now()};const open=new Set();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const num=v=>typeof v==="number"?v:parseFloat(v);
 function dur(ms){if(!(ms>0))return"-";let s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:m?`${m}m ${s%60}s`:`${s}s`}
@@ -16,7 +17,7 @@ const ok=v=>v&&v!=="noConn"&&v!=="-";
 // local Zigbee coordinator (zbOn, docs/DASHBOARD.md): sits on its UART line (that UART has no bridge then) or on its own TCP line
 const ZB_S={up:"ok",starting:"warn",down:"warn",error:"err"},kb=b=>Math.round((b||0)/1024);
 function zbCard(r,base){const T=(k,o)=>i18next.t("p.zb."+k,o),ad={zstack:"Z-Stack",ezsp:"EZSP"}[r.zbAdapter]||r.zbAdapter||"",up=r.zbState==="up",net=r.zbCh?T("st.ch",{c:r.zbCh,p:r.zbPan||"-"}):"";
- return Object.assign({col:"--c-zb",s:ZB_S[r.zbState]||"err",radio:ad,href:"/zigbee",
+ return Object.assign({col:"--c-zb",s:ZB_S[r.zbState]||"err",radio:ad,links:[["/zigbee","l.zb"]],
   sum:up?[ad,net].filter(Boolean).join(" · "):T("st.s."+(r.zbState||"error")),
   sum2:up?`${T("st.devs")} ${r.zbDev||0} · ↑${kb(r.zbTx)} ↓${kb(r.zbRx)} KB`:(r.zbHost||ad),
   rows:[[T("st.state"),T("st.s."+(r.zbState||"error"))],[T("st.adapter"),ad||null],[T("cf.url"),r.zbHost||null],[T("st.net"),net||null],[T("st.devs"),r.zbDev],
@@ -26,31 +27,34 @@ function model(){
   const r=Object.assign({},st.root),c=[];if(typeof r.uptime==="number")r.uptime+=Date.now()-st.upAt;const U=r.uptime||0;
   const row=(k,v,nw)=>v===undefined||v===null||v===""||v==="noConn"?null:[nw?"IEEE":t(k),v,nw];
   // only what is enabled in the device config is shown; dashed line = enabled but broken / no link
-  if(r.ethEnbl){const on=!!r.ethConn;c.push({id:"lan",name:"LAN",col:"--c-lan",s:on?"ok":"warn",
+  if(r.ethEnbl){const on=!!r.ethConn;c.push({id:"lan",name:"LAN",links:[["/network","l.ne"]],col:"--c-lan",s:on?"ok":"warn",
    sum:on?`${r.ethIp} · ${r.ethSpd} Mb/s`:t("linkdown"),sum2:on?`${t("gw")} ${r.ethGate||"-"}`:"",
    rows:[row("ip",r.ethIp),row("mask",r.ethMask),row("gw",r.ethGate),row("dns",ok(r.ethDns1)?r.ethDns1:null),row("mac",r.ethMac),row("speed",on?r.ethSpd+" Mb/s":null),row("ipv6",ok(r.ethIPv6)?compressIPv6(r.ethIPv6):null),[t("dhcp"),i18next.t(r.ethDhcp?"c.en":"c.dis")]]})}
-  if(r.wifiEnbl){const on=!!r.wifiConn;c.push({id:"wlan",rad:true,name:t("wsta"),col:"--c-wlan",s:on?"ok":"warn",
+  if(r.wifiEnbl){const on=!!r.wifiConn;c.push({id:"wlan",links:[["/network","l.ne"]],rad:true,name:t("wsta"),col:"--c-wlan",s:on?"ok":"warn",
    sum:on?`${r.wifiSsid} · ${r.wifiRssi} dBm`:t("disc"),sum2:on?r.wifiIp:(r.wifiSsid||""),
    rows:[row("ssid",r.wifiSsid),row("signal",on?r.wifiRssi+" dBm":null),row("ip",r.wifiIp),row("gw",r.wifiGate),row("dns",ok(r.wifiDns1)?r.wifiDns1:null),row("mac",r.wifiMac),row("ipv6",ok(r.wifiIPv6)?compressIPv6(r.wifiIPv6):null),[t("dhcp"),i18next.t(r.wifiDhcp?"c.en":"c.dis")]]})}
-  if(r.apState){c.push({id:"ap",rad:true,name:t("wap"),col:"--c-ap",s:"ok",
+  if(r.apState){c.push({id:"ap",links:[["/network","l.ne"]],rad:true,name:t("wap"),col:"--c-ap",s:"ok",
    sum:`${r.apName} · ${i18next.t("p.st.zbc.sccy",{count:r.apCli||0})}`,sum2:"",
    rows:[row("ssid",r.apName),row("chan",r.apChan),row("auth",r.apAuth),row("apcl",r.apCli||0),row("ip",r.apAddr)]})}
-  if(r.wgEn){const on=!!r.wgConnect;c.push({id:"vpn",name:"VPN",col:"--c-vpn",s:on?"ok":"warn",
+  if(r.wgEn){const on=!!r.wgConnect;c.push({id:"vpn",links:[["/vpn","l.vp"]],name:"VPN",col:"--c-vpn",s:on?"ok":"warn",
    sum:on?r.wgDeviceAddr:t("disc"),sum2:r.wgRemoteAddr||"",rows:[row("laddr",r.wgDeviceAddr),row("raddr",r.wgRemoteAddr)]})}
-  if(ok(r.mqBroker)){const on=!!r.mqConnect;c.push({id:"mqtt",name:"MQTT",col:"--c-mqtt",s:on?"ok":"warn",
+  if(ok(r.mqBroker)){const on=!!r.mqConnect;c.push({id:"mqtt",links:[["/mqtt","l.mq"]],name:"MQTT",col:"--c-mqtt",s:on?"ok":"warn",
    sum:on?r.mqBroker:t("disc"),sum2:on?`↑${r.mqPublished||0}  ↓${r.mqReceived||0}`:r.mqBroker,rows:[row("broker",r.mqBroker),row("since",on&&r.mqConnectTime?dur(U-r.mqConnectTime):null),row("traffic",`${r.mqPublished||0} / ${r.mqReceived||0}`)]})}
   const roleN={zstack:"Z-Stack",ezsp:"EZSP",raw:"RAW",lora:"LoRa"};
-  [1,2].forEach(n=>{if(r.zbOn&&r.zbLine==="uart"+n){c.push(zbCard(r,{id:"u"+n,name:"Zigbee · UART "+n,uart:n}));return}/* the coordinator replaces the UART bridge on its line (like USB mode) */const ri=(Array.isArray(st.radio)?st.radio:[]).find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;const usb=r.workMode===n;/* this UART is bridged to the USB port (no TCP clients then) */
+  [1,2].forEach(n=>{if(r.zbOn&&r.zbLine==="uart"+n){c.push(zbCard(r,{id:"u"+n,name:"Zigbee · UART "+n,uart:n,links:[["/uarts","l.ua"],["/zigbee","l.zb"]]}));return}/* the coordinator replaces the UART bridge on its line (like USB mode) */const ri=(Array.isArray(st.radio)?st.radio:[]).find(x=>x.uart===n)||{};if(r["u"+n+"cln"]===undefined||ri.reason==="off")return;/* u{n}cln is only reported when that UART is enabled in the config */const role=ri.role||"raw",raw=role==="raw",cl=r["u"+n+"cln"]||0;const usb=r.workMode===n;/* this UART is bridged to the USB port (no TCP clients then) */
    const s=raw?(cl?"ok":"idle"):ri.busy?"warn":ri.ok?"ok":"err";
-   c.push({id:"u"+n,name:"UART"+" "+n,col:"--c-u"+n,s,uart:n,radio:ri.model||"",
+   c.push({id:"u"+n,name:"UART"+" "+n,links:[["/uarts","l.ua"]],col:"--c-u"+n,s,uart:n,radio:ri.model||"",
     sum:(usb?"USB · ":"")+(raw?t("raw")+(cl?` · ${cl}`:""):ri.ok?`${roleN[role]||role} · ${ri.model||""}`:t("err")),
     sum2:ri.ok&&!raw?`${ri.rtt!==undefined?ri.rtt+" ms · ":""}↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:(raw&&cl?`↑${r["u"+n+"tx"]||0} ↓${r["u"+n+"rx"]||0} KB`:""),
     rows:[row("usb",usb?"✓":null),row("role",roleN[role]||role),row("radio",ri.model),row("fw",ri.fw&&(ri.fw+(ri.proto?" / "+ri.proto:""))),row("ieee",ri.ieee,1),row("rtt",ri.rtt!==undefined&&ri.ok?ri.rtt+" ms":null),row("socket",cl),row("since",r["u"+n+"time"]?dur(U-r["u"+n+"time"]):null),row("tx",r["u"+n+"tx"]!==undefined?r["u"+n+"tx"]+" KB":null),row("rx",r["u"+n+"rx"]!==undefined?r["u"+n+"rx"]+" KB":null)]})});
   if(r.zbOn&&r.zbLine==="tcp")c.push(zbCard(r,{id:"zb",name:"Zigbee · TCP"}));
-  if(r.bleOn&&r.bleRole===2)c.push({id:"ble",name:"BT",col:"--c-ble",s:r.bleDev?"ok":"idle",sum:i18next.t("sb.on",{n:r.bleDev||0}),sum2:"",rows:[row("bledev",r.bleDev||0)]});
-  else if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BT",col:"--c-ble",s:"ok",
+  if(r.bleOn&&r.bleRole===2)c.push({id:"ble",name:"BT",links:[["/ble","l.bl"]],col:"--c-ble",s:r.bleDev?"ok":"idle",sum:i18next.t("sb.on",{n:r.bleDev||0}),sum2:"",rows:[row("bledev",r.bleDev||0)]});
+  else if(r.bleOn){const b=st.ble;c.push({id:"ble",name:"BT",links:[["/ble","l.bl"]],col:"--c-ble",s:"ok",
    sum:i18next.t("p.st.zbc.sccy",{count:r.bleCln||0}),sum2:b?`${b.connUsed}/${b.connMax} · ${b.advRate}/s`:"",
    rows:[row("clients",r.bleCln||0),b?row("conns",`${b.connUsed}/${b.connMax}`):null,b?row("adv",b.advRate+"/s"):null]})}
+  if(r.irHw){const i=st.ir,T=k=>i18next.t("p.ir."+k),yn=v=>T(v?"yes":"no");c.push({id:"ir",name:"IR",links:[["/ir","l.ir"]],col:"--c-ir",s:st.irErr?"err":i?(i.tx||i.rx?"ok":"idle"):"idle",
+   sum:i?[i.tx&&LIT.tx,i.rx&&LIT.rx].filter(Boolean).join(" · "):"",sum2:i?`↑${i.sent||0} ↓${i.received||0}`:"",
+   rows:i?[[T("st.tx"),yn(i.tx)],[T("st.rx"),yn(i.rx)],[T("st.cnt"),`${i.sent||0} / ${i.received||0} / ${i.errors||0}`]]:[]})}
   c.forEach(x=>x.rows=x.rows.filter(Boolean));
   const sys={id:"sys",name:r.deviceId||"XZG",s:r.espCpu>90||num(r.deviceTemp)>80||r.espHeapUsed/r.espHeapSize>.9?"warn":"ok",
    sum:`${t("up")} ${dur(U)}`+(r.deviceTemp?` · ${r.deviceTemp}°C`:""),
@@ -70,7 +74,7 @@ function addRad(L,m,out,W){const rx=antPos(L,m).find(a=>a.it.rad).x,n=m.rad.leng
 const PAT={L:["up","jog","flat"],R:["jog","flat","down"]};
 function layout(W,H,m){
   const mob=W<760,wide=W>=900,bw=Math.min(260,Math.max(150,W*.68)),bh=104,cx=W/2,top=196,bot=top+bh,cy=top+bh/2,bx0=cx-bw/2,bx1=cx+bw/2,by={};m.c.forEach(x=>by[x.id]=x);
-  const left=["zb","vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","u2","u1"].filter(i=>by[i]),out=[],gap=mob?58:88,cw=mob?190:215,cl=(v,s)=>s<0?Math.max(24,v):Math.min(W-24,v);
+  const left=["zb","vpn","mqtt","lan"].filter(i=>by[i]),right=["ble","ir","u2","u1"].filter(i=>by[i]),out=[],gap=mob?58:88,cw=mob?190:215,cl=(v,s)=>s<0?Math.max(24,v):Math.min(W-24,v);
   const grp=(ids,s,y0)=>ids.forEach((id,i)=>{const k=ids.length,d=Math.min(36,(bw/2-30)/Math.max(1,k-1)),x=s<0?cx-14-(k-1-i)*d:cx+14+(k-1-i)*d,y=bot+56+y0+i*gap,
     edge=s<0?-12:W+12,pts=[[x,bot],[x,y]];let kind=mob?"flat":(s<0?PAT.L[i]:PAT.R[3-k+i])||"flat";if(!wide&&(kind==="up"||kind==="down"))kind="jog";
     const xm=cl(x+s*(cw+34+(i*47+k*13)%70),s);
@@ -111,7 +115,7 @@ function render(force){
   const cont=$("#dzCards"),seen=new Set();
   const put=(id,cls,col,style,html)=>{let e=cardEls[id];if(!e){e=cardEls[id]=document.createElement("div");e.onclick=ev=>{ev.stopPropagation();if(open.has(id)&&!ev.target.closest(".dz-hd")){open.delete(id);open.add(id)}else open.has(id)?open.delete(id):open.add(id);render()};cont.appendChild(e)}
    seen.add(id);e.className="dz-card "+cls.split(" ").map(x=>"dz-"+x).join(" ")+(open.has(id)?" dz-open":"");e.style.cssText=style+`;--c:var(${col})`;if(e._h!==html){e.innerHTML=html;e._h=html}if(!open.has(id))colH[id]=e.offsetHeight};
-  const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span${r[2]?' class="dz-nw"':""}>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}${c.href?`<div class="dz-r"><a href="${c.href}" onclick="event.stopPropagation();loadPage('${c.href}');return false">${esc(c.name.split(" ")[0])} →</a></div>`:""}</div>`;
+  const body=(c,extra="")=>`<div class="dz-hd"><i class="dz-dot"></i><span class="dz-nm">${esc(c.name)}</span><span class="dz-chev">▲</span></div><div class="dz-sm">${esc(c.sum)}</div>${c.sum2?`<div class="dz-sm2">${esc(c.sum2)}</div>`:""}<div class="dz-rows">${extra}${c.rows.map(r=>`<div class="dz-r"><span>${esc(r[0])}</span><span${r[2]?' class="dz-nw"':""}>${esc(r[1])}</span></div>`).join("")||`<div class="dz-r"><span>${esc(c.sum)}</span></div>`}${c.links?`<div class="dz-r">${c.links.map(l=>`<a href="${l[0]}" onclick="event.stopPropagation();loadPage('${l[0]}');return false">${esc(i18next.t(l[1]))} →</a>`).join(" · ")}</div>`:""}</div></div>`;
   for(const o of L.out){const c=o.c,op=open.has(c.id),w=op?Math.min(270,o.s<0?o.card.x-8:W-o.card.x-8):(o.noline?o.rw:Math.min(L.cw,o.s<0?o.card.x-8:W-o.card.x-8));
    put(c.id,c.s+(o.noline?" rad":""),c.col,`left:${o.card.x}px;top:${o.card.y}px;--w:${w}px;--tx:${o.s<0?"-100%":o.noline?"-50%":"0"}`,body(c))}
   const sy=m.sys;put("sys",sy.s+" sys","--dz-fg",`left:${L.cx}px;top:${L.top+50}px;--w:${L.bw-12}px;--tx:-50%`,body(sy,sy.bars.map(b=>`<div class="dz-r"><span>${esc(b[0])}</span><span>${esc(b[3])}</span></div><div class="dz-bar"><i style="width:${Math.min(100,b[1]/b[2]*100)}%"></i></div>`).join("")));
@@ -132,11 +136,12 @@ let timers=[];
 const onRes=()=>paint(),onLang=()=>paint();
 function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=Array.isArray(j)?j:[];paint()}).catch(()=>{});
+  if(st.root.irHw)fetch("/api/ir/status").then(r=>r.ok?r.json():Promise.reject()).then(j=>{st.ir=j;st.irErr=false;paint()}).catch(()=>{st.irErr=true;paint()}).finally(()=>{st.irReq=0});
   if(st.root.bleOn&&st.root.bleRole!==2)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
 window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;const mg=$("#dzMsg");if(mg){mg.setAttribute("data-i18n","p.st.dash.nodata");mg.textContent=i18next.t("p.st.dash.nodata");mg.hidden=Object.keys(st.root).length>0}
   stg.onclick=e=>{if(e.target===stg||e.target.id==="dzScene"||e.target.id==="dzCards"){open.clear();render()}};
   fetch(apiParamUrl+"chip").then(r=>r.json()).then(j=>{st.chip=j}).catch(()=>{});
   poll();timers.push(setInterval(poll,10000),setInterval(()=>paint(),1000));addEventListener("resize",onRes);i18next.on("languageChanged",onLang);paint()};
-window.dashFeed=function(v){const mg=$("#dzMsg");if(mg&&!mg.hidden)mg.hidden=true;Object.assign(st.root,v);if("uptime"in v)st.upAt=Date.now();if($("#dzStage"))paint()};
+window.dashFeed=function(v){const mg=$("#dzMsg");if(mg&&!mg.hidden)mg.hidden=true;Object.assign(st.root,v);if("uptime"in v)st.upAt=Date.now();if(v.irHw&&!st.ir&&!st.irReq){st.irReq=1;poll()}/* the first poll ran before the root status (irHw) was known */if($("#dzStage"))paint()};
 })();
