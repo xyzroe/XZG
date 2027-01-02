@@ -473,10 +473,40 @@
       "misc": {
         "btn": 34,
         "btnPlr": 1,
-        "ledMode": 4,
+        "ledMode": 2,
         "ledModePlr": 1,
         "ledPwr": 14,
-        "ledPwrPlr": 1
+        "ledPwrPlr": 1,
+        "led3": 4,
+        "led3Plr": 1,
+        "ledRgb": 1
+      }
+    },
+    {
+      "name": "Sonoff Dongle-MP10",
+      "radio": "CC2674P10",
+      "vendor": "",
+      "logo": "",
+      "css": "",
+      "chip": "esp32s3",
+      "uart1": {
+        "tx": 17,
+        "rx": 18,
+        "rst": 21,
+        "bsl": 16,
+        "role": 1,
+        "baud": 12
+      },
+      "misc": {
+        "btn": 0,
+        "btnPlr": 1,
+        "ledPwr": 11,
+        "ledPwrPlr": 1,
+        "ledMode": 12,
+        "ledModePlr": 1,
+        "led3": 10,
+        "led3Plr": 1,
+        "ledRgb": 1
       }
     },
     {
@@ -554,7 +584,8 @@
         "ledPwr": 14,
         "ledPwrPlr": 1,
         "led3": 4,
-        "led3Plr": 1
+        "led3Plr": 1,
+        "ledRgb": 1
       }
     },
     {
@@ -587,7 +618,8 @@
         "ledPwr": 14,
         "ledPwrPlr": 1,
         "led3": 4,
-        "led3Plr": 1
+        "led3Plr": 1,
+        "ledRgb": 1
       }
     }
   ]
