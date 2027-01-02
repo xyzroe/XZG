@@ -26,7 +26,6 @@ Checked against `main` on 2027-01-02 (`a5b6d270`, after the PRs of that day; onl
 - [#367](https://github.com/xyzroe/XZG/issues/367) planned fixes, on hold (owner, 2027-01-02), causes found by code reading, not confirmed on the device:
   - LAN stuck at 10 Mbit/s: the LAN8720 driver (espressif/lan87xx 1.1.0) reads the speed register at link up without waiting for auto-negotiation to finish. In `main/eth.c`: report the link only after auto-negotiation is done, restart Ethernet once on a PHY/MAC speed mismatch, log the PHY registers once. Optionally report upstream (esp-eth-drivers)
   - BLE mode not saved: the NVS save gives up silently when memory is low and `/saveParams` still answers "restart". Return the error (HTTP 500), reject a mode the build cannot run, send the BLE setting together with the General form
-  - Hardware page: warn when a pin is set on an Ethernet (RMII) line or the PHY power pin
 - [#367](https://github.com/xyzroe/XZG/issues/367) HG NonPOE Plus (user report, 2027-01-02, release 20270102): Ethernet links at 10 Mbit/s without Bluetooth, also after a cold start and on another switch port. Collect board information (PHY, clock, power pin, revisions), compare with the board entry
 - [#367](https://github.com/xyzroe/XZG/issues/367) same board: Bluetooth cannot be switched on, the mode is still off after the restart; not reproduced
 - Wi-Fi next to Zigbee on one gateway: say in the docs (and maybe the UI) that Wi-Fi is a fallback, not meant to stay on with Zigbee (2.4 GHz, and it takes a good part of the heap; not measured on this board)
