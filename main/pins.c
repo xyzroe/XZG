@@ -34,8 +34,9 @@ static const pin_t s_pins[] = {
     PIN(eth.pwrPin, ETH_ANY, OUT, "eth", "pwr", "ethPwr", "Ethernet PHY power/reset"),
     PIN(mist.btnPin, ALWAYS, IN, "misc", "btn", "mistBtn", "button"),
     PIN(mist.uartSelPin, ALWAYS, OUT, "misc", "uartSel", "mistUartSel", "UART select"),
-    PIN(mist.ledModePin, ALWAYS, OUT, "misc", "ledMode", "mistLedMode", "mode LED"),
-    PIN(mist.ledPwrPin, ALWAYS, OUT, "misc", "ledPwr", "mistLedPwr", "power LED"),
+    PIN(mist.ledModePin, ALWAYS, OUT, "misc", "ledMode", "mistLedMode", "LED 2"),
+    PIN(mist.ledPwrPin, ALWAYS, OUT, "misc", "ledPwr", "mistLedPwr", "LED 1"),
+    PIN(mist.led3Pin, ALWAYS, OUT, "misc", "led3", "mistLed3", "LED 3"),
     PIN(mist.oneWirePin, ALWAYS, OUT, "misc", "oneWire", "oneWire", "1-Wire"),
     PIN(mist.irTxPin, ALWAYS, OUT, "misc", "irTx", "irTx", "IR transmitter"),
     PIN(mist.irRxPin, ALWAYS, IN, "misc", "irRx", "irRx", "IR receiver"),
@@ -96,6 +97,21 @@ void pins_to_json(const ThisConfigStruct *c, cJSON *obj)
         cJSON *o = cJSON_GetObjectItem(obj, p->obj);
         if (o && (p->grp == ALWAYS || p->grp == ETH_ANY || (p->grp == ETH_SPI) == (c->eth.phyType == ETH_PHY_W5500)))
             cJSON_AddNumberToObject(o, p->key, *field(c, p));
+    }
+}
+
+// The UART mux pin has no setting in the UI: it must never lock a GPIO that the user gives to another function
+void pins_free_uart_sel(ThisConfigStruct *c)
+{
+    if (c->mist.uartSelPin == GPIO_NUM_NC)
+        return;
+    for (int i = N_FIXED; i < N_PINS; i++)
+    {
+        if (s_pins[i].off != offsetof(ThisConfigStruct, mist.uartSelPin) && gpio_of(c, &s_pins[i]) == c->mist.uartSelPin)
+        {
+            c->mist.uartSelPin = GPIO_NUM_NC;
+            return;
+        }
     }
 }
 
@@ -200,7 +216,7 @@ cJSON *pins_check_json(const ThisConfigStruct *c, const ThisConfigStruct *old)
     {
         const pin_t *p = &s_pins[i];
         const int g = gpio_of(c, p);
-        if (g != GPIO_NUM_NC)
+        if (g != GPIO_NUM_NC && p->off != offsetof(ThisConfigStruct, mist.uartSelPin)) // free for the user, see pins_free_uart_sel
         {
             cJSON *u = cJSON_CreateArray();
             cJSON_AddItemToArray(u, cJSON_CreateNumber(g));

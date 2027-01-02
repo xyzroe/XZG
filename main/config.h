@@ -193,10 +193,13 @@ typedef struct
   uint8_t btnPlr;
   gpio_num_t uartSelPin;
   uint8_t uartSelPlr;
-  gpio_num_t ledModePin;
+  gpio_num_t ledModePin; // LED 2 (blue in RGB mode)
   uint8_t ledModePlr;
-  gpio_num_t ledPwrPin;
+  gpio_num_t ledPwrPin;  // LED 1 (green in RGB mode)
   uint8_t ledPwrPlr;
+  gpio_num_t led3Pin;    // LED 3 (red in RGB mode)
+  uint8_t led3Plr;
+  uint8_t ledRgb;        // 1 = LED 1..3 are one RGB LED
   gpio_num_t oneWirePin;
   gpio_num_t irTxPin; // IR LED driver, irTxPlr = level that switches the LED on
   uint8_t irTxPlr;

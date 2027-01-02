@@ -10,6 +10,7 @@
 void pins_clear(ThisConfigStruct *c);                          // every pin = not connected
 void pins_from_json(ThisConfigStruct *c, const cJSON *obj);    // board entry / hw-config; an absent key keeps the value
 void pins_to_json(const ThisConfigStruct *c, cJSON *obj);      // into its "eth", "uart1", "uart2", "misc" objects
+void pins_free_uart_sel(ThisConfigStruct *c);                 // another pin has the UART mux GPIO = mux pin not set
 const char *pins_form_field(ThisConfigStruct *c, int i, gpio_num_t **pin); // form id of pin i = 0.., NULL = end
 
 // Every pin against the chip (exists, flash, PSRAM, input-only) and against every other pin in use. NULL = ok, else the

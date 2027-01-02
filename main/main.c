@@ -81,7 +81,8 @@ static void hardware_init(void)
     ESP_LOGW(TAG, "Board: %s (%s), status %d", hwConfig.board, hwConfig.vendor, hwConfig.status);
 }
 
-// UART mux between the ESP and the USB bridge chip (boards with uartSel pin)
+// UART mux between the ESP and the USB bridge chip (boards with uartSel pin). The USB mode is a software bridge through
+// the ESP, so the radio always stays on the ESP side; the pin is driven instead of left floating (no known pull-down)
 static void uart_select(void)
 {
     const MistConfig *m = &hwConfig.mist;
@@ -91,7 +92,7 @@ static void uart_select(void)
     }
     gpio_reset_pin(m->uartSelPin);
     gpio_set_direction(m->uartSelPin, GPIO_MODE_OUTPUT);
-    gpio_set_level(m->uartSelPin, board_uart_with_mode(&hwConfig, PORT_MODE_USB) ? m->uartSelPlr : !m->uartSelPlr);
+    gpio_set_level(m->uartSelPin, !m->uartSelPlr);
 }
 
 // CONFIG_SPIRAM probes PSRAM on GPIO16 (CS) / GPIO17 (CLK) of ESP32-D0WD; when nothing answers

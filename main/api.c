@@ -718,6 +718,8 @@ static cJSON *hw_to_flat(const ThisConfigStruct *c)
     cJSON_AddNumberToObject(o, "mistBtnPlr", c->mist.btnPlr);
     cJSON_AddNumberToObject(o, "mistLedPwrPlr", c->mist.ledPwrPlr);
     cJSON_AddNumberToObject(o, "mistLedModePlr", c->mist.ledModePlr);
+    cJSON_AddNumberToObject(o, "mistLed3Plr", c->mist.led3Plr);
+    cJSON_AddNumberToObject(o, "mistLedRgb", c->mist.ledRgb);
     cJSON_AddNumberToObject(o, "mistUartSelPlr", c->mist.uartSelPlr);
     cJSON_AddNumberToObject(o, "irTxPlr", c->mist.irTxPlr);
     cJSON_AddNumberToObject(o, "irRxPlr", c->mist.irRxPlr);
@@ -806,6 +808,12 @@ static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
     FORM_SET("mistBtnPlr", c->mist.btnPlr);
     FORM_SET("mistLedPwrPlr", c->mist.ledPwrPlr);
     FORM_SET("mistLedModePlr", c->mist.ledModePlr);
+    FORM_SET("mistLed3Plr", c->mist.led3Plr);
+    if (form_int(f, "mistLedRgb", &v))
+    {
+        if (v == 0 || v == 1) c->mist.ledRgb = v;
+        else s_form_bad = "mistLedRgb";
+    }
     FORM_SET("mistUartSelPlr", c->mist.uartSelPlr);
     FORM_SET("irTxPlr", c->mist.irTxPlr);
     FORM_SET("irRxPlr", c->mist.irRxPlr);
@@ -813,6 +821,7 @@ static const char *hw_from_form(ThisConfigStruct *c, const cJSON *f)
     const char *id;
     for (int i = 0; (id = pins_form_field(c, i, &pin)); i++)
         FORM_SET(id, *pin);
+    pins_free_uart_sel(c);
     if (form_int(f, "tempOffset", &v))
     {
         if (v >= -127 && v <= 127) c->tempOffset = (uint8_t)(int8_t)v;
