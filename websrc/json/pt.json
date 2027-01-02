@@ -1648,6 +1648,7 @@
         "host": "nome de anfitrião",
         "inst": "Instalar",
         "erss": "Erro ao salvar as configurações. \nVerifique sua rede",
+        "saveFail": "Falha ao salvar: {{k}}. Nada foi reiniciado, verifique a memória livre.",
         "ercn": "Erro. \nVerifique sua rede",
         "proj": "Criado com ❤️ por",
         "nc": "Sem conexão",
@@ -1831,6 +1832,7 @@
             "unknown_block": "Bloco desconhecido",
             "unsupported": "Não existe neste firmware",
             "persist": "Falha ao guardar",
+            "saveFailed": "Não foi possível gravar as configurações (memória). Nada mudou",
             "nomem": "Sem memória",
             "forbidden": "Proibido",
             "off": "Motor desligado"

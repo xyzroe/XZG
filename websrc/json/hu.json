@@ -1648,6 +1648,7 @@
         "host": "Hostnév",
         "inst": "Telepítés",
         "erss": "Hiba a mentés során. Ellenőrizd a hálózatot",
+        "saveFail": "A mentés sikertelen: {{k}}. Semmi sem indult újra, ellenőrizze a szabad memóriát.",
         "ercn": "Hiba. Ellenőrizd a hálózatot",
         "proj": "❤️el készítette",
         "nc": "Nincs kapcsolat",
@@ -1831,6 +1832,7 @@
             "unknown_block": "Ismeretlen blokk",
             "unsupported": "Nincs ebben a firmware-ben",
             "persist": "Mentés sikertelen",
+            "saveFailed": "A beállítások nem írhatók (memória). Semmi sem változott",
             "nomem": "Nincs memória",
             "forbidden": "Tiltott",
             "off": "A motor ki van kapcsolva"

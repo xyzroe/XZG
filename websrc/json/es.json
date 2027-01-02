@@ -1648,6 +1648,7 @@
         "host": "Nombre de host",
         "inst": "Instalar",
         "erss": "Error al guardar la configuración. Revisa tu red",
+        "saveFail": "Error al guardar: {{k}}. No se reinició nada, compruebe la memoria libre.",
         "ercn": "Error. Revisa tu red",
         "proj": "Creado con ❤️ por",
         "nc": "Sin conexión",
@@ -1831,6 +1832,7 @@
             "unknown_block": "Bloque desconocido",
             "unsupported": "No está en este firmware",
             "persist": "No se pudo guardar",
+            "saveFailed": "No se pudo escribir la configuración (memoria). Nada cambió",
             "nomem": "Sin memoria",
             "forbidden": "Prohibido",
             "off": "Motor apagado"

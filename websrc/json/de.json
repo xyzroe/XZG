@@ -1668,6 +1668,7 @@
         "host": "Device ID",
         "inst": "Installieren",
         "erss": "Fehler beim Speichern der Einstellungen. \nÜberprüfen Sie Ihr Netzwerk",
+        "saveFail": "Speichern fehlgeschlagen: {{k}}. Es wurde nichts neu gestartet, freien Speicher prüfen.",
         "ercn": "Fehler. \nÜberprüfen Sie Ihr Netzwerk",
         "proj": "Erstellt mit ❤️",
         "nc": "Keine Verbindung",
@@ -1851,6 +1852,7 @@
             "unknown_block": "Unbekannter Block",
             "unsupported": "Nicht in dieser Firmware",
             "persist": "Speichern fehlgeschlagen",
+            "saveFailed": "Einstellungen konnten nicht geschrieben werden (Speicher). Nichts geändert",
             "nomem": "Kein Speicher",
             "forbidden": "Verboten",
             "off": "Engine ist aus"

@@ -1648,6 +1648,7 @@
         "host": "Nazwa hosta",
         "inst": "Zainstaluj",
         "erss": "Błąd podczas zapisywania ustawień. \nSprawdź swoją sieć",
+        "saveFail": "Zapis nie powiódł się: {{k}}. Nic nie zostało zrestartowane, sprawdź wolną pamięć.",
         "ercn": "Błąd. \nSprawdź swoją sieć",
         "proj": "Utworzono z ❤️ przez",
         "nc": "Brak połączenia",
@@ -1831,6 +1832,7 @@
             "unknown_block": "Nieznany blok",
             "unsupported": "Brak w tym firmware",
             "persist": "Nie udało się zapisać",
+            "saveFailed": "Nie można zapisać ustawień (pamięć). Nic się nie zmieniło",
             "nomem": "Brak pamięci",
             "forbidden": "Zabronione",
             "off": "Silnik wyłączony"

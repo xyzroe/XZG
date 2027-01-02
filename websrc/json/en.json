@@ -1731,6 +1731,7 @@
         "host": "Device ID",
         "inst": "Install",
         "erss": "Error saving settings. Check your network",
+        "saveFail": "Saving failed: {{k}}. Nothing was restarted, check free memory.",
         "ercn": "Error. Check your network",
         "proj": "Created with ❤️ by",
         "nc": "No connection",
@@ -1914,6 +1915,7 @@
             "unknown_block": "Unknown block",
             "unsupported": "Not in this firmware",
             "persist": "Could not save",
+            "saveFailed": "Could not write the settings (memory). Nothing changed",
             "nomem": "Out of memory",
             "forbidden": "Forbidden",
             "off": "Engine is off"
