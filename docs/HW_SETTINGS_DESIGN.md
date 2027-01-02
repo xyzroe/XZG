@@ -53,13 +53,13 @@ number of clients changes, on LED 2 until the button is released.
 | Factory reset: `nvs_flash_erase()` | `per.c:215`, `api.c:1104` |
 | Legacy import writes `uartSel`, `ledMode`, `ledPwr` and compares them with `boards.json` to find the board | `tools/bridge/main/legacy_import.c:317-322`, `legacy_boards.c:23` |
 
-### Boards (`websrc/boards/boards.json`, 23 profiles)
+### Boards (`websrc/boards/boards.json`, 24 profiles)
 
 - LED 1 and LED 2: UZG-01, SLZB-06, CZC-1.0, HG POE Plus, WGNETZG (GPIO 14/12), ZG-806Z (2/21, active low),
-  ZB-GW03-V1.2 (14/15, active low), Sonoff Dongle-M (14/4), Inswift ETH-52P and ETH-MG (14/2). Only LED 1: SmartAll ZgwMix (13).
+  ZB-GW03-V1.2 (14/15, active low), Sonoff Dongle-M, Inswift ETH-52P and ETH-MG (14/2, RGB with LED 3 on 4), Sonoff Dongle-MP10 (11/12, RGB with LED 3 on 10). Only LED 1: SmartAll ZgwMix (13).
 - `uartSel`: UZG-01, CZC-1.0, HG POE Plus, WGNETZG (GPIO 33), SLZB-06 (GPIO 4). All have `uartSelPlr` 1.
-- Inswift ETH-52P / ETH-MG have three separate LEDs: green GPIO 14, blue GPIO 2, red GPIO 4 (#388). The Sonoff dongles have
-  three too (README); the GPIO of the third one is not known to us.
+- Inswift ETH-52P / ETH-MG and Sonoff Dongle-M have one RGB LED: green GPIO 14, blue GPIO 2, red GPIO 4 (`ledRgb` 1; #388 and the
+  official Sonoff ESPHome config). Sonoff Dongle-MP10: green 11, blue 12, red 10.
 - No profile names an addressable LED, and the firmware has no WS2812 or LEDC code.
 
 ## 3. UART select
@@ -105,8 +105,7 @@ A common-anode LED is polarity LOW on all three pins.
 and an RMT TX channel, which the IR component also takes (`driver/ir_rmt.c`), for hardware none of our profiles names.
 If a board needs it: blob version 2 and a third value of `ledRgb`. The event table stays the same.
 
-Presets: add `led3: 4` to both Inswift boards (source #388, untested on hardware). `ledRgb` stays 0, and LED 3 has no event by
-default, so these boards look the same as before.
+Presets: add `led3: 4` to both Inswift boards (source #388, untested on hardware). Update 2027-01-02 (#420 follow-ups): these presets now set `ledRgb` 1.
 
 ### 4.2 Events
 

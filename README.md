@@ -109,11 +109,11 @@ Details: [docs/STORAGE_AND_UPDATES.md](docs/STORAGE_AND_UPDATES.md).
 | Inswift | Inswift ETH-52P (also ETH-52P7: same pins), Inswift ETH-MG (MG21/MG24, also PoE: same pins) |
 | LilyGO | T-ETH-Lite-ESP32 |
 | Espressif | ESP-Thread-BR-S3 (ESP32-S3, W5500) |
-| Other | SLS-classic, China-GW, WGNETZG, ZG-806Z, ZB-GW03-V1.2, Sonoff Dongle-M |
+| Other | SLS-classic, China-GW, WGNETZG, ZG-806Z, ZB-GW03-V1.2, Sonoff Dongle-M, Sonoff Dongle-MP10 (ESP32-S3; Ethernet CH390 not supported, Wi-Fi only) |
 
 Per-board details (button, LEDs, Network/USB switch, Ethernet): [wiki](https://xzg.xyzroe.cc/features/#supported-devices).
 
-LED note: up to three LEDs are supported (LED 1-3), as separate LEDs or as one RGB LED; what each LED shows for which event is set in a table on the General page ("Find device" blinks all of them for 10 s). The Inswift ETH-52P and ETH-MG presets have LED 3 (red, GPIO 4, untested on hardware). The Sonoff dongles (Dongle-M / Dongle Max) also have a third LED, but its GPIO is unknown, so their presets have only two.
+LED note: up to three LEDs are supported (LED 1-3), as separate LEDs or as one RGB LED; what each LED shows for which event is set in a table on the General page ("Find device" blinks all of them for 10 s). The Inswift ETH-52P, ETH-MG and Sonoff Dongle-M presets have one RGB LED (green GPIO 14, blue GPIO 2, red GPIO 4); Sonoff Dongle-MP10 has one RGB LED on GPIO 11 (green), 12 (blue), 10 (red).
 
 ## 🔁 Migration from legacy XZG
 
