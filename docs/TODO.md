@@ -23,6 +23,9 @@ Checked against `main` on 2027-01-02 (`a5b6d270`, after the PRs of that day; onl
 - Ethernet to Wi-Fi failover at runtime
 
 ## Bluetooth
+- [#367](https://github.com/xyzroe/XZG/issues/367) HG NonPOE Plus (user report, 2027-01-02, release 20270102): Ethernet links at 10 Mbit/s without Bluetooth, also after a cold start and on another switch port. Collect board information (PHY, clock, power pin, revisions), compare with the board entry
+- [#367](https://github.com/xyzroe/XZG/issues/367) same board: Bluetooth cannot be switched on, the mode is still off after the restart; not reproduced
+- Wi-Fi next to Zigbee on one gateway: say in the docs (and maybe the UI) that Wi-Fi is a fallback, not meant to stay on with Zigbee (2.4 GHz, and it takes a good part of the heap; not measured on this board)
 - BLE proxy pairing is not tested on real peripherals
 - [#367](https://github.com/xyzroe/XZG/issues/367) HG-Plus (4 MB, no PSRAM): with the BLE proxy on, the page says there is not enough free memory for Bluetooth, the CC2652P7 is no longer shown as detected and Ethernet drops to 10 Mbit/s (Zigbee keeps working); in sensor (parser) mode the radio is shown again. Not reproduced yet
   - 2027-01-02 ([#371](https://github.com/xyzroe/XZG/issues/371)): not reproduced yet. .87 (Olizig, 4 MB, no PSRAM, CC2652, Ethernet) on 17a4ba5 with the bridge + MQTT + BLE proxy shows the radio (`valid`, znp, fw 20261207) and Ethernet at 100 Mbit. Release 20261230 with the local coordinator + proxy, as in the report, was not tested. A likely factor for "not enough memory" was the board table parse, fixed in #386
