@@ -178,6 +178,8 @@ export function createIrMock() {
 
   return {
     cfg,
+    seed(o) { Object.assign(st, o); }, // dashboard scenarios: SSE status matches the overridden /api/ir/status
+    rx() { st.received++; push(); }, // mock-only: a code arrived
     attachSse(res) { clients.add(res); res.on("close", () => clients.delete(res)); res.write(`event: ir_status\ndata: ${JSON.stringify(status())}\n\n`); },
     handle(req, res, u) {
       if (!u.pathname.startsWith("/api/ir/")) return false;

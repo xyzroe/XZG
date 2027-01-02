@@ -307,6 +307,7 @@ function irSse(es) {
 }
 function irOnStatus(s) {
   updateValues.ir = s; // icon in the status bar (functions.js)
+  if (typeof dashIr === "function") dashIr(s); // dashboard: LED / receiver activity
   sbRender(updateValues);
   if (!irOnPage()) return;
   const old = IR.st;

@@ -57,15 +57,24 @@ for(const nm of["MQTT","VPN","LAN"]){if(n.includes(nm)){l=await links(S.pg,nm);c
 await S.pg.screenshot({path:OUT+"/t10-max-1280-open.png"});await S.ctx.close();
 // I1-I6 IR LED (left) / receiver (right)
 const bb=(pg,id)=>pg.evaluate(id=>{const e=document.getElementById(id);if(!e)return null;const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,cls:e.getAttribute("class")}},id);
+const lens=(pg,q)=>pg.evaluate(q=>{const e=document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return{l:r.left,r:r.right}},q);
 const box=pg=>pg.evaluate(()=>{const r=document.querySelector(".dz-gw").getBoundingClientRect();return{l:r.left,r:r.right}});
 S=await sc("dash-ir-none");ck("I1 no parts (irHw false)",!(await bb(S.pg,"dzIrTx"))&&!(await bb(S.pg,"dzIrRx")));await S.ctx.close();
 for(const[w,sch]of[[1280,"light"],[1280,"dark"],[390,"light"],[390,"dark"]]){S=await sc("dash-ir",w,sch);const a=await bb(S.pg,"dzIrTx"),b=await bb(S.pg,"dzIrRx"),g=await box(S.pg);
- ck("I2 tx left "+w+sch,!!a&&a.r<=g.l+1,JSON.stringify(a)+JSON.stringify(g));ck("I2 rx right "+w+sch,!!b&&b.l>=g.r-1,JSON.stringify(b));
+ const la=await lens(S.pg,"#dzIrTx .dz-ledl"),lb=await lens(S.pg,"#dzIrRx .dz-tsop");
+ ck("I2 tx lens peeks out of the left wall "+w+sch,!!la&&la.l<g.l-5&&la.r>g.l,JSON.stringify(la)+JSON.stringify(g));ck("I2 rx dome peeks out of the right wall "+w+sch,!!lb&&lb.r>g.r+5&&lb.l<g.r,JSON.stringify(lb));
+ ck("I2 no stub line",await S.pg.evaluate(()=>!document.querySelector(".dz-irp line")));
  ck("I0 theme "+sch,await S.pg.evaluate(()=>document.body.classList.contains("dark-theme"))===(sch==="dark"));ck("I5 no dz-live on load "+w+sch,!/dz-live/.test(a?.cls||"")&&!/dz-live/.test(b?.cls||""));
  ck("I6 inside viewport "+w+sch,a&&b&&a.l>=0&&b.r<=w,"");
- const ov=await S.pg.evaluate(()=>{const ids=["dzIrTx","dzIrRx"].map(i=>document.getElementById(i).getBoundingClientRect());const o=[];document.querySelectorAll(".dz-card:not(.dz-open), #dzSvg path:not(.dz-wave)").forEach(e=>{const r=e.getBoundingClientRect();ids.forEach((q,k)=>{if(r.width&&r.left<q.right-1&&r.right>q.left+1&&r.top<q.bottom-1&&r.bottom>q.top+1)o.push(k+":"+(e.className.baseVal??e.className))})});return o});
+ const ov=await S.pg.evaluate(()=>{const ids=["#dzIrTx .dz-ledl","#dzIrRx .dz-tsop"].map(i=>{const r=document.querySelector(i).getBoundingClientRect(),g=document.querySelector(".dz-gw").getBoundingClientRect();return i.includes("Tx")?{left:r.left,right:g.left,top:r.top,bottom:r.bottom}:{left:g.right,right:r.right,top:r.top,bottom:r.bottom}})/* only the part outside the wall */;const o=[];document.querySelectorAll(".dz-card:not(.dz-open), #dzSvg path:not(.dz-wave):not(.dz-irp *)").forEach(e=>{const r=e.getBoundingClientRect();ids.forEach((q,k)=>{if(r.width&&r.left<q.right-1&&r.right>q.left+1&&r.top<q.bottom-1&&r.bottom>q.top+1)o.push(k+":"+(e.className.baseVal??e.className))})});return o});
  ck("I6 no overlap "+w+sch,ov.length===0,ov.slice(0,4).join());
- await S.pg.screenshot({path:`${OUT}/ir-parts-${w}-${sch}.png`});await S.ctx.close()}
+ await S.pg.screenshot({path:`${OUT}/irv2-idle-${w}-${sch}.png`});
+ // I7 activity from the ir_status SSE event (mock pushes it on every send / receive), well before the 10 s poll
+ await S.pg.evaluate(()=>fetch("/api/ir/send",{method:"POST",body:JSON.stringify({timings:[9000,4500,560,560]})}));await S.pg.waitForTimeout(150);
+ await S.pg.evaluate(()=>fetch("/api/ir/_rx"));await S.pg.waitForTimeout(350);
+ const ta=await bb(S.pg,"dzIrTx"),tb=await bb(S.pg,"dzIrRx");ck("I7 SSE send -> LED active "+w+sch,/dz-live/.test(ta?.cls||""));ck("I7 SSE receive -> receiver active "+w+sch,/dz-live/.test(tb?.cls||""));
+ await S.pg.screenshot({path:`${OUT}/irv2-active-${w}-${sch}.png`});await S.pg.waitForTimeout(3000);
+ ck("I7 back to idle "+w+sch,!/dz-live/.test((await bb(S.pg,"dzIrTx"))?.cls||"")&&!/dz-live/.test((await bb(S.pg,"dzIrRx"))?.cls||""));await S.ctx.close()}
 for(const[p,tx,rx]of[["dash-ir-tx",1,0],["dash-ir-rx",0,1]]){S=await sc(p);ck("I3 "+p,!!(await bb(S.pg,"dzIrTx"))===!!tx&&!!(await bb(S.pg,"dzIrRx"))===!!rx);await S.ctx.close()}
 S=await sc("dash-ir-err");ck("I4 404 none, no errors",!(await bb(S.pg,"dzIrTx"))&&!(await bb(S.pg,"dzIrRx"))&&S.errs.length===0,S.errs.join());await S.ctx.close();
 {const ctx=await br.newContext({viewport:{width:1280,height:900}});const pg=await ctx.newPage();let cnt=0;

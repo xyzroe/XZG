@@ -109,10 +109,13 @@ function render(force){
    const u=it;svg+=`<g class="${u.s==="ok"?"dz-live":""}" style="color:var(${u.col})"><line class="dz-ant" stroke="currentColor" x1="${x}" y1="${L.top}" x2="${x}" y2="${y1}"/><circle cx="${x}" cy="${y1}" r="4" fill="currentColor"/>
    <path class="dz-wave" stroke="currentColor" d="M${x-9} ${y1-6}Q${x} ${y1-15} ${x+9} ${y1-6}"/><path class="dz-wave" stroke="currentColor" d="M${x-15} ${y1-9}Q${x} ${y1-24} ${x+15} ${y1-9}"/>
    <text class="dz-antl" x="${x}" y="${y1-30}">${L.mobile?"":esc(u.radio)}</text></g>`});
-  if(L.ir&&st.ir&&!st.irErr){const y=L.cy-10,now=Date.now(),lv=u=>u>now?" dz-live":"",lb=(x,t)=>L.mobile?"":`<text class="dz-antl" x="${x}" y="${y+26}">${t}</text>`;
-   if(st.ir.tx){const x=L.bx0;svg+=`<g id="dzIrTx" class="dz-irp${lv(st.irTx)}" style="color:var(--c-ir)"><line class="dz-ant" style="color:var(--dz-dim)" stroke="currentColor" x1="${x}" y1="${y}" x2="${x-10}" y2="${y}"/><path d="M${x-10} ${y-6}h-10a6 6 0 0 0 0 12h10z" fill="currentColor" transform="translate(-0 0)"/><path class="dz-wave" stroke="currentColor" d="M${x-34} ${y-7}Q${x-42} ${y} ${x-34} ${y+7}"/><path class="dz-wave" stroke="currentColor" d="M${x-40} ${y-14}Q${x-52} ${y} ${x-40} ${y+14}"/>${lb(x-22,"IR TX")}</g>`}
-   if(st.ir.rx){const x=L.bx1;svg+=`<g id="dzIrRx" class="dz-irp${lv(st.irRx)}" style="color:var(--c-ir)"><line class="dz-ant" style="color:var(--dz-dim)" stroke="currentColor" x1="${x}" y1="${y}" x2="${x+10}" y2="${y}"/><rect x="${x+10}" y="${y-8}" width="12" height="16" rx="3" fill="currentColor"/><circle cx="${x+18}" cy="${y}" r="4" style="fill:var(--dz-dim)"/><path class="dz-wave dz-in" stroke="currentColor" d="M${x+34} ${y-7}Q${x+42} ${y} ${x+34} ${y+7}"/><path class="dz-wave dz-in" stroke="currentColor" d="M${x+40} ${y-14}Q${x+52} ${y} ${x+40} ${y+14}"/>${lb(x+22,"IR RX")}</g>`}}
-  svg+=`<rect class="dz-gw" x="${L.bx0}" y="${L.top}" width="${L.bw}" height="${L.bh}" rx="16"/><text class="dz-gwt" x="${L.cx}" y="${L.top+38}">XZG</text>`;
+  // IR parts mounted in the enclosure, only the lens peeks out of the side wall (drawn before the box, the box hides the rest).
+  // LED (TX, left): water-clear lens with the emitter inside; receiver (RX, right): black epoxy with a dome. Each send / receive
+  // (ir_status SSE, see dashIr) flashes a pale-violet glow and waves (what a phone camera sees); n in data-n restarts the animation.
+  let irB="";if(L.ir&&st.ir&&!st.irErr){const y=L.cy-10,now=Date.now(),lv=u=>u>now?" dz-live":"",lb=(x,t)=>L.mobile?"":`<text class="dz-antl" x="${x}" y="${y+28}">${t}</text>`;
+   if(st.ir.tx){const x=L.bx0;svg+=`<g id="dzIrTx" class="dz-irp${lv(st.irTx)}" data-n="${st.irTxN||0}"><g transform="translate(${x} ${y}) scale(1.4) translate(${-x} ${-y})"><circle class="dz-irg" cx="${x-6}" cy="${y}" r="15"/><path class="dz-irw dz-wave" d="M${x-19} ${y-6}Q${x-25} ${y} ${x-19} ${y+6}"/><path class="dz-irw dz-wave" d="M${x-25} ${y-11}Q${x-34} ${y} ${x-25} ${y+11}"/><path class="dz-ledl" d="M${x+6} ${y-5}H${x-4}a5 5 0 0 0 0 10H${x+6}z"/><rect class="dz-ledd" x="${x-3}" y="${y-1.6}" width="3" height="3.2" rx=".6"/><path class="dz-glint" d="M${x-7.4} ${y-1.5}a3.4 3.4 0 0 1 2.6 -2.4"/></g>${lb(x-24,"IR TX")}</g>`;irB+=`<rect class="dz-irb" x="${x-2}" y="${y-10}" width="4" height="20" rx="1.2"/>`}
+   if(st.ir.rx){const x=L.bx1;svg+=`<g id="dzIrRx" class="dz-irp${lv(st.irRx)}" data-n="${st.irRxN||0}"><g transform="translate(${x} ${y}) scale(1.4) translate(${-x} ${-y})"><circle class="dz-irg dz-irg2" cx="${x+6}" cy="${y}" r="11"/><path class="dz-irw dz-wave dz-in" d="M${x+19} ${y-6}Q${x+25} ${y} ${x+19} ${y+6}"/><path class="dz-irw dz-wave dz-in" d="M${x+25} ${y-11}Q${x+34} ${y} ${x+25} ${y+11}"/><path class="dz-tsop" d="M${x-6} ${y-8}H${x+3}V${y-5}a5 5 0 0 1 0 10V${y+8}H${x-6}z"/><path class="dz-glint" d="M${x+4.6} ${y-3.6}a3.6 3.6 0 0 1 2.4 2.2"/></g>${lb(x+24,"IR RX")}</g>`;irB+=`<rect class="dz-irb" x="${x-2}" y="${y-12.5}" width="4" height="25" rx="1.2"/>`}}
+  svg+=`<rect class="dz-gw" x="${L.bx0}" y="${L.top}" width="${L.bw}" height="${L.bh}" rx="16"/><text class="dz-gwt" x="${L.cx}" y="${L.top+38}">XZG</text>${irB}`;
   if(svg!==lastScene){$("#dzScene").innerHTML=svg;lastScene=svg}
   // cards
   const cont=$("#dzCards"),seen=new Set();
@@ -139,12 +142,16 @@ let timers=[];
 const onRes=()=>paint(),onLang=()=>paint();
 function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=Array.isArray(j)?j:[];paint()}).catch(()=>{});
-  if(st.root.irHw)fetch("/api/ir/status").then(r=>r.ok?r.json():Promise.reject()).then(j=>{const o=st.ir;st.ir=j;st.irErr=false;if(o){if(j.sent>o.sent){st.irTx=Date.now()+3000;setTimeout(paint,3100)}if(j.received>o.received){st.irRx=Date.now()+3000;setTimeout(paint,3100)}}paint()}).catch(()=>{st.irErr=true;paint()}).finally(()=>{st.irReq=0});
+  if(st.root.irHw)fetch("/api/ir/status").then(r=>r.ok?r.json():Promise.reject()).then(j=>{st.irErr=false;irTake(j)}).catch(()=>{st.irErr=true;paint()}).finally(()=>{st.irReq=0});
   if(st.root.bleOn&&st.root.bleRole!==2)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
 window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;const mg=$("#dzMsg");if(mg){mg.setAttribute("data-i18n","p.st.dash.nodata");mg.textContent=i18next.t("p.st.dash.nodata");mg.hidden=Object.keys(st.root).length>0}
   stg.onclick=e=>{if(e.target===stg||e.target.id==="dzScene"||e.target.id==="dzCards"){open.clear();render()}};
   fetch(apiParamUrl+"chip").then(r=>r.json()).then(j=>{st.chip=j}).catch(()=>{});
   poll();timers.push(setInterval(poll,10000),setInterval(()=>paint(),1000));addEventListener("resize",onRes);i18next.on("languageChanged",onLang);paint()};
+// st.ir from a poll or the ir_status SSE event (pushed by the firmware after every send and receive): a grown counter flashes
+// that part for 2.5 s; the first value only sets the baseline (no flash on load).
+function irTake(j){const o=st.ir,t=Date.now()+2500;st.ir=j;if(o){if(j.sent>o.sent){st.irTx=t;st.irTxN=(st.irTxN||0)+1;setTimeout(paint,2600)}if(j.received>o.received){st.irRx=t;st.irRxN=(st.irRxN||0)+1;setTimeout(paint,2600)}}paint()}
+window.dashIr=function(j){if(st.root.irHw&&j&&"sent"in j)irTake(j)};
 window.dashFeed=function(v){const mg=$("#dzMsg");if(mg&&!mg.hidden)mg.hidden=true;Object.assign(st.root,v);if("uptime"in v)st.upAt=Date.now();if(v.irHw&&!st.ir&&!st.irReq){st.irReq=1;poll()}/* the first poll ran before the root status (irHw) was known */if($("#dzStage"))paint()};
 })();
