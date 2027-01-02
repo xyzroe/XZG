@@ -84,6 +84,22 @@ static char s_fs_rel[48];  // fsRev of that web FS
 static uint32_t s_app_ts;  // and its commit time
 static fwum_asset_t s_own; // app asset of the release that is this build, until it is stored as last good
 static char s_fs_cur[48];
+// web FS revision ("" before fwu init / no fsrev.txt / while the FS is being rewritten or unmounted: no ETag then)
+const char *fwu_fs_rev(void) { return (ota_fs_offline() || ota_fs_incomplete()) ? "" : s_fs_cur; }
+
+// Re-read fsrev.txt after the web FS was rewritten without a reboot, so the ETag never carries the old revision.
+void fwu_fs_rev_reload(void)
+{
+    char t[sizeof(s_fs_cur)] = "";
+    FILE *f = ota_fs_offline() ? NULL : fopen(FSREV_FILE, "r");
+    if (f)
+    {
+        if (fgets(t, sizeof(t), f))
+            t[strcspn(t, "\r\n ")] = '\0';
+        fclose(f);
+    }
+    strcpy(s_fs_cur, t);
+}
 static void (*volatile s_listener)(void);
 
 // Schedule, uptime seconds

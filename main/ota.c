@@ -188,6 +188,7 @@ esp_err_t ota_writer_finish(ota_writer_t *w)
     if (w->type == IMG_FS)
     {
         set_fs_incomplete(false);
+        fwu_fs_rev_reload(); // new content: drop the old revision now (the FS stays unmounted until the reboot -> "")
     }
     atomic_store(&s_writing, false);
     if (w->type == IMG_LOADER && w->hdr) // not all of the image arrived: the header was never written
@@ -206,6 +207,7 @@ void ota_writer_abort(ota_writer_t *w)
         // drop both superblocks so that the mount formats instead of using a partial image
         esp_partition_erase_range(w->part, 0, 2 * w->part->erase_size);
         s_fs_off = mount_storage("/fs_data") != ESP_OK;
+        fwu_fs_rev_reload();
         w->part = NULL;
     }
     if (w->type == IMG_LOADER && w->part && w->erased)
