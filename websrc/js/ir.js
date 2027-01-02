@@ -419,7 +419,8 @@ function irCodeForm($b, o) {
   const { protocols = [], dataProtocols = [] } = IR.st;
   const lib = o.lib ? IR.presets : [];
   const $prot = field("prot", $("<select>").append($("<option>", { value: "", text: irT("ed.raw") }), [...protocols, ...dataProtocols].map((v) => $("<option>", { value: v, text: v }))));
-  const $lib = lib.length ? field("savedCode", $("<select>").append($("<option>", { value: "", text: "-" }), lib.map((p) => $("<option>", { value: String(p.id), text: p.name }))), false, "raw addr data lib") : $(); // saved codes: a list of their own
+  // saved codes: a list of their own, in the row of the buttons (Learn | saved code | Send)
+  const $lib = lib.length ? $("<select>", { id: "irEdsavedCode", class: "form-select form-select-sm ir-lib", "aria-label": irT("ed.savedCode"), title: irT("ed.savedCode") }).append($("<option>", { value: "", text: irT("ed.savedCode") + ": -" }), lib.map((p) => $("<option>", { value: String(p.id), text: p.name }))) : $();
   const $tim = field("tim", area(3).attr("placeholder", "9000,-4500,562,-562,562"), false, "raw");
   const $addr = field("addr", text({ placeholder: "0x04" }), true, "addr");
   const $cmd = field("cmd", text({ placeholder: "0x08" }), true, "addr");
@@ -440,11 +441,12 @@ function irCodeForm($b, o) {
   const changed = () => o.change && o.change(code);
   const fromPreset = (id, tell = true) => {
     code = { preset: id };
-    $prot.val("");
+    const kind = (c) => $prot.val(c && c.protocol && $prot.find("option").is((i, e) => e.value === c.protocol) ? c.protocol : ""); // the type of the saved code, not "raw"
+    kind(IR.presets.find((p) => p.id === id));
     $lib.val(String(id));
     show();
     $code.val("");
-    irGet("preset?id=" + id).done((c) => code.preset === id && $code.val(JSON.stringify(irCode(c)))).fail(() => say(irReason("notFound"), true));
+    irGet("preset?id=" + id).done((c) => code.preset === id && (kind(c), $code.val(JSON.stringify(irCode(c))))).fail(() => say(irReason("notFound"), true));
     if (tell) changed();
   };
   const fromFields = () => {
@@ -489,12 +491,13 @@ function irCodeForm($b, o) {
     say(irT("s.learned") + (c.protocol ? ": " + irProtoText(c) : ""));
     if (o.done) o.done(c);
   }));
-  $("<div>", { class: "d-flex flex-wrap gap-2 align-items-center" }).append(
+  $("<div>", { class: "d-flex flex-wrap gap-2 align-items-center" }).append($("<div>", { class: "d-flex gap-2 align-items-center ir-btns" }).append(
     $("<button>", { type: "button", class: "btn btn-sm btn-outline-primary ir-learn", text: irT("ed.cap"), click: learn }).prop("disabled", !IR.st.rx),
+    $lib,
     $("<button>", { type: "button", class: "btn btn-sm btn-outline-secondary", text: irT("pr.send"), click() {
       if (typeof code === "string") return say(irReason(code), true);
       irCmd(code.preset ? "run" : "send", code.preset ? { id: code.preset } : code).then(() => say(irT("ed.sent")), (r) => say(irReason(r), true));
-    } }).prop("disabled", !IR.st.tx), $msg).prependTo($f);
+    } }).prop("disabled", !IR.st.tx)), $msg).prependTo($f);
   return { get: () => code, set, learn, say };
 }
 

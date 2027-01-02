@@ -1002,3 +1002,7 @@ body.dash-full #credits { display: none; }
 .form-signin .theme-switch { background: rgba(108, 117, 125, 0.15); border-color: rgba(108, 117, 125, 0.45); }
 .form-signin .theme-switch .bi { color: var(--bs-body-color, #212529); }
 .form-signin .checkbox:not(:checked) + .theme-switch .ts-sun, .form-signin .checkbox:checked + .theme-switch .ts-moon { color: #fff; }
+/* IR code form: Learn | saved code | Send in one row, also at 390px */
+.ir-btns { min-width: 0; max-width: 100%; }
+.ir-btns .btn { flex: none; white-space: nowrap; }
+.ir-btns .ir-lib { flex: 1 1 7rem; min-width: 0; max-width: 16rem; width: auto; }
