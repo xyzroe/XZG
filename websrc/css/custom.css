@@ -1006,3 +1006,10 @@ body.dash-full #credits { display: none; }
 .ir-btns { min-width: 0; max-width: 100%; }
 .ir-btns .btn { flex: none; white-space: nowrap; }
 .ir-btns .ir-lib { flex: 1 1 7rem; min-width: 0; max-width: 16rem; width: auto; }
+
+/* release notes (all-releases window): nothing may be wider than the window */
+.release-description { overflow-wrap: anywhere; min-width: 0; }
+.release-description img { max-width: 100%; height: auto; }
+.release-description pre { max-width: 100%; overflow-x: auto; }
+.release-description .table-responsive, .release-description blockquote, .release-description .alert { max-width: 100%; }
+.release-description th, .release-description td { overflow-wrap: normal; }
