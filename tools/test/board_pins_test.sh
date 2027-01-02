@@ -1,12 +1,10 @@
 #!/bin/sh
 # Host test of the pin table and the pin check (main/pins.c), with every profile of websrc/boards/boards.json.
-# Run: tools/test/board_pins_test.sh [dir with cJSON.c]   (default: managed_components, filled by the first idf.py build)
+# Run: tools/test/board_pins_test.sh [dir with cJSON.c]   (default: managed_components, else fetched by fetch_deps.sh)
 # pins.c is compiled as it is; the config types (main/config.h) and the board JSON code (main/board.c) are cut out of the sources.
 set -eu
-CJ=${1:-managed_components/espressif__cjson/cJSON}
-case $CJ in /*) ;; *) CJ=$(cd "$(dirname "$0")/../.." && pwd)/$CJ ;; esac
+CJ=$("$(dirname "$0")/fetch_deps.sh" cjson "${1:-}") || exit 2
 cd "$(dirname "$0")/../.."
-[ -f "$CJ/cJSON.c" ] || { echo "no cJSON.c in $CJ"; exit 2; }
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 # all typedefs from the start of config.h up to ThisConfigStruct

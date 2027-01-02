@@ -17,6 +17,18 @@ A row is missing when the build has no such module (`-minimal` has no Zigbee; `a
 
 On a board without PSRAM (`espPsramHeapSize` = 0 in the root status) Bluetooth and the Zigbee coordinator together are **best effort**: nothing is blocked, but the gateway can run short of memory with many devices. When both are on (or chosen in Modules), a yellow notice is shown under the BLE selector in Modules and on the Bluetooth page. If the lowest free heap since boot (`espHeapMin`) is below 12 KB, the notice adds that value. Keep the number of devices small or turn one of the two modules off. Boards with PSRAM never show it. Devserver fixture: `mock-zigbee-nopsram`.
 
+## Supported combinations (measured)
+
+Measured in [#371](https://github.com/xyzroe/XZG/issues/371). Full table: [capacity](capacity/README.md).
+
+| Board | Supported | Best effort (warning, nothing blocked) |
+|---|---|---|
+| ESP32 without PSRAM (4 MB) | Zigbee local coordinator (24 devices) + MQTT + 16 rules + IR 24; **or** radio TCP bridge + MQTT + Bluetooth (proxy with one Home Assistant client, or reading up to 8 sensors) | Zigbee local coordinator + Bluetooth |
+| ESP32 with PSRAM | Zigbee 64 + rules 16 + BLE 32 + IR 24 | - |
+| ESP32-S3 with PSRAM | everything, Zigbee 128 | - |
+
+On a board without PSRAM with the bridge + MQTT + Bluetooth, the lowest free heap stays at 19-27 KB in normal use. Many browser clients re-loading every page at the same time can still take it down to a few KB (the UI keeps answering). See the open item in [TODO](TODO.md).
+
 ## Zigbee coordinator
 
 The XZG coordinator stack drives a radio either on one of its own UARTs or as a **remote radio over TCP** (for example another gateway in bridge mode). Modules offers one selector with full freedom of choice:

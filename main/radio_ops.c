@@ -217,6 +217,7 @@ static void iek_load(void)
     nvs_close(h);
 }
 
+// not a setting: chip-bound, intentionally not in backup (tools/test/restore_test.sh allow-lists this one write)
 static void iek_save(int idx)
 {
     nvs_handle_t h;
