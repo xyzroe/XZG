@@ -1749,7 +1749,8 @@
             "rst": {
                 "tt": "RESTART DEVICE",
                 "msg": "Waiting for reboot. Will close automatically.",
-                "nrps": "No response; check if IP or USB mode changed."
+                "nrps": "No response; check if IP or USB mode changed.",
+                "ldr": "Loader page (or join the device Wi-Fi AP)"
             },
             "fr": {
                 "tt": "FACTORY RESET WARNING",

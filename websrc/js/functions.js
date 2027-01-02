@@ -1449,6 +1449,7 @@ function modalConstructor(type, params) {
         waitDone = true;
         $(modalBtns).html("");
         $(modalBody).text(i18next.t("md.esp.rst.nrps")).css("color", "red");
+        $("<div>", { class: "mt-2" }).append($("<a>", { href: "/", text: i18next.t("md.esp.rst.ldr") })).appendTo(modalBody);
         _bModalBtn("btn-warning", i18next.t("c.cl"), closeModal);
       }, 60000);
       break;
