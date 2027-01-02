@@ -6,7 +6,7 @@ const WT=new URL("../..",import.meta.url).pathname,OUT=process.env.OUT||"/tmp/da
 fs.mkdirSync(OUT,{recursive:true});const srv=spawn("node",[WT+"/tools/screenshots/mock_device.mjs",String(PORT)],{cwd:WT,stdio:"ignore"});await new Promise(r=>setTimeout(r,2500));
 const br=await chromium.launch({executablePath:"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",headless:true});
 let fails=0;const ck=(n,c,x="")=>{console.log((c?"PASS ":"FAIL ")+n+" "+x);if(!c)fails++};
-async function sc(prof,w=1280,scheme="light"){const ctx=await br.newContext({viewport:{width:w,height:900},colorScheme:scheme});const pg=await ctx.newPage();const errs=[];pg.on("pageerror",e=>errs.push(String(e)));
+async function sc(prof,w=1280,scheme="light"){const ctx=await br.newContext({viewport:{width:w,height:900},colorScheme:scheme});if(scheme==="dark")await ctx.addInitScript(()=>localStorage.setItem("selected-theme","dark"));const pg=await ctx.newPage();const errs=[];pg.on("pageerror",e=>errs.push(String(e)));
  await pg.goto(B+"/?mock="+prof);await pg.waitForSelector(".dz-card",{timeout:8000});await pg.waitForTimeout(1800);return{ctx,pg,errs}}
 const cards=pg=>pg.$$eval(".dz-card",e=>e.map(x=>x.querySelector(".dz-nm")?.textContent));
 const card=(pg,n)=>pg.locator(".dz-card",{has:pg.locator(".dz-nm",{hasText:new RegExp("^"+n+"$")})}).first();
@@ -49,6 +49,31 @@ for(const w of[1280,390]){const ctx=await br.newContext({viewport:{width:w,heigh
   const bg=el=>{for(let e=el;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c.length<4||c[3]>0.5)if(!(c.length>3&&c[3]===0))return c}return[255,255,255]};
   const out=[];document.querySelectorAll(".dz-card .dz-nm,.dz-card .dz-sm,.dz-card .dz-sm2,.dz-open .dz-r span,.dz-open .dz-r a").forEach(e=>{if(!e.offsetParent)return;const f=rgb(getComputedStyle(e).color),b=bg(e);const a=L(f),c=L(b);const r=(Math.max(a,c)+.05)/(Math.min(a,c)+.05);if(r<4.5)out.push(e.className+"/"+e.tagName+":"+e.textContent.slice(0,14)+"="+r.toFixed(2))});return out});
  ck("T12 dark contrast >=4.5 "+w,bad.length===0,bad.slice(0,6).join(" | "));await pg.screenshot({path:OUT+"/real-dark-mock-"+w+".png"});await ctx.close()}
+// T5,T7 max profile
+S=await sc("dash-max");n=await cards(S.pg);console.log("  cards",n.join(","));
+const z=n.find(x=>/Zigbee/.test(x));l=await links(S.pg,z);ck("T7 zb tcp one link",l.length===1,z+" "+l.join());
+const u1=n.find(x=>/^UART 1$/.test(x));if(u1){l=await links(S.pg,u1);ck("T5 uart1 bridge one link",l.length===1&&/UART/.test(l[0]),l.join())}else console.log("  (no plain UART card in max: radio fixture)");
+for(const nm of["MQTT","VPN","LAN"]){if(n.includes(nm)){l=await links(S.pg,nm);ck("T8 "+nm+" link",l.length===1,l.join())}}
+await S.pg.screenshot({path:OUT+"/t10-max-1280-open.png"});await S.ctx.close();
+// I1-I6 IR LED (left) / receiver (right)
+const bb=(pg,id)=>pg.evaluate(id=>{const e=document.getElementById(id);if(!e)return null;const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,cls:e.getAttribute("class")}},id);
+const box=pg=>pg.evaluate(()=>{const r=document.querySelector(".dz-gw").getBoundingClientRect();return{l:r.left,r:r.right}});
+S=await sc("dash-ir-none");ck("I1 no parts (irHw false)",!(await bb(S.pg,"dzIrTx"))&&!(await bb(S.pg,"dzIrRx")));await S.ctx.close();
+for(const[w,sch]of[[1280,"light"],[1280,"dark"],[390,"light"],[390,"dark"]]){S=await sc("dash-ir",w,sch);const a=await bb(S.pg,"dzIrTx"),b=await bb(S.pg,"dzIrRx"),g=await box(S.pg);
+ ck("I2 tx left "+w+sch,!!a&&a.r<=g.l+1,JSON.stringify(a)+JSON.stringify(g));ck("I2 rx right "+w+sch,!!b&&b.l>=g.r-1,JSON.stringify(b));
+ ck("I0 theme "+sch,await S.pg.evaluate(()=>document.body.classList.contains("dark-theme"))===(sch==="dark"));ck("I5 no dz-live on load "+w+sch,!/dz-live/.test(a?.cls||"")&&!/dz-live/.test(b?.cls||""));
+ ck("I6 inside viewport "+w+sch,a&&b&&a.l>=0&&b.r<=w,"");
+ const ov=await S.pg.evaluate(()=>{const ids=["dzIrTx","dzIrRx"].map(i=>document.getElementById(i).getBoundingClientRect());const o=[];document.querySelectorAll(".dz-card:not(.dz-open), #dzSvg path:not(.dz-wave)").forEach(e=>{const r=e.getBoundingClientRect();ids.forEach((q,k)=>{if(r.width&&r.left<q.right-1&&r.right>q.left+1&&r.top<q.bottom-1&&r.bottom>q.top+1)o.push(k+":"+(e.className.baseVal??e.className))})});return o});
+ ck("I6 no overlap "+w+sch,ov.length===0,ov.slice(0,4).join());
+ await S.pg.screenshot({path:`${OUT}/ir-parts-${w}-${sch}.png`});await S.ctx.close()}
+for(const[p,tx,rx]of[["dash-ir-tx",1,0],["dash-ir-rx",0,1]]){S=await sc(p);ck("I3 "+p,!!(await bb(S.pg,"dzIrTx"))===!!tx&&!!(await bb(S.pg,"dzIrRx"))===!!rx);await S.ctx.close()}
+S=await sc("dash-ir-err");ck("I4 404 none, no errors",!(await bb(S.pg,"dzIrTx"))&&!(await bb(S.pg,"dzIrRx"))&&S.errs.length===0,S.errs.join());await S.ctx.close();
+{const ctx=await br.newContext({viewport:{width:1280,height:900}});const pg=await ctx.newPage();let cnt=0;
+ await pg.route("**/api/ir/status",r=>{cnt++;r.fulfill({json:{tx:true,rx:true,sent:cnt>1?20:12,received:34}})});
+ await pg.goto(B+"/?mock=dash-ir");await pg.waitForSelector(".dz-card");await pg.waitForTimeout(800);
+ let a=await bb(pg,"dzIrTx");ck("I5 first poll no live",!/dz-live/.test(a.cls||""));
+ let hit=false,hitRx=false;for(let k=0;k<40&&!hit;k++){await pg.waitForTimeout(500);hit=/dz-live/.test((await bb(pg,"dzIrTx"))?.cls||"")}
+ ck("I5 sent grew -> tx dz-live",hit);ck("I5 rx stays idle",!/dz-live/.test((await bb(pg,"dzIrRx"))?.cls||""));await ctx.close()}
 for(const[w,sch]of[[1280,"light"],[1280,"dark"],[390,"light"],[390,"dark"]]){S=await sc("dash-max",w,sch);await S.pg.screenshot({path:`${OUT}/t10-max-${w}-${sch}.png`});
  const ov=await S.pg.$$eval(".dz-card:not(.dz-open)",e=>{const r=e.map(x=>x.getBoundingClientRect());let o=0;for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i],b=r[j];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)o++}return o});ck(`T10 ${w} ${sch} overlapping card pairs`,ov===0,String(ov));ck("T10 no js errors",S.errs.length===0,S.errs.join());await S.ctx.close()}
 await br.close();srv.kill();console.log("fails",fails);process.exit(fails?1:0)

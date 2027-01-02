@@ -84,7 +84,7 @@ function layout(W,H,m){
     else pts.push([edge,y]);
     out.push({c:by[id],sp:1.2+i*.5+(s>0?.3:0),pts,s,ex:x,py:bot,card:{x:x+s*6,y:y-4,s}})});
   grp(left,-1,mob?18:26);grp(right,1,mob?26:30);
-  const Lm={bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:mob};addRad(Lm,m,out,W);return Lm}
+  const Lm={ir:!!by.ir,bw,bh,cx,cy,top,bot,bx0,bx1,cw,out,mobile:mob};addRad(Lm,m,out,W);return Lm}
 // ---------- render ----------
 function setMode(e,m,W){e.classList.toggle("dz-wide",m===1);e.classList.toggle("dz-cmp",m===2);e.style.setProperty("--w",(m===1?Math.min(440,W-24):m===2?Math.min(226,W-16):Math.min(260,W-16))+"px")}
 let lastScene="",cardEls={},colH={},drawT0=performance.now(),lineBorn={};const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -109,6 +109,9 @@ function render(force){
    const u=it;svg+=`<g class="${u.s==="ok"?"dz-live":""}" style="color:var(${u.col})"><line class="dz-ant" stroke="currentColor" x1="${x}" y1="${L.top}" x2="${x}" y2="${y1}"/><circle cx="${x}" cy="${y1}" r="4" fill="currentColor"/>
    <path class="dz-wave" stroke="currentColor" d="M${x-9} ${y1-6}Q${x} ${y1-15} ${x+9} ${y1-6}"/><path class="dz-wave" stroke="currentColor" d="M${x-15} ${y1-9}Q${x} ${y1-24} ${x+15} ${y1-9}"/>
    <text class="dz-antl" x="${x}" y="${y1-30}">${L.mobile?"":esc(u.radio)}</text></g>`});
+  if(L.ir&&st.ir&&!st.irErr){const y=L.cy-10,now=Date.now(),lv=u=>u>now?" dz-live":"",lb=(x,t)=>L.mobile?"":`<text class="dz-antl" x="${x}" y="${y+26}">${t}</text>`;
+   if(st.ir.tx){const x=L.bx0;svg+=`<g id="dzIrTx" class="dz-irp${lv(st.irTx)}" style="color:var(--c-ir)"><line class="dz-ant" style="color:var(--dz-dim)" stroke="currentColor" x1="${x}" y1="${y}" x2="${x-10}" y2="${y}"/><path d="M${x-10} ${y-6}h-10a6 6 0 0 0 0 12h10z" fill="currentColor" transform="translate(-0 0)"/><path class="dz-wave" stroke="currentColor" d="M${x-34} ${y-7}Q${x-42} ${y} ${x-34} ${y+7}"/><path class="dz-wave" stroke="currentColor" d="M${x-40} ${y-14}Q${x-52} ${y} ${x-40} ${y+14}"/>${lb(x-22,"IR TX")}</g>`}
+   if(st.ir.rx){const x=L.bx1;svg+=`<g id="dzIrRx" class="dz-irp${lv(st.irRx)}" style="color:var(--c-ir)"><line class="dz-ant" style="color:var(--dz-dim)" stroke="currentColor" x1="${x}" y1="${y}" x2="${x+10}" y2="${y}"/><rect x="${x+10}" y="${y-8}" width="12" height="16" rx="3" fill="currentColor"/><circle cx="${x+18}" cy="${y}" r="4" style="fill:var(--dz-dim)"/><path class="dz-wave dz-in" stroke="currentColor" d="M${x+34} ${y-7}Q${x+42} ${y} ${x+34} ${y+7}"/><path class="dz-wave dz-in" stroke="currentColor" d="M${x+40} ${y-14}Q${x+52} ${y} ${x+40} ${y+14}"/>${lb(x+22,"IR RX")}</g>`}}
   svg+=`<rect class="dz-gw" x="${L.bx0}" y="${L.top}" width="${L.bw}" height="${L.bh}" rx="16"/><text class="dz-gwt" x="${L.cx}" y="${L.top+38}">XZG</text>`;
   if(svg!==lastScene){$("#dzScene").innerHTML=svg;lastScene=svg}
   // cards
@@ -136,7 +139,7 @@ let timers=[];
 const onRes=()=>paint(),onLang=()=>paint();
 function poll(){if(!$("#dzStage"))return;
   fetch(apiParamUrl+"radioInfo").then(r=>r.json()).then(j=>{st.radio=Array.isArray(j)?j:[];paint()}).catch(()=>{});
-  if(st.root.irHw)fetch("/api/ir/status").then(r=>r.ok?r.json():Promise.reject()).then(j=>{st.ir=j;st.irErr=false;paint()}).catch(()=>{st.irErr=true;paint()}).finally(()=>{st.irReq=0});
+  if(st.root.irHw)fetch("/api/ir/status").then(r=>r.ok?r.json():Promise.reject()).then(j=>{const o=st.ir;st.ir=j;st.irErr=false;if(o){if(j.sent>o.sent){st.irTx=Date.now()+3000;setTimeout(paint,3100)}if(j.received>o.received){st.irRx=Date.now()+3000;setTimeout(paint,3100)}}paint()}).catch(()=>{st.irErr=true;paint()}).finally(()=>{st.irReq=0});
   if(st.root.bleOn&&st.root.bleRole!==2)fetch(apiParamUrl+"ble").then(r=>r.json()).then(j=>{st.ble=j;paint()}).catch(()=>{})}
 window.dashStop=function(){timers.forEach(clearInterval);timers=[];removeEventListener("resize",onRes);if(window.i18next&&i18next.off)i18next.off("languageChanged",onLang)};
 window.dashInit=function(){window.dashStop();lineBorn={};open.clear();cardEls={};lastScene="";const stg=$("#dzStage");if(!stg)return;const mg=$("#dzMsg");if(mg){mg.setAttribute("data-i18n","p.st.dash.nodata");mg.textContent=i18next.t("p.st.dash.nodata");mg.hidden=Object.keys(st.root).length>0}

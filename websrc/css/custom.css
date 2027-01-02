@@ -693,6 +693,7 @@ body.dash-full #credits { display: none; }
 .dz-wave { fill: none; stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
 .dz-live .dz-wave { animation: dz-wv 2.4s ease-out infinite; }
 .dz-live .dz-wave + .dz-wave { animation-delay: .8s; }
+.dz-in { animation-direction: reverse !important; }
 .dz-wave.dz-st { opacity: .8; stroke-dasharray: 3 3; }
 @keyframes dz-wv { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
 .dz-antl { fill: var(--dz-dim); font-size: 10px; text-anchor: middle; }
