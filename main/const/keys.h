@@ -67,6 +67,7 @@ extern const char *socketPortKey;
 extern const char *tempOffsetKey;
 extern const char *disableLedUSBKey;
 extern const char *disableLedPwrKey;
+extern const char *disableLed3Key;
 extern const char *disableLedsKey;
 extern const char *timeZoneKey;
 extern const char *ntpServ1Key;

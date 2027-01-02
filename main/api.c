@@ -582,6 +582,8 @@ cJSON *getRootData(bool update_only)
         cJSON_AddNumberToObject(json, "ledPwrOn", per_led_on(POWER_LED));
     if (vars.hwLedUsbIs)
         cJSON_AddNumberToObject(json, "ledModeOn", per_led_on(MODE_LED));
+    if (vars.hwLed3Is)
+        cJSON_AddNumberToObject(json, "led3On", per_led_on(LED_3));
     cJSON_AddNumberToObject(json, "nightActive", per_night_active());
     {
         uart_stats_t st;
@@ -883,6 +885,18 @@ static esp_err_t api_page(httpd_req_t *req, int page)
         cJSON_AddBoolToObject(json, "hwBtnIs", vars.hwBtnIs);
         cJSON_AddBoolToObject(json, "hwLedUsbIs", vars.hwLedUsbIs);
         cJSON_AddBoolToObject(json, "hwLedPwrIs", vars.hwLedPwrIs);
+        cJSON_AddBoolToObject(json, "hwLed3Is", vars.hwLed3Is);
+        cJSON_AddNumberToObject(json, "ledRgb", per_led_rgb());
+        {
+            uint8_t rows[LED_EV_COUNT];
+            char hex[2 * LED_EV_COUNT + 1];
+            per_led_table(rows);
+            led_hex_print(rows, LED_EV_COUNT, hex);
+            cJSON_AddStringToObject(json, "ledTbl", hex);
+            led_hex_print(led_defaults(per_led_rgb()), LED_EV_COUNT, hex);
+            cJSON_AddStringToObject(json, "ledTblDef", hex);
+            cJSON_AddNumberToObject(json, "ledEvs", per_led_events());
+        }
         serializeAccessConfigToJson(&accessCfg, json);
         break;
     case API_PAGE_NETWORK:
@@ -1103,11 +1117,22 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
         char led[8], act[8];
         if (httpd_query_key_value(query, "led", led, sizeof(led)) != ESP_OK ||
             httpd_query_key_value(query, "act", act, sizeof(act)) != ESP_OK ||
-            atoi(led) < 0 || atoi(led) > 1 || atoi(act) < 0 || atoi(act) > LED_FLASH_3Hz)
+            atoi(act) < 0 || atoi(act) > LED_FLASH_3Hz)
         {
             return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad led/act");
         }
-        per_led_set((LED_t)atoi(led), (LEDMode)atoi(act));
+        if (!strcmp(led, "all") && atoi(act) == LED_BLINK_5T)
+        {
+            per_led_find(); // Find device
+        }
+        else if (strcmp(led, "0") && strcmp(led, "1") && strcmp(led, "2"))
+        {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad led/act");
+        }
+        else
+        {
+            per_led_set((LED_t)atoi(led), (LEDMode)atoi(act)); // RGB: LED 2 and 3 are ignored
+        }
         return httpd_resp_sendstr(req, "ok");
     }
     case CMD_ESP_FAC_RES:
@@ -1594,6 +1619,20 @@ static esp_err_t save_params_handler(httpd_req_t *req)
     {
     case API_PAGE_GENERAL:
     {
+        // LED event table (optional; checked first: a bad one saves nothing of the page)
+        uint8_t ledRows[LED_EV_COUNT];
+        const cJSON *lt = cJSON_GetObjectItem(form, "ledTbl");
+        const bool ledSave = lt != NULL;
+        per_led_table(ledRows);
+        if (ledSave && (!cJSON_IsString(lt) || led_hex_parse(lt->valuestring, ledRows) < 0))
+        {
+            cJSON_Delete(form);
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad LED table");
+        }
+        if (ledSave)
+        {
+            cJSON_DeleteItemFromObject(form, "ledTbl");
+        }
         // renaming the device restarts it (mDNS/DHCP name, AP SSID, MQTT ids); an empty field is ignored
         const cJSON *h = cJSON_GetObjectItem(form, deviceIdKey);
         if (cJSON_IsString(h) && !h->valuestring[0])
@@ -1644,13 +1683,19 @@ static esp_err_t save_params_handler(httpd_req_t *req)
         {
             cJSON_AddStringToObject(form, timeZoneKey, tz->valuestring);
         }
-        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "nightMode", "autoIns", "updAutoCheck"};
+        static const char *const checks[] = {"disableLedPwr", "disableLedUSB", "disableLed3", "nightMode", "autoIns", "updAutoCheck"};
         default_unchecked(form, checks, sizeof(checks) / sizeof(checks[0]));
         overlay_form(cfg, form);
         deserializeSystemConfigFromJson(&systemCfg, cfg);
         cJSON_Delete(cfg);
         saveSystemConfig(&systemCfg);
         per_apply_config();
+        if (ledSave)
+        {
+            ledCfg.len = (uint8_t)led_cfg_encode(ledRows, per_led_rgb(), ledCfg.buf);
+            saveLedConfig(&ledCfg);
+            per_led_table_set(ledRows);
+        }
         timesync_apply();
 #if CONFIG_XZG_ZIGBEE
         zigbee_lib_apply(); // the library URL follows the GitHub mirror

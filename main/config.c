@@ -147,6 +147,7 @@ void serializeSystemConfigToJson(const SystemConfigStruct *config, cJSON *obj)
     cJSON_AddStringToObject(obj, deviceIdKey, config->deviceId);
     cJSON_AddBoolToObject(obj, disableLedUSBKey, config->disableLedUSB);
     cJSON_AddBoolToObject(obj, disableLedPwrKey, config->disableLedPwr);
+    cJSON_AddBoolToObject(obj, disableLed3Key, config->disableLed3);
 
     cJSON_AddStringToObject(obj, timeZoneKey, config->timeZone);
 
@@ -259,6 +260,7 @@ void deserializeSystemConfigFromJson(SystemConfigStruct *config, const cJSON *ob
 
     config->disableLedUSB = getBoolFromJson(obj, disableLedUSBKey, false);
     config->disableLedPwr = getBoolFromJson(obj, disableLedPwrKey, false);
+    config->disableLed3 = getBoolFromJson(obj, disableLed3Key, false);
 
     strlcpy(config->timeZone, getStringFromJson(obj, timeZoneKey, NTP_TIME_ZONE), sizeof(config->timeZone));
 

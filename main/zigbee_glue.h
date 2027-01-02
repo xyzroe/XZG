@@ -35,6 +35,7 @@ int zigbee_glue_line(void);
 bool zigbee_line_bytes(uint32_t *rx, uint32_t *tx); // coordinator transport counters (rx: radio->host), false when not running
 int zigbee_adapter_for_role(int role); // uart_role_t -> zb_adapter_type_t, -1 for raw
 unsigned zigbee_max_devices(int setting); // zbMaxDev limited by PSRAM, flash and the build
+bool zigbee_pairing_open(void);     // plain read for the LED task: permit join is open on the local coordinator
 void zigbee_glue_start(void);       // after network + MQTT; no-op when the line is off
 void zigbee_root_status(cJSON *root); // zb* fields of the root status (status bar / dashboard), docs/DASHBOARD.md
 void zigbee_mqtt_connected(void);                                              // main/mqtt.c on connect

@@ -135,6 +135,12 @@ static void notify(void)
     }
 }
 
+bool fwu_downloading(void)
+{
+    fwu_state_t s = *(volatile fwu_state_t *)&s_st.state;
+    return s == FWU_DOWNLOADING_FW || s == FWU_DOWNLOADING_FS || s == FWU_DOWNLOADING_LOADER;
+}
+
 static void set_state(fwu_state_t state, const char *error)
 {
     lock();

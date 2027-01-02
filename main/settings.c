@@ -1,4 +1,6 @@
 #include <stddef.h>
+#include <stdio.h>
+#include <string.h>
 #include "sdkconfig.h"
 #include "config.h"
 #include "board.h"
@@ -62,6 +64,40 @@ static void au_to(const AutomationConfigStruct *c, cJSON *o)
     cJSON_AddNumberToObject(o, "cap", c->cap);
     cJSON_AddNumberToObject(o, "delay", c->delay);
 }
+LedConfigStruct ledCfg;
+// JSON -> raw blob; anything malformed gives len 0 or a blob that led_cfg_decode() rejects (defaults + one warning)
+static void led_from(LedConfigStruct *c, const cJSON *o)
+{
+    const cJSON *v = cJSON_GetObjectItem(o, "v"), *rgb = cJSON_GetObjectItem(o, "rgb"), *rows = cJSON_GetObjectItem(o, "rows");
+    c->len = 0;
+    if (!cJSON_IsNumber(v) || !cJSON_IsString(rows))
+        return;
+    size_t n = strlen(rows->valuestring) / 2;
+    if (strlen(rows->valuestring) % 2 || n > sizeof(c->buf) - 4)
+        n = 0; // rejected by the decoder (n = 0)
+    c->buf[0] = (uint8_t)v->valueint;
+    c->buf[1] = cJSON_IsTrue(rgb) || (cJSON_IsNumber(rgb) && rgb->valueint) ? 1 : 0;
+    c->buf[2] = (uint8_t)n;
+    c->buf[3] = 0;
+    for (size_t i = 0; i < n; i++)
+    {
+        unsigned b;
+        if (sscanf(rows->valuestring + 2 * i, "%2x", &b) != 1)
+            return;
+        c->buf[4 + i] = (uint8_t)b;
+    }
+    c->len = (uint8_t)(4 + n);
+}
+static void led_to(const LedConfigStruct *c, cJSON *o)
+{
+    char hex[2 * (sizeof(c->buf) - 4) + 1] = "";
+    uint8_t n = c->len >= 4 ? c->len - 4 : 0;
+    for (int i = 0; i < n; i++)
+        snprintf(hex + 2 * i, 3, "%02x", c->buf[4 + i]);
+    cJSON_AddNumberToObject(o, "v", c->len ? c->buf[0] : 1);
+    cJSON_AddNumberToObject(o, "rgb", c->len ? c->buf[1] & 1 : 0);
+    cJSON_AddStringToObject(o, "rows", hex);
+}
 #define GROUP_AUTOMATION(X) X(Automation, "automationCfg", AutomationConfigStruct, automationCfg, au_from, au_to, NULL) // also without CONFIG_XZG_AUTOMATION: automation_glue.c links
 #define GROUPS(X) \
     X(Hw, "hw-config", ThisConfigStruct, hwConfig, hw_from, board_cfg_to_json, NULL) \
@@ -74,7 +110,8 @@ static void au_to(const AutomationConfigStruct *c, cJSON *o)
     X(Ble, "bleCfg", BleConfigStruct, bleCfg, ble_cfg_from_json, ble_cfg_to_json, NULL) \
     GROUP_ZIGBEE(X) \
     GROUP_IR(X) \
-    GROUP_AUTOMATION(X)
+    GROUP_AUTOMATION(X) \
+    X(Led, "ledCfg", LedConfigStruct, ledCfg, led_from, led_to, NULL)
 
 #define DEFINE(name, key, type, var, from, to, check) \
     _Static_assert(sizeof(key) <= 16, "NVS key: 15 characters at most"); \

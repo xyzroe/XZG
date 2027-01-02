@@ -138,6 +138,7 @@ jobs:
           cc -std=c11 -Wall -Wextra -I main -o /tmp/ldr_write_test tools/test/ldr_write_test.c && /tmp/ldr_write_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/radio_flash_test tools/test/radio_flash_test.c && /tmp/radio_flash_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/radio_scan_test tools/test/radio_scan_test.c && /tmp/radio_scan_test
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/led_logic_test tools/test/led_logic_test.c && /tmp/led_logic_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/radio_ops_test tools/test/radio_ops_test.c && /tmp/radio_ops_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/mt_tap_test tools/test/mt_tap_test.c && /tmp/mt_tap_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/mqtt_join_test tools/test/mqtt_join_test.c && /tmp/mqtt_join_test
