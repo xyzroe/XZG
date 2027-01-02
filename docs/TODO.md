@@ -8,6 +8,7 @@ Checked against `main` on 2027-01-02 (`a5b6d270`, after the PRs of that day; onl
 - Zigbee2MQTT got "connection refused" after the update until it was restarted: the guide says to restart it (#403), the cause is not proven
 
 ## Web UI
+- Modules card and side menu after #382/#383: re-checked on the mock only (#408), not on a device
 - IR receiver flash on the dashboard (#400) not tested on hardware (only the send flash)
 - `bootstrap.min.css` was trimmed by hand (#400) to fit the 4 MB web FS (about 20 KB spare): repeat the trim on a Bootstrap update
 - No migration from an existing Zigbee2MQTT installation to the built-in coordinator
