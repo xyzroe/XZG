@@ -419,8 +419,9 @@ function irCodeForm($b, o) {
   const area = (rows) => $("<textarea>", { rows, class: "font-monospace small", spellcheck: false });
   const { protocols = [], dataProtocols = [] } = IR.st;
   const lib = o.lib ? IR.presets : [];
-  const $prot = field("prot", $("<select>").append($("<option>", { value: "", text: irT("ed.raw") }), [...protocols, ...dataProtocols].map((v) => $("<option>", { value: v, text: v })),
-    lib.length ? $("<optgroup>", { label: irT("ed.lib") }).append(lib.map((p) => $("<option>", { value: "#" + p.id, text: p.name }))) : ""));
+  const $prot = field("prot", $("<select>").append($("<option>", { value: "", text: irT("ed.raw") }), [...protocols, ...dataProtocols].map((v) => $("<option>", { value: v, text: v }))));
+  // saved codes: a list of their own, in the row of the buttons (Learn | saved code | Send)
+  const $lib = lib.length ? $("<select>", { id: "irEdsavedCode", class: "form-select form-select-sm ir-lib", "aria-label": irT("ed.savedCode"), title: irT("ed.savedCode") }).append($("<option>", { value: "", text: irT("ed.savedCode") + ": -" }), lib.map((p) => $("<option>", { value: String(p.id), text: p.name }))) : $();
   const $tim = field("tim", area(3).attr("placeholder", "9000,-4500,562,-562,562"), false, "raw");
   const $addr = field("addr", text({ placeholder: "0x04" }), true, "addr");
   const $cmd = field("cmd", text({ placeholder: "0x08" }), true, "addr");
@@ -434,23 +435,25 @@ function irCodeForm($b, o) {
 
   let code; // {..} = valid, {preset} = from the library, a string = why it is not valid
   const show = () => {
-    const v = $prot.val() || "", kind = v[0] === "#" ? "lib" : !v ? "raw" : dataProtocols.includes(v) ? "data" : "addr";
+    const v = $prot.val() || "", kind = code && code.preset ? "lib" : !v ? "raw" : dataProtocols.includes(v) ? "data" : "addr";
     $f.children("[data-kind]").each((i, e) => void $(e).toggleClass("d-none", !e.dataset.kind.split(" ").includes(kind)));
   };
   const print = () => $code.val(typeof code === "string" ? "" : JSON.stringify(code));
   const changed = () => o.change && o.change(code);
   const fromPreset = (id, tell = true) => {
     code = { preset: id };
-    $prot.val("#" + id);
+    const kind = (c) => $prot.val(c && c.protocol && $prot.find("option").is((i, e) => e.value === c.protocol) ? c.protocol : ""); // the type of the saved code, not "raw"
+    kind(IR.presets.find((p) => p.id === id));
+    $lib.val(String(id));
     show();
     $code.val("");
-    irGet("preset?id=" + id).done((c) => code.preset === id && $code.val(JSON.stringify(irCode(c)))).fail(() => say(irReason("notFound"), true));
+    irGet("preset?id=" + id).done((c) => code.preset === id && (kind(c), $code.val(JSON.stringify(irCode(c))))).fail(() => say(irReason("notFound"), true));
     if (tell) changed();
   };
   const fromFields = () => {
     const p = $prot.val();
     say("");
-    if (p[0] === "#") return fromPreset(+p.slice(1));
+    $lib.val("");
     const v = { protocol: p, address: $addr.val(), command: $cmd.val(), data: $data.val(), modulation: +$hz.val(), times: $times.val() };
     code = irCode(p ? v : { ...v, ...irParse($tim.val()) });
     show();
@@ -461,6 +464,7 @@ function irCodeForm($b, o) {
     code = irCode(v);
     if (typeof code === "string") return say($code.val().trim() ? irReason(code) : "", true);
     $prot.val(code.protocol || "");
+    $lib.val("");
     $tim.val((v.timings || []).join(",")); // a received code has both: choose raw to keep the timings
     $hz.val(code.modulation ?? v.modulation ?? 38000);
     $addr.val(code.data || !code.protocol ? "" : irHex(code.address));
@@ -476,6 +480,7 @@ function irCodeForm($b, o) {
     print();
   };
   $prot.add($tim).add($addr).add($cmd).add($data).add($hz).add($times).on("input", fromFields);
+  $lib.on("change", () => ($lib.val() ? fromPreset(+$lib.val()) : fromFields()));
   $code.on("input", () => (fromCode(irParse($code.val())), changed())).on("change", () => typeof code === "string" || code.preset || print());
   code = irCode({}); // empty
   show();
@@ -487,12 +492,13 @@ function irCodeForm($b, o) {
     say(irT("s.learned") + (c.protocol ? ": " + irProtoText(c) : ""));
     if (o.done) o.done(c);
   }));
-  $("<div>", { class: "d-flex flex-wrap gap-2 align-items-center" }).append(
+  $("<div>", { class: "d-flex flex-wrap gap-2 align-items-center" }).append($("<div>", { class: "d-flex gap-2 align-items-center ir-btns" }).append(
     $("<button>", { type: "button", class: "btn btn-sm btn-outline-primary ir-learn", text: irT("ed.cap"), click: learn }).prop("disabled", !IR.st.rx),
+    $lib,
     $("<button>", { type: "button", class: "btn btn-sm btn-outline-secondary", text: irT("pr.send"), click() {
       if (typeof code === "string") return say(irReason(code), true);
       irCmd(code.preset ? "run" : "send", code.preset ? { id: code.preset } : code).then(() => say(irT("ed.sent")), (r) => say(irReason(r), true));
-    } }).prop("disabled", !IR.st.tx), $msg).prependTo($f);
+    } }).prop("disabled", !IR.st.tx)), $msg).prependTo($f);
   return { get: () => code, set, learn, say };
 }
 
@@ -641,6 +647,7 @@ function irEdDraw() {
   if (d.kind === "remote") row("irDevTpl", irT("ed.tpl"), $("<select>", { class: "form-select" }).append(Object.keys(IR_TPL).map((t) => $("<option>", { value: t, text: irT("tpl." + t), selected: t === (d.tpl || "own") }))).on("change", function () { this.value === "free" ? irFree(d) : (d.tpl = this.value); irTouch(); irSlots(); irKeyDraw(); }));
   if (d.kind === "lamp") ["br", "ct"].forEach((f) => row("irDev" + f, irT("k." + f), $("<select>", { class: "form-select" }).append([0, ...Array.from({ length: 15 }, (x, i) => i + 2)].map((n) => $("<option>", { value: n, text: n ? irT("ed.steps", { n }) : irT("ed.noLvl"), selected: n === (d[f] || 0) }))).on("change", function () { d[f] = +this.value || undefined; irTouch(); irLampDir(); })));
   if (d.kind === "lamp") $("<div>", { id: "irLampDir" }).appendTo($b);
+  if (d.kind === "fan" || d.kind === "lamp") row("irDevgap", irT("ed.gap"), $("<input>", { type: "number", class: "form-control", min: 50, max: 5000, step: 10, placeholder: d.kind === "lamp" ? "300" : "40", value: d.gap || "" }).on("input", function () { d.gap = +this.value || undefined; irTouch(); }));
   if (d.kind === "ac") {
     const first = ed.found.map((m) => m.model), list = [...IR.models].sort((a, b) => first.includes(b.model) - first.includes(a.model));
     if (list.length || d.model) row("irDevModel", irT("ed.model"), $("<select>", { class: "form-select" }).append($("<option>", { value: "", text: irT("ac.lrnL") }), (list.some((m) => m.model === d.model) || !d.model ? list : [{ model: d.model }, ...list]).map((m) => $("<option>", { value: m.model, text: m.model + (first.includes(m.model) ? " ✓" : "") + (m.beta ? " (beta)" : ""), selected: m.model === d.model }))).on("change", function () {
@@ -844,6 +851,10 @@ async function irDevSave() {
   if (d.kind === "remote" && d.tpl) out.tpl = d.tpl;
   if (d.kind === "ac") ["model", "base", "roomTopic", "roomTpl"].forEach((k) => d[k] && (out[k] = d[k]));
   if (!d.model) delete out.base;
+  if ((d.kind === "fan" || d.kind === "lamp") && d.gap) {
+    if (d.gap < 50 || d.gap > 5000) return stop(irT("ed.gapBad"));
+    out.gap = d.gap;
+  }
   const bad = d.model ? null : d.keys.find((k) => typeof k.v === "string");
   if (bad) return irSlot(bad.k), stop(irKeyName(d, bad.k) + ": " + irReason(bad.v));
   const keys = d.model ? [] : d.keys.filter(irFilled);

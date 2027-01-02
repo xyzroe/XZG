@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Sieć Zigbee",
+            "builtinInfo": "To jest wbudowany koordynator Zigbee (jak Zigbee2MQTT działający na małym układzie). Jeśli używasz zewnętrznego Zigbee2MQTT lub ZHA, na tej stronie nie trzeba nic ustawiać: użyj zamiast tego mostu szeregowego (TCP).",
             "st": {
                 "state": "Stan",
                 "adapter": "Adapter",
@@ -621,6 +622,7 @@
                 "desc": "Logowanie do interfejsu web",
                 "en": "Wymagaj logowanie do interfejsu web",
                 "pass": "Nowe hasło (puste = zachowaj)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Formularz przeglądarki lub HTTP Basic (curl -u user:pass). Zapis wylogowuje wszystkie sesje."
             },
             "acl": {
@@ -726,7 +728,6 @@
             "wpwrNow": "Moc nadawania",
             "wpwrHint": "Niżej = mniej zakłóceń radia Zigbee na tej samej płytce; za nisko = zrywanie Wi-Fi. Stosowane bez restartu."
         },
-        "zi": {},
         "mq": {
             "enb": "Włącz tę opcję, aby aktywować MQTT",
             "desc": "Konfiguracja MQTT",
@@ -899,6 +900,7 @@
             "btn": "Witać śpiewem",
             "mnl": "Musisz się zalogować",
             "mwc": "Błędne dane uwierzytelniające",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Wylogowanie zakończone sukcesem"
         },
         "ab": {
@@ -1483,7 +1485,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "Zapisany kod",
+                "gap": "Przerwa między naciśnięciami, ms",
+                "gapBad": "Przerwa musi wynosić 50..5000 ms"
             },
             "err": {
                 "badJson": "Kod nie jest poprawnym JSON",

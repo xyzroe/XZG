@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Síť Zigbee",
+            "builtinInfo": "Toto je vestavěný koordinátor Zigbee (jako Zigbee2MQTT běžící na malém čipu). Pokud používáte externí Zigbee2MQTT nebo ZHA, na této stránce se nemusí nic nastavovat: použijte místo toho sériový most (TCP).",
             "st": {
                 "state": "Stav",
                 "adapter": "Adaptér",
@@ -621,6 +622,7 @@
                 "desc": "Přihlášení k webu",
                 "en": "Vyžadovat přihlášení k webovému rozhraní",
                 "pass": "Nové heslo (prázdné = ponechat)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Formulář v prohlížeči nebo HTTP Basic (curl -u user:pass). Uložení odhlásí všechny relace."
             },
             "acl": {
@@ -726,7 +728,6 @@
             "wpwrNow": "Vysílací výkon",
             "wpwrHint": "Nižší = menší rušení rádia Zigbee na stejné desce; příliš nízký = výpadky Wi-Fi. Použije se bez restartu."
         },
-        "zi": {},
         "mq": {
             "enb": "Povolením aktivujete MQTT",
             "desc": "Nastavení",
@@ -899,6 +900,7 @@
             "btn": "Přihlásit se",
             "mnl": "Je potřeba se přihlásit",
             "mwc": "Nesprávné přihlašovací údaje",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Úspěšné odhlášení"
         },
         "ab": {
@@ -1483,7 +1485,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "Uložený kód",
+                "gap": "Prodleva mezi stisky, ms",
+                "gapBad": "Prodleva musí být 50..5000 ms"
             },
             "err": {
                 "badJson": "Kód není platný JSON",

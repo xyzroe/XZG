@@ -46,6 +46,7 @@ const char *access_update_from_form(const cJSON *form, const ipu_addr_t *reqIp);
 
 bool access_ip_allowed(const ipu_addr_t *ip, unsigned svc); // IPv4 as ::ffff:a.b.c.d
 bool access_fd_allowed(int fd, unsigned svc); // accepted TCP socket; closes nothing
+bool access_same_origin(httpd_req_t *req); // Origin absent or equal to Host (CSRF guard; scripts send no Origin)
 bool access_req_ip(httpd_req_t *req, ipu_addr_t *ip); // peer address of the request
 
 // Registration wrappers: every URI handler goes through the IP check, the web ones also through the login.

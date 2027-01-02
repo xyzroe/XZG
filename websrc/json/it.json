@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Rete Zigbee",
+            "builtinInfo": "Questo è un coordinatore Zigbee integrato (come Zigbee2MQTT eseguito su un piccolo chip). Se usi un Zigbee2MQTT o ZHA esterno, in questa pagina non serve impostare nulla: usa invece il bridge seriale (TCP).",
             "st": {
                 "state": "Stato",
                 "adapter": "Adattatore",
@@ -621,6 +622,7 @@
                 "desc": "Accesso web",
                 "en": "Richiedi accesso per l'interfaccia web",
                 "pass": "Nuova password (vuota = mantieni)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Modulo browser o HTTP Basic (curl -u user:pass). Il salvataggio disconnette tutte le sessioni."
             },
             "acl": {
@@ -726,7 +728,6 @@
             "wpwrNow": "Potenza di trasmissione",
             "wpwrHint": "Più bassa = meno interferenze con la radio Zigbee sulla stessa scheda; troppo bassa = cadute del Wi-Fi. Applicata senza riavvio."
         },
-        "zi": {},
         "mq": {
             "enb": "Abilita questo per attivare MQTT",
             "desc": "Configurazione MQTT",
@@ -899,6 +900,7 @@
             "btn": "Registrazione",
             "mnl": "È necessario effettuare l'accesso",
             "mwc": "Credenziali errate",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Disconnessione riuscita"
         },
         "ab": {
@@ -1483,7 +1485,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "Codice salvato",
+                "gap": "Pausa tra le pressioni, ms",
+                "gapBad": "La pausa deve essere 50..5000 ms"
             },
             "err": {
                 "badJson": "Il codice non è JSON valido",

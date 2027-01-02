@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Rede Zigbee",
+            "builtinInfo": "Este é um coordenador Zigbee integrado (como o Zigbee2MQTT a correr num chip pequeno). Se usar um Zigbee2MQTT ou ZHA externo, não é preciso configurar nada nesta página: use antes a ponte série (TCP).",
             "st": {
                 "state": "Estado",
                 "adapter": "Adaptador",
@@ -621,6 +622,7 @@
                 "desc": "Login web",
                 "en": "Exigir login na interface web",
                 "pass": "Nova senha (vazio = manter)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Formulário do navegador ou HTTP Basic (curl -u user:pass). Ao salvar, todos os usuários são desconectados."
             },
             "acl": {
@@ -726,7 +728,6 @@
             "wpwrNow": "Potência de transmissão",
             "wpwrHint": "Mais baixa = menos interferência com o rádio Zigbee na mesma placa; baixa demais = quedas do Wi-Fi. Aplicada sem reiniciar."
         },
-        "zi": {},
         "mq": {
             "enb": "Habilite isto para ativar o MQTT",
             "desc": "Configuração MQTT",
@@ -899,6 +900,7 @@
             "btn": "Cante",
             "mnl": "Precisa fazer login",
             "mwc": "Credenciais erradas",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Desconectado com sucesso"
         },
         "ab": {
@@ -1483,7 +1485,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "Código guardado",
+                "gap": "Pausa entre toques, ms",
+                "gapBad": "A pausa deve ser de 50..5000 ms"
             },
             "err": {
                 "badJson": "O código não é um JSON válido",

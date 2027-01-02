@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee ağı",
+            "builtinInfo": "Bu, yerleşik bir Zigbee koordinatörüdür (küçük bir çip üzerinde çalışan Zigbee2MQTT gibi). Harici bir Zigbee2MQTT veya ZHA kullanıyorsanız bu sayfada hiçbir şey ayarlamanız gerekmez: bunun yerine seri köprüyü (TCP) kullanın.",
             "st": {
                 "state": "Durum",
                 "adapter": "Adaptör",
@@ -621,6 +622,7 @@
                 "desc": "Web oturumu",
                 "en": "Web arayüzü için oturum açma zorunlu",
                 "pass": "Yeni şifre (boş = koru)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Tarayıcı formu veya HTTP Basic (curl -u user:pass). Kaydetmek tüm oturumları sonlandırır."
             },
             "acl": {
@@ -726,7 +728,6 @@
             "wpwrNow": "Verici gücü",
             "wpwrHint": "Düşük = aynı karttaki Zigbee radyosuna daha az parazit; çok düşük = Wi-Fi kopmaları. Yeniden başlatmadan uygulanır."
         },
-        "zi": {},
         "mq": {
             "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
             "desc": "MQTT yapılandırması",
@@ -899,6 +900,7 @@
             "btn": "Şarkı söyle",
             "mnl": "Giriş yapmanız gerekiyor",
             "mwc": "Yanlış kimlik bilgileri",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Başarıyla çıkış yapıldı"
         },
         "ab": {
@@ -1483,7 +1485,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "Kayıtlı kod",
+                "gap": "Tuş basmaları arası gecikme, ms",
+                "gapBad": "Gecikme 50..5000 ms olmalı"
             },
             "err": {
                 "badJson": "Kod geçerli JSON değil",

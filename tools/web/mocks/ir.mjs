@@ -30,6 +30,14 @@ export function createIrMock() {
   if (tv) tv.keys = tv.keys.map((x) => (x.k === "power" ? { k: "power", preset: 1 } : x));
   let next = 40, last = null, timer, turn = 0;
   // the learned states of an air conditioner: the nearest key, or the state that a model takes (a string = refused)
+  // "toggle" for on/osc flips the assumed state (docs/IR_INTERFACES.md, set); any other string is refused
+  const tgl = (d, b) => {
+    for (const f of ["on", "osc"]) if (typeof b[f] === "string") {
+      if (b[f] !== "toggle") return "badValue";
+      b = { ...b, [f]: f === "on" && d.kind === "ac" ? d.state.mode === "off" : !d.state[f] };
+    }
+    return b;
+  };
   const acSet = (d, b) => {
     const m = MODELS.find((x) => x.model === d.model), s = { ...d.state }, was = s.mode;
     if (d.model && !m) return "noModel";
@@ -93,6 +101,7 @@ export function createIrMock() {
         if (!!b[f + "Dir"] !== (one && !two && b[f] > 2) || (b[f + "Dir"] && !["up", "down"].includes(b[f + "Dir"]))) return "badValue";
       }
     }
+    if (b.gap !== undefined && (!Number.isInteger(b.gap) || b.gap < 50 || b.gap > 5000)) return "badValue"; // ms between presses
     for (const k of keys) if (!k.code === !k.preset) return "badValue"; else if (k.code && (k.code.timings || badCode(k.code))) return badCode(k.code) || "badCode";
     return JSON.stringify(b).length > 8192 ? "tooLong" : "";
   };
@@ -155,6 +164,7 @@ export function createIrMock() {
       }
       case "set":
         if (!d || d.kind === "remote") return fail("notFound");
+        if (typeof (b = tgl(d, b)) === "string") return fail(b);
         if ((bad = ({ ac: acSet, lamp: lampSet }[d.kind] || fanSet)(d, b))) return fail(bad);
         return ok({ event: "state", dev: d.id, state: d.state });
       case "dev_save": {

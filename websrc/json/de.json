@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee-Netzwerk",
+            "builtinInfo": "Dies ist ein eingebauter Zigbee-Koordinator (wie Zigbee2MQTT auf einem kleinen Chip). Wenn Sie ein externes Zigbee2MQTT oder ZHA verwenden, muss auf dieser Seite nichts eingestellt werden: Nutzen Sie stattdessen die serielle Brücke (TCP).",
             "st": {
                 "state": "Status",
                 "adapter": "Adapter",
@@ -621,6 +622,7 @@
                 "desc": "Web-Login",
                 "en": "Login für die Web-Oberfläche erforderlich",
                 "pass": "Neues Passwort (leer = beibehalten)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Browser-Formular oder HTTP Basic (curl -u user:pass). Beim Speichern werden alle Sitzungen abgemeldet."
             },
             "acl": {
@@ -726,7 +728,6 @@
             "wpwrNow": "Sendeleistung",
             "wpwrHint": "Niedriger = weniger Störung des Zigbee-Funks auf derselben Platine; zu niedrig = WLAN-Abbrüche. Wird ohne Neustart übernommen."
         },
-        "zi": {},
         "mq": {
             "enb": "Aktivieren Sie dies, um MQTT zu aktivieren",
             "desc": "MQTT-Konfiguration",
@@ -899,6 +900,7 @@
             "btn": "Einloggen",
             "mnl": "Anmeldung erforderlich",
             "mwc": "Falsche Anmeldeinformationen",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Erfolgreich abgemeldet"
         },
         "ab": {
@@ -1483,7 +1485,10 @@
                 "dir_up": "Hoch (nach der letzten: die erste)",
                 "dir_down": "Runter (nach der ersten: die letzte)",
                 "lampNeed": "Eine Lampe braucht eine Power-Taste oder Ein und Aus",
-                "lampLvl": "{{k}}: Stufen wählen und die Taste anlernen (eine oder hoch und runter)"
+                "lampLvl": "{{k}}: Stufen wählen und die Taste anlernen (eine oder hoch und runter)",
+                "savedCode": "Gespeicherter Code",
+                "gap": "Pause zwischen den Tastendrücken, ms",
+                "gapBad": "Pause muss 50..5000 ms sein"
             },
             "err": {
                 "badJson": "Der Code ist kein gültiges JSON",

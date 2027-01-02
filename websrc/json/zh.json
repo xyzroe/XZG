@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee 网络",
+            "builtinInfo": "这是内置的 Zigbee 协调器（类似在小芯片上运行的 Zigbee2MQTT）。如果您使用外部的 Zigbee2MQTT 或 ZHA，则无需在此页面设置任何内容：请改用串口桥接（TCP）。",
             "st": {
                 "state": "状态",
                 "adapter": "适配器",
@@ -621,6 +622,7 @@
                 "desc": "网页登录",
                 "en": "网页界面需要登录",
                 "pass": "新密码（留空 = 保留）",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "浏览器表单或 HTTP Basic（curl -u user:pass）。保存后将使所有会话登出。"
             },
             "acl": {
@@ -726,7 +728,6 @@
             "wpwrNow": "发射功率",
             "wpwrHint": "越低对同一板上 Zigbee 无线的干扰越小；过低会导致 Wi-Fi 断开。无需重启即可生效。"
         },
-        "zi": {},
         "mq": {
             "enb": "启用此选项以激活 MQTT",
             "desc": "MQTT 配置",
@@ -899,6 +900,7 @@
             "btn": "登录",
             "mnl": "需要登录",
             "mwc": "用户名或者密码错误",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "退出成功"
         },
         "ab": {
@@ -1483,7 +1485,10 @@
                 "dir_up": "Up (after the last: the first)",
                 "dir_down": "Down (after the first: the last)",
                 "lampNeed": "A lamp needs a power key or on and off",
-                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)"
+                "lampLvl": "{{k}}: choose the steps and learn its key (one or up and down)",
+                "savedCode": "已保存的代码",
+                "gap": "按键间隔（毫秒）",
+                "gapBad": "间隔必须为 50..5000 毫秒"
             },
             "err": {
                 "badJson": "代码不是有效的 JSON",
