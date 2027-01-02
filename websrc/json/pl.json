@@ -726,20 +726,7 @@
             "wpwrNow": "Moc nadawania",
             "wpwrHint": "Niżej = mniej zakłóceń radia Zigbee na tej samej płytce; za nisko = zrywanie Wi-Fi. Stosowane bez restartu."
         },
-        "zi": {
-            "cfg": {
-                "tt": "Generator konfiguracji",
-                "sel": "Wygeneruj konfigurację dla",
-                "alarm": "Wygląda na to, że XZG działa w trybie punktu dostępowego (IP 192.168.1.1). \nAdres IP zmieni się po podłączeniu do sieci Ethernet lub Wi-Fi, po czym należy ponownie wygenerować konfigurację.",
-                "ss": "Konfiguracja szeregowa",
-                "lxzg": "Lokalizacja XZG",
-                "dzl": "Wyłączyć diodę Zigbee?",
-                "sopm": "Ustaw moc wyjściową na maksymalnie 20",
-                "ha": "W przypadku Home Assistant: Przejdź do „Ustawienia” → „System” → „Sprzęt” → Wybierz menu z trzema kropkami w prawym górnym rogu → „Cały sprzęt” → Przewiń do ttyUSB i znajdź swój adapter → Skopiuj ścieżkę urządzenia, np. „/dev/ \nttyUSB0\"",
-                "lin": "Lista urządzeń USB w systemie Linux: ls /dev/ttyUSB*",
-                "dp": "INSERT_DEVICE_PATCH_HERE"
-            }
-        },
+        "zi": {},
         "mq": {
             "enb": "Włącz tę opcję, aby aktywować MQTT",
             "desc": "Konfiguracja MQTT",
@@ -1679,7 +1666,6 @@
         "dis": "Wyłączony",
         "cancel": "Anulować",
         "sure": "Jestem pewien",
-        "ltr": "Później",
         "drm": "Nie przypominaj",
         "err": "Błąd",
         "ok": "OK",
@@ -1693,7 +1679,6 @@
         "init": "Zainicjowano",
         "host": "Nazwa hosta",
         "inst": "Zainstaluj",
-        "cc": "Skopiuj do schowka",
         "erss": "Błąd podczas zapisywania ustawień. \nSprawdź swoją sieć",
         "ercn": "Błąd. \nSprawdź swoją sieć",
         "proj": "Utworzono z ❤️ przez",
@@ -1704,7 +1689,6 @@
             "s": "Czas rozpoczęcia"
         },
         "cerp": "Osiągnięto maksymalną liczbę ponownych prób ponownego połączenia zdarzeń. \nOdśwież stronę, aby kontynuować.",
-        "more": "Więcej informacji",
         "apply": "Zastosuj",
         "unsaved": "Niezapisane zmiany"
     },
@@ -1721,8 +1705,6 @@
             },
             "fu": {
                 "tt": "AKTUALIZACJA OPROGRAMOWANIA XZG",
-                "lfm": "Aktualizacja z pliku lokalnego.",
-                "wm": "Spowoduje to rozłączenie WSZYSTKICH połączeń gniazd",
                 "wdm": "Oczekiwanie na urządzenie...",
                 "fri": "Pobieram informacje o oprogramowaniu sprzętowym...",
                 "ucr": "Aktualizacja zakończona! \nPonowne uruchamianie!",
@@ -1733,18 +1715,6 @@
                 "tt": "Wybierz model swojego urządzenia",
                 "mi": "Obsługiwane jest więcej niż jedno urządzenie o dokładnie takiej konfiguracji. \nMusisz wybrać swoje urządzenie."
             }
-        },
-        "zb": {
-            "dtc": "Koordynator",
-            "dtr": "Routera",
-            "efr": "Błąd podczas pobierania informacji o oprogramowaniu sprzętowym<br>Sprawdź swoją sieć!",
-            "ncf": "Brak dostępnego oprogramowania sprzętowego koordynatora.",
-            "nrf": "Brak dostępnego oprogramowania sprzętowego routera.",
-            "ot": "Aktualizacja Zigbee OTA",
-            "rfm": "Pobieram informacje o oprogramowaniu sprzętowym...",
-            "ntf": "Brak oprogramowania sprzętowego Thread.",
-            "dtt": "Otwórz wątek",
-            "cte": "Kliknij, aby rozwinąć informacje"
         },
         "ss": {
             "tt": "USTAWIENIA ZAPISANE",
@@ -1762,15 +1732,6 @@
     },
     "ts": {
         "esp": {
-            "upd": {
-                "tt": "Dostępna aktualizacja ESP32 🚀",
-                "msg": "Znaleziono nowszą wersję oprogramowania XZG"
-            },
-            "beta": {
-                "tt": "Opinia o wersji beta FW",
-                "msg": "Dziękujemy za przetestowanie nowej wersji! 🎢\nNie zapomnij podzielić się swoją opinią 💌",
-                "cnt": "Skontaktuj się 🧧"
-            },
             "ane": {
                 "tt": "Błąd konfiguracji sieci",
                 "msg": "Żadne interfejsy sieciowe nie są włączone. \nAby kontynuować, aktywuj co najmniej jeden interfejs."
@@ -1779,10 +1740,6 @@
         "zb": {
             "nzfa": {
                 "tt": "Nie znaleziono oprogramowania sprzętowego"
-            },
-            "upd": {
-                "tt": "Znaleziono nowe oprogramowanie Zigbee 🌟",
-                "msg": "Znaleziono nowszą wersję oprogramowania modułu RCP"
             }
         }
     },
