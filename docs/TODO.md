@@ -65,10 +65,6 @@ From the #266 plan, not implemented yet:
 - Remaining heap candidates: [HEAP.md](mv/HEAP.md); capacity estimates in [capacity](capacity/README.md) (Russian, 2026-12-28, before the IR and automation changes)
 - Flash size: silent asserts, unused mbedTLS options, WPA3/SAE-PK: [SIZE_ANALYSIS.md](mv/SIZE_ANALYSIS.md)
 
-## Tests
-- `tools/test/autocat_test.mjs` fails on a fresh checkout ("rules", "vars"): the automation mock reads `example.json` from `managed_components/` or a sibling `xzg_automation_component` checkout, which a fresh clone does not have until a build has run
-- `tools/test/restore_test.sh` fails: the settings-table check reports `nvs_set_blob` in `main/radio_ops.c` (radio IEEE backup keys, line 225) as a setting saved outside the table; allow-list it or move it
-
 ## Logs
 - Ring buffer for early boot lines, HTTPS for the HTTP sink, debug/verbose levels
 - UART traffic sniffer as a log sink; outbound UART mode
