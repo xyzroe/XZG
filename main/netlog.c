@@ -709,7 +709,6 @@ static esp_err_t sse_handler(httpd_req_t *req)
         return ESP_FAIL;
     httpd_resp_set_type(copy, "text/event-stream");
     httpd_resp_set_hdr(copy, "Cache-Control", "no-cache");
-    httpd_resp_set_hdr(copy, "Access-Control-Allow-Origin", "*");
     static const char hello[] = "retry: 3000\n: connected\n\n";
     if (httpd_resp_send_chunk(copy, hello, sizeof(hello) - 1) != ESP_OK)
     {

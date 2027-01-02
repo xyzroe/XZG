@@ -370,24 +370,6 @@ static httpd_uri_t file_download = {
     .handler = download_get_handler,
     .user_ctx = NULL};
 
-static esp_err_t cors_handler(httpd_req_t *req)
-{
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type, Authorization");
-
-    if (req->method == HTTP_OPTIONS)
-    {
-        httpd_resp_send(req, HTTPD_200, HTTPD_RESP_USE_STRLEN);
-    }
-    return ESP_OK;
-}
-
-static httpd_uri_t cors_options_uri = {
-    .uri = "/*",
-    .method = HTTP_OPTIONS,
-    .handler = cors_handler};
-
 cJSON *getRootData(bool update_only)
 {
 
@@ -1212,7 +1194,6 @@ static esp_err_t api_cmd(httpd_req_t *req, const char *query)
 
 static esp_err_t api_get_handler(httpd_req_t *req)
 {
-    cors_handler(req);
     char query[256];
     char val[96];
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
@@ -1960,7 +1941,6 @@ esp_err_t api_init(httpd_handle_t server)
     file_download.user_ctx = server_data;
     api_get_uri.user_ctx = server_data;
 
-    CHECK(access_register_public(server, &cors_options_uri));
     CHECK(access_init(server));
     CHECK(events_register(server));
     CHECK(netlog_register(server));
