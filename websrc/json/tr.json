@@ -726,20 +726,7 @@
             "wpwrNow": "Verici gücü",
             "wpwrHint": "Düşük = aynı karttaki Zigbee radyosuna daha az parazit; çok düşük = Wi-Fi kopmaları. Yeniden başlatmadan uygulanır."
         },
-        "zi": {
-            "cfg": {
-                "tt": "Yapılandırma oluşturucu",
-                "sel": "Şunun için yapılandırma oluştur",
-                "alarm": "Görünüşe göre XZG erişim noktası modunda çalışıyor (IP 192.168.1.1). \nEthernet veya Wi-Fi'ye bağlandıktan sonra IP adresi değişecektir, bundan sonra yapılandırmanın yeniden oluşturulması gerekir.",
-                "ss": "Seri yapılandırma",
-                "lxzg": "XZG'nin konumu",
-                "dzl": "Zigbee LED'i devre dışı bırakılsın mı?",
-                "sopm": "Çıkış gücünü maksimum 20'ye ayarlayın",
-                "ha": "Ev Asistanı için: \"Ayarlar\" → \"Sistem\" → \"Donanım\" seçeneğine gidin → Sağ üst köşedeki 3 noktalı menüyü seçin → \"Tüm Donanım\" → ttyUSB'ye gidin ve adaptörünüzü bulun → \"/dev/ gibi Cihaz yolunu kopyalayın \nttyUSB0\"",
-                "lin": "Linux'ta USB cihazlarını listeleyin: ls /dev/ttyUSB*",
-                "dp": "INSERT_DEVICE_PATCH_HERE"
-            }
-        },
+        "zi": {},
         "mq": {
             "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
             "desc": "MQTT yapılandırması",
@@ -1679,7 +1666,6 @@
         "dis": "Engelli",
         "cancel": "İptal etmek",
         "sure": "Eminim",
-        "ltr": "Daha sonra",
         "drm": "Hatırlatma",
         "err": "Hata",
         "ok": "TAMAM",
@@ -1693,7 +1679,6 @@
         "init": "Başlatıldı",
         "host": "Ana makine adı",
         "inst": "Düzenlemek",
-        "cc": "Panoya kopyala",
         "erss": "Ayarlar kaydedilirken hata oluştu. \nAğınızı kontrol edin",
         "ercn": "Hata. \nAğınızı kontrol edin",
         "proj": "❤️ ile tarafından oluşturuldu",
@@ -1704,7 +1689,6 @@
             "s": "Başlangıç ​​saati"
         },
         "cerp": "Etkinliklerin yeniden bağlanması için maksimum yeniden deneme sayısına ulaşıldı. \nDevam etmek için sayfayı yenileyin.",
-        "more": "Daha fazla bilgi",
         "apply": "Uygula",
         "unsaved": "Kaydedilmemiş değişiklikler"
     },
@@ -1721,8 +1705,6 @@
             },
             "fu": {
                 "tt": "XZG YAZILIM GÜNCELLEMESİ",
-                "lfm": "Yerel dosyadan güncelleniyor.",
-                "wm": "TÜM soket bağlantılarını kesecek",
                 "wdm": "Cihaz için bekliyor...",
                 "fri": "Ürün yazılımı bilgileri alınıyor...",
                 "ucr": "Güncelleme tamamlandı! \nYeniden başlatılıyor!",
@@ -1733,18 +1715,6 @@
                 "tt": "Cihazınızın modelini seçin",
                 "mi": "Tam olarak sizin yapılandırmanıza sahip birden fazla cihaz desteklenir. \nCihazınızı seçmeniz gerekiyor."
             }
-        },
-        "zb": {
-            "dtc": "Koordinatör",
-            "dtr": "Yönlendirici",
-            "efr": "Ürün yazılımı bilgileri alınırken hata oluştu<br>Ağınızı kontrol edin!",
-            "ncf": "Koordinatör yazılımı mevcut değil.",
-            "nrf": "Yönlendirici ürün yazılımı mevcut değil.",
-            "ot": "Zigbee OTA güncellemesi",
-            "rfm": "Ürün yazılımı bilgileri alınıyor...",
-            "ntf": "Thread ürün yazılımı eksik.",
-            "dtt": "OpenThread",
-            "cte": "Bilgileri genişletmek için tıklayın"
         },
         "ss": {
             "tt": "AYARLAR KAYDEDİLDİ",
@@ -1762,15 +1732,6 @@
     },
     "ts": {
         "esp": {
-            "upd": {
-                "tt": "ESP32 güncellemesi mevcut 🚀",
-                "msg": "XZG ürün yazılımının daha yeni bir sürümü bulundu"
-            },
-            "beta": {
-                "tt": "Yazılım Yazılımı beta geri bildirimi",
-                "msg": "Yeni sürümü test ettiğiniz için teşekkür ederiz! 🎢\nGeri bildirimde bulunmayı unutmayın 💌",
-                "cnt": "İletişim 🧧"
-            },
             "ane": {
                 "tt": "Ağ Yapılandırma Hatası",
                 "msg": "Hiçbir ağ arayüzü etkin değil. \nDevam etmek için lütfen en az bir arayüzü etkinleştirin."
@@ -1779,10 +1740,6 @@
         "zb": {
             "nzfa": {
                 "tt": "Firmware bulunamadı"
-            },
-            "upd": {
-                "tt": "Yeni Zigbee ürün yazılımı bulundu 🌟",
-                "msg": "RCP modülü için daha yeni bir ürün yazılımı sürümü bulundu"
             }
         }
     },

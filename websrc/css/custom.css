@@ -126,20 +126,6 @@
   border-bottom: none !important;
 }
 
-.file-inputFW {
-  padding: 0;
-  border: 1px solid #ddd;
-  line-height: 2.5em;
-  text-align: center;
-  display: block;
-  cursor: pointer;
-  height: 2.5em;
-  border-radius: 0.7em;
-  margin: 1em;
-  font-size: 15px;
-  background-color: var(--background-color) !important;
-}
-
 .fw_form {
   max-width: 408px;
   border-radius: 5px;
@@ -508,18 +494,6 @@ body {
   fill: currentColor;
 }
 
-.inline_btn {
-  --bs-btn-color: var(--table-text-color);
-  --bs-btn-bg: transparent;
-  --bs-btn-border-color: var(--bs-border-color-translucent);
-  --bs-btn-hover-color: var(--text-color);
-  --bs-btn-hover-bg: rgba(128, 128, 128, 0.2);
-  --bs-btn-hover-border-color: var(--bs-border-color-translucent);
-  --bs-btn-active-color: var(--text-color);
-  --bs-btn-active-bg: rgba(128, 128, 128, 0.3);
-  --bs-btn-active-border-color: var(--bs-border-color-translucent);
-}
-
 .btn.cmd_btn {
   flex: 0 0 auto;
   width: auto;
@@ -791,7 +765,6 @@ body.dash-full #credits { display: none; }
 .dev-n { flex: 1; min-width: 0; }
 .dev-name { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font-weight: 600; font-size: 15px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dev-sub { color: var(--ui-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dev-off { flex: none; font-size: 12px; color: var(--ui-bad); border: 1px solid currentColor; border-radius: 99px; padding: 0 8px; }
 .dev.off .dev-pic, .dev.off .dev-body { opacity: .5; }
 .dev-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 .dev-f { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; color: var(--ui-dim); }
