@@ -85,19 +85,22 @@ def has_key(d, k):
     return b != k and any(x != k and PLURAL.sub("", x) == b for x in d)
 
 
-def merge_lang(en, first, second, fill=False, skip_en=None):
+def merge_lang(en, first, second, fill=False, skip_en=None, main=None, changed=()):
     """fill: a key that neither side has gets the English text (main: the device serves one language file, no English
     fallback, docs/I18N.md). skip_en: the side whose English copies are not taken (target i18n: Weblate keeps them untranslated)"""
     out, stats = [], {"first": 0, "second": 0, "missing": 0, "bad_placeholders": 0, "filled": 0}
     for k, src in en.items():
         sides = [("first", first), ("second", second)]
+        code = k in changed  # English text changed in code: Weblate's value translates the old text, main wins
+        if code and second is main:
+            sides.reverse()
         # an English copy never beats a real translation of the other side (Weblate may hold one it was given
         # before the language was translated on main, and "prefer i18n" would bring it back to main forever)
-        if first.get(k) == src and usable(second.get(k), src) and second[k] != src:
+        if not code and first.get(k) == src and usable(second.get(k), src) and second[k] != src:
             sides.reverse()
         for name, d in sides:
             v = d.get(k)
-            if d is skip_en and v == src:
+            if not code and d is skip_en and v == src:
                 continue
             if usable(v, src):
                 out.append((k, v)); stats[name] += 1
@@ -128,6 +131,10 @@ def cmd_merge(a):
     en_tree = load(en_path); en = flat(en_tree)
     tgt = idir if a.target == "i18n" else mdir
     changed, report = [], []
+    # keys whose English text differs from the one Weblate still has (i18n en.json)
+    ip = os.path.join(idir, JDIR, "en.json")
+    old_en = flat(load(ip)) if os.path.exists(ip) else {}
+    src_changed = {k for k in en if k in old_en and old_en[k] != en[k]}
     if a.target == "i18n":
         p = os.path.join(idir, JDIR, "en.json")
         if not os.path.exists(p) or load(p) != en_tree:
@@ -135,9 +142,12 @@ def cmd_merge(a):
     for lang in sorted((langs(mdir) | langs(idir)) - {"en"}):
         side = lambda r: flat(load(os.path.join(r, JDIR, lang + ".json"))) if os.path.exists(os.path.join(r, JDIR, lang + ".json")) else {}
         m, i = side(mdir), side(idir)
+        for k in src_changed:  # an untranslated copy of the old English is not a translation
+            if m.get(k) == old_en[k] and m[k] != en[k]:
+                del m[k]
         first, second = (m, i) if a.prefer == "main" else (i, m)
         tm = a.target == "main"
-        data, st = merge_lang(en, first, second, fill=tm, skip_en=None if tm else m)
+        data, st = merge_lang(en, first, second, fill=tm, skip_en=None if tm else m, main=m, changed=src_changed)
         p = os.path.join(tgt, JDIR, lang + ".json")
         old = load(p) if os.path.exists(p) else None
         if old != data:
