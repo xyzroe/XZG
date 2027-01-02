@@ -52,6 +52,9 @@ A.AU.r = JSON.parse(JSON.stringify(ex.rules[2])); A.auSet("when.0", "bp", "2:1")
   A.auSet("do.0", "irDev", "32"); eq(r2.do[0], { a: "ir", dev: 32, set: { on: true } });
   A.auSet("do.0", "iam", "cool"); A.auSet("do.0", "iat", "23.5"); A.auSet("do.0", "iaf", "high"); eq(r2.do[0], { a: "ir", dev: 32, set: { mode: "cool", temp: 23.5, fan: "high" } });
   A.auSet("do.0", "iaf", ""); A.auSet("do.0", "iap", false); eq(r2.do[0].set, { temp: 23.5, on: false });
+  A.auSet("do.0", "iap", "toggle"); eq(r2.do[0].set, { temp: 23.5, on: "toggle" }); // the string is kept, not turned into a bool
+  assert.ok(A.auBlk("do.0", r2.do[0], "do").includes('data-k="iap" data-v="&quot;toggle&quot;"'), "ac: power segment offers toggle");
+  A.auSet("do.0", "iap", false);
   const h = A.auBlk("do.0", r2.do[0], "do"); assert.ok(h.includes('data-k="iam"') && h.includes('data-k="iat"') && h.includes('data-k="iaf"') && !h.includes('data-k="ias"') && h.includes(">30°<"), "ac: controls from caps");
   eq(r2.do[0], { a: "ir", dev: 32, set: { temp: 23.5, on: false } }, "render keeps the ir block");
   assert.match(A.auSum("do", r2.do[0]), /Bedroom.*23\.5°/, "summary of an ac action");

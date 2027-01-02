@@ -22,7 +22,7 @@ dependencies:
       - if: "$XZG_NO_COORDINATOR != 1"
   xyzroe/xzg_ir_component:
     git: https://github.com/xyzroe/xzg_ir_component.git
-    version: v0.4.0
+    version: v0.5.0
   # automations rule engine (CONFIG_XZG_AUTOMATION; Zigbee blocks follow XZG_NO_COORDINATOR)
   xyzroe/xzg_automation_component:
     git: https://github.com/xyzroe/xzg_automation_component.git
