@@ -622,6 +622,7 @@
                 "desc": "Web oturumu",
                 "en": "Web arayüzü için oturum açma zorunlu",
                 "pass": "Yeni şifre (boş = koru)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Tarayıcı formu veya HTTP Basic (curl -u user:pass). Kaydetmek tüm oturumları sonlandırır."
             },
             "acl": {
@@ -727,7 +728,6 @@
             "wpwrNow": "Verici gücü",
             "wpwrHint": "Düşük = aynı karttaki Zigbee radyosuna daha az parazit; çok düşük = Wi-Fi kopmaları. Yeniden başlatmadan uygulanır."
         },
-        "zi": {},
         "mq": {
             "enb": "MQTT'yi etkinleştirmek için bunu etkinleştirin",
             "desc": "MQTT yapılandırması",
@@ -900,6 +900,7 @@
             "btn": "Şarkı söyle",
             "mnl": "Giriş yapmanız gerekiyor",
             "mwc": "Yanlış kimlik bilgileri",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Başarıyla çıkış yapıldı"
         },
         "ab": {

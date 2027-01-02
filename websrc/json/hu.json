@@ -622,6 +622,7 @@
                 "desc": "Webes bejelentkezés",
                 "en": "Bejelentkezés követelmény a webes felülethez",
                 "pass": "Új jelszó (üres = változatlan)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Böngésző űrlap vagy HTTP Basic (curl -u user:pass). Mentéskor minden munkamenet lezárul."
             },
             "acl": {
@@ -727,7 +728,6 @@
             "wpwrNow": "Adóteljesítmény",
             "wpwrHint": "Alacsonyabb = kevesebb zavar a Zigbee rádiónak ugyanazon a panelen; túl alacsony = Wi-Fi kiesések. Újraindítás nélkül érvényes."
         },
-        "zi": {},
         "mq": {
             "enb": "Ezt be kell kapcsolni az MQTT beállítások aktiválásához",
             "desc": "Beállítások",
@@ -900,6 +900,7 @@
             "btn": "Bejelentkezés",
             "mnl": "Belépés szükséges",
             "mwc": "Hibás belépési adatok",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Sikeres kilépés"
         },
         "ab": {
