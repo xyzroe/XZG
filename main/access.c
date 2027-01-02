@@ -17,6 +17,7 @@
 #define MAX_RULES 16
 #define MAX_SESSIONS 4
 #define COOKIE "xzg_sid"
+#define SID_HDR "X-XZG-Session" // #443: session id in a header (page in an iframe, no cookies there)
 
 AccessConfigStruct accessCfg;
 
@@ -24,7 +25,7 @@ typedef ipu_rule_t rule_t; // IPv4 rules are stored IPv4-mapped (utils/ip6util.h
 
 static rule_t s_allow[MAX_RULES], s_deny[MAX_RULES];
 static int s_nallow, s_ndeny;
-static char s_sess[MAX_SESSIONS][33];
+static char s_sess[MAX_SESSIONS][WS_SID_LEN + 1];
 static int s_sess_next;
 static ws_lim_t s_lim; // failed-login limiter, RAM only
 
@@ -357,19 +358,26 @@ static int basic_ok(httpd_req_t *req)
     return check_pass(dec, c + 1) ? 1 : -1;
 }
 
-static bool cookie_ok(httpd_req_t *req)
+// slot of the session cookie, or -1
+static int cookie_slot(httpd_req_t *req)
 {
     char h[160];
     if (httpd_req_get_hdr_value_str(req, "Cookie", h, sizeof(h)) != ESP_OK)
-        return false;
+        return -1;
     char *p = strstr(h, COOKIE "=");
-    if (!p)
-        return false;
-    p += sizeof(COOKIE);
-    for (int i = 0; i < MAX_SESSIONS; i++)
-        if (s_sess[i][0] && strncmp(p, s_sess[i], 32) == 0)
-            return true;
-    return false;
+    return p ? ws_sid_find(p + sizeof(COOKIE), s_sess, MAX_SESSIONS) : -1;
+}
+static bool cookie_ok(httpd_req_t *req) { return cookie_slot(req) >= 0; }
+
+// slot of the X-XZG-Session header, or -1. Not an ambient credential: a foreign page cannot set it cross-origin.
+static int hdr_slot(httpd_req_t *req)
+{
+    char h[WS_SID_LEN + 2]; // one extra char: a longer value fails ws_sid_hdr_ok instead of being cut to 32
+    size_t l = httpd_req_get_hdr_value_len(req, SID_HDR);
+    if (l == 0 || l >= sizeof(h) || httpd_req_get_hdr_value_str(req, SID_HDR, h, sizeof(h)) != ESP_OK ||
+        !ws_sid_hdr_ok(h))
+        return -1;
+    return ws_sid_find(h, s_sess, MAX_SESSIONS);
 }
 
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
@@ -406,6 +414,8 @@ static int authed(httpd_req_t *req, bool *by_cookie, uint32_t *wait)
         *by_cookie = true;
         return 1;
     }
+    if (hdr_slot(req) >= 0) // by_cookie stays false: no Origin check needed (see gate)
+        return 1;
     if (httpd_req_get_hdr_value_len(req, "Authorization") == 0)
         return 0; // nothing to check, nothing to count
     uint8_t ip[16], key[16];
@@ -541,72 +551,107 @@ static bool form_val(const char *body, const char *key, char *out, size_t max)
     return false;
 }
 
+// token mode (#443): JSON replies for fetch() in an iframe; cookie mode: today's redirects
+static esp_err_t login_reply(httpd_req_t *req, bool tok, const char *status, const char *json, const char *loc)
+{
+    httpd_resp_set_status(req, tok ? status : "303 See Other");
+    if (!tok)
+    {
+        httpd_resp_set_hdr(req, "Location", loc);
+        return httpd_resp_send(req, NULL, 0);
+    }
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, json);
+}
+
 static esp_err_t login_post(httpd_req_t *req)
 {
-    if (!access_same_origin(req)) // login CSRF
+    if (!access_same_origin(req)) // login CSRF (token mode too)
     {
         httpd_resp_set_status(req, "403 Forbidden");
         httpd_resp_set_type(req, "text/plain");
         return httpd_resp_sendstr(req, "Forbidden");
     }
-    uint8_t lip[16], lkey[16];
-    lim_ip(req, lip, lkey);
-    if (ws_wait_s(&s_lim, lip, lkey, now_ms()) > 0)
-    {
-        httpd_resp_set_status(req, "303 See Other");
-        httpd_resp_set_hdr(req, "Location", "/login?e=2");
-        return httpd_resp_send(req, NULL, 0);
-    }
     char body[200] = {0};
     int n = httpd_req_recv(req, body, req->content_len < sizeof(body) - 1 ? req->content_len : sizeof(body) - 1);
-    char u[64] = "", p[64] = "";
-    if (n > 0)
+    if (n < 0)
+        body[0] = 0;
+    char u[64] = "", p[64] = "", mode[8] = "";
+    form_val(body, "mode", mode, sizeof(mode));
+    const bool tok = !strcmp(mode, "token");
+    uint8_t lip[16], lkey[16];
+    lim_ip(req, lip, lkey);
+    uint32_t wait = ws_wait_s(&s_lim, lip, lkey, now_ms());
+    if (wait > 0)
     {
-        form_val(body, "username", u, sizeof(u));
-        form_val(body, "password", p, sizeof(p));
+        char ra[12];
+        snprintf(ra, sizeof(ra), "%u", (unsigned)wait);
+        if (tok)
+            httpd_resp_set_hdr(req, "Retry-After", ra);
+        return login_reply(req, tok, "429 Too Many Requests", "{\"error\":\"wait\"}", "/login?e=2");
     }
+    form_val(body, "username", u, sizeof(u));
+    form_val(body, "password", p, sizeof(p));
     if (!check_pass(u, p))
     {
         ESP_LOGW(TAG, "login failed");
         ws_fail(&s_lim, lip, lkey, now_ms()); // rate limit instead of a sleep: the httpd task serves everybody
-        httpd_resp_set_status(req, "303 See Other");
-        httpd_resp_set_hdr(req, "Location", "/login?e=1");
-        return httpd_resp_send(req, NULL, 0);
+        return login_reply(req, tok, "401 Unauthorized", "{\"error\":\"login\"}", "/login?e=1");
     }
     ws_ok(&s_lim, lip, lkey, now_ms());
     uint8_t r[16];
     esp_fill_random(r, sizeof(r));
     char *sid = s_sess[s_sess_next++ % MAX_SESSIONS];
     hex(r, sizeof(r), sid);
+    if (tok) // no cookie: the page keeps the id (sessionStorage) and sends it as X-XZG-Session
+    {
+        char js[48];
+        snprintf(js, sizeof(js), "{\"sid\":\"%s\"}", sid);
+        return login_reply(req, true, "200 OK", js, NULL);
+    }
     char ck[96];
     snprintf(ck, sizeof(ck), COOKIE "=%s; Path=/; HttpOnly; SameSite=Strict", sid);
     httpd_resp_set_hdr(req, "Set-Cookie", ck);
-    httpd_resp_set_status(req, "303 See Other");
-    httpd_resp_set_hdr(req, "Location", "/");
-    return httpd_resp_send(req, NULL, 0);
+    return login_reply(req, false, NULL, NULL, "/");
 }
 
 static esp_err_t logout(httpd_req_t *req)
 {
-    char h[160];
-    if (httpd_req_get_hdr_value_str(req, "Cookie", h, sizeof(h)) == ESP_OK)
-    {
-        char *p = strstr(h, COOKIE "=");
-        if (p)
-            for (int i = 0; i < MAX_SESSIONS; i++)
-                if (s_sess[i][0] && strncmp(p + sizeof(COOKIE), s_sess[i], 32) == 0)
-                    s_sess[i][0] = 0;
-    }
+    int i = cookie_slot(req);
+    if (i >= 0)
+        s_sess[i][0] = 0;
     httpd_resp_set_hdr(req, "Set-Cookie", COOKIE "=; Path=/; Max-Age=0");
     httpd_resp_set_status(req, "303 See Other");
     httpd_resp_set_hdr(req, "Location", "/login");
     return httpd_resp_send(req, NULL, 0);
 }
 
+// POST /logout (#443): ends the X-XZG-Session session (and the cookie one, if sent). JSON, no redirect.
+static esp_err_t logout_post(httpd_req_t *req)
+{
+    if (!access_same_origin(req))
+    {
+        httpd_resp_set_status(req, "403 Forbidden");
+        httpd_resp_set_type(req, "text/plain");
+        return httpd_resp_sendstr(req, "Forbidden");
+    }
+    int i = hdr_slot(req);
+    if (i >= 0)
+        s_sess[i][0] = 0;
+    if ((i = cookie_slot(req)) >= 0)
+        s_sess[i][0] = 0;
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, "{}");
+}
+
 esp_err_t access_init(httpd_handle_t server)
 {
     static const httpd_uri_t lp = {.uri = "/login", .method = HTTP_POST, .handler = login_post};
     static const httpd_uri_t lo = {.uri = "/logout", .method = HTTP_GET, .handler = logout};
+    static const httpd_uri_t lop = {.uri = "/logout", .method = HTTP_POST, .handler = logout_post};
     esp_err_t e = access_register_public(server, &lp);
-    return e ? e : access_register_public(server, &lo);
+    e = e ? e : access_register_public(server, &lo);
+    return e ? e : access_register_public(server, &lop);
 }
