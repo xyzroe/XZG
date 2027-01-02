@@ -126,4 +126,18 @@ cp -R e/m e/m2; $S merge --main e/m2 --i18n e/i --target main >/dev/null
 $S merge --main e/m --i18n e/i --target i18n >/dev/null
 [ "$(val e/i/websrc/json/es.json never)" = "nunca" ] || fail "translation not sent to Weblate over its English copy"
 echo "ok 7 English copy does not replace a translation"
+# 8. the English text changed in code: main's new translation beats Weblate's translation of the old text
+rm -rf s; mkdir -p s/m s/i
+j s/m/websrc/json/en.json '{"bl":"BLE","k":"Keep"}'
+j s/m/websrc/json/de.json '{"bl":"BLE","k":"Alt"}'
+j s/i/websrc/json/en.json '{"bl":"Bluetooth","k":"Keep"}'
+j s/i/websrc/json/de.json '{"bl":"BT-Proxy","k":"Neu"}'
+for first in main i18n; do
+  rm -rf s/m2 s/i2; cp -R s/m s/m2; cp -R s/i s/i2
+  if [ $first = i18n ]; then $S merge --main s/m2 --i18n s/i2 --target i18n >/dev/null; fi
+  $S merge --main s/m2 --i18n s/i2 --target main >/dev/null
+  [ "$(val s/m2/websrc/json/de.json bl)" = "BLE" ] || fail "old Weblate translation came back after a source change ($first first)"
+  [ "$(val s/m2/websrc/json/de.json k)" = "Neu" ] || fail "Weblate translation of an unchanged source not taken"
+done
+echo "ok 8 source change: the old translation does not come back"
 echo "ALL OK"
