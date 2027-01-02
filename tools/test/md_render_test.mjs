@@ -100,4 +100,21 @@ for (const u of ["https://gh-proxy.com/https://github.com/x", "https://github.co
   assert.match(String((await run("", { ok: false, status: 404, statusText: "Not Found" })).e), /HTTP 404/);
   assert.match(String((await run("", ok({ message: "x" }))).e), /bad releases.json/);
 }
+// XSS: release notes are remote content; HTML <img> and tables must never yield script, event attributes or foreign schemes
+{
+  const bad = /<script|\son\w+=|javascript:/i;
+  for (const x of ['<img src="https://a/x.png" onerror="alert(1)">', `<img src="https://a/x.png" alt='a" onerror="alert(1)'>`, '<img src="javascript:alert(1)">',
+    '<img src="https://a/x" onerror=alert(1) src2="https://b">', '<img src="https://a/x"><script>alert(1)</script>', '<img src=https://a/x.png>',
+    '<img alt="<img src=https://e/x onerror=1>" src="https://a/x.png">', '<img<img src="https://a/x.png" src="https://a/y&quot;onerror=1">',
+    '![a"onerror="x](https://a/b"onerror="x)', '| a | b |\n|---|---|\n| <script>x</script> | " onerror="1 |',
+    '| <img src="https://a/x" alt="q&quot;"> | b |\n|---|---|\n| [x](javascript:alert(1)) | <img src="javascript:1"> |']) {
+    const h = mdHtml(x);
+    assert.ok(!bad.test(h.replace(/&#\d+;/g, "")) || !/<[^>]*\son\w+=/i.test(h), x);
+    assert.ok(!/<script|<[^>]*\son\w+=|href="javascript|src="javascript/i.test(h), x + " -> " + h);
+    assert.ok(!/<(?!\/?(p|img|table|thead|tbody|tr|th|td|div|a|code)\b)/i.test(h), x + " -> " + h);
+  }
+  assert.equal(mdHtml('<img src="https://a/x.png" width="10" alt="A b">'), '<p><img src="https://a/x.png" alt="A b"></p>');
+  assert.ok(!mdHtml('<img alt="`x`" src="https://a/x.png">').includes("\x00"));
+  assert.ok(mdHtml("| a | b |\n|---|---|\n| 1 | 2 |").includes("<table"));
+}
 console.log("md_render_test: all passed");

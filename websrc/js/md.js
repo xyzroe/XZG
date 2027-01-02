@@ -11,7 +11,7 @@ function mdHtml(md, repo = "xyzroe/XZG") {
       return "![" + (al ? al[2] : "") + "](" + u + ")";
     });
     s = esc(s).replace(/`([^`]+)`/g, (_, c) => put("<code>" + c + "</code>"));
-    s = s.replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g, (_, t, u) => put('<img src="' + u + '" alt="' + t + '">'));
+    s = s.replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g, (_, t, u) => put('<img src="' + u + '" alt="' + t.replace(/\x00\d+\x00/g, "") + '">'));
     s = s.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (_, t, u) => put(a(u, t)));
     s = s.replace(/(^|[\s(])(https:\/\/[^\s<)]*[^\s<).,;:!?])/g, (_, p, u) => p + put(a(u, u)));
     s = s.replace(/(^|[\s(])@([A-Za-z0-9-]{1,39})\b/g, (_, p, u) => p + put(a("https://github.com/" + u, "@" + u)));
