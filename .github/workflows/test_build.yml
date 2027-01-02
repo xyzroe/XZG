@@ -97,7 +97,9 @@ jobs:
           node tools/test/autocat_test.mjs
           node tools/test/automation_roundtrip.mjs
           CHROME="$(command -v google-chrome || command -v chromium || true)" XZG_TEST_ALLOW_SKIP=1 node tools/test/ir_web_test.mjs
+          CHROME="$(command -v google-chrome || command -v chromium || true)" XZG_TEST_ALLOW_SKIP=1 node tools/test/save_one_request_test.mjs
           tools/test/restore_test.sh
+          tools/test/settings_save_test.sh
           tools/test/board_pins_test.sh
           tools/test/modules_cfg_test.sh
 

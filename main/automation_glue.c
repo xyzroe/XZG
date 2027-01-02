@@ -199,6 +199,10 @@ static int rules_write_locked(const char *json, size_t n)
         rename(bak, AU_RULES_PATH);   // put the old one back
         return -AU_E_PERSIST;
     }
+    if (stat(AU_RULES_PATH, &st) != 0 || (size_t)st.st_size != n) {   // read-back: the size, no second buffer
+        ESP_LOGE(TAG, "rules file: written %u, stored %ld", (unsigned)n, (long)st.st_size);
+        return -AU_E_PERSIST;
+    }
     return 0;
 }
 
@@ -1268,7 +1272,11 @@ int au_glue_cfg(bool on, float lat, float lon)
     automationCfg.on = on;
     automationCfg.lat = lat;
     automationCfg.lon = lon;
-    saveAutomationConfig(&automationCfg);
+    if (saveAutomationConfig(&automationCfg) != ESP_OK)
+    {
+        loadAutomationConfig(&automationCfg); // RAM follows what is stored; nothing applied
+        return -2;
+    }
     tune_apply();                    // live: rate limit / cap take effect at once
     if (!on || moved) task_stop();   // port lat/lon are read at task start
     if (on) task_start();

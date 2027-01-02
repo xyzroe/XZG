@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "cJSON.h"
+#include "esp_err.h"
 
 // Devices database: branch "ddb" of the component repository
 #define ZB_LIB_REPO "https://raw.githubusercontent.com/xyzroe/xzg_zigbee_coordinator/"
@@ -25,7 +26,7 @@ void serializeZigbeeConfigToJson(const ZigbeeConfigStruct *c, cJSON *obj);
 void deserializeZigbeeConfigFromJson(ZigbeeConfigStruct *c, const cJSON *obj);
 void zigbee_tx_power_parse(const cJSON *v, bool *set, int8_t *dbm); // zbTxPower: "default" / "-30".."30"; numbers (old 0..30) = default
 void loadZigbeeConfig(ZigbeeConfigStruct *c);
-void saveZigbeeConfig(const ZigbeeConfigStruct *c);
+esp_err_t saveZigbeeConfig(const ZigbeeConfigStruct *c);
 uint32_t zigbee_effective_baud(int adapter); // zbBaud, or when 0 (auto) 460800 for ZBOSS, the measured one for EZSP on a UART, else 115200
 void zigbee_ezsp_baud_found(uint32_t baud);  // auto baud of the EZSP NCP on the local UART
 

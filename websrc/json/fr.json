@@ -1730,6 +1730,7 @@
         "host": "Nom d'hôte",
         "inst": "Installer",
         "erss": "Erreur lors de l'enregistrement des paramètres. \nVérifiez votre réseau",
+        "saveFail": "Échec de l'enregistrement : {{k}}. Rien n'a redémarré, vérifiez la mémoire libre.",
         "ercn": "Erreur. \nVérifiez votre réseau",
         "proj": "Créé avec ❤️ par",
         "nc": "Pas de connection",
@@ -1913,6 +1914,7 @@
             "unknown_block": "Bloc inconnu",
             "unsupported": "Absent de ce firmware",
             "persist": "Échec de l'enregistrement",
+            "saveFailed": "Impossible d'écrire les réglages (mémoire). Rien n'a changé",
             "nomem": "Mémoire insuffisante",
             "forbidden": "Interdit",
             "off": "Moteur arrêté"

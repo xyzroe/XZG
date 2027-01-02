@@ -1,5 +1,6 @@
 
 #include "config.h"
+#include "esp_rom_crc.h"
 #include "board.h"
 #include "const/keys.h"
 #include "utils/logic.h" // wifi_pwr_norm
@@ -314,30 +315,53 @@ void deserializeVpnConfigFromJson(VpnConfigStruct *config, const cJSON *obj)
     config->wgKeepalive = getIntFromJson(obj, wgKeepaliveKey, 25);
 }
 
-void saveJsonToNvs(const char *key, const cJSON *json)
+// SAVE_FAIL_START (host test cuts this function out: tools/test/settings_save_test.sh)
+esp_err_t saveJsonToNvs(const char *key, const cJSON *json)
 {
-    char *jsonString = cJSON_PrintUnformatted(json);
-    if (jsonString == NULL)
+    char *str = cJSON_PrintUnformatted(json);
+    esp_err_t err = str ? ESP_OK : ESP_ERR_NO_MEM;
+    size_t len = str ? strlen(str) + 1 : 0;
+    uint32_t crc = 0;
+    nvs_handle_t h;
+    if (str)
     {
-        return;
+        ESP_LOGI(__func__, "save %s: %s", key, str);
+        crc = esp_rom_crc32_le(0, (const uint8_t *)str, len);
+        err = nvs_open("storage", NVS_READWRITE, &h);
     }
-    ESP_LOGI(__func__, "save %s: %s", key, jsonString);
-
-    if (nvs_open("storage", NVS_READWRITE, &preferences) == ESP_OK)
+    if (str && err == ESP_OK)
     {
-        esp_err_t err = nvs_set_blob(preferences, key, jsonString, strlen(jsonString) + 1);
-        if (err != ESP_OK)
+        err = nvs_set_blob(h, key, str, len);
+        if (err == ESP_OK)
+            err = nvs_commit(h);
+        free(str); // before the read-back: its block is reused, the peak heap stays the same
+        str = NULL;
+        size_t rlen = 0;
+        if (err == ESP_OK)
+            err = nvs_get_blob(h, key, NULL, &rlen);
+        if (err == ESP_OK && rlen != len)
+            err = ESP_ERR_INVALID_SIZE;
+        char *rd = err == ESP_OK ? malloc(rlen) : NULL;
+        if (err == ESP_OK && !rd)
+            ESP_LOGW(__func__, "%s: no memory for the read-back, length checked only", key);
+        if (rd)
         {
-            ESP_LOGE(__func__, "save failed: %d", err);
+            err = nvs_get_blob(h, key, rd, &rlen);
+            if (err == ESP_OK && esp_rom_crc32_le(0, (const uint8_t *)rd, rlen) != crc)
+                err = ESP_ERR_INVALID_CRC;
+            free(rd);
         }
-        else
-        {
-            nvs_commit(preferences);
-        }
-        nvs_close(preferences);
+        nvs_close(h);
     }
-    free(jsonString);
+    free(str);
+    if (err != ESP_OK)
+    {
+        ESP_LOGE(__func__, "save %s failed: %s", key, esp_err_to_name(err));
+        settings_err_note(key);
+    }
+    return err;
 }
+// SAVE_FAIL_END
 
 cJSON *loadJsonFromNvs(const char *key)
 {

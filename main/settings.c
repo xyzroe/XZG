@@ -1,3 +1,5 @@
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -122,12 +124,18 @@ static void led_to(const LedConfigStruct *c, cJSON *o)
         from(c, o); \
         cJSON_Delete(o); \
     } \
-    void save##name##Config(const type *c) \
+    esp_err_t save##name##Config(const type *c) \
     { \
         cJSON *o = cJSON_CreateObject(); \
+        if (!o) \
+        { \
+            settings_err_note(key); \
+            return ESP_ERR_NO_MEM; \
+        } \
         to(c, o); \
-        saveJsonToNvs(key, o); \
+        esp_err_t e = saveJsonToNvs(key, o); \
         cJSON_Delete(o); \
+        return e; \
     } \
     static void boot_##name(void) { load##name##Config(&var); }
 GROUPS(DEFINE)
@@ -147,6 +155,38 @@ void settings_load_all(void)
 {
     for (int i = 0; i < N_GROUPS; i++)
         s_groups[i].load();
+}
+
+static TaskHandle_t s_errTask; // the task of the running settings_errs_begin(), NULL = none
+static char s_errKeys[96];
+
+void settings_errs_begin(void)
+{
+    s_errKeys[0] = '\0';
+    s_errTask = xTaskGetCurrentTaskHandle();
+}
+
+void settings_err_note(const char *key)
+{
+    if (!s_errTask || s_errTask != xTaskGetCurrentTaskHandle() || strstr(s_errKeys, key))
+        return;
+    const size_t n = strlen(s_errKeys);
+    snprintf(s_errKeys + n, sizeof(s_errKeys) - n, "%s%s", n ? "," : "", key);
+}
+
+const char *settings_errs_end(void)
+{
+    s_errTask = NULL;
+    if (!s_errKeys[0])
+        return NULL;
+    for (int i = 0; i < N_GROUPS; i++) // the RAM config follows what is stored
+    {
+        const char *k = strstr(s_errKeys, s_groups[i].key);
+        const size_t n = strlen(s_groups[i].key);
+        if (k && (k == s_errKeys || k[-1] == ',') && (k[n] == ',' || !k[n]))
+            s_groups[i].load();
+    }
+    return s_errKeys;
 }
 
 const char *settings_key(int i) { return i >= 0 && i < N_GROUPS ? s_groups[i].key : NULL; }

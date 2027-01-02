@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include "esp_http_server.h"
 #include "cJSON.h"
+#include "esp_err.h"
 #include "utils/ip6util.h"
 
 #define ACC_SVC_WEB 1u    // web UI, API, OTA, file manager, logs
@@ -33,7 +34,7 @@ typedef struct
 extern AccessConfigStruct accessCfg;
 
 void loadAccessConfig(AccessConfigStruct *c);
-void saveAccessConfig(const AccessConfigStruct *c);
+esp_err_t saveAccessConfig(const AccessConfigStruct *c);
 void serializeAccessConfigToJson(const AccessConfigStruct *c, cJSON *obj); // never includes the password
 void access_from_json(AccessConfigStruct *c, const cJSON *obj);            // NVS blob "accessCfg", with the password hash
 void access_to_json(const AccessConfigStruct *c, cJSON *obj);

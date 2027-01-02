@@ -767,7 +767,8 @@ done:
     free(old);
     ESP_LOGW(TAG, "detect: %d cand, '%s', st %d", cnt, cfg->board, cfg->status);
 
-    saveJsonToNvs(candKey, cands);
+    if (saveJsonToNvs(candKey, cands) != ESP_OK) // detection state only: the next boot detects again
+        ESP_LOGW(TAG, "candidates not stored");
     cJSON_Delete(cands);
     cJSON_Delete(root);
 }

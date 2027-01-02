@@ -1730,6 +1730,7 @@
         "host": "Ana makine adı",
         "inst": "Düzenlemek",
         "erss": "Ayarlar kaydedilirken hata oluştu. \nAğınızı kontrol edin",
+        "saveFail": "Kaydetme başarısız: {{k}}. Hiçbir şey yeniden başlatılmadı, boş belleği kontrol edin.",
         "ercn": "Hata. \nAğınızı kontrol edin",
         "proj": "❤️ ile tarafından oluşturuldu",
         "nc": "Bağlantı yok",
@@ -1913,6 +1914,7 @@
             "unknown_block": "Bilinmeyen blok",
             "unsupported": "Bu yazılımda yok",
             "persist": "Kaydedilemedi",
+            "saveFailed": "Ayarlar yazılamadı (bellek). Hiçbir şey değişmedi",
             "nomem": "Bellek yok",
             "forbidden": "Yasak",
             "off": "Motor kapalı"
