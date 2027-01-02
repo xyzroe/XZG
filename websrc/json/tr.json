@@ -21,7 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee ağı",
-            "builtinInfo": "Bu, yerleşik bir Zigbee koordinatörüdür (küçük bir çip üzerinde çalışan Zigbee2MQTT gibi). Yalnızca küçük ağlara uygundur. Harici bir Zigbee2MQTT veya ZHA kullanıyorsanız bu sayfada hiçbir şey ayarlamanız gerekmez: bunun yerine seri köprüyü (TCP) kullanın.",
+            "builtinInfo": "Bu, yerleşik bir Zigbee koordinatörüdür (küçük bir çip üzerinde çalışan Zigbee2MQTT gibi). Harici bir Zigbee2MQTT veya ZHA kullanıyorsanız bu sayfada hiçbir şey ayarlamanız gerekmez: bunun yerine seri köprüyü (TCP) kullanın.",
             "st": {
                 "state": "Durum",
                 "adapter": "Adaptör",

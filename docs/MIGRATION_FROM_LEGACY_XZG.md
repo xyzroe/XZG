@@ -218,6 +218,7 @@ The new layout is chosen for the real flash size: an 8 MB table on a 16 MB chip 
    the one for the chip (`flash 16 MB, layout 16 MB`), otherwise press *Cancel* within the 30 s countdown.
 3. From there as in section 2. Settings stay as they are in NVS, nothing is imported.
    The download and flash phase took about 2 minutes in a LAN test; the whole migration (bridge, loader, app and web files) takes **usually about 8 minutes, up to 15+ minutes on a 4 MB board without PSRAM** (#367). Do not power off; the page may look stalled.
+   The serial bridge keeps the old `socketPort` (default 6638). If Zigbee2MQTT / ZHA reports "connection refused" after the migration, restart it: the port is refused while the board reboots and the client may stop retrying (cause not proven on a migrated board; a reboot of a test board (.86) refused the port for about 7 s and it opened again by itself).
 
 A dry run (bridge built without `BRIDGE_REAL_RUN`) shows the same page, downloads and checks all files and starts the old firmware again. It proves
 flash size, Ethernet and release server on the board before anything is changed; recommended for a board that nobody can reach by USB.

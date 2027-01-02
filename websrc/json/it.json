@@ -21,7 +21,7 @@
     "p": {
         "zb": {
             "t": "Rete Zigbee",
-            "builtinInfo": "Questo è un coordinatore Zigbee integrato (come Zigbee2MQTT eseguito su un piccolo chip). Va bene solo per reti piccole. Se usi un Zigbee2MQTT o ZHA esterno, in questa pagina non serve impostare nulla: usa invece il bridge seriale (TCP).",
+            "builtinInfo": "Questo è un coordinatore Zigbee integrato (come Zigbee2MQTT eseguito su un piccolo chip). Se usi un Zigbee2MQTT o ZHA esterno, in questa pagina non serve impostare nulla: usa invece il bridge seriale (TCP).",
             "st": {
                 "state": "Stato",
                 "adapter": "Adattatore",

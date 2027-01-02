@@ -21,7 +21,7 @@
     "p": {
         "zb": {
             "t": "Zigbee-Netzwerk",
-            "builtinInfo": "Dies ist ein eingebauter Zigbee-Koordinator (wie Zigbee2MQTT auf einem kleinen Chip). Er eignet sich nur für kleine Netze. Wenn Sie ein externes Zigbee2MQTT oder ZHA verwenden, muss auf dieser Seite nichts eingestellt werden: Nutzen Sie stattdessen die serielle Brücke (TCP).",
+            "builtinInfo": "Dies ist ein eingebauter Zigbee-Koordinator (wie Zigbee2MQTT auf einem kleinen Chip). Wenn Sie ein externes Zigbee2MQTT oder ZHA verwenden, muss auf dieser Seite nichts eingestellt werden: Nutzen Sie stattdessen die serielle Brücke (TCP).",
             "st": {
                 "state": "Status",
                 "adapter": "Adapter",
