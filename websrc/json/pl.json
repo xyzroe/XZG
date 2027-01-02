@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Sieć Zigbee",
+            "builtinInfo": "To jest wbudowany koordynator Zigbee (jak Zigbee2MQTT działający na małym układzie). Nadaje się tylko do małych sieci. Jeśli używasz zewnętrznego Zigbee2MQTT lub ZHA, na tej stronie nie trzeba nic ustawiać: użyj zamiast tego mostu szeregowego (TCP).",
             "st": {
                 "state": "Stan",
                 "adapter": "Adapter",

@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Síť Zigbee",
+            "builtinInfo": "Toto je vestavěný koordinátor Zigbee (jako Zigbee2MQTT běžící na malém čipu). Hodí se jen pro malé sítě. Pokud používáte externí Zigbee2MQTT nebo ZHA, na této stránce se nemusí nic nastavovat: použijte místo toho sériový most (TCP).",
             "st": {
                 "state": "Stav",
                 "adapter": "Adaptér",

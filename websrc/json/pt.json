@@ -21,6 +21,7 @@
     "p": {
         "zb": {
             "t": "Rede Zigbee",
+            "builtinInfo": "Este é um coordenador Zigbee integrado (como o Zigbee2MQTT a correr num chip pequeno). Serve apenas para redes pequenas. Se usar um Zigbee2MQTT ou ZHA externo, não é preciso configurar nada nesta página: use antes a ponte série (TCP).",
             "st": {
                 "state": "Estado",
                 "adapter": "Adaptador",
