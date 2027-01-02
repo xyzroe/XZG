@@ -1002,3 +1002,10 @@ body.dash-full #credits { display: none; }
 .form-signin .theme-switch { background: rgba(108, 117, 125, 0.15); border-color: rgba(108, 117, 125, 0.45); }
 .form-signin .theme-switch .bi { color: var(--bs-body-color, #212529); }
 .form-signin .checkbox:not(:checked) + .theme-switch .ts-sun, .form-signin .checkbox:checked + .theme-switch .ts-moon { color: #fff; }
+
+/* release notes (all-releases window): nothing may be wider than the window */
+.release-description { overflow-wrap: anywhere; min-width: 0; }
+.release-description img { max-width: 100%; height: auto; }
+.release-description pre { max-width: 100%; overflow-x: auto; }
+.release-description .table-responsive, .release-description blockquote, .release-description .alert { max-width: 100%; }
+.release-description th, .release-description td { overflow-wrap: normal; }
