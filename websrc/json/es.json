@@ -622,6 +622,7 @@
                 "desc": "Inicio de sesión web",
                 "en": "Requerir inicio de sesión para la interfaz web",
                 "pass": "Contraseña nueva (vacío = mantener)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Formulario del navegador o HTTP Basic (curl -u user:pass). Al guardar se cierran todas las sesiones."
             },
             "acl": {
@@ -727,7 +728,6 @@
             "wpwrNow": "Potencia de transmisión",
             "wpwrHint": "Más baja = menos interferencia con la radio Zigbee de la misma placa; demasiado baja = cortes de Wi-Fi. Se aplica sin reiniciar."
         },
-        "zi": {},
         "mq": {
             "enb": "Habilite esto para activar MQTT",
             "desc": "Configuración MQTT",
@@ -900,6 +900,7 @@
             "btn": "Iniciar sesión",
             "mnl": "Es necesario iniciar sesión",
             "mwc": "Credenciales incorrectas",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Cerrada sesión con éxito"
         },
         "ab": {

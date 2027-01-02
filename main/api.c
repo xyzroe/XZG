@@ -45,6 +45,11 @@ static const char *TAG_web = "WEB_SERVER";
 
 /* Max length a file path can have on storage */
 #define FILE_PATH_MAX (ESP_VFS_PATH_MAX + CONFIG_SPIFFS_OBJ_NAME_LEN)
+// Content-Security-Policy of the HTML pages (tools/web/devserver.mjs sends the same one)
+#define WEB_CSP                                                                                                   \
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; " \
+    "connect-src 'self' https: ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'"
+
 #define IS_FILE_EXT(filename, ext) \
     (strlen(filename) >= strlen(ext) && strcasecmp(&filename[strlen(filename) - strlen(ext)], ext) == 0)
 
@@ -175,6 +180,12 @@ static esp_err_t set_content_type_from_file(httpd_req_t *req, const char *filena
     // (no X-Frame-Options: the UI is embedded as an iframe panel in Home Assistant)
     httpd_resp_set_hdr(req, "X-Content-Type-Options", "nosniff");
     httpd_resp_set_hdr(req, "Referrer-Policy", "same-origin");
+    if (strcmp(type, "text/html") == 0)
+    {
+        // no frame-ancestors: the UI is embedded in Home Assistant (owner decision O2, issue #406). Inline scripts stay
+        // allowed (the pages use them); the policy stops object/base/form hijacking and limits where data can go.
+        httpd_resp_set_hdr(req, "Content-Security-Policy", WEB_CSP);
+    }
     free(base_filename);
     return is_gz ? httpd_resp_set_hdr(req, "Content-Encoding", "gzip") : ESP_OK;
 }

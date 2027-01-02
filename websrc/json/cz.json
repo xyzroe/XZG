@@ -622,6 +622,7 @@
                 "desc": "Přihlášení k webu",
                 "en": "Vyžadovat přihlášení k webovému rozhraní",
                 "pass": "Nové heslo (prázdné = ponechat)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Formulář v prohlížeči nebo HTTP Basic (curl -u user:pass). Uložení odhlásí všechny relace."
             },
             "acl": {
@@ -727,7 +728,6 @@
             "wpwrNow": "Vysílací výkon",
             "wpwrHint": "Nižší = menší rušení rádia Zigbee na stejné desce; příliš nízký = výpadky Wi-Fi. Použije se bez restartu."
         },
-        "zi": {},
         "mq": {
             "enb": "Povolením aktivujete MQTT",
             "desc": "Nastavení",
@@ -900,6 +900,7 @@
             "btn": "Přihlásit se",
             "mnl": "Je potřeba se přihlásit",
             "mwc": "Nesprávné přihlašovací údaje",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Úspěšné odhlášení"
         },
         "ab": {

@@ -57,15 +57,7 @@ static bool post_allowed(httpd_req_t *req)
 {
     char h[8] = "";
     if (httpd_req_get_hdr_value_str(req, "X-XZG", h, sizeof(h)) != ESP_OK || strcmp(h, "1") != 0) { return false; }
-    size_t ol = httpd_req_get_hdr_value_len(req, "Origin");
-    if (ol == 0) { return true; }
-    char origin[96], host[80];
-    if (ol >= sizeof(origin) || httpd_req_get_hdr_value_str(req, "Origin", origin, sizeof(origin)) != ESP_OK) { return false; }
-    if (httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host)) != ESP_OK) { return false; }
-    const char *o = strstr(origin, "://");
-    o = o ? o + 3 : origin;
-    size_t n = strcspn(o, "/"); // origin has no path, but be lenient
-    return n == strlen(host) && strncasecmp(o, host, n) == 0;
+    return access_same_origin(req);
 }
 
 #define GUARD(req)                                                                                \

@@ -32,6 +32,8 @@ const radioFwMock = createRadioFwMock(); // radio firmware card: /api/radiofw/*,
 const [device, portArg = "3000"] = process.argv.slice(2);
 if (!device) { console.error("usage: node tools/web/devserver.mjs <device-ip> [port]"); process.exit(1); }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../websrc");
+// same policy as WEB_CSP in main/api.c
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'";
 const types = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 const rd = (p) => fs.readFileSync(path.join(root, p));
 
@@ -152,7 +154,7 @@ const handler = (req, res) => {
   if (mock && fs.existsSync(mock)) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(fs.readFileSync(mock)); }
   try {
     const hit = req.method === "GET" ? local(req.url) : null;
-    if (hit) { res.writeHead(200, { "Content-Type": types[hit[1]] || "application/octet-stream", "Cache-Control": "no-store" }); return res.end(hit[0]); }
+    if (hit) { res.writeHead(200, { "Content-Type": types[hit[1]] || "application/octet-stream", "Cache-Control": "no-store", ...(hit[1] === ".html" && { "Content-Security-Policy": CSP }) }); return res.end(hit[0]); }
   } catch (e) { res.writeHead(500); return res.end(String(e)); }
   // everything else -> the device (streams, so SSE works)
   const up = http.request({ host: sel.host, port: 80, path: req.url, method: req.method, headers: { ...req.headers, host: sel.host, ...(req.headers.origin === "http://" + req.headers.host && { origin: "http://" + sel.host }) } }, (r) => {

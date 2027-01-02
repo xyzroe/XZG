@@ -622,6 +622,7 @@
                 "desc": "Accesso web",
                 "en": "Richiedi accesso per l'interfaccia web",
                 "pass": "Nuova password (vuota = mantieni)",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "Modulo browser o HTTP Basic (curl -u user:pass). Il salvataggio disconnette tutte le sessioni."
             },
             "acl": {
@@ -727,7 +728,6 @@
             "wpwrNow": "Potenza di trasmissione",
             "wpwrHint": "Più bassa = meno interferenze con la radio Zigbee sulla stessa scheda; troppo bassa = cadute del Wi-Fi. Applicata senza riavvio."
         },
-        "zi": {},
         "mq": {
             "enb": "Abilita questo per attivare MQTT",
             "desc": "Configurazione MQTT",
@@ -900,6 +900,7 @@
             "btn": "Registrazione",
             "mnl": "È necessario effettuare l'accesso",
             "mwc": "Credenziali errate",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Disconnessione riuscita"
         },
         "ab": {

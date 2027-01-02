@@ -622,6 +622,7 @@
                 "desc": "Webログイン",
                 "en": "Webインターフェースにログイン必須",
                 "pass": "新しいパスワード（空=維持）",
+                "clr": "Clear the login (turns it off, removes user and password) on save",
                 "hint": "ブラウザフォームまたはHTTP Basic（curl -u user:pass）。保存で全セッションがサインアウトされます。"
             },
             "acl": {
@@ -727,7 +728,6 @@
             "wpwrNow": "送信出力",
             "wpwrHint": "低いほど同じ基板のZigbee無線への干渉が減ります。低すぎるとWi-Fiが切れます。再起動なしで適用されます。"
         },
-        "zi": {},
         "mq": {
             "enb": "MQTT を有効にするにはこれを有効にします",
             "desc": "MQTT 構成",
@@ -900,6 +900,7 @@
             "btn": "サインインする",
             "mnl": "ログインする必要があります",
             "mwc": "間違った認証情報",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "ログアウト成功"
         },
         "ab": {

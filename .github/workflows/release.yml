@@ -134,6 +134,7 @@ jobs:
           CJ=/tmp/cJSON
           cc -std=c11 -Wall -Wextra -I main -o /tmp/ldr_logic_test tools/test/ldr_logic_test.c && /tmp/ldr_logic_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/fwupdate_logic_test tools/test/fwupdate_logic_test.c && /tmp/fwupdate_logic_test
+          cc -std=c11 -Wall -Wextra -I main -o /tmp/websec_test tools/test/websec_test.c && /tmp/websec_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/ldr_write_test tools/test/ldr_write_test.c && /tmp/ldr_write_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/radio_flash_test tools/test/radio_flash_test.c && /tmp/radio_flash_test
           cc -std=c11 -Wall -Wextra -I main -o /tmp/radio_scan_test tools/test/radio_scan_test.c && /tmp/radio_scan_test
