@@ -1049,4 +1049,10 @@ body.dash-full #credits { display: none; }
 .ledTbl .ledPat.text-muted { opacity: 0.55; }
 .ledDot { display: inline-block; flex: 0 0 auto; width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 1px solid var(--bs-border-color); }
 .ledDot.ledDotNone { background: repeating-linear-gradient(45deg, transparent 0 2px, var(--bs-border-color) 2px 3px) !important; }
-@media (max-width: 400px) { .ledTbl .ledPat, .ledTbl .ledColour { min-width: 5.5rem; font-size: 0.75rem; padding-left: 0.4rem; padding-right: 1.4rem; background-position: right 0.3rem center; } .ledTbl td:first-child { font-size: 0.8rem; } }
+@media (max-width: 400px) { .table.ledTbl > :not(caption) > * > * { padding-left: 0.15rem; padding-right: 0.15rem; } .ledTbl th { white-space: normal; text-align: center; } .ledTbl .ledPat, .ledTbl .ledColour { min-width: 5.5rem; font-size: 0.75rem; padding-left: 0.4rem; padding-right: 1.4rem; background-position: right 0.3rem center; } .ledTbl td:first-child { font-size: 0.8rem; } }
+
+/* Pin + active level in one row (Hardware page: button, LEDs, IR, UART RST/BSL): the two selects look like one control and
+   never wrap; the level select only as wide as "HIGH" needs, the pin select takes the rest */
+.cfgTable .input-group.pin-plr { flex-wrap: nowrap; }
+.input-group.pin-plr > .form-select:first-child { flex: 1 1 auto; min-width: 0; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.input-group.pin-plr > .form-select + .form-select { flex: 0 0 5em; width: 5em; min-width: 5em; margin-left: -1px; padding-left: .5rem; padding-right: 1.75rem; background-position: right .5rem center; border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
