@@ -8,6 +8,8 @@
 #include "psa/crypto.h"
 #include "lwip/sockets.h"
 #include "net6.h"
+#include "utils/websec_logic.h"
+#include "esp_timer.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -24,6 +26,7 @@ static rule_t s_allow[MAX_RULES], s_deny[MAX_RULES];
 static int s_nallow, s_ndeny;
 static char s_sess[MAX_SESSIONS][33];
 static int s_sess_next;
+static ws_lim_t s_lim; // failed-login limiter, RAM only
 
 /* ---------- config ---------- */
 
@@ -248,6 +251,12 @@ const char *access_update_from_form(const cJSON *form, const ipu_addr_t *reqIp)
             return "Password must be 4-32 characters";
         set_password(&n, p);
     }
+    if (fchk(form, "accClear")) // wipe the stored login: login off, user and password gone
+    {
+        n.authEn = false;
+        strcpy(n.user, "admin");
+        n.pass[0] = 0;
+    }
     if (n.authEn && !n.pass[0])
         return "Set a password before enabling the login";
     n.listEn = fchk(form, "accListEn");
@@ -322,11 +331,12 @@ static int b64v(char c)
     return -1;
 }
 
-static bool basic_ok(httpd_req_t *req)
+// 0 = no Basic header, 1 = right, -1 = wrong
+static int basic_ok(httpd_req_t *req)
 {
     char h[200];
     if (httpd_req_get_hdr_value_str(req, "Authorization", h, sizeof(h)) != ESP_OK || strncasecmp(h, "Basic ", 6))
-        return false;
+        return 0;
     char dec[130];
     int n = 0, acc = 0, bits = 0;
     for (const char *s = h + 6; *s && *s != '='; s++)
@@ -346,9 +356,9 @@ static bool basic_ok(httpd_req_t *req)
     dec[n] = 0;
     char *c = strchr(dec, ':');
     if (!c)
-        return false;
+        return -1;
     *c = 0;
-    return check_pass(dec, c + 1);
+    return check_pass(dec, c + 1) ? 1 : -1;
 }
 
 static bool cookie_ok(httpd_req_t *req)
@@ -366,9 +376,54 @@ static bool cookie_ok(httpd_req_t *req)
     return false;
 }
 
-static bool authed(httpd_req_t *req)
+static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
+
+static void lim_ip(httpd_req_t *req, uint8_t out[16])
 {
-    return !accessCfg.authEn || !accessCfg.pass[0] || cookie_ok(req) || basic_ok(req);
+    ipu_addr_t ip;
+    memset(out, 0, 16);
+    if (access_req_ip(req, &ip))
+        memcpy(out, ip.a, 16);
+}
+
+bool access_same_origin(httpd_req_t *req)
+{
+    char origin[96] = "", host[80] = "";
+    size_t ol = httpd_req_get_hdr_value_len(req, "Origin");
+    if (ol == 0)
+        return true;
+    if (ol >= sizeof(origin) || httpd_req_get_hdr_value_str(req, "Origin", origin, sizeof(origin)) != ESP_OK)
+        return false;
+    httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host));
+    return ws_same_origin(origin, host);
+}
+
+// 1 = ok, 0 = refused (401), -1 = too many tries (429, *wait set). *by_cookie: the proof was the session cookie.
+static int authed(httpd_req_t *req, bool *by_cookie, uint32_t *wait)
+{
+    *by_cookie = false;
+    if (!accessCfg.authEn || !accessCfg.pass[0])
+        return 1;
+    if (cookie_ok(req))
+    {
+        *by_cookie = true;
+        return 1;
+    }
+    if (httpd_req_get_hdr_value_len(req, "Authorization") == 0)
+        return 0; // nothing to check, nothing to count
+    uint8_t ip[16];
+    lim_ip(req, ip);
+    if ((*wait = ws_wait_s(&s_lim, ip, now_ms())) > 0)
+        return -1;
+    int b = basic_ok(req);
+    if (b > 0)
+    {
+        ws_ok(&s_lim, ip);
+        return 1;
+    }
+    if (b < 0)
+        ws_fail(&s_lim, ip, now_ms());
+    return 0;
 }
 
 typedef struct
@@ -394,11 +449,33 @@ static esp_err_t gate(httpd_req_t *req)
             httpd_resp_set_type(req, "text/plain");
             return httpd_resp_sendstr(req, "Forbidden");
         }
-        if (!w->pub && !authed(req))
+        if (!w->pub)
         {
-            httpd_resp_set_status(req, "401 Unauthorized");
-            httpd_resp_set_type(req, "text/plain");
-            return httpd_resp_sendstr(req, "Unauthorized");
+            bool by_cookie;
+            uint32_t wait = 0;
+            int a = authed(req, &by_cookie, &wait);
+            if (a < 0)
+            {
+                char ra[12];
+                snprintf(ra, sizeof(ra), "%u", (unsigned)wait);
+                httpd_resp_set_status(req, "429 Too Many Requests");
+                httpd_resp_set_hdr(req, "Retry-After", ra);
+                httpd_resp_set_type(req, "text/plain");
+                return httpd_resp_sendstr(req, "Too many attempts");
+            }
+            if (!a)
+            {
+                httpd_resp_set_status(req, "401 Unauthorized");
+                httpd_resp_set_type(req, "text/plain");
+                return httpd_resp_sendstr(req, "Unauthorized");
+            }
+            // a browser session must not be driven by another site (CSRF); Basic / no login carry no ambient credential
+            if (by_cookie && req->method != HTTP_GET && !access_same_origin(req))
+            {
+                httpd_resp_set_status(req, "403 Forbidden");
+                httpd_resp_set_type(req, "text/plain");
+                return httpd_resp_sendstr(req, "Forbidden");
+            }
         }
     }
     req->user_ctx = w->ctx;
@@ -469,6 +546,20 @@ static bool form_val(const char *body, const char *key, char *out, size_t max)
 
 static esp_err_t login_post(httpd_req_t *req)
 {
+    if (!access_same_origin(req)) // login CSRF
+    {
+        httpd_resp_set_status(req, "403 Forbidden");
+        httpd_resp_set_type(req, "text/plain");
+        return httpd_resp_sendstr(req, "Forbidden");
+    }
+    uint8_t lip[16];
+    lim_ip(req, lip);
+    if (ws_wait_s(&s_lim, lip, now_ms()) > 0)
+    {
+        httpd_resp_set_status(req, "303 See Other");
+        httpd_resp_set_hdr(req, "Location", "/login?e=2");
+        return httpd_resp_send(req, NULL, 0);
+    }
     char body[200] = {0};
     int n = httpd_req_recv(req, body, req->content_len < sizeof(body) - 1 ? req->content_len : sizeof(body) - 1);
     char u[64] = "", p[64] = "";
@@ -480,11 +571,12 @@ static esp_err_t login_post(httpd_req_t *req)
     if (!check_pass(u, p))
     {
         ESP_LOGW(TAG, "login failed");
-        vTaskDelay(pdMS_TO_TICKS(1000)); // slow down guessing
+        ws_fail(&s_lim, lip, now_ms()); // rate limit instead of a sleep: the httpd task serves everybody
         httpd_resp_set_status(req, "303 See Other");
         httpd_resp_set_hdr(req, "Location", "/login?e=1");
         return httpd_resp_send(req, NULL, 0);
     }
+    ws_ok(&s_lim, lip);
     uint8_t r[16];
     esp_fill_random(r, sizeof(r));
     char *sid = s_sess[s_sess_next++ % MAX_SESSIONS];

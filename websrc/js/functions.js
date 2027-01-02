@@ -2833,8 +2833,9 @@ $(document).ready(applyHwState);
   window.fetch = (...a) => origFetch(...a).then((r) => (r.status === 401 && toLogin(), r));
   $(function () {
     $(".curYear").text(new Date().getFullYear()); // footer: 2024-<this year>
-    if (window.location.pathname.startsWith("/login") && /[?&]e=1/.test(window.location.search)) {
-      setTimeout(() => $("#messageTxt").text(i18next.t("p.lo.mwc")), 600);
+    if (window.location.pathname.startsWith("/login") && /[?&]e=[12]/.test(window.location.search)) {
+      const blocked = /[?&]e=2/.test(window.location.search);
+      setTimeout(() => $("#messageTxt").text(i18next.t(blocked ? "p.lo.mbl" : "p.lo.mwc")), 600);
     }
   });
 })();

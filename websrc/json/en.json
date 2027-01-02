@@ -621,7 +621,8 @@
                 "desc": "Web login",
                 "en": "Require login for the web interface",
                 "pass": "New password (empty = keep)",
-                "hint": "Browser form or HTTP Basic (curl -u user:pass). Saving signs all sessions out."
+                "clr": "Clear the login (turns it off, removes user and password) on save",
+                "hint": "Browser form or HTTP Basic (curl -u user:pass). Saving signs all sessions out. After 5 wrong tries an address waits 30 s to 5 min."
             },
             "acl": {
                 "desc": "IP access lists",
@@ -899,6 +900,7 @@
             "btn": "Sign in",
             "mnl": "Need to login",
             "mwc": "Wrong credentials",
+            "mbl": "Too many attempts, wait a few minutes",
             "mlo": "Logged out success"
         },
         "ab": {
