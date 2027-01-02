@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../.
 const exf = process.argv[2] || auExample();
 if (!exf) { if (process.env.XZG_TEST_ALLOW_SKIP === "1") { console.log("SKIP: example.json not found"); process.exit(0); } console.error("FAIL: example.json not found"); process.exit(1); }
 const ex = JSON.parse(fs.readFileSync(exf, "utf8"));
-const ctx = { console, i18next: { t: (k, o) => (o && o.defaultValue) || k, language: "en" }, document: { activeElement: {}, getElementById: () => null }, $: () => { const q = new Proxy(function () {}, { get: () => q, apply: () => q }); return q; }, // chainable no-op jQuery stub (auDraw calls .text() etc.) setTimeout, Promise, module: { exports: {} } };
+const ctx = { console, i18next: { t: (k, o) => (o && o.defaultValue) || k, language: "en" }, document: { activeElement: {}, getElementById: () => null }, $: () => ({}), setTimeout, Promise, module: { exports: {} } };
 ctx.window = ctx; vm.createContext(ctx);
 for (const f of ["ui.js", "automation.js"]) vm.runInContext(fs.readFileSync(path.join(root, "websrc/js", f), "utf8").replace(/^const /gm, "var ").replace(/^let /gm, "var "), ctx, { filename: f });
 vm.runInContext("auDraw = () => {}", ctx); // the page redraw needs a real DOM; this test covers block rendering and edits only
