@@ -1,0 +1,241 @@
+{
+ "schema": 2,
+ "tag": "nightly",
+ "note": "keep-settings flash: write each file at its offset; full.bin at 0x0 erases nvs and persist",
+ "variants": {
+  "esp32-4mb": [
+   {
+    "offset": 4096,
+    "file": "xzg-esp32-4mb-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32-4mb-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32-4mb-nightly.bin"
+   },
+   {
+    "offset": 2293760,
+    "file": "xzg-loader-esp32-nightly.bin"
+   },
+   {
+    "offset": 3342336,
+    "file": "xzg-esp32-4mb-nightly-fs.bin"
+   },
+   {
+    "offset": 4177920,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32-8mb": [
+   {
+    "offset": 4096,
+    "file": "xzg-esp32-8mb-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32-8mb-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32-8mb-nightly.bin"
+   },
+   {
+    "offset": 4390912,
+    "file": "xzg-loader-esp32-nightly.bin"
+   },
+   {
+    "offset": 7274496,
+    "file": "xzg-esp32-8mb-nightly-fs.bin"
+   },
+   {
+    "offset": 8372224,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32-16mb": [
+   {
+    "offset": 4096,
+    "file": "xzg-esp32-16mb-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32-16mb-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32-16mb-nightly.bin"
+   },
+   {
+    "offset": 10158080,
+    "file": "xzg-loader-esp32-nightly.bin"
+   },
+   {
+    "offset": 15138816,
+    "file": "xzg-esp32-16mb-nightly-fs.bin"
+   },
+   {
+    "offset": 16760832,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32s3-4mb": [
+   {
+    "offset": 0,
+    "file": "xzg-esp32s3-4mb-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32s3-4mb-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32s3-4mb-nightly.bin"
+   },
+   {
+    "offset": 2293760,
+    "file": "xzg-loader-esp32s3-nightly.bin"
+   },
+   {
+    "offset": 3342336,
+    "file": "xzg-esp32s3-4mb-nightly-fs.bin"
+   },
+   {
+    "offset": 4177920,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32s3-8mb": [
+   {
+    "offset": 0,
+    "file": "xzg-esp32s3-8mb-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32s3-8mb-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32s3-8mb-nightly.bin"
+   },
+   {
+    "offset": 4390912,
+    "file": "xzg-loader-esp32s3-nightly.bin"
+   },
+   {
+    "offset": 7274496,
+    "file": "xzg-esp32s3-8mb-nightly-fs.bin"
+   },
+   {
+    "offset": 8372224,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32s3-16mb": [
+   {
+    "offset": 0,
+    "file": "xzg-esp32s3-16mb-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32s3-16mb-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32s3-16mb-nightly.bin"
+   },
+   {
+    "offset": 10158080,
+    "file": "xzg-loader-esp32s3-nightly.bin"
+   },
+   {
+    "offset": 15138816,
+    "file": "xzg-esp32s3-16mb-nightly-fs.bin"
+   },
+   {
+    "offset": 16760832,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32s3-8mb-octal": [
+   {
+    "offset": 0,
+    "file": "xzg-esp32s3-8mb-octal-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32s3-8mb-octal-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32s3-8mb-octal-nightly.bin"
+   },
+   {
+    "offset": 4390912,
+    "file": "xzg-loader-esp32s3-nightly.bin"
+   },
+   {
+    "offset": 7274496,
+    "file": "xzg-esp32s3-8mb-octal-nightly-fs.bin"
+   },
+   {
+    "offset": 8372224,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32s3-16mb-octal": [
+   {
+    "offset": 0,
+    "file": "xzg-esp32s3-16mb-octal-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32s3-16mb-octal-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32s3-16mb-octal-nightly.bin"
+   },
+   {
+    "offset": 10158080,
+    "file": "xzg-loader-esp32s3-nightly.bin"
+   },
+   {
+    "offset": 15138816,
+    "file": "xzg-esp32s3-16mb-octal-nightly-fs.bin"
+   },
+   {
+    "offset": 16760832,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ],
+  "esp32-4mb-solo": [
+   {
+    "offset": 4096,
+    "file": "xzg-esp32-4mb-solo-nightly-boot.bin"
+   },
+   {
+    "offset": 32768,
+    "file": "xzg-esp32-4mb-solo-nightly-ptable.bin"
+   },
+   {
+    "offset": 65536,
+    "file": "xzg-esp32-4mb-solo-nightly.bin"
+   },
+   {
+    "offset": 2293760,
+    "file": "xzg-loader-esp32-nightly.bin"
+   },
+   {
+    "offset": 3342336,
+    "file": "xzg-esp32-4mb-solo-nightly-fs.bin"
+   },
+   {
+    "offset": 4177920,
+    "file": "xzg-certs-nightly.bin"
+   }
+  ]
+ }
+}
