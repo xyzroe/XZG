@@ -51,6 +51,7 @@ function view(names) {
     if (p.params) d = merge(d, { params: p.params });
     if (p.partinfo) d = merge(d, { partinfo: p.partinfo });
     if (p.root) d = merge(d, { pages: { 0: p.root, 5: p.root }, params: { root: p.root } });
+    if (p.irStatus !== undefined) d = { ...d, irStatus: p.irStatus }; // dashboard tests: override of /api/ir/status (false = 404)
     if (p.radioInfo) d = { ...d, params: { ...d.params, radioInfo: p.radioInfo } }; // arrays are replaced, not merged
   }
   return { ...d, zb };
@@ -156,6 +157,8 @@ http.createServer(async (req, res) => {
     return res.end(rd("json/en.json"));
   }
   if (autoMock.handle(req, res, u) || scanMock.handle(req, res, u) || opsMock.handle(req, res, u)) return;
+  if (p === "/api/ir/_rx") { irMock.rx(); return text(res, "ok"); } // mock-only trigger for the dashboard receive flash
+  if (p === "/api/ir/status" && d.irStatus !== undefined) return d.irStatus === false ? text(res, "not found", 404) : json(res, d.irStatus);
   if (irMock.handle(req, res, u) || bleMock.handle(req, res, u) || radioFwMock.handle(req, res, u, String(names || "").includes("radiofw") ? "full" : "")) return;
   if (p === "/api" && q.get("action") === "0" && q.get("page") === "14") return json(res, irMock.cfg);
   if (p === "/api") {
@@ -177,6 +180,7 @@ http.createServer(async (req, res) => {
   }
   if (p === "/events") {
     sse(res);
+    if (d.irStatus) irMock.seed(d.irStatus);
     zb.attachSse(res); irMock.attachSse(res); bleMock.attachSse(res); radioFwMock.attachSse?.(res); autoMock.attachSse(res); scanMock.attachSse(res); opsMock.attachSse(res);
     const dump = () => { const r = d.pages[0]; for (const k of Object.keys(r)) res.write(`event: root_update\ndata: ${JSON.stringify({ [k]: r[k] })}\n\n`); res.write("event: root_update\ndata: finish\n\n"); };
     dump();

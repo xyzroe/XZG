@@ -20,6 +20,14 @@ The main page (`/`) is a minimal dashboard rendered inside the usual header + si
   Texts reuse `p.zb.*`/`l.zb` (no new i18n keys). Mocks: `/?dev=mock-zigbee-uart1|uart2|tcp|err` (`extends` fixtures in mock-fixtures.json;
   mock SSE root_update now carries the whole fixture root like the device, so the header icons are fed).
 
+## Links and the IR card (#399)
+- Every card can carry `links:[[page,menuKey],...]`; the opened card shows them in one row ("UARTs → · Zigbee →"). A click navigates in the SPA
+  (`loadPage`) and does not toggle the card. Links: LAN/Wi-Fi/AP -> /network, MQTT -> /mqtt, VPN -> /vpn, UART bridge -> /uarts,
+  UART with the local coordinator -> /uarts and /zigbee, Zigbee over TCP -> /zigbee, Bluetooth -> /ble, IR -> /ir.
+- IR card (root `irHw`, colour `--c-ir`, right group next to BLE/UARTs): data from `GET /api/ir/status` (`tx`, `rx`, `sent`, `received`, `errors`), polled like `ble`;
+  "TX · RX" / "TX" / "RX", counters `↑sent ↓received`; request failed = error state.
+- Mock: profiles `dash-ir`, `dash-ir-tx`, `dash-ir-rx`, `dash-ir-err` (404), `dash-ir-none`, `dash-max` in tools/screenshots/fixtures/profiles.json; `irStatus` overrides /api/ir/status.
+
 ## Dev server
 `node tools/web/devserver.mjs <default-device-ip> 3000`, then pick the data source in the page (bottom-left) or via the URL (sticky cookie):
 `/?dev=89` (alias for <olizig-ip>, also 86/87/88), `/?dev=<ip>`, `/?dev=mock-full|mock-minimal|mock-degraded|mock-s3` (virtual data from

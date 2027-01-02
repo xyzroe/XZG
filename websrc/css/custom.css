@@ -680,10 +680,10 @@ body.dash-full .col.py-4 { padding: 0 !important; }
 body.dash-full #pageContent { max-width: none; padding: 0; }
 body.dash-full #credits { display: none; }
 .dz { --dz-fg: #1d1f24; --dz-dim: #6d727c; --dz-faint: #c9ccd2; --dz-panel: #fff; --dz-shadow: 0 6px 24px rgba(20, 24, 40, .12);
-  --c-lan: #2563eb; --c-wlan: #0891b2; --c-vpn: #7c3aed; --c-mqtt: #ca8a04; --c-ble: #db2777; --c-u1: #16a34a; --c-u2: #ea580c; --c-ap: #65a30d; --c-zb: #0d9488;
+  --c-lan: #2563eb; --c-wlan: #0891b2; --c-vpn: #7c3aed; --c-mqtt: #ca8a04; --c-ble: #db2777; --c-ir: #e11d48; --c-u1: #16a34a; --c-u2: #ea580c; --c-ap: #65a30d; --c-zb: #0d9488;
   --dz-ok: #16a34a; --dz-warn: #d97706; --dz-err: #dc2626; position: relative; overflow: hidden; color: var(--dz-fg); font-size: 13px; line-height: 1.35; }
 .dark-theme .dz { --dz-fg: #e8eaee; --dz-dim: #8a909c; --dz-faint: #2b2f38; --dz-panel: #1e1e1e; --dz-shadow: 0 6px 24px rgba(0, 0, 0, .5);
-  --c-lan: #60a5fa; --c-wlan: #22d3ee; --c-vpn: #a78bfa; --c-mqtt: #facc15; --c-ble: #f472b6; --c-u1: #4ade80; --c-u2: #fb923c; --c-ap: #a3e635; --c-zb: #2dd4bf;
+  --c-lan: #60a5fa; --c-wlan: #22d3ee; --c-vpn: #a78bfa; --c-mqtt: #facc15; --c-ble: #f472b6; --c-ir: #fb7185; --c-u1: #4ade80; --c-u2: #fb923c; --c-ap: #a3e635; --c-zb: #2dd4bf;
   --dz-ok: #4ade80; --dz-warn: #fbbf24; --dz-err: #f87171; }
 #dzScene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dz-base { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
@@ -700,8 +700,27 @@ body.dash-full #credits { display: none; }
 .dz-wave { fill: none; stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
 .dz-live .dz-wave { animation: dz-wv 2.4s ease-out infinite; }
 .dz-live .dz-wave + .dz-wave { animation-delay: .8s; }
+.dz-in { animation-direction: reverse !important; }
 .dz-wave.dz-st { opacity: .8; stroke-dasharray: 3 3; }
 @keyframes dz-wv { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
+/* IR parts: real colours (clear LED lens, black receiver epoxy), pale-violet IR light like a phone camera shows it */
+.dz { --dz-ir-lens: rgba(219, 234, 254, .9); --dz-ir-lens-s: #7f97b2; --dz-ir-die: #64748b; --dz-ir-blk: #15161a; --dz-ir-blk-s: #000; --dz-ir-light: #a78bfa; }
+.dark-theme .dz { --dz-ir-lens: rgba(191, 219, 254, .28); --dz-ir-lens-s: #b6cbe3; --dz-ir-die: #94a3b8; --dz-ir-blk: #0b0b0d; --dz-ir-blk-s: #5b616d; --dz-ir-light: #c4b5fd; }
+.dz-ledl { fill: var(--dz-ir-lens); stroke: var(--dz-ir-lens-s); stroke-width: 1; }
+.dz-ledd { fill: var(--dz-ir-die); }
+.dz-tsop { fill: var(--dz-ir-blk); stroke: var(--dz-ir-blk-s); stroke-width: 1; }
+.dz-glint { fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; opacity: .75; }
+.dz-tsop + .dz-glint { opacity: .35; }
+.dz-irb { fill: var(--dz-faint); stroke: var(--dz-fg); stroke-width: 1; }
+.dz-irw { stroke: var(--dz-ir-light); stroke-width: 1.8; }
+.dz-irg { fill: var(--dz-ir-light); opacity: 0; filter: blur(4px); }
+.dz-irp.dz-live .dz-irg { animation: dz-irf 2.5s ease-out 1 both; }
+.dz-irp.dz-live .dz-irg2 { animation-name: dz-irf2; }
+.dz-irp.dz-live .dz-wave { animation-duration: 1.2s; animation-iteration-count: 2; }
+.dz-irp.dz-live .dz-wave + .dz-wave { animation-delay: .4s; }
+@keyframes dz-irf { 0% { opacity: 0; } 8% { opacity: .85; } 40% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes dz-irf2 { 0% { opacity: 0; } 30% { opacity: .35; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dz-irp.dz-live .dz-irg { animation: none; opacity: .5; } .dz-irp.dz-live .dz-wave { animation: none; opacity: .8; } }
 .dz-antl { fill: var(--dz-dim); font-size: 10px; text-anchor: middle; }
 #dzCards { position: absolute; inset: 0; pointer-events: none; }
 .dz-card { position: absolute; pointer-events: auto; cursor: pointer; width: var(--w); transform: translate(var(--tx), -100%); padding: 5px 10px; border: 1px solid transparent; border-radius: 10px;
@@ -729,6 +748,7 @@ body.dash-full #credits { display: none; }
 .dz-r span:last-child { text-align: right; word-break: break-all; }
 .dz-r span.dz-nw { white-space: nowrap; word-break: normal; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
 .dz-cmp .dz-r { padding: 0; font-size: 11.5px; gap: 8px; }
+.dark-theme .dz-r a { color: #8ab4f8; }
 .dz-cmp .dz-rows { margin-top: 5px; padding-top: 3px; }
 .dz-bar { height: 3px; background: var(--dz-faint); border-radius: 2px; margin: 1px 0 4px; overflow: hidden; }
 .dz-cmp .dz-bar { margin: 0 0 2px; }
